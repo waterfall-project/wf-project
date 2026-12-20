@@ -31,6 +31,8 @@ from risks_support import MAKING, STUDY, Costed, Risks, costed, material
 from test_branch_reading import BRANCH_DURATION, CARRIED, PROJECT_DURATION
 from test_own_estimates_whole import HOURS, WIRING, labelled
 
+from waterfall.api import numbering
+
 if TYPE_CHECKING:
     from nodes_support import Tree
     from projects_support import Person
@@ -44,7 +46,16 @@ if TYPE_CHECKING:
 SUMMARY, MADE = "Lot", "Fabrication"
 RENAMED = "Câblage des armoires"
 # What a node given back by a write shares with the read that follows: its place and its mark.
-PLACED = ("row_number", "level", "position", "difference", "changes", "base", "editable_fields")
+PLACED = (
+    "row_number",
+    "level",
+    "position",
+    "difference",
+    "changes",
+    "base",
+    "editable_fields",
+    "predecessors",
+)
 
 
 @pytest.fixture
@@ -244,6 +255,53 @@ def test_a_task_of_the_project_deleted_is_given_back_removed_at_its_place_with_i
     _as_read(tree, given["nodes"])
     # The summary it leaves is returned among the ancestors.
     assert SUMMARY in labelled(given["ancestors"])
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
+def test_a_summary_deleted_gives_back_a_subtree_mixing_all_its_nodes_in_the_order_of_the_read(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4920] The summary deleted holds a task of the project, its line removed earlier, and a
+    # task the branch added: the first two are given back removed at their place, with their links
+    # (``predecessors``) as the read gives them; the third, which the base does not carry, is gone.
+    tree = _amendment(api, project)
+    read = labelled(tree.items())
+    manager = project.stage.manager
+    assert link(tree, read[MAKING], manager, read[STUDY]).status_code == 200
+    _deleted_line = delete(tree, labelled(tree.items())[MADE], manager)
+    assert _deleted_line.status_code == 200, _deleted_line.text
+    tree.made("Essais")
+    moved_under(tree, "Essais", SUMMARY)
+    answer = delete(tree, labelled(tree.items())[SUMMARY], manager)
+    assert answer.status_code == 200, answer.text
+    given = answer.json()["nodes"]
+    labels = [(each["task"] or each["estimate_line"])["label"] for each in given]
+    assert labels == [SUMMARY, MAKING, MADE]
+    assert all(_marks(each) == ("removed", None) for each in given)
+    _as_read(tree, given)
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
+def test_an_update_of_a_branch_reads_the_union_once_for_its_numbers_and_its_marks(
+    api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # [US-4920] « sans lecture supplémentaire » : the marks come from the one read of the whole
+    # branch that numbers the answer of a write.
+    tree = _amendment(api, project)
+    line = labelled(tree.items())[WIRING]
+    calls: list[object] = []
+    reader = numbering.read_differential
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        calls.append(args)
+        return reader(*args, **kwargs)
+
+    monkeypatch.setattr(numbering, "read_differential", counted)
+    given = _given(Lines(tree).changed(line, hours=CARRIED))
+    assert given[WIRING]["difference"] == "modified"
+    assert len(calls) == 1
 
 
 @pytest.mark.requirement("WF-REV-0110-A")

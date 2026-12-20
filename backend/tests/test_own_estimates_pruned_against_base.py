@@ -22,7 +22,7 @@ from uuid import UUID
 
 import pytest
 from amendments_support import on, opened_amendment
-from estimate_support import Costing, costing
+from estimate_support import Costing, Lines, costing
 from merges_support import AT_ONCE, client, merged
 from nodes_support import Tree
 from own_estimates_support import held_lines, held_tasks
@@ -298,3 +298,30 @@ def test_a_single_own_estimate_pruned_without_an_open_amendment_takes_its_base_u
     assert held_tasks(project, UUID(copy)) == {STUDY, ADDED}
     assert set(held_lines(project, UUID(copy))) == {WIRING}
     assert RECEIVED not in held_tasks(project, copied_base)
+
+
+@pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-4920")
+def test_an_own_estimate_pruned_against_its_base_is_written_by_no_write_that_answers_marks(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # [US-4920] The own estimate pruned against its base is read with the base it kept, but no
+    # write answers ``NodesWritten`` for it, so none gives marks back: a line entered is refused
+    # (409 ``own_estimate_whole``) before it is recomposed, and the read that follows is unchanged.
+    risks = Risks(api, project)
+    own_id = risks.declared("0.5")["structure_id"]
+    designated(project, on(project.tree, own_id))
+    amendment = opened_amendment(api, project)
+    on(project.tree, amendment).made(RECEIVED)
+    task = merged(api, project, worker, amendment)
+    assert task["status"] == "succeeded", task
+    opened = risks.revision()
+    [copy] = _copies(project, opened["revision_id"], own_id)
+    own = on(Tree(api, project.stage, opened), copy)
+    before = labelled(own.items())
+    answer = Lines(own).change(before[WIRING], label="Câblage des baies")
+    assert answer.status_code == 409, answer.text
+    assert answer.json()["params"] == {"missing_condition": "own_estimate_whole"}
+    after = labelled(own.items())
+    assert after[WIRING]["base"]["estimate_line"]["hours"] == HOURS
+    assert after == before

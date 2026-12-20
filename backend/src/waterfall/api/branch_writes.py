@@ -18,7 +18,7 @@ the union of the branch and of its base, read whole once, numbers the nodes give
 them; nothing else is read. Off a branch, nothing changes: the body is the one written.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from waterfall.api.contract.models import NodeDifference
 from waterfall.api.numbering import branch_read, renumbered
@@ -55,17 +55,18 @@ def branch_written(
     found = branch_read(session, place, written)
     if found is None:
         return body
-    renumbered(body, rows_read(found))
     at = {str(each.view.node_id): each for each in found.items}
-    for node in [*body["nodes"], *body["ancestors"]]:
+    removed = _removed(found, deleted)
+    if removed:
+        rank = {each: turn for turn, each in enumerate(at)}
+        given = [*body["nodes"], *(written(each.view) for each in removed)]
+        body["nodes"] = sorted(given, key=lambda node: rank.get(node["node_id"], len(rank)))
+    # The nodes removed too are numbered as the read numbers them, their links with them.
+    renumbered(body, rows_read(found))
+    for node in cast("list[dict[str, Any]]", [*body["nodes"], *body["ancestors"]]):
         held = at.get(node["node_id"])
         if held is not None:
             node.update(_mark(held))
-    removed = _removed(found, deleted)
-    if removed:
-        rank = {each: place for place, each in enumerate(at)}
-        given = [*body["nodes"], *({**written(each.view), **_mark(each)} for each in removed)]
-        body["nodes"] = sorted(given, key=lambda node: rank.get(node["node_id"], len(rank)))
     return body
 
 
@@ -88,16 +89,18 @@ def _removed(found: Comparison, deleted: Collection[UUID]) -> list[ComparedNode]
     """Give the nodes of the base a write removes, at their place, in the order of the union.
 
     Those of the lineages it deleted, and every node the union holds under them, removed before
-    and now under a node removed.
+    and now under a node removed. Whatever the order the union lists a parent and its children in.
     """
     lineages = set(deleted)
+    gone = [each for each in found.items if each.difference == REMOVED]
+    children: dict[UUID | None, list[UUID]] = {}
+    for each in gone:
+        children.setdefault(each.view.parent_id, []).append(each.view.node_id)
     held: set[UUID] = set()
-    found_nodes: list[ComparedNode] = []
-    for each in found.items:
-        view = each.view
-        if each.difference != REMOVED:
-            continue
-        if view.lineage_id in lineages or view.parent_id in held:
-            held.add(view.node_id)
-            found_nodes.append(each)
-    return found_nodes
+    pending = [each.view.node_id for each in gone if each.view.lineage_id in lineages]
+    while pending:
+        node_id = pending.pop()
+        if node_id not in held:
+            held.add(node_id)
+            pending.extend(children.get(node_id, ()))
+    return [each for each in gone if each.view.node_id in held]

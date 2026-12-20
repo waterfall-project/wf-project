@@ -152,7 +152,9 @@ class NodesWritten:
     and the tasks whose amounts it changed without writing them, each in the order of the plan;
     ``totals`` none for a write that read no structure (a paste that writes nothing);
     ``deleted_lineages`` the lineages of the nodes it deleted — a deletion, an undoing or a redoing
-    —, which a branch gives back removed where its base holds them (US-4920, #6458).
+    —, which a branch gives back removed where its base holds them (US-4920, #6458). No other
+    write answered by ``NodesWritten`` takes a node out of the tree — a cell, a creation, a move,
+    a link, a paste, a progress —; the import of a file, which does, answers by a report.
     """
 
     nodes: tuple[NodeView, ...]
