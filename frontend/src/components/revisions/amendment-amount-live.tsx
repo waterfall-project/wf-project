@@ -3,7 +3,7 @@
 /**
  * The amount of the amendment a grid reads, at its head (US-4940, US-4960): the one the page read
  * with the structure, then read anew from the structure (`readAmendmentAmount`) each time the
- * screen counts a write answered (`structure-writes.ts`) — an entry, a gesture, a paste —, without
+ * screen counts a write answered (`structure-writes.tsx`) — an entry, a gesture, a paste —, without
  * reading the grid again, so that it follows a series of entries. The page read anew
  * (`router.refresh()` after an update, a creation) brings its own, which prevails over one read
  * before it. Only the last reading is kept (défaut n° 1 de `typescript.md`), and a reading that
