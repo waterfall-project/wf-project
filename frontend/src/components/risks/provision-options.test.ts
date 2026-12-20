@@ -2,14 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from "vitest";
 
-import { example, type FakeAnswers } from "@/test/fixtures";
+import { example, type FakeAnswers, type FakeClient } from "@/test/fixtures";
 
 import { readProvisionOptions } from "./provision-options";
 
-const server = vi.hoisted((): { answers: FakeAnswers } => ({ answers: {} }));
+const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
+  answers: {},
+  clients: [],
+}));
 vi.mock("@/api/server", async () => {
   const { fakeClient: made } = await import("@/test/fixtures");
-  return { serverClient: () => made(server.answers) };
+  return {
+    serverClient: () => {
+      const client = made(server.answers);
+      server.clients.push(client);
+      return client;
+    },
+  };
 });
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
@@ -88,6 +97,15 @@ describe("what the form of a risk offers, [US-4990] [WF-RIS-0010-A]", () => {
       expect(options.categories).toEqual([]);
     },
   );
+
+  it("asks the tasks with their kind, which a projected read returns only when it is named", async () => {
+    answering();
+    await readProvisionOptions(PROJECT, REVISION);
+    const nodes = server.clients
+      .flatMap(({ calls }) => calls)
+      .find(({ route }) => route === NODES);
+    expect(nodes?.query.get("fields")?.split(",")).toEqual(["kind", "task.label"]);
+  });
 
   it("offers expense lines alone to a session refused the roles (403)", async () => {
     answering({ [ROLES]: { problem: { code: "PERMISSION_MISSING", status: 403 } } });

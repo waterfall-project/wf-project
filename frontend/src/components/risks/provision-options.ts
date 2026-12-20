@@ -96,11 +96,12 @@ async function readTasks(
     client.GET("/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes", {
       params: {
         path: { ...path, structure_id: main.structure_id },
-        query: { kinds: ["task"], fields: ["task.label"] },
+        query: { kinds: ["task"], fields: ["kind", "task.label"] },
       },
     }),
   );
-  // The fake back ignores the filter of the kinds: the tasks are kept once more.
+  // A read projected returns the `kind` only when it is named: it is, to keep the tasks alone once
+  // more — the fake back ignores the filter of the kinds.
   return (nodes?.items ?? []).flatMap(({ node_id: id, kind, task }) =>
     kind === "task" && task !== undefined && task !== null ? [{ id, label: task.label }] : [],
   );
