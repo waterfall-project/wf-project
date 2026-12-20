@@ -1132,7 +1132,7 @@ vingt risques après un avenant de 12 138 ms à 669 ms ; celle des clés étrang
 
 ## US-4910 — L'ouverture d'une révision se fait en tâche de fond, et montre sa progression
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REV-0010-A`
 - **opérations** : `createRevision`, `getBackgroundTask`, `getBackgroundTaskResult`,
   `getRevision`, `listRevisions`

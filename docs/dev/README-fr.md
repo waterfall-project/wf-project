@@ -2959,9 +2959,8 @@ suit la permission de modification d'une fonction de portée `platform` (`Platfo
 les commandes d'une sauvegarde sont celles qu'elle liste (`Backup.available_commands`, EP-14/L43f),
 le téléchargement et la restauration comprises. Griser n'est qu'une commodité : une commande
 disponible lance son action serveur, et le refus du serveur est dit par `OutcomeNotice`. Pressée,
-elle attend ce qu'elle a lancé — sa requête, écriture lente faite dans la requête comprise
-(l'ouverture d'une révision), ou la tâche de fond qu'elle a remise au suivi, jusqu'à sa fin
-(`useTaskRunning`) — de la même façon partout (`waiting.tsx`, #3103) : inerte (`aria-disabled`,
+elle attend ce qu'elle a lancé — sa requête, ou la tâche de fond qu'elle a remise au suivi, jusqu'à
+sa fin (`useTaskRunning`) — de la même façon partout (`waiting.tsx`, #3103) : inerte (`aria-disabled`,
 une seconde pression ne relance rien), `aria-busy`, une roue à la place de son icône, à côté de son
 libellé, qui reste ; une réponse, un échec compris, la rend. L'attente se retrouve au remontage, dans
 l'onglet : le bouton remet sa tâche au suivi avec ce qu'il vise (`aim`, composé par `taskAim` de sa
