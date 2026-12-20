@@ -164,7 +164,7 @@ def test_without_a_published_version_the_tool_says_it_is_not_executed(
     assert "WF-DAT-0140-A is not held" in said
 
 
-@pytest.mark.story("US-5010f")
+@pytest.mark.story("US-5010")
 def test_a_file_outside_the_restorations_does_not_run_in_their_process(tmp_path: Path) -> None:
     (tmp_path / "tests").mkdir()
     for name in [*RESTORATIONS, "tests/test_users.py"]:
@@ -183,14 +183,14 @@ def test_a_file_outside_the_restorations_does_not_run_in_their_process(tmp_path:
     assert theirs[-1] == rest[-1] == "--shard=1/3"
 
 
-@pytest.mark.story("US-5010f")
+@pytest.mark.story("US-5010")
 def test_the_restorations_a_version_does_not_hold_are_not_named(tmp_path: Path) -> None:
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_restoration.py").write_text("", encoding="utf-8")
     assert restorations(tmp_path) == ["tests/test_restoration.py"]
 
 
-@pytest.mark.story("US-5010f")
+@pytest.mark.story("US-5010")
 def test_the_two_processes_leave_one_report_and_one_code(tmp_path: Path) -> None:
     first, second = tmp_path / "first.jsonl", tmp_path / "second.jsonl"
     first.write_text('{"test": "a"}\n', encoding="utf-8")
@@ -204,7 +204,7 @@ def test_the_two_processes_leave_one_report_and_one_code(tmp_path: Path) -> None
     assert combined([NO_TEST, NO_TEST]) == NO_TEST
 
 
-@pytest.mark.story("US-5010f")
+@pytest.mark.story("US-5010")
 @pytest.mark.parametrize("odd", [-9, -11, 2, 3, 4])
 def test_a_process_that_did_not_end_is_not_hidden_by_the_other_one(odd: int) -> None:
     for codes in ([odd, 0], [0, odd], [odd, 1], [odd, NO_TEST], [NO_TEST, odd]):
@@ -256,7 +256,7 @@ def played(
     return commands, judging, reports, migrationtests.main([], {})
 
 
-@pytest.mark.story("US-5010f")
+@pytest.mark.story("US-5010")
 def test_main_judges_the_combined_code_and_the_merged_report(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -269,7 +269,7 @@ def test_main_judges_the_combined_code_and_the_merged_report(
     assert result == 0
 
 
-@pytest.mark.story("US-5010f")
+@pytest.mark.story("US-5010")
 def test_main_fails_when_a_process_was_killed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -280,7 +280,7 @@ def test_main_fails_when_a_process_was_killed(
     assert result == 1
 
 
-@pytest.mark.story("US-5010f")
+@pytest.mark.story("US-5010")
 def test_without_a_restoration_in_the_tree_one_process_runs_without_ignoring_any(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
