@@ -512,6 +512,12 @@ services:
       # What the status screen presents (WF-ADM-0130, #4636): the retention the purge of the worker
       # applies, and the thresholds the rules of Prometheus are written with (x-alert-thresholds).
       WATERFALL_BACKGROUND_TASK_RETENTION_DAYS: ${WATERFALL_BACKGROUND_TASK_RETENTION_DAYS:-30}
+    # Its limit of memory is a ceiling, not a reservation, and it is for the whole container: the
+    # processes that serve (WATERFALL_API_PROCESSES, four in production.env.example) times the peak
+    # of one plus two readings of a workbook at its limit, plus 25 % (US-5100): 4 x (674 + 907) x
+    # 1.25 = 7,905 MiB, 8 GiB. The source of the peaks, the estimate of the worker and the method to
+    # measure again are in deploy/compose/README.md, "La mémoire de l'API et du worker".
+    mem_limit: 8g
     secrets:
       - external-locations
     volumes:
@@ -551,6 +557,9 @@ services:
       # as timed out (#4656).
       WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS: ${WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS:-3600}
     command: ["waterfall-worker"]
+    # Its limit of memory: one process, an estimate (US-5100); see the notice,
+    # deploy/compose/README.md, "La mémoire de l'API et du worker".
+    mem_limit: 3g
     secrets:
       - external-locations
     volumes:

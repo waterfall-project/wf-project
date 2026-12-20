@@ -493,6 +493,23 @@ def test_a_reading_past_its_delay_whole_is_refused_and_its_process_apart_killed(
 
 
 @pytest.mark.story("US-5100")
+def test_a_reading_that_gave_its_rows_is_no_overrun_when_closed_past_its_delay(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # #6850: the delay of the reading whole is spent once the rows are given (the reader's own time
+    # in its ``with`` counts): the reading succeeds, its peaks are kept, no overrun is logged.
+    monkeypatch.setattr(workbook_reading, "READING", 1.0)
+    reading = READINGS["actual_costs"]
+    with capture_logs() as logs, opened_workbook(reading.base()) as opened:
+        assert isinstance(opened, ApartWorkbook)
+        rows = opened.bounded_rows(opened.worksheets[0].iter_rows(values_only=True))
+        time.sleep(1.2)  # the reader works on its rows: READING is spent when it closes
+    assert rows
+    assert opened.peak is not None
+    assert [entry for entry in logs if entry["log_level"] == "warning"] == []
+
+
+@pytest.mark.story("US-5100")
 def test_a_process_apart_that_answers_no_peaks_when_closed_is_killed_at_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
