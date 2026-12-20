@@ -550,7 +550,7 @@ duration Keycloak gives its session, `refresh_expires_in` — and leads to the t
 whole address; an unknown `state`, already used or too old, starts the sign-in again; a sign-in
 the realm refuses — an error on return, a refused code, a wrong nonce — leads to the home page
 without a session, never to `/login`, which the Keycloak session would loop, and leaves a short
-cookie (`wf_sign_in_refused`, a few minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) that a
+cookie (`__Host-wf_sign_in_refused`, a few minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) that a
 successful sign-in forgets (#2914). Keycloak or Redis unreachable, or Keycloak mute beyond the
 timeout, `/login` and `/auth/callback` lead to `/login/unavailable`, forgetting the
 `__Host-wf_session` cookie — the page would otherwise re-read Redis for it —, which says the service
@@ -577,7 +577,7 @@ link (`decode`); it is `requestBearer` that decides, once for the screens, the r
 the account of the layout, the installation that decides the language — excepted: `serverClient({
 session: "optional" })` has them leave without a token, so that the page of a service out of reach
 (`/login/unavailable`) renders instead of leading to the sign-in, which would loop. Only the
-`wf_sign_in_refused` cookie, left by a sign-in the realm refused, changes the screen of a request
+`__Host-wf_sign_in_refused` cookie, left by a sign-in the realm refused, changes the screen of a request
 without a session cookie, which does not leave either (`SignInRefused`): the screen says the
 identity provider refused the sign-in (`failure.signInRefused`, the failure screen as well as « not
 found ») and offers to start again by a link, without leading there by itself: leading there would

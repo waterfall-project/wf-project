@@ -557,7 +557,7 @@ d'identité, ouvre la session — ses jetons dans Redis pour la durée que Keycl
 `refresh_expires_in` — et mène à l'écran visé, son adresse entière ; un `state` inconnu, déjà
 employé ou trop vieux recommence la connexion ; une connexion que le royaume refuse — une erreur au
 retour, un code refusé, un nonce faux — mène à l'accueil sans session, jamais à `/login`, que la
-session de Keycloak bouclerait, et laisse un témoin court (`wf_sign_in_refused`, quelques minutes,
+session de Keycloak bouclerait, et laisse un témoin court (`__Host-wf_sign_in_refused`, quelques minutes,
 `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) qu'une connexion réussie efface (#2914). Keycloak ou
 Redis injoignable, ou Keycloak muet au-delà du délai, `/login` et `/auth/callback` mènent à
 `/login/unavailable` en oubliant le témoin `__Host-wf_session` — la page relirait sinon Redis pour
@@ -583,7 +583,7 @@ lien (`decode`) ; c'est `requestBearer` qui en décide, une fois pour les écran
 coquille — le compte de la mise en page, l'installation qui décide la langue — exceptées :
 `serverClient({ session: "optional" })` les fait partir sans jeton, pour que la page « service
 injoignable » (`/login/unavailable`) se rende au lieu de mener à la connexion, qui bouclerait. Seul
-le témoin `wf_sign_in_refused`, laissé par une connexion que le royaume a refusée, change l'écran
+le témoin `__Host-wf_sign_in_refused`, laissé par une connexion que le royaume a refusée, change l'écran
 d'une requête sans témoin de session, qui ne part pas davantage (`SignInRefused`) : l'écran dit que
 le fournisseur d'identité a refusé la connexion (`failure.signInRefused`, l'écran de panne comme
 « Introuvable ») et offre de recommencer par un lien, sans y mener seul : y mener bouclerait ; une

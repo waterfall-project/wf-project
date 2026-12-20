@@ -330,6 +330,13 @@ describe("the token of a request", () => {
     expect(client.calls).toEqual([]);
   });
 
+  it("does not read a cookie of refusal without the prefix __Host-, which a neighbouring subdomain may set: the read leads to the sign-in as for a visitor without a session [WF-SEC-0020-A]", async () => {
+    state.jar = cookieJar({ wf_sign_in_refused: "1" });
+    const client = fakeClient({ "GET /projects": SESSION_REQUIRED }, {}, requestBearer);
+    expect(await failureOfRead(client)).toMatchObject({ digest: SESSION_LOST_DIGEST });
+    expect(client.calls).toEqual([]);
+  });
+
   it("says a page refused after a sign-in the realm refused, the read not leaving [WF-SEC-0020-A]", async () => {
     state.jar = cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" });
     const client = fakeClient({ "GET /projects": SESSION_REQUIRED }, {}, requestBearer);
@@ -366,7 +373,7 @@ describe("the cookie that binds a sign-in to its browser", () => {
     ["given", signInCookie("s"), "Max-Age=900"],
     ["spent", spentSignInCookie("s"), "Max-Age=0"],
   ])(
-    "is %s under the prefix __Host-, for the whole front, by its host alone: a neighbouring subdomain cannot set one for a return it holds [US-5040]",
+    "is %s under the prefix __Host-, for the whole front, by its host alone: a neighbouring subdomain cannot set one for a return it holds [WF-SEC-0020-A]",
     (_, cookie, age) => {
       const [pair = "", ...attributes] = cookie.split("; ");
       expect(signInCookieName("s")).toBe("__Host-wf_sign_in_s");

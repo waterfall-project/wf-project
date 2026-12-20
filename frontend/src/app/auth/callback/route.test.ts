@@ -155,7 +155,7 @@ describe("the return of the sign-in", () => {
     expect(await readSession(sessionIdOf(own))).toMatchObject({ subject: "intruder" });
   });
 
-  it("opens no session for a return whose cookie of the sign-in lacks the prefix __Host-, which a neighbouring subdomain may set, and spends its own for the whole front [US-5040]", async () => {
+  it("opens no session for a return whose cookie of the sign-in lacks the prefix __Host-, which a neighbouring subdomain may set, and spends its own for the whole front [WF-SEC-0020-A]", async () => {
     const { address, cookie } = await start("/projects");
     const [name = ""] = Object.keys(cookie);
     expect(name.startsWith("__Host-wf_sign_in_")).toBe(true);

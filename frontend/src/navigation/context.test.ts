@@ -165,7 +165,7 @@ describe("the reading context", () => {
   });
 
   it.each(["http:elsewhere.example/projects/1", "x/projects/1", "\\projects\\1"])(
-    "gives no link back to the project from a cookie that is no path of the front: %j [US-5040]",
+    "gives no link back to the project from a cookie that is no path of the front: %j [WF-SEC-0020-A]",
     (value) => {
       expect(rememberedAddress(value)).toBeUndefined();
       expect(rememberedAddress(`${value}?as_of=2026-05-31`)).toBeUndefined();

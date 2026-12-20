@@ -70,8 +70,11 @@ export function forgottenSessionCookie(): string {
   return `${SESSION_COOKIE}=; ${SESSION_ATTRIBUTES}; Max-Age=0`;
 }
 
-/** The cookie that says a sign-in was refused by the realm a moment ago (#2914). */
-export const SIGN_IN_REFUSED_COOKIE = "wf_sign_in_refused";
+/**
+ * The cookie that says a sign-in was refused by the realm a moment ago (#2914). Under the prefix
+ * `__Host-`: a neighbouring subdomain cannot set one.
+ */
+export const SIGN_IN_REFUSED_COOKIE = "__Host-wf_sign_in_refused";
 
 /** How long a refused sign-in is remembered, in seconds: a few minutes, no more. */
 export const SIGN_IN_REFUSED_LIFETIME = 5 * 60;
