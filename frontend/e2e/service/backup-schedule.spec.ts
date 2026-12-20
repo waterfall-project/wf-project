@@ -243,14 +243,17 @@ const GRID_PAGE = 10;
  * The backups a grid lists once it shows the first page of the list the service answers for the
  * filter, read by the identifiers and in the order of the answer: a state that only the filtered
  * list satisfies, which neither the list before the filter nor a grid read before its rows does
- * (#5043). An answer of none is waited for by the empty state the grid says, since no row can
- * stand for it. The answer is read as one page (`limit=100`), and the grid shows the first
- * `GRID_PAGE` of it.
+ * (#5043). An answer of none is waited for by the empty row the grid shows under a filter (the grid
+ * stays, with its bar; "Aucune sauvegarde." is the page of a list with no filter at all), since
+ * no row can stand for it. The answer is read as one page (`limit=100`), and the grid shows the
+ * first `GRID_PAGE` of it.
  */
 async function listedAs(grid: Locator, answered: string[]): Promise<string[]> {
   const expected = answered.slice(0, GRID_PAGE);
   if (expected.length === 0) {
-    await expect(grid.page().getByText("Aucune sauvegarde.")).toBeVisible({ timeout: WORKING });
+    await expect(grid.getByText("Aucune ligne ne répond à la demande.")).toBeVisible({
+      timeout: WORKING,
+    });
   } else {
     await expect
       .poll(() => listed(grid), { timeout: WORKING, message: "the rows of the filtered list" })
