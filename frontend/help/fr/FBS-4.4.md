@@ -15,7 +15,7 @@ En tête de l’écran :
 - **Charge** mène au plan de charge, la répartition mensuelle des charges de la révision, par rôle ;
 - **Dépenses** mène à la projection de dépenses, la dépense de la révision, par mois et par nature de coût ;
 - **Importer / Exporter** mène à l’écran où un devis s’importe d’un fichier, quand le projet offre cet import ;
-- **Exporter** demande le fichier « Devis » de la grille, qui se télécharge de lui-même une fois prêt. Sur la grille d’un avenant, le menu offre deux entrées : **Devis — tout le projet avec l’avenant** et **Devis — ce que l’avenant change**, qui ne reprend que les tâches et les lignes que l’avenant ajoute, modifie ou retire, sous leurs tâches parentes. Un fichier qui ne porte que ce que l’avenant change ne se réimporte pas.
+- **Exporter** demande le fichier « Devis » de la grille, qui se télécharge de lui-même une fois prêt. Sur la grille d’un avenant, le menu offre deux entrées : **Devis — tout le projet avec l’avenant** et **Devis — ce que l’avenant change**, qui ne reprend que les tâches et les lignes que l’avenant ajoute, modifie ou retire, sous leurs tâches parentes. Un fichier qui ne porte que ce que l’avenant change ne s’importe que sur un avenant, sans rien retirer.
 
 Au-dessus de la grille :
 

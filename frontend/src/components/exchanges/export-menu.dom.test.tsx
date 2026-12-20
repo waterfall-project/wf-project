@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
+import type { components } from "@/api/generated/schema";
 import type { Revision } from "@/components/context/read-only";
 import { EndCards } from "@/components/tasks/end-cards";
 import { POLL_INTERVAL } from "@/components/tasks/task-entry";
@@ -43,14 +44,11 @@ function serve(answers: FakeAnswers) {
   return client;
 }
 
+type StructureKind = components["schemas"]["StructureKind"];
 type Nature = "ms_project_schedule" | "estimate";
 
 /** The shell around the menu of a nature on a revision. */
-function shell(
-  kind: Nature,
-  revision: Revision | undefined,
-  structureKind?: "main" | "amendment" | "risk",
-) {
+function shell(kind: Nature, revision: Revision | undefined, structureKind?: StructureKind) {
   const view = exportMenuView(revision, kind, STRUCTURE, structureKind);
   if (view === undefined) {
     throw new Error("no export listed");
@@ -68,11 +66,7 @@ function shell(
 }
 
 /** The menu of a nature on a revision, in the shell. */
-function open(
-  kind: Nature,
-  revision: Revision | undefined,
-  structureKind?: "main" | "amendment" | "risk",
-) {
+function open(kind: Nature, revision: Revision | undefined, structureKind?: StructureKind) {
   return render(shell(kind, revision, structureKind));
 }
 
@@ -286,6 +280,7 @@ describe("the button « Exporter » of the grid of an amendment offers the estim
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL * 2));
     await waitFor(() => {
       expect(frames).toHaveLength(1);
+      expect(screen.getAllByText(new RegExp(CHANGES)).length).toBeGreaterThan(0);
     });
   });
 

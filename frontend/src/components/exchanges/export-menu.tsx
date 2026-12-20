@@ -142,6 +142,10 @@ export function ExportMenu(props: ExportMenuProps) {
   const refused = formats.find(
     (format) => entryKey(format) === pressed && !format.offer.is_available,
   );
+  const nameOf = (format: ExportFormat) =>
+    format.scope === undefined
+      ? t(`enums.ExportKind.${format.kind}`)
+      : t(`commands.exportMenu.scope.${format.scope}`);
   const choose = (format: ExportFormat) => {
     if (!format.offer.is_available) {
       setPressed(entryKey(format));
@@ -149,12 +153,12 @@ export function ExportMenu(props: ExportMenuProps) {
       return;
     }
     setPressed(undefined);
-    ask(format.kind, format.scope === "changes" ? { ...more, filtered: true } : more);
+    ask(
+      format.kind,
+      format.scope === "changes" ? { ...more, filtered: true } : more,
+      format.scope === "changes" ? nameOf(format) : undefined,
+    );
   };
-  const nameOf = (format: ExportFormat) =>
-    format.scope === undefined
-      ? t(`enums.ExportKind.${format.kind}`)
-      : t(`commands.exportMenu.scope.${format.scope}`);
   const [only] = formats;
   const single = formats.length === 1 && only !== undefined ? only : undefined;
   const singleName = single === undefined ? "" : t(`enums.ExportKind.${single.kind}`);
