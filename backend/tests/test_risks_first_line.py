@@ -94,9 +94,7 @@ def own_marks(project: Costed, risk: dict[str, Any]) -> dict[str, tuple[str, str
     labels: dict[str, str | None] = {
         each["node_id"]: each["task"]["label"] if each["task"] else None for each in items
     }
-    return {
-        each["node_id"]: (each["difference"], labels.get(each["parent_id"])) for each in items
-    }
+    return {each["node_id"]: (each["difference"], labels.get(each["parent_id"])) for each in items}
 
 
 def mark_of(project: Costed, risk: dict[str, Any], label: str) -> tuple[str, str | None]:
