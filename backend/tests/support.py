@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, Self, cast
 from urllib.parse import parse_qs, urljoin, urlsplit
 from uuid import uuid4
 from weakref import WeakKeyDictionary
@@ -804,7 +804,13 @@ class RefusalClock:
     Only the files named see it (``time.monotonic`` and ``time.sleep`` are the module's, which a
     migration loaded by Alembic cannot be patched through): the others read the real time. The
     retry that follows the ``stop_after``-th refusal waits on ``gate`` until the test sets it, so
-    that a test holds the lock for exactly that many refusals, whatever the machine's speed.
+    that a test holds the lock for exactly that many refusals, whatever the machine's speed. The
+    files are named by their file name, ``env.py``, not by the end of their path.
+
+    Used as a context manager, entered after the pool that runs the migration (``with
+    ThreadPoolExecutor(1) as pool, clock:``), it sets ``gate`` on leaving, the test failed or not:
+    the thread of the migration is then freed at once, and the pool does not wait sixty seconds
+    for it.
     """
 
     def __init__(
@@ -816,9 +822,15 @@ class RefusalClock:
         self.gate = threading.Event()
         real_monotonic, real_sleep = time.monotonic, time.sleep
 
+        names = frozenset(files)
+
         def ours() -> bool:
-            caller = inspect.stack(0)[2]
-            return caller.filename.endswith(files)
+            # The frame of the caller of ``monotonic`` or ``sleep``, two above this one, named by
+            # the name of its file alone: no stack is built, and ``env.py`` is not ``myenv.py``.
+            frame = inspect.currentframe()
+            for _ in range(2):
+                frame = frame.f_back if frame else None
+            return frame is not None and Path(frame.f_code.co_filename).name in names
 
         def monotonic() -> float:
             if not ours():
@@ -837,3 +849,9 @@ class RefusalClock:
 
         monkeypatch.setattr(time, "monotonic", monotonic)
         monkeypatch.setattr(time, "sleep", sleep)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.gate.set()

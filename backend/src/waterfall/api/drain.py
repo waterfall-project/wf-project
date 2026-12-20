@@ -7,12 +7,17 @@ moment before the server is stopped. From then on, each answer closes its connec
 (``Connection: close``): a client that keeps its connections to this instance — the server of the
 front, whose connections the cluster keeps on the pod they were opened to — drops each once
 answered, and opens the next to an instance that stays. A connection that serves nothing in the
-meantime is closed idle: the server closes a connection idle for ``IDLE_SECONDS`` (uvicorn's
+meantime is closed idle: the server closes any connection that has served a response once it has
+been idle for ``IDLE_SECONDS`` (uvicorn's
 ``timeout_keep_alive``, set by ``waterfall.api.main``; its HTTP is h11's, which sends no
-``Keep-Alive`` header), fewer than the ten seconds of the wait (``waterfall.drainSeconds`` in the
-chart) — and the server of the front, Node's ``fetch`` (undici 8 in Node 26), closes its own sooner,
-idle for four seconds, its ``keepAliveTimeout`` by default when the server gives no ``Keep-Alive``.
-By the stop, none is left open.
+``Keep-Alive`` header; the timer starts after a first complete response, so a connection opened
+that sends no request has none), fewer than the ten seconds of the wait
+(``waterfall.drainSeconds`` in the chart) — and the server of the front, Node's ``fetch``
+(undici 8 in Node 26), closes its own sooner, idle for four seconds, its ``keepAliveTimeout`` by
+default when the server gives no ``Keep-Alive``.
+By the stop, none is left open that has served a response; the front opens none without a
+request, and the test of the chart (``tools/tests/test_chartdrain.py``) ties the wait to
+``IDLE_SECONDS``.
 
 Without it, the server closed at its stop every connection idle at that moment: a request sent on
 one just then was lost, and the front, which sends a read once more, sent it again on another
