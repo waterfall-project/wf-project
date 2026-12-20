@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -280,8 +280,22 @@ describe("the button « Exporter » of the grid of an amendment offers the estim
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL * 2));
     await waitFor(() => {
       expect(frames).toHaveLength(1);
-      expect(screen.getAllByText(new RegExp(CHANGES)).length).toBeGreaterThan(0);
     });
+    const end = await screen.findByRole("log");
+    expect(within(end).getByText(`Tâche terminée : Export « ${CHANGES} ».`)).toBeInTheDocument();
+  });
+
+  it("keeps the subject « Devis » on the card of the whole entry [US-4950] [WF-INTF-0110-A]", async () => {
+    serve({
+      [EXPORT]: { example: "task_export_queued", status: 202 },
+      [TASK]: "task_export_succeeded",
+    });
+    open("estimate", example("revision") as Revision, "amendment");
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: WHOLE }));
+    await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL * 2));
+    const end = await screen.findByRole("log");
+    expect(within(end).getByText("Tâche terminée : Export « Devis ».")).toBeInTheDocument();
   });
 
   it("tells, for each entry, what the unavailable export lacks, and asks nothing [US-4950] [WF-IHM-0090]", async () => {

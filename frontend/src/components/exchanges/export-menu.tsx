@@ -153,11 +153,11 @@ export function ExportMenu(props: ExportMenuProps) {
       return;
     }
     setPressed(undefined);
-    ask(
-      format.kind,
-      format.scope === "changes" ? { ...more, filtered: true } : more,
-      format.scope === "changes" ? nameOf(format) : undefined,
-    );
+    if (format.scope === "changes") {
+      ask(format.kind, { ...more, filtered: true }, { subject: nameOf(format) });
+    } else {
+      ask(format.kind, more);
+    }
   };
   const [only] = formats;
   const single = formats.length === 1 && only !== undefined ? only : undefined;

@@ -63,10 +63,14 @@ function commandOf(target: ExportTarget, kind: ExportKind, more: Partial<ExportR
 export interface ExportRequestState {
   /**
    * Ask for an export of the kind, with what the kind takes besides the revision (`depth`,
-   * `review_date`, `structure_id`, `reading`); nothing while the last one is awaited. The
-   * `subject` names the export on its cards, the name of its kind by default.
+   * `review_date`, `structure_id`, `reading`); nothing while the last one is awaited. With
+   * `options.subject`, the export is named so on its cards, by the name of its kind by default.
    */
-  readonly ask: (kind: ExportKind, more?: Partial<ExportRequest>, subject?: string) => void;
+  readonly ask: (
+    kind: ExportKind,
+    more?: Partial<ExportRequest>,
+    options?: { readonly subject?: string },
+  ) => void;
   /** Whether the request is on its way to the server, not yet answered. */
   readonly busy: boolean;
   /** Whether an export is awaited: asked, running, or lost once sent until the screen is read. */
@@ -102,7 +106,11 @@ export function useExportRequest(target: ExportTarget): ExportRequestState {
   const waiting = busy || running || reading;
   // A link clicked while the export is asked waits for it, and is not followed when refused.
   const held = useHeldCommand();
-  const ask = (kind: ExportKind, more: Partial<ExportRequest> = {}, subject?: string) => {
+  const ask = (
+    kind: ExportKind,
+    more: Partial<ExportRequest> = {},
+    { subject }: { readonly subject?: string } = {},
+  ) => {
     if (waiting) {
       return;
     }

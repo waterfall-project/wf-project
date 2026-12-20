@@ -15,7 +15,7 @@ At the top of the screen:
 - **Workload** leads to the workload, the monthly breakdown of the loads of the revision, by role;
 - **Spending** leads to the spending projection, the spending of the revision by month and by cost type;
 - **Import / Export** leads to the screen where an estimate is imported from a file, when the project offers this import;
-- **Export** requests the “Estimate” file of the grid, which downloads by itself once ready. On the grid of an amendment, the menu offers two entries: **Estimate — the whole project with the amendment** and **Estimate — what the amendment changes**, which holds only the tasks and the lines that the amendment adds, modifies or removes, under their parent tasks. A file that holds only what the amendment changes can be imported only onto an amendment, and removes nothing.
+- **Export** requests the “Estimate” file of the grid, which downloads by itself once ready. On the grid of an amendment, the menu offers two entries: **Estimate — the whole project with the amendment** and **Estimate — what the amendment changes**, which holds only the tasks and the lines that the amendment adds, modifies or removes, under their parent tasks. The file holds only what the amendment changes; the import screen does not accept it yet.
 
 Above the grid:
 
