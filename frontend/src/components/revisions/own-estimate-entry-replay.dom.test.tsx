@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeAnswers, fakeClient } from "@/test/fixtures";
+import { behindTheContract, example, type FakeAnswers, fakeClient } from "@/test/fixtures";
 
 import { type Entry, type Fresh, notFound, useEntryGuard } from "./entry-guard";
 import { OwnEstimateEntry } from "./own-estimate-entry";
@@ -26,6 +26,7 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 type NodesWritten = components["schemas"]["NodesWritten"];
+type Problem = components["schemas"]["Problem"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -232,6 +233,33 @@ describe("the entry the update presented to confirm withholds [US-4980]", () => 
     ).toBeVisible();
     expect(screen.queryByText(/a été rejouée/)).toBeNull();
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the refusal above and the entry not written, when the nodes cannot be read to write it again [US-4980] [WF-RIS-0070-A]", async () => {
+    const sent: (Fresh | undefined)[] = [];
+    const client = mount(
+      CONFIRMABLE,
+      entered(sent, TASK, "task", "label", "Installation et essais"),
+    );
+    behindTheContract(client, NODES, {
+      ...(example("structure_recompose_revision_marked") as Problem),
+      status: 404,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
+    // The refusal is said as an alert, and the entry, not written, points to it.
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(
+      await screen.findByText(
+        /Votre saisie n’a pas été écrite : le refus est dit plus haut\. Saisissez-la de nouveau si vous la voulez toujours\./,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Libellé de « Installation sur site » : Installation et essais/),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+    expect(screen.queryByText(/a été rejouée/)).toBeNull();
   });
 
   it("does not say a refused entry replayed, and counts only the written ones, in a mixed case [US-4980] [WF-RIS-0070-A]", async () => {
