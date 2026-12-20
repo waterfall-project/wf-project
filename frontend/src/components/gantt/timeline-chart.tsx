@@ -86,7 +86,8 @@ import { formatLocale, formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import { KEPT_COLORS, timelinePreferences } from "./colors";
-import { GanttAxis, GanttRows, percent, useGanttView, zoomCommands } from "./gantt";
+import { GanttAxis, GanttRows, useGanttView, zoomCommands } from "./gantt";
+import { percent } from "./scale";
 import {
   type LaneMove,
   laneCount,

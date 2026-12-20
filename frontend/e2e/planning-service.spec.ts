@@ -107,7 +107,10 @@ test("draws the links and the hierarchy of the planning, the critical path the s
   const row = (number: number, label: string) =>
     grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
   const bar = (number: number, label: string) =>
-    row(number, label).getByRole("gridcell").nth(at.gantt).getByRole("img").first();
+    row(number, label)
+      .getByRole("gridcell")
+      .nth(at.gantt)
+      .getByRole("img", { name: /^(Du|Jalon) / });
 
   // Les liaisons et la hiérarchie sont visibles: the predecessors by their row number in the grid,
   // each link drawn in the Gantt by its arrow in the row of the successor, the hierarchy by the
