@@ -18,6 +18,7 @@ import {
   type FakeClient,
   fakeClient,
   type Problem,
+  varying,
 } from "@/test/fixtures";
 import { browserOffline } from "@/test/offline";
 
@@ -91,16 +92,17 @@ const OPTIONS: ProvisionOptions = {
 
 const CREATED = example("risk_created") as Risk;
 
-/** The risk the service answers for a line of 200 at 30 %: the severity and the provision it computed. */
-function answered(severity: string, provision: string): FakeAnswers {
-  const body = { ...CREATED, probability: "0.3", severity, provision_amount: provision };
-  return { [CREATE]: { body: JSON.stringify(body), type: "application/json", status: 201 } };
-}
-
-function serve(answers: FakeAnswers = {}): FakeClient {
+/** Serve the fake back; the risk answered, when given, carries the severity and the provision. */
+function serve(answers: FakeAnswers = {}, computed?: [string, string]): FakeClient {
   const client = fakeClient({ [CREATE]: { example: "risk_created", status: 201 }, ...answers });
   server.client = client;
-  return client;
+  return computed === undefined
+    ? client
+    : varying(client, CREATE, "risk_created", 201, {
+        probability: "0.3",
+        severity: computed[0],
+        provision_amount: computed[1],
+      });
 }
 
 function identify(options: ProvisionOptions = OPTIONS) {
@@ -141,11 +143,11 @@ afterEach(() => {
 
 describe("la ligne de coût à la déclaration d'un risque", () => {
   it("[US-4990] [WF-RIS-0010-A] sends the line of 200 with the declaration and says the severity and the provision it is given", async () => {
-    const client = serve(answered("200.00", "60.00"));
+    const client = serve({}, ["200.00", "60.00"]);
     const { form, view } = await open();
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Catégorie de la ligne de coût" }),
-      EXPENSE?.cost_category_id ?? "",
+      EXPENSE.cost_category_id,
     );
     await userEvent.type(within(form).getByRole("textbox", { name: "Débours de la ligne" }), "200");
     await userEvent.selectOptions(
@@ -163,38 +165,38 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
         task_node_id: TASKS[0]?.id,
         estimate_line: {
           quantity: "1",
-          cost_category_id: EXPENSE?.cost_category_id,
+          cost_category_id: EXPENSE.cost_category_id,
           unit_disbursement: "200",
         },
       },
     });
-    const said = screen.getAllByRole("status").map((status) => status.textContent ?? "");
+    const said = screen.getAllByRole("status").map((status) => status.textContent);
     expect(said.join(" ")).toMatch(/gravité 200,00.*provision 60,00/);
     expect(said.join(" ")).not.toContain("réestimé");
   });
 
   it("[US-4990] [WF-RIS-0080-A] says the amount entered is reestimated when the severity differs from it", async () => {
-    serve(answered("206.00", "61.80"));
+    serve({}, ["206.00", "61.80"]);
     const { form } = await open();
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Catégorie de la ligne de coût" }),
-      EXPENSE?.cost_category_id ?? "",
+      EXPENSE.cost_category_id,
     );
     await userEvent.type(within(form).getByRole("textbox", { name: "Débours de la ligne" }), "200");
     await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
     await vi.waitFor(() => {
       expect(router.push).toHaveBeenCalledOnce();
     });
-    const said = screen.getAllByRole("status").map((status) => status.textContent ?? "");
+    const said = screen.getAllByRole("status").map((status) => status.textContent);
     expect(said.join(" ")).toMatch(/gravité 206,00.*200,00.*réestimé.*inflation comprise/);
   });
 
   it("[US-4990] sends a line of hours with its role, the category the role carries left to the server", async () => {
-    const client = serve(answered("120.00", "36.00"));
+    const client = serve({}, ["120.00", "36.00"]);
     const { form } = await open();
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Rôle de la ligne" }),
-      ROLE?.resource_role_id ?? "",
+      ROLE.resource_role_id,
     );
     await userEvent.type(within(form).getByRole("textbox", { name: "Heures de la ligne" }), "8,5");
     await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
@@ -203,7 +205,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     });
     expect(body(client)).toMatchObject({
       first_line: {
-        estimate_line: { quantity: "1", resource_role_id: ROLE?.resource_role_id, hours: "8.5" },
+        estimate_line: { quantity: "1", resource_role_id: ROLE.resource_role_id, hours: "8.5" },
       },
     });
     expect(body(client)).not.toHaveProperty("first_line.task_node_id");
@@ -218,7 +220,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     });
     expect(body(client)).not.toHaveProperty("first_line");
     expect(CREATED.severity).toBe("0.00");
-    const said = screen.getAllByRole("status").map((status) => status.textContent ?? "");
+    const said = screen.getAllByRole("status").map((status) => status.textContent);
     expect(said).toContain("Risque « Indisponibilité de la grue de levage » identifié.");
   });
 
@@ -259,7 +261,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     const { form } = await open();
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Catégorie de la ligne de coût" }),
-      EXPENSE?.cost_category_id ?? "",
+      EXPENSE.cost_category_id,
     );
     await userEvent.type(within(form).getByRole("textbox", { name: "Débours de la ligne" }), "200");
     await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
@@ -293,7 +295,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     const { form } = await open();
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Rôle de la ligne" }),
-      ROLE?.resource_role_id ?? "",
+      ROLE.resource_role_id,
     );
     await userEvent.type(within(form).getByRole("textbox", { name: "Heures de la ligne" }), "1");
     await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
@@ -310,7 +312,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     const { form } = await open();
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Rôle de la ligne" }),
-      ROLE?.resource_role_id ?? "",
+      ROLE.resource_role_id,
     );
     await userEvent.type(within(form).getByRole("textbox", { name: "Heures de la ligne" }), "4");
     await userEvent.click(within(form).getByRole("button", { name: "Créer" }));

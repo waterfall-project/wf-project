@@ -5,9 +5,9 @@
  * added to the own estimate of the risk, written with the declaration so that the severity and the
  * provision are recorded with the risk. Its fields are those of a line created in the grid — the
  * category, then a disbursement, or the hours and the role (`EstimateLineWrite`, WF-DEV-0020) — and
- * the task that bears it, each named by the pointer of the contract it writes (`/first_line/…`), for
- * a refusal of the server to be said at its field. Pure: what the form shows and sends; the rules
- * of the line, and its amount, are the server's (WF-ARC-0020).
+ * the task that bears it, each named by the pointer of the contract it writes (`/first_line/…`),
+ * for a refusal of the server to be said at its field. Pure: what the form shows and sends; the
+ * rules of the line, and its amount, are the server's (WF-ARC-0020).
  */
 import type { components } from "@/api/generated/schema";
 import type { Draft, FormField } from "@/components/reference/reference-form";
@@ -129,8 +129,8 @@ function valueOf(values: Draft, name: string): string | undefined {
 /**
  * The line the form writes, from the values checked: none when no field of it was filled — the
  * declaration is then the one without a line, `first_line` absent. A field left empty is left out:
- * a role makes the line one of labour whose category the server computes, a disbursement the line of
- * its category (WF-DEV-0020).
+ * a role makes the line one of labour whose category the server computes, a disbursement the line
+ * of its category (WF-DEV-0020).
  */
 export function lineBody(values: Draft): RiskFirstLine | undefined {
   if (!lineBegun(values)) {
