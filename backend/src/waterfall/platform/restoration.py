@@ -238,13 +238,26 @@ def end_keeping(connection: Connection) -> None:
     A routine whose rights were set — ``EXECUTE`` taken from ``PUBLIC``, given to the role of the
     service — has them again, which the migrations do not set again: those that made it ran before
     the backup (#4475). One whose rights were never set keeps the default of PostgreSQL. A routine
-    the restored database lacks is skipped, and said so.
+    the restored database lacks is skipped, and said so: one warning per statement skipped, and
+    a routine has two (its ``REVOKE`` and its ``GRANT``).
     """
-    for statement, routine in connection.execute(select(GRANTS.c.statement, GRANTS.c.routine)):
+    # A keeping written by the code from before the rights of the routines has no column
+    # ``routine`` (#6776): its statements are all replayed, none being said to name a routine.
+    columns = inspect(connection).get_columns(GRANTS.name, schema=SCHEMA)
+    if any(column["name"] == "routine" for column in columns):
+        kept_grants = connection.execute(select(GRANTS.c.statement, GRANTS.c.routine)).all()
+    else:
+        kept_grants = [(row[0], None) for row in connection.execute(select(GRANTS.c.statement))]
+    for statement, routine in kept_grants:
         if routine is not None and connection.scalar(select(func.to_regprocedure(routine))) is None:
             logger.warning("restoration.routine_absent", routine=routine)
             continue
-        connection.execute(text(statement))
+        # Sent with no parameter read (#6777, #6867): ``text`` would read a ``:word`` of a quoted
+        # name as a bound parameter, and SQLAlchemy hands psycopg an empty tuple of parameters, on
+        # which psycopg reads a ``%`` as a placeholder; ``no_parameters`` makes it call
+        # ``cursor.execute(statement)`` with none. For this call only: the option set on the
+        # connection would stay on the caller's.
+        connection.exec_driver_sql(statement, execution_options={"no_parameters": True})
     connection.execute(DropSchema(SCHEMA, cascade=True))
 
 
