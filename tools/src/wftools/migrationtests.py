@@ -12,7 +12,9 @@ migrations are. The tree of N is extracted from its tag, the migrations of the b
 own (``backend/src/waterfall/migrations/versions``), and its own tests of its migrations left out
 (``backend/tests/test_migration*.py``): they hold the history of N, that the branch has lengthened.
 Then the tests of the back of N run, as its Makefile ran them, on databases its fixtures create and
-migrate — to the head of the branch.
+migrate — to the head of the branch. The files that restore a backup run in a process of pytest
+of their own, the rest in another (US-5010f, ``RESTORATIONS``): both write their outcomes, which are
+merged and judged once.
 
 A test of N that fails says an incompatibility: the branch migrated the schema in a way the code
 that still runs during an update does not take. It is not mended here; it is a finding, to settle
@@ -51,6 +53,22 @@ TOOLS = REPOSITORY / "tools" / "src"
 PLUGIN = "wftools.migrationreport"
 OUTCOMES = "migrations-tests.jsonl"
 """The outcomes of the last run, under ``.waterfall/``: kept, to be read after a failure."""
+RESTORATIONS = (
+    "tests/test_restoration.py",
+    "tests/test_restore_service.py",
+    "tests/test_uploads.py",
+)
+"""The tests of N that restore a backup, run in a process of their own (US-5010f, #7007).
+
+A restoration of N that fails (#5141) leaves a connection of psycopg open, that the garbage
+collector closes in the test that runs then, as a failure of its own. The files that restore a
+backup are those the entry of #5141 of ``tools/migrations-known.toml`` names; in a process apart,
+that failure falls on them alone, not on a file that is new to it each time. The measure: 12 to 15
+connections left open in the files of the group, none anywhere else (``test_users.py`` and
+``test_users_password_link.py`` included).
+"""
+NO_TEST = 5
+"""What pytest returns when it collected no test: the share of a ``SHARD`` that holds none."""
 MOST_PROCESSES = 8
 """As the Makefile of the back: each process of pytest takes a database of Redis of its own."""
 
@@ -114,8 +132,21 @@ def own_tests(back: Path) -> list[str]:
     return sorted(each.relative_to(back).as_posix() for each in back.glob(f"tests/{OWN_TESTS}"))
 
 
-def pytest_command(environment: Mapping[str, str], left_out: list[str]) -> list[str]:
+def restorations(back: Path) -> list[str]:
+    """Return the tests of N that restore a backup, those it holds, relative to its back."""
+    return [name for name in RESTORATIONS if (back / name).is_file()]
+
+
+def pytest_command(
+    environment: Mapping[str, str],
+    left_out: list[str],
+    group: list[str] | None = None,
+    apart: list[str] | None = None,
+) -> list[str]:
     """Return how the tests of the back of N run: on the share of the processors of the slot.
+
+    With ``group``, only those files run; with ``apart``, those files do not: the two processes
+    of a run, the restorations and the rest.
 
     The tests left out are not collected, but stay where they are: another test of the version may
     import them (``test_keycloak_bootstrap`` imports ``test_migrations``).
@@ -124,7 +155,8 @@ def pytest_command(environment: Mapping[str, str], left_out: list[str]) -> list[
     command = ["uv", "run", "--frozen", "--no-sync", "pytest", "-q", "-p", "no:cacheprovider"]
     command += ["-p", PLUGIN, "--tb=short"]
     command += ["-n", processes, "--maxprocesses", str(MOST_PROCESSES)]
-    command += [f"--ignore={name}" for name in left_out]
+    command += [f"--ignore={name}" for name in [*left_out, *(apart or [])]]
+    command += group or []
     if shard := environment.get("SHARD"):
         command.append(f"--shard={shard}")
     return command
@@ -139,6 +171,20 @@ def child_environment(environment: Mapping[str, str], report: Path) -> dict[str,
     child = {name: value for name, value in environment.items() if name != "VIRTUAL_ENV"}
     path = [str(TOOLS), *filter(None, [environment.get("PYTHONPATH")])]
     return {**child, "PYTHONPATH": os.pathsep.join(path), REPORT: str(report)}
+
+
+def combined(codes: list[int]) -> int:
+    """Return the code of several runs of pytest; a share that holds no test is no failure."""
+    ran = [code for code in codes if code != NO_TEST]
+    return max(ran) if ran else NO_TEST
+
+
+def merge(reports: list[Path], target: Path) -> None:
+    """Write the outcomes of the processes under one report, that is judged once."""
+    target.write_text(
+        "".join(each.read_text(encoding="utf-8") for each in reports if each.is_file()),
+        encoding="utf-8",
+    )
 
 
 def main(arguments: list[str] | None = None, environment: Mapping[str, str] | None = None) -> int:
@@ -172,13 +218,27 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
         )
         report = scratch / OUTCOMES
         report.unlink(missing_ok=True)
-        child = child_environment(given, report)
-        synced = subprocess.run(["uv", "sync", "--frozen"], cwd=back, env=child, check=False)
+        synced = subprocess.run(
+            ["uv", "sync", "--frozen"], cwd=back, env=child_environment(given, report), check=False
+        )
         if synced.returncode:
             print(f"{TOOL}: the back of {version.name} does not install", file=sys.stderr)
             return 1
-        ran = subprocess.run(pytest_command(given, taken), cwd=back, env=child, check=False)
-        tried = Ran("tests", report, ran.returncode, whole=not given.get("SHARD"))
+        apart = restorations(back)
+        processes: list[tuple[list[str], list[str]]] = [([], [])]
+        if apart:
+            processes = [(apart, []), ([], apart)]
+        written = [scratch / f"{number}-{OUTCOMES}" for number, _ in enumerate(processes)]
+        codes: list[int] = []
+        for (group, left), outcomes in zip(processes, written, strict=True):
+            outcomes.unlink(missing_ok=True)
+            command = pytest_command(given, taken, group, left)
+            run = subprocess.run(
+                command, cwd=back, env=child_environment(given, outcomes), check=False
+            )
+            codes.append(run.returncode)
+        merge(written, report)
+        tried = Ran("tests", report, combined(codes), whole=not given.get("SHARD"))
         return 0 if judged(version.name, tried) else 1
 
 

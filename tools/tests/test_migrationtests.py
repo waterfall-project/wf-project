@@ -18,15 +18,20 @@ import pytest
 from wftools import migrationtests
 from wftools.migrationreport import REPORT
 from wftools.migrationtests import (
+    NO_TEST,
     PLUGIN,
+    RESTORATIONS,
     VERSIONS,
     MigrationTrialError,
     Version,
+    combined,
     extract,
     last_published,
     lay_migrations,
+    merge,
     own_tests,
     pytest_command,
+    restorations,
 )
 
 if TYPE_CHECKING:
@@ -154,3 +159,43 @@ def test_without_a_published_version_the_tool_says_it_is_not_executed(
     said = capsys.readouterr().out
     assert said.startswith("::notice::wftools.migrationtests: not executed: no published version")
     assert "WF-DAT-0140-A is not held" in said
+
+
+@pytest.mark.story("US-5010f")
+def test_a_file_outside_the_restorations_does_not_run_in_their_process(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    for name in [*RESTORATIONS, "tests/test_users.py"]:
+        (tmp_path / name).write_text("", encoding="utf-8")
+    apart = restorations(tmp_path)
+    assert apart == list(RESTORATIONS)
+    given = {"SHARD": "1/3"}
+    theirs = pytest_command(given, ["tests/test_migrations.py"], apart, [])
+    rest = pytest_command(given, ["tests/test_migrations.py"], [], apart)
+    assert theirs[-1 - len(apart) : -1] == apart
+    assert "tests/test_users.py" not in theirs
+    assert not any(word.startswith("--ignore=tests/test_restor") for word in theirs)
+    assert all(f"--ignore={name}" in rest for name in apart)
+    assert "--ignore=tests/test_migrations.py" in rest
+    assert not set(apart) & set(rest)
+    assert theirs[-1] == rest[-1] == "--shard=1/3"
+
+
+@pytest.mark.story("US-5010f")
+def test_the_restorations_a_version_does_not_hold_are_not_named(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_restoration.py").write_text("", encoding="utf-8")
+    assert restorations(tmp_path) == ["tests/test_restoration.py"]
+
+
+@pytest.mark.story("US-5010f")
+def test_the_two_processes_leave_one_report_and_one_code(tmp_path: Path) -> None:
+    first, second = tmp_path / "first.jsonl", tmp_path / "second.jsonl"
+    first.write_text('{"test": "a"}\n', encoding="utf-8")
+    second.write_text('{"test": "b"}\n', encoding="utf-8")
+    merged = tmp_path / "all.jsonl"
+    merge([first, second, tmp_path / "missing.jsonl"], merged)
+    assert merged.read_text(encoding="utf-8") == '{"test": "a"}\n{"test": "b"}\n'
+    assert combined([1, NO_TEST]) == 1
+    assert combined([NO_TEST, 0]) == 0
+    assert combined([0, 2]) == 2
+    assert combined([NO_TEST, NO_TEST]) == NO_TEST
