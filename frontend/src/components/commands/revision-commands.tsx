@@ -65,8 +65,11 @@ function revisionsPath(projectId: string, revisionId?: string): string {
  * runs it again if it fails, and tells its failure with its motive; the command waits while it runs
  * — mounted anew, the one of the project it finds running (`useRunningTask`, #3404) —, and is given
  * back at its end. Succeeded, the revision its result designates is read (`readOpenedRevision`),
- * and the screen leads to it; a screen left meanwhile leads nowhere. The rate update the API
- * proposes stays a proposal, applied from the revision.
+ * and the screen leads to it; a screen left meanwhile leads nowhere. A command found running at
+ * mount (a task followed before a reload) only waits: it mounts no `Following`, so it leads to
+ * nothing at the end of the task — the shell reads the screen anew, and the revision is listed.
+ * A reading that fails, or a result that designates nothing, gives the command back and is told.
+ * The rate update the API proposes stays a proposal, applied from the revision.
  */
 export function CreateRevisionCommand({
   offer,
@@ -100,21 +103,27 @@ export function CreateRevisionCommand({
   const onOpened = useCallback(
     (line: EndLine) => {
       const { result_url: result } = line.task;
+      // A succeeded task that designates nothing leads nowhere, and says so.
       if (result == null) {
+        setRead({ kind: "unreachable" });
         return;
       }
       setReading(true);
-      void readOpenedRevision(result).then((revision) => {
-        if (!here.current) {
-          return;
-        }
-        setReading(false);
-        if (revision.kind === "done") {
-          router.push(revisionsPath(projectId, revision.data.revision_id));
-        } else {
-          setRead(revision);
-        }
-      });
+      // The action may be rejected (network, server of Next, a result of no form): the command is
+      // given back and the failure told, as for a server that does not answer.
+      void readOpenedRevision(result)
+        .catch((): Outcome<{ revision_id: string }> => ({ kind: "unreachable" }))
+        .then((revision) => {
+          if (!here.current) {
+            return;
+          }
+          setReading(false);
+          if (revision.kind === "done") {
+            router.push(revisionsPath(projectId, revision.data.revision_id));
+          } else {
+            setRead(revision);
+          }
+        });
     },
     [projectId, router],
   );

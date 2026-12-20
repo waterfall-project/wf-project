@@ -15,11 +15,12 @@ import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import type { Project } from "@/components/context/reading";
 import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
+import { STORAGE_KEY, type KeptTask } from "@/components/tasks/storage";
 import { POLL_INTERVAL } from "@/components/tasks/task-entry";
 import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectCommandRule } from "@/test/command-rule";
-import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 import type { ProjectContext } from "@/navigation/context";
 
@@ -180,6 +181,116 @@ describe("the opening of the current revision", () => {
       "/projects/01926f3a-7c00-7000-8000-000000000003/revisions/01926f3a-7c00-7000-8000-000000000103",
     );
     expect(client.calls.map((call) => call.route)).not.toContain(RESULT);
+  });
+
+  /** Make the reading of the revision opened reject, as an action of Next that fails does. */
+  function rejectingReading(client: FakeClient) {
+    server.client = new Proxy(client, {
+      get: (target, key) =>
+        key === "GET"
+          ? (route: string, ...rest: unknown[]) =>
+              route === "/projects/{project_id}/revisions/{revision_id}"
+                ? Promise.reject(new Error("the server of Next fails"))
+                : (target.GET as (...args: unknown[]) => unknown)(route, ...rest)
+          : (Reflect.get(target, key) as unknown),
+    });
+  }
+
+  it("gives the command back and tells the failure when the action that reads the revision opened is rejected [US-4910]", async () => {
+    const client = serve({
+      [CREATE]: { example: "task_open_queued", status: 202 },
+      [TASK]: "task_open_succeeded",
+      [READ]: "revision_created",
+    });
+    rejectingReading(client);
+    show(followed());
+    await openRevision();
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/injoignable/);
+    expect(router.push).not.toHaveBeenCalled();
+    expectGivenBack(openCommand());
+  });
+
+  it("gives the command back and tells it when the task succeeded designates no revision [US-4910]", async () => {
+    serve({
+      [CREATE]: { example: "task_open_queued", status: 202 },
+      [TASK]: "task_succeeded",
+    });
+    show(followed());
+    await openRevision();
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/injoignable/);
+    expect(router.push).not.toHaveBeenCalled();
+    expectGivenBack(openCommand());
+  });
+
+  it("tells the refusal of the reading of the revision opened (404), leads nowhere and gives the command back [US-4910]", async () => {
+    serve({
+      [CREATE]: { example: "task_open_queued", status: 202 },
+      [TASK]: "task_open_succeeded",
+      [READ]: {
+        problem: {
+          code: "NOT_FOUND" as const,
+          status: 404 as const,
+          correlation_id: "01926f3a-7c00-7000-8000-000000001773",
+        },
+      },
+    });
+    show(followed());
+    await openRevision();
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Introuvable/);
+    expect(router.push).not.toHaveBeenCalled();
+    expectGivenBack(openCommand());
+  });
+
+  it("leads nowhere when the screen is left before the reading of the revision answers [US-4910]", async () => {
+    const release = held();
+    const client = fakeClient(
+      {
+        [CREATE]: { example: "task_open_queued", status: 202 },
+        [TASK]: "task_open_succeeded",
+        [READ]: "revision_created",
+      },
+      { hold: (route) => (route === READ ? release.until : undefined) },
+    );
+    server.client = client;
+    const { unmount } = show(followed());
+    await openRevision();
+    await tick();
+    await waitFor(() => {
+      expect(client.calls.map((call) => call.route)).toContain(READ);
+    });
+    unmount();
+    release.release();
+    await tick();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("only waits when it is found running at mount: it follows nothing, and leads to no revision at the end of the task [WF-IHM-0080-A] [US-4910]", async () => {
+    const kept: KeptTask[] = [
+      {
+        key: "01926f3a-7c00-7000-8000-000000000931",
+        task_id: "01926f3a-7c00-7000-8000-000000000931",
+        kind: "revision_open",
+        status: "running",
+        subject: "Projet",
+        aim: `revision_open/${PROJECT}`,
+      },
+    ];
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
+    const client = serve({ [TASK]: ["task_open_running", "task_open_succeeded"] });
+    show(followed());
+    await waitFor(() => {
+      expectWaiting(openCommand());
+    });
+    await tick();
+    await tick();
+    await waitFor(() => {
+      expectGivenBack(openCommand());
+    });
+    expect(router.push).not.toHaveBeenCalled();
+    expect(client.calls.map((call) => call.route)).not.toContain(READ);
   });
 
   it("asks no description: the dialogue keeps its confirmation, and sends none [US-4220]", async () => {

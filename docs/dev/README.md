@@ -3095,7 +3095,7 @@ action goes through `decodeTask` of `frontend/src/api/problem.ts`, which holds t
 failure to the rule of the catalogue, and the screen hands the reference to the tracking of the
 shell through `useTrackTask()` (`frontend/src/components/tasks/`), with the command that launched
 it and, if there is one, the name the user gave it (WF-IHM-0080). The tracking is common to the
-nine kinds of task: it reloads the task every two seconds as long as it runs, through the server
+ten kinds of task: it reloads the task every two seconds as long as it runs, through the server
 action `readBackgroundTask`, shows its progress, adds its end to a log (`role="log"`) read whatever
 the screen, reads the screen shown anew on its own when a task that concerns it succeeds or fails —
 a screen of the project it was launched from, or, outside a project, that very screen
@@ -3162,7 +3162,11 @@ grid, asks for the version name and confirms with the two counters read; a stale
 proposes to reload the report, and abandoning sends nothing. The merge handed to the tracking,
 `useWhenTaskSucceeds` tells the screen that it succeeded, and it states the new reference.
 « Prepare an amendment » (`create_structure`) asks for a label and opens the created differential
-in the planning grid.
+in the planning grid. The opening of a revision (`CreateRevisionCommand`, `GeneratePlanning`,
+EP-45) is another: the `revision_open` task handed to the tracking, the command waits, and, the
+task succeeded, the action `readOpenedRevision` reads the revision its `result_url` designates,
+then the screen leads to it; a reading that fails or a result that designates nothing gives the
+command back and is told.
 
 ### The message history
 

@@ -724,6 +724,40 @@ describe("« Engendrer le planning » on a project without revision", () => {
     });
   });
 
+  it("gives the command back and says so when the action that reads the revision opened is rejected [US-4910]", async () => {
+    const client = serve(OPENING);
+    server.client = new Proxy(client, {
+      get: (target, key) =>
+        key === "GET"
+          ? (route: string, ...rest: unknown[]) =>
+              route === "/projects/{project_id}/revisions/{revision_id}"
+                ? Promise.reject(new Error("the server of Next fails"))
+                : (target.GET as (...args: unknown[]) => unknown)(route, ...rest)
+          : (Reflect.get(target, key) as unknown),
+    });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/injoignable/);
+    expect(client.calls.map((call) => call.route)).not.toContain(SKELETON);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(command).not.toHaveAttribute("aria-busy", "true");
+  });
+
+  it("gives the command back and says so when the task succeeded designates no revision [US-4910]", async () => {
+    const client = serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/injoignable/);
+    expect(client.calls.map((call) => call.route)).not.toContain(SKELETON);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(command).not.toHaveAttribute("aria-busy", "true");
+  });
+
   it("reads the page anew when the generation is refused, the revision staying open, tells the refusal, and keeps the focus on the command", async () => {
     serve({
       ...OPENING,

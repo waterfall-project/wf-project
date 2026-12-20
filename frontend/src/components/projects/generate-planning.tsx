@@ -108,11 +108,15 @@ export function GeneratePlanning({
     (line: EndLine) => {
       const { result_url: result } = line.task;
       if (result == null) {
+        setGenerated({ kind: "unreachable" });
         return;
       }
       setGenerating(true);
+      // An action rejected (network, server of Next, a result of no form) gives the command back
+      // and is told as a server that does not answer.
       void readOpenedRevision(result)
         .then((read) => (read.kind === "done" ? generateOn(read.data.revision_id, true) : read))
+        .catch((): Outcome<unknown> => ({ kind: "unreachable" }))
         .then((outcome) => {
           if (here.current) {
             setGenerating(false);

@@ -3120,7 +3120,7 @@ Une action longue rend la main à la réception de sa tâche de fond (WF-ARC-009
 passe par `decodeTask` de `frontend/src/api/problem.ts`, qui tient le motif d'un échec à la règle du
 catalogue, et l'écran remet la référence au suivi de la coquille par `useTrackTask()`
 (`frontend/src/components/tasks/`), avec la commande qui l'a lancée et, s'il y en a un, le nom que
-l'utilisateur lui a donné (WF-IHM-0080). Le suivi est commun aux neuf genres de tâche : il relit la
+l'utilisateur lui a donné (WF-IHM-0080). Le suivi est commun aux dix genres de tâche : il relit la
 tâche toutes les deux secondes tant qu'elle court, par l'action serveur `readBackgroundTask`, en
 montre l'avancement, ajoute sa fin à un journal (`role="log"`) lu quel que soit l'écran, relit de
 lui-même l'écran montré quand une tâche qui le concerne aboutit ou échoue — un écran du projet d'où
@@ -3189,7 +3189,11 @@ demande le nom de version et confirme avec les deux compteurs lus ; une version 
 propose de relire le compte rendu, et l'abandon n'envoie rien. La fusion remise au suivi,
 `useWhenTaskSucceeds` dit à l'écran qu'elle a abouti, et il énonce la nouvelle référence. « Préparer
 un avenant » (`create_structure`) demande un libellé et ouvre le différentiel créé dans la grille de
-planning.
+planning. L'ouverture d'une révision
+(`CreateRevisionCommand`, `GeneratePlanning`, EP-45) en est un autre : la tâche `revision_open`
+remise au suivi, la commande attend, et, la tâche aboutie, l'action `readOpenedRevision` lit la
+révision que son `result_url` désigne, puis l'écran y mène ; une lecture qui échoue ou un résultat
+qui ne désigne rien rend la commande et se dit.
 
 ### L'historique des messages
 
