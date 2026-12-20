@@ -358,7 +358,7 @@ describe("the grids of a branch", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it("show a line deleted as the node of the base it removes, and no more once the undo is read anew under the identifier of the branch [US-4920]", async () => {
+  it("show a line deleted as the node of the base it removes, and no more once the undo is read anew under the identifier of the branch [US-4920] [WF-REV-0110-A]", async () => {
     // The deletion is read anew, the page showing the line `removed` under the identifier of the
     // base (`node_deleted_amendment`); the undo answers under that of the branch and reads the page
     // anew, which holds the line once and no row `removed`: nothing of the rows answered by the
