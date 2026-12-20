@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from dockerdaemon import without_mirror
 from test_supervision import services
 
 from wftools import REPOSITORY, bounded, chart, production
@@ -81,13 +82,22 @@ MIRRORED = re.compile(r"^\$\{WATERFALL_MIRROR:-\}(\S+@sha256:[0-9a-f]{64})$")
 PINNED_LINE = re.compile(r"^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$", re.MULTILINE)
 
 
-def compose(*files: Path, given: dict[str, str] | None = None, images: bool = False) -> Any:
-    """Resolve Compose files as Compose reads them: the configuration, or the images it pulls."""
+def compose(
+    *files: Path,
+    given: dict[str, str] | None = None,
+    images: bool = False,
+    mirror: bool = False,
+) -> Any:
+    """Resolve Compose files as Compose reads them: the configuration, or the images it pulls.
+
+    The mirror of the shell is none of the stand-in, unless ``mirror`` keeps it for an image a test
+    then runs (US-5160): the images read otherwise are the file's own.
+    """
     command = ["docker", "compose", *(word for path in files for word in ("-f", str(path)))]
     asked = ["--images"] if images else ["--format", "json"]
     done = subprocess.run(
         [*command, "--profile", "install", "--profile", "restore-test", "config", *asked],
-        env={**os.environ, **STAND_IN, **(given or {})},
+        env={**(os.environ if mirror else without_mirror()), **STAND_IN, **(given or {})},
         capture_output=True,
         text=True,
         check=False,

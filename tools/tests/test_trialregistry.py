@@ -8,13 +8,13 @@ ghcr.io: the trial pushes the three images to a registry that lives for the run,
 each push says, and starts the platform from it by those digests.
 """
 
-import os
 import re
 import shutil
 import subprocess
 
 import pytest
 import yaml
+from dockerdaemon import without_mirror
 from test_production import GIVEN, Docker, FakePlatform, platform_sender, realm_routes
 from test_restoretest import STAND_IN
 from test_supervision import GIVEN_DIGESTS, PUSHED, TAG
@@ -190,7 +190,7 @@ def test_the_compose_reads_the_images_from_the_registry_the_trial_names_by_their
             *("docker", "compose", "-f", str(RESTORE_TEST), "--profile", "restore-test"),
             *("config", "--images"),
         ],
-        env={**os.environ, **found},
+        env={**without_mirror(), **found},
         capture_output=True,
         text=True,
         check=False,
