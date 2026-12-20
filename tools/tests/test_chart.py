@@ -278,8 +278,14 @@ def test_the_ingress_and_caddy_admit_the_same_prefixes_of_keycloak_bare_ones_inc
     }
     caddyfile = (COMPOSE / "Caddyfile.prod").read_text(encoding="utf-8")
     admitted = re.search(r"path_regexp \^/auth/\(([^)]*)\)\(/[^)]*\)\?\$$", caddyfile, re.MULTILINE)
-    assert admitted is not None
-    assert prefixes == {f"/auth/{prefix}" for prefix in admitted.group(1).split("|")}
+    assert admitted is not None, (
+        "Caddyfile.prod, matcher @keycloak: expected a line `path_regexp "
+        "^/auth/(realms/waterfall|resources)(/[A-Za-z0-9._~/-]*)?$`; restore it, or fix this regex"
+    )
+    assert prefixes == {f"/auth/{prefix}" for prefix in admitted.group(1).split("|")}, (
+        "the Prefix paths of the ingress to waterfall-keycloak and the prefixes of the path_regexp "
+        "of @keycloak in Caddyfile.prod differ: align the chart or the Caddyfile"
+    )
 
 
 def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(

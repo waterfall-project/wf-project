@@ -108,11 +108,18 @@ def test_caddy_relays_to_keycloak_the_realm_of_the_installation_and_its_resource
     # other path of /auth is answered 404 after it, before the front takes what is left.
     served = site(CADDYFILE.read_text(encoding="utf-8"), "{$WATERFALL_DOMAIN}")
     admitted = re.search(r"^@keycloak \{\n(.*?)\n\}$", served, re.MULTILINE | re.DOTALL)
-    assert admitted is not None
-    assert admitted.group(1).splitlines() == ADMISSION
+    assert admitted is not None, "Caddyfile.prod: the site holds no `@keycloak { … }` matcher block"
+    assert admitted.group(1).splitlines() == ADMISSION, (
+        "Caddyfile.prod, matcher @keycloak: expected the two lines of ADMISSION (path_regexp "
+        "^/auth/(realms/waterfall|resources)(/[A-Za-z0-9._~/-]*)?$, then the expression on "
+        "{http.request.uri}); change the matcher, or ADMISSION with it"
+    )
     prefixes = re.search(r"\^/auth/\(([^)]*)\)", ADMISSION[0])
-    assert prefixes is not None
-    assert tuple(f"/auth/{prefix}" for prefix in prefixes.group(1).split("|")) == ADMITTED
+    assert prefixes is not None, "ADMISSION[0] no longer reads `^/auth/(prefix|prefix)`: fix it"
+    assert tuple(f"/auth/{prefix}" for prefix in prefixes.group(1).split("|")) == ADMITTED, (
+        "Caddyfile.prod, matcher @keycloak, path_regexp: the prefixes must be "
+        "(realms/waterfall|resources), the realm and the resources of the theme"
+    )
     assert served.count("reverse_proxy https://keycloak:8443") == 1
     assert re.search(
         r"^handle @keycloak \{\nreverse_proxy https://keycloak:8443 \{$", served, re.MULTILINE
@@ -123,6 +130,30 @@ def test_caddy_relays_to_keycloak_the_realm_of_the_installation_and_its_resource
     # The realm of the installation is the one the image applies.
     realm = yaml.safe_load(REALM.read_text(encoding="utf-8"))["realm"]
     assert ADMITTED[0] == f"/auth/realms/{realm}"
+
+
+@pytest.mark.story("US-5060")
+def test_every_resource_of_the_theme_falls_in_the_characters_the_caddyfile_admits() -> None:
+    # « Caddy et l'ingress ne relaient à Keycloak que les chemins du royaume de l'installation et
+    # de ses ressources » : a file of the theme whose name holds a character outside the admitted
+    # set would be answered 404 at /auth/resources/…, the sign-in page broken. The set is read
+    # from the expression of @keycloak in Caddyfile.prod, not copied here.
+    served = site(CADDYFILE.read_text(encoding="utf-8"), "{$WATERFALL_DOMAIN}")
+    chars = re.search(r'matches\("\^/auth/(\[[^\]]+\])\*', served)
+    assert chars is not None, (
+        "Caddyfile.prod, matcher @keycloak: the expression must read "
+        '`.matches("^/auth/[…]*([?].*)?$")`; the test reads the admitted characters there'
+    )
+    admitted = re.compile(f"^{chars.group(1)}+$")
+    themes = REPOSITORY / "deploy" / "keycloak" / "themes"
+    files = [path for path in themes.glob("*/*/resources/**/*") if path.is_file()]
+    assert files, "deploy/keycloak/themes holds no resource: the test looks at the wrong place"
+    for path in files:
+        relative = "/".join(path.relative_to(themes).parts)
+        assert admitted.match(relative), (
+            f"{relative}: a character outside {chars.group(1)}, the set @keycloak admits in "
+            "Caddyfile.prod; rename the file, or widen the matcher on purpose"
+        )
 
 
 @pytest.mark.story("US-5060")
