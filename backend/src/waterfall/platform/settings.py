@@ -647,8 +647,9 @@ class ReserveSettings(PlatformSettings):
     the projects to come, three by default, nought to inhibit the reserve (the filling then does
     nothing, the taking finds none and every creation makes its own partitions): a creation takes
     one with no DDL, and makes its own — waiting for a marking that runs — only when the reserve is
-    empty (US-2830/L4). The worker fills
-    the reserve up to it, and the schedule deposits the filling when the reserve holds fewer.
+    empty (US-2830/L4). The worker fills the reserve up to it, and the schedule deposits the
+    filling when the reserve holds fewer. At nought the filling leaves at once, before it takes any
+    lock: it does not even make whole the sets of a reserve that is no longer asked for (#5056).
     """
 
     partition_reserve_size: int = Field(default=3, ge=0)

@@ -147,7 +147,8 @@ cause = "établie : 0048 crée le schéma platform, que la sauvegarde de v0.3.0 
 # Le contrecoup des restaurations échouées : une connexion de psycopg laissée ouverte, ramassée plus
 # tard dans un autre test du même processus (PytestUnraisableExceptionWarning). Il tombe sur le test qui
 # tourne alors : 4 le 2026-11-27 dans une suite (test_restore_service, test_uploads, test_users), 1 dans
-# l'autre ; puis test_restoration, vu au passage 50276519459 de la file. Intermittent : jamais tenu
+# l'autre ; puis test_restoration, vu au passage 50276519459 de la file ; puis test_users_password_link,
+# au passage 50628828264 (#7007). Intermittent : jamais tenu
 # pour réglé. Bornée aux fichiers où il a été vu (#5149, US-5010) : ailleurs, le même message est un échec nouveau, et l'entrée s'étend au fichier qui le montre.
 [[known]]
 version = "v0.3.0"
@@ -158,6 +159,7 @@ tests = [
   "tests/test_restore_service.py",
   "tests/test_uploads.py",
   "tests/test_users.py",
+  "tests/test_users_password_link.py",
 ]
 message = 'Exception ignored while calling deallocator <function BaseConnection\.__del__|<psycopg\.Connection object at 0x[0-9a-f]+> was deleted while still open'
 intermittent = true
