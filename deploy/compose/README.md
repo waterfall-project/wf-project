@@ -367,6 +367,33 @@ plus, mesurés de même, bornés à 64 Mio : 5,9 Gio au pic, toutes les limites 
 de processus de l'API (`WATERFALL_API_PROCESSES`) se choisit avec cette mémoire : un processus
 tient de 0,6 à 1,2 Go.
 
+### La mémoire de l'API et du worker
+
+L'API et le worker ont une limite de mémoire (`mem_limit` dans `compose.prod.yaml`, `api.resources`
+et `worker.resources` dans le chart ; US-5100), des plafonds que le noyau impose et que rien ne
+réserve. Une lecture de classeur importé, sous sa limite de 448 Mio (`WATERFALL_WORKBOOK_MEMORY`),
+pèse jusqu'à 2 × 448 + 11 = 907 Mio dans un processus qui sert (le fils qui lit, et les lignes qu'il
+rend). La limite d'un conteneur est le nombre de processus qui servent × (la crête d'un processus +
+907 Mio), plus 25 %, arrondie :
+
+| Conteneur | Processus | Calcul | Limite |
+|---|---|---|---|
+| API, chart | 1 | (1 278 + 907) × 1,25 ≈ 2 731 Mio | 3 Gio |
+| API, Compose | 4 (`production.env.example`) | 4 × (674 + 907) × 1,25 ≈ 7 905 Mio | 8 Gio |
+| worker, chart et Compose | 1 | (1 278 + 907) × 1,25 ≈ 2 731 Mio | 3 Gio |
+
+La crête de l'API vient de `docs/measures/processes.json` (US-2230/L2) : huit utilisateurs qui lisent
+tout le projet cinq fois, 1 277,6 Mo à un processus, environ 674 Mo par processus à quatre. Ce n'est
+pas la crête aux volumes d'US-2970, qui n'a jamais été relevée. **La crête du worker n'a jamais été
+mesurée : elle est estimée à celle d'un processus de l'API.** Pour les régler : avec *n* processus,
+donner à l'API *n* × (674 + 907) × 1,25 Mio (3 Gio à un processus) ; sous Compose, un fichier posé
+par-dessus (`-f`) change `mem_limit` ; dans le chart, `api.resources` et `worker.resources`. Pour
+les mesurer de nouveau : la plateforme chargée du projet de référence, *N* utilisateurs qui lisent
+tout le projet cinq fois (`make measure WATERFALL_API_PROCESSES=<n>`), la mémoire du conteneur lue
+par `docker stats` (sans le cache de pages) toutes les trois secondes, la crête d'un processus étant
+la plus haute lecture divisée par *n* ; la lecture d'un classeur seule se mesure par
+`make measure-workbooks` (commande `apart`), dans l'image de production.
+
 Le service `migrate` applique ensuite les migrations sous le rôle propriétaire avant que l'API, qui ne
 tient que le rôle du service, ne démarre (#701, WF-DAT-0140) ; `keycloak-realm` applique de
 nouveau le royaume de l'image, et un réglage changé à la main dans la console y revient.

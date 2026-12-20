@@ -512,6 +512,11 @@ services:
       # What the status screen presents (WF-ADM-0130, #4636): the retention the purge of the worker
       # applies, and the thresholds the rules of Prometheus are written with (x-alert-thresholds).
       WATERFALL_BACKGROUND_TASK_RETENTION_DAYS: ${WATERFALL_BACKGROUND_TASK_RETENTION_DAYS:-30}
+    # Its limit of memory is a ceiling, not a reservation, and it is for the whole container: the
+    # processes that serve (WATERFALL_API_PROCESSES, four in production.env.example) times the peak
+    # of one plus two readings of a workbook at its limit, plus 25 % (US-5100); see "The memory of
+    # the API and of the worker" below.
+    mem_limit: 8g
     secrets:
       - external-locations
     volumes:
@@ -551,6 +556,9 @@ services:
       # as timed out (#4656).
       WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS: ${WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS:-3600}
     command: ["waterfall-worker"]
+    # Its limit of memory: one process, an estimate (US-5100); see "The memory of the API and of the
+    # worker" below.
+    mem_limit: 3g
     secrets:
       - external-locations
     volumes:
@@ -864,6 +872,26 @@ services:
       redis: *healthy
     restart: unless-stopped
 
+  # The memory of the API and of the worker (US-5100). The limit of a container is the number of
+  # processes that serve, times (the peak of one process + 907 MiB, two readings of a workbook at
+  # its limit: 2 x 448 + 11), plus 25 %, rounded up. Source of the peak of the API:
+  # docs/measures/processes.json (US-2230/L2), eight users reading the whole project five times,
+  # read in the container once the run ended: 1,277.6 MB at one process, about 674 MB per process
+  # at four (2,438 MB in all). API: (1,278 + 907) x 1.25 = 2,731 MiB, 3 GiB in the chart (one
+  # process); 4 x (674 + 907) x 1.25 = 7,905 MiB, 8 GiB here (four, as production.env.example
+  # advises). The worker (one process) was never measured: its peak is estimated at one process
+  # of the API, so 3 GiB in both. They are ceilings, which the kernel enforces and nothing
+  # reserves: their sum is above the eight gigabytes of WF-CMP-0020-A, which the peak of the
+  # platform, far below them, keeps to. To set them: with fewer processes, give the API
+  # n x (674 + 907) x 1.25 MiB (n = 1: 3g); a Compose file layered over this one (-f) sets
+  # mem_limit; in the chart, api.resources and worker.resources. To measure again: the trial
+  # of the chain (wftools.production) or the platform of a workstation loaded with the project of
+  # the reference, N users reading the whole project five times (make measure
+  # WATERFALL_API_PROCESSES=<n>), and the memory of the container read by `docker stats` (without
+  # the page cache) every three seconds; the peak of each process is the highest reading divided
+  # by n. The reading of a workbook alone: make measure-workbooks, `apart`, run in the production
+  # image (peaks of 282 MiB of address space and 390 MiB of rows under the limit of 448 MiB).
+  #
   # What the supervision weighs, measured before its settings were fixed (US-2810, WF-CMP-0020-A: four
   # cores and eight gigabytes for the whole platform, data components and supervision included).
   # Method: the production trial of the chain (wftools.production, with its backup, its restoration
