@@ -24,6 +24,9 @@ import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
+import { useStructureVersion } from "@/components/grid/structure-version";
+import { useUndoRedo } from "@/components/grid/undo-run";
+
 import { dependentRows } from "./dependents";
 import { DependentsPanel } from "./dependents-panel";
 import { useEntryGuard } from "./entry-guard";
@@ -49,6 +52,28 @@ vi.mock("@/api/actions/revisions", async (original) => {
           }),
   };
 });
+// The states set, counted from the moment a test starts counting: React 19 says nothing of a state
+// set on a component gone, so that only a count tells that none was.
+const stated = vi.hoisted(() => ({ counting: false, sets: 0 }));
+vi.mock("react", async (original) => {
+  const real = await original<typeof import("react")>();
+  return {
+    ...real,
+    useState: <S,>(initial: S | (() => S)) => {
+      const [value, set] = real.useState(initial);
+      const counted = real.useCallback(
+        (next: React.SetStateAction<S>) => {
+          if (stated.counting) {
+            stated.sets += 1;
+          }
+          set(next);
+        },
+        [set],
+      );
+      return [value, counted] as const;
+    },
+  };
+});
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -65,6 +90,8 @@ type Problem = components["schemas"]["Problem"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
+const UNDO = "POST /projects/{project_id}/revisions/{revision_id}/undo" as const;
+const REDO = "POST /projects/{project_id}/revisions/{revision_id}/redo" as const;
 const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures" as const;
 const NODES =
   "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes" as const;
@@ -103,8 +130,30 @@ function serve(answers: FakeAnswers): FakeClient {
 /** A cell of a grid: one write, through the guard of the screen, answered as the example does. */
 function Cell() {
   const guard = useEntryGuard();
+  const scope = {
+    project_id: PROJECT,
+    revision_id: REVISION,
+    structure_id: amendment("structures").structure_id,
+  };
+  const undo = useUndoRedo(scope, useStructureVersion(scope.structure_id, 1), true);
   return (
     <>
+      <button
+        type="button"
+        onClick={() => {
+          undo?.press("undo");
+        }}
+      >
+        Annuler
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          undo?.press("redo");
+        }}
+      >
+        Rétablir
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -354,22 +403,61 @@ describe("the last reading of the amount, and the page that prevails", () => {
     expect(block()).toHaveTextContent("Montant de l’avenant : +12,00");
   });
 
-  it("does nothing when the reading answers after the grid is gone [US-4940]", async () => {
-    serve({});
+  it("reads the amount anew after an undo and after a redo, as after an entry [US-4940]", async () => {
+    // Variantes : les montants que le service rendrait après l'écriture, l'annulation, le
+    // rétablissement ; l'annulation et le rétablissement sont les exemples du contrat.
+    serve({ [UNDO]: "undo_task_renamed", [REDO]: "redo_task_renamed" });
     const readings = hold();
-    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    grid({ ...amendment("structures"), amount: ZERO });
+    const answer = async (index: number, amount: AmendmentAmount) => {
+      await waitFor(() => {
+        expect(readings).toHaveLength(index + 1);
+      });
+      act(() => {
+        readings[index]?.(done(amount));
+      });
+    };
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await answer(0, REMOVING);
+    await waitFor(() => {
+      expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await answer(1, ZERO);
+    await waitFor(() => {
+      expect(block()).toHaveTextContent("Montant de l’avenant : 0,00");
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Rétablir" }));
+    await answer(2, REMOVING);
+    await waitFor(() => {
+      expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
+    });
+  });
+
+  it("does nothing when the reading answers after the grid is gone [US-4940]", async () => {
+    // Observed by the states set after the grid is gone, and the readings launched since: React 19
+    // warns of neither, so that a test of the console would pass without the guard of the unmount.
+    const client = serve({});
+    const readings = hold();
     const { unmount } = grid({ ...amendment("structures"), amount: ZERO });
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
     await waitFor(() => {
       expect(readings).toHaveLength(1);
     });
     unmount();
-    await act(async () => {
-      readings[0]?.(done(REMOVING));
-      await Promise.resolve();
-    });
-    expect(errors).not.toHaveBeenCalled();
-    errors.mockRestore();
+    stated.sets = 0;
+    stated.counting = true;
+    try {
+      await act(async () => {
+        readings[0]?.(done(REMOVING));
+        await Promise.resolve();
+      });
+    } finally {
+      stated.counting = false;
+    }
+    expect(stated.sets).toBe(0);
+    expect(readings).toHaveLength(1);
+    expect(client.calls).toHaveLength(0);
   });
 
   it("reads nothing again after a write the service did not accept [US-4940]", async () => {
