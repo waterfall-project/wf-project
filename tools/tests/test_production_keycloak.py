@@ -168,9 +168,11 @@ def test_the_documentation_says_the_administrator_of_master_is_held_by_the_platf
     assert "reste sans redémarrer" in said
     assert "up --detach --force-recreate keycloak-realm" in said
     # US-5060, PLD-05: the list of admission, and the 404 of every other path, however spelt.
-    assert "`/auth/realms/waterfall/`" in said
-    assert "`/auth/resources/`" in said
+    assert "`/auth/realms/waterfall`" in said
+    assert "`/auth/resources`" in said
+    assert "les mêmes que l'ingress du chart" in " ".join(said.split())
     assert "un `;`, son `%3B`, des `//`, une autre casse" in said
+    assert "un `\\`, un `%5C`, un `%00` ou un échappement doublé" in said
     for path in (
         COMPOSE / "compose.prod.yaml",
         COMPOSE / "production.env.example",
@@ -381,6 +383,8 @@ def test_another_temporary_administrator_is_removed_once_stale_and_a_recent_one_
         "beside-id": f"waterfall-realm-{now - 60}-bbbbbbbbbbbb",
         "stale-id": f"waterfall-realm-{now - int(stale.group(1)) - 60}-cccccccccccc",
         "before-id": "waterfall-realm-dddddddddddd",
+        # A second that begins with 0, read in base 10 and not as an octal number, which it is not.
+        "octal-id": "waterfall-realm-0999999999-eeeeeeeeeeee",
     }
     (tmp_path / "clients").write_text(
         "".join(f"{key},{value}\n" for key, value in listed.items()), encoding="utf-8"
@@ -409,4 +413,9 @@ def test_another_temporary_administrator_is_removed_once_stale_and_a_recent_one_
     )
     assert done.returncode == 0, done.stderr
     deleted = (tmp_path / "deleted").read_text(encoding="utf-8").splitlines()
-    assert deleted == ["clients/stale-id", "clients/before-id", "clients/own-id"]
+    assert deleted == [
+        "clients/stale-id",
+        "clients/before-id",
+        "clients/octal-id",
+        "clients/own-id",
+    ]

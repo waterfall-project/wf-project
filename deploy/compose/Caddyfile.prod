@@ -4,15 +4,15 @@
 # The front end of the production platform (US-0430): the only door to it. It obtains alone the
 # certificates of WATERFALL_DOMAIN from Let's Encrypt, and sends every request in HTTP to HTTPS, at
 # the address the platform is published at, WATERFALL_ADDRESS: the browser speaks HTTPS alone
-# (WF-SEC-0010). The front is served at the root, of Keycloak under /auth only what a sign-in
-# needs (US-5060, below), Grafana under /grafana (US-2880). The metrics are served on a port of their own that
-# this door does not reach: /metrics and /api/v1/metrics fall to the front, which answers 404
-# (TFX-09). Every server behind it is reached in TLS, its certificate checked against the root of
-# the authority of the platform (US-2840, WF-SEC-0010): the front, through its proxy, Keycloak and
-# Grafana. The host of a request goes to each as the browser gave it, its port included: Caddy
-# would give the upstream's to an upstream in HTTPS, and a host without the port of a door
-# published on another than 443 no longer matches the origin, on which Next refuses every server
-# action (US-2990). A local name — localhost, *.localhost, *.internal, an
+# (WF-SEC-0010). The front is served at the root, Grafana under /grafana (US-2880), and under /auth
+# only the paths of Keycloak a sign-in goes by (US-5060, below). The metrics are served on a port of
+# their own that this door does not reach: /metrics and /api/v1/metrics fall to the front, which
+# answers 404 (TFX-09). Every server behind it is reached in TLS, its certificate checked against
+# the root of the authority of the platform (US-2840, WF-SEC-0010): the front, through its proxy,
+# Keycloak and Grafana. The host of a request goes to each as the browser gave it, its port
+# included: Caddy would give the upstream's to an upstream in HTTPS, and a host without the port of
+# a door published on another than 443 no longer matches the origin, on which Next refuses every
+# server action (US-2990). A local name — localhost, *.localhost, *.internal, an
 # address — gets its certificate from Caddy's own authority instead, whose root is kept in its
 # volume (compose.prod.local.yaml). A certificate the operator gives, issued by their authority, is
 # served as it is, under any name, and Caddy then asks no one for one (WF-CMP-0030, below).
@@ -116,12 +116,18 @@ http://{$WATERFALL_DOMAIN} {
 	#   and the token the front asks for, the link of the first administrator, the end of a session;
 	# - /auth/resources/, what the pages of the realm load: the styles, the scripts, the images and
 	#   the fonts of the theme waterfall.
-	# Caddy matches a path decoded, its dots and its repeated slashes resolved, in any case: no
-	# spelling of another path falls in the list. A path with a ";", or its %3B, never reaches
-	# Keycloak, which refuses one itself: a server may read "..;" as "..".
+	# Each prefix is admitted bare too, as the ingress admits it (pathType Prefix), and in its own case
+	# alone, as Keycloak reads it. A path is held twice, and both must hold:
+	# - decoded, its dots and its repeated slashes resolved, as Caddy matches a path: no spelling of
+	#   another path falls under a prefix of the list;
+	# - as the browser sent it, which Keycloak receives: in letters, digits and . _ ~ / - alone. No
+	#   ";" (a server may read "..;" as ".."), no "\", no "%" — the escape of a NUL, of a "/", of a
+	#   "%" — reaches Keycloak, which refuses each itself anyway: 400 or 404, as
+	#   backend/tests/test_keycloak_door.py finds on it.
+	# /auth/realms/Waterfall/… and /AUTH/resources/… are thus answered 404 below, never relayed.
 	@keycloak {
-		path /auth/realms/waterfall/* /auth/resources/*
-		not path *;*
+		path_regexp ^/auth/(realms/waterfall|resources)(/[A-Za-z0-9._~/-]*)?$
+		expression `{http.request.uri}.matches("^/auth/[A-Za-z0-9._~/-]*([?].*)?$")`
 	}
 	handle @keycloak {
 		reverse_proxy https://keycloak:8443 {

@@ -264,9 +264,11 @@ l'API ni le worker ne tiennent. C'est la même image que l'API, sous la commande
 La console d'administration de Keycloak et son royaume `master`, dont l'administrateur `admin` tient
 tous les royaumes, ne sont pas servis par Caddy. Caddy ne relaie à Keycloak qu'une liste
 d'admission, ce dont une connexion a besoin : le royaume de l'installation,
-`/auth/realms/waterfall/`, et les ressources de ses pages, `/auth/resources/` (US-5060). Tout autre
-chemin de `/auth/` répond 404, `/auth/admin` et `/auth/realms/master` compris, quelle que soit leur
-graphie — un `;`, son `%3B`, des `//`, une autre casse. Le royaume `waterfall` se règle par son
+`/auth/realms/waterfall`, et les ressources de ses pages, `/auth/resources` (US-5060), les mêmes
+que l'ingress du chart. Le chemin envoyé n'y passe qu'écrit en lettres, chiffres et `. _ ~ / -`.
+Tout autre chemin de `/auth/` répond 404, `/auth/admin` et `/auth/realms/master` compris, quelle que
+soit leur graphie — un `;`, son `%3B`, des `//`, une autre casse, des `..` derrière un préfixe admis,
+avec un `\`, un `%5C`, un `%00` ou un échappement doublé. Le royaume `waterfall` se règle par son
 fichier, que `keycloak-realm` applique à chaque démarrage ; un réglage fait à la main dans la
 console y revient.
 

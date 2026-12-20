@@ -88,13 +88,19 @@ from wftools import (
     REPOSITORY,
     bounded,
     egress,
-    productiondoor,
     productionmetrics,
     productionport,
     transport,
     trialregistry,
 )
-from wftools.productiondoor import DISGUISED, check_console_answers_not_found
+from wftools.productiondoor import (
+    DISGUISED,
+    HIDDEN,
+    METRICS,
+    NOT_FOUND,
+    check_console_answers_not_found,
+    check_metrics_hidden,
+)
 from wftools.productionmetrics import (
     EXPORTERS,
     USER_EVENTS,
@@ -121,11 +127,6 @@ from wftools.trialregistry import RegistryError
 ProductionError = productionmetrics.ProductionError
 """What the production platform does not do as it must, raised here and by what it reads."""
 Read = productionmetrics.Read
-# What the trial of the chart reads here (wftools.charttrial).
-HIDDEN = productiondoor.HIDDEN
-METRICS = productiondoor.METRICS
-NOT_FOUND = productiondoor.NOT_FOUND
-check_metrics_hidden = productiondoor.check_metrics_hidden
 COMPOSE = REPOSITORY / "deploy" / "compose"
 LOCAL = COMPOSE / "compose.prod.local.yaml"
 """The file that makes Caddy certify a local name from its own authority, the trial's alone."""

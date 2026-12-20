@@ -8,7 +8,8 @@ path of ``/auth`` (US-5060, ``Caddyfile.prod``). The trial asks for them as they
 spellings a server behind could read as them — a ``;`` or its ``%3B``, repeated slashes, another
 case, dots behind a prefix the door admits —, and each must answer 404 at the first request. The
 point of metrics, served on a port of its own inside the network, answers 404 too, with the error
-of the contract (TFX-09). ``wftools.production`` runs both, and gives them under their names.
+of the contract (TFX-09). ``wftools.production`` runs both; ``wftools.charttrial`` asks the ingress
+for the same paths, under its own rule.
 """
 
 import json
@@ -24,12 +25,14 @@ NOT_FOUND_CODE = "NOT_FOUND"
 HIDDEN = ("/auth/admin/", "/auth/realms/master/")
 """The console of Keycloak and its realm master, which neither Caddy nor the ingress serves."""
 DISGUISED = (
+    "/auth/admin",
     "/auth/admin;/",
     "/auth/admin%3B/",
     "/auth/admin;x/master/console/",
     "//auth/admin/",
     "/auth//admin/",
     "/AUTH/ADMIN/",
+    "/auth/realms/master",
     "/auth/realms/master;/",
     "/auth/realms/master%3B/",
     "/auth/realms/master;a/.well-known/openid-configuration",
@@ -38,13 +41,23 @@ DISGUISED = (
     "/auth/realms/MASTER/",
     "/auth/realms/waterfall/..;/master/",
     "/auth/realms/waterfall/%2e%2e/master/",
+    "/auth/realms/waterfall/%252e%252e/master/",
     "/auth/resources/..;/admin/master/console/",
+    "/auth/resources/..\\admin/",
+    "/auth/resources/..%5cadmin/",
+    "/auth/resources/%2e%2e%5cadmin/",
+    "/auth/resources/.%00./admin",
+    "/auth/",
+    "/auth/welcome",
+    "/auth/js/keycloak.js",
 )
-"""The same, spelt otherwise (US-5060, PLD-05 of #4481): Caddy answers 404 to each, never Keycloak.
+"""The same, spelt otherwise or reached from elsewhere in Keycloak (US-5060, PLD-05 of #4481).
 
-Behind Caddy alone: the ingress sends the paths it does not admit to the front, whose screen « not
-found » follows a redirection (``wftools.charttrial``), and its controller resolves a path its own
-way."""
+Without their final slash; with a ``;`` or its ``%3B``, repeated slashes, another case; behind a
+prefix the door admits, with dots a server could resolve — ``..;``, encoded once or twice, beside a
+backslash or a NUL; and the root of Keycloak and its welcome page, which lead to the console, and
+its adapter, which no sign-in through the front asks for. Caddy answers 404 to each, never Keycloak;
+the ingress sends them to the front, or to Keycloak, which refuses each (``wftools.charttrial``)."""
 METRICS = ("/metrics", "/api/v1/metrics")
 """The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""

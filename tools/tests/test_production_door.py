@@ -35,8 +35,13 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 REALM = REPOSITORY / "deploy" / "keycloak" / "realm" / "waterfall.yaml"
-ADMITTED = ("/auth/realms/waterfall/*", "/auth/resources/*")
+ADMITTED = ("/auth/realms/waterfall", "/auth/resources")
 """What Caddy relays to Keycloak: the realm of the installation, and what its pages load."""
+ADMISSION = [
+    r"path_regexp ^/auth/(realms/waterfall|resources)(/[A-Za-z0-9._~/-]*)?$",
+    r'expression `{http.request.uri}.matches("^/auth/[A-Za-z0-9._~/-]*([?].*)?$")`',
+]
+"""The list of admission, held on the path decoded and resolved, then on the path sent."""
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -98,12 +103,16 @@ def test_http_sends_to_the_published_address_its_port_included() -> None:
 def test_caddy_relays_to_keycloak_the_realm_of_the_installation_and_its_resources_alone() -> None:
     # « Caddy et l'ingress ne relaient à Keycloak que les chemins du royaume de l'installation et de
     # ses ressources ; tout autre chemin de /auth/ répond 404 » : one route reaches Keycloak, by the
-    # list of admission, a path with a ";" kept out; every other path of /auth is answered 404 after
-    # it, before the front takes what is left.
+    # list of admission, the path decoded and resolved under a prefix of the list, the path sent in
+    # a set of characters no server reads otherwise (test_caddyfile.py tries them on Caddy); every
+    # other path of /auth is answered 404 after it, before the front takes what is left.
     served = site(CADDYFILE.read_text(encoding="utf-8"), "{$WATERFALL_DOMAIN}")
     admitted = re.search(r"^@keycloak \{\n(.*?)\n\}$", served, re.MULTILINE | re.DOTALL)
     assert admitted is not None
-    assert admitted.group(1).splitlines() == [f"path {' '.join(ADMITTED)}", "not path *;*"]
+    assert admitted.group(1).splitlines() == ADMISSION
+    prefixes = re.search(r"\^/auth/\(([^)]*)\)", ADMISSION[0])
+    assert prefixes is not None
+    assert tuple(f"/auth/{prefix}" for prefix in prefixes.group(1).split("|")) == ADMITTED
     assert served.count("reverse_proxy https://keycloak:8443") == 1
     assert re.search(
         r"^handle @keycloak \{\nreverse_proxy https://keycloak:8443 \{$", served, re.MULTILINE
@@ -113,7 +122,7 @@ def test_caddy_relays_to_keycloak_the_realm_of_the_installation_and_its_resource
     assert served.index("handle @keycloak {") < refused < served.index("handle {\nimport front\n}")
     # The realm of the installation is the one the image applies.
     realm = yaml.safe_load(REALM.read_text(encoding="utf-8"))["realm"]
-    assert ADMITTED[0] == f"/auth/realms/{realm}/*"
+    assert ADMITTED[0] == f"/auth/realms/{realm}"
 
 
 @pytest.mark.story("US-5060")
@@ -126,7 +135,7 @@ def test_each_prefix_relayed_to_keycloak_is_named_with_the_sign_in_that_asks_for
         if line.strip().startswith("# - /auth/")
     ]
     named = {comment.partition(", ")[0]: comment.partition(", ")[2] for comment in comments}
-    assert set(named) == {prefix.removesuffix("*") for prefix in ADMITTED}
+    assert set(named) == {f"{prefix}/" for prefix in ADMITTED}
     assert all(named.values()), named
 
 
@@ -235,7 +244,12 @@ def test_the_trial_asks_for_the_console_and_the_realm_master_in_each_spelling_na
         for path in productiondoor.DISGUISED
         if path.startswith(("/auth/realms/w", "/auth/res"))
     ]
-    assert {"..;", "%2e%2e"} <= {part for path in behind for part in path.split("/")}
+    parts = {part for path in behind for part in path.split("/")}
+    assert {"..;", "%2e%2e", "%252e%252e", "..\\admin", "..%5cadmin", ".%00."} <= parts
+    # And bare, with the root of Keycloak and its welcome page, which lead to the console (m6).
+    assert {"/auth/admin", "/auth/realms/master", "/auth/", "/auth/welcome"} <= set(
+        productiondoor.DISGUISED
+    )
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")

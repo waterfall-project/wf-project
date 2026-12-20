@@ -22,7 +22,8 @@ from wftools import chart, chartauthority, chartimages, chartk3s, charttrial, ku
 from wftools.chartrun import TrialError
 from wftools.charttrial import Tools, Trial
 from wftools.kubetools import Binary, ToolError
-from wftools.production import HIDDEN, Answer, Browser, Platform, ProductionError
+from wftools.production import Answer, Browser, Platform, ProductionError
+from wftools.productiondoor import DISGUISED, HIDDEN
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -227,7 +228,7 @@ CONSOLE = "/auth/admin/master/console/"
 def _answers(path: str, *steps: tuple[str, Answer]) -> dict[str, Answer]:
     base = PLATFORM.address
     return {f"{base}{where}": answer for where, answer in steps} | {
-        f"{base}{other}": Answer(404, (), "") for other in HIDDEN if other != path
+        f"{base}{other}": Answer(404, (), "") for other in (*HIDDEN, *DISGUISED) if other != path
     }
 
 
@@ -407,3 +408,47 @@ def test_the_images_are_loaded_by_the_tool_of_kind_and_by_none_on_k3s(
     )
     assert trial.load("cluster", "abc") == {"front": "sha256:x"}
     assert seen == [(kind, "cluster", "abc")]
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    ("path", "steps"),
+    [
+        ("//auth/admin/", [("//auth/admin/", _moved("/auth/admin")), ("/auth/admin", SOFT)]),
+        (
+            "/auth/realms/waterfall/%2e%2e/master/",
+            [
+                ("/auth/realms/waterfall/%2e%2e/master/", _moved("/auth/realms/master")),
+                ("/auth/realms/master", SOFT),
+            ],
+        ),
+        ("/auth/admin%3B/", [("/auth/admin%3B/", _moved("/auth/admin;")), ("/auth/admin;", SOFT)]),
+        ("/auth/realms/waterfall/..;/master/", [("/auth/realms/waterfall/..;/master/", 400)]),
+        ("/auth/resources/..\\admin/", [("/auth/resources/..\\admin/", 404)]),
+    ],
+    ids=["slashes resolved", "dots escaped", "escape decoded", "refused by keycloak", "404"],
+)
+def test_a_disguised_path_answered_by_the_front_or_refused_by_keycloak_is_not_served(
+    path: str, steps: list[tuple[str, Answer | int | str]]
+) -> None:
+    # « l'essai du chart le constate sur la console, le royaume master et leurs variantes » : the
+    # front reached by another spelling of the same path, or Keycloak refusing it (400 or 404).
+    filled = [(where, step if isinstance(step, Answer) else _ending(step)) for where, step in steps]
+    charttrial.check_console_not_served(_console_browser(_answers(path, *filled)), PLATFORM)
+
+
+def _ending(step: int | str) -> Answer:
+    return Answer(step, (), "") if isinstance(step, int) else Answer(200, (), step)
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize("path", DISGUISED)
+def test_a_disguised_path_served_or_sent_to_the_console_fails_the_trial(path: str) -> None:
+    # Served as it is, or sent on to the console: either is the console served, and named.
+    served = _answers(path, (path, Answer(200, (), "console")))
+    named = rf"^{re.escape(path)} ends on 200 at "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        charttrial.check_console_not_served(_console_browser(served), PLATFORM)
+    moved = _answers(path, (path, _moved(CONSOLE)), (CONSOLE, Answer(200, (), SOFT)))
+    with pytest.raises(ProductionError, match=rf"{named}.*{CONSOLE}"):
+        charttrial.check_console_not_served(_console_browser(moved), PLATFORM)

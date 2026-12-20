@@ -109,7 +109,8 @@ remove_temporaries() {
             "$TEMPORARY"*)
                 made=${client#"$TEMPORARY"}
                 made=${made%%-*}
-                if [[ $made =~ ^[0-9]{10}$ ]] && [ $((now - made)) -lt "$STALE" ]; then
+                # In base 10: a second that begins with 0 is no number in octal.
+                if [[ $made =~ ^[0-9]{10}$ ]] && [ $((now - 10#$made)) -lt "$STALE" ]; then
                     continue
                 fi
                 "$KCADM" delete "clients/$id" --config "$CONFIG" --target-realm master || left=1

@@ -259,6 +259,29 @@ def test_the_ingress_serves_of_keycloak_its_realm_and_resources_alone_and_the_fr
     assert named == {"/auth/realms/waterfall", "/auth/resources"}
 
 
+@pytest.mark.story("US-5060")
+def test_the_ingress_and_caddy_admit_the_same_prefixes_of_keycloak_bare_ones_included(
+    objects: Objects,
+) -> None:
+    # « Caddy et l'ingress ne relaient à Keycloak que les chemins du royaume de l'installation et
+    # de ses ressources » : the same list behind both doors. A Prefix of the ingress admits the
+    # prefix bare and whatever follows it; the expression of Caddy admits it bare, or followed by a
+    # slash (test_caddyfile.py tries both on Caddy).
+    prefixes = {
+        path["path"]
+        for item in objects
+        if item["kind"] == "Ingress"
+        for rule in item["spec"]["rules"]
+        for path in rule["http"]["paths"]
+        if path["backend"]["service"]["name"] == "waterfall-keycloak"
+        and path["pathType"] == "Prefix"
+    }
+    caddyfile = (COMPOSE / "Caddyfile.prod").read_text(encoding="utf-8")
+    admitted = re.search(r"path_regexp \^/auth/\(([^)]*)\)\(/[^)]*\)\?\$$", caddyfile, re.MULTILINE)
+    assert admitted is not None
+    assert prefixes == {f"/auth/{prefix}" for prefix in admitted.group(1).split("|")}
+
+
 def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(
     objects: Objects,
 ) -> None:

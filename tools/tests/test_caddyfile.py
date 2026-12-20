@@ -54,10 +54,29 @@ BAD_GATEWAY = 502
 DIALLED = re.compile(r"^dial tcp [^ ]+:(\d+): ")
 RELAYED_TO = {"8443": "keycloak", "3443": "front"}
 """The port Caddy reaches each server at, as its log of a failed relay names it."""
-OTHERS_UNDER_AUTH = ("/auth", "/auth/", "/auth/backchannel-logout", "/auth/js/keycloak.js")
+OTHERS_UNDER_AUTH = (
+    "/auth",
+    "/auth/backchannel-logout",
+    "/auth/backchannel-logout/",
+    "//auth/backchannel-logout",
+    "/AUTH/backchannel-logout",
+    "/auth/realms/waterfall%2fx",
+    "/auth/realms/waterfall/x;y",
+    "/auth/realms/Waterfall/x",
+    "/AUTH/resources/x",
+)
+"""Paths of /auth that are neither the console, nor the realm master, nor a way to them, and that
+Caddy answers 404 to: the root, the back channel of the front, an escaped slash or a ";" under a
+prefix of the list, a prefix in another case than Keycloak reads it (US-5060)."""
 RELAYED = {
+    "/auth/realms/waterfall": "keycloak",
+    "/auth/realms/waterfall/": "keycloak",
     "/auth/realms/waterfall/protocol/openid-connect/auth": "keycloak",
+    "/auth/realms/waterfall/protocol/openid-connect/auth?redirect_uri=https%3A%2F%2Fa%2Fb%3Bc": (
+        "keycloak"
+    ),
     "/auth/realms/waterfall/login-actions/action-token": "keycloak",
+    "/auth/resources": "keycloak",
     "/auth/resources/v1/login/waterfall/css/waterfall.css": "keycloak",
     "/auth/callback": "front",
     "/auth/sign-out": "front",
@@ -229,9 +248,11 @@ def test_caddy_relays_to_keycloak_its_realm_and_resources_alone_however_a_path_i
     """Proper to US-5060: only the realm of the installation and its resources reach Keycloak.
 
     « tout autre chemin de /auth/ répond 404 » : the console and the realm master, as they are and
-    in every spelling the trial of the production asks for, the back channel of the front and the
-    root of Keycloak are answered 404 by Caddy itself; the realm, its resources and the routes of
-    the front are relayed, each to its own server.
+    in every spelling the trial of the production asks for — a backslash, a NUL or an escape behind
+    a prefix of the list included —, the back channel of the front however spelt, and the root of
+    Keycloak are answered 404 by Caddy itself; the realm and its resources, bare too, as the ingress
+    admits them, a query escaped as it may be, and the routes of the front are relayed, each to its
+    own server.
     """
     refused = (*productiondoor.HIDDEN, *productiondoor.DISGUISED, *OTHERS_UNDER_AUTH)
     assert door.reached(refused) == dict.fromkeys(refused, "door 404")
