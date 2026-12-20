@@ -43,6 +43,8 @@ if TYPE_CHECKING:
 # The summary ``Réalisation`` is moved under, in the project; the line of ``Réalisation``.
 SUMMARY, MADE = "Lot", "Fabrication"
 RENAMED = "Câblage des armoires"
+# What a node given back by a write shares with the read that follows: its place and its mark.
+PLACED = ("row_number", "level", "position", "difference", "changes", "base", "editable_fields")
 
 
 @pytest.fixture
@@ -220,8 +222,7 @@ def _as_read(tree: Tree, given: list[dict[str, Any]]) -> None:
     read = {each["node_id"]: each for each in tree.items()}
     for node in given:
         held = read[node["node_id"]]
-        keys = ("row_number", "level", "position", "difference", "changes", "base", "editable_fields")
-        assert {key: node[key] for key in keys} == {key: held[key] for key in keys}
+        assert {key: node[key] for key in PLACED} == {key: held[key] for key in PLACED}
 
 
 @pytest.mark.requirement("WF-REV-0110-A")
