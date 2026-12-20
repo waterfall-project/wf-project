@@ -26,7 +26,6 @@ import {
 } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { askSubprojects } from "@/components/context/reading";
-
 import { makesLines } from "@/components/grid/structure-rules";
 
 import type { LineOptions, LineRole, ProvisionChoice, ProvisionOptions } from "./provision-choices";

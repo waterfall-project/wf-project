@@ -84,8 +84,12 @@ def line_of(project: Costed, amount: str, **designated: Any) -> dict[str, Any]:
 
 def own_nodes(project: Costed, risk: dict[str, Any]) -> dict[str, str]:
     """Read the own estimate of a risk: the node of each task or line, by its label."""
-    items = on(project.tree, risk["structure_id"]).items()
-    return {(each["task"] or each["estimate_line"])["label"]: each["node_id"] for each in items}
+    nodes: dict[str, str] = {}
+    for each in on(project.tree, risk["structure_id"]).items():
+        label = (each["task"] or each["estimate_line"])["label"]
+        assert label not in nodes, f"two nodes of the own estimate bear the label {label!r}"
+        nodes[label] = each["node_id"]
+    return nodes
 
 
 def own_marks(project: Costed, risk: dict[str, Any]) -> dict[str, tuple[str, str | None]]:
@@ -185,12 +189,17 @@ def test_a_line_goes_under_the_task_named_not_the_one_that_bears_the_provision(
 def test_a_declaration_on_a_structure_without_task_is_refused_with_or_without_a_line(
     project: Costed,
 ) -> None:
-    # « Sur une révision sans tâche, la déclaration d'un risque est refusée », avec ou sans ligne :
-    # the line is not the cause of the refusal, the witness without a line is refused as well.
+    # On a revision without a task a declaration is refused, with or without a line: the line is
+    # not the cause of the refusal, the witness without a line is refused as well.
     risks = Risks(project.tree.api, project)
-    while tasks := [each for each in project.tree.items() if each["task"]]:
+    for _ in range(len([each for each in project.tree.items() if each["task"]])):
+        tasks = [each for each in project.tree.items() if each["task"]]
+        if not tasks:
+            break
         gone = risks.delete(project.tree.node(tasks[0]["node_id"]))
         assert gone.status_code == 200, gone.text
+        assert len([each for each in project.tree.items() if each["task"]]) < len(tasks)
+    assert not [each for each in project.tree.items() if each["task"]]
     before = counted(project)
     for line in (None, line_of(project, "200.00")):
         answer = declare(project, line)
@@ -322,7 +331,10 @@ def test_a_line_of_hours_of_a_role_without_a_rate_is_refused_and_nothing_is_crea
     assert answer.status_code == 422, answer.text
     assert answer.json()["code"] == "HOURLY_RATE_MISSING"
     # As the creation of a line in the grid answers: the categories named, no field.
-    assert answer.json()["params"]["missing_rates"]
+    assert [
+        (named["cost_category_id"], named["label"])
+        for named in answer.json()["params"]["missing_rates"]
+    ] == [(str(costs.material), "Matériel électrique")]
     assert "fields" not in answer.json()
     assert counted(project) == before
 

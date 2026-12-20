@@ -241,8 +241,8 @@
           `PROVISION_CATEGORY_RESERVED`, a figure out of its bounds,
           `/first_line/estimate_line/payment_delay_days` below 0, `VALUE_OUT_OF_RANGE`, the bound
           crossed in `params` (WF-RIS-0010; #6461). Or, without `fields`, a line of hours of a
-          role without a rate, `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour categories, as
-          `createNode` refuses it (#6910). Nothing is written.
+          role without a rate, `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour
+          categories, as `createNode` refuses it (#6910). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

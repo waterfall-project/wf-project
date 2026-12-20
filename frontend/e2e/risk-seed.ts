@@ -35,6 +35,9 @@ export interface DeclaredLine {
   readonly probability: string;
   /** The amount of the line the form is given (US-4990); none, the risk is declared without one. */
   readonly disbursement: string | undefined;
+  /** The label of the category of the line, and of the task that bears it. */
+  readonly category?: string;
+  readonly task?: string;
 }
 
 /**
@@ -65,7 +68,12 @@ export async function identifyRisk(
   if (declared.disbursement !== undefined) {
     await identify
       .getByRole("combobox", { name: "Catégorie de la ligne de coût" })
-      .selectOption({ index: 1 });
+      .selectOption(declared.category === undefined ? { index: 1 } : { label: declared.category });
+    if (declared.task !== undefined) {
+      await identify
+        .getByRole("combobox", { name: "Tâche de la ligne de coût" })
+        .selectOption({ label: declared.task });
+    }
     await identify
       .getByRole("textbox", { name: "Débours de la ligne" })
       .fill(declared.disbursement);

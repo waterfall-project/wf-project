@@ -6,6 +6,7 @@ import { chooseStructure } from "./banner";
 import { MARKING, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
+import { SEEDED } from "./planning-seed";
 import { addOwnTask, identifyRisk } from "./risk-seed";
 
 // What the fake back cannot replay: the success of a task of occurrence (#1830) — its exemples hold
@@ -239,25 +240,32 @@ test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 6
   test.slow();
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
-    const { risks, own } = await identifyRisk(
+    const { risks } = await identifyRisk(
       page,
       browser,
       calls,
       manager,
       "Risque avec ligne",
       "Retard du fournisseur",
-      { probability: "30", disbursement: "200" },
+      {
+        probability: "30",
+        disbursement: "200",
+        category: "Sous-traitance",
+        task: SEEDED[1],
+      },
     );
-    // The own estimate it leads to presents the line added, under the task that bears it.
-    const grid = page.getByRole("grid");
-    await expect(grid.getByRole("row").filter({ hasText: "200,00" }).first()).toBeVisible({
-      timeout: WORKING,
-    });
+    // The own estimate it leads to presents the line added: the category chosen by its name, the
+    // 200 entered.
+    const line = page
+      .getByRole("grid")
+      .getByRole("row")
+      .filter({ hasText: "Sous-traitance" })
+      .filter({ hasText: "200,00" });
+    await expect(line).toHaveCount(1, { timeout: WORKING });
     await openHydrated(page, risks);
     const row = page.getByRole("row").filter({ hasText: "Retard du fournisseur" });
     await expect(row).toContainText("200,00");
     await expect(row).toContainText("60,00");
-    expect(own).toContain("structure=");
   } finally {
     await calls.dispose();
   }

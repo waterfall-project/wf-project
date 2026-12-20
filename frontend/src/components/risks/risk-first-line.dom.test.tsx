@@ -224,7 +224,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     expect(said).toContain("Risque « Indisponibilité de la grue de levage » identifié.");
   });
 
-  it("[US-4990] asks the rest of a line begun, each said at its field, before anything is sent", async () => {
+  it("[US-4990] [WF-RIS-0010-A] asks the rest of a line begun, each said at its field, before anything is sent", async () => {
     const client = serve();
     const { form } = await open();
     await userEvent.type(within(form).getByRole("textbox", { name: "Heures de la ligne" }), "3");
@@ -252,7 +252,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     expect(body(client)).not.toHaveProperty("first_line");
   });
 
-  it("[US-4990] says the refusal of the category of the provision at the category of the line, the form staying open", async () => {
+  it("[US-4990] [WF-RIS-0010-A] says the refusal of the category of the provision at the category of the line, the form staying open", async () => {
     serve({
       [CREATE]: {
         problem: example("risk_first_line_refused") as Problem & { status: 422 },
@@ -276,7 +276,31 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("[US-4990] says a figure out of its bounds at its field", async () => {
+  it("[US-4990] [WF-RIS-0010-A] on a revision without a task offers no task for the line, sends it without one, and says the refusal of the service under the form", async () => {
+    const client = serve({
+      [CREATE]: { problem: example("risk_without_task") as Problem & { status: 409 } },
+    });
+    const { form } = await open({ ...OPTIONS, tasks: [] });
+    expect(within(form).queryByRole("combobox", { name: "Tâche de la ligne de coût" })).toBeNull();
+    await userEvent.selectOptions(
+      within(form).getByRole("combobox", { name: "Catégorie de la ligne de coût" }),
+      EXPENSE.cost_category_id,
+    );
+    await userEvent.type(within(form).getByRole("textbox", { name: "Débours de la ligne" }), "200");
+    await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(client.calls).toHaveLength(1);
+    });
+    expect(body(client)).toMatchObject({
+      first_line: { estimate_line: { cost_category_id: EXPENSE.cost_category_id } },
+    });
+    expect(body(client)).not.toHaveProperty("first_line.task_node_id");
+    expect(await within(form).findByText(/au moins une tâche/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Identifier un risque" })).toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("[US-4990] [WF-RIS-0010-A] says a figure out of its bounds at its field", async () => {
     serve({
       [CREATE]: {
         problem: {
@@ -305,7 +329,7 @@ describe("la ligne de coût à la déclaration d'un risque", () => {
     });
   });
 
-  it("[US-4990] names the categories of a role without a rate under the form, at no field", async () => {
+  it("[US-4990] [WF-RIS-0010-A] names the categories of a role without a rate under the form, at no field", async () => {
     serve({
       [CREATE]: { problem: example("estimate_line_rate_missing") as Problem & { status: 422 } },
     });

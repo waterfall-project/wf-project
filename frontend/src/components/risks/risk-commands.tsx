@@ -39,9 +39,9 @@ import { useUnmet } from "@/components/commands/command";
 import { commandIcon, REVISION_COMMAND_ICONS } from "@/components/commands/icons";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { useSaid } from "@/components/notices/said";
+import { Reactivations } from "@/components/reference/reactivation";
 import { useCurrency } from "@/currency/context";
 import { compareDecimals, formatMoney } from "@/i18n/format";
-import { Reactivations } from "@/components/reference/reactivation";
 
 import { estimateOf } from "./own-estimate-first";
 import type { ProvisionOptions } from "./provision-choices";

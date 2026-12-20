@@ -417,8 +417,9 @@ RiskFirstLine:
         refusals — an inactive category, a figure out of its bounds (`EstimateLineWrite`), each
         designated under `/first_line/estimate_line/…` — as a line entered is; a role without a
         rate is refused as `createNode` refuses it, `HOURLY_RATE_MISSING` without `fields`,
-        `params.missing_rates` naming the labour categories; a category of the provision-for-risks type is
-        refused with `PROVISION_CATEGORY_RESERVED`: the provision line is the declaration's own.
+        `params.missing_rates` naming the labour categories; a category of the provision-for-risks
+        type is refused with `PROVISION_CATEGORY_RESERVED`: the provision line is the
+        declaration's own.
 
 RiskUpdate:
   type: object
