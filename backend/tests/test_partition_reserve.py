@@ -28,7 +28,7 @@ from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from psycopg.errors import LockNotAvailable
 from pydantic import SecretStr, ValidationError
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import OperationalError
 from support import ContractClient
 
@@ -345,12 +345,14 @@ def test_a_set_that_lacks_a_partition_is_never_taken(database: Database, owner: 
 
 
 @pytest.mark.story("US-2830")
+@pytest.mark.story("US-4780")
 def test_the_filling_makes_whole_again_the_sets_that_lack_a_partition(
     database: Database, owner: Engine
 ) -> None:
     # Propre à l'US : a set that lacks a partition does not count as a set of the reserve — the
     # reserve is short, the filling makes the partition it lacks, and it is whole again — and the
-    # creation takes a whole set, never falls back for lack of one.
+    # creation takes a whole set, never falls back for lack of one. The partition made again has
+    # the triggers and the constraints of that of a set made whole at once (#5052, US-4780).
     sets = filled(database)
     lacking = sets[0]
     with owner.begin() as connection:
@@ -359,10 +361,142 @@ def test_the_filling_makes_whole_again_the_sets_that_lack_a_partition(
         assert partition_reserve_short(session, SIZE)
     assert filled(database) == sets
     assert all(whole(owner, each) for each in sets)
+    assert shape(owner, lacking) == shape(owner, sets[1])
     with database.transaction() as session:
         assert not partition_reserve_short(session, SIZE)
         taken = take_partitions(session)
     assert taken == lacking
+
+
+# What a partition bears, the identifier of its set and the numbers PostgreSQL draws taken out: its
+# constraints, its own and those of the keys that name it, each by the constraint of the parent it
+# is the clone of; and its triggers, of which those of the keys.
+UNNUMBERED = r"regexp_replace(regexp_replace({}, '_p_[0-9a-f]+', '_p_*', 'g'), '_[0-9]+$', '')"
+SHAPE = text(
+    "SELECT 'constraint', c.contype::text, "
+    + UNNUMBERED.format("coalesce(cloned.conname, c.conname)")
+    + ", "
+    + UNNUMBERED.format("CASE WHEN c.conrelid = 0 THEN '' ELSE c.conrelid::regclass::text END")
+    + ", "
+    + UNNUMBERED.format("CASE WHEN c.confrelid = 0 THEN '' ELSE c.confrelid::regclass::text END")
+    + ", "
+    + UNNUMBERED.format("pg_get_constraintdef(c.oid)")
+    + ", c.convalidated::text "
+    "FROM pg_constraint AS c LEFT JOIN pg_constraint AS cloned ON cloned.oid = c.conparentid "
+    "WHERE c.conrelid = to_regclass(:partition) OR c.confrelid = to_regclass(:partition) "
+    "UNION ALL "
+    "SELECT 'trigger', "
+    + UNNUMBERED.format("t.tgname")
+    + ", t.tgfoid::regprocedure::text, t.tgtype::text, t.tgenabled::text, "
+    + UNNUMBERED.format("coalesce(cloned.conname, c.conname, '')")
+    + ", t.tgisinternal::text "
+    "FROM pg_trigger AS t LEFT JOIN pg_constraint AS c ON c.oid = t.tgconstraint "
+    "LEFT JOIN pg_constraint AS cloned ON cloned.oid = c.conparentid "
+    "WHERE t.tgrelid = to_regclass(:partition)"
+)
+# The tables partitioned by the identifier of a project, by their names.
+PARENT_NAMES = text(
+    "SELECT parent.relname FROM pg_partitioned_table AS partitioned "
+    "JOIN pg_class AS parent ON parent.oid = partitioned.partrelid "
+    "JOIN pg_attribute AS key "
+    "ON key.attrelid = partitioned.partrelid AND key.attnum = partitioned.partattrs[0] "
+    "WHERE parent.relnamespace = 'public'::regnamespace AND NOT parent.relispartition "
+    "AND key.attname = 'project_id' ORDER BY parent.relname"
+)
+# The keys between two of them, the referencing table and the referenced one.
+KEYS_BETWEEN_PARENTS = text(
+    "SELECT key.conrelid::regclass::text, key.confrelid::regclass::text FROM pg_constraint AS key "
+    "WHERE key.contype = 'f' AND key.conparentid = 0 "
+    "AND key.conrelid IN (SELECT partrelid FROM pg_partitioned_table) "
+    "AND key.confrelid IN (SELECT partrelid FROM pg_partitioned_table)"
+)
+
+
+def shape(owner: Engine, set_id: UUID) -> dict[str, list[tuple[str, ...]]]:
+    """Give what each partition of a set bears, by its parent: constraints and triggers."""
+    with owner.connect() as connection:
+        parents = list(connection.scalars(PARENT_NAMES))
+        return {
+            parent: sorted(
+                tuple(row)
+                for row in connection.execute(SHAPE, {"partition": f"{parent}_p_{set_id.hex}"})
+            )
+            for parent in parents
+        }
+
+
+def lose(owner: Engine, set_id: UUID, *parents: str) -> None:
+    """Take out of a set its partitions of the parents named, each detached first, then dropped.
+
+    A partition a key names is dropped only once detached, as the descent of 0055 does.
+    """
+    with owner.begin() as connection:
+        for parent in parents:
+            partition = f"{parent}_p_{set_id.hex}"
+            connection.execute(text(f'ALTER TABLE "{parent}" DETACH PARTITION "{partition}"'))
+            connection.execute(text(f'DROP TABLE "{partition}"'))
+
+
+def bounded(session: Session) -> None:
+    """Let the transaction of ``session`` wait two seconds at most for a lock."""
+    session.execute(text("SET LOCAL lock_timeout = '2s'"))
+
+
+@pytest.mark.story("US-4780")
+def test_a_set_the_filling_makes_whole_is_taken_only_once_the_filling_has_committed(
+    database: Database, owner: Engine
+) -> None:
+    # #5052: a set lacks a partition, and a filling makes it whole, its transaction open. A creation
+    # that takes a set meanwhile does not wait for the filling, and does not take that set, whose
+    # partition it does not see yet: it takes the next whole one, and another creation none. Once
+    # the filling has committed, the set is whole, and taken.
+    first, second = filled(database, 2)
+    lose(owner, first, "revision_rate")
+    with database.transaction() as filling:
+        assert fill_partition_reserve(filling, 2) == 0
+        assert filling.scalar(select(func.project_partition_set_whole(first)))
+        with database.transaction() as taking:
+            bounded(taking)
+            assert taking.scalar(select(func.project_partition_set_whole(first))) is False
+            assert take_partitions(taking) == second
+            with database.transaction() as other:
+                bounded(other)
+                assert take_partitions(other) is None
+    assert reserved(database) == [first]
+    assert whole(owner, first)
+    with database.transaction() as taking:
+        assert take_partitions(taking) == first
+    assert reserved(database) == []
+
+
+@pytest.mark.story("US-4780")
+def test_the_filling_makes_whole_sets_that_lack_partitions_of_several_parents_a_key_between_them(
+    database: Database, owner: Engine
+) -> None:
+    # #5052: two sets lack partitions of several parents, among them two partitioned tables a key
+    # binds — ``task_link_conflict`` names a link of ``task_link`` —: the first lacks the referenced
+    # partition alone, whose referencing one stays, the second both, and a third parent. The
+    # filling makes them whole, makes no other set, and each partition made again bears the
+    # constraints and the triggers of that of the set left whole, the key's on both sides included.
+    with owner.connect() as connection:
+        keys = {tuple(row) for row in connection.execute(KEYS_BETWEEN_PARENTS)}
+    assert ("task_link_conflict", "task_link") in keys
+    first, second, untouched = filled(database)
+    lose(owner, first, "task_link", "revision_rate")
+    lose(owner, second, "task_link_conflict", "task_link", "risk_review")
+    assert not whole(owner, first)
+    assert not whole(owner, second)
+    with database.transaction() as session:
+        assert partition_reserve_short(session, SIZE)
+    assert filled(database) == [first, second, untouched]
+    expected = shape(owner, untouched)
+    referenced = [row for row in expected["task_link"] if row[:2] == ("constraint", "f")]
+    assert any(row[3] == "task_link_conflict" for row in referenced)
+    assert ("trigger", "task_link_refuse_truncate") in {row[:2] for row in expected["task_link"]}
+    assert shape(owner, first) == expected
+    assert shape(owner, second) == expected
+    with database.transaction() as session:
+        assert not partition_reserve_short(session, SIZE)
 
 
 @pytest.mark.requirement("WF-ARC-0090-A")
