@@ -643,11 +643,15 @@ test("a block from a spreadsheet whose columns are in another order than the gri
   // Ctrl+V opens on replacing, as MS Project does; the user chooses to insert, and the block is
   // judged again, nothing written.
   await expect(dialog.getByRole("radio", { name: /Remplacer/ })).toBeChecked();
-  // The choice is made once the report of the first judgement is shown: the dialog is centred and
-  // the radios are 16 px, so the report that comes in grows it and moves them, and a click made
-  // while it is read lands as a focus without the choice (#6098; the trace of the failed runs shows
-  // the radio focused, not checked, the report still « Lecture du compte rendu… » at the click).
-  // Then the click is made again until the radio is checked, the delay of the check unchanged.
+  // The choice is made once the report of the first judgement is shown (#6098). What the trace of
+  // the failed runs establishes: the click was received while the report still read « Lecture du
+  // compte rendu… », and the radio stayed focused, not checked, for the 10 s of the check. The
+  // screen is not at fault on reading: the choice is accepted during the reading (it is disabled
+  // only while applying), choosing asks again and drops the judgement in progress, and nothing
+  // recomputed overwrites the mode. Why the click did not take is a hypothesis: the report that
+  // comes in moving the 16 px radios of the centred dialog, or an opening animation of the Radix
+  // dialog. So the click is made after the reading and made again until the radio is checked, the
+  // delay of the check unchanged. Without it, 20 runs out of 20 passed: the cause is not proved.
   await expect(dialog.getByRole("status")).not.toContainText("Lecture du compte rendu", {
     timeout: WORKING,
   });
