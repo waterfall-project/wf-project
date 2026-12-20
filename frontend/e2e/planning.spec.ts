@@ -633,7 +633,12 @@ test("folds a summary in the grid and the Gantt follows, unfolds it from the Gan
   // Et réciproquement: unfolded from the Gantt, the grid unfolds.
   await ganttOfSummary.getByRole("button", { name: "Déplier" }).click();
   await expect(summary).toHaveAttribute("aria-expanded", "true");
-  await expect(task.getByRole("gridcell").nth(at.gantt).getByRole("img")).toBeVisible();
+  await expect(
+    task
+      .getByRole("gridcell")
+      .nth(at.gantt)
+      .getByRole("img", { name: /^(Du|Jalon) / }),
+  ).toBeVisible();
   await expect(grid).toHaveAttribute("aria-rowcount", "1002");
 
   // By the keys of Microsoft Project, on the cell of the Gantt; kept for the session, read back

@@ -846,6 +846,7 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
   return (
     <div className="relative overflow-hidden" data-gantt="">
       <svg
+        role={named ? "group" : undefined}
         aria-hidden={named ? undefined : true}
         className="pointer-events-none block h-7 w-full overflow-visible"
         style={drawingStyle(view)}
