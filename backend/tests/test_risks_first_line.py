@@ -82,20 +82,28 @@ def line_of(project: Costed, amount: str, **designated: Any) -> dict[str, Any]:
     return {"estimate_line": material(project.costs, "Location de grue", amount), **designated}
 
 
+def own_nodes(project: Costed, risk: dict[str, Any]) -> dict[str, str]:
+    """Read the own estimate of a risk: the node of each task or line, by its label."""
+    nodes: dict[str, str] = {}
+    for each in on(project.tree, risk["structure_id"]).items():
+        label = (each["task"] or each["estimate_line"])["label"]
+        assert label not in nodes, f"two nodes of the own estimate bear the label {label!r}"
+        nodes[label] = each["node_id"]
+    return nodes
+
+
 def own_marks(project: Costed, risk: dict[str, Any]) -> dict[str, tuple[str, str | None]]:
     """Read the own estimate of a risk: for each node, its mark and the label of its task."""
-    own = on(project.tree, risk["structure_id"])
-    items = own.items()
+    items = on(project.tree, risk["structure_id"]).items()
     labels: dict[str, str | None] = {
         each["node_id"]: each["task"]["label"] if each["task"] else None for each in items
     }
-    return {
-        (each["task"] or each["estimate_line"])["label"]: (
-            each["difference"],
-            labels.get(each["parent_id"]),
-        )
-        for each in items
-    }
+    return {each["node_id"]: (each["difference"], labels.get(each["parent_id"])) for each in items}
+
+
+def mark_of(project: Costed, risk: dict[str, Any], label: str) -> tuple[str, str | None]:
+    """Give the mark and the task label of the node of the own estimate that bears the label."""
+    return own_marks(project, risk)[own_nodes(project, risk)[label]]
 
 
 def counted(project: Costed) -> tuple[int, int, int, int]:
@@ -139,8 +147,7 @@ def test_a_line_of_200_at_30_percent_gives_a_severity_of_200_and_a_provision_of_
         ).all()
     assert severities == [Decimal("200.00")]
     # The line is added in its own estimate, under the task of the lineage designated.
-    marks = own_marks(project, risk)
-    assert marks["Location de grue"] == ("added", MAKING)
+    assert mark_of(project, risk, "Location de grue") == ("added", MAKING)
     # The provision line of the main structure bears the provision, 30 % of 200.
     provision = project.tree.node(risk["provision_node_id"])
     assert provision["estimate_line"]["reestimated_amount"] == "60.00"
@@ -157,9 +164,9 @@ def test_a_line_declared_without_a_task_goes_under_the_task_of_the_provision_the
     designated = declared(
         project, line_of(project, "200.00"), provision_task_id=str(project.tasks[MAKING])
     )
-    assert own_marks(project, designated)["Location de grue"] == ("added", MAKING)
+    assert mark_of(project, designated, "Location de grue") == ("added", MAKING)
     first = declared(project, line_of(project, "100.00"), label="Un autre")
-    assert own_marks(project, first)["Location de grue"] == ("added", STUDY)
+    assert mark_of(project, first, "Location de grue") == ("added", STUDY)
     assert first["severity"] == "100.00"
 
 
@@ -173,25 +180,33 @@ def test_a_line_goes_under_the_task_named_not_the_one_that_bears_the_provision(
         line_of(project, "200.00", task_node_id=str(project.tasks[MAKING])),
         provision_task_id=str(project.tasks[STUDY]),
     )
-    assert own_marks(project, risk)["Location de grue"] == ("added", MAKING)
+    assert mark_of(project, risk, "Location de grue") == ("added", MAKING)
     assert risk["provision_task"]["label"] == STUDY
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
 @pytest.mark.story("US-4990")
-def test_a_declaration_with_a_line_on_a_structure_without_task_is_refused_and_nothing_is_created(
+def test_a_declaration_on_a_structure_without_task_is_refused_with_or_without_a_line(
     project: Costed,
 ) -> None:
+    # On a revision without a task a declaration is refused, with or without a line: the line is
+    # not the cause of the refusal, the witness without a line is refused as well.
     risks = Risks(project.tree.api, project)
-    for label in (MAKING, STUDY):
-        gone = risks.delete(project.tree.node(str(project.tasks[label])))
+    for _ in range(len([each for each in project.tree.items() if each["task"]])):
+        tasks = [each for each in project.tree.items() if each["task"]]
+        if not tasks:
+            break
+        gone = risks.delete(project.tree.node(tasks[0]["node_id"]))
         assert gone.status_code == 200, gone.text
+        assert len([each for each in project.tree.items() if each["task"]]) < len(tasks)
+    assert not [each for each in project.tree.items() if each["task"]]
     before = counted(project)
-    answer = declare(project, line_of(project, "200.00"))
-    assert answer.status_code == 409, answer.text
-    assert answer.json()["code"] == "STATE_FORBIDS_OPERATION"
-    assert answer.json()["params"]["missing_condition"] == "at_least_one_task"
-    assert counted(project) == before
+    for line in (None, line_of(project, "200.00")):
+        answer = declare(project, line)
+        assert answer.status_code == 409, answer.text
+        assert answer.json()["code"] == "STATE_FORBIDS_OPERATION"
+        assert answer.json()["params"]["missing_condition"] == "at_least_one_task"
+        assert counted(project) == before
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
@@ -315,8 +330,11 @@ def test_a_line_of_hours_of_a_role_without_a_rate_is_refused_and_nothing_is_crea
     answer = declare(project, {"estimate_line": labour})
     assert answer.status_code == 422, answer.text
     assert answer.json()["code"] == "HOURLY_RATE_MISSING"
-    # As the creation of a line in the grid answers: the roles named, no field.
-    assert answer.json()["params"]["missing_rates"]
+    # As the creation of a line in the grid answers: the categories named, no field.
+    assert [
+        (named["cost_category_id"], named["label"])
+        for named in answer.json()["params"]["missing_rates"]
+    ] == [(str(costs.material), "Matériel électrique")]
     assert "fields" not in answer.json()
     assert counted(project) == before
 
@@ -371,4 +389,4 @@ def test_the_declaration_with_a_line_is_undone_whole_and_redone_with_its_severit
     assert project.tree.api.post(f"{path}/redo", headers=who.headers).status_code == 200
     read = risks.risk(risk)
     assert (read["severity"], read["provision_amount"]) == ("200.00", "60.00")
-    assert own_marks(project, read)["Location de grue"][0] == "added"
+    assert mark_of(project, read, "Location de grue")[0] == "added"
