@@ -547,7 +547,9 @@ premier (#887) ; le navigateur le prend aussi de `http://localhost` ou `http://1
 tournent les parcours et le poste, comme tout témoin `Secure`. `/login?next=…` tire un `state`, un
 nonce et un vérificateur PKCE (S256), les garde dans Redis avec l'écran visé — déjà passé par
 `returnTarget` — quinze minutes au plus, donne au navigateur un témoin lié à ce `state`
-(`wf_sign_in_<state>`, limité à `/auth/callback`, quinze minutes), et l'envoie à la page de
+(`__Host-wf_sign_in_<state>`, `Path=/` que son préfixe exige, quinze minutes : un sous-domaine
+voisin ne peut en poser un pour le `state` d'un retour qu'il détient, US-5040), et l'envoie à la
+page de
 connexion de Keycloak. `/auth/callback` exige ce témoin — un retour porté à un autre navigateur n'y
 ouvre aucune session et recommence la connexion, sans toucher à la demande (RFC 9700, §4.7) —,
 reprend la demande par son `state`, une seule fois, échange le code, vérifie le nonce du jeton
@@ -555,7 +557,7 @@ d'identité, ouvre la session — ses jetons dans Redis pour la durée que Keycl
 `refresh_expires_in` — et mène à l'écran visé, son adresse entière ; un `state` inconnu, déjà
 employé ou trop vieux recommence la connexion ; une connexion que le royaume refuse — une erreur au
 retour, un code refusé, un nonce faux — mène à l'accueil sans session, jamais à `/login`, que la
-session de Keycloak bouclerait, et laisse un témoin court (`wf_sign_in_refused`, quelques minutes,
+session de Keycloak bouclerait, et laisse un témoin court (`__Host-wf_sign_in_refused`, quelques minutes,
 `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) qu'une connexion réussie efface (#2914). Keycloak ou
 Redis injoignable, ou Keycloak muet au-delà du délai, `/login` et `/auth/callback` mènent à
 `/login/unavailable` en oubliant le témoin `__Host-wf_session` — la page relirait sinon Redis pour
@@ -581,9 +583,12 @@ lien (`decode`) ; c'est `requestBearer` qui en décide, une fois pour les écran
 coquille — le compte de la mise en page, l'installation qui décide la langue — exceptées :
 `serverClient({ session: "optional" })` les fait partir sans jeton, pour que la page « service
 injoignable » (`/login/unavailable`) se rende au lieu de mener à la connexion, qui bouclerait. Seul
-le témoin `wf_sign_in_refused`, laissé par une connexion que le royaume a refusée, fait partir sans
-jeton une requête sans témoin de session, et un 401 de l'API (`SignedOut`), comme le refus d'un
-jeton vivant, offre la connexion par un lien sans y mener seul : y mener bouclerait. Sur un 401
+le témoin `__Host-wf_sign_in_refused`, laissé par une connexion que le royaume a refusée, change l'écran
+d'une requête sans témoin de session, qui ne part pas davantage (`SignInRefused`) : l'écran dit que
+le fournisseur d'identité a refusé la connexion (`failure.signInRefused`, l'écran de panne comme
+« Introuvable ») et offre de recommencer par un lien, sans y mener seul : y mener bouclerait ; une
+écriture est `signed_out`, comme le dirait le 401 de l'API (US-5040). Un 401 de l'API
+(`SignedOut`), refus d'un jeton vivant, offre de même la connexion par un lien. Sur un 401
 `SESSION_REVOKED` seulement — un jeton d'une connexion antérieure à la fermeture des sessions du
 compte —, ce lien, l'écran de panne (`failure.revoked`) comme l'avis d'une action, mène à
 `/login?next=…&reauthenticate=1`, que `/login` envoie au royaume avec `prompt=login` : Keycloak,

@@ -1,19 +1,20 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The screen of failure: what a page shows in place of the one it could not render, never a
- * blank screen. The API out of reach is announced as such; a read the front held no session for
- * leads to the sign-in page at once, without a click, a whole document loaded — the sign-in opens
- * a session that lives, and cannot loop —; a read the API refused for want of a session offers
- * the link to it, and goes nowhere by itself: the token the front held was refused, and another
- * could be too; the session closed (`SESSION_REVOKED`), that link asks for the identifiers again
- * (#855). Either way the sign-in comes back to the screen (`loginHref`, from the address
- * the browser shows). A read the API refused for a component of the platform unavailable names it,
- * by its label in the catalogue (WF-EXP-0040). Any other error is unexpected, with the reference
- * that finds it again in the logs when it carries one. An account Waterfall does not admit is
- * offered the way out: the realm signs it in again at each sign-in, and the shell offers it no menu
- * of the account (#664).
- * In every case, the user may try again: the page is read anew from the server.
+ * The screen of failure: what a page shows in place of the one it could not render, never a blank
+ * screen. The API out of reach is announced as such; a read the front held no session for leads to
+ * the sign-in page at once, without a click, a whole document loaded — the sign-in opens a session
+ * that lives, and cannot loop —; a read the API refused for want of a session offers the link to
+ * it, and goes nowhere by itself: the token the front held was refused, and another could be too; a
+ * read the front held no session for just after the realm refused a sign-in says that refusal, and
+ * offers the link alike, which would loop otherwise (US-5040); the session closed
+ * (`SESSION_REVOKED`), that link asks for the identifiers again (#855). Either way the sign-in
+ * comes back to the screen (`loginHref`, from the address the browser shows). A read the API
+ * refused for a component of the platform unavailable names it, by its label in the catalogue
+ * (WF-EXP-0040). Any other error is unexpected, with the reference that finds it again in the logs
+ * when it carries one. An account Waterfall does not admit is offered the way out: the realm signs
+ * it in again at each sign-in, and the shell offers it no menu of the account (#664). In every
+ * case, the user may try again: the page is read anew from the server.
  *
  * A restoration of the platform closes every session, and the API answers nothing but its probe
  * until it is done (WF-ADM-0160, #604): the screen asks the probe first, and says the maintenance —
@@ -71,15 +72,16 @@ function RealmSignOut() {
 
 /**
  * The way out a failure offers, if any: the sign-in page — at once for a request the front held no
- * session for, by a link for a read the API refused for want of one, a sign-in that asks for the
- * identifiers again for a session closed (#855) —, or the way out of the session of the realm for
- * an account Waterfall does not admit (#664). The screen of failure and the screen "not found"
- * offer the same (`src/app/not-found.tsx`).
+ * session for, by a link for a read the API refused for want of one or after a sign-in the realm
+ * refused, a sign-in that asks for the identifiers again for a session closed (#855) —, or the way
+ * out of the session of the realm for an account Waterfall does not admit (#664). The screen of
+ * failure and the screen "not found" offer the same (`src/app/not-found.tsx`).
  */
 export function FailureWayOut({ kind }: { readonly kind: Failure["kind"] }) {
   switch (kind) {
     case "session_lost":
       return <LeadToSignIn />;
+    case "sign_in_refused":
     case "signed_out":
       return <SignIn />;
     case "revoked":

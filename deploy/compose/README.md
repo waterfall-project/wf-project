@@ -226,6 +226,20 @@ expiration, puis arrêter la plateforme et la redémarrer (`down`, sans `--volum
 [`docs/exploitation/reseau-isole.md`](../../docs/exploitation/reseau-isole.md) dit comment le
 déposer. Sans ce réglage, rien ne change.
 
+### La limite de débit de `/login`
+
+Chaque requête `GET /login` sans session commence une connexion : le front en garde la demande
+dans Redis, celui qui porte aussi les sessions, quinze minutes. Un flot de ces requêtes remplit
+Redis pendant ce temps, et les sessions se perdent ou les connexions échouent selon sa politique
+d'éviction. La plateforme ne limite pas ce débit : c'est l'affaire du frontal de l'exploitant
+(décision de l'auteur du 2026-12-17, US-5040). Le Caddy de la porte n'a pas de limite de débit sans
+module tiers, que l'image n'embarque pas : la limite se pose devant lui, dans le mandataire, le
+répartiteur ou le pare-feu applicatif qui reçoit le trafic d'Internet, sur le seul chemin `/login`
+et par adresse de client — quelques dizaines de requêtes par minute suffisent à une personne qui se
+connecte. Sous Kubernetes, l'exemple de l'ingress est dans
+[`docs/exploitation/chiffrement-chart.md`](../../docs/exploitation/chiffrement-chart.md),
+« La limite de débit de `/login` ».
+
 ## Amorcer
 
 Une fois la plateforme démarrée, l'amorçage (US-0420) crée l'installation, ses trois rôles

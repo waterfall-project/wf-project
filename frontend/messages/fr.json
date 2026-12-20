@@ -2986,6 +2986,10 @@
       "title": "Session requise",
       "explanation": "L’écran demande une session ouverte : connectez-vous, vous y reviendrez ensuite."
     },
+    "signInRefused": {
+      "title": "Connexion refusée",
+      "explanation": "Le fournisseur d’identité a refusé la connexion : recommencez, et si le refus se répète, contactez un administrateur."
+    },
     "revoked": {
       "title": "Session fermée",
       "explanation": "Votre session a été fermée — déconnexion, désactivation du compte ou retrait de ses rôles : connectez-vous en saisissant à nouveau vos identifiants, vous reviendrez ensuite à l’écran."

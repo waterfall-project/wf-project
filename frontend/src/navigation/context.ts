@@ -11,6 +11,7 @@
  * Pure: the navigation reads the address, the root layout the cookie; neither keeps a copy
  * of the context elsewhere.
  */
+import { isApplicationPath } from "./application-path";
 import table from "./functions.json";
 
 /** The parameters of the address that filter what a screen reads, as the contract names them. */
@@ -279,13 +280,18 @@ export function searchQuery(search: PageSearchParams): URLSearchParams {
 /**
  * The address of the last project context, read from the cookie: `undefined` when there is
  * none, or when the value is not the address of a screen of a project — a cookie is the
- * browser's to change, and the shell only ever leads back into a project.
+ * browser's to change, and the shell only ever leads back into a project. Its path is one of this
+ * front as it is written (`isApplicationPath`): the segments alone would let `http:elsewhere/…`
+ * through, which a browser resolves to another site (US-5040).
  */
 export function rememberedAddress(value: string | undefined): string | undefined {
   if (value === undefined) {
     return undefined;
   }
   const [pathname = "", query = ""] = value.split("?", 2);
+  if (!isApplicationPath(pathname)) {
+    return undefined;
+  }
   const context = readContext(pathname, new URLSearchParams(query));
   return context === undefined ? undefined : contextAddress(pathname, context);
 }
