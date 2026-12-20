@@ -1520,8 +1520,9 @@ laisse rien derrière lui (#4712, #4972, #5011, #5015, #5019, #5043, #5173, #517
 - propre à l'US (#4972) : `accountAdministrator.retire` (`e2e/service/realm.ts`) saute la
   désactivation d'un compte déjà inactif et l'anonymisation d'un compte déjà anonymisé.
 - propre à l'US (#5043) : le parcours des sauvegardes attend, avant de lire sa grille filtrée, un
-  état que seule la liste filtrée satisfait — le nombre de liens de téléchargement égal à la
-  longueur de la réponse du service —, et affirme ce nombre avant sa boucle.
+  état que seule la liste filtrée satisfait — la plateforme étant partagée, au moins `min(n, 10)`
+  liens de téléchargement pour une réponse du service de longueur `n` —, et affirme ce nombre
+  avant sa boucle (#7002).
 - propre à l'US (#4712) : le parcours du manager forme l'en-tête attendu d'une vue par la règle de
   pluriel du catalogue, et passe sur une vue à un projet.
 - propre à l'US (#5853) : dans `risks-prepared-service.spec.ts`, la charge de la ligne modifiée se
@@ -1545,6 +1546,14 @@ laisse rien derrière lui (#4712, #4972, #5011, #5015, #5019, #5043, #5173, #517
 
 **Notes de réalisation.** Chaque issue fait foi pour ses lieux. `risks.spec.ts` porte aussi #5028,
 en observation : ce lot n'y touche pas l'export PNG.
+
+Le 2026-12-20, après la fusion (décision de l'auteur) : la plateforme des parcours de service
+est partagée, donc le parcours des sauvegardes ne suppose pas de liste vide. La grille filtrée
+tient au moins `min(n, 10)` lignes (#7002), et le tri par taille se prouve entre les lignes
+affichées, non sur les dix plus grosses sauvegardes (#7010, accepté). US-4760b #7011 reprend le
+parcours : il retire la copie qu'il écrit sur le partage de 64 Mo (#7006), relit la réponse du
+service dans son attente (#7003, #7004), ne reprend le `POST` que sur le 409 attendu (#7008) et
+juge le tri sur deux lignes lues au moins (#7009).
 
 **Hors périmètre.** La marge basse du nuage recopiée par `risks-prepared-service.spec.ts`
 (#5861) : US-4820.
@@ -1621,7 +1630,7 @@ ou de rendre un autre test instable (#4677, #5052, #5060, #5095, #5109, #5130).
   migration 0056 validées, constate qu'une écriture du journal aboutit pendant que la seconde étape
   attend, puis l'état final.
 - propre à l'US (#5052) : deux tests de `test_partition_reserve.py` éprouvent la prise concurrente
-  d'un jeu que le remplissage supprime, et des jeux incomplets sur plusieurs parentes, clé
+  d'un jeu que le remplissage complète (#6992), et des jeux incomplets sur plusieurs parentes, clé
   étrangère entre tables partitionnées comprise ; le test de complétion compare les déclencheurs et
   les contraintes de la partition complétée à ceux d'un jeu neuf.
 - propre à l'US (#5060) : un test de `core/planning` copie deux fois la même révision, le tirage
