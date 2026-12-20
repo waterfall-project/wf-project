@@ -421,7 +421,8 @@ la plus haute lecture divisée par *n* ; la lecture d'un classeur seule se mesur
 `make measure-workbooks` (commande `apart`), dans l'image de production. Les 282 Mio d'espace
 d'adressage et les 390 Mio de lignes, sous la limite de 448 Mio, viennent de
 `python -m measure.workbooks apart`, lancé dans l'étape `production` de `backend/Dockerfile` le
-2026-12-20 (281,8 Mio, requête `q1`).
+2026-12-20 (281,8 Mio, requête `q1` ; 390,4 Mio de lignes rendues, requête
+`numbers-500-columns`).
 
 ## Superviser
 
