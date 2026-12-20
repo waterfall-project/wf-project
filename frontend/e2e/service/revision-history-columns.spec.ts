@@ -145,7 +145,9 @@ test("the hidden columns and the widths of the table of the history of the revis
     await expect(history(hers).getByRole("columnheader", { name: "Taux d’inflation" })).toHaveCount(
       0,
     );
-    expect(gridPreferences(second.email, GRID)).not.toHaveProperty("column_widths.status");
+    await expect
+      .poll(() => gridPreferences(second.email, GRID))
+      .not.toHaveProperty("column_widths.status");
   } finally {
     for (const page of pages) {
       await page.context().close();
