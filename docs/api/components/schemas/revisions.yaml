@@ -1734,13 +1734,15 @@ NodesWritten:
     (WF-IHM-0040, WF-DEV-0050, WF-PLA-0020, WF-ARC-0020), and the counter of the structure,
     which has advanced. On a branch — a differential, the own estimate of a risk —, each node
     of `nodes` and of `ancestors` carries its difference and the values of its base
-    (`difference`, `changes`, `base`), judged as the read of the branch judges them, but on the
-    presence of the node in the base and on its own values alone, entered or computed: a
-    summary carries the mark of its amounts and of its dates, which are values of its own; the
-    mark of a task modified by its content alone is not judged here — it would take its whole
-    subtree, the whole branch for a root —, and is left to the next read, where the filter
-    `difference` retains it. Pastes, undos and redos return the same nodes and follow
-    (WF-REV-0110, WF-RIS-0030; #6406, #6458). On the main structure they carry none.
+    (`difference`, `changes`, `base`), and each task of `rescheduled` its difference and the
+    dates of its base (`NodeSchedule`; #6985), judged as the read of the branch judges them,
+    but on the presence of the node in the base and on its own values alone, entered or
+    computed: a summary carries the mark of its amounts and of its dates, which are values of
+    its own; the mark of a task modified by its content alone is not judged here — it would
+    take its whole subtree, the whole branch for a root —, and is left to the next read, where
+    the filter `difference` retains it. Pastes, undos and redos return the same nodes and
+    follow (WF-REV-0110, WF-RIS-0030; #6406, #6458). On the main structure they carry none.
+    The amounts of `reinflated` (`NodeInflation`) carry no mark.
   properties:
     nodes:
       type: array
@@ -1754,7 +1756,17 @@ NodesWritten:
         (`updateCostStructure`), which writes no node. On a branch, a deletion also returns the
         nodes of its base that it removes, at the place they had, `removed` and read-only
         (`editable_fields` empty), as the read of the branch returns them; a node the branch had
-        added, and that its base does not carry, is not returned, gone (#6458).
+        added, and that its base does not carry, is not returned, gone (#6458). The undoing of
+        such a deletion (`undoLastChange`, `UndoResult.written`) returns the nodes it brings
+        back, as they are in the branch again, under their identifiers in the branch, each with
+        its mark — `unchanged` when nothing of it differs from the base, `added` for a node the
+        branch had added —, not under the identifier of the node of the base under which the
+        deletion returned it `removed`: the grid finds that row by its lineage (`lineage_id`),
+        the same, and replaces it with the node returned. Its redoing (`redoLastUndo`) answers
+        as the deletion does: the nodes of the base removed again, under the identifiers of the
+        base, at their place, `removed` and read-only, a node the branch had added gone; a
+        summary task it leaves without a subordinate is among the nodes it writes again
+        (`nodes`), before them, and not among the ancestors (#6986, #6987).
       items: { $ref: '#/Node' }
     ancestors:
       type: array
@@ -1789,7 +1801,9 @@ NodesWritten:
         year — are not there: they are in `reinflated`. Unlike `reinflated`,
         a task that `ancestors` returns whole — the carrier of a written line that the write
         re-dates — also appears there: both carry the same dates, and the grid can read either
-        one.
+        one. On a branch, each one carries its mark and the dates of its base
+        (`NodeSchedule.difference`, `NodeSchedule.base`), so that a task re-dated without being
+        returned whole is marked as the read marks it (#6985).
       items: { $ref: '#/NodeSchedule' }
     reinflated:
       type: array
@@ -1826,7 +1840,8 @@ NodeSchedule:
     time facet (`TaskFacet`) — the conflicting links included, so that the flag
     follows the write that creates or lifts it. The amounts that depend on the dates are not
     there. Without `lock_version`: a recalculation does not advance the task's counter, which
-    remains the one the grid read (`LockVersion`).
+    remains the one the grid read (`LockVersion`). On a branch, the task's mark and the dates of
+    its base (`difference`, `base`), like a node of `NodesWritten.nodes` (#6985).
   properties:
     node_id: { $ref: ../common.yaml#/Uuid }
     start: { $ref: ../common.yaml#/WorkInstant }
@@ -1854,6 +1869,46 @@ NodeSchedule:
       description: >-
         Finish overdue: true for a started task whose finish is earlier than the
         calculation date (WF-RAE-0040), like `TaskFacet.finish_overdue`.
+    difference:
+      anyOf: [{ $ref: '#/NodeDifference' }, { type: 'null' }]
+      description: >-
+        On a branch — a differential, the own estimate of a risk —, the task's difference, as a
+        node of `NodesWritten.nodes` carries it (`Node.difference`): judged on its presence in
+        what the branch is read against and on all its own values, not its dates alone — a task
+        whose dates are back to those of the base stays `modified` when another of its values
+        differs —, a task modified by its content alone being `unchanged` here, the next read
+        judging it (WF-REV-0110, WF-RIS-0030; #6458, #6985). Null — or omitted — on the main
+        structure. The grid takes it as the mark of the row.
+    base:
+      anyOf: [{ $ref: '#/NodeScheduleBase' }, { type: 'null' }]
+      description: >-
+        On a branch, for a `modified` task, the dates its base carried that differ from those
+        returned (`NodeScheduleBase`); empty when neither differs, the task being modified by
+        another value. Null for a task added or unchanged, and null — or omitted — on the main
+        structure. The grid replaces with it the dates of the base of the row it read
+        (`Node.base`), and keeps the other values there: the mark of a date cell and the value
+        of the base follow the write without a read (#6985).
+
+NodeScheduleBase:
+  type: object
+  description: >-
+    What the base of a branch carried of the dates of a task re-dated by a write
+    (`NodeSchedule.base`), in the shape of `ComparedNodeBase`, restricted to the two dates a
+    re-dating moves: under `task`, `start` and `finish`, each only when it differs from the date
+    returned; `task` absent when neither does. The other values of the task — its duration, its
+    label, its predecessors… —, which a re-dating does not change, are not there: the read of
+    the branch, or the write that returned the task whole, gave them (`Node.base`; #6985).
+  properties:
+    task: { $ref: '#/NodeScheduleBaseDates' }
+
+NodeScheduleBaseDates:
+  type: object
+  description: >-
+    The dates of the base of a re-dated task (`NodeScheduleBase.task`), none required, as
+    `ComparedTaskFacet` names them.
+  properties:
+    start: { $ref: ../common.yaml#/WorkInstant }
+    finish: { $ref: ../common.yaml#/WorkInstant }
 
 LinkConflict:
   type: object

@@ -2261,6 +2261,7 @@
               mode_changed: { $ref: ../../../fixtures/api/task_mode_changed.json }
               dates_entered: { $ref: ../../../fixtures/api/task_dates_entered.json }
               duration_entered: { $ref: ../../../fixtures/api/task_duration_entered.json }
+              duration_entered_amendment: { $ref: ../../../fixtures/api/task_duration_entered_amendment.json }
               description_entered: { $ref: ../../../fixtures/api/task_description_entered.json }
               dates_conflicting: { $ref: ../../../fixtures/api/task_dates_conflicting.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
