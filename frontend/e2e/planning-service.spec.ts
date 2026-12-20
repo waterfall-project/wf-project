@@ -107,7 +107,7 @@ test("draws the links and the hierarchy of the planning, the critical path the s
   const row = (number: number, label: string) =>
     grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
   const bar = (number: number, label: string) =>
-    row(number, label).getByRole("gridcell").nth(at.gantt).getByRole("img");
+    row(number, label).getByRole("gridcell").nth(at.gantt).getByRole("img").first();
 
   // Les liaisons et la hiérarchie sont visibles: the predecessors by their row number in the grid,
   // each link drawn in the Gantt by its arrow in the row of the successor, the hierarchy by the
@@ -125,7 +125,9 @@ test("draws the links and the hierarchy of the planning, the critical path the s
       row(number, label)
         .getByRole("gridcell")
         .nth(at.gantt)
-        .locator("g.stroke-muted-foreground polygon"),
+        .getByRole("img", {
+          name: new RegExp(`^Liaison\\s:\\s${predecessor}FD vers la ligne ${String(number)}$`),
+        }),
     ).toHaveCount(1);
   }
   await expect(row(2, SEEDED[2])).toHaveAttribute("aria-level", "2");

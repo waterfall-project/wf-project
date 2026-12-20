@@ -735,6 +735,8 @@ export function GanttLegend() {
 
 /** The part of a link a row draws: its vertical stretch, and where it arrives its arrow. */
 function LinkPart({ link }: { readonly link: GanttLinkPart }) {
+  const t = useTranslations("gantt");
+  const grid = useTranslations("planningGrid");
   const out = percent(link.out);
   const span = {
     leaves: link.down ? ["50%", "100%"] : ["0", "50%"],
@@ -743,7 +745,20 @@ function LinkPart({ link }: { readonly link: GanttLinkPart }) {
   }[link.part];
   const rightward = link.in >= link.out;
   return (
-    <g data-link="" className="fill-muted-foreground stroke-muted-foreground">
+    <g
+      data-link=""
+      className="fill-muted-foreground stroke-muted-foreground"
+      {...(link.name === undefined
+        ? {}
+        : {
+            role: "img",
+            "aria-label": t("link", {
+              predecessor: link.name.predecessor?.toString() ?? "",
+              code: grid("linkCode", { link: link.name.type }),
+              successor: link.name.successor?.toString() ?? "unknown",
+            }),
+          })}
+    >
       <line x1={out} x2={out} y1={span[0]} y2={span[1]} />
       {link.part === "arrives" ? (
         <>
