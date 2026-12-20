@@ -162,13 +162,14 @@ describe("the columns of the history of the revisions", () => {
     server.client = client;
     const { unmount } = show();
     const handle = screen.getByRole("separator", { name: "Largeur de la colonne État" });
+    const startWidth = Number(handle.getAttribute("aria-valuenow"));
     fireEvent.keyDown(handle, { key: "ArrowRight" });
     const width = Number(
       screen
         .getByRole("separator", { name: "Largeur de la colonne État" })
         .getAttribute("aria-valuenow"),
     );
-    expect(width).toBe(110 + RESIZE_STEP);
+    expect(width).toBe(startWidth + RESIZE_STEP);
     await waitFor(() => {
       expect(client.calls.filter((call) => call.route === PREFERENCES)).toHaveLength(1);
     });
@@ -188,17 +189,35 @@ describe("the columns of the history of the revisions", () => {
     show();
     const name = "Largeur de la colonne État";
     const handle = screen.getByRole("separator", { name });
+    const startWidth = Number(handle.getAttribute("aria-valuenow"));
+    const from = 100;
+    const drag = 50;
     handle.setPointerCapture = () => undefined;
-    fireEvent.pointerDown(handle, { button: 0, clientX: 100, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 150, pointerId: 1 });
+    fireEvent.pointerDown(handle, { button: 0, clientX: from, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: from + drag, pointerId: 1 });
     fireEvent.pointerUp(handle, { pointerId: 1 });
-    expect(screen.getByRole("separator", { name }).getAttribute("aria-valuenow")).toBe("160");
+    expect(screen.getByRole("separator", { name }).getAttribute("aria-valuenow")).toBe(
+      String(startWidth + drag),
+    );
   });
 
   it("ignores the width a preference kept for a pinned column [WF-IHM-0060-A]", () => {
     server.client = fakeClient({ [PREFERENCES]: "preferences" });
     show({ column_widths: { version: 400 } });
     expect(screen.getByRole("columnheader", { name: /Version/ }).getAttribute("style")).toBeNull();
+  });
+
+  it("does not write back the width a preference kept for a pinned column, the others kept [WF-IHM-0060-A]", async () => {
+    const client = fakeClient({ [PREFERENCES]: "preferences" });
+    server.client = client;
+    show({ column_widths: { version: 400, status: 200 } });
+    await userEvent.click(
+      (await menu()).getByRole("menuitemcheckbox", { name: "Taux d’inflation" }),
+    );
+    await waitFor(() => {
+      expect(client.calls.filter((call) => call.route === PREFERENCES)).toHaveLength(1);
+    });
+    expect(recorded(client).column_widths).toEqual({ status: 200 });
   });
 
   it("keeps the badge of the reference, the version being pinned [WF-IHM-0060-A]", () => {
