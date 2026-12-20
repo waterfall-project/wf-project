@@ -15757,7 +15757,9 @@ reçoit (`EstimateLineWrite`), et `task_node_id`, la tâche par son nœud dans l
 principale, à défaut celle de la provision, à défaut la première tâche de premier niveau. Admis à
 la création seule : `RiskUpdate` ne le déclare pas. Les refus sont ceux de la création d'une ligne,
 sous `/first_line/…` — `/first_line/estimate_line/cost_category_id` comme `createNode` désigne
-`/estimate_line/cost_category_id` —, et rien n'est créé. La facette entière plutôt qu'une forme à
+`/estimate_line/cost_category_id` —, et rien n'est créé. Un rôle sans taux n'est pas désigné sur un champ : il rend
+`HOURLY_RATE_MISSING` sans `fields`, `params.missing_rates` nommant les catégories de main-d'œuvre, comme
+`createNode` (#6910). La facette entière plutôt qu'une forme à
 part : les règles et les refus d'une ligne créée valent tels quels. Écartés : deux appels
 enchaînés par l'écran ; plusieurs lignes ; le retard seul. Exemple : `risk_first_line_refused`, une
 catégorie de provision donnée à la ligne (`PROVISION_CATEGORY_RESERVED`).

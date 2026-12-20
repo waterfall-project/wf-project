@@ -234,6 +234,32 @@ describe("the entry the update presented to confirm withholds [US-4980]", () => 
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("tells the refusal above and the entry not written, when the nodes cannot be read to write it again [US-4980] [WF-RIS-0070-A]", async () => {
+    const sent: (Fresh | undefined)[] = [];
+    // The contract declares the 404 of the read of the nodes: the structure is not found.
+    mount(
+      { ...CONFIRMABLE, [NODES]: { problem: { code: "NOT_FOUND", status: 404 } } },
+      entered(sent, TASK, "task", "label", "Installation et essais"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
+    // The refusal is said as an alert, and the entry, not written, points to it: above it.
+    const alert = await screen.findByRole("alert");
+    expect(alert).toBeVisible();
+    expect(alert).toHaveTextContent(/introuvable|non trouvé|not found/i);
+    const pointer = await screen.findByText(
+      /Votre saisie n’a pas été écrite : le refus est dit plus haut\. Saisissez-la de nouveau si vous la voulez toujours\./,
+    );
+    expect(pointer).toBeVisible();
+    expect(alert.compareDocumentPosition(pointer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      screen.getByText(/Libellé de « Installation sur site » : Installation et essais/),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+    expect(screen.queryByText(/a été rejouée/)).toBeNull();
+  });
+
   it("does not say a refused entry replayed, and counts only the written ones, in a mixed case [US-4980] [WF-RIS-0070-A]", async () => {
     const sent: (Fresh | undefined)[] = [];
     const refused: Entry<NodesWritten> = {
