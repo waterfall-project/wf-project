@@ -369,6 +369,22 @@ Le 2026-12-20 au matin (décision de l'auteur), les constats de la nuit :
 - #6934, #6968, #6947, #6969 : sans suite ; #6935, #6954, #6970, vus une fois en local
   seulement : sans suite, à rouvrir s'ils échouent en CI ou en file.
 
+Le 2026-12-20, fin de matinée (décision de l'auteur), les constats d'US-4920/L2 (#6966) :
+
+- #6985 — une tâche rendue seulement dans `rescheduled` ne portait pas de marque, et le critère
+  « les tâches redatées portent la leur » n'était tenu que par `ancestors` : C3 étendu à
+  `NodeSchedule` ; US-4920/L3 #6442 devient contrat, back et front (≈ 1 500), plutôt qu'un lot de
+  plus sur la chaîne la plus longue ;
+- #6986, #6987 — la ligne `removed` d'une suppression annulée rapprochée par `lineage_id`,
+  `difference: unchanged` avec `changes: []` accepté, `written_in` dans `api/skeleton.py`,
+  l'annulation d'une suppression dite au contrat : US-4920/L3 ; `api/nodes.py` compte 996 lignes
+  pour un plafond de 1 000 : tout lot qui doit y ajouter le scinde d'abord ;
+- #6988 : sans suite.
+
+US-5000c #6984 (2026-12-20, ouvert par le pilote) : l'entrée de durée de
+`revision-history-columns.spec.ts`, absente de `tools/e2e-service-durations.json` depuis US-5000b,
+cassait `tools / check` de toute pull request vers `epic/EP-45`.
+
 Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
 
 - US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
