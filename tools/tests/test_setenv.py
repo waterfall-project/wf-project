@@ -7,6 +7,7 @@ reads on each secret the annotation that says how it is drawn. Every trial works
 temporary folder, never on the ``.env`` of the repository.
 """
 
+import contextlib
 import os
 import pty
 import re
@@ -319,10 +320,12 @@ def test_a_signal_leaves_no_temporary_file_and_a_status_that_is_not_zero(
 ) -> None:
     environment = {k: v for k, v in os.environ.items() if not k.startswith("WATERFALL_")}
     environment.update(ANSWERS)
-    # A stand-in for openssl, that waits, so that the signal comes while the temporary file exists.
+    # A stand-in for openssl: it tells it has been reached, then waits, so that the signal comes
+    # while the temporary file exists.
     fake = folder / "bin"
     fake.mkdir()
-    (fake / "openssl").write_text("#!/bin/sh\nsleep 30\n", encoding="utf-8")
+    witness = folder / "reached"
+    (fake / "openssl").write_text(f'#!/bin/sh\n: > "{witness}"\nexec sleep 30\n', encoding="utf-8")
     (fake / "openssl").chmod(0o755)
     environment["PATH"] = f"{fake}:{environment['PATH']}"
     process = subprocess.Popen(
@@ -335,14 +338,15 @@ def test_a_signal_leaves_no_temporary_file_and_a_status_that_is_not_zero(
     )
     try:
         deadline = time.monotonic() + 20
-        while not list(folder.glob(".env.*")) and time.monotonic() < deadline:
-            time.sleep(0.05)
+        while not witness.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert witness.exists()
         assert list(folder.glob(".env.*"))
-        time.sleep(0.2)
-        os.kill(process.pid, signum)
-        assert process.wait(timeout=30) != 0
+        os.killpg(process.pid, signum)
+        assert process.wait(timeout=5) == 128 + signum
     finally:
-        process.kill()
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
         process.wait()
     assert not list(folder.glob(".env.*"))
     assert not (folder / ".env").exists()
