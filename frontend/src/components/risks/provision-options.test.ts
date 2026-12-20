@@ -101,9 +101,7 @@ describe("what the form of a risk offers, [US-4990] [WF-RIS-0010-A]", () => {
   it("asks the tasks with their kind, which a projected read returns only when it is named", async () => {
     answering();
     await readProvisionOptions(PROJECT, REVISION);
-    const nodes = server.clients
-      .flatMap(({ calls }) => calls)
-      .find(({ route }) => route === NODES);
+    const nodes = server.clients.flatMap(({ calls }) => calls).find(({ route }) => route === NODES);
     expect(nodes?.query.get("fields")?.split(",")).toEqual(["kind", "task.label"]);
   });
 
