@@ -13,6 +13,8 @@ duration and the rows written — by table and by structure (``written.py``) —
   entered in it, merged by the loader's merge (``load_merge``), which marks the revision; the own
   estimates out of date by the merge are pruned against their base, which the copy takes up once
   (US-4890, #6404);
+- **the recomposition** of an own estimate so pruned against its base, in the revision just opened:
+  the wait at the first opening of its grid (US-4890/L2);
 - **the update** of an own estimate whole, out of date by a duration entered in the main structure;
 - **the opening of the grid** of an own estimate whole, read as ``listNodes`` serves a branch:
   against its base, each node with its mark and its base (US-4920).
@@ -280,17 +282,26 @@ def after_marking(session: Session, target: Target, steps: Steps, *, opening: st
     )
     _counted(steps, "mark", marking, _census(_states(session, target, target.place.revision_id)))
     revision_id = _opened(session, target, steps, opening)
+    _recomposed(session, target, steps, (revision_id, "recompose"))
+
+
+def _recomposed(session: Session, target: Target, steps: Steps, where: tuple[UUID, str]) -> None:
+    """Recompose the first own estimate pruned of a revision just opened, kept under a name.
+
+    ``where`` the revision and the name of the step; a note says when none is pruned there.
+    """
+    revision_id, name = where
     states = _states(session, target, revision_id)
     pruned = [each for each, (is_pruned, consumed) in states.items() if is_pruned and not consumed]
     if not pruned:
-        steps.notes.setdefault("recompose", []).append(
+        steps.notes.setdefault(name, []).append(
             "no own estimate is pruned in the revision opened: nothing to recompose"
         )
         return
     place = Place(target.place.project_id, revision_id, pruned[0])
     writer = Writer(_manager_act(target), None)
     steps.add(
-        "recompose",
+        name,
         _written(session, target, steps, lambda: recompose_own_estimate(session, place, writer)),
     )
 
@@ -312,9 +323,15 @@ def _merged(session: Session, target: Target) -> None:
 
 
 def after_merge(session: Session, target: Target, steps: Steps, *, opening: str) -> None:
-    """Merge an amendment, which marks the revision, then open the next one."""
+    """Merge an amendment, which marks the revision, open the next one, recompose an own estimate.
+
+    The own estimates the merge put out of date are pruned against their base (US-4890): the one
+    recomposed in the revision opened is copied from that base, the wait the screen tells at the
+    first opening of its grid.
+    """
     _merged(session, target)
-    _opened(session, target, steps, opening)
+    revision_id = _opened(session, target, steps, opening)
+    _recomposed(session, target, steps, (revision_id, "recompose against base"))
 
 
 def update(session: Session, target: Target, steps: Steps) -> None:
@@ -421,6 +438,7 @@ _NAMES = {
     "open after marking": "open a revision after a marking",
     "recompose": "recompose an own estimate",
     "open after merge": "open a revision after the merge of an amendment",
+    "recompose against base": "recompose an own estimate pruned against its base",
     "update": "update an own estimate",
 }
 

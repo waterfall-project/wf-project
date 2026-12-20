@@ -141,6 +141,7 @@ def test_the_branches_are_a_part_of_the_measure() -> None:
     assert "branches" in PARTS
 
 
+@pytest.mark.story("US-4890")
 def test_the_branches_measured_are_relayed_decomposed_and_leave_nothing_written(
     project: Costed, owner: Engine
 ) -> None:
@@ -157,6 +158,7 @@ def test_the_branches_measured_are_relayed_decomposed_and_leave_nothing_written(
         "open a revision after a marking [P]",
         "recompose an own estimate [P]",
         "open a revision after the merge of an amendment [P]",
+        "recompose an own estimate pruned against its base [P]",
         "update an own estimate [P]",
         "open the grid of a whole own estimate against its base [P]",
     ):
@@ -178,6 +180,11 @@ def test_the_branches_measured_are_relayed_decomposed_and_leave_nothing_written(
     assert int(merged.facts["own_estimates_whole"]) == 0
     assert int(merged.facts["own_estimates_pruned"]) > 0
     assert not any("whole, not pruned" in note for note in merged.notes)
+    # [US-4890] The wait of the first opening of its grid, relayed: the recomposition of an own
+    # estimate pruned against its base, in the revision opened after the merge, copied from it.
+    against_base = measures["recompose an own estimate pruned against its base [P]"]
+    assert not against_base.notes
+    assert int(against_base.facts["rows_written"]) > 0
     counted = _own_estimates(project, target)
     for name in (
         "mark the current revision [P]",
