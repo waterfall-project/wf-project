@@ -282,10 +282,22 @@ def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(
         "install": ("post-install", 10),
     }
     (realm,) = pod(jobs["realm"])["containers"]
-    assert realm["command"] == ["/opt/keycloak/bin/apply-realm"]
-    keycloak_realm = services()["keycloak-realm"]["environment"]
-    left = {"KC_DB_URL", "KC_DB_USERNAME", "KC_DB_PASSWORD"}
-    assert set(keycloak_realm) - left <= set(environment(realm))
+    # #6795: by the path of keycloak-realm, once — a temporary administrator made on the database
+    # of Keycloak, whose access the Job holds as the service does —, no account of master needed.
+    assert realm["command"] == [
+        "/opt/keycloak/bin/realm-service",
+        "--once",
+        "/opt/keycloak/bin/apply-realm",
+    ]
+    assert set(services()["keycloak-realm"]["environment"]) <= set(environment(realm))
+    # A realm refused (status 2) ends the Job at once; any other failure is tried again.
+    assert pod(jobs["realm"])["restartPolicy"] == "Never"
+    assert jobs["realm"]["spec"]["podFailurePolicy"]["rules"] == [
+        {
+            "action": "FailJob",
+            "onExitCodes": {"containerName": "realm", "operator": "In", "values": [2]},
+        }
+    ]
 
 
 def test_the_migrations_run_in_the_order_of_the_compose_as_the_roles_it_names(

@@ -13,7 +13,10 @@ on the Keycloak of the service platform (``backend/tests/test_keycloak_platform.
 
 import os
 import re
+import signal
 import subprocess
+import time
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -22,6 +25,7 @@ import yaml
 from wftools import REPOSITORY
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 pytestmark = pytest.mark.story("US-5060")
@@ -135,15 +139,14 @@ def test_the_administrator_of_master_not_made_stops_the_application_without_a_se
     tmp_path: Path,
 ) -> None:
     # When create fails, held fails at once — no second create, no role given to nothing; the
-    # application then sets outcome=1 and the service exits 1 (a restart again, as it does for
-    # any failure of the first application: #6796).
+    # application then sets outcome=1, a cause that may pass, which the service tries again (#6796).
     done, calls = held_by(tmp_path, present=False, failing="create")
     assert done.returncode != 0
     assert calls == ["get", "create"]
 
 
 def test_the_application_of_the_realm_fails_when_the_administrator_is_not_held() -> None:
-    # held is chained before the password and its failure sets outcome=1, the exit 1 of the start.
+    # held is chained before the password and its failure sets outcome=1, tried again at the start.
     script = (KEYCLOAK / "realm-service.sh").read_text(encoding="utf-8")
     chained = "held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD"
     start = script.index(chained)
@@ -158,6 +161,16 @@ def test_the_documentation_says_the_administrator_of_master_is_held_by_the_platf
     said = section(readme, "Administrer Keycloak")
     assert "recrée `admin` s'il manque" in said
     assert "`WATERFALL_KEYCLOAK_ADMIN_PASSWORD`" in said
+    # #6796: the notice says which failure of the first application is tried again, and which
+    # stops it, and what the operator does then.
+    assert "Une cause qui peut passer — Keycloak ou sa base injoignables" in said
+    assert "Une cause durable — une valeur de `WATERFALL_KEYCLOAK_RESET_PASSWORD`" in said
+    assert "reste sans redémarrer" in said
+    assert "up --detach --force-recreate keycloak-realm" in said
+    # US-5060, PLD-05: the list of admission, and the 404 of every other path, however spelt.
+    assert "`/auth/realms/waterfall/`" in said
+    assert "`/auth/resources/`" in said
+    assert "un `;`, son `%3B`, des `//`, une autre casse" in said
     for path in (
         COMPOSE / "compose.prod.yaml",
         COMPOSE / "production.env.example",
@@ -167,3 +180,184 @@ def test_the_documentation_says_the_administrator_of_master_is_held_by_the_platf
         assert "realm master, read at the first start alone" not in text, path
         assert "realm master of Keycloak, read at its first start alone" not in text, path
         assert "made again with its role when it is missing" in text, path
+
+
+# What keycloak-config-cli 6.6.0 said against Keycloak 26.8.2, read on 2026-12-20: a realm Keycloak
+# refused, and a Keycloak it could not reach — whose token endpoint may answer 400 too.
+REFUSED = (
+    "ERROR 1 --- [main] d.a.k.config.KeycloakConfigRunner : Error during Keycloak import: Cannot "
+    'update realm \'waterfall\': HTTP 400 Bad Request{"errorMessage":"Password policy not found"}'
+)
+UNREACHED = (
+    "ERROR 1 --- [main] d.a.k.config.KeycloakConfigRunner : Error during Keycloak import: Could "
+    "not connect to keycloak in 120 seconds: HTTP 400 Bad Request"
+)
+# A fake kcadm: it keeps the temporary administrator it signs in as, and lists it as the one client
+# of master that bears the prefix, so that the application can remove it.
+FAKE_KCADM = """#!/bin/sh
+case "$1 $2" in
+    "config credentials")
+        while [ "$1" != --client ]; do shift; done
+        echo "$2" > "$HERE/own" ;;
+    "get users") echo an-identifier ;;
+    "get clients") echo "an-id,$(cat "$HERE/own")" ;;
+esac
+exit 0
+"""
+# The command the service runs: what each run says and how it ends, one line of the plan per run,
+# the last one kept for the runs after it.
+FAKE_COMMAND = """#!/bin/sh
+echo run >> "$HERE/runs"
+line=$(sed -n "$(wc -l < "$HERE/runs")p" "$HERE/plan")
+[ -n "$line" ] || line=$(tail -n 1 "$HERE/plan")
+echo "${line#* }"
+exit "${line%% *}"
+"""
+
+
+class Service:
+    """``realm-service.sh`` run over a fake Keycloak, in a folder of its own, by a plan of runs.
+
+    The script is the one of the image, its commands of Keycloak and its marks under ``/tmp`` taken
+    to the folder, and the pause before a new try taken to none.
+    """
+
+    def __init__(self, tmp_path: Path, plan: list[str], reset: str = "false") -> None:
+        self.here = tmp_path
+        script = (KEYCLOAK / "realm-service.sh").read_text(encoding="utf-8")
+        for given, taken in {
+            "/opt/keycloak/bin/kc.sh": "true",
+            "/opt/keycloak/bin/kcadm.sh": str(tmp_path / "kcadm"),
+            "APPLIED=/tmp/realm-applied": f"APPLIED={tmp_path / 'applied'}",
+            "RETRY_PAUSE=10": "RETRY_PAUSE=0",
+        }.items():
+            assert script.count(given) == 1, given
+            script = script.replace(given, taken)
+        files = {
+            "realm-service": script,
+            "trust-root.sh": (KEYCLOAK / "trust-root.sh").read_text(encoding="utf-8"),
+            "kcadm": FAKE_KCADM,
+            "apply": FAKE_COMMAND,
+            "plan": "".join(f"{line}\n" for line in plan),
+        }
+        for name, content in files.items():
+            (tmp_path / name).write_text(content, encoding="utf-8")
+            (tmp_path / name).chmod(0o755)
+        (tmp_path / "requests").mkdir()
+        self.environment = {
+            "PATH": os.environ["PATH"],
+            "HERE": str(tmp_path),
+            "TMPDIR": str(tmp_path),
+            "WATERFALL_REALM_REQUESTS": str(tmp_path / "requests"),
+            "KEYCLOAK_URL": "https://keycloak:8443/auth",
+            "KEYCLOAK_USER": "admin",
+            "KEYCLOAK_PASSWORD": "the-password-of-the-installation",
+            "WATERFALL_KEYCLOAK_RESET_PASSWORD": reset,
+        }
+
+    def once(self) -> subprocess.CompletedProcess[str]:
+        """Run it as the Job of the chart does, to its end."""
+        command = [str(self.here / "realm-service"), "--once", str(self.here / "apply")]
+        return subprocess.run(
+            command, capture_output=True, text=True, check=False, env=self.environment, timeout=60
+        )
+
+    @contextmanager
+    def started(self) -> Iterator[subprocess.Popen[bytes]]:
+        """Start it as the service keycloak-realm, its log in ``log``; stop it and its children."""
+        with (self.here / "log").open("wb") as log:
+            process = subprocess.Popen(
+                [str(self.here / "realm-service"), str(self.here / "apply")],
+                stdout=log,
+                stderr=log,
+                env=self.environment,
+                start_new_session=True,
+            )
+        try:
+            yield process
+        finally:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
+            process.wait(timeout=30)
+
+    def said(self, words: str, process: subprocess.Popen[bytes]) -> str:
+        """Wait until the log says ``words``, the service still running; give the log."""
+        deadline = time.monotonic() + SAID_WITHIN
+        while words not in (log := (self.here / "log").read_text(encoding="utf-8")):
+            assert process.poll() is None, log
+            assert time.monotonic() < deadline, log
+            time.sleep(0.1)
+        return log
+
+    def runs(self) -> int:
+        """Count the runs of the command."""
+        runs = self.here / "runs"
+        return len(runs.read_text(encoding="utf-8").splitlines()) if runs.exists() else 0
+
+
+SAID_WITHIN = 30.0
+
+
+def test_a_realm_refused_at_the_start_is_said_and_the_service_stays_without_trying_again(
+    tmp_path: Path,
+) -> None:
+    # #6796: a durable cause would fail again the same way; the service says it and stays, never
+    # healthy, instead of exiting, which Compose would answer by a restart, without end.
+    service = Service(tmp_path, [f"1 {REFUSED}"])
+    with service.started() as process:
+        log = service.said("correct the cause, then restart keycloak-realm", process)
+        time.sleep(1)
+        assert process.poll() is None
+    assert "the realm is refused (above): trying again would not apply it" in log
+    assert service.runs() == 1
+    assert not (tmp_path / "applied").exists()
+
+
+def test_a_value_of_forgotten_password_neither_true_nor_false_is_refused_before_anything(
+    tmp_path: Path,
+) -> None:
+    service = Service(tmp_path, ["0 applied"], reset="yes")
+    with service.started() as process:
+        log = service.said("correct the cause", process)
+    assert "WATERFALL_KEYCLOAK_RESET_PASSWORD is 'yes', not true or false" in log
+    assert service.runs() == 0
+    assert not (tmp_path / "applied").exists()
+
+
+def test_a_keycloak_out_of_reach_at_the_start_is_tried_again_until_the_realm_is_applied(
+    tmp_path: Path,
+) -> None:
+    # A cause that may pass is tried again, in the service, saying so, until it has passed.
+    service = Service(tmp_path, [f"1 {UNREACHED}", "1 Connection refused", "0 applied"])
+    with service.started() as process:
+        deadline = time.monotonic() + SAID_WITHIN
+        while not (tmp_path / "applied").exists():
+            assert process.poll() is None
+            assert time.monotonic() < deadline
+            time.sleep(0.1)
+        log = (tmp_path / "log").read_text(encoding="utf-8")
+    assert log.count("by a cause that may pass (above): trying again in 0 s") == 2
+    assert service.runs() == 3
+    # The temporary administrator signed in to, then removed: nothing of its session is left.
+    assert not (tmp_path / "realm-service.kcadm").exists()
+
+
+@pytest.mark.parametrize(
+    ("plan", "status", "said"),
+    [
+        (["0 applied"], 0, ""),
+        ([f"1 {UNREACHED}", "0 applied"], 1, "by a cause that may pass (above)\n"),
+        ([f"1 {REFUSED}"], 2, "trying again would not apply it"),
+    ],
+    ids=["applied", "may-pass", "refused"],
+)
+def test_once_the_realm_is_applied_one_time_and_the_status_tells_the_cause(
+    tmp_path: Path, plan: list[str], status: int, said: str
+) -> None:
+    # #6795: the Job of the chart takes the path of the service, once; its status tells the Job
+    # whether to try again (1) or to stop (2, podFailurePolicy).
+    service = Service(tmp_path, plan)
+    done = service.once()
+    assert done.returncode == status, done.stderr
+    assert said in done.stderr
+    assert service.runs() == 1

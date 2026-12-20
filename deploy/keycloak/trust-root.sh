@@ -7,8 +7,8 @@
 # kcadm checks the certificate of Keycloak against it alone, by a store of trust made from it here —
 # Java reads no root in PEM. Writes on its output what JAVA_TOOL_OPTIONS takes to read it; nothing
 # when no root is given, or when JAVA_TOOL_OPTIONS names a store already — realm-service made it,
-# then runs apply-realm, which does not make it again; the chart runs apply-realm alone, in the Job
-# of its hooks, which makes it then.
+# then runs apply-realm, which does not make it again, in the Compose as in the Job of the hooks of
+# the chart (#6795); apply-realm run alone makes it then.
 #
 # The store holds the root alone, no secret, and is protected by no password: neither its
 # certificates encrypted nor its integrity sealed, so that Java reads it without one. keytool asks

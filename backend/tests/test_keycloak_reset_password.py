@@ -19,7 +19,12 @@ import subprocess
 from uuid import uuid4
 
 import pytest
-from test_keycloak_master_admin import REALM_CONTAINER_VARIABLE, applied_again
+from test_keycloak_master_admin import (
+    REALM_CONTAINER_VARIABLE,
+    administration,
+    applied_again,
+    signed_in,
+)
 from test_keycloak_platform import (
     FORGOTTEN_LINK,
     Browser,
@@ -36,8 +41,11 @@ VARIABLE = "WATERFALL_KEYCLOAK_RESET_PASSWORD"
 TEMPORARY = "waterfall-realm-"
 
 
-def applied_with(reset_password: str) -> None:
-    """Apply the realm in the container of keycloak-realm, ``VARIABLE`` being ``reset_password``."""
+def applied_with(reset_password: str) -> str:
+    """Apply the realm in the container of keycloak-realm, ``VARIABLE`` being ``reset_password``.
+
+    Give the temporary administrator it was applied as, which it leaves in master.
+    """
     client = f"{TEMPORARY}{uuid4().hex[:12]}"
     secret = secrets.token_hex(32)
     made = in_realm_service_env(
@@ -63,6 +71,18 @@ def applied_with(reset_password: str) -> None:
         "unset KEYCLOAK_USER KEYCLOAK_PASSWORD; exec /opt/keycloak/bin/apply-realm",
     )
     assert applied.returncode == 0, (applied.stdout[-2000:], applied.stderr[-2000:])
+    return client
+
+
+def temporaries() -> list[str]:
+    """Give the temporary administrators of master, as its administrator reads its clients."""
+    token = signed_in()
+    assert token.status_code == 200, token.text
+    with administration(token.json()["access_token"]) as realms:
+        found = realms.get("/master/clients", params={"clientId": TEMPORARY, "search": "true"})
+    assert found.status_code == 200, found.text
+    identifiers = (str(client["clientId"]) for client in found.json())
+    return [identifier for identifier in identifiers if identifier.startswith(TEMPORARY)]
 
 
 def in_realm_service_env(
@@ -89,7 +109,8 @@ def test_the_login_page_has_no_forgotten_password_link_when_the_variable_is_fals
         assert realm.get("").json()["resetPasswordAllowed"] is True
     assert FORGOTTEN_LINK.search(front_login_page(Browser()).text)
     try:
-        applied_with("false")
+        temporary = applied_with("false")
+        left = temporaries()
         with administering() as realm:
             setting = realm.get("").json()["resetPasswordAllowed"]
         withheld = front_login_page(Browser())
@@ -101,6 +122,9 @@ def test_the_login_page_has_no_forgotten_password_link_when_the_variable_is_fals
     assert 'id="kc-form-login"' in withheld.text, withheld.text
     assert "reset-credentials" not in withheld.text
     assert outcome == "done"
+    # #6811: the one this test made, which it saw, is removed by the application asked again.
+    assert temporary in left
+    assert temporaries() == []
     with administering() as realm:
         assert realm.get("").json()["resetPasswordAllowed"] is True
     assert FORGOTTEN_LINK.search(front_login_page(Browser()).text)

@@ -6,7 +6,9 @@
 # command it is given — apply-realm, or what a platform adds to it —, then stays, and applies it
 # again whenever the service of the restoration asks, over the database of Keycloak it has just
 # restored: the clients, their secrets and the addresses of the front come back to those of the
-# installation, the accounts and their passwords stay those of the backup.
+# installation, the accounts and their passwords stay those of the backup. Given --once first, it
+# applies it once and ends, by its status: the Job of the chart after each installation and
+# upgrade, on the same path, the administrator of master held without being needed (#6795).
 #
 # A request is a file <name>.request in WATERFALL_REALM_REQUESTS, a folder this service shares with
 # the service of the restoration alone; the answer, <name>.done or <name>.failed.
@@ -29,7 +31,16 @@
 # mode, validates the schema instead of migrating it, and refuses while the migration runs
 # (#1079). That refusal alone is tried again, every MIGRATION_PAUSE seconds, MIGRATION_ATTEMPTS
 # times at most; any other refusal stays immediate.
-set -eu
+#
+# When the first application fails (#6796), the cause decides. A durable one — a value of
+# WATERFALL_KEYCLOAK_RESET_PASSWORD other than true or false, checked before anything, or a realm
+# that keycloak-config-cli could not read or that Keycloak refused (400) — would fail again the same
+# way: the service says it and stays, its realm not applied, so not healthy, without starting
+# again, until it is corrected and keycloak-realm restarted. Any other — Keycloak or its database
+# out of reach, Keycloak restarting, a temporary administrator removed by another application —
+# may pass: it is tried again every RETRY_PAUSE seconds, saying so. With --once, either ends it: 2
+# for a durable cause, 1 for one that may pass, which the Job tries again.
+set -euo pipefail
 
 REQUESTS=${WATERFALL_REALM_REQUESTS:?set WATERFALL_REALM_REQUESTS}
 SERVER=${KEYCLOAK_URL:?set KEYCLOAK_URL}
@@ -47,8 +58,22 @@ KCADM=/opt/keycloak/bin/kcadm.sh
 MIGRATING='Database not up-to-date'
 MIGRATION_ATTEMPTS=60
 MIGRATION_PAUSE=2
+RETRY_PAUSE=10
+# What keycloak-config-cli says of a realm it could not read — a file, or a value, wrong — and of
+# one Keycloak refused (400), read on keycloak-config-cli 6.6.0 against Keycloak 26.8.2. Not what
+# it says of a Keycloak it could not reach, whose token may be refused by a 400 too: "Could not
+# connect to keycloak in … seconds: HTTP 400 Bad Request".
+REFUSED='Error during Keycloak import: '
+REFUSED+='(Unable to parse file|Cannot (create|update|delete) .*(400 Bad Request|Code: 400))'
+# Where the output of the command is kept, to read its cause: removed with the session of kcadm.
+OUTPUT=${TMPDIR:-/tmp}/realm-service.output
+ONCE=
+if [ "${1:-}" = --once ]; then
+    ONCE=yes
+    shift
+fi
 
-trap 'rm -f "$CONFIG"' EXIT
+trap 'rm -f "$CONFIG" "$OUTPUT"' EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 
@@ -85,8 +110,8 @@ remove_temporaries() {
 }
 
 # Makes the administrator of master, the account KEYCLOAK_USER names (admin, in the Compose and the
-# chart of Waterfall, and what their documentation calls it), when it is missing, and gives it its role, admin
-# of master, as the temporary administrator signed in to kcadm.
+# chart of Waterfall, and what their documentation calls it), when it is missing, and gives it its
+# role, admin of master, as the temporary administrator signed in to kcadm.
 held() {
     local found
     found=$("$KCADM" get users --config "$CONFIG" --target-realm master \
@@ -118,12 +143,24 @@ bootstrapped() {
     done
 }
 
-# Applies the realm by the command "$@" as a temporary administrator, then removes it.
+# Holds what the realm reads of the deployment before it is applied: « Mot de passe oublié » is true
+# or false (US-5060), else keycloak-config-cli could not read the realm, whatever is tried again.
+settled() {
+    case ${WATERFALL_KEYCLOAK_RESET_PASSWORD-} in
+        true | false) return 0 ;;
+    esac
+    echo "realm-service: WATERFALL_KEYCLOAK_RESET_PASSWORD is" \
+        "'${WATERFALL_KEYCLOAK_RESET_PASSWORD-}', not true or false" >&2
+    return 1
+}
+
+# Applies the realm by the command "$@" as a temporary administrator, then removes it: 0 when it is
+# applied, 2 when the command said the realm refused, 1 for any other failure.
 applied() {
     local client secret outcome=0
     client="$TEMPORARY$(drawn 6)"
     secret=$(drawn 32)
-    rm -f "$CONFIG"
+    rm -f "$CONFIG" "$OUTPUT"
     if ! bootstrapped "$client" "$secret"; then
         echo "realm-service: no temporary administrator is made" >&2
         return 1
@@ -133,7 +170,10 @@ applied() {
         export KEYCLOAK_GRANTTYPE=client_credentials KEYCLOAK_CLIENTID=$client \
             KEYCLOAK_CLIENTSECRET=$secret
         "$@"
-    ) || outcome=1
+    ) 2>&1 | tee "$OUTPUT" >&2 || outcome=1
+    if [ "$outcome" = 1 ] && grep -Eq "$REFUSED" "$OUTPUT"; then
+        outcome=2
+    fi
     if KC_CLI_CLIENT_SECRET=$secret "$KCADM" config credentials --config "$CONFIG" \
             --server "$SERVER" --realm master --client "$client"
     then
@@ -143,20 +183,56 @@ applied() {
         fi
         remove_temporaries "$client" || {
             echo "realm-service: a temporary administrator is not removed" >&2
-            outcome=1
+            [ "$outcome" = 0 ] && outcome=1
         }
     else
         echo "realm-service: the temporary administrator $client is not removed" >&2
-        outcome=1
+        [ "$outcome" = 0 ] && outcome=1
     fi
-    rm -f "$CONFIG"
+    rm -f "$CONFIG" "$OUTPUT"
     return "$outcome"
 }
 
-rm -f "$APPLIED" "$CONFIG"
-if ! applied "$@"; then
-    echo "realm-service: the realm is not applied" >&2
-    exit 1
+# Applies the realm the first time, tried again while the cause may pass, unless --once: 0 when it
+# is applied, 2 for a durable cause, 1 for one that may pass under --once. Each is said.
+first_applied() {
+    local outcome
+    settled || return 2
+    while :; do
+        outcome=0
+        applied "$@" || outcome=$?
+        case $outcome in
+            0) return 0 ;;
+            2)
+                echo "realm-service: the realm is refused (above):" \
+                    "trying again would not apply it" >&2
+                return 2
+                ;;
+        esac
+        if [ -n "$ONCE" ]; then
+            echo "realm-service: the realm is not applied, by a cause that may pass (above)" >&2
+            return 1
+        fi
+        echo "realm-service: the realm is not applied yet, by a cause that may pass (above):" \
+            "trying again in $RETRY_PAUSE s" >&2
+        sleep "$RETRY_PAUSE"
+    done
+}
+
+rm -f "$APPLIED" "$CONFIG" "$OUTPUT"
+outcome=0
+first_applied "$@" || outcome=$?
+if [ -n "$ONCE" ]; then
+    exit "$outcome"
+fi
+if [ "$outcome" != 0 ]; then
+    # Not restarted: the same files would be refused again. Stays until it is stopped.
+    echo "realm-service: the realm is not applied; correct the cause, then restart" \
+        "keycloak-realm" >&2
+    while :; do
+        sleep 3600 &
+        wait $! || true
+    done
 fi
 touch "$APPLIED"
 while :; do
