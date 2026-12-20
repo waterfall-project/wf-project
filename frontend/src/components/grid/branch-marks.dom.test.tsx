@@ -13,7 +13,7 @@ import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
-import type { Node, NodeList, NodeSortColumn } from "./nodes";
+import type { Node, NodeList, NodeSortColumn, NodesWritten } from "./nodes";
 import { PLANNING_GRID } from "./planning";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
@@ -35,6 +35,11 @@ vi.mock("next/navigation", async (original) => ({
 const NO_QUERY: GridQuery<NodeSortColumn> = { sort: undefined, search: undefined, size: undefined };
 const TASK =
   "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/task";
+const LINE =
+  "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/estimate-line";
+const DELETE =
+  "DELETE /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}";
+const UNDO = "POST /projects/{project_id}/revisions/{revision_id}/undo";
 const NODES = "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes";
 // The amendment 2 of the current revision of the witness project, as the examples name it.
 const AMENDMENT = {
@@ -123,6 +128,26 @@ function estimate(nodes: NodeList, preferences?: { readonly hidden_columns: stri
   );
 }
 
+/** The grid of the estimate over a branch, open to entry and to undo. */
+function entered(nodes: NodeList) {
+  return (
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <EstimateGrid
+        nodes={nodes}
+        structure={AMENDMENT}
+        structureVersion={5}
+        reference={estimateReference()}
+        editable
+        tasksEditable
+        query={NO_QUERY}
+        filters={{}}
+        preferences={undefined}
+        differential
+      />
+    </NextIntlClientProvider>
+  );
+}
+
 /** Serve the fake back, and give it back to read its calls. */
 function serve(answers: Parameters<typeof fakeClient>[0]): FakeClient {
   const client = fakeClient(answers);
@@ -192,15 +217,11 @@ describe("the grids of a branch", () => {
   it("present an own estimate just created with no row and no cell marked [WF-RIS-0030-A]", () => {
     // La grille d'un devis propre qui vient d'être créé présente les tâches et les lignes de la
     // structure principale, aucune n'étant présentée ajoutée, modifiée ou retirée: the server marks
-    // each node unchanged, with no base.
-    const created: NodeList = {
-      ...ownEstimate,
-      items: ownEstimate.items
-        .filter((node) => node.difference !== "added")
-        .map((node) => ({ ...node, difference: "unchanged", changes: [], base: null })),
-    };
+    // each node unchanged, with no base, as the read of a branch identical to its base does.
+    const created = example("comparison_identical") as NodeList;
     render(estimate(created));
     const grid = screen.getByRole("treegrid");
+    expect(created.items.every((node) => node.difference === "unchanged" && !node.base)).toBe(true);
     expect(created.items.map((_, row) => cellAt(row, "diff_mark").textContent)).toEqual(
       created.items.map(() => ""),
     );
@@ -223,24 +244,27 @@ describe("the grids of a branch", () => {
     );
   });
 
-  it("keep under « Écarts seulement » every row the branch designates, those the grid does not mark included [US-4920]", () => {
+  it("keep under « Écarts seulement » every row the branch designates, folded by no run and marked by no cell the grid does not show [US-4920]", () => {
     // The server retains the nodes the amendment designates (`nodes_amendment_differences`):
-    // « Montage des armoires sur site », modified by its amounts, stays in the planning, unmarked.
+    // « Montage des armoires sur site », modified by its amounts, stays in the planning, unmarked
+    // and unfolded: the fold of the rows without difference is the one of a comparison, which a
+    // branch does not read (`difference-fold` applies to `comparing` alone).
     const only = example("nodes_amendment_differences") as NodeList;
     const tasks = { ...only, items: only.items.filter((node) => node.kind === "task") };
     render(planning(tasks));
     expect(tasks.items.map((_, row) => cellAt(row, "label").textContent)).toEqual(
       tasks.items.map((node) => node.task?.label),
     );
+    expect(screen.queryByRole("button", { name: /sans écart repliées?/ })).toBeNull();
+    expect(screen.getByRole("treegrid").textContent).not.toContain("repliée");
     const mounting = rowOf(tasks, "Montage des armoires sur site");
     expect(tasks.items[mounting]?.difference).toBe("modified");
     expect(cellAt(mounting, "label")).toHaveTextContent("Montage des armoires sur site");
     expect(cellAt(mounting, "diff_mark").textContent).toBe("");
   });
 
-  it("keep their marks after an entry, take those of the tasks it redates, and read nothing anew [US-4920] [WF-REV-0110-A]", async () => {
-    // Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée:
-    // the duration of « Reprise des essais de câblage », added, entered, the row keeps its `+`;
+  it("keep their marks after an entry, take those of the tasks it redates, and read nothing anew [US-4920]", async () => {
+    // The tasks an entry redates take their mark and the dates of their base (#6985): the duration of « Reprise des essais de câblage », added, entered, the row keeps its `+`;
     // « Mise en service », which it redates, keeps its `M` and shows the start and the finish of
     // the base the answer gives, its duration of the base kept; neither `listNodes` nor a refresh
     // of the page follows.
@@ -277,5 +301,106 @@ describe("the grids of a branch", () => {
     expect(client.calls.map((call) => call.route)).toEqual([TASK]);
     expect(client.calls.filter((call) => call.route === NODES)).toEqual([]);
     expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("present modified a task moved, by its label, which no cell gives a value of the base for [US-4920]", () => {
+    // « Mise en service », moved under « Installation sur site » and its predecessor changed, with
+    // the columns that give a value of its base hidden — its amounts, its dates, its duration and
+    // its predecessors —: its row bears `M` through the column of its label, which carries the tree
+    // (`base.parent_id`), and no cell of it says a value of the base.
+    render(
+      estimate(amendment, {
+        hidden_columns: [
+          "hours",
+          "base_amount",
+          "budgeted_amount",
+          "reestimated_amount",
+          "duration",
+          "start",
+          "finish",
+          "predecessors",
+        ],
+      }),
+    );
+    const moved = rowOf(amendment, "Mise en service");
+    expect(amendment.items[moved]?.base?.parent_id).toBeDefined();
+    expect(cellAt(moved, "diff_mark")).toHaveTextContent("MModifié");
+    expect(cellAt(moved, "label").closest("tr")?.className).toContain("bg-diff-modified");
+    expect(cellAt(moved, "label").closest("tr")?.textContent).not.toContain("Base :");
+  });
+
+  it("keep a row modified, with the values of its base, after the entry of one of its cells, and read nothing anew [WF-RIS-0030-A] [WF-REV-0110-A]", async () => {
+    // Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée:
+    // the hours of « Mise en service sur site », already modified by its hours, entered, the row
+    // keeps its `M`, the hours their base and another cell of the row its own; neither `listNodes`
+    // nor a refresh of the page follows.
+    const client = serve({ [LINE]: "estimate_line_hours_amendment" });
+    render(entered(amendment));
+    const line = rowOf(amendment, "Mise en service sur site");
+    expect(cellAt(line, "diff_mark")).toHaveTextContent("MModifié");
+    expect(cellAt(line, "hours")).toHaveTextContent("Base : 80");
+    expect(cellAt(line, "base_amount")).toHaveTextContent(/Base : 6\s000,00/);
+    await act(async () => {
+      cellAt(line, "hours").focus();
+      await Promise.resolve();
+    });
+    await userEvent.keyboard("130{Enter}");
+    await vi.waitFor(() => {
+      expect(cellAt(line, "hours")).toHaveTextContent("130");
+    });
+    expect(cellAt(line, "base_amount")).toHaveTextContent(/9\s750,00/);
+    expect(cellAt(line, "diff_mark")).toHaveTextContent("MModifié");
+    expect(cellAt(line, "hours")).toHaveTextContent("Base : 80");
+    expect(cellAt(line, "base_amount")).toHaveTextContent(/Base : 6\s000,00/);
+    expect(client.calls.map((call) => call.route)).toEqual([LINE]);
+    expect(client.calls.filter((call) => call.route === NODES)).toEqual([]);
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("show a line deleted as the node of the base it removes, and no more once the undo is read anew under the identifier of the branch [US-4920]", async () => {
+    // The deletion is read anew, the page showing the line `removed` under the identifier of the
+    // base (`node_deleted_amendment`); the undo answers under that of the branch and reads the page
+    // anew, which holds the line once and no row `removed`: nothing of the rows answered by the
+    // deletion is kept for the identifier the page no longer holds, so the grid has no need to match
+    // the two by their lineage.
+    const deleted = example("node_deleted_amendment") as NodesWritten;
+    const [removed] = deleted.nodes;
+    if (removed === undefined) {
+      throw new Error("the deletion answers no node");
+    }
+    const whole = (node: Node): Node => ({
+      ...node,
+      difference: "unchanged",
+      changes: [],
+      base: null,
+    });
+    const pages = (items: Node[]): NodeList => ({ ...amendment, items });
+    const before = pages([...deleted.ancestors.map(whole), whole(removed)]);
+    const gone = pages([...deleted.ancestors, removed]);
+    const restored: Node = { ...whole(removed), node_id: "01926f3a-7c00-7000-8000-000000009254" };
+    const after = pages([...deleted.ancestors.map(whole), restored]);
+    const client = serve({ [DELETE]: "node_deleted_amendment", [UNDO]: "undo_task_renamed" });
+    const view = render(entered(before));
+    const line = rowOf(before, "Borniers");
+    await act(async () => {
+      cellAt(line, "label").focus();
+      await Promise.resolve();
+    });
+    await userEvent.keyboard("{Control>}{Delete}{/Control}");
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    view.rerender(entered(gone));
+    expect(cellAt(rowOf(gone, "Borniers"), "diff_mark")).toHaveTextContent("Retiré");
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await vi.waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(2);
+    });
+    view.rerender(entered(after));
+    const grid = screen.getByRole("treegrid");
+    expect([...grid.querySelectorAll("td[data-column='label']")].filter((cell) => cell.textContent === "Borniers")).toHaveLength(1);
+    expect(cellAt(rowOf(after, "Borniers"), "diff_mark").textContent).toBe("");
+    expect(grid.textContent).not.toContain("Retiré");
+    expect(client.calls.map((call) => call.route)).toEqual([DELETE, UNDO]);
   });
 });

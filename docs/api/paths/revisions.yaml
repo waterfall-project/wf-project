@@ -2404,6 +2404,7 @@
               amendment: { $ref: ../../../fixtures/api/estimate_line_updated_amendment.json }
               payment_delay_amendment: { $ref: ../../../fixtures/api/estimate_line_payment_delay_amendment.json }
               rebudgeted_amendment: { $ref: ../../../fixtures/api/estimate_line_rebudgeted_amendment.json }
+              hours_amendment: { $ref: ../../../fixtures/api/estimate_line_hours_amendment.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }

@@ -602,13 +602,10 @@ def paste_applied_amendment_skipping() -> JsonObject:
     return _applied(SKIPPING_BLOCK, SKIPPING_TARGET, mockamendment.amendment(), None)
 
 
-def _applied(
-    block: Block,
-    target: int,
-    roots: tuple[Task, ...],
-    following: tuple[Iterable[Task], Sequence[int]] | None,
-) -> JsonObject:
-    """Return what applyPaste answers to a block on the amendment from ``target``, on ``roots``."""
+def _pasted(
+    block: Block, target: int, roots: tuple[Task, ...]
+) -> tuple[tuple[Task, ...], list[int]]:
+    """Return the description a block pasted from ``target`` leaves, and the nodes it writes."""
     if paste_plan_amendment(block, target)["rejected"]:
         message = "the block pasted on the amendment is refused in part"
         raise ValueError(message)
@@ -631,8 +628,46 @@ def _applied(
             quantity=Decimal(quantity),
         )
 
-    answer = amendment_write(amended(roots, task, line), targets, following=following)
+    return amended(roots, task, line), targets
+
+
+def _applied(
+    block: Block,
+    target: int,
+    roots: tuple[Task, ...],
+    following: tuple[Iterable[Task], Sequence[int]] | None,
+) -> JsonObject:
+    """Return what applyPaste answers to a block on the amendment from ``target``, on ``roots``."""
+    pasted, targets = _pasted(block, target, roots)
+    answer = amendment_write(pasted, targets, following=following)
     return {**answer, "rejected": []}
+
+
+HOURS_LINE = N.COMMISSIONING_LINE
+HOURS_ENTERED = Decimal(130)
+"""The line of the commissioning, that the amendment already modifies — 120 hours instead of the 80
+of the main structure — and the hours entered on it: a hundred and thirty (US-4920)."""
+
+
+def estimate_line_hours_amendment() -> JsonObject:
+    """Return what updateEstimateLine answers to the hours of a line the amendment modifies.
+
+    The line stays `modified`, the base of the main structure in regard: the mark of its row and
+    the values of its base do not change with an entry on another cell of the row (US-4920). The
+    block pasted on the amendment (``paste_applied_amendment``) already wrote the line, one version
+    further: the entry follows the paste, and leaves the structure one version further still
+    (#421).
+    """
+    pasted, targets = _pasted(AMENDMENT_BLOCK, ENTERED_LINE, entered_roots())
+
+    def entered(each: Line) -> Line:
+        return replace(each, hours=HOURS_ENTERED) if each.number == HOURS_LINE else each
+
+    answer = amendment_write(
+        amended(pasted, line=entered), [HOURS_LINE], following=(pasted, targets)
+    )
+    version = cast("int", answer["structure_lock_version"])
+    return {**answer, "structure_lock_version": version + 1}
 
 
 # --- The examples ------------------------------------------------------------------------------
@@ -846,6 +881,7 @@ def edit_examples() -> dict[str, JsonObject]:
         ),
         "estimate_line_payment_delay_amendment.json": _delay_example(on),
         "estimate_line_rebudgeted_amendment.json": _rebudgeted_example(on),
+        "estimate_line_hours_amendment.json": _hours_example(on),
         **skipping_examples(),
     }
 
@@ -868,6 +904,27 @@ def _delay_example(on: str) -> JsonObject:
         f"différentiel passé à {delayed['structure_lock_version']} (WF-DEV-0020, WF-IND-0100, "
         f"#785).",
         delayed,
+    )
+
+
+def _hours_example(on: str) -> JsonObject:
+    """Return the example of the hours entered on a line the amendment already modifies."""
+    entered = estimate_line_hours_amendment()
+    [line] = _nodes(entered)
+    facet = cast("Node", line["estimate_line"])
+    base = cast("Node", cast("Node", line["base"])["estimate_line"])
+    before = cast("Node", {row.number: row for row in mockamendment.rows()}[HOURS_LINE].node)
+    return mocktext.example(
+        f"{on}, les heures de la ligne « {facet['label']} », que l'avenant modifie déjà, saisies "
+        f"à {facet['hours']} au lieu de {cast('Node', before['estimate_line'])['hours']}, après "
+        f"le collage du bloc de la ligne saisie plus haut (paste_applied_amendment), qui l'a "
+        f"écrite d'abord : une version de plus que lui. La ligne reste modifiée (difference), "
+        f"et sa base, celle de la structure principale, reste celle de la lecture "
+        f"({base['hours']} h) ; son montant suit les heures. Avec elle, ses ancêtres, "
+        f"{tasks_said(entered, 'ancestors')}, {totals_said(entered)}, et le compteur du "
+        f"différentiel passé à {entered['structure_lock_version']} (WF-RIS-0030, WF-REV-0110, "
+        f"US-4920).",
+        entered,
     )
 
 

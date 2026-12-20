@@ -305,6 +305,33 @@ def test_the_payment_delay_entered_on_a_labour_line_changes_neither_amount_nor_d
         assert line["node_id"] not in written, name
 
 
+def test_the_hours_entered_on_a_line_the_amendment_modifies_keep_it_modified_with_its_base(
+    read: dict[str, Node],
+) -> None:
+    # US-4920: an entry on a line already modified leaves it `modified`, the base of the main
+    # structure unchanged: the grid keeps the mark and the values of the base.
+    entered = gesture("estimate_line_hours_amendment")
+    [line] = entered["nodes"]
+    was = read[own(mockamendmentwrites.HOURS_LINE)]
+    assert was["difference"] == "modified"
+    # The block pasted on the line (`paste_applied_amendment`) wrote it first: one version more.
+    pasted = {node["node_id"]: node for node in gesture("paste_applied_amendment")["nodes"]}
+    assert (line["node_id"], line["lock_version"]) == (
+        was["node_id"],
+        pasted[was["node_id"]]["lock_version"] + 1,
+    )
+    assert Decimal(line["estimate_line"]["hours"]) == mockamendmentwrites.HOURS_ENTERED
+    # Its base is still the main structure's: the hours and the amounts of before, and now its label,
+    # which the paste renamed.
+    base = line["base"]["estimate_line"]
+    assert line["difference"] == "modified"
+    assert base == {**was["base"]["estimate_line"], "label": was["estimate_line"]["label"]}
+    assert (
+        entered["structure_lock_version"]
+        == gesture("paste_applied_amendment")["structure_lock_version"] + 1
+    )
+
+
 def test_the_block_pasted_on_the_amendment_writes_the_rows_under_its_line_in_the_grid() -> None:
     # #1277: the rows of the block write the rows of the grid at the same distance under the line
     # pasted on, as the installation is read on the differential (`nodes_amendment`): the rows 7

@@ -712,6 +712,7 @@ paths = [
     "fixtures/api/task_duration_entered_amendment.json",
     "fixtures/api/estimate_line_updated_amendment.json",
     "fixtures/api/estimate_line_payment_delay_amendment.json",
+    "fixtures/api/estimate_line_hours_amendment.json",
     "fixtures/api/paste_plan_amendment.json",
     "fixtures/api/paste_applied_amendment.json",
     "fixtures/api/paste_plan_amendment_skipping.json",

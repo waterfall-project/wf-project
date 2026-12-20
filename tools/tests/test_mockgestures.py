@@ -108,6 +108,7 @@ OPERATIONS = {
             "estimate_line_updated_amendment",
             "estimate_line_payment_delay_amendment",
             "estimate_line_rebudgeted_amendment",
+            "estimate_line_hours_amendment",
         ],
     ),
     "previewPaste": (

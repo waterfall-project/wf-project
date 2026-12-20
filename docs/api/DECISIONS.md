@@ -15808,6 +15808,14 @@ par la lignée (`lineage_id`) ; le rétablissement répond comme la suppression.
 `1.8.0`, le contrat d'EP-45, que `main` n'a pas encore reçu : deux propriétés facultatives et deux
 schémas s'ajoutent, sans rien retirer.
 
+Un exemple de plus, sans changer le contrat : `estimate_line_hours_amendment`
+(`wftools.mockamendmentwrites`), les heures de la « Mise en service sur site », que l'avenant 2
+modifie déjà (120 heures au lieu de 80), saisies à 130 après le collage d'un bloc sur elle
+(`paste_applied_amendment`, qui l'a écrite d'abord : un exemple ne rend pas deux contenus d'un
+nœud à une même version) : la ligne reste `modified`, sa base celle de la structure principale. Il
+porte le critère d'US-4920 « après la saisie d'une autre cellule de la même ligne, elle est toujours
+présentée modifiée », qu'aucun exemple n'éprouvait sur une ligne déjà modifiée.
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —
