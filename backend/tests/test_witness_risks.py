@@ -438,7 +438,7 @@ def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
 # figures the 101 gives the 102, which the examples do not; the instant the engine dated the
 # structure follows the writes of the loading, and the service names the default calendar the
 # examples leave out, as for the tasks of the main structure (``test_witness_tasks``).
-OWN_ESTIMATE_APART = {
+_READ_APART = {
     "/meta/scheduled_at",
     "/items[]/task/calendar_id",
     "/items[]/task/budgeted_amount",
@@ -450,9 +450,13 @@ OWN_ESTIMATE_APART = {
     "/items[]/estimate_line/previous_reestimated_amount",
     "/items[]/estimate_line/previous_unit_disbursement",
     "/totals/budgeted_amount",
-    # The values of its base, which the read of a branch renders with US-4920 (#6457): the test
-    # below fails as soon as the service renders one, to remove this deviation then.
-    "/items[]/base",
+}
+# The same values its base carried, which the read of a branch gives (``Node.base``; US-4920,
+# #6457): read on the base as on the own estimate, they differ from the examples alike.
+OWN_ESTIMATE_APART = _READ_APART | {
+    each.replace("/items[]/", "/items[]/base/", 1)
+    for each in _READ_APART
+    if each.startswith(("/items[]/task/", "/items[]/estimate_line/"))
 }
 
 
@@ -502,19 +506,23 @@ def _lineage(number: int) -> str:
 # - to decide: the inscriptions of a task to a timeline, by its lineage, which the service reads
 #   on an own estimate as on any differential, and the example does not (#5785: the contract does
 #   not say a task of a differential reads none).
-# The service reads a differential without ``other`` (``NodeChange``; #5761) until US-4920 (#6457,
-# set apart in OWN_ESTIMATE_APART), and the fake back
+# The service reads a branch with its base and ``other`` (``NodeChange``; US-4920, #6457, which
+# revisits #5761), as the example does: both are compared. The fake back
 # places the task the own estimate adds after those the updates carried there from the main
 # structure, the reception and the delay of 752 merged by its occurrence, as the update does
 # (#5761): their changes, their places and their rows are compared. The commissioning, which the
-# own estimate makes follow the rework, and the installation above it, differ by values no change
-# names: both are modified, their changes empty, in the service and in the example (#5794), and
-# their predecessors are ranged by row in both (#5786).
+# own estimate makes follow the rework, says ``other``, its base its predecessors of before, and
+# the installation above it is modified by its content alone, its changes and its base empty, in
+# the service and in the example; their predecessors are ranged by row in both (#5786).
 OWN_ESTIMATE_DECLARED = {
     _lineage(626): {"/node_id"},
     _lineage(621): {"/task/finish_overdue", "/task/tracking"},
     _lineage(652): {"/lock_version"},
-    _lineage(653): {"/lock_version", "/estimate_line/previous_hours"},
+    _lineage(653): {
+        "/lock_version",
+        "/estimate_line/previous_hours",
+        "/base/estimate_line/previous_hours",
+    },
     _lineage(665): {"/lock_version", "/task/tracking"},
     _lineage(678): {"/lock_version"},
     _lineage(679): {"/lock_version"},
@@ -577,17 +585,7 @@ def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     listed = {path.removeprefix("/items[]") for path in apart}
     for mine, theirs in zip(designated_items, expected["items"], strict=True):
         lineage = theirs["lineage_id"]
-        # US-4920 (#6457): the service renders `base` and `other` of a branch; until then the
-        # service reads none of them, and the example is compared without its `other` — the
-        # other changes, and their number, stay compared.
-        assert mine.get("base") is None, (
-            "the service renders `base`: remove '/items[]/base' (US-4920)"
-        )
-        changes: list[str] = theirs.get("changes") or []
-        named = [change for change in changes if change != "other"]
-        extra = (
-            deviations(mine, {**theirs, "changes": named}) - listed - declared.get(lineage, set())
-        )
+        extra = deviations(mine, theirs) - listed - declared.get(lineage, set())
         assert not extra, f"{lineage}: " + ", ".join(sorted(extra))
 
 
