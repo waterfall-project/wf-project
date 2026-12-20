@@ -23,15 +23,14 @@ to 110 hours. Every answer is checked against the contract (``ContractClient``).
 """
 
 import json
-import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 import pytest
 from amendments_support import on, opened_amendment
 from estimate_support import Costing, Lines, costing
 from history_support import link
-from merges_support import AT_ONCE, client, copy_of, merged, revision_of, task_of
+from merges_support import AT_ONCE, client, copy_of, main_of, merged, revision_of, task_of
 from nodes_support import Tree
 from own_estimates_support import held_lines, held_tasks
 from projects_support import PROJECTS, Scene
@@ -67,6 +66,7 @@ pytestmark = pytest.mark.story("US-4890")
 # The hours the own estimate designates, and those the amendment merged re-estimates the line to.
 DESIGNATED, REESTIMATED = "130", "110"
 RECEIVED = "Recette"
+LINK_CYCLE = "LINK_CYCLE"
 OUT_OF_DATE = "OWN_ESTIMATES_OUT_OF_DATE"
 # What the pruning at the marking reads the own estimates of the revision by.
 PRUNING_READS = "waterfall.core.revisions.interface.pruning.own_estimate_states"
@@ -149,6 +149,34 @@ def _confirmed(api: ContractClient, project: Costed, revision_id: object, own: o
     return api.post(path, headers=project.stage.manager.headers, json=sent)
 
 
+def _without_nodes(held: Any) -> Any:
+    """Give ``held`` with every ``node_id`` key removed, at any depth."""
+    if isinstance(held, dict):
+        mapping = cast("dict[str, Any]", held)
+        return {key: _without_nodes(each) for key, each in mapping.items() if key != "node_id"}
+    if isinstance(held, list):
+        return [_without_nodes(each) for each in cast("list[Any]", held)]
+    return held
+
+
+def _own_tree(api: ContractClient, project: Costed, opened: dict[str, Any], own: object) -> Tree:
+    """Give the tree of the structure ``own`` of the revision ``opened``."""
+    return on(Tree(api, project.stage, opened), str(own))
+
+
+def _main_held(api: ContractClient, project: Costed, opened: dict[str, Any]) -> list[Any]:
+    """Read the main structure of the revision ``opened``: its nodes, and the lines they carry."""
+    main = _own_tree(api, project, opened, main_of(project, opened["revision_id"]))
+    return sorted(
+        (
+            each["lineage_id"],
+            json.dumps(each["task"], sort_keys=True),
+            json.dumps(each["estimate_line"], sort_keys=True),
+        )
+        for each in main.items()
+    )
+
+
 def _said(report: dict[str, Any]) -> dict[str, Any]:
     """Give what a report presents, its counters left out, which are those of its structures.
 
@@ -165,7 +193,7 @@ def _said(report: dict[str, Any]) -> dict[str, Any]:
         for each in report["differences"]
     ]
     # A refusal names the nodes of its own estimate: by their label.
-    refusals = json.loads(re.sub(r'"node_id": "[^"]*", ', "", json.dumps(report["refusals"])))
+    refusals = _without_nodes(report["refusals"])
     return {
         "differences": sorted(differences, key=lambda each: json.dumps(each, sort_keys=True)),
         "refusals": sorted(refusals, key=lambda each: json.dumps(each, sort_keys=True)),
@@ -302,8 +330,17 @@ def test_recomposed_then_updated_an_own_estimate_presents_the_report_it_would_ha
     assert [(each["label"], _hours(each)) for each in kept] == [(WIRING, (DESIGNATED, REESTIMATED))]
     if scene == "kept":
         assert recomposed_report["refusals"] == []
+        # The lineage of a node the own estimate adds is its own: the designations are compared
+        # without it.
+        held = [
+            sorted(_designations(_own_tree(api, project, opened, each)).values(), key=repr)
+            for each in (own, twin)
+        ]
+        assert held[0] == held[1]
     else:
-        assert recomposed_report["refusals"] != []
+        # Refused, and naming the motive: a loop of links, as in the refused example.
+        assert [each["code"] for each in recomposed_report["refusals"]] == [LINK_CYCLE]
+        assert [each["code"] for each in whole_report["refusals"]] == [LINK_CYCLE]
         refused = _confirmed(api, project, revision_id, own)
         twin_refused = _confirmed(api, project, revision_id, twin)
         assert refused.status_code == twin_refused.status_code == 422, refused.text
@@ -413,12 +450,15 @@ def test_the_merge_names_a_risk_pruned_against_its_base_whose_update_keeps_a_val
     taken = copy_of(project, second, revision_id)
     brought = _confirmed(api, project, revision_id, taken)
     assert brought.status_code == 200, brought.text
+    main_before = _main_held(api, project, opened)
     task = merged(api, project, worker, taken, revision_id, name="v3.0")
     assert task["status"] == "failed", task
     assert (task["problem"]["code"], task["problem"]["status"]) == (OUT_OF_DATE, 409)
     assert task["problem"]["params"] == {
         "risks": [{"risk_id": risk["risk_id"], "label": risk["label"]}]
     }
+    # Nothing written: the main structure is as it was, as the own estimate is.
+    assert _main_held(api, project, opened) == main_before
     state = _state(project, own)
     assert (state.pruned, state.pruned_revision_id, state.up_to_date) == (True, None, False)
     assert _base(project, own) is not None
