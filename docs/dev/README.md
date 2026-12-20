@@ -2933,8 +2933,7 @@ backup —, `platformOffer` follows the permission to change of a function of `p
 which no project lists; the commands of a backup are those it lists (`Backup.available_commands`,
 EP-14/L43f), the download and the restoration included. Greying out is only a convenience: an
 available command launches its server action, and the server's refusal is said by
-`OutcomeNotice`. Pressed, it waits for what it launched — its request, a slow write done within
-the request included (the opening of a revision), or the background task it handed to the
+`OutcomeNotice`. Pressed, it waits for what it launched — its request, or the background task it handed to the
 tracking, until its end (`useTaskRunning`) — the same way everywhere (`waiting.tsx`, #3103):
 inert (`aria-disabled`, a second press relaunches nothing), `aria-busy`, a wheel in place of its
 icon, beside its label, which stays; an answer, a failure included, gives it back. The waiting is

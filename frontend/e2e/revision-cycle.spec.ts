@@ -206,6 +206,16 @@ test("a project created, a revision opened, marked by the worker, the designatio
   await expect(page).not.toHaveURL(opened, { timeout: MARKING });
   await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/);
   await expect(history.getByRole("row")).toHaveCount(3);
+  // The tracker of the shell followed the task of the opening to its end, and keeps it
+  // (WF-ARC-0090-A, US-4910).
+  await page.getByRole("button", { name: /^Tâches et messages/ }).click();
+  const opening = page
+    .getByRole("dialog", { name: "Tâches et messages" })
+    .getByRole("region", { name: "Tâches de fond" })
+    .getByRole("listitem")
+    .filter({ hasText: "Ouverture d’une révision" });
+  await expect(opening.getByText("Réussie")).toBeVisible();
+  await page.keyboard.press("Escape");
   await commands.getByRole("button", { name: "Abandonner la révision en cours" }).click();
   const abandon = commands.getByRole("form", { name: "Abandonner la révision en cours" });
   await abandon.getByRole("button", { name: "Confirmer l’abandon" }).click();
