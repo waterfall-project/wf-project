@@ -113,7 +113,7 @@ from wftools.restoration_trial import access_token
 from wftools.transport import Plan, TransportError, check_clear_refused
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
 TOOL = "wftools.charttrial"
 NOINDEX = re.compile(
@@ -126,6 +126,8 @@ CLUSTER = "waterfall-chart"
 KIND = "kind"
 K3S = "k3s"
 DISTRIBUTIONS = (KIND, K3S)
+SPELT = (*HIDDEN, *DISGUISED)
+"""The paths of the console the trial holds not served: as they are, and spelt otherwise."""
 DOMAIN = "waterfall.localhost"
 NAMESPACE = "waterfall"
 ADMIN = "administrateur@waterfall.test"
@@ -173,7 +175,9 @@ def of_keycloak(answer: Answer) -> bool:
     return marked or answer.header("X-Robots-Tag") is not None
 
 
-def check_console_not_served(browser: Browser, platform: Platform) -> None:
+def check_console_not_served(
+    browser: Browser, platform: Platform, paths: Sequence[str] = SPELT
+) -> None:
     """Hold that the console of Keycloak and its realm master are not served behind the ingress.
 
     As they are and disguised (``wftools.productiondoor``, US-5060). Not
@@ -192,8 +196,11 @@ def check_console_not_served(browser: Browser, platform: Platform) -> None:
     The controller resolves a path before routing it, ``..;`` as ``..``: Traefik sends
     ``/auth/realms/waterfall/..;/master/`` to the front as ``/auth/realms/master/``, which it
     redirects to ``/auth/realms/master`` and answers there with its screen (#7000).
+
+    ``paths``, :data:`SPELT` but for a chart older than US-5060, whose ingress sends all of
+    ``/auth/`` to Keycloak: its root leads to the console (``wftools.chartupgrade``).
     """
-    for path in (*HIDDEN, *DISGUISED):
+    for path in paths:
         url = f"{platform.address}{path}"
         answer, final = browser.follow(browser.request("GET", url), url)
         reached, asked = urlsplit(final), urlsplit(url)
@@ -209,6 +216,13 @@ def check_console_not_served(browser: Browser, platform: Platform) -> None:
                 f"not {NOT_FOUND}, 400 nor the screen of the front: it is served"
             )
             raise ProductionError(message)
+
+
+def console_said(paths: Sequence[str]) -> str:
+    """Say which paths of the console ``check_console_not_served`` held."""
+    spellings = len([path for path in paths if path not in HIDDEN])
+    said = "the console of Keycloak and its realm master are not served"
+    return f"{said}, nor {spellings} spellings of them" if spellings else said
 
 
 @dataclass(frozen=True, slots=True)
@@ -596,10 +610,11 @@ class Trial:
             )
         print("  every deployment and statefulset is rolled out", flush=True)
 
-    def hold(self, email: str) -> Browser:
+    def hold(self, email: str, console: Sequence[str] = SPELT) -> Browser:
         """Hold the bootstrap, the liveness of the API, the sign-in of the first administrator.
 
         Return the browser, signed in, which holds the session the requests of an upgrade reuse.
+        ``console``: the paths of the console held not served (``check_console_not_served``).
         """
         logs = output(
             self.read,
@@ -617,12 +632,8 @@ class Trial:
         check_liveness(alive)
         print("  the API answers its liveness probe: ok", flush=True)
         browser = Browser(self.sender())
-        check_console_not_served(browser, self.platform)
-        print(
-            f"  the console of Keycloak and its realm master are not served, nor {len(DISGUISED)} "
-            "spellings of them: ok",
-            flush=True,
-        )
+        check_console_not_served(browser, self.platform, console)
+        print(f"  {console_said(console)}: ok", flush=True)
         check_metrics_hidden(browser, self.platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND} at the ingress: ok", flush=True)
         password = f"Trial-{secrets.token_urlsafe(18)}"

@@ -26,13 +26,7 @@ import pytest
 from wftools import chartload, charttrial, chartupgrade, images, kubetools
 from wftools.chartload import Tally
 from wftools.charttrial import Tools, Trial
-from wftools.chartupgrade import (
-    CHART_FILE,
-    Job,
-    Upgrade,
-    UpgradeError,
-    Version,
-)
+from wftools.chartupgrade import CHART_FILE, Job, Upgrade, UpgradeError, Version
 from wftools.images import REGISTRY, Holding
 from wftools.production import Answer, Browser, Platform, ProductionError
 
@@ -536,7 +530,7 @@ def unsent(*_: object) -> Answer:
     pytest.fail("no request is sent but by the load")
 
 
-def no_sender(_trial: Trial) -> None:
+def no_sender(*_: object) -> None:
     return None
 
 
@@ -679,10 +673,11 @@ def loaded(monkeypatch: pytest.MonkeyPatch) -> list[int]:
         passages.append(1)
         yield Tally(sent=chartload.LEAST)
 
-    def hold(_trial: Trial, _email: str) -> Browser:
+    def hold(_trial: Trial, _email: str, _console: object) -> Browser:
         return Browser(unsent)
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
+    monkeypatch.setattr(charttrial, "check_console_not_served", no_sender)
     monkeypatch.setattr(Trial, "hold", hold)
     monkeypatch.setattr(Trial, "sender", no_sender)
     return passages

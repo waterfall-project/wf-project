@@ -172,7 +172,7 @@ def test_traefik_is_pulled_by_the_digest_of_its_artifact() -> None:
 def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[str] = []
+    seen: list[tuple[str, tuple[str, ...]]] = []
     metrics: list[str] = []
 
     def nothing(*_: object, **__: object) -> None:
@@ -187,8 +187,8 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
     def browser(sent: object) -> object:
         return sent
 
-    def hidden(_browser: object, platform: Platform) -> None:
-        seen.append(platform.domain)
+    def hidden(_browser: object, platform: Platform, paths: tuple[str, ...]) -> None:
+        seen.append((platform.domain, paths))
 
     def metrics_hidden(_browser: object, platform: Platform) -> None:
         metrics.append(platform.domain)
@@ -209,7 +209,7 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
         Tools(["kind"], ["kubectl"], ["helm"]), lambda _: 0, lambda _: (0, "x"), tmp_path, PLATFORM
     )
     trial.hold("a@b.test")
-    assert seen == ["waterfall.localhost"]
+    assert seen == [("waterfall.localhost", (*HIDDEN, *DISGUISED))]
     assert metrics == ["waterfall.localhost"]
 
 
@@ -519,15 +519,31 @@ KEYCLOAK_PAGES = {
     ids=["at the path asked", "after the controller resolved it"],
 )
 def test_a_page_of_keycloak_with_noindex_fails_the_trial_on_the_path_asked(
-    monkeypatch: pytest.MonkeyPatch, path: str, reached: str, page: Answer
+    path: str, reached: str, page: Answer
 ) -> None:
     # Keycloak says noindex on its pages too, the sign-in of master included: a 200 that bears its
     # marks is the realm master served, even on the path asked for, as resolved. This path alone is
     # asked, the page it reaches being another path of the list.
-    monkeypatch.setattr(charttrial, "HIDDEN", ())
-    monkeypatch.setattr(charttrial, "DISGUISED", (path,))
     steps = [(path, page)] if path == reached else [(path, _moved(reached)), (reached, page)]
     answers = _answers(path, *steps)
     named = rf"^{re.escape(path)} ends on 200 at "
     with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
-        charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+        charttrial.check_console_not_served(_console_browser(answers), PLATFORM, (path,))
+
+
+@pytest.mark.story("US-5060")
+def test_a_chart_older_than_us5060_is_held_on_the_console_alone_its_root_leading_to_it() -> None:
+    # #7000: the ingress of a chart older than US-5060 sends all of /auth/ to Keycloak, whose root
+    # leads to the console; it promised the console alone, which the base of an upgrade is held on.
+    console = Answer(200, (("X-Robots-Tag", "none"),), SOFT)
+    older = _console_browser(_answers("/auth/", ("/auth/", _moved(CONSOLE)), (CONSOLE, console)))
+    charttrial.check_console_not_served(older, PLATFORM, HIDDEN)
+    named = rf"^/auth/ ends on 200 at {re.escape(PLATFORM.address)}{CONSOLE}, "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        charttrial.check_console_not_served(older, PLATFORM)
+    assert charttrial.console_said(HIDDEN) == (
+        "the console of Keycloak and its realm master are not served"
+    )
+    assert charttrial.console_said(charttrial.SPELT).endswith(
+        f", nor {len(DISGUISED)} spellings of them"
+    )

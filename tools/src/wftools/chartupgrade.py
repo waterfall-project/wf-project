@@ -92,6 +92,7 @@ from wftools.images import (
     registry_answers,
 )
 from wftools.production import Browser, Platform, ProductionError
+from wftools.productiondoor import HIDDEN
 
 if TYPE_CHECKING:
     from wftools.chartload import Tally
@@ -692,6 +693,19 @@ class Upgrade:
             flush=True,
         )
 
+    def check_console(self, passage: str) -> None:
+        """Hold that the branch serves no path of the console, as they are and spelt otherwise.
+
+        By a browser of its own, signed in nowhere, as ``wftools.charttrial`` holds it on install.
+        """
+        browser = Browser(self.trial.sender())
+        try:
+            charttrial.check_console_not_served(browser, self.trial.platform)
+        except ProductionError as error:
+            message = f"after {passage}, {error}"
+            raise UpgradeError(message) from error
+        print(f"  after {passage}, {charttrial.console_said(charttrial.SPELT)}", flush=True)
+
     def stamps(self) -> list[str]:
         """Return the writes to the stamp of Alembic since the last read, and clear them."""
         writes = stamped(self.sql(STAMPS, "read the writes to the stamp of the migrations"))
@@ -777,7 +791,9 @@ class Upgrade:
         n_values = values_of(values, self.images_n)
         self.helm(["install", chart.RELEASE, str(self.chart_n)], n_values, "install the version N")
         print(f"  {self.version.name} is installed, its hooks done", flush=True)
-        browser = self.trial.hold(ADMIN)
+        # N is held on what it promised: a chart older than US-5060 sends all of /auth/ to Keycloak,
+        # whose root leads to its console; the branch is held on every spelling after each upgrade.
+        browser = self.trial.hold(ADMIN, HIDDEN)
         check_serving(self.pods(), self.images_n, self.version.name, tag=self.version.tag)
         if not (data := self.data()):
             message = f"no pod of {', '.join(DATA)} runs"
@@ -800,6 +816,7 @@ class Upgrade:
         check_serving(self.pods(), self.images, "the branch", upgraded.completed)
         seen = self.check_data_untouched(seen, "the upgrade")
         self.check_monitored("the upgrade")
+        self.check_console("the upgrade")
         applied = self.stamps()
         head = self.sql(SCHEMA, "read the schema of N+1")
         print(
@@ -823,6 +840,7 @@ class Upgrade:
         check_serving(self.pods(), self.images, "the branch", again.completed)
         seen = self.check_data_untouched(seen, "the second upgrade")
         self.check_monitored("the second upgrade")
+        self.check_console("the second upgrade")
         check_none_stamped(self.stamps(), "the second upgrade")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the second upgrade")
         print(
