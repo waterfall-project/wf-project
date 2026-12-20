@@ -129,7 +129,7 @@ test("the schedule shipped is read without having been entered, set weekly from 
     });
     expect(shipped.external_copy).toBeUndefined();
 
-    await signIn(page, holder, BACKUPS);
+    await signIn(page, holder, GRID_ADDRESS);
     const section = page.getByRole("region", { name: "Planification", exact: true });
     await expect(section).toBeVisible();
     await untilHydrated(page);
@@ -236,32 +236,44 @@ async function listedOnceFilled(grid: Locator): Promise<string[]> {
   return listed(grid);
 }
 
-/** The rows a grid of backups shows by default (`DEFAULT_PAGE_SIZE`): a page, not the list. */
+/**
+ * The grid of backups the path opens, at the page size it imposes (`limit=10`): the size does not
+ * depend on a `page_size` preference another path left on the shared platform.
+ */
 const GRID_PAGE = 10;
+const GRID_ADDRESS = `${BACKUPS}?limit=${String(GRID_PAGE)}`;
 
 /**
- * The backups a grid lists once it shows the first page of the list the service answers for the
- * filter, read by the identifiers and in the order of the answer: a state that only the filtered
- * list satisfies, which neither the list before the filter nor a grid read before its rows does
- * (#5043). An answer of none is waited for by the empty row the grid shows under a filter (the grid
- * stays, with its bar; "Aucune sauvegarde." is the page of a list with no filter at all), since
- * no row can stand for it. The answer is read as one page (`limit=100`), and the grid shows the
- * first `GRID_PAGE` of it.
+ * The backups a grid lists once it shows the list the service answers for the filter, read by the
+ * identifiers. The platform is shared: another path may take a backup between the answer and the
+ * grid, so the grid is not required to equal the answer. It is required to be a state that only
+ * the filtered list satisfies (#5043): every row it shows is one the answer holds, or one that
+ * did not exist when the path began (`known` holds those that did), which the list before the
+ * filter, holding known backups the answer excludes, does not satisfy. The count is affirmed
+ * before the loop on the rows. An answer of none asserts nothing on the grid as a whole (its
+ * empty state depends on the other paths); the caller waits for the state of its own backup.
  */
-async function listedAs(grid: Locator, answered: string[]): Promise<string[]> {
-  const expected = answered.slice(0, GRID_PAGE);
-  if (expected.length === 0) {
-    await expect(grid.getByText("Aucune ligne ne répond à la demande.")).toBeVisible({
-      timeout: WORKING,
-    });
-  } else {
-    await expect
-      .poll(() => listed(grid), { timeout: WORKING, message: "the rows of the filtered list" })
-      .toEqual(expected);
+async function listedAs(
+  grid: Locator,
+  answered: string[],
+  known: ReadonlySet<string>,
+): Promise<string[]> {
+  if (answered.length === 0) {
+    return listed(grid);
   }
-  const shown = await listed(grid);
-  expect(shown).toHaveLength(Math.min(answered.length, GRID_PAGE));
-  return shown;
+  await expect
+    .poll(
+      async () => {
+        const rows = await listed(grid);
+        return (
+          rows.length >= Math.min(answered.length, GRID_PAGE) &&
+          rows.every((one) => answered.includes(one) || !known.has(one))
+        );
+      },
+      { timeout: WORKING, message: "the rows of the filtered list" },
+    )
+    .toBe(true);
+  return listed(grid);
 }
 
 /** The row of a backup in the grid, known by its download. */
@@ -312,9 +324,10 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     const taken = (await backups("?limit=100")).find((one) => !before.has(one.backup_id));
     expect(taken, "the backup of the path in the list").toBeDefined();
     const id = taken?.backup_id ?? "";
+    const known = new Set([...before, id]);
     expect(taken).toMatchObject({ origin: "manual", verification: "passed", is_retained: false });
 
-    await signIn(page, holder, BACKUPS);
+    await signIn(page, holder, GRID_ADDRESS);
     await untilHydrated(page);
     const grid = page.getByRole("grid", { name: "Sauvegardes" });
     await expect(page.getByText("Maquette")).toHaveCount(0);
@@ -344,7 +357,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     await expect(page).toHaveURL(/is_retained=true/, { timeout: WORKING });
     await expect(rowOf(page, id)).toHaveCount(1);
     const retained = (await backups("?is_retained=true&limit=100")).map((one) => one.backup_id);
-    expect(await listedAs(grid, retained)).toEqual(retained.slice(0, GRID_PAGE));
+    await listedAs(grid, retained, known);
     await page.getByRole("combobox", { name: "Conservation" }).selectOption({
       label: "Soumises à la rotation",
     });
@@ -360,9 +373,9 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     await expect(page).toHaveURL(/origins=scheduled/, { timeout: WORKING });
     await expect(page.locator(`a[href^="${BACKUPS}/${id}/content"]`)).toHaveCount(0);
     const scheduled = (await backups("?origins=scheduled&limit=100")).map((b) => b.backup_id);
-    const shown = await listedAs(grid, scheduled);
+    const shown = await listedAs(grid, scheduled, known);
     for (const one of shown) {
-      expect(scheduled).toContain(one);
+      expect(scheduled.includes(one) || !known.has(one), `${one} among the scheduled`).toBe(true);
     }
     await pick(page, "Filtrer par déclenchement", "Planifiée");
     await pick(page, "Filtrer par déclenchement", "Manuelle");
@@ -371,7 +384,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     await expect(rowOf(page, id)).toHaveCount(1);
 
     // Sorted by size, in the order of the service, never recomputed here.
-    await page.goto(`${BACKUPS}?sort_by=size_bytes&sort_order=desc`);
+    await page.goto(`${BACKUPS}?limit=${String(GRID_PAGE)}&sort_by=size_bytes&sort_order=desc`);
     await untilHydrated(page);
     await expect(grid.getByRole("columnheader", { name: /^Taille/ })).toHaveAttribute(
       "aria-sort",
@@ -382,7 +395,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     );
     const bySizeShown = await listedOnceFilled(grid);
     expect(bySizeShown).toEqual(bySize.slice(0, bySizeShown.length));
-    await page.goto(`${BACKUPS}?sort_by=size_bytes&sort_order=asc`);
+    await page.goto(`${BACKUPS}?limit=${String(GRID_PAGE)}&sort_by=size_bytes&sort_order=asc`);
     await untilHydrated(page);
     await expect(grid.getByRole("columnheader", { name: /^Taille/ })).toHaveAttribute(
       "aria-sort",
@@ -395,7 +408,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     expect(ascendingShown).toEqual(ascending.slice(0, ascendingShown.length));
 
     // Released: « Ne plus conserver », kept by the service as well.
-    await page.goto(BACKUPS);
+    await page.goto(GRID_ADDRESS);
     await untilHydrated(page);
     await rowOf(page, id)
       .getByRole("button", { name: /^Ne plus conserver la sauvegarde du / })
@@ -439,7 +452,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       }),
     );
     expect((await calls.get(SCHEDULE, { headers })).status()).toBe(200);
-    await page.goto(BACKUPS);
+    await page.goto(GRID_ADDRESS);
     await untilHydrated(page);
     await page
       .getByRole("region", { name: "Planification", exact: true })
@@ -521,7 +534,7 @@ test("the copy of a schedule to a declared location is chosen, its location test
     shipped = await current();
     const before = new Set((await scheduled()).map((one) => one.backup_id));
 
-    await signIn(page, holder, BACKUPS);
+    await signIn(page, holder, GRID_ADDRESS);
     await untilHydrated(page);
     const section = page.getByRole("region", { name: "Planification", exact: true });
     await section.getByRole("button", { name: "Modifier la planification" }).click();
