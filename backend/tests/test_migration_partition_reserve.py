@@ -125,3 +125,52 @@ def test_the_lock_of_the_function_is_the_lock_of_the_partitions(owner: Engine) -
                 {"name": name},
             )
             assert f"pg_advisory_xact_lock({PARTITIONS_LOCK})" in definition, name
+
+
+@pytest.mark.story("US-5130")
+def test_a_reserve_of_size_nought_leaves_before_it_takes_any_lock(empty_engine: Engine) -> None:
+    # [US-5130] (#5056) A set that lacks a partition is made whole by a filling of size 1, which
+    # locks the tables, and left as it is by a filling of size 0, even with a table locked by
+    # another session: it takes no lock, not even the one it would wait for ten seconds.
+    upgrade(empty_engine, "head")
+    (reserved,) = reserve(empty_engine, 1)
+    with empty_engine.begin() as connection:
+        parent, partition = connection.execute(
+            text(
+                "SELECT parent.relname, partition.relname FROM pg_inherits "
+                "JOIN pg_class AS parent ON parent.oid = inhparent "
+                "JOIN pg_class AS partition ON partition.oid = inhrelid "
+                "WHERE partition.relname = parent.relname || '_p_' || :suffix "
+                "ORDER BY parent.relname LIMIT 1"
+            ),
+            {"suffix": reserved.hex},
+        ).one()
+        connection.execute(text(f"ALTER TABLE {parent} DETACH PARTITION {partition}"))
+        connection.execute(text(f"DROP TABLE {partition}"))
+        assert not connection.scalar(select(func.project_partition_set_whole(reserved)))
+    with empty_engine.connect() as holder, holder.begin():
+        holder.execute(text(f"LOCK TABLE {parent} IN ACCESS EXCLUSIVE MODE"))
+        with empty_engine.begin() as connection:
+            connection.execute(text("SET LOCAL lock_timeout = '2s'"))
+            assert connection.scalar(select(func.reserve_project_partitions(uuid4(), 0))) is False
+    with empty_engine.connect() as connection:
+        assert not connection.scalar(select(func.project_partition_set_whole(reserved)))
+    assert reserve(empty_engine, 1) == []
+    with empty_engine.connect() as connection:
+        assert connection.scalar(select(func.project_partition_set_whole(reserved)))
+
+
+@pytest.mark.story("US-5130")
+def test_the_descent_gives_back_the_function_of_0055(empty_engine: Engine) -> None:
+    # [US-5130] The function of 0076 leaves at nought before its lock; that of 0055, which the
+    # descent gives back, does not.
+    definition = text(
+        "SELECT pg_get_functiondef(to_regprocedure('reserve_project_partitions(uuid, integer)'))"
+    )
+    upgrade(empty_engine, "0076")
+    with empty_engine.connect() as connection:
+        assert "size = 0" in connection.scalar(definition)
+    downgrade(empty_engine, "0075")
+    with empty_engine.connect() as connection:
+        assert "size = 0" not in connection.scalar(definition)
+        assert "pg_advisory_xact_lock" in connection.scalar(definition)

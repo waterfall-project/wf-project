@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, Self, cast
 from urllib.parse import parse_qs, urljoin, urlsplit
 from uuid import uuid4
 from weakref import WeakKeyDictionary
@@ -799,12 +799,21 @@ class Watching(KeycloakAdmin):
 
 
 class RefusalClock:
-    """A clock of one second a reading, and no pause, for the migration files that retry a lock.
+    """A clock that counts a caller by its full resolved path, the name only serving to find it.
 
+    It reads one second a reading, and pauses never, for the migration files that retry a lock.
     Only the files named see it (``time.monotonic`` and ``time.sleep`` are the module's, which a
     migration loaded by Alembic cannot be patched through): the others read the real time. The
     retry that follows the ``stop_after``-th refusal waits on ``gate`` until the test sets it, so
-    that a test holds the lock for exactly that many refusals, whatever the machine's speed.
+    that a test holds the lock for exactly that many refusals, whatever the machine's speed. The
+    files are named by their file name, ``env.py``, and found in the migrations of the package
+    (``migrations/`` or ``migrations/versions/``): a caller is counted by its full path, so the
+    ``env.py`` of a dependency, or a ``myenv.py``, reads the real time.
+
+    Used as a context manager, entered after the pool that runs the migration (``with
+    ThreadPoolExecutor(1) as pool, clock:``), it sets ``gate`` on leaving, the test failed or not:
+    the thread of the migration is then freed at once, and the pool does not wait sixty seconds
+    for it.
     """
 
     def __init__(
@@ -816,9 +825,29 @@ class RefusalClock:
         self.gate = threading.Event()
         real_monotonic, real_sleep = time.monotonic, time.sleep
 
+        migrations = Path(__file__).resolve().parents[1] / "src" / "waterfall" / "migrations"
+        found: set[Path] = set()
+        for name in files:
+            paths = [p for p in (migrations / name, migrations / "versions" / name) if p.exists()]
+            if not paths:
+                message = f"{name} is neither in migrations/ nor in migrations/versions/"
+                raise ValueError(message)
+            found.update(path.resolve() for path in paths)
+        wanted = frozenset(found)
+        known: dict[str, bool] = {}
+
         def ours() -> bool:
-            caller = inspect.stack(0)[2]
-            return caller.filename.endswith(files)
+            # The frame of the caller of ``monotonic`` or ``sleep``, two above this one, named by
+            # the full path of its file (resolved once a file): no stack is built.
+            frame = inspect.currentframe()
+            for _ in range(2):
+                frame = frame.f_back if frame else None
+            if frame is None:
+                return False
+            filename = frame.f_code.co_filename
+            if filename not in known:
+                known[filename] = Path(filename).resolve() in wanted
+            return known[filename]
 
         def monotonic() -> float:
             if not ours():
@@ -837,3 +866,9 @@ class RefusalClock:
 
         monkeypatch.setattr(time, "monotonic", monotonic)
         monkeypatch.setattr(time, "sleep", sleep)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.gate.set()
