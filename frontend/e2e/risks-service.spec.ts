@@ -257,7 +257,7 @@ test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 6
     // The own estimate it leads to presents the line added: the category chosen by its name, the
     // 200 entered.
     const line = page
-      .getByRole("grid")
+      .getByRole("treegrid", { name: "Grille de devis" })
       .getByRole("row")
       .filter({ hasText: "Sous-traitance" })
       .filter({ hasText: "200,00" });
