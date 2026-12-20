@@ -49,7 +49,6 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 WEEK = (8, 8, 8, 8, 8, 0, 0)
-COUPLED = ["resource_role", "hours", "unit_disbursement"]
 
 
 @pytest.fixture
@@ -174,32 +173,18 @@ def test_a_duration_both_change_is_said_by_its_value_and_its_unit(
 def test_the_coupled_columns_of_a_line_are_said_together_by_their_two_values(
     api: ContractClient, project: Costed
 ) -> None:
-    # [US-4980] The unit disbursement of a line of material both change: the three coupled columns
-    # are kept and named, and each is said by the branch's and by the project's, the amounts to the
-    # cent, the role and the hours null for a line of material.
+    # [US-4980] The unit disbursement of a line of material both change: the coupled columns are
+    # kept, the one that differs named (#6955), and it is said by the branch's and by the
+    # project's, the amount to the cent.
     late = out_of_date(api, project)
     Lines(late.amendment).changed(
         node_labelled(late.amendment, MAIN_REESTIMATED[0]), unit_disbursement="300"
     )
     held = kept_named(kept(api, late), MAIN_REESTIMATED[0])
-    assert held["fields"] == COUPLED
+    assert held["fields"] == ["unit_disbursement"]
     assert held["values"] == {
-        "branch": {
-            "estimate_line": {
-                "resource_role_id": None,
-                "resource_role_label": None,
-                "hours": None,
-                "unit_disbursement": "300.00",
-            }
-        },
-        "project": {
-            "estimate_line": {
-                "resource_role_id": None,
-                "resource_role_label": None,
-                "hours": None,
-                "unit_disbursement": MAIN_REESTIMATED[1],
-            }
-        },
+        "branch": {"estimate_line": {"unit_disbursement": "300.00"}},
+        "project": {"estimate_line": {"unit_disbursement": MAIN_REESTIMATED[1]}},
     }
 
 
@@ -208,8 +193,8 @@ def test_the_coupled_columns_of_a_line_are_said_together_by_their_two_values(
 def test_the_role_and_the_hours_of_a_labour_line_are_said_by_their_two_values(
     api: ContractClient, project: Costed
 ) -> None:
-    # [US-4980] The hours of a labour line both change: the role by its identifier, the hours as
-    # decimals without a trailing zero, no disbursement on either side.
+    # [US-4980] The hours of a labour line both change: the hours alone are named and said, as
+    # decimals without a trailing zero (#6955).
     role = add_role(project.stage.database, "SOUD", WEEK)
     line = {"label": "Ligne liée", "quantity": "1", "resource_role_id": str(role), "hours": "4"}
     Lines(project.tree).made(node_labelled(project.tree, STUDY), **line)
@@ -217,15 +202,10 @@ def test_the_role_and_the_hours_of_a_labour_line_are_said_by_their_two_values(
     Lines(late.amendment).changed(node_labelled(late.amendment, "Ligne liée"), hours="6.50")
     Lines(project.tree).changed(node_labelled(project.tree, "Ligne liée"), hours="8")
     held = kept_named(kept(api, late), "Ligne liée")
-    assert held["fields"] == COUPLED
-    shared = {
-        "resource_role_id": str(role),
-        "resource_role_label": "Rôle SOUD",
-        "unit_disbursement": None,
-    }
+    assert held["fields"] == ["hours"]
     assert held["values"] == {
-        "branch": {"estimate_line": {**shared, "hours": "6.5"}},
-        "project": {"estimate_line": {**shared, "hours": "8"}},
+        "branch": {"estimate_line": {"hours": "6.5"}},
+        "project": {"estimate_line": {"hours": "8"}},
     }
 
 
@@ -272,8 +252,9 @@ def test_a_category_both_change_is_said_by_its_identifier_and_its_label_on_each_
 def test_a_role_both_change_is_said_by_its_identifier_and_its_label_on_each_side(
     api: ContractClient, project: Costed
 ) -> None:
-    # [US-4980] The role of a labour line both change: the coupled columns are kept, the role said
-    # by its identifier and its label on each side.
+    # [US-4980] The role of a labour line both change: the coupled columns are kept, those that
+    # differ named (the role and the hours), the role said by its identifier and its label on each
+    # side.
     one, two = (
         add_role(project.stage.database, "SOUD", WEEK),
         add_role(project.stage.database, "FRAI", WEEK),
@@ -286,7 +267,7 @@ def test_a_role_both_change_is_said_by_its_identifier_and_its_label_on_each_side
     )
     Lines(project.tree).changed(node_labelled(project.tree, "Ligne liée"), hours="8")
     held = kept_named(kept(api, late), "Ligne liée")
-    assert held["fields"] == COUPLED
+    assert held["fields"] == ["resource_role", "hours"]
     branch, main = held["values"]["branch"], held["values"]["project"]
     ours, theirs = branch["estimate_line"], main["estimate_line"]
     assert (ours["resource_role_id"], theirs["resource_role_id"]) == (str(two), str(one))

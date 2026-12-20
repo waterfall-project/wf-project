@@ -134,6 +134,21 @@ def test_the_hours_the_differential_designates_keep_the_role_and_the_disbursemen
 
 
 @pytest.mark.requirement("WF-REV-0100-A")
+def test_the_report_names_only_the_coupled_columns_that_differ(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4890] Both change the hours of a labour line: the differential's are kept, and the
+    # report names the hours alone, the role and the disbursement being the same on both sides.
+    role = add_role(project.stage.database, "SOUD", WEEK)
+    late = late_with(api, project, labour(role))
+    Lines(late.amendment).changed(node_labelled(late.amendment, LINE), hours="6")
+    Lines(project.tree).changed(node_labelled(project.tree, LINE), hours="8")
+    assert kept_fields(rebase(api, late)) == [["hours"]]
+    line = node_labelled(late.amendment, LINE)["estimate_line"]
+    assert float(line["hours"]) == 6
+
+
+@pytest.mark.requirement("WF-REV-0100-A")
 def test_the_role_the_differential_designates_keeps_the_hours_and_the_disbursement_together(
     api: ContractClient, project: Costed
 ) -> None:

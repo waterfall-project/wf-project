@@ -165,26 +165,12 @@ def test_the_report_announces_the_severity_and_the_provision_and_writes_nothing(
             "lineage_id": plans["lineage_id"],
             "label": PLANS,
             "predecessor_label": None,
-            # The coupled columns, kept together.
-            "fields": ["resource_role", "hours", "unit_disbursement"],
+            # The coupled columns, kept together, the one that differs named.
+            "fields": ["unit_disbursement"],
             # The two values, the entry's 700 and the project's re-estimated 650 (US-4980).
             "values": {
-                "branch": {
-                    "estimate_line": {
-                        "resource_role_id": None,
-                        "resource_role_label": None,
-                        "hours": None,
-                        "unit_disbursement": "700.00",
-                    }
-                },
-                "project": {
-                    "estimate_line": {
-                        "resource_role_id": None,
-                        "resource_role_label": None,
-                        "hours": None,
-                        "unit_disbursement": "650.00",
-                    }
-                },
+                "branch": {"estimate_line": {"unit_disbursement": "700.00"}},
+                "project": {"estimate_line": {"unit_disbursement": "650.00"}},
             },
         }
     ]
