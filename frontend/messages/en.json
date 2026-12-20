@@ -591,6 +591,7 @@
     "start": "Start",
     "bar": "{nature, select, milestone {Milestone on {finish}} other {From {start} to {finish}}}{critical, select, true { — critical} other {}}",
     "conflict": " — {conflict}",
+    "link": "Link: {predecessor}{code}{successor, select, unknown {} other { to row {successor}}}",
     "zoom": "Gantt zoom",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",

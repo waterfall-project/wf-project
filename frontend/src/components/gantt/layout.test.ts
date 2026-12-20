@@ -112,15 +112,21 @@ describe("the layout of the Gantt", () => {
     const link = { out: at("2026-04-11"), in: at("2026-04-13"), down: true };
     expect(layout.links(detailed?.node_id ?? "")).toContainEqual({ ...link, part: "leaves" });
     expect(layout.links(desks?.node_id ?? "")).toContainEqual({ ...link, part: "passes" });
-    expect(layout.links(review?.node_id ?? "")).toContainEqual({ ...link, part: "arrives" });
+    expect(layout.links(review?.node_id ?? "")).toContainEqual({
+      ...link,
+      part: "arrives",
+      name: { predecessor: 2, type: "finish_to_start", successor: 5 },
+    });
     // The reception follows the desks from start to start, two rows up: it is reached where it
     // stands, a milestone, at its finish.
-    expect(layout.links(reception?.node_id ?? "")).toContainEqual({
-      out: at("2026-03-02"),
-      in: at("2026-04-25"),
-      down: true,
-      part: "arrives",
-    });
+    expect(layout.links(reception?.node_id ?? "")).toContainEqual(
+      expect.objectContaining({
+        out: at("2026-03-02"),
+        in: at("2026-04-25"),
+        down: true,
+        part: "arrives",
+      }),
+    );
     // The summary, above every link, draws none.
     expect(layout.links(studies?.node_id ?? "")).toEqual([]);
   });

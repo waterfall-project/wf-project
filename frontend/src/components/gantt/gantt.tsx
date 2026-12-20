@@ -76,7 +76,6 @@ import {
   type GanttBar,
   ganttLayout,
   type GanttLayout,
-  type GanttLinkPart,
   type GanttRow,
   type GanttTask,
 } from "./layout";
@@ -85,6 +84,7 @@ import {
   DAY,
   fittedLevel,
   levelsWith,
+  percent,
   revealedOffset,
   SCALE_LEVELS,
   scaleTicks,
@@ -93,6 +93,7 @@ import {
   visibleSpan,
   zoomed,
 } from "./scale";
+import { LinkPart } from "./gantt-link";
 import { StartMark } from "./start-mark";
 import { useKeptZoom } from "./zoom";
 
@@ -177,11 +178,6 @@ const GanttContext = createContext<GanttView | undefined>(undefined);
  */
 export function useGanttView(): GanttView | undefined {
   return use(GanttContext);
-}
-
-/** A share of the axis as a length of SVG: a percentage of the width of the cell. */
-export function percent(share: number): string {
-  return `${(share * 100).toFixed(3)}%`;
 }
 
 /** The zoom a key asks for in the grid: Ctrl — or Cmd — and plus or minus, the keypad's too. */
@@ -733,30 +729,6 @@ export function GanttLegend() {
   );
 }
 
-/** The part of a link a row draws: its vertical stretch, and where it arrives its arrow. */
-function LinkPart({ link }: { readonly link: GanttLinkPart }) {
-  const out = percent(link.out);
-  const span = {
-    leaves: link.down ? ["50%", "100%"] : ["0", "50%"],
-    passes: ["0", "100%"],
-    arrives: link.down ? ["0", "50%"] : ["50%", "100%"],
-  }[link.part];
-  const rightward = link.in >= link.out;
-  return (
-    <g data-link="" className="fill-muted-foreground stroke-muted-foreground">
-      <line x1={out} x2={out} y1={span[0]} y2={span[1]} />
-      {link.part === "arrives" ? (
-        <>
-          <line x1={out} x2={percent(link.in)} y1="50%" y2="50%" />
-          <svg x={percent(link.in)} y="50%" overflow="visible" aria-hidden="true">
-            <polygon points={rightward ? "-5,-3 0,0 -5,3" : "5,-3 0,0 5,3"} strokeWidth={0} />
-          </svg>
-        </>
-      ) : null}
-    </g>
-  );
-}
-
 /** The bar of a task: a bracket for a summary, a diamond for a milestone, a bar for a task. */
 function Bar({ bar }: { readonly bar: GanttBar }) {
   const shape = bar.critical
@@ -874,19 +846,8 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
   return (
     <div className="relative overflow-hidden" data-gantt="">
       <svg
-        role={named ? "img" : undefined}
+        role={named ? "group" : undefined}
         aria-hidden={named ? undefined : true}
-        aria-label={
-          named
-            ? barName(
-                task,
-                locale,
-                (start, finish) =>
-                  t("bar", { nature: bar.nature, start, finish, critical: String(bar.critical) }),
-                conflicts.map((conflict) => t("conflict", { conflict })).join(""),
-              )
-            : undefined
-        }
         className="pointer-events-none block h-7 w-full overflow-visible"
         style={drawingStyle(view)}
       >
@@ -900,7 +861,20 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
         {layout.links(row.node_id).map((link, at) => (
           <LinkPart key={at} link={link} />
         ))}
-        {bar === undefined ? null : <Bar bar={bar} />}
+        {named ? (
+          <g
+            role="img"
+            aria-label={barName(
+              task,
+              locale,
+              (start, finish) =>
+                t("bar", { nature: bar.nature, start, finish, critical: String(bar.critical) }),
+              conflicts.map((conflict) => t("conflict", { conflict })).join(""),
+            )}
+          >
+            <Bar bar={bar} />
+          </g>
+        ) : null}
       </svg>
       <FoldToggle
         rowKey={row.node_id}

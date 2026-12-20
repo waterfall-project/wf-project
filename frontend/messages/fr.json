@@ -591,6 +591,7 @@
     "start": "Début",
     "bar": "{nature, select, milestone {Jalon le {finish}} other {Du {start} au {finish}}}{critical, select, true { — critique} other {}}",
     "conflict": " — {conflict}",
+    "link": "Liaison : {predecessor}{code}{successor, select, unknown {} other { vers la ligne {successor}}}",
     "zoom": "Zoom du Gantt",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",

@@ -107,7 +107,10 @@ test("draws the links and the hierarchy of the planning, the critical path the s
   const row = (number: number, label: string) =>
     grid.getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) });
   const bar = (number: number, label: string) =>
-    row(number, label).getByRole("gridcell").nth(at.gantt).getByRole("img");
+    row(number, label)
+      .getByRole("gridcell")
+      .nth(at.gantt)
+      .getByRole("img", { name: /^(Du|Jalon) / });
 
   // Les liaisons et la hiérarchie sont visibles: the predecessors by their row number in the grid,
   // each link drawn in the Gantt by its arrow in the row of the successor, the hierarchy by the
@@ -125,7 +128,9 @@ test("draws the links and the hierarchy of the planning, the critical path the s
       row(number, label)
         .getByRole("gridcell")
         .nth(at.gantt)
-        .locator("g.stroke-muted-foreground polygon"),
+        .getByRole("img", {
+          name: new RegExp(`^Liaison\\s:\\s${predecessor}FD vers la ligne ${String(number)}$`),
+        }),
     ).toHaveCount(1);
   }
   await expect(row(2, SEEDED[2])).toHaveAttribute("aria-level", "2");
@@ -363,11 +368,11 @@ test("draws the Gantt of the planning from the service, modifies no task from it
       .getByRole("row", { name: new RegExp(`^${String(number)} .*${label}`) })
       .getByRole("gridcell")
       .nth(at.gantt);
-  await expect(gantt(2, SEEDED[2]).getByRole("img")).toHaveAccessibleName(
+  await expect(gantt(2, SEEDED[2]).getByRole("img", { name: /^(Du|Jalon) / })).toHaveAccessibleName(
     /^Du \d\d\/\d\d\/\d{4} au \d\d\/\d\d\/\d{4}/,
     { timeout: WORKING },
   );
-  await expect(gantt(4, SEEDED[4]).getByRole("img")).toHaveAccessibleName(
+  await expect(gantt(4, SEEDED[4]).getByRole("img", { name: /^(Du|Jalon) / })).toHaveAccessibleName(
     /^Jalon le \d\d\/\d\d\/\d{4}/,
   );
 
@@ -387,7 +392,9 @@ test("draws the Gantt of the planning from the service, modifies no task from it
   await expect(grid.getByRole("textbox")).toHaveCount(0);
   // A drag of the mouse over a bar, from its start to the bar of another task: no date moves, and
   // nothing is sent.
-  const barBefore = await cell.getByRole("img").getAttribute("aria-label");
+  const barBefore = await cell
+    .getByRole("img", { name: /^(Du|Jalon) / })
+    .getAttribute("aria-label");
   const box = await cell.boundingBox();
   const target = await gantt(5, SEEDED[5]).boundingBox();
   if (box === null || target === null) {
@@ -397,7 +404,10 @@ test("draws the Gantt of the planning from the service, modifies no task from it
   await page.mouse.down();
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
   await page.mouse.up();
-  await expect(cell.getByRole("img")).toHaveAttribute("aria-label", barBefore ?? "");
+  await expect(cell.getByRole("img", { name: /^(Du|Jalon) / })).toHaveAttribute(
+    "aria-label",
+    barBefore ?? "",
+  );
   // No write left with the drag: checked now, not only at the end of the path.
   // Wait for the network to settle so that a late write would have left already.
   await page.waitForLoadState("networkidle", { timeout: 5_000 });

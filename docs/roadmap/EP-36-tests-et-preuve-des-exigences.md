@@ -959,7 +959,7 @@ US-3390.
 
 ## US-3390 — Le Gantt nomme la flèche de chaque liaison, et le parcours la trouve par son nom
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0090-A`
 - **opérations** : `listNodes`
 - **issue** : #4616
