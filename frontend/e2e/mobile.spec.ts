@@ -102,7 +102,7 @@ const WRITING_KEYS = new Set([
  */
 function startsAButton(text: string): boolean {
   const first = text.split(" ")[0] ?? "";
-  return !/[:«]/.test(text) && (/(?:er|ir)$/.test(first) || /^Nouvel?(?:le)?$/.test(first));
+  return !/[:«]/.test(text) && (/(?:er|ir)$/.test(first) || /^Nouv(?:eau|elle)$/.test(first));
 }
 
 function writingVerbs(node: unknown, key = "", found = new Set<string>()): Set<string> {
@@ -122,11 +122,58 @@ function writingVerbs(node: unknown, key = "", found = new Set<string>()): Set<s
 const VERBS = [...writingVerbs(catalogue)];
 
 test("knows the commands of writing from the catalogue @mobile [WF-CMP-0010-A]", () => {
-  expect(VERBS).toEqual(expect.arrayContaining(["Enregistrer", "Supprimer", "Créer"]));
-  // The whole list, not three of its verbs: each can begin the name of a button, and none of the
-  // texts that cannot — a noun, a cut quote, a sentence — is there.
-  expect(VERBS.filter((verb) => !startsAButton(verb))).toEqual([]);
-  expect(VERBS.filter((verb) => /^(?:Import|Restauration)$|[:«]/.test(verb))).toEqual([]);
+  // The whole list, as the catalogue gives it: a verb or a « Nouveau » dropped by the filter, or a
+  // noun or a cut text let in, changes it (#5174).
+  expect([...VERBS].sort()).toEqual([
+    "Abandonner",
+    "Abandonner la révision",
+    "Abandonner le projet",
+    "Abandonner l’avenant",
+    "Abandonner l’import",
+    "Ajouter la colonne",
+    "Confirmer la date",
+    "Confirmer la désignation",
+    "Confirmer la fusion",
+    "Confirmer la mise à jour",
+    "Confirmer la sortie",
+    "Confirmer l’abandon",
+    "Confirmer l’abandon de l’avenant",
+    "Créer",
+    "Créer l’avenant",
+    "Créer un compte local",
+    "Créer un projet",
+    "Déclarer le risque survenu",
+    "Enregistrer",
+    "Enregistrer la correspondance",
+    "Enregistrer la description",
+    "Importer un fichier MS Project",
+    "Marquer",
+    "Modifier",
+    "Modifier la matrice de risques",
+    "Modifier la planification",
+    "Modifier la périodicité",
+    "Modifier le nom de l’entreprise",
+    "Modifier les contributeurs",
+    "Modifier les seuils et le délai",
+    "Modifier les unités de durée",
+    "Nouveau calendrier",
+    "Nouveau nœud",
+    "Nouveau nœud d’organisation",
+    "Nouveau rôle",
+    "Nouveau rôle de ressource",
+    "Nouveau sous-projet",
+    "Nouvelle activité",
+    "Nouvelle catégorie",
+    "Nouvelle chronologie",
+    "Nouvelle nature",
+    "Ouvrir une révision en cours",
+    "Restaurer",
+    "Restaurer cette sauvegarde",
+    "Restaurer la plateforme",
+    "Supprimer",
+    "Supprimer le risque",
+    "Supprimer le sous-projet",
+  ]);
 });
 
 /**

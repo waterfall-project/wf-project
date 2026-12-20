@@ -236,17 +236,29 @@ async function listedOnceFilled(grid: Locator): Promise<string[]> {
   return listed(grid);
 }
 
+/** The rows a grid of backups shows by default (`DEFAULT_PAGE_SIZE`): a page, not the list. */
+const GRID_PAGE = 10;
+
 /**
- * The backups a grid lists once it holds as many download links as the service answers for the
- * filter: a count that only the filtered list satisfies, which neither the list before the filter
- * (more links) nor a grid read before its rows (none) does (#5043).
+ * The backups a grid lists once it shows the first page of the list the service answers for the
+ * filter, read by the identifiers and in the order of the answer: a state that only the filtered
+ * list satisfies, which neither the list before the filter nor a grid read before its rows does
+ * (#5043). An answer of none is waited for by the empty state the grid says, since no row can
+ * stand for it. The answer is read as one page (`limit=100`), and the grid shows the first
+ * `GRID_PAGE` of it.
  */
-async function listedAs(grid: Locator, answered: number): Promise<string[]> {
-  await expect(grid.getByRole("link", { name: /^Télécharger la sauvegarde du / })).toHaveCount(
-    answered,
-    { timeout: WORKING },
-  );
-  return listed(grid);
+async function listedAs(grid: Locator, answered: string[]): Promise<string[]> {
+  const expected = answered.slice(0, GRID_PAGE);
+  if (expected.length === 0) {
+    await expect(grid.page().getByText("Aucune sauvegarde.")).toBeVisible({ timeout: WORKING });
+  } else {
+    await expect
+      .poll(() => listed(grid), { timeout: WORKING, message: "the rows of the filtered list" })
+      .toEqual(expected);
+  }
+  const shown = await listed(grid);
+  expect(shown).toHaveLength(Math.min(answered.length, GRID_PAGE));
+  return shown;
 }
 
 /** The row of a backup in the grid, known by its download. */
@@ -328,8 +340,8 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     });
     await expect(page).toHaveURL(/is_retained=true/, { timeout: WORKING });
     await expect(rowOf(page, id)).toHaveCount(1);
-    const retained = await backups("?is_retained=true&limit=100");
-    expect(await listedAs(grid, retained.length)).toEqual(retained.map((one) => one.backup_id));
+    const retained = (await backups("?is_retained=true&limit=100")).map((one) => one.backup_id);
+    expect(await listedAs(grid, retained)).toEqual(retained.slice(0, GRID_PAGE));
     await page.getByRole("combobox", { name: "Conservation" }).selectOption({
       label: "Soumises à la rotation",
     });
@@ -345,8 +357,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     await expect(page).toHaveURL(/origins=scheduled/, { timeout: WORKING });
     await expect(page.locator(`a[href^="${BACKUPS}/${id}/content"]`)).toHaveCount(0);
     const scheduled = (await backups("?origins=scheduled&limit=100")).map((b) => b.backup_id);
-    const shown = await listedAs(grid, scheduled.length);
-    expect(shown).toHaveLength(scheduled.length);
+    const shown = await listedAs(grid, scheduled);
     for (const one of shown) {
       expect(scheduled).toContain(one);
     }

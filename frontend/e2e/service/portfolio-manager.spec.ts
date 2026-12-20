@@ -43,9 +43,11 @@ function projects(count: number): string {
   if (count === 0) {
     return "aucun projet";
   }
+  // The number as the ICU format of the catalogue writes it: « 1 200 », a narrow no-break space.
+  const written = new Intl.NumberFormat("fr").format(count);
   return new Intl.PluralRules("fr").select(count) === "one"
-    ? `${String(count)} projet`
-    : `${String(count)} projets`;
+    ? `${written} projet`
+    : `${written} projets`;
 }
 /** The date of calculation of the witness, which the service reads the portfolio at. */
 const AS_OF = "as_of=2026-06-03";
@@ -129,10 +131,10 @@ test("a holder of the role « Manager » alone opens each of the seven views of 
       // the reference set restored (`make e2e-release`), which holds the witness and its slice
       // among hundreds of projects, it holds them and others: at least as many as the witness
       // reads.
-      const perimeter = /\b(aucun|\d+) projets? · .*calculé au 3 juin 2026/;
+      const perimeter = /\b(aucun|\d[\d\s]*) projets? · .*calculé au 3 juin 2026/;
       await expect(page.getByRole("main")).toContainText(perimeter, { timeout: WORKING });
       const read = perimeter.exec((await page.getByRole("main").textContent()) ?? "");
-      const held = read?.[1] === "aucun" ? 0 : Number(read?.[1]);
+      const held = read?.[1] === "aucun" ? 0 : Number((read?.[1] ?? "").replace(/\D/g, ""));
       // Said as the plural rule of the catalogue says it, whatever the number a view holds.
       expect(read?.[0]).toContain(`${projects(held)} · `);
       expect(held).toBeGreaterThanOrEqual(count);

@@ -199,12 +199,13 @@ test(
     // The screen aimed at, with its query.
     const aimed = `${ACCOUNT}?section=preferences&from=idle`;
     await withRealm(request, { ssoSessionIdleTimeout: 3 }, async () => {
-      // The three workstations opened before the `try` which closes them, whatever fails between.
+      // Each workstation is listed as soon as it is open, and the `try` which closes them covers
+      // the opening: one that fails to open leaves no other behind.
       const sessions: { person: Person; page: Page }[] = [];
-      for (const person of people) {
-        sessions.push({ person, page: await workstation(browser) });
-      }
       try {
+        for (const person of people) {
+          sessions.push({ person, page: await workstation(browser) });
+        }
         for (const { person, page } of sessions) {
           await signIn(page, person, ACCOUNT);
         }
@@ -218,7 +219,7 @@ test(
           await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mon compte");
         }
       } finally {
-        for (const { page } of sessions) await page.context().close();
+        await Promise.allSettled(sessions.map(({ page }) => page.context().close()));
       }
     });
   },

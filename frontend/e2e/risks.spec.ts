@@ -239,7 +239,7 @@ test("slides the detail of a risk over the page, goes through the risks from its
   const before = await boxOf(grid);
   await grid.getByRole("link", { name: "Risque de reprise du câblage" }).click();
   // The page under the sheet is out of the accessibility tree while it is open.
-  const under = page.locator('[role="grid"]');
+  const under = page.locator('[role="grid"][aria-label="Registre des risques"]');
   const sheet = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await expect(sheet).toBeVisible({ timeout: WORKING });
   // Over the page, from its right edge, wider than the 24 rem column it replaces; the page keeps
@@ -277,8 +277,8 @@ test("slides the detail of a risk over the page, goes through the risks from its
   const aimedAt =
     new URL((await previous.getAttribute("href")) ?? "", page.url()).searchParams.get("risk") ?? "";
   // The register stays out of the accessibility tree while the sheet is open: read by its markup.
-  const aimedLabel = await under.locator(`a[href*="risk=${aimedAt}"]`).textContent();
-  const tooltip = page.getByRole("tooltip", { name: aimedLabel ?? "", exact: true });
+  const aimedLabel = (await under.locator(`a[href*="risk=${aimedAt}"]`).innerText()).trim();
+  const tooltip = page.getByRole("tooltip", { name: aimedLabel, exact: true });
   await expect(tooltip).toBeVisible({ timeout: WORKING });
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);

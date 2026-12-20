@@ -810,8 +810,9 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
         return;
       }
       // Idempotent, so that a path run again after a partial failure finishes the clean-up: an
-      // account anonymised already is left as it is, and one deactivated already is not
-      // deactivated again, which the service may refuse.
+      // account anonymised already is not found by its address (the service blanks it, `email` is
+      // null), so a path run again has nothing left to do; the test below holds should the service
+      // keep it. One deactivated already is not deactivated again, which the service may refuse.
       if (found.anonymized_at !== null) {
         return;
       }

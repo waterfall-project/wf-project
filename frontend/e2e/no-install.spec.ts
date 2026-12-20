@@ -6,8 +6,7 @@
  * extension, no plug-in, no installed application — in each browser of the specification, and the
  * front asks nothing of the workstation there: no application to install (no manifest of web
  * application, no service worker that would keep it), no embedded plug-in object, nothing
- * downloaded of itself. The other screens are read in the same way by the paths of the part
- * `browsers` that open them; this one answers for the screen of the indicators alone.
+ * downloaded of itself. This path answers for the screen of the indicators alone.
  */
 import { expect } from "@playwright/test";
 
