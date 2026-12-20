@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from wftools import REPOSITORY
-from wftools.migrationknown import Ran, judged
+from wftools.migrationknown import JUDGED, Ran, judged
 from wftools.migrationreport import REPORT
 
 TOOL = "wftools.migrationtests"
@@ -174,7 +174,13 @@ def child_environment(environment: Mapping[str, str], report: Path) -> dict[str,
 
 
 def combined(codes: list[int]) -> int:
-    """Return the code of several runs of pytest; a share that holds no test is no failure."""
+    """Return the code of several runs of pytest; a share that holds no test is no failure.
+
+    A code pytest does not return when it ends — a negative one, a process killed by a signal —
+    is given as it is, before any ``max``: ``max([-9, 0])`` would hide the process that did not end.
+    """
+    if odd := next((code for code in codes if code not in (*JUDGED, NO_TEST)), None):
+        return odd
     ran = [code for code in codes if code != NO_TEST]
     return max(ran) if ran else NO_TEST
 

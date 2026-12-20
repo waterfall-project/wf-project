@@ -10,12 +10,15 @@ what it leaves out, how its tests run — on a git and a tree played by fakes. T
 
 import io
 import os
+import subprocess
 import tarfile
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
 from wftools import migrationtests
+from wftools.migrationknown import JUDGED, Ran
 from wftools.migrationreport import REPORT
 from wftools.migrationtests import (
     NO_TEST,
@@ -35,7 +38,7 @@ from wftools.migrationtests import (
 )
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Callable, Iterator
 
 pytestmark = pytest.mark.story("US-2850")
 
@@ -199,3 +202,94 @@ def test_the_two_processes_leave_one_report_and_one_code(tmp_path: Path) -> None
     assert combined([NO_TEST, 0]) == 0
     assert combined([0, 2]) == 2
     assert combined([NO_TEST, NO_TEST]) == NO_TEST
+
+
+@pytest.mark.story("US-5010f")
+@pytest.mark.parametrize("odd", [-9, -11, 2, 3, 4])
+def test_a_process_that_did_not_end_is_not_hidden_by_the_other_one(odd: int) -> None:
+    for codes in ([odd, 0], [0, odd], [odd, 1], [odd, NO_TEST], [NO_TEST, odd]):
+        assert combined(codes) == odd
+        assert combined(codes) not in JUDGED
+
+
+def _archive_of(tree: bytes) -> Callable[[str], bytes]:
+    return lambda _name: tree
+
+
+def played(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    files: list[str],
+    codes: list[int],
+) -> tuple[list[list[str]], list[Ran], list[str], int]:
+    """Play ``main`` with a git, an archive and a pytest that are fakes.
+
+    Return the commands of pytest, what was judged, the report judged, and what ``main`` returned.
+    """
+    branch = tmp_path / "branch"
+    (branch / VERSIONS).mkdir(parents=True)
+    (branch / VERSIONS / "0001_first.py").write_text("", encoding="utf-8")
+    tree = archive({f"{VERSIONS}/0001_first.py": "n", **dict.fromkeys(files, "")})
+    monkeypatch.setattr(migrationtests, "REPOSITORY", branch)
+    monkeypatch.setattr(migrationtests, "_read", tags("v1.0.0\n"))
+    monkeypatch.setattr(migrationtests, "_archive", _archive_of(tree))
+    commands: list[list[str]] = []
+    judging: list[Ran] = []
+    reports: list[str] = []
+    pending: Iterator[int] = iter(codes)
+
+    def run(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        if "pytest" not in command:
+            return subprocess.CompletedProcess[str](command, 0)
+        commands.append(command)
+        environment: dict[str, str] = cast("dict[str, str]", options["env"])
+        Path(environment[REPORT]).write_text(f"{len(commands)}\n", encoding="utf-8")
+        return subprocess.CompletedProcess[str](command, next(pending))
+
+    def judge(_version: str, ran: Ran) -> bool:
+        judging.append(ran)
+        reports.append(ran.report.read_text(encoding="utf-8"))
+        return ran.code in JUDGED
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(migrationtests, "judged", judge)
+    return commands, judging, reports, migrationtests.main([], {})
+
+
+@pytest.mark.story("US-5010f")
+def test_main_judges_the_combined_code_and_the_merged_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands, judging, reports, result = played(
+        tmp_path, monkeypatch, ["backend/" + name for name in RESTORATIONS], [1, NO_TEST]
+    )
+    assert len(commands) == 2
+    assert [each.code for each in judging] == [1]
+    assert reports == ["1\n2\n"]
+    assert result == 0
+
+
+@pytest.mark.story("US-5010f")
+def test_main_fails_when_a_process_was_killed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _commands, judging, _reports, result = played(
+        tmp_path, monkeypatch, ["backend/" + name for name in RESTORATIONS], [-9, 0]
+    )
+    assert [each.code for each in judging] == [-9]
+    assert result == 1
+
+
+@pytest.mark.story("US-5010f")
+def test_without_a_restoration_in_the_tree_one_process_runs_without_ignoring_any(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands, judging, reports, result = played(
+        tmp_path, monkeypatch, ["backend/tests/test_users.py"], [0]
+    )
+    assert len(commands) == 1
+    assert not any(word.startswith("--ignore=tests/test_restor") for word in commands[0])
+    assert not any(name in commands[0] for name in RESTORATIONS)
+    assert [each.code for each in judging] == [0]
+    assert reports == ["1\n"]
+    assert result == 0
