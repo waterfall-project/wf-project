@@ -257,10 +257,11 @@ def test_a_last_line_without_a_line_break_is_kept_and_a_secret_is_not_drawn_agai
     folder: Path,
 ) -> None:
     env = folder / ".env"
-    env.write_bytes(b"WATERFALL_POSTGRES_PASSWORD=keptvalue")
+    kept = "keptvalue"
+    env.write_bytes(f"WATERFALL_POSTGRES_PASSWORD={kept}".encode())
     done = run(folder, "-d", str(folder / "digests.env"))
     assert done.returncode == 0, done.stderr
-    assert values(env)["WATERFALL_POSTGRES_PASSWORD"] == "keptvalue"
+    assert values(env)["WATERFALL_POSTGRES_PASSWORD"] == kept
 
 
 def test_a_digests_file_without_a_final_line_break_is_read_whole(folder: Path) -> None:
@@ -324,7 +325,7 @@ def test_a_signal_leaves_no_temporary_file_and_a_status_that_is_not_zero(
     (fake / "openssl").write_text("#!/bin/sh\nsleep 30\n", encoding="utf-8")
     (fake / "openssl").chmod(0o755)
     environment["PATH"] = f"{fake}:{environment['PATH']}"
-    process = subprocess.Popen(  # noqa: S603
+    process = subprocess.Popen(
         ["sh", str(folder / "setenv.sh"), "-d", str(folder / "digests.env")],
         env=environment,
         stdin=subprocess.DEVNULL,
@@ -383,7 +384,7 @@ def run_on_terminal(
     environment = {k: v for k, v in os.environ.items() if not k.startswith("WATERFALL_")}
     environment.update(given)
     leader, follower = pty.openpty()
-    process = subprocess.Popen(  # noqa: S603
+    process = subprocess.Popen(
         ["sh", str(folder / "setenv.sh"), *arguments],
         env=environment,
         stdin=follower,
