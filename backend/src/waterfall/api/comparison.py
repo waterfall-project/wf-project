@@ -45,6 +45,7 @@ from waterfall.api.nodes import (
     totals_body,
 )
 from waterfall.api.queries import listed
+from waterfall.api.wire import base_body
 from waterfall.core.estimate.interface import (
     AmountDelta,
     ComparedNode,
@@ -61,8 +62,6 @@ from waterfall.core.estimate.interface import (
 from waterfall.core.planning.interface import NodeFilters, list_records
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from sqlalchemy.orm import Session
 
     from waterfall.core.estimate.interface import PlacedNode
@@ -80,29 +79,6 @@ class DifferenceAsked(StrEnum):
     added = "added"
     removed = "removed"
     modified = "modified"
-
-
-def base_body(
-    base: Mapping[str, Any] | None, fields: frozenset[str] | None
-) -> dict[str, Any] | None:
-    """Write what the base carried of a node (``ComparedNodeBase``), reduced to the fields read.
-
-    The values named as ``task.finish`` in the shape of a node, ``{"task": {"finish": …}}``; a
-    facet ``fields`` names whole kept whole, one of which none is left omitted, as ``projected``
-    reduces a node.
-    """
-    if base is None:
-        return None
-    written: dict[str, Any] = {}
-    for name, value in base.items():
-        facet, _, key = name.partition(".")
-        if fields is not None and name not in fields and (not key or facet not in fields):
-            continue
-        if key:
-            written.setdefault(facet, {})[key] = value
-        else:
-            written[name] = value
-    return written
 
 
 def _compared(node: ComparedNode, fields: frozenset[str] | None) -> dict[str, Any]:

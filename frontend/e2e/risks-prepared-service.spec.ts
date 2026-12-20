@@ -54,7 +54,7 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     await page.keyboard.press("Enter");
     await idle();
     await expect(line.getByRole("gridcell").nth(at.reference)).toHaveAccessibleName(
-      /^Calculé 1\s600,00\s€$/,
+      /^Calculé 1\s600,00\s€ Base : 800,00\s€$/,
       { timeout: WORKING },
     );
     await abandonOwnTask(page, grid, "Revue de conception");

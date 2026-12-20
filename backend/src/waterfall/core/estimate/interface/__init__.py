@@ -123,10 +123,12 @@ from waterfall.core.estimate.interface.comparison import (
     compare_revisions as compare_revisions,
 )
 from waterfall.core.estimate.interface.comparison import (
-    differential_rows as differential_rows,
-)
-from waterfall.core.estimate.interface.comparison import (
     read_differential as read_differential,
+)
+
+# ``comparison`` (US-4920/L2): the rows of a branch read whole, from a reading already made.
+from waterfall.core.estimate.interface.comparison import (
+    rows_read as rows_read,
 )
 
 # ``contributors`` (US-1490/L1; US-1540): the roles the lines employ.
