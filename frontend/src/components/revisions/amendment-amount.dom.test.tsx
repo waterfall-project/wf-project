@@ -20,12 +20,17 @@ import type { components } from "@/api/generated/schema";
 import { findOffer } from "@/components/commands/offer";
 import type { Revision } from "@/components/context/read-only";
 import { listedStructure } from "@/components/context/structure";
-import { TaskTracker } from "@/components/tasks/task-tracker";
-import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
-
 import { useStructureVersion } from "@/components/grid/structure-version";
 import { useUndoRedo } from "@/components/grid/undo-run";
+import { TaskTracker } from "@/components/tasks/task-tracker";
+import { CATALOGUES } from "@/i18n/catalogues";
+import {
+  example,
+  type FakeAnswers,
+  type FakeClient,
+  fakeClient,
+  held as heldCalls,
+} from "@/test/fixtures";
 
 import { dependentRows } from "./dependents";
 import { DependentsPanel } from "./dependents-panel";
@@ -127,13 +132,16 @@ function serve(answers: FakeAnswers): FakeClient {
   return client;
 }
 
+/** The structure the cell's grid shows; a test moves it to have the grid leave a structure. */
+const shown = { structure: undefined as string | undefined };
+
 /** A cell of a grid: one write, through the guard of the screen, answered as the example does. */
 function Cell() {
   const guard = useEntryGuard();
   const scope = {
     project_id: PROJECT,
     revision_id: REVISION,
-    structure_id: amendment("structures").structure_id,
+    structure_id: shown.structure ?? amendment("structures").structure_id,
   };
   const undo = useUndoRedo(scope, useStructureVersion(scope.structure_id, 1), true);
   return (
@@ -404,8 +412,8 @@ describe("the last reading of the amount, and the page that prevails", () => {
   });
 
   it("reads the amount anew after an undo and after a redo, as after an entry [US-4940]", async () => {
-    // Variantes : les montants que le service rendrait après l'écriture, l'annulation, le
-    // rétablissement ; l'annulation et le rétablissement sont les exemples du contrat.
+    // Variants: the amounts the service would return after the write, the undo and the redo; the
+    // undo and the redo are the examples of the contract.
     serve({ [UNDO]: "undo_task_renamed", [REDO]: "redo_task_renamed" });
     const readings = hold();
     grid({ ...amendment("structures"), amount: ZERO });
@@ -432,6 +440,31 @@ describe("the last reading of the amount, and the page that prevails", () => {
     await waitFor(() => {
       expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
     });
+  });
+
+  it("reads nothing anew when the grid shows another structure as the undo answers [US-4940]", async () => {
+    // The undo is given in the structure of the cell, and held; the grid shows another when it
+    // answers.
+    const calls = heldCalls();
+    const client = fakeClient({ [UNDO]: "undo_task_renamed" }, calls.timing);
+    server.client = client;
+    const readings = hold();
+    const structure = { ...amendment("structures"), amount: ZERO };
+    const { rerender } = grid(structure);
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(() => {
+      expect(client.calls).toHaveLength(1);
+    });
+    shown.structure = "6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
+    try {
+      rerender(screenOf({ ...structure, structure_id: shown.structure }));
+      calls.release();
+      await act(() => calls.until);
+      await act(() => Promise.resolve());
+    } finally {
+      shown.structure = undefined;
+    }
+    expect(readings).toHaveLength(0);
   });
 
   it("does nothing when the reading answers after the grid is gone [US-4940]", async () => {

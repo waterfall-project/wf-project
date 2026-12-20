@@ -149,7 +149,8 @@ test("enters a whole line of the estimate without the mouse — label, role, qua
   // own address, whose only mark is the opaque identifier of the action (`next-action`, which the
   // build assigns and a test cannot know). Neither the path nor the method tells the reading
   // from a write, so the body does: the three identifiers of the amendment alone (project,
-  // revision, structure), as UUIDs, which no write of this grid sends bare.
+  // revision, structure), as UUIDs. Known limit of the filter: `recomposeStructure` sends the same
+  // bare body, so it would pass for a reading too; no journey of this file recomposes.
   const writes: string[] = [];
   page.on("request", (request) => {
     const body = request.postData() ?? "";

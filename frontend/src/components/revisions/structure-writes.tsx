@@ -6,8 +6,8 @@
  * that the service accepted, and what presents the amount of the amendment reads it anew when the
  * count moves — the amount is the service's, the grid does not answer it, and the screen sums
  * nothing (WF-ARC-0020). Zero outside such a screen, and before any write. An undo or a redo
- (`useUndoRedo`) is a write of the structure too: it tells the screen so (`useCountWrite`), which
- reads the amount anew as it does after an entry (#6898).
+ * (`useUndoRedo`) is a write of the structure too: it tells the screen so (`useCountWrite`), which
+ * reads the amount anew as it does after an entry (#6898).
  */
 "use client";
 
