@@ -839,7 +839,7 @@ d'EP-09 sont corrigés par US-3490, qui nomme cette US.
 
 ## US-3370 — Trois parcours joués contre le service affirment ce que leur titre cite : l'arborescence et son export, le filtre du plan de charge, le journal des imports
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A`, `WF-PLA-0120-A`, `WF-DEV-0070-A`, `WF-CRE-0050-A`,
   `WF-CRE-0030-A`
 - **opérations** : `listNodes`, `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`,
@@ -900,6 +900,12 @@ n'inscrit rien au journal ou réintègre une ligne exclue fasse échouer le parc
 coûts réels cite aussi WF-CRE-0040-A et WF-CRE-0020-A, qu'il prouve déjà : rien n'y change. La
 règle du jeu de données de référence vaut : un parcours se rejoue contre le service sans réécriture
 de ses attendus de lecture, et c'est elle que le parcours de l'arborescence retrouve.
+Le nœud du filtre : le Bureau d'études électricité du témoin (BE-ELEC) a pour descendant l'Atelier
+de câblage (AT-CABL), où travaille le monteur câbleur : filtré sur BE-ELEC, le plan garde donc les
+trois rôles du témoin, comme sans filtre, et ne prouve rien. Le parcours choisit en plus l'Atelier de
+câblage et affirme alors, contre le service, que l'ingénieur électricien et le technicien de mise en
+service ont disparu de la table des valeurs et que le monteur câbleur y reste, sa capacité lue dans
+sa ligne.
 
 **Hors périmètre.** Un parcours de `e2e/service/` qui filtre le plan de charge. Le parcours
 « importe des coûts réels » d'US-2990 (EP-13), sur la plateforme de la version.

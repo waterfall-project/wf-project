@@ -6,13 +6,15 @@ import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { pngSize } from "./download";
 import { openHydrated, openMenu } from "./hydration";
-import { test } from "./mode";
+import { inService, test } from "./mode";
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const ESTIMATE = `/projects/${PROJECT}/revisions/${REVISION}/estimate`;
 const SCREEN = `/projects/${PROJECT}/revisions/${REVISION}/workload`;
 const ORG_NODE = "01926f3a-7c00-7000-8000-000000000471";
+// The cabling workshop, under the electrical design office, which holds the cabling fitter.
+const WORKSHOP = "01926f3a-7c00-7000-8000-000000000472";
 const PLANNING = `/projects/${PROJECT}/revisions/${REVISION}/planning`;
 // A task of the first role of the detail of the witness, at the third level of its planning, under
 // « Approvisionnements — Ligne d'essais », under « Approvisionnements ».
@@ -70,6 +72,9 @@ test("leads from the estimate to the workload on the reference budget, drawn in 
 test("reads the workload of the revision under way from its address, the context kept, the node of organisation chosen read again @shared [WF-DEV-0070-A]", async ({
   page,
 }) => {
+  // Against the service, a second node chosen and the table read again, each waiting for a screen
+  // of grid (`WORKING`, `bounds.ts`): more than the thirty seconds of a test.
+  test.slow();
   await openHydrated(page, `${SCREEN}?as_of=2026-03-16`);
   const region = page.getByRole("region", { name: "Plan de charge du projet" });
   await expect(page.getByRole("heading", { level: 1, name: "Plan de charge" })).toBeVisible({
@@ -83,6 +88,38 @@ test("reads the workload of the revision under way from its address, the context
   // The node is read again by the server, which names it: the reading follows the filter.
   await expect(region.getByLabel("Nœud d’organisation")).toHaveValue(ORG_NODE);
   await expect(region.getByText(/^Base : /)).toBeVisible();
+  if (inService) {
+    // The service filters, the fake back does not (Prism ignores the parameters). The electrical
+    // design office holds, with its descendants, every role the witness employs: the node that
+    // tells a filter from none is its descendant, the cabling workshop. The table of the values,
+    // opened, keeps its role and not the others [WF-DEV-0070-A]: the electrical engineer is gone,
+    // the cabling fitter stays, with its capacity of the month read in the row of the table and
+    // not in its header.
+    const figure = region.getByRole("figure", { name: "Charge par rôle et par mois" });
+    await region.getByLabel("Nœud d’organisation").selectOption(WORKSHOP);
+    await expect(page).toHaveURL(new RegExp(`as_of=2026-03-16&.*org_node_id=${WORKSHOP}$`), {
+      timeout: WORKING,
+    });
+    await expect(region.getByLabel("Nœud d’organisation")).toHaveValue(WORKSHOP);
+    const table = figure.getByRole("table");
+    const fitter = table.getByRole("row", { name: /Monteur câbleur/ });
+    // The reading filtered by the server replaces the figure: the table is opened, and the
+    // opening checked, until it holds, the rows of the cabling fitter only, so that a details
+    // drawn closed by the new reading is opened again and not waited for in vain.
+    await expect(async () => {
+      if (!(await table.isVisible())) {
+        await figure.getByText("Valeurs du graphique").click();
+      }
+      await expect(table).toBeVisible({ timeout: 2_000 });
+      await expect(fitter.first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: WORKING });
+    await expect(table.getByRole("row", { name: /Ingénieur électricien/ })).toHaveCount(0);
+    await expect(table.getByRole("row", { name: /Technicien de mise en service/ })).toHaveCount(0);
+    // The capacity in its own cell, the column « Capacité (h par mois) » (the third cell, the role
+    // being the header of the row), not anywhere in the row, where a load of the same value would
+    // satisfy it.
+    await expect(fitter.first().getByRole("cell").nth(2)).toContainText(/693,33/);
+  }
 });
 
 test("exports the workload, at the keyboard, as a PNG image drawn on a canvas, named after the project @shared [WF-IHM-0130-A]", async ({
