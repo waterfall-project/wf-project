@@ -57,6 +57,11 @@ def test_the_compose_limits_the_api_for_four_processes_and_the_worker_for_one() 
     assert "WATERFALL_API_PROCESSES=4" in example
 
 
+def quantity(value: str) -> int:
+    """Return a Kubernetes memory quantity in MiB (Mi and Gi, the two the chart uses)."""
+    return int(value[:-2]) * (1024 if value.endswith("Gi") else 1)
+
+
 @pytest.mark.chart
 def test_the_chart_limits_the_api_and_the_worker_for_one_process_each() -> None:
     # [US-5100] The chart serves one process by default (api.processes): 3 GiB, the worker's too.
@@ -65,6 +70,10 @@ def test_the_chart_limits_the_api_and_the_worker_for_one_process_each() -> None:
         pod = named(objects, kind, component)["spec"]["template"]["spec"]
         (each,) = [item for item in pod["containers"] if item["name"] == component]
         assert each["resources"]["limits"]["memory"] == "3Gi", component
+        # [US-5100] A limit alone is taken for the request: it is posed, under the limit.
+        request = each["resources"]["requests"]["memory"]
+        assert request in ("1Gi", "512Mi"), component
+        assert quantity(request) < quantity(each["resources"]["limits"]["memory"]), component
 
 
 def test_the_notice_says_the_source_the_estimate_and_how_to_measure_again() -> None:
