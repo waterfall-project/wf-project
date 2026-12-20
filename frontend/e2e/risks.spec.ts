@@ -239,7 +239,7 @@ test("slides the detail of a risk over the page, goes through the risks from its
   const before = await boxOf(grid);
   await grid.getByRole("link", { name: "Risque de reprise du câblage" }).click();
   // The page under the sheet is out of the accessibility tree while it is open.
-  const under = page.locator('[role="grid"]');
+  const under = page.locator('[role="grid"][aria-label="Registre des risques"]');
   const sheet = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await expect(sheet).toBeVisible({ timeout: WORKING });
   // Over the page, from its right edge, wider than the 24 rem column it replaces; the page keeps
@@ -258,7 +258,8 @@ test("slides the detail of a risk over the page, goes through the risks from its
   // The sheet stays, and its page read the risk anew: from the first risk of the register,
   // « précédent » is now available (the fake back serves one detail whatever the risk, so the
   // title does not tell).
-  const open = page.getByRole("dialog").first();
+  // The panel is the one dialog of the page: a second one would fail the strict mode here.
+  const open = page.getByRole("dialog");
   await expect(open.getByRole("link", { name: "Risque précédent" })).toBeVisible({
     timeout: WORKING,
   });
@@ -268,25 +269,28 @@ test("slides the detail of a risk over the page, goes through the risks from its
   // (a command's tooltip opens on the focus): its tooltip is awaited, dismissed by an Escape of
   // its own, and the sheet is still there before the one Escape that closes it.
   await page.mouse.move(0, 0);
-  // The real service names the sheet after the risk the step went to: it is the one dialog.
-  await open.getByRole("link", { name: "Risque précédent" }).focus();
-  const tooltip = page.getByRole("tooltip");
-  await expect(tooltip.first()).toBeVisible({ timeout: WORKING });
+  const reached = new URL(page.url()).searchParams.get("risk") ?? "";
+  const previous = open.getByRole("link", { name: "Risque précédent" });
+  await previous.focus();
+  // The tooltip of that step, by its name: the label of the risk the step leads to, which the
+  // register lists. Another tooltip left open on the page would not be this one.
+  const aimedAt =
+    new URL((await previous.getAttribute("href")) ?? "", page.url()).searchParams.get("risk") ?? "";
+  // The register stays out of the accessibility tree while the sheet is open: read by its markup.
+  const aimedLabel = (await under.locator(`a[href*="risk=${aimedAt}"]`).innerText()).trim();
+  const tooltip = page.getByRole("tooltip", { name: aimedLabel, exact: true });
+  await expect(tooltip).toBeVisible({ timeout: WORKING });
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
   await expect(page).toHaveURL(/risk=/);
-  await expect(page.getByRole("dialog").first()).toBeVisible();
+  await expect(open).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(RISKS, { timeout: WORKING });
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const active = document.activeElement;
-        return active?.matches('[role="grid"] td[data-row]') === true && active.textContent;
-      }),
-    )
-    .toBeTruthy();
+  await expect(open).toHaveCount(0);
+  // The focus is on the cell of the row of the risk shown, not on any other cell of the register.
+  await expect(
+    grid.locator("td[data-row]").filter({ has: page.locator(`a[href*="risk=${reached}"]`) }),
+  ).toBeFocused();
 });
 
 test("names the category and the sub-project a risk designates for its provision, in its detail (EP-14/L42p) @shared [WF-RIS-0010-A] [US-2640]", async ({

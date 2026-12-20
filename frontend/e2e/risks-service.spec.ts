@@ -68,10 +68,14 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // the counter the entry advanced (#1626). The browser of this run reads the page anew on the
     // way back by itself: the case proves the journey holds, the unit tests
     // (`risk-lifecycle.dom.test.tsx`) prove the reading.
-    // Closing the sheet wrote the address: the way back goes to the one that names the risk.
-    for (let back = 0; back < 4 && !page.url().includes("risk="); back += 1) {
-      await page.goBack();
-    }
+    // Closing the sheet wrote the address: the way back goes to the one that names the risk, three
+    // entries back from the structure (`structure=`): the estimate, the register bare, the
+    // register on the risk (`?risk=`). The address is awaited, so that a closing of the sheet which
+    // replaced an entry instead of adding one would be seen.
+    await page.goBack();
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/risk=/, { timeout: WORKING });
     await expect(detail).toBeVisible({ timeout: WORKING });
     await detail.getByRole("button", { name: "Réexaminer" }).click();
     const review = page.getByRole("dialog", { name: /Réexaminer/ });

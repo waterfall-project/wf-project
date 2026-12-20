@@ -1500,7 +1500,7 @@ conception ordonne les deux.
 
 ## US-4760 — Les parcours relevés par les revues nettoient ce qu'ils créent, attendent ce qu'ils lisent et disent ce qu'ils font
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — parcours du front
 - **opérations** : aucune en propre
 - **issue** : #6367

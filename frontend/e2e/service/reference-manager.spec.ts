@@ -204,9 +204,10 @@ test(
         timeout: WORKING,
       });
       // The screen hydrated before the choice: a choice made before is lost. Chosen once, the
-      // address awaited for the delay of an action. Hypothesis, from the trace of run 45523807226
-      // (#5008): the GET took 3.2 to 5.3 s under load while a retried `choose()` replayed every
-      // 2 s, each replay perhaps starting a navigation that abandons the read in flight.
+      // address awaited for the delay of a screen read by the server (`WORKING`).
+      // Hypothesis, from the trace of run 45523807226 (#5008): the GET took 3.2 to 5.3 s under load
+      // while a retried `choose()` replayed every 2 s, each replay perhaps starting a navigation
+      // that abandons the read in flight.
       await untilHydrated(page);
       await openFilters(page, page.getByRole("region", { name: "Catégories de coût" }));
       const filter = page.getByRole("combobox", { name: "Nature", exact: true });

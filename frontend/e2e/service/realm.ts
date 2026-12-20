@@ -809,17 +809,27 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
       if (found === undefined) {
         return;
       }
+      // Idempotent, so that a path run again after a partial failure finishes the clean-up: an
+      // account anonymised already is not found by its address (the service blanks it, `email` is
+      // null), so a path run again has nothing left to do; the test below holds should the service
+      // keep it. One deactivated already is not deactivated again, which the service may refuse.
+      if (found.anonymized_at !== null) {
+        return;
+      }
       const url = `${API}/users/${found.user_id}`;
-      const off: Schemas["UserActivationWrite"] = {
-        is_active: false,
-        lock_version: found.lock_version,
-      };
-      const deactivated = await request.put(`${url}/activation`, {
-        headers: { Authorization: `Bearer ${await current()}` },
-        data: off,
-      });
-      expect(deactivated.status(), `PUT /users/${found.user_id}/activation`).toBe(200);
-      const { lock_version: version } = (await deactivated.json()) as Schemas["User"];
+      let version = found.lock_version;
+      if (found.is_active) {
+        const off: Schemas["UserActivationWrite"] = {
+          is_active: false,
+          lock_version: found.lock_version,
+        };
+        const deactivated = await request.put(`${url}/activation`, {
+          headers: { Authorization: `Bearer ${await current()}` },
+          data: off,
+        });
+        expect(deactivated.status(), `PUT /users/${found.user_id}/activation`).toBe(200);
+        version = ((await deactivated.json()) as Schemas["User"]).lock_version;
+      }
       const anonymised = await request.post(`${url}/anonymization`, {
         headers: { Authorization: `Bearer ${await current()}` },
         data: { lock_version: version } satisfies Schemas["UserAnonymizationWrite"],
