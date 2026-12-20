@@ -22,6 +22,7 @@ from estimate_support import Costing, Lines, add_role, costing
 from indicators_support import clock_setter, marked
 from milestone_tracking_support import DELIVERY, START, STUDIES, TIME_TIME, Project
 from nodes_support import Tree
+from opening_support import opened_revision
 from portfolio_support import (
     OFFER,
     OFFERS_MARKED,
@@ -153,9 +154,7 @@ def hours_of(workload: Document) -> dict[str, Decimal]:
 def open_revision(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = api.post(path, headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, path, stage.manager.headers)
 
 
 def mark(stage: Scene, revision_id: UUID, act: Act) -> None:

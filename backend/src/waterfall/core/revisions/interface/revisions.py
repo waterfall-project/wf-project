@@ -8,7 +8,7 @@ partial index on ``draft`` is the second rampart, which decides between two open
 would not have kept apart —, and on a terminal project (``project_not_terminal``). It retains the
 current year for its reference year — the year of the current day of the installation, in its time
 zone (``current_day``, US-4060) —, and is the copy of the last marked revision of the project
-(``copy_revision(session, source, target)``), which each epic extends table by table by
+(``_copy_revision(session, source, target)``), which each epic extends table by table by
 ``register_copy``: the structures here, EP-06 the tasks, EP-07 the lines and the images, EP-08 the
 structures it adds; the first revision of a project copies nothing, and is born with its main
 structure alone (WF-REV-0100). Its opening is the fact that moves the project from Created to
@@ -27,6 +27,15 @@ advisory lock ``PARTITIONS_LOCK``, then every lock it needs at once, without wai
 again a little later while one is held elsewhere (migration ``0026``, #2603, #2667): called before
 any write of its transaction, it never waits while its transaction holds a lock another waits for.
 
+The service opens a revision in the background (WF-ARC-0090, EP-45, US-4910/L2):
+``request_revision`` judges the opening under the lock of the project, as the opening judges it,
+and queues the task ``revision_open``, which names the project, the description and whether the
+new rates are accepted; while it is queued or runs, the project names
+``no_background_task_running``, a second opening among the writes it refuses. The worker opens
+(``run_opening``), in the one transaction of the task, judging again — the task apart —; its
+progress moves one step for each table copied (``report_progress``), and its result is the revision
+opened. What opens a revision within a task of its own (``open_revision_by_task``) queues none.
+
 Declared by US-0910/L1, which fills the partitions; US-0960 fills the rest. ``load_revision``
 opens a revision of the witness under the identifier it imposes, by the very rules of the opening
 (#1402), at the instant of the act it is given: the chronology's, for the witness; and the copies
@@ -36,6 +45,7 @@ of its structures and of their nodes under those it imposes too, where the examp
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
+from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -84,24 +94,35 @@ from waterfall.platform.errors import (
     PreconditionFailedError,
 )
 from waterfall.platform.identifiers import new_id
+from waterfall.platform.tasks import PROJECT, report_progress, submit
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
     from datetime import datetime
     from decimal import Decimal
-    from uuid import UUID
+    from typing import Any
 
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import ProjectFacts, Viewer
     from waterfall.core.revisions.interface.courses import DifferentialCourse
     from waterfall.platform.audit import Act
+    from waterfall.platform.queue import TaskQueue
 
 # The two statuses of a revision, as the contract says them (``RevisionStatus``).
 type RevisionStatus = Literal["draft", "marked"]
 
 # The unique partial index of the current revision of a project (migration of its tables).
 DRAFT_INDEX = "uq_revision_draft"
+# The kind of the task of an opening, and what it carries besides its project (US-4910/L2).
+OPENING_KIND = "revision_open"
+DESCRIPTION = "description"
+APPLY_RATE_UPDATE = "apply_rate_update"
+# What the result of an opening names: the revision opened, read by ``getRevision``.
+OPENED = "revision_id"
+
+# What a copy says of its progress: the steps done, of how many (``_copy_revision``).
+type CopyProgress = Callable[[int, int], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,7 +275,7 @@ class RevisionCopy:
     (a differential opened, ``source`` and ``target`` then being that revision), the figures of the
     rows kept as they are and not drawn again from the reference. ``imposed`` the identifiers the
     loader of the witness imposes on the copies, none for the service. ``opening`` tells that the
-    copy opens ``target`` (``copy_revision``): the facet of the lines keeps then the rates its
+    copy opens ``target`` (``_copy_revision``): the facet of the lines keeps then the rates its
     source was priced at, before the planning redates the copy and prices every line once
     (US-3070/L6); a copy into a revision already open — a differential opened, an own estimate
     recomposed — keeps none.
@@ -578,12 +599,17 @@ def last_marked_revisions(session: Session, project_ids: Collection[UUID]) -> di
     return {row[0]: row[1] for row in rows}
 
 
+def _no_progress(_done: int, _of: int) -> None:
+    """Say nothing of the progress of a copy: the service's outside a task, the witness's."""
+
+
 @dataclass(frozen=True, slots=True)
 class _Opening:
     """A revision to open: its identifier, its description, and the task that opens it, if one.
 
     ``apply_rate_update`` whether its creation accepts the update of the rates (WF-REV-0060);
-    ``imposed`` the identifiers of its copies the witness imposes (US-2650/L1).
+    ``imposed`` the identifiers of its copies the witness imposes (US-2650/L1); ``progress`` what
+    the copy tells of its steps, the task of an opening's (US-4910/L2).
     """
 
     revision_id: UUID
@@ -591,6 +617,7 @@ class _Opening:
     running: UUID | None = None
     apply_rate_update: bool = False
     imposed: CopyImposed = NOTHING_IMPOSED
+    progress: CopyProgress = _no_progress
 
 
 def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Revision:
@@ -636,13 +663,7 @@ def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Re
     if source is None:
         create_main_structure(session, project_id, revision_id, act)
     else:
-        copy_revision(
-            session,
-            source,
-            revision_id,
-            apply_rate_update=opening.apply_rate_update,
-            imposed=opening.imposed,
-        )
+        _copy_revision(session, source, opening)
     set_current_revision(session, project_id, revision_id, act)
     advance(session, project_id, "first_revision_created", act)
     return revision
@@ -670,6 +691,56 @@ def create_revision(
     return _views(session, [revision], project_id, viewer)[0]
 
 
+def request_revision(
+    session: Session, queue: TaskQueue, project_id: UUID, act: Act, asked: RevisionAsked
+) -> UUID:
+    """Judge the opening of a revision, then queue its task, in the transaction of the request.
+
+    Under the lock of the project, read under it, in the order of the contract: a terminal project
+    (409 ``project_not_terminal``), a current revision (409 ``no_current_revision``), a background
+    task that writes in the project — another opening among them — (409
+    ``no_background_task_running``); nothing is written then, and no task queued. The task carries
+    the description and ``apply_rate_update`` asked (``createRevision``, WF-REV-0010,
+    WF-ARC-0090).
+    """
+    _judge_opening(session, project_id, lock_project(session, project_id))
+    payload: dict[str, Any] = {
+        PROJECT: str(project_id),
+        DESCRIPTION: asked.description,
+        APPLY_RATE_UPDATE: asked.apply_rate_update,
+    }
+    return submit(session, queue, OPENING_KIND, act.author, payload)
+
+
+def run_opening(
+    session: Session, payload: Mapping[str, Any], act: Act, task_id: UUID
+) -> dict[str, str]:
+    """Open the revision a task of opening asks for, in the transaction of the task (the worker's).
+
+    By the rules of the opening, judged again under the lock of the project, the task itself
+    apart: a refusal fails the task with its code, nothing created. The copy says its progress,
+    one step for each table, in a transaction beside the task's (``report_progress``). Give the
+    result of the task: the revision opened.
+    """
+    project_id = UUID(payload[PROJECT])
+
+    def progress(done: int, of: int) -> None:
+        report_progress(session, task_id, done * 100 // (of + 1))
+
+    # A task taken up again starts its progress over, as its copy does: what the attempt that was
+    # interrupted had reported is not the progress of this one.
+    report_progress(session, task_id, 0)
+    opening = _Opening(
+        new_id(),
+        payload.get(DESCRIPTION),
+        running=task_id,
+        apply_rate_update=bool(payload.get(APPLY_RATE_UPDATE)),
+        progress=progress,
+    )
+    revision = _open(session, project_id, act, opening)
+    return {PROJECT: str(project_id), OPENED: str(revision.id)}
+
+
 def open_revision_by_task(
     session: Session, project_id: UUID, act: Act, running: UUID | None
 ) -> UUID:
@@ -683,26 +754,21 @@ def open_revision_by_task(
     return _open(session, project_id, act, _Opening(new_id(), running=running)).id
 
 
-def copy_revision(
-    session: Session,
-    source: UUID,
-    target: UUID,
-    *,
-    apply_rate_update: bool = False,
-    imposed: CopyImposed = NOTHING_IMPOSED,
-) -> None:
+def _copy_revision(session: Session, source: UUID, opening: _Opening) -> None:
     """Copy what a marked revision holds into the new current one, table after table (WF-DAT-0010).
 
     The structures here, but the merged ones, each under an identifier of its own and the lineage
     of the one it copies (#1759); the copies bear the stamp of the creation of ``target``, which is
     written already. Each epic adds its tables by ``register_copy``, then what acts on the copy
     whole by ``register_copy_end`` — the redating of the copy, once the evaluations of the risks are
-    taken up (US-4060) —; ``apply_rate_update`` tells the copy of the rates whether the update is
-    accepted (EP-07). Once every table is copied, each
+    taken up (US-4060) —; ``opening.apply_rate_update`` tells the copy of the rates whether the
+    update is accepted (EP-07). Once every table is copied, each
     differential taken up is given the state it had, up to date or out of date (US-3050), and so is
-    each own estimate, with what it abandons (EP-30). ``imposed`` the identifiers the witness
-    imposes on the copies, none for the service.
+    each own estimate, with what it abandons (EP-30). ``opening.imposed`` the identifiers the
+    witness imposes on the copies, none for the service. ``opening.progress`` is told each step
+    done, a table copied or what acts on the copy whole, and how many there are (US-4910/L2).
     """
+    target = opening.revision_id
     revision = session.get_one(Revision, target)
     copy = RevisionCopy(
         session=session,
@@ -712,16 +778,14 @@ def copy_revision(
         at=revision.created_at,
         author=revision.created_by,
         identifiers={},
-        apply_rate_update=apply_rate_update,
-        imposed=imposed,
+        apply_rate_update=opening.apply_rate_update,
+        imposed=opening.imposed,
         opening=True,
     )
-    for copier in _COPIES.entries():
-        copier(copy)
-    for end in _COPY_ENDS.entries():
-        end(copy)
-    copy_abandonments(copy)
-    keep_differential_states(copy)
+    steps = [*_COPIES.entries(), *_COPY_ENDS.entries(), copy_abandonments, keep_differential_states]
+    for done, step in enumerate(steps, start=1):
+        step(copy)
+        opening.progress(done, len(steps))
 
 
 def abandon_revision(

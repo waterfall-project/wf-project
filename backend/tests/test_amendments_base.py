@@ -37,6 +37,7 @@ from amendments_support import (
 )
 from estimate_support import Costing, costing
 from nodes_support import Tree, mark
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from rebases_support import confirmation
@@ -370,11 +371,10 @@ def test_a_revision_created_takes_up_each_differential_with_its_base_and_its_sta
     fresh = opened_amendment(api, project, "Avenant à jour")
     sources = {each: base_of(project, each) for each in (late, fresh)}
     mark(stage, project.tree.revision)
-    created = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    created = opened_revision(
+        api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers
     )
-    assert created.status_code == 201, created.text
-    new_id = created.json()["revision_id"]
+    new_id = created["revision_id"]
     path = structures_path(project).replace(str(project.revision_id), new_id)
     taken = {
         each["label"]: each
@@ -400,7 +400,7 @@ def test_a_revision_created_takes_up_each_differential_with_its_base_and_its_sta
                 new_id,
             )
             assert shape_of(session, base.id) == shape_of(session, copy.id)
-    copied = Tree(api, stage, created.json())
+    copied = Tree(api, stage, created)
     assert {
         each["difference"] for each in on(copied, taken["Avenant à jour"]["structure_id"]).items()
     } == {"unchanged"}
@@ -419,11 +419,10 @@ def test_a_differential_taken_up_by_the_next_revision_and_updated_presents_what_
     on(project.tree, structure_id).made(OWN_ADDED)
     project.tree.made(MAIN_ADDED)
     mark(stage, project.tree.revision)
-    created = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    created = opened_revision(
+        api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers
     )
-    assert created.status_code == 201, created.text
-    new_id = created.json()["revision_id"]
+    new_id = created["revision_id"]
     path = structures_path(project).replace(str(project.revision_id), new_id)
     taken = next(
         each
@@ -431,7 +430,7 @@ def test_a_differential_taken_up_by_the_next_revision_and_updated_presents_what_
         if each["kind"] == "amendment"
     )
     assert taken["is_up_to_date"] is False
-    own = on(Tree(api, stage, created.json()), taken["structure_id"])
+    own = on(Tree(api, stage, created), taken["structure_id"])
     rebase = f"{path}/{taken['structure_id']}/rebase"
     report = api.get(rebase, headers=stage.manager.headers)
     assert report.status_code == 200, report.text

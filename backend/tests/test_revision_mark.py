@@ -19,6 +19,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from opening_support import OTHER_TASKS, opened_revision
 from planning_support import main_structure, node_row, task_row
 from projects_support import MANAGING, PROJECTS, READING, Scene, contribute, create, person
 from projects_support import scene as make_scene
@@ -116,9 +117,7 @@ def revisions_of(stage: Scene) -> str:
 
 def open_revision(api: ContractClient, stage: Scene, **body: Any) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
-    response = api.post(revisions_of(stage), headers=stage.manager.headers, json=body)
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, revisions_of(stage), stage.manager.headers, body)
 
 
 def read(api: ContractClient, stage: Scene, revision_id: str, headers: dict[str, str]) -> Any:
@@ -324,7 +323,7 @@ def test_a_participant_does_not_mark_even_holding_the_permission(
         {"missing_condition": "is_project_manager"},
     )
     with database.transaction() as session:
-        assert session.scalars(select(BackgroundTask.id)).all() == []
+        assert session.scalars(OTHER_TASKS).all() == []
 
 
 @pytest.mark.requirement("WF-REV-0020-A")
@@ -348,7 +347,7 @@ def test_a_marking_without_a_name_of_version_is_refused(
     assert refused.status_code == 422
     assert refused.json()["fields"] == [{"pointer": "/version_name", "code": "VALUE_REQUIRED"}]
     with database.transaction() as session:
-        assert session.scalars(select(BackgroundTask.id)).all() == []
+        assert session.scalars(OTHER_TASKS).all() == []
 
 
 @pytest.mark.requirement("WF-REV-0020-A")
@@ -708,7 +707,9 @@ def test_a_marking_is_followed_by_its_requester_alone(
     other = person(stage.database, realm, *READING)
     assert api.get(f"{TASKS}/{task_id}", headers=other.headers).status_code == 404
     listed = api.get(TASKS, headers=stage.manager.headers).json()
-    assert [item["task_id"] for item in listed["items"]] == [task_id]
+    # The task that opened the revision apart (US-4910).
+    marks = [item["task_id"] for item in listed["items"] if item["kind"] != "revision_open"]
+    assert marks == [task_id]
 
 
 def audited(api: ContractClient, headers: dict[str, str], path: str = EVENTS, **query: str) -> Any:

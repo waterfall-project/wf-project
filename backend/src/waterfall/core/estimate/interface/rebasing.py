@@ -204,7 +204,8 @@ class _Update:
         """Carry what the main structure changes of a line, keep what the differential changes.
 
         A task the differential moves the line to and that leaves keeps its parent, named (rule 3).
-        The coupled columns (``COUPLED``) are carried together or kept together.
+        The coupled columns (``COUPLED``) are carried together or kept together, the report naming
+        those that differ.
         """
         designates, received = _fields(old, own), _fields(old, new)
         carried = received - designates
@@ -213,10 +214,9 @@ class _Update:
         )
         if designates & COUPLED and received & COUPLED:
             # The differential designates one of the coupled columns: it keeps the three, and the
-            # report names them all, the main structure having changed one of them.
+            # report names those the main structure's value differs on, no more (#6955).
             carried -= COUPLED
-            if any(new.value(name) != own.value(name) for name in COUPLED):
-                kept |= COUPLED
+            kept |= {name for name in COUPLED if new.value(name) != own.value(name)}
         task = (new if PARENT in carried else own).task
         if PARENT in designates and task not in self.where.tasks:
             kept |= {PARENT}

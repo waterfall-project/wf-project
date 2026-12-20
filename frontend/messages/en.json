@@ -2653,7 +2653,7 @@
     "create": "Open a current revision",
     "createStatement": "A revision in progress is opened for the project. Its description is written when it is marked, once you know what has changed.",
     "createSubmit": "Open the revision",
-    "createDone": "The current revision is opened.",
+    "createQueued": "The opening of the revision is handed to the background processing; it is followed in “Background tasks”.",
     "amendment": {
       "newLabel": "New amendment",
       "statementHere": "An amendment is created under the given label, apart from the project, and opens in this grid, where you add and change tasks and lines. Nothing is merged.",
@@ -4146,7 +4146,8 @@
         "export": "Export",
         "backup": "Backup",
         "restore": "Restore",
-        "identity_sync": "Reading of the identity provider accounts"
+        "identity_sync": "Reading of the identity provider accounts",
+        "revision_open": "Revision opening"
       }
     },
     "MilestoneTracking": {

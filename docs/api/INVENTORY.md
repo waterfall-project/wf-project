@@ -166,7 +166,7 @@ Le contrat cite **204 des 227 exigences** de la spécification.
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/projects/{project_id}/revisions` | Revision history | WF-IHM-0020, WF-REV-0030, WF-REV-0070, WF-REV-0090 |
-| POST | `/projects/{project_id}/revisions` | Open the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-PLA-0170, WF-REV-0010, WF-REV-0050, WF-REV-0060, WF-REV-0080, WF-REV-0090, WF-REV-0100, WF-RIS-0060 |
+| POST | `/projects/{project_id}/revisions` | Open the current revision | WF-ARC-0090, WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-PLA-0170, WF-REV-0010, WF-REV-0050, WF-REV-0060, WF-REV-0080, WF-REV-0090, WF-REV-0100, WF-RIS-0060 |
 | GET | `/projects/{project_id}/revisions/{revision_id}` | A revision and its snapshot | WF-PRJ-0100, WF-REV-0030, WF-REV-0090 |
 | PATCH | `/projects/{project_id}/revisions/{revision_id}` | Modify the description of the current revision | WF-ADM-0100, WF-DAT-0020, WF-IHM-0110, WF-REV-0020, WF-REV-0090 |
 | DELETE | `/projects/{project_id}/revisions/{revision_id}` | Abandon the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-IHM-0110, WF-REV-0010, WF-RIS-0020, WF-RIS-0060 |

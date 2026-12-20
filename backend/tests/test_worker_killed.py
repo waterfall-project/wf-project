@@ -20,6 +20,7 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 from imports_trial import TrialFormat, analysed, apply, import_worker, nodes, read, stand_in, stored
+from opening_support import opened_revision
 from process_support import PATIENCE, started, wait_for
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -150,7 +151,7 @@ def test_a_worker_stopped_during_a_marking_leaves_the_base_unchanged_and_the_mar
     # runs; the worker started again marks the revision, under the same task, at its second attempt.
     manager, project_id = stage.manager.headers, stage.project["project_id"]
     path = f"{PROJECTS}/{project_id}/revisions"
-    revision = api.post(path, headers=manager, json={}).json()
+    revision = opened_revision(api, path, manager)
     sent = {"version_name": "v1.0", "lock_version": revision["lock_version"]}
     asked = api.post(f"{path}/{revision['revision_id']}/mark", headers=manager, json=sent)
     assert asked.status_code == 202, asked.text

@@ -22,6 +22,7 @@ from uuid import UUID
 import pytest
 from estimate_support import give_a_line
 from indicators_support import clock_setter, indicator_row, marked, under_way
+from opening_support import opened_revision
 from planning_support import insert_link, insert_task, main_structure, node_row, task_row
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -65,9 +66,8 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 def open_revision(api: ContractClient, stage: Scene) -> UUID:
     """Open the current revision of the project of the stage, as its manager does; give it."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = api.post(path, headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return UUID(response.json()["revision_id"])
+    response = opened_revision(api, path, stage.manager.headers)
+    return UUID(response["revision_id"])
 
 
 def mark(session: Session, revision_id: UUID) -> None:

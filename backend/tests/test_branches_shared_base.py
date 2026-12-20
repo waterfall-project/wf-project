@@ -38,6 +38,7 @@ from history_support import link
 from installed_reference import holding
 from merges_support import client, merged, merging_worker
 from nodes_support import Tree, mark, opened, signed_in
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from rebases_support import confirmation, outline, read_report, rebased
@@ -334,11 +335,10 @@ def test_a_differential_taken_up_with_its_twin_and_updated_presents_what_the_mai
     on(project.tree, structure_id).made(OWN_ADDED)
     project.tree.made(MAIN_ADDED)
     mark(stage, project.tree.revision)
-    created = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    created = opened_revision(
+        api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers
     )
-    assert created.status_code == 201, created.text
-    new_id = created.json()["revision_id"]
+    new_id = created["revision_id"]
     path = structures_path(project).replace(str(project.revision_id), new_id)
     taken = {
         each["label"]: each["structure_id"]
@@ -347,7 +347,7 @@ def test_a_differential_taken_up_with_its_twin_and_updated_presents_what_the_mai
     }
     [copied] = bases(project, new_id)
     assert {base_of(project, each) for each in taken.values()} == {copied}
-    tree = Tree(api, stage, created.json())
+    tree = Tree(api, stage, created)
     own = on(tree, taken["Avenant 1"])
     rebase = f"{path}/{taken['Avenant 1']}/rebase"
     report = api.get(rebase, headers=stage.manager.headers)

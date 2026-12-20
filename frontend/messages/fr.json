@@ -2653,7 +2653,7 @@
     "create": "Ouvrir une révision en cours",
     "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Sa description s’écrit au marquage, quand vous savez ce qui a changé.",
     "createSubmit": "Ouvrir la révision",
-    "createDone": "La révision en cours est ouverte.",
+    "createQueued": "L’ouverture de la révision est confiée au traitement de fond ; elle est suivie dans « Tâches de fond ».",
     "amendment": {
       "newLabel": "Nouvel avenant",
       "statementHere": "Un avenant est créé sous le libellé donné, à part du projet, et s’ouvre dans cette grille, où vous ajoutez et modifiez tâches et lignes. Rien n’est fusionné.",
@@ -4146,7 +4146,8 @@
         "export": "Export",
         "backup": "Sauvegarde",
         "restore": "Restauration",
-        "identity_sync": "Lecture des comptes du fournisseur d’identité"
+        "identity_sync": "Lecture des comptes du fournisseur d’identité",
+        "revision_open": "Ouverture d’une révision"
       }
     },
     "MilestoneTracking": {

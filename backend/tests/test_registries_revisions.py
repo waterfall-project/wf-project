@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from estimate_support import give_a_line
+from opening_support import opened_revision
 from planning_support import give_a_task
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -68,9 +69,7 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 def open_revision(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = api.post(path, headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, path, stage.manager.headers)
 
 
 @dataclass(frozen=True)

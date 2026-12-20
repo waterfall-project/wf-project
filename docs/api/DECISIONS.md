@@ -15777,6 +15777,37 @@ liste de couples par colonne : la grille lit déjà la valeur d'une base sous ce
 `wftools.mockrebase.kept_hours`) et `structure_rebase_report_risk` (les 25 heures du raccordement
 des borniers gardées contre 14).
 
+### `createRevision` en tâche de fond (US-4910/L2, #6456)
+
+C1, sur la décision de l'auteur du 2026-12-13 (#6403, WF-ARC-0090-A de la spécification 1.0.15),
+posée avec le service qui la tient (décision du 2026-12-19) : **revient sur EP-26**, qui gardait
+l'opération synchrone (201). Seule cassante du 1.8.0, elle ne change pas son numéro : le front et le
+service se livrent ensemble. `createRevision` juge dans la requête les refus d'aujourd'hui (409
+`project_not_terminal`, `no_current_revision`, `no_background_task_running`, désormais aussi pendant
+une autre ouverture du projet) et répond **202** avec un `BackgroundTaskRef` d'un genre nouveau,
+`revision_open` ; le 201 disparaît, `RevisionCreate` ne change pas — sa description et
+`apply_rate_update` voyagent avec la tâche. Le worker copie en une transaction : interrompue, elle
+ne laisse rien et se reprend ; ses refus, dont la datation de la copie (`PROJECT_HORIZON_EXCEEDED`,
+`TASK_WITHOUT_WORKING_HOURS`, qui étaient des 422 de la requête), font échouer la tâche avec leur
+code (`BackgroundTaskRef.problem`). `progress` avance d'un pas par table copiée. Tant que la tâche
+court, le projet nomme `no_background_task_running`, comme pendant un marquage. La première
+révision d'un projet, qui ne copie rien, s'ouvre par la même voie ; l'import, la survenance et la
+fusion, qui ouvrent une révision dans leur propre tâche, n'en déposent pas de seconde.
+
+**Le résultat de la tâche est la révision, lue par `getRevision`** : `result_url` la désigne
+(`/api/v1/projects/{project_id}/revisions/{revision_id}`), comme celui d'une sauvegarde désigne la
+sauvegarde et celui d'une lecture des comptes son compte rendu. Écarté : la servir par
+`getBackgroundTaskResult`, que proposait l'issue — l'opération télécharge un fichier, et le
+supprime à son premier téléchargement entier ; une révision n'est pas un fichier, et sa lecture
+suit `getRevision`, ses permissions et ses commandes du moment. Exemples : `task_open_queued` (la
+réponse 202), `task_open_running`, `task_open_succeeded` et la variante engendrée
+`task_open_horizon_exceeded` (`getBackgroundTask`) — qui remplace l'exemple 422
+`revision_create_horizon_exceeded` —, et `revision_created`, qui passe de la réponse 201 aux
+exemples de `getRevision` : la révision que la tâche a ouverte. Le faux back sert la tâche de
+l'ouverture à son adresse (…4002, `open_succeeded`) et la révision ouverte à celle du projet créé
+(`wftools.mock`). Écartée : garder l'opération synchrone et tenir deux secondes, la copie
+dépendant du volume (WF-ARC-0090).
+
 ### Les tâches redatées d'une écriture de branche portent leur marque (US-4920/L3, #6985)
 
 C3 étendu, décision de l'auteur du 2026-12-20 sur #6985 : une tâche qu'une écriture redate sans la

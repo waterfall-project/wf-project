@@ -83,7 +83,7 @@ def test_the_copy_of_a_revision_sends_fewer_statements_than_its_bound(
     def heard(*arguments: Any) -> None:
         sent.append(str(arguments[2]))
 
-    copy = revisions.copy_revision
+    copy = vars(revisions)["_copy_revision"]
 
     def counted(*arguments: Any, **keywords: Any) -> None:
         # Only the copy: the opening, its reads and its writes around it are not counted.
@@ -94,7 +94,7 @@ def test_the_copy_of_a_revision_sends_fewer_statements_than_its_bound(
         finally:
             event.remove(engine, "before_cursor_execute", heard)
 
-    monkeypatch.setattr(revisions, "copy_revision", counted)
+    monkeypatch.setattr(revisions, "_copy_revision", counted)
     with logging_context(correlation_id="revision-copy"), witness.transaction() as session:
         filters = ContributorFilters(kinds=frozenset({"project_manager"}))
         manager = list_contributors(session, PRJ_001, filters, ContributorSort()).items[0].user_id
