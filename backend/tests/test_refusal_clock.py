@@ -43,3 +43,11 @@ def test_a_reading_from_another_file_of_the_same_name_is_not_counted(
     assert _read_time_as(MIGRATIONS / "env.py") == 1.0
     assert clock.seconds == 1.0
     assert time.monotonic() > 1.0
+
+
+@pytest.mark.story("US-5130")
+def test_a_name_found_in_no_migrations_directory_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(ValueError, match="absent.py"):
+        RefusalClock(monkeypatch, ("absent.py",), stop_after=1)

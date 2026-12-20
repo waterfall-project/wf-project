@@ -799,8 +799,9 @@ class Watching(KeycloakAdmin):
 
 
 class RefusalClock:
-    """A clock of one second a reading, and no pause, for the migration files that retry a lock.
+    """A clock that counts a caller by its full resolved path, the name only serving to find it.
 
+    It reads one second a reading, and pauses never, for the migration files that retry a lock.
     Only the files named see it (``time.monotonic`` and ``time.sleep`` are the module's, which a
     migration loaded by Alembic cannot be patched through): the others read the real time. The
     retry that follows the ``stop_after``-th refusal waits on ``gate`` until the test sets it, so
@@ -825,12 +826,14 @@ class RefusalClock:
         real_monotonic, real_sleep = time.monotonic, time.sleep
 
         migrations = Path(__file__).resolve().parents[1] / "src" / "waterfall" / "migrations"
-        wanted = frozenset(
-            path.resolve()
-            for name in files
-            for path in (migrations / name, migrations / "versions" / name)
-            if path.exists()
-        )
+        found: set[Path] = set()
+        for name in files:
+            paths = [p for p in (migrations / name, migrations / "versions" / name) if p.exists()]
+            if not paths:
+                message = f"{name} is neither in migrations/ nor in migrations/versions/"
+                raise ValueError(message)
+            found.update(path.resolve() for path in paths)
+        wanted = frozenset(found)
         known: dict[str, bool] = {}
 
         def ours() -> bool:
