@@ -223,3 +223,69 @@ test("shows the report of the occurrence before confirming, as the project manag
     await calls.dispose();
   }
 });
+
+// A risk declared with its cost line is chiffré in the same operation: the service computes the
+// severity and the provision, which the fake back, serving examples, does not.
+const FIRST_LINE_SERVICE_ONLY =
+  "the service computes the severity of the line declared, which the fake back does not";
+
+test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 60, the line added under its task @shared [US-4990] [WF-RIS-0010-A]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, FIRST_LINE_SERVICE_ONLY);
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { risks, own } = await identifyRisk(
+      page,
+      browser,
+      calls,
+      manager,
+      "Risque avec ligne",
+      "Retard du fournisseur",
+      { probability: "30", disbursement: "200" },
+    );
+    // The own estimate it leads to presents the line added, under the task that bears it.
+    const grid = page.getByRole("grid");
+    await expect(grid.getByRole("row").filter({ hasText: "200,00" }).first()).toBeVisible({
+      timeout: WORKING,
+    });
+    await openHydrated(page, risks);
+    const row = page.getByRole("row").filter({ hasText: "Retard du fournisseur" });
+    await expect(row).toContainText("200,00");
+    await expect(row).toContainText("60,00");
+    expect(own).toContain("structure=");
+  } finally {
+    await calls.dispose();
+  }
+});
+
+test("declares a risk without a cost line: its severity is null [US-4990] [WF-RIS-0010-A]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, FIRST_LINE_SERVICE_ONLY);
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { risks } = await identifyRisk(
+      page,
+      browser,
+      calls,
+      manager,
+      "Risque sans ligne",
+      "Retard sans ligne",
+    );
+    await openHydrated(page, risks);
+    const row = page.getByRole("row").filter({ hasText: "Retard sans ligne" });
+    await expect(row).toContainText("0,00");
+    await expect(row).not.toContainText("200,00");
+  } finally {
+    await calls.dispose();
+  }
+});

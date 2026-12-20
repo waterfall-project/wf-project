@@ -30,6 +30,13 @@ export interface IdentifiedRisk {
   readonly own: string;
 }
 
+/** What a risk is declared with: its probability in percent, and a cost line of a disbursement. */
+export interface DeclaredLine {
+  readonly probability: string;
+  /** The amount of the line the form is given (US-4990); none, the risk is declared without one. */
+  readonly disbursement: string | undefined;
+}
+
 /**
  * Take a project of the run to In progress, open its current revision and identify a risk there.
  */
@@ -40,6 +47,7 @@ export async function identifyRisk(
   manager: LocalPerson | undefined,
   prefix: string,
   label: string,
+  declared: DeclaredLine = { probability: "20", disbursement: undefined },
 ): Promise<IdentifiedRisk> {
   const seeded = await seedPlanning(page, browser, calls, manager, prefix);
   await bringInProgress(page, calls, seeded);
@@ -50,8 +58,18 @@ export async function identifyRisk(
   await page.getByRole("button", { name: "Identifier un risque" }).click();
   const identify = page.getByRole("dialog", { name: "Identifier un risque" });
   await identify.getByRole("textbox", { name: "Libellé" }).fill(label);
-  await identify.getByRole("textbox", { name: "Probabilité (%)" }).fill("20");
-  await identify.getByRole("combobox", { name: "Catégorie" }).selectOption({ index: 1 });
+  await identify.getByRole("textbox", { name: "Probabilité (%)" }).fill(declared.probability);
+  await identify
+    .getByRole("combobox", { name: "Catégorie", exact: true })
+    .selectOption({ index: 1 });
+  if (declared.disbursement !== undefined) {
+    await identify
+      .getByRole("combobox", { name: "Catégorie de la ligne de coût" })
+      .selectOption({ index: 1 });
+    await identify
+      .getByRole("textbox", { name: "Débours de la ligne" })
+      .fill(declared.disbursement);
+  }
   await identify.getByRole("button", { name: "Créer" }).click();
   await expect(page).toHaveURL(/\/estimate\?.*structure=/, { timeout: WORKING });
   return { seeded, risks, own: page.url() };
