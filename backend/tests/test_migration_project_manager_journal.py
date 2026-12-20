@@ -271,6 +271,11 @@ QUEUED_FOR_THE_JOURNAL = text(
     "SELECT count(*) FROM pg_locks WHERE relation = 'audit_entry'::regclass "
     "AND mode = 'AccessExclusiveLock' AND NOT granted"
 )
+# A write of the journal that waits: its row lock is asked and not granted.
+WRITE_WAITING_ON_THE_JOURNAL = text(
+    "SELECT count(*) FROM pg_locks WHERE relation = 'audit_entry'::regclass "
+    "AND mode = 'RowExclusiveLock' AND NOT granted"
+)
 # Past ``LOCK_WAIT`` (half a second) the demand gives way; the margin is the load of the machine.
 WRITE_BOUND_SECONDS = 3
 
@@ -336,6 +341,15 @@ def refused_at(caplog: pytest.LogCaptureFixture, step: str) -> bool:
     return any("lock refused" in each and step in each for each in caplog.messages)
 
 
+def write_the_journal(engine: Engine) -> float:
+    """Write an entry of the journal behind what is queued for it; give the time it waited."""
+    started = time.monotonic()
+    with engine.begin() as writing:
+        writing.execute(text("SET LOCAL lock_timeout = '10s'"))
+        an_entry(writing, "project_create", "project", uuid4())
+    return time.monotonic() - started
+
+
 @pytest.mark.story("US-4780")
 def test_the_second_step_lets_the_journal_be_written_behind_a_reading_taken_once_validated(
     empty_engine: Engine, caplog: pytest.LogCaptureFixture
@@ -352,7 +366,7 @@ def test_the_second_step_lets_the_journal_be_written_behind_a_reading_taken_once
     with empty_engine.begin() as connection:
         an_entry(connection, "project_create", "project", uuid4())
     with (
-        ThreadPoolExecutor(1) as pool,
+        ThreadPoolExecutor(2) as pool,
         empty_engine.connect() as holding,
         empty_engine.connect() as reading,
     ):
@@ -372,11 +386,18 @@ def test_the_second_step_lets_the_journal_be_written_behind_a_reading_taken_once
             lambda watching: watching.scalar(QUEUED_FOR_THE_JOURNAL) == 1,
             "the second step queued behind the reading of the journal",
         )
-        started = time.monotonic()
-        with empty_engine.begin() as writing:
-            writing.execute(text("SET LOCAL lock_timeout = '10s'"))
-            an_entry(writing, "project_create", "project", uuid4())
-        waited = time.monotonic() - started
+        pool_write = pool.submit(write_the_journal, empty_engine)
+        # The write is seen waiting behind the demand of the step, which is then still queued and
+        # the upgrade not ended: the write has been tried by it, and it ends within its bound.
+        until(
+            empty_engine,
+            lambda watching: (
+                watching.scalar(WRITE_WAITING_ON_THE_JOURNAL) == 1
+                and watching.scalar(QUEUED_FOR_THE_JOURNAL) == 1
+            ),
+            "a write of the journal waiting behind the second step",
+        )
+        waited = pool_write.result(timeout=30)
         assert not migrating.done()
         with empty_engine.connect() as watching:
             assert watching.scalar(VERSION) == "0055"

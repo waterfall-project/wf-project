@@ -345,14 +345,22 @@ def test_a_set_that_lacks_a_partition_is_never_taken(database: Database, owner: 
 
 
 @pytest.mark.story("US-2830")
-@pytest.mark.story("US-4780")
 def test_the_filling_makes_whole_again_the_sets_that_lack_a_partition(
     database: Database, owner: Engine
 ) -> None:
     # Propre à l'US : a set that lacks a partition does not count as a set of the reserve — the
     # reserve is short, the filling makes the partition it lacks, and it is whole again — and the
-    # creation takes a whole set, never falls back for lack of one. The partition made again has
-    # the triggers and the constraints of that of a set made whole at once (#5052, US-4780).
+    # creation takes a whole set, never falls back for lack of one.
+    sets, lacking = made_whole_again(database, owner)
+    assert all(whole(owner, each) for each in sets)
+    with database.transaction() as session:
+        assert not partition_reserve_short(session, SIZE)
+        taken = take_partitions(session)
+    assert taken == lacking
+
+
+def made_whole_again(database: Database, owner: Engine) -> tuple[list[UUID], UUID]:
+    """Fill the reserve, drop a partition of its first set, fill again; give the sets and it."""
     sets = filled(database)
     lacking = sets[0]
     with owner.begin() as connection:
@@ -360,17 +368,23 @@ def test_the_filling_makes_whole_again_the_sets_that_lack_a_partition(
     with database.transaction() as session:
         assert partition_reserve_short(session, SIZE)
     assert filled(database) == sets
-    assert all(whole(owner, each) for each in sets)
+    return sets, lacking
+
+
+@pytest.mark.story("US-4780")
+def test_the_partition_made_again_bears_the_triggers_and_constraints_of_a_set_made_whole_at_once(
+    database: Database, owner: Engine
+) -> None:
+    # #5052: the partition the filling makes again is shaped as that of a set made whole at once.
+    sets, lacking = made_whole_again(database, owner)
     assert shape(owner, lacking) == shape(owner, sets[1])
-    with database.transaction() as session:
-        assert not partition_reserve_short(session, SIZE)
-        taken = take_partitions(session)
-    assert taken == lacking
 
 
 # What a partition bears, the identifier of its set and the numbers PostgreSQL draws taken out: its
 # constraints, its own and those of the keys that name it, each by the constraint of the parent it
 # is the clone of; and its triggers, of which those of the keys.
+# ``_p_<hex>`` and numeric suffixes are normalised, PostgreSQL numbering the names: the comparison
+# does not see them.
 UNNUMBERED = r"regexp_replace(regexp_replace({}, '_p_[0-9a-f]+', '_p_*', 'g'), '_[0-9]+$', '')"
 SHAPE = text(
     "SELECT 'constraint', c.contype::text, "
