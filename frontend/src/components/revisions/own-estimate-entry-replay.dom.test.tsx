@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { behindTheContract, example, type FakeAnswers, fakeClient } from "@/test/fixtures";
+import { example, type FakeAnswers, fakeClient } from "@/test/fixtures";
 
 import { type Entry, type Fresh, notFound, useEntryGuard } from "./entry-guard";
 import { OwnEstimateEntry } from "./own-estimate-entry";
@@ -26,7 +26,6 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 type NodesWritten = components["schemas"]["NodesWritten"];
-type Problem = components["schemas"]["Problem"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -237,24 +236,23 @@ describe("the entry the update presented to confirm withholds [US-4980]", () => 
 
   it("tells the refusal above and the entry not written, when the nodes cannot be read to write it again [US-4980] [WF-RIS-0070-A]", async () => {
     const sent: (Fresh | undefined)[] = [];
-    const client = mount(
-      CONFIRMABLE,
+    // The contract declares the 404 of the read of the nodes: the structure is not found.
+    mount(
+      { ...CONFIRMABLE, [NODES]: { problem: { code: "NOT_FOUND", status: 404 } } },
       entered(sent, TASK, "task", "label", "Installation et essais"),
     );
-    behindTheContract(client, NODES, {
-      ...(example("structure_recompose_revision_marked") as Problem),
-      status: 404,
-    });
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
     const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
     await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
-    // The refusal is said as an alert, and the entry, not written, points to it.
-    expect(await screen.findByRole("alert")).toBeVisible();
-    expect(
-      await screen.findByText(
-        /Votre saisie n’a pas été écrite : le refus est dit plus haut\. Saisissez-la de nouveau si vous la voulez toujours\./,
-      ),
-    ).toBeVisible();
+    // The refusal is said as an alert, and the entry, not written, points to it: above it.
+    const alert = await screen.findByRole("alert");
+    expect(alert).toBeVisible();
+    expect(alert).toHaveTextContent(/introuvable|non trouvé|not found/i);
+    const pointer = await screen.findByText(
+      /Votre saisie n’a pas été écrite : le refus est dit plus haut\. Saisissez-la de nouveau si vous la voulez toujours\./,
+    );
+    expect(pointer).toBeVisible();
+    expect(alert.compareDocumentPosition(pointer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       screen.getByText(/Libellé de « Installation sur site » : Installation et essais/),
     ).toBeVisible();
