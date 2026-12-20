@@ -107,7 +107,10 @@ SILENCE = 120.0
 # peaks said. The longest of those the measure reads at the bounds, ten million numbers on 500
 # columns, takes some 28 s (``numbers-500-columns``), 46 s on a workstation loaded by other tests,
 # header and rows read together (measured on 2026-12-19); the others, 6 s at most. Ten times the
-# measure, six times the loaded workstation, as ``SILENCE`` is some eight times the judgment.
+# measure, six times the loaded workstation, as ``SILENCE`` is some eight times the judgment. It
+# counts the time the reader takes in its ``with`` too, between two asks of rows, not the process
+# apart's alone: a reader slower than this is refused though its process apart is sound. Once the
+# rows are given it counts no more: closing is held by ``SILENCE`` only (``close``).
 READING = 300.0
 # The cells sent back at once, an empty row counted as one: the process apart holds no tab whole.
 CHUNK = 65_536
@@ -535,8 +538,10 @@ class _Apart:
 
         One that never said it was ready is killed at once, and one that answers anything but its
         peaks. Whatever ends this, even an interruption, the process apart is killed if it still
-        runs, and waited for.
+        runs, and waited for. The delay of the reading whole is over by then, whatever the moment:
+        the rows are given, and a reading that ends past it is no overrun to log (#6850).
         """
+        self.until = math.inf
         try:
             with suppress(
                 WorkbookOutOfBoundsError,
