@@ -174,8 +174,8 @@ def test_the_coupled_columns_of_a_line_are_said_together_by_their_two_values(
     api: ContractClient, project: Costed
 ) -> None:
     # [US-4980] The unit disbursement of a line of material both change: the coupled columns are
-    # kept, the one that differs named (#6955), and it is said by the branch's and by the
-    # project's, the amount to the cent.
+    # kept, the one that differs named ([US-4890],
+    # #6955), and it is said by the branch's and by the project's, the amount to the cent.
     late = out_of_date(api, project)
     Lines(late.amendment).changed(
         node_labelled(late.amendment, MAIN_REESTIMATED[0]), unit_disbursement="300"
@@ -194,7 +194,7 @@ def test_the_role_and_the_hours_of_a_labour_line_are_said_by_their_two_values(
     api: ContractClient, project: Costed
 ) -> None:
     # [US-4980] The hours of a labour line both change: the hours alone are named and said, as
-    # decimals without a trailing zero (#6955).
+    # decimals without a trailing zero ([US-4890], #6955).
     role = add_role(project.stage.database, "SOUD", WEEK)
     line = {"label": "Ligne liée", "quantity": "1", "resource_role_id": str(role), "hours": "4"}
     Lines(project.tree).made(node_labelled(project.tree, STUDY), **line)
@@ -253,8 +253,8 @@ def test_a_role_both_change_is_said_by_its_identifier_and_its_label_on_each_side
     api: ContractClient, project: Costed
 ) -> None:
     # [US-4980] The role of a labour line both change: the coupled columns are kept, those that
-    # differ named (the role and the hours), the role said by its identifier and its label on each
-    # side.
+    # differ named ([US-4890]: the role and the hours), the role said by its identifier and its
+    # label on each side.
     one, two = (
         add_role(project.stage.database, "SOUD", WEEK),
         add_role(project.stage.database, "FRAI", WEEK),
