@@ -469,7 +469,8 @@ test("a finish pushed from the planning is read modified, with the date of the b
     .getByRole("button", { name: "Ouvrir une révision en cours" })
     .click();
   await main.getByRole("button", { name: "Ouvrir la révision" }).click();
-  await expect(page).not.toHaveURL(opened, { timeout: WORKING });
+  // The opening is a task of the worker (EP-45): the screen leads to the revision once it ends.
+  await expect(page).not.toHaveURL(opened, { timeout: MARKING });
   const current = new URL(page.url()).searchParams.get("revision_id");
   expect(current, "the revision opened is named by the address").not.toBeNull();
 

@@ -77,6 +77,11 @@ export interface ConfirmedCommandProps<T> {
   readonly initiallyOpen?: boolean | undefined;
   /** Whether the button of the command is its icon alone, named and described by its tooltip. */
   readonly iconOnly?: boolean | undefined;
+  /**
+   * Whether the background task the command started still runs (`useTaskRunning`): the command
+   * waits until it ends, and a failure gives it back (WF-IHM-0080).
+   */
+  readonly running?: boolean | undefined;
 }
 
 /** The space between the command and what follows: none for an icon alone with nothing opened. */
@@ -105,6 +110,7 @@ export function ConfirmedCommand<T>({
   reread,
   initiallyOpen = false,
   iconOnly,
+  running,
 }: ConfirmedCommandProps<T>) {
   const t = useTranslations("revisionCommands");
   const form = useId();
@@ -196,6 +202,7 @@ export function ConfirmedCommand<T>({
           // Closed while the screen is read anew, the confirmation does not open again before it
           // is.
           writing={waiting}
+          running={running}
           disclosure={{
             expanded: shown,
             controls: form,

@@ -23,7 +23,9 @@
  * (`readShownImport`, #1922); an address without it is read as before.
  *
  * The screen reads once, on the server: the end of a marking is announced by the tracker of the
- * shell, which offers to reload the screen; the screen does not read itself again.
+ * shell, which offers to reload the screen; the screen does not read itself again. The opening of
+ * the current revision is a background task too (`revision_open`, EP-45): the command follows it,
+ * and leads to the revision opened once it has succeeded.
  */
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
