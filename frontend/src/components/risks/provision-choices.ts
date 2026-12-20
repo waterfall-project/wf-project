@@ -21,6 +21,26 @@ export interface ProvisionOptions {
   readonly subprojects: readonly ProvisionChoice[];
   /** The tasks of the main structure of the revision. */
   readonly tasks: readonly ProvisionChoice[];
+  /**
+   * What the cost line of a declaration is made of; none when the session may not read the
+   * categories, and the form then asks no line (US-4990).
+   */
+  readonly line?: LineOptions | undefined;
+}
+
+/** A role a line of hours is written for, with the category it belongs to. */
+export interface LineRole extends ProvisionChoice {
+  readonly categoryId: string;
+}
+
+/**
+ * What the cost line a risk is declared with is chosen among (US-4990): the active categories of
+ * cost but the provision for risks — which the declaration alone creates (WF-RIS-0010) — and the
+ * active roles, as the grid offers a line of the estimate (`makesLines`).
+ */
+export interface LineOptions {
+  readonly categories: readonly ProvisionChoice[];
+  readonly roles: readonly LineRole[];
 }
 
 /**

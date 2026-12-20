@@ -168,16 +168,13 @@ export function ChosenTable({
   readonly preferences: GridPreferences | undefined;
   readonly children: ReactNode;
 }) {
-  const [settings, setSettings] = useState(() =>
-    initialSettings(withoutPinnedWidths(preferences, columns), columns),
-  );
+  const kept = withoutPinnedWidths(preferences, columns);
+  const [settings, setSettings] = useState(() => initialSettings(kept, columns));
   const shape = gridShape(columns);
   const writer = useSettingsWriter(gridKey);
   const change = (next: GridSettings) => {
     setSettings(next);
-    writer.record(
-      recordedPreferences(preferences, next, preferences?.sort, undefined, undefined, shape),
-    );
+    writer.record(recordedPreferences(kept, next, kept?.sort, undefined, undefined, shape));
   };
   const widthOf = (column: ChosenColumn) => settings.sizing[column.key] ?? column.width;
   const toggled = columns

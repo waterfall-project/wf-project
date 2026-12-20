@@ -329,11 +329,13 @@ export interface StructureRebase {
 }
 
 /**
- * Read the page anew, for writes that went through other actions without reading it: the entries an
- * own estimate writes again once its update is confirmed (US-4980), whose grid must take the
- * counters they answered.
+ * Read the page anew, for writes that went through other actions without reading it: the entries
+ * replayed once an update is confirmed, of an amendment (WF-REV-0110) or of an own estimate
+ * (WF-RIS-0070-A, US-4980), whose grid must take the counters they answered.
  */
 export async function readPageAnew(): Promise<void> {
+  // Awaited for nothing: a server action is exported `async` ("use server"), and the strict lint
+  // refuses an `async` function that awaits nothing (`@typescript-eslint/require-await`).
   await Promise.resolve();
   refresh();
 }

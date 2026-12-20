@@ -22,9 +22,11 @@ import type { ProjectContext } from "@/navigation/context";
 import type { ExportMenuView } from "@/components/shell/header-views";
 import { functionHref, type NavigationFunction } from "@/navigation/functions";
 
+import type { ExportFormat } from "./export-menu";
 import { EXPORTS_OF, exportOffers, importOffers, KIND_PARAMETER } from "./offers";
 
 type ExchangeKind = components["schemas"]["ExchangeKind"];
+type StructureKind = components["schemas"]["StructureKind"];
 
 /** An address that names a nature of file, in addition to what it carries. */
 export function withKind(href: string, kind: ExchangeKind): string {
@@ -69,19 +71,31 @@ export function exchangesView(
 
 /**
  * What the button « Exporter » of a grid holds (US-4260): the formats of the exports of the nature
- * the revision lists, available or not, for the structure the grid reads; `undefined` when it
- * lists none — the actual costs, which no export makes, or a caller who may export nothing —, and
- * the button is absent. A revision marked keeps its exports (WF-INTF-0110).
+ * the revision lists, available or not, for the structure the grid reads; the estimate of an
+ * amendment (`structureKind`) in two entries (US-4950). `undefined` when it lists none — the
+ * actual costs, which no export makes, or a caller who may export nothing —, and the button is
+ * absent. A revision marked keeps its exports (WF-INTF-0110).
  */
 export function exportMenuView(
   revision: Revision | undefined,
   kind: ExchangeKind,
   structureId: string,
+  structureKind?: StructureKind,
 ): ExportMenuView | undefined {
   const exported = exportOffers(revision);
-  const formats = EXPORTS_OF[kind].flatMap((exporting) => {
+  const formats = EXPORTS_OF[kind].flatMap((exporting): ExportFormat[] => {
     const offer = exported[exporting];
-    return offer === undefined ? [] : [{ kind: exporting, offer }];
+    if (offer === undefined) {
+      return [];
+    }
+    // The estimate of an amendment is offered whole and filtered to what it changes (US-4950): two
+    // entries of one offer; on the main structure and on a risk, the one export, with no option.
+    return exporting === "estimate" && structureKind === "amendment"
+      ? [
+          { kind: exporting, offer, scope: "whole" },
+          { kind: exporting, offer, scope: "changes" },
+        ]
+      : [{ kind: exporting, offer }];
   });
   if (revision === undefined || formats.length === 0) {
     return undefined;

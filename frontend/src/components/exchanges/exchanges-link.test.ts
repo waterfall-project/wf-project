@@ -112,4 +112,28 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
   it("stays on a revision marked", () => {
     expect(exportMenuView(revision("revision_marked"), "estimate", STRUCTURE)).toBeDefined();
   });
+
+  it("holds the estimate of an amendment in two entries of the one offer, whole and filtered to what it changes [US-4950]", () => {
+    const view = exportMenuView(revision(), "estimate", STRUCTURE, "amendment");
+    expect(view?.menu.formats.map(({ kind, scope }) => [kind, scope])).toEqual([
+      ["estimate", "whole"],
+      ["estimate", "changes"],
+    ]);
+    const [whole, changes] = view?.menu.formats ?? [];
+    expect(whole?.offer).toBe(changes?.offer);
+  });
+
+  it("holds the one export of the estimate, with no option, on the main structure and on a risk [US-4950]", () => {
+    for (const structureKind of [undefined, "main", "risk"] as const) {
+      const view = exportMenuView(revision(), "estimate", STRUCTURE, structureKind);
+      expect(view?.menu.formats.map(({ kind, scope }) => [kind, scope])).toEqual([
+        ["estimate", undefined],
+      ]);
+    }
+  });
+
+  it("splits no other format of an amendment [US-4950]", () => {
+    const view = exportMenuView(revision(), "ms_project_schedule", STRUCTURE, "amendment");
+    expect(view?.menu.formats.every(({ scope }) => scope === undefined)).toBe(true);
+  });
 });
