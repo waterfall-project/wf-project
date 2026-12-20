@@ -57,20 +57,24 @@ Puis :
    de `main` ou d'une branche d'EPIC, ou une branche mise en forme d'étiquette (`epic-EP-03`). Si
    les paquets de l'organisation ne sont pas publics, se connecter au registre :
    `docker login ghcr.io`, avec un jeton qui lit les paquets.
-2. Copier le modèle de réglages et le protéger :
+2. Écrire `.env`. Le script `setenv.sh` le fait depuis le modèle, `production.env.example`, qu'il
+   est seul à lire pour savoir quelles variables existent : il tire chaque secret au hasard (par
+   `openssl`, sa seule dépendance) sans le demander ni l'écrire à l'écran, garde les réglages que le
+   modèle livre avec une valeur, et écrit `.env` en `600`, d'un seul geste, à côté du modèle.
 
    ```sh
    cd deploy/compose
-   cp production.env.example .env
-   chmod 600 .env
+   ./setenv.sh -d digests.env
    ```
 
-3. Remplir `.env` : le nom de la machine (`WATERFALL_DOMAIN`), l'adresse que Let's Encrypt
-   prévient (`WATERFALL_ACME_EMAIL`), les empreintes des images (`WATERFALL_DIGEST_FRONT`,
-   `WATERFALL_DIGEST_WATERFALL`, `WATERFALL_DIGEST_KEYCLOAK`, les trois lignes de `digests.env`,
-   l'artefact du passage de `images.yml` qui a publié la version, que « Mettre à jour » dit où
-   retrouver), l'adresse du premier
-   administrateur (`WATERFALL_ADMIN_EMAIL`), la langue de l'installation, sa devise
+   `-d` donne les trois lignes des empreintes, l'artefact `digests.env` du passage d'`images.yml` qui
+   a publié la version (que « Mettre à jour » dit où retrouver), tel quel. Sans lui, le script les
+   demande comme le reste.
+
+3. Donner les valeurs que le modèle laisse vides, que le script demande une à une, le commentaire du
+   modèle au-dessus de la question : le nom de la machine (`WATERFALL_DOMAIN`), l'adresse que Let's
+   Encrypt prévient (`WATERFALL_ACME_EMAIL`), l'adresse du premier
+   administrateur (`WATERFALL_ADMIN_EMAIL`), la devise de l'installation
    (`WATERFALL_CURRENCY`, trois lettres majuscules, qui ne change plus ensuite) et le nom de
    l'entreprise (`WATERFALL_COMPANY_NAME`, que portent les fichiers exportés), son fuseau horaire
    (`WATERFALL_TIME_ZONE`, un nom de la base IANA comme `Europe/Paris`, `UTC` si on le laisse vide, dans
@@ -78,8 +82,21 @@ Puis :
    où PostgreSQL et le stockage objet gardent leurs données (`WATERFALL_DATABASE_CAPACITY_BYTES`,
    `WATERFALL_STORAGE_CAPACITY_BYTES`, sans lesquelles l'alerte d'un stockage plein ne pourrait pas
    apparaître), le serveur de messagerie des alertes s'il y en a un (`WATERFALL_ALERT_SMTP_HOST` et
-   les valeurs qui le suivent dans le modèle), et chaque secret, dont le mot de passe du tableau de
-   bord (`WATERFALL_GRAFANA_ADMIN_PASSWORD`, sans lequel Grafana ne démarre pas), tiré au hasard comme le modèle l'indique. Git ignore `.env` ; en garder une copie à part.
+   les valeurs qui le suivent dans le modèle). Une réponse vide laisse la variable vide : Compose
+   arrête ensuite la plateforme en la nommant, si elle est requise. Une variable déjà posée dans
+   l'environnement du script est prise sans question, même vide ; sans terminal, une valeur qui manque arrête le
+   script, qui la nomme. Les variables que le modèle commente restent commentées : on les ajoute à
+   `.env` à la main. Git ignore `.env` ; en garder une copie à part, avec les secrets.
+
+   Relancé sur un `.env` existant, le script garde toute valeur présente, secrets compris — plusieurs
+   ne sont lus qu'au premier démarrage, et un second tirage couperait une installation en service —,
+   n'ajoute que les variables que le modèle a gagnées, et dit lesquelles ; ce que le fichier porte et que
+   le modèle ne nomme pas (commentaires, autres variables) reste, en fin de fichier.
+
+   À la main, on copie le modèle (`cp production.env.example .env`, `chmod 600 .env`), on remplit chaque
+   valeur, et on tire chaque secret comme l'annotation `#@ secret` au-dessus de lui le dit
+   (`openssl rand -hex 24`, `-hex 32` ou `-base64 32`) ; ceux qu'une URL porte ne tiennent que des
+   lettres et des chiffres, ce que le tirage en hexadécimal garantit.
 4. Démarrer :
 
    ```sh
@@ -304,7 +321,12 @@ L'ordre des migrations et des instances d'une montée, et ce que le journal dit 
      les trois empreintes sont bien celles de la publication annoncée (étiquette de commit de
      l'image, ou passage d'`images.yml`), et on garde les empreintes lues.
 
-3. Tirer les images et relancer :
+3. Si la version ajoute une variable au modèle, relancer `./setenv.sh` : il garde toutes les valeurs
+   de `.env`, secrets compris, ajoute celles que le modèle a gagnées — il tire les secrets nouveaux,
+   demande les valeurs vides — et dit lesquelles. À la main, on compare `production.env.example` à
+   `.env` et on ajoute ce qui manque.
+
+4. Tirer les images et relancer :
 
    ```sh
    docker compose -f compose.prod.yaml pull
