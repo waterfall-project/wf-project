@@ -8,6 +8,7 @@ test qui ne couvre aucune exigence »).
 """
 
 import json
+from decimal import Decimal
 from typing import Any, cast
 
 from wftools import mockamendment, mockamendmentredated, mockamendmentwrites
@@ -76,3 +77,27 @@ def test_the_example_says_the_dates_of_the_base_it_carries() -> None:
     summary = str(example["summary"])
     assert "20 janvier 2027 au lieu du 1er janvier 2027" in summary
     assert "(modified, base vide)" in summary
+
+
+def test_the_hours_entered_on_a_modified_line_keep_it_modified_with_its_base() -> None:
+    # US-4920: an entry on a line already modified leaves it `modified`, the base of the main
+    # structure unchanged: the grid keeps the mark and the values of the base.
+    entered = _json(mockamendmentredated.estimate_line_hours_amendment())
+    read = {node["node_id"]: node for node in _json(mockamendment.marked())}
+    [line] = entered["nodes"]
+    was = read[own(mockamendmentredated.HOURS_LINE)]
+    assert was["difference"] == "modified"
+    # The block pasted on the line (`paste_applied_amendment`) wrote it first: one version more.
+    applied = _json(mockamendmentwrites.paste_applied_amendment())
+    pasted = {node["node_id"]: node for node in applied["nodes"]}
+    assert (line["node_id"], line["lock_version"]) == (
+        was["node_id"],
+        pasted[was["node_id"]]["lock_version"] + 1,
+    )
+    assert Decimal(line["estimate_line"]["hours"]) == mockamendmentredated.HOURS_ENTERED
+    # Its base is still the main structure's: the hours and the amounts of before, and its label,
+    # which the paste renamed.
+    base = line["base"]["estimate_line"]
+    assert line["difference"] == "modified"
+    assert base == {**was["base"]["estimate_line"], "label": was["estimate_line"]["label"]}
+    assert entered["structure_lock_version"] == applied["structure_lock_version"] + 1

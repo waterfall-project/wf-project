@@ -264,7 +264,8 @@ describe("the grids of a branch", () => {
   });
 
   it("keep their marks after an entry, take those of the tasks it redates, and read nothing anew [US-4920]", async () => {
-    // The tasks an entry redates take their mark and the dates of their base (#6985): the duration of « Reprise des essais de câblage », added, entered, the row keeps its `+`;
+    // The tasks an entry redates take their mark and the dates of their base (#6985): the duration
+    // of « Reprise des essais de câblage », added, entered, the row keeps its `+`;
     // « Mise en service », which it redates, keeps its `M` and shows the start and the finish of
     // the base the answer gives, its duration of the base kept; neither `listNodes` nor a refresh
     // of the page follows.
@@ -361,8 +362,8 @@ describe("the grids of a branch", () => {
     // The deletion is read anew, the page showing the line `removed` under the identifier of the
     // base (`node_deleted_amendment`); the undo answers under that of the branch and reads the page
     // anew, which holds the line once and no row `removed`: nothing of the rows answered by the
-    // deletion is kept for the identifier the page no longer holds, so the grid has no need to match
-    // the two by their lineage.
+    // deletion is kept for the identifier the page no longer holds, so the grid has no need to
+    // match the two by their lineage.
     const deleted = example("node_deleted_amendment") as NodesWritten;
     const [removed] = deleted.nodes;
     if (removed === undefined) {
@@ -398,7 +399,11 @@ describe("the grids of a branch", () => {
     });
     view.rerender(entered(after));
     const grid = screen.getByRole("treegrid");
-    expect([...grid.querySelectorAll("td[data-column='label']")].filter((cell) => cell.textContent === "Borniers")).toHaveLength(1);
+    expect(
+      [...grid.querySelectorAll("td[data-column='label']")].filter(
+        (cell) => cell.textContent === "Borniers",
+      ),
+    ).toHaveLength(1);
     expect(cellAt(rowOf(after, "Borniers"), "diff_mark").textContent).toBe("");
     expect(grid.textContent).not.toContain("Retiré");
     expect(client.calls.map((call) => call.route)).toEqual([DELETE, UNDO]);
