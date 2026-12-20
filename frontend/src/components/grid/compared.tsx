@@ -28,6 +28,7 @@ import {
   type ColumnLabel,
   type GridColumn,
   type GridConfig,
+  labelColumn,
 } from "./columns";
 import { type GridNode, nodeDifference } from "./nodes";
 import { PredecessorLinks } from "./planning-cells";
@@ -543,6 +544,42 @@ function deltaColumn<Row extends GridNode, Sort extends string, Totals>(
 }
 
 /**
+ * The fields of the base a column shows besides the value of its cell, by the key of the column:
+ * the Gantt draws the dates, the duration and the links of a task (US-0530).
+ */
+const DRAWN_FIELDS: Readonly<Record<string, readonly BaseField[]>> = {
+  gantt: [
+    BASE_FIELDS.start,
+    BASE_FIELDS.finish,
+    BASE_FIELDS.duration,
+    BASE_FIELDS.predecessors,
+  ].filter((spec) => spec !== undefined),
+};
+
+/** Whether the base of a node holds the parent it had: a node moved, under another summary. */
+function moved(row: GridNode): boolean {
+  const { base } = row;
+  return base !== null && base !== undefined && Object.hasOwn(base, "parent_id");
+}
+
+/**
+ * Whether the base of a node holds a value a column shows, which differs: the value of its cell,
+ * the values it draws, or, for the column of the label, which carries the tree, the place of the
+ * node in it (`parent_id`). None for a column that shows nothing of the base.
+ */
+function differsOf<Row extends GridNode>(
+  key: string,
+  labelled: boolean,
+): ((row: Row) => boolean) | undefined {
+  const own = BASE_FIELDS[key];
+  const specs = [...(own === undefined ? [] : [own]), ...(DRAWN_FIELDS[key] ?? [])];
+  if (specs.length === 0 && !labelled) {
+    return undefined;
+  }
+  return (row) => specs.some((spec) => heldOf(spec, row) !== undefined) || (labelled && moved(row));
+}
+
+/**
  * A grid of a structure with what a comparison adds: its rows marked by the difference the server
  * says each bears, its cells that differ marked with the value of the base, its columns of
  * difference. `comparing` says whether it reads one.
@@ -551,9 +588,15 @@ export function comparedGrid<Row extends GridNode, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   comparing: boolean,
 ): GridConfig<Row, Sort, Totals> {
+  const label = labelColumn(config)?.key;
   const columns = config.columns.flatMap((column) => {
     const spec = BASE_FIELDS[column.key];
-    const marked = spec === undefined ? column : { ...column, base: baseOf(spec, column.format) };
+    const differs = differsOf<Row>(column.key, column.key === label);
+    const marked = {
+      ...column,
+      ...(spec === undefined ? {} : { base: baseOf(spec, column.format) }),
+      ...(differs === undefined ? {} : { differs }),
+    };
     const delta = DELTAS.find((each) => each.column === column.key);
     return delta === undefined ? [marked] : [marked, deltaColumn(column, delta)];
   });
@@ -568,13 +611,22 @@ export function comparedGrid<Row extends GridNode, Sort extends string, Totals>(
 /**
  * A grid of a structure, with the column of the marks of a difference where the structure read is a
  * differential or the grid reads a comparison (`GridConfig.difference`), and the marks and the
- * columns of a comparison (`comparedGrid`), offered while it reads one (`comparing`).
+ * columns of a comparison (`comparedGrid`), offered while it reads one (`comparing`). A branch — a
+ * differential, the own estimate of a risk — gives the base of each node it reads or writes
+ * (`Node.base`): its cells that differ are marked as those of a comparison, and a row is marked
+ * modified only where a column the grid shows differs (`GridConfig.shownMarks`, WF-REV-0110,
+ * WF-RIS-0030).
  */
 export function withDifference<Row extends GridNode, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   differential: boolean | undefined,
   comparing = false,
 ): GridConfig<Row, Sort, Totals> {
-  const marked = differential === true ? { ...config, difference: nodeDifference } : config;
+  // A branch marks a row modified only where a column it shows differs; a comparison of two
+  // revisions marks it as the server does.
+  const marked =
+    differential === true
+      ? { ...config, difference: nodeDifference, shownMarks: !comparing }
+      : config;
   return comparedGrid(marked, comparing);
 }

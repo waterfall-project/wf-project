@@ -121,7 +121,7 @@ function prunedEstimate() {
 }
 
 describe("the grid of an own estimate a marking pruned [US-3140] [WF-RIS-0030-A]", () => {
-  it("presents the lines added and modified, the task removed at its place, the ancestors unmarked, and reorders nothing", () => {
+  it("presents the lines added and modified, the task removed at its place, the ancestors unmarked, and reorders nothing [US-4920]", () => {
     render(prunedEstimate());
     const rows = pruned.items.map((node, row) => ({
       label: cell(row, "label").textContent,
@@ -152,66 +152,103 @@ describe("the grid of an own estimate a marking pruned [US-3140] [WF-RIS-0030-A]
       "unchanged",
       "unchanged",
     ]);
+    // Dans une révision marquée, la grille d'un devis propre présente ce qu'il désignait avec les
+    // mêmes marques de cellule: the hours of the line modified, with those of the main structure.
+    expect(cell(4, "hours")).toHaveTextContent("Base : 12,5");
   });
 });
 
-// The own estimate of a risk (`nodes_risk_estimate`): a task modified by what it holds alone,
-// "Installation sur site", is `modified` with no change; a value no other change names is `other`
-// since 1.8.0, as "Mise en service" says (#6457).
+// The own estimate of a risk (`nodes_risk_estimate`): a task modified by its dates and its amounts,
+// one by its amounts alone, a line by its hours and its amounts, a task by a predecessor alone, two
+// summaries modified by what they hold alone, with no value of their own in their base.
 const ownEstimate = example("nodes_risk_estimate") as NodeList;
 
-describe("the mark of a node modified by values the changes do not name", () => {
-  it("writes M for a node modified whose changes are empty, as for one that names its changes [US-3150] [WF-REV-0080-A]", () => {
-    render(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-        <EstimateGrid
-          nodes={ownEstimate}
-          structure={{ ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000209" }}
-          structureVersion={1}
-          reference={estimateReference()}
-          editable={false}
-          tasksEditable={false}
-          query={NO_QUERY}
-          filters={{}}
-          preferences={undefined}
-          differential
-        />
-      </NextIntlClientProvider>,
-    );
-    const bare = ownEstimate.items
-      .map((node, row) => ({ node, row }))
-      .filter(({ node }) => node.difference === "modified" && node.changes?.length === 0);
-    expect(bare.map(({ node }) => node.task?.label)).toEqual(
-      expect.arrayContaining(["Installation sur site"]),
-    );
-    for (const { row } of bare) {
-      expect(cell(row, "diff_mark").textContent).toBe("MModifié");
-    }
-  });
+/** The grid of the planning over the tasks of the own estimate: a differential, read only. */
+function ownPlanning() {
+  return (
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <PlanningGrid
+        nodes={{ ...ownEstimate, items: ownEstimate.items.filter((node) => node.kind === "task") }}
+        structure={{ ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000209" }}
+        structureVersion={1}
+        filters={{ kinds: ["task"] }}
+        query={NO_QUERY}
+        preferences={undefined}
+        differential
+      />
+    </NextIntlClientProvider>
+  );
+}
 
-  it("writes M for a node modified by `other` alone, the value no other change names [US-4910] [WF-REV-0080-A]", () => {
-    render(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-        <EstimateGrid
-          nodes={ownEstimate}
-          structure={{ ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000209" }}
-          structureVersion={1}
-          reference={estimateReference()}
-          editable={false}
-          tasksEditable={false}
-          query={NO_QUERY}
-          filters={{}}
-          preferences={undefined}
-          differential
-        />
-      </NextIntlClientProvider>,
-    );
-    const row = ownEstimate.items.findIndex((node) => node.task?.label === "Mise en service");
-    expect(row).toBeGreaterThanOrEqual(0);
-    expect(ownEstimate.items[row]?.difference).toBe("modified");
-    expect(ownEstimate.items[row]?.changes).toEqual(["other"]);
-    expect(cell(row, "diff_mark").textContent).toBe("MModifié");
-  });
+/** The grid of the estimate over the own estimate: a differential, read only. */
+function ownEstimateGrid() {
+  return (
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <EstimateGrid
+        nodes={ownEstimate}
+        structure={{ ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000209" }}
+        structureVersion={1}
+        reference={estimateReference()}
+        editable={false}
+        tasksEditable={false}
+        query={NO_QUERY}
+        filters={{}}
+        preferences={undefined}
+        differential
+      />
+    </NextIntlClientProvider>
+  );
+}
+
+/** The label and the mark of each row of the grid rendered, in the order of its rows. */
+function marksOf(count: number): (readonly [string | null, string | null])[] {
+  return Array.from({ length: count }, (_, row) => [
+    cell(row, "label").textContent,
+    cell(row, "diff_mark").textContent,
+  ]);
+}
+
+describe("the mark of a node modified on a branch", () => {
+  it.each([
+    {
+      grid: "estimate",
+      render: ownEstimateGrid,
+      expected: [
+        ["Études", ""],
+        ["Dossier de conception", "-Retiré"],
+        ["Poste de commande", "MModifié"],
+        ["Câblage des armoires", "MModifié"],
+        ["Raccordement des borniers", "MModifié"],
+        ["Reprise du câblage des armoires", "+Ajouté"],
+        ["Recâblage des armoires", "+Ajouté"],
+        ["Installation sur site", ""],
+        ["Mise en service", ""],
+      ],
+    },
+    {
+      grid: "planning",
+      render: ownPlanning,
+      expected: [
+        ["Études", ""],
+        ["Dossier de conception", "-Retiré"],
+        ["Poste de commande", "MModifié"],
+        ["Câblage des armoires", ""],
+        ["Reprise du câblage des armoires", "+Ajouté"],
+        ["Installation sur site", ""],
+        ["Mise en service", "MModifié"],
+      ],
+    },
+  ])(
+    "is written in the $grid only where a value it shows differs, a row added or removed always [WF-RIS-0030-A] [WF-IHM-0070-A]",
+    ({ render: grid, expected }) => {
+      // Chaque valeur modifiée avec celle que la structure principale porte, et dans les seules
+      // grilles qui la montrent: a predecessor marks « Mise en service » in the planning alone,
+      // the amounts « Câblage des armoires » in the estimate alone, and a summary modified by what
+      // it holds alone is marked in neither.
+      render(grid());
+      expect(marksOf(expected.length)).toEqual(expected);
+    },
+  );
 });
 
 describe("the mark of a difference", () => {
@@ -220,7 +257,7 @@ describe("the mark of a difference", () => {
     const grid = screen.getByRole("treegrid");
     const headers = within(grid).getAllByRole("columnheader");
     expect(headers[0]).toHaveAccessibleName("Écart");
-    // The marks, in the order of the tree, a summary modified by what it holds included, the node
+    // The marks, in the order of the tree, a summary modified by its own amounts included, the node
     // unchanged bearing none; the word of each is read by who does not see its character.
     expect(amendment.items.map((_, row) => cell(row, "diff_mark").textContent)).toEqual([
       "MModifié",
@@ -286,15 +323,17 @@ describe("the mark of a difference", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("marks the tasks of the planning of a differential too", () => {
+  it("marks the tasks of the planning of a differential too, those its amounts alone modify excepted [WF-REV-0110-A]", () => {
     const tasks: NodeList = {
       ...amendment,
       items: amendment.items.filter((each) => each.kind === "task"),
     };
     render(planning(tasks));
+    // « Montage des armoires sur site » differs by its amounts alone, which the planning does not
+    // show.
     expect(tasks.items.map((_, row) => cell(row, "diff_mark").textContent)).toEqual([
       "MModifié",
-      "MModifié",
+      "",
       "+Ajouté",
       "+Ajouté",
       "MModifié",
