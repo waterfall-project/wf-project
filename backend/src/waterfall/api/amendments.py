@@ -30,7 +30,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 
 from waterfall.api.authentication import Transaction
-from waterfall.api.comparison import DifferenceAsked, base_body
+from waterfall.api.comparison import DifferenceAsked
 from waterfall.api.contract.models import NodeListMeta, StructureCreate, StructureKind
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.nodes import (
@@ -51,6 +51,7 @@ from waterfall.api.nodes import (
 from waterfall.api.projects import viewer_of
 from waterfall.api.queries import listed
 from waterfall.api.revisions import amounts_of, structure_body
+from waterfall.api.wire import base_body
 from waterfall.core.estimate.interface import Comparison, read_differential
 from waterfall.core.planning.interface import (
     NodeFilters,

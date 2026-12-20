@@ -14,9 +14,10 @@ images it kept (US-1500), those of the current one as they are.
 differential and its base, the structure read being the differential (US-3050/L2); the own estimate
 of a risk pruned, against the main structure of the marked revision it names (US-3070/L4), or
 against its base, pruned out of date (US-4890/L1).
-``differential_rows`` gives its numbering alone, the one calculation of the rows of a differential,
-removed nodes included, which every other operation that names a row of it takes
-(``resolveRowNumber``, the numbers of a write, the anchor of a paste).
+``rows_read`` gives its numbering alone, the one calculation of the rows of a differential, removed
+nodes included, from its reading whole, which every other operation that names a row of it takes
+(``resolveRowNumber``, the numbers of a write, the anchor of a paste), and from which a write of a
+branch also marks its nodes (US-4920).
 """
 
 from dataclasses import dataclass
@@ -109,15 +110,14 @@ class DifferentialRow:
     removed: bool
 
 
-def differential_rows(
-    session: Session, place: Place, written: Written
-) -> tuple[DifferentialRow, ...]:
-    """Give the rows of a differential as ``listNodes`` returns it, in their order.
+def rows_read(found: Comparison) -> tuple[DifferentialRow, ...]:
+    """Give the rows of a branch as ``listNodes`` returns it, in their order, from its reading.
 
-    The union of the differential and of its base, no filter retaining a part of it: each node of
-    it, a node removed at its place, with the row it is read at.
+    ``found`` the union of the branch and of its base, no filter retaining a part of it
+    (``read_differential``): each node of it, a node removed at its place, with the row it is read
+    at. The answer of a write of a branch numbers its nodes and marks them from the one reading
+    (US-4920).
     """
-    found = read_differential(session, place, NodeFilters(), None, written)
     return tuple(
         DifferentialRow(
             each.view.node_id,
