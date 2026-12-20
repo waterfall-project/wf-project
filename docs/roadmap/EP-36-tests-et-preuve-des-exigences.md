@@ -1601,7 +1601,7 @@ nomme aussi pour deux commentaires collés, se corrige ici.
 
 ## US-4780 — Six comportements du back que rien n'éprouvait reçoivent leur test
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — tests du back
 - **opérations** : aucune en propre
 - **issue** : #6370
