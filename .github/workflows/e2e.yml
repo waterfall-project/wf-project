@@ -12,16 +12,15 @@
 #
 # The job browsers (US-0290, WF-CMP-0010-A) plays beside them, on a runner of its own, the paths
 # tagged @browsers — the grids, the Gantt, the curves — on Chrome, Edge, Firefox and WebKit at 1366
-# points, and those tagged @mobile — the indicators — at 360 points (make e2e-compat). The image
-# carries Firefox and WebKit; Chrome and Edge, the channels of Chromium, are installed in the job
-# (make e2e-browsers), which a pull request's fast tier never plays.
+# points, and those tagged @mobile — the indicators — at 360 points (make e2e-compat). The work
+# image carries the five browsers, Chrome and Edge in a layer of their own: the job installs none
+# (#5165).
 #
 # Each part runs in the work image of the paths (deploy/e2e, US-1900), which ci.yml finds or
 # publishes before them: Playwright's image, which carries Chromium and its system packages, with
-# make, the Python of the tools and pnpm. No apt, no mirror whose speed or whose answer is not ours
-# (#472, #2913) — except in the job browsers, where playwright install goes through apt and the
-# repositories of Google and Microsoft to put Chrome and Edge in (the design of EP-14; to put them
-# in the work image instead is to settle, #5165). Its base is the image of the Playwright version frontend/pnpm-lock.yaml resolves,
+# make, the Python of the tools, pnpm, and Chrome and Edge. No apt, no mirror whose speed or whose
+# answer is not ours (#472, #2913), in any job: the image is the one place that downloads, when it
+# changes. Its base is the image of the Playwright version frontend/pnpm-lock.yaml resolves,
 # pinned by digest: raising @playwright/test raises it too, or the paths stop at once on a browser
 # they cannot find.
 name: e2e
@@ -125,9 +124,13 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
       options: --ipc=host
-    # Eight paths on four browsers and eight views at 360 points, about 3 minutes of paths on a
-    # workstation, and the installation of Chrome and Edge: 15 leaves room for a slow runner.
-    timeout-minutes: 15
+    # Nine paths on four browsers, and the views at 360 points: in the seven runs of the merge queue
+    # of 20-21 December 2026, the job took 170 to 231 seconds (median 178), `make e2e-compat` 98 to
+    # 160 (median 114), and the 30 to 37 seconds of `make e2e-browsers`, which the job no longer
+    # plays, are inside them: at most 200 seconds now. 10 minutes is three times the slowest, and
+    # leaves room for a slow runner and for the pull of an image that carries two more browsers
+    # (about 360 MB heavier: its pull is not measured yet, to review at the first real measure).
+    timeout-minutes: 10
     env:
       E2E_BUILT: "1"
       # The job runs as root in the container, and Actions sets HOME=/github/home, owned by the
@@ -147,8 +150,6 @@ jobs:
         with:
           name: front-build
           path: frontend/.next/
-      # Chrome and Edge are not in the image; Chromium, Firefox and WebKit are, and are found there.
-      - run: make e2e-browsers
       - run: make e2e-compat
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
