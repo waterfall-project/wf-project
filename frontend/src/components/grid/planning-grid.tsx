@@ -724,7 +724,7 @@ export function PlanningGrid({
                 }
               />
             )}
-            around={(rows, table, active) => (
+            around={(rows, table, active, difference) => (
               <GanttRows
                 rows={rows}
                 active={active}
@@ -732,6 +732,7 @@ export function PlanningGrid({
                 hoursPerDay={gantt?.hoursPerDay}
                 exported={gantt?.exported}
                 start={planningStart?.on}
+                difference={difference}
               >
                 {table}
                 <GanttLegend />
