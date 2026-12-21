@@ -1286,12 +1286,11 @@ BackgroundTaskRef:
         `TASK_TREE_IMAGE_TOO_LARGE` (WF-PLA-0120); `revision_open` opens the current revision
         of a project, a copy of its last marked one, its progress one step for each table copied,
         and fails without creating anything with the code of what refuses the opening — the
-        refusals of `createRevision`, judged again, or the dating of the copy
-        (`PROJECT_HORIZON_EXCEEDED`, `TASK_WITHOUT_WORKING_HOURS`) (`createRevision`,
+        refusals of `createRevision`, judged again, or the dating of the copy (`createRevision`,
         WF-REV-0010, WF-ARC-0090; EP-45, #6456). The copy is dated with the duration units and
-        the calendars of the opening (WF-PLA-0160); the two codes of its refusal, the horizon of
-        the project and the working hours of a task, are those of `problem` and never of a 422 of
-        `createRevision` (WF-PLA-0150, WF-PLA-0010; #2505, #4413, #4669).
+        the calendars of the opening (WF-PLA-0160); the two codes of its refusal are those of
+        `problem`, never of a 422 of `createRevision` (WF-PLA-0150, WF-PLA-0010; #2505,
+        #4413, #4669).
       enum:
         - import_analysis
         - import_apply
