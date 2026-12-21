@@ -7,6 +7,8 @@ the project of twenty risks the loader writes beside it (``waterfall.witness.bra
 duration and the rows written — by table and by structure (``written.py``) — of:
 
 - **the marking** of the current revision, which prunes the own estimates whole and up to date;
+- **the locks the marking holds**: the marking as the worker runs it (``run_marking``), and the
+  seconds it holds the revision, and the rows of the tasks and of the nodes (``locks.py``, #6753);
 - **the opening of a revision after that ordinary marking**, a copy of it: the own estimates pruned;
 - **the recomposition** of an own estimate so pruned, in the revision just opened;
 - **the opening of a revision after the merge of an amendment**: a differential opened, a duration
@@ -59,6 +61,7 @@ from measure.explained import (
     owner_address_from_environment,
 )
 from measure.figures import summarise
+from measure.locks import Hold, holding
 from measure.reading import measure_whole, read_branch_once
 from measure.report import Measure, Scalar
 from measure.target import PROJECT_CODE, MeasureError, database_of, locate
@@ -93,6 +96,7 @@ from waterfall.core.revisions.interface import (
     list_cost_structures,
     mark_revision,
     own_estimate_state,
+    run_marking,
 )
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -177,6 +181,8 @@ class Steps:
     # step of each operation that pass gave, for the runs timed.
     counting: bool = False
     counted: dict[str, Step] = field(default_factory=dict[str, Step])
+    # What the marking held, run as the worker runs it, one per timed run.
+    holds: list[Hold] = field(default_factory=list[Hold])
 
     def add(self, name: str, step: Step) -> None:
         """Keep the step of an operation."""
@@ -276,13 +282,28 @@ def after_marking(session: Session, target: Target, steps: Steps, *, opening: st
         session,
         target,
         steps,
-        lambda: mark_revision(
-            session, target.place.revision_id, f"{_VERSION} {uuid4().hex}", KEPT, act
-        ),
+        lambda: mark_revision(session, target.place.revision_id, _name(), KEPT, act),
     )
     _counted(steps, "mark", marking, _census(_states(session, target, target.place.revision_id)))
     revision_id = _opened(session, target, steps, opening)
     _recomposed(session, target, steps, (revision_id, "recompose"))
+
+
+def held_by_marking(session: Session, target: Target, steps: Steps) -> None:
+    """Mark the current revision as the worker does, and keep how long it held its locks (#6753).
+
+    Not the counting's pass, which is untimed: the hold of the timed runs is what is read.
+    """
+    if steps.counting:
+        return
+    payload = {"revision_id": str(target.place.revision_id), "version_name": _name()}
+    with holding(session) as held:
+        run_marking(session, payload, Act(target.manager_id, utc_now()))
+    steps.holds.append(held)
+
+
+def _name() -> str:
+    return f"{_VERSION} {uuid4().hex}"
 
 
 def _recomposed(session: Session, target: Target, steps: Steps, where: tuple[UUID, str]) -> None:
@@ -428,6 +449,17 @@ _EXPLAINED_NOTES = (
         "runs"
     ),
     "a trigger deferred to the commit is never fired in a transaction rolled back",
+)
+_LOCKS_NOTES = (
+    (
+        "the summary is the seconds from the first statement that writes or locks a row of a task "
+        "or of a node to the end of the marking, run as the worker runs it, the constraints "
+        "deferred made immediate; the commit itself is not timed"
+    ),
+    (
+        "revision_lock is the whole marking, which holds the lock of the revision from its first "
+        "statement"
+    ),
 )
 _NOT_COUNTED = (
     "the pass that counts did not play this step (the state differed): what it wrote is not "
@@ -636,6 +668,9 @@ def measure_project(
     def chain_update(session: Session, kept: Steps) -> None:
         update(session, target, kept)
 
+    def chain_locks(session: Session, kept: Steps) -> None:
+        held_by_marking(session, target, kept)
+
     steps = Steps()
     replays: dict[str, list[dict[str, float]]] = {}
     state: dict[str, Scalar] = {}
@@ -654,7 +689,9 @@ def measure_project(
         if opening is not None:
             replays[opening] = played.replays.get("open", [])
     found = measures_of(code, steps, replays)
-    state_at = len(found)
+    state |= _vacuumed(owner, "locks")
+    found.append(_locks(code, _runs(database, chain_locks, runs).holds))
+    state_at = len(found) - 1
     with database.transaction() as session:
         role = str(session.execute(select(func.current_user())).scalar_one())
     for chain, opening, key in (
@@ -670,6 +707,34 @@ def measure_project(
         state_at, Measure(name=f"state of the tables copied [{code}]", facts=state, notes=(_STATE,))
     )
     return tuple(found)
+
+
+# The delay of the lock of the API (US-5080, EP-39): what a write that meets a row held waits for.
+_API_LOCK_TIMEOUT_S = 10
+
+
+def _locks(code: str, holds: Sequence[Hold]) -> Measure:
+    """Give how long the marking held the rows of the tasks and of the nodes, and the revision."""
+    rows = [each.rows for each in holds if each.rows is not None]
+    revision = [each.revision for each in holds]
+    facts: dict[str, Scalar] = {
+        "revision_lock_median_ms": round(median(revision) * _MILLISECOND, 1),
+        "revision_lock_worst_ms": round(max(revision) * _MILLISECOND, 1),
+        "api_lock_timeout_ms": _API_LOCK_TIMEOUT_S * _MILLISECOND,
+    }
+    if not rows:
+        return Measure(
+            name=f"locks held by the marking [{code}]",
+            facts=facts,
+            notes=("the marking wrote and locked no row of a task or of a node",),
+        )
+    facts["row_locks_longer_than_timeout"] = sum(1 for each in rows if each > _API_LOCK_TIMEOUT_S)
+    return Measure(
+        name=f"locks held by the marking [{code}]",
+        summary=summarise(rows),
+        facts=facts,
+        notes=_LOCKS_NOTES,
+    )
 
 
 def _grid(database: Database, target: Target, code: str, runs: int) -> Measure:
