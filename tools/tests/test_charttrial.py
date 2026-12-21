@@ -644,8 +644,8 @@ def test_the_replay_upgrades_the_chart_with_bootstrap_replay_true_and_keeps_the_
 def test_only_the_upgrade_of_the_replay_forces_the_conflicts_of_the_server_side_apply(
     tmp_path: Path,
 ) -> None:
-    # Helm 4 refuses to take back `suspend`, held by `kubectl patch`; the upgrade of the replay
-    # asks for it, every other upgrade of the trial keeps the refusal.
+    # On the release applied server-side, Helm 4 refuses to take back `suspend`, held by
+    # `kubectl patch`; the upgrade of the replay asks for it, every other upgrade keeps the refusal.
     commands: list[list[str]] = []
 
     def run(command: list[str]) -> int:

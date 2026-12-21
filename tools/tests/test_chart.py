@@ -598,9 +598,9 @@ def test_an_image_without_a_name_in_the_registry_stops_the_rendering(
 @pytest.mark.story("US-5120")
 def test_what_the_replay_gives_back_is_written_in_the_manifests(objects: Objects) -> None:
     # The upgrade of the replay gives back the instances of the API, the worker and Keycloak taken
-    # to zero by hand, and the course of the scheduler suspended: the upgrade
-    # (--force-conflicts, Helm 4) takes a field back from the hand only for a value its manifest
-    # holds, which differs from the live one.
+    # to zero by hand, and the course of the scheduler suspended: the upgrade — server-side with
+    # --force-conflicts, or client-side on three ways — sets a field the hand changed again only
+    # for a value its manifest holds.
     deployments = of_kind(objects, "Deployment")
     for component in ("api", "worker", "keycloak"):
         assert deployments[component]["spec"]["replicas"] >= 1

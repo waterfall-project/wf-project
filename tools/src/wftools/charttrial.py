@@ -581,10 +581,12 @@ class Trial:
     def upgrade(self, values: Mapping[str, Any], *, force_conflicts: bool = False) -> None:
         """Upgrade the installed chart to ``values``, and wait for Helm to see it through.
 
-        Helm 4 applies server-side: a field a hand changed (``kubectl patch``) belongs to that
-        manager, and the upgrade that sets it again refuses on a conflict. ``force_conflicts``
-        adds ``--force-conflicts`` to this one upgrade, the one that takes back what the hand
-        changed (the replay of the bootstrap, US-5120); every other upgrade keeps the refusal.
+        The release is applied server-side — ``install`` keeps the default of ``helm install`` in
+        Helm 4, and ``helm upgrade`` follows the method of the release (``--server-side=auto``):
+        a field a hand changed (``kubectl patch``) belongs to that manager, and the upgrade that
+        sets it again refuses on a conflict. ``force_conflicts`` adds ``--force-conflicts`` to this
+        one upgrade, the one that takes back what the hand changed (the replay of the bootstrap,
+        US-5120); every other upgrade keeps the refusal.
         """
         given = self.folder / "values.json"
         given.write_text(json.dumps(values), encoding="utf-8")
@@ -679,9 +681,10 @@ class Trial:
     def hold_replay(self, values: Mapping[str, Any]) -> None:
         """Anonymise the copy and replay the bootstrap by the value of the chart (US-5120, #5144).
 
-        The chart is upgraded to ``values`` with ``bootstrap.replay`` true, as the document says,
-        and with ``--force-conflicts``: the upgrade takes back ``suspend`` of the scheduler, which
-        the hand of the document holds for Helm 4.
+        The chart is upgraded to ``values`` with ``bootstrap.replay`` true, as the document says
+        for a release applied server-side, with ``--force-conflicts``: the upgrade takes back what
+        the hand of the document changed, which the replay holds given back
+        (``ReplayTrial.restored``).
         """
         replayed = {**values, "bootstrap": {**values.get("bootstrap", {}), "replay": True}}
         replay = chartreplay.ReplayTrial(

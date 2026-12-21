@@ -34,6 +34,8 @@ class Cluster:
         self.logs = f"the bootstrap ran\n{LINK}\n"
         self.running: list[str] = []
         self.pauses: list[float] = []
+        self.replicas: dict[str, str] = dict.fromkeys(chartreplay.STOPPED, "1")
+        self.suspend = "false"
 
     def run(self, command: list[str]) -> int:
         self.seen.append(" ".join(command[1:]))
@@ -44,6 +46,10 @@ class Cluster:
         self.seen.append(words)
         if words.startswith("get job"):
             return 0, self.uid
+        if words.startswith("get deployment/waterfall-"):
+            return 0, self.replicas[words.split()[1].removeprefix("deployment/waterfall-")]
+        if words.startswith("get cronjob/waterfall-scheduler"):
+            return 0, self.suspend
         if words.startswith("get pod"):
             return 0, self.running.pop(0) if self.running else ""
         if words.startswith("exec"):
@@ -81,8 +87,41 @@ def test_the_copy_is_anonymised_with_the_services_stopped_then_the_bootstrap_rep
     assert "component=scheduler" in steps[pods]
     assert "--field-selector status.phase!=Succeeded,status.phase!=Failed" in steps[pods]
     assert waited < pods < anonymised
-    assert stopped < suspended < waited < anonymised < steps.index("upgrade bootstrap.replay=true")
+    upgraded = steps.index("upgrade bootstrap.replay=true")
+    assert stopped < suspended < waited < anonymised < upgraded
     assert steps[-1] == "logs job/waterfall-install"
+    # Then what the hand changed is held given back: instances, availability, the scheduler.
+    available = steps.index(
+        "wait --for=condition=Available deployment/waterfall-api deployment/waterfall-worker "
+        "deployment/waterfall-keycloak --timeout=5m"
+    )
+    course = steps.index("get cronjob/waterfall-scheduler --output jsonpath={.spec.suspend}")
+    instances = [
+        steps.index(f"get deployment/waterfall-{name} --output jsonpath={{.spec.replicas}}")
+        for name in chartreplay.STOPPED
+    ]
+    assert upgraded < min(instances) < available < course
+
+
+@pytest.mark.parametrize(
+    ("replicas", "suspend", "message"),
+    [
+        ({"worker": "0"}, "false", "deployment/waterfall-worker has 0 instances"),
+        ({"keycloak": ""}, "false", "deployment/waterfall-keycloak has no instances"),
+        ({}, "true", r"still suspended \(true\)"),
+        ({}, "", r"still suspended \(unset\)"),
+    ],
+    ids=["no instance", "no replicas", "suspended", "suspend unset"],
+)
+def test_an_upgrade_that_did_not_give_back_what_the_hand_took_fails_the_trial(
+    replicas: dict[str, str], suspend: str, message: str
+) -> None:
+    """WF-EXP-0010-A, [US-5120]: the services stopped run again, the scheduler is not suspended."""
+    cluster = Cluster()
+    cluster.replicas.update(replicas)
+    cluster.suspend = suspend
+    with pytest.raises(TrialError, match=message):
+        cluster.trial().hold("real@company.test")
 
 
 def test_a_job_of_the_scheduler_running_is_awaited_and_the_past_ones_are_not() -> None:
@@ -134,6 +173,9 @@ def test_the_command_is_the_one_the_document_gives() -> None:
     assert " ".join(chartreplay.ANONYMISE) in text
     # The value of the replay, the Job it reruns, the scheduler suspended and the pods awaited.
     assert "bootstrap.replay=true --force-conflicts" in text
+    # Only for a release applied server-side, which the document says how to read.
+    assert "`APPLY_METHOD`" in text
+    assert "**`client-side apply`**" in text
     assert "job/<installation>-install" in text
     suspension = """cronjob <installation>-scheduler -p '{"spec":{"suspend":true}}'"""
     assert chartreplay.SCHEDULER == "scheduler"

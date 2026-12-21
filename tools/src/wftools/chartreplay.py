@@ -10,7 +10,9 @@ bootstrap anew — on the platform the trial has installed, which stands for the
   the addresses of the administrators kept, none of them the real one of the first administrator;
 - the chart upgraded with ``bootstrap.replay`` true, the one value that makes the Job of the
   bootstrap a hook of the upgrade (#5144): a Job that is not the one of the installation ran again,
-  and its log holds the link of the administrators kept, under the address of the platform.
+  and its log holds the link of the administrators kept, under the address of the platform;
+- that upgrade gave back what the hand changed: the API, the worker and Keycloak have one instance
+  at least and are available, and the scheduler is no longer suspended.
 """
 
 import time
@@ -64,6 +66,7 @@ class ReplayTrial:
         check_kept(written, address)
         print("  the copy is anonymised: the administrators kept are named, none by a real address")
         self.upgrade()
+        self.restored()
         after = self.identity()
         if after == before:
             message = "the bootstrap did not run again on the upgrade that replays it"
@@ -87,16 +90,16 @@ class ReplayTrial:
         """Take the API, the worker and Keycloak to no instance, suspend the scheduler, wait.
 
         ``kubectl rollout status`` returns before the pods in termination are gone: the wait is
-        for their deletion. The upgrade that replays the bootstrap gives all back, with
-        ``--force-conflicts``: Helm 4 applies server-side, ``kubectl patch`` holds ``suspend`` of
-        the CronJob, and the upgrade that sets ``suspend: false`` again refuses on that conflict
-        unless told to take the field back. The ``replicas`` set by ``kubectl scale`` are no
-        conflict (as played on kind), the manifest sets them again as well.
+        for their deletion. The upgrade that replays the bootstrap takes back what the hand changed
+        (``restored`` holds it): the chart writes the ``replicas`` of each Deployment and
+        ``suspend: false`` of the CronJob. The release of the trial is applied server-side (the
+        default of ``helm install`` in Helm 4): a field the hand changed belongs to another manager,
+        and the upgrade that sets it again refuses on a conflict unless ``--force-conflicts`` makes
+        Helm take it back.
         """
-        names = [f"deployment/{chart.RELEASE}-{component}" for component in STOPPED]
         must(
             self.run,
-            [*self.kubectl, "scale", *names, "--replicas=0"],
+            [*self.kubectl, "scale", *self.stopped, "--replicas=0"],
             "take the API, the worker and Keycloak to no instance",
         )
         must(
@@ -104,7 +107,7 @@ class ReplayTrial:
             [
                 *self.kubectl,
                 "patch",
-                f"cronjob/{chart.RELEASE}-{SCHEDULER}",
+                self.scheduler,
                 "--patch",
                 '{"spec":{"suspend":true}}',
             ],
@@ -127,6 +130,53 @@ class ReplayTrial:
             "wait for the pods to be gone",
         )
         self.await_scheduler()
+
+    @property
+    def stopped(self) -> list[str]:
+        """The Deployments the procedure takes to no instance."""
+        return [f"deployment/{chart.RELEASE}-{component}" for component in STOPPED]
+
+    @property
+    def scheduler(self) -> str:
+        """The CronJob the procedure suspends."""
+        return f"cronjob/{chart.RELEASE}-{SCHEDULER}"
+
+    def restored(self) -> None:
+        """Hold that the upgrade gave back what the hand changed before the anonymisation.
+
+        Each Deployment stopped has one instance at least and is available — ``kubectl rollout
+        status`` holds a Deployment of no instance as rolled out —, and the CronJob of the
+        scheduler is no longer suspended.
+        """
+        for name in self.stopped:
+            replicas = output(
+                self.read,
+                [*self.kubectl, "get", name, "--output", "jsonpath={.spec.replicas}"],
+                f"read the instances of {name}",
+            ).strip()
+            if not replicas.isdigit() or int(replicas) < 1:
+                message = (
+                    f"{name} has {replicas or 'no'} instances after the upgrade that replays the "
+                    "bootstrap: it did not give back what the hand took"
+                )
+                raise TrialError(message)
+        must(
+            self.run,
+            [*self.kubectl, "wait", "--for=condition=Available", *self.stopped, WAIT],
+            "wait for the API, the worker and Keycloak to be available",
+        )
+        suspended = output(
+            self.read,
+            [*self.kubectl, "get", self.scheduler, "--output", "jsonpath={.spec.suspend}"],
+            "read whether the scheduler is suspended",
+        ).strip()
+        if suspended != "false":
+            message = (
+                f"the scheduler is still suspended ({suspended or 'unset'}) after the upgrade that "
+                "replays the bootstrap: it did not give back what the hand took"
+            )
+            raise TrialError(message)
+        print("  the upgrade gave back the services stopped and the course of the scheduler")
 
     def await_scheduler(self) -> None:
         """Wait for the end of a Job of the scheduler already started.
