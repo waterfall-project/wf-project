@@ -28,6 +28,8 @@ DIGEST = re.compile(r'digest\\?":\\?"([^"\\]+)')
 """The digest of an error a page of Next streams: what failed, WATERFALL_SESSION_LOST or another."""
 SIGNED_OUT = "the account does not name the first administrator"
 """What a request says when its page is not the account: the session lost, or the account unread."""
+ANSWERED = "the account answered"
+"""What a request says when the page of the account answered another status than 200."""
 THREADS = 4
 """How many requests are held at once."""
 PAUSE = 0.05
@@ -68,15 +70,17 @@ def request_once(
         answer, address = browser.open(f"{platform.address}/account")
     except ProductionError as error:
         return str(error)
+    # The digest of the error the page streamed, whatever its status: the front answers 500 the
+    # screen of a session lost (WATERFALL_SESSION_LOST), which says no more than it (US-5110).
+    failed = DIGEST.search(answer.body)
+    digest = f", digest {failed.group(1)}" if failed else ""
     if answer.status != OK:
-        return f"the account answered {answer.status}"
+        return f"{ANSWERED} {answer.status}{digest}"
     if email not in unescape(answer.body):
         # Where the page ended, and what it is: the sign-in after a lost session, or the account
         # saying it could not be read.
         found = TITLE.search(answer.body)
         title = unescape(found.group(1)).strip() if found else "no title"
-        failed = DIGEST.search(answer.body)
-        digest = f", digest {failed.group(1)}" if failed else ""
         return f"{SIGNED_OUT}: {address}, {title!r}{digest}"
     return None
 

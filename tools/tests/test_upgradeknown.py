@@ -18,7 +18,7 @@ import pytest
 from test_chartupgrade import OF_N, Cluster, a_pod, upgrade_on
 
 from wftools import REPOSITORY, chartconsole, chartload, charttrial, chartupgrade, upgradeknown
-from wftools.chartload import SIGNED_OUT, Tally
+from wftools.chartload import ANSWERED, SIGNED_OUT, Tally
 from wftools.charttrial import Trial
 from wftools.production import Answer, Browser, Platform, ProductionError
 from wftools.upgradeknown import Known, KnownError
@@ -35,6 +35,14 @@ LOST = f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Erreur', digest WAT
 UNREACHABLE = (
     f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Erreur', digest WATERFALL_API_UNREACHABLE"
 )
+# The screen of a session lost, as the front answers it (500), and the account while Redis is being
+# replaced, which says the cache unavailable: what a passage that makes Redis anew sees (#6682).
+LOST_500 = f"{ANSWERED} 500, digest WATERFALL_SESSION_LOST"
+CACHE = (
+    f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Mon compte — Waterfall', "
+    "digest WATERFALL_COMPONENT_UNAVAILABLE;cache"
+)
+CACHE_500 = f"{ANSWERED} 500, digest WATERFALL_COMPONENT_UNAVAILABLE;cache"
 ENTRY = 'version = "0.4.0"\ncomponent = "redis"\nissue = "#6682"\nreason = "une phrase"\n'
 
 
@@ -190,12 +198,69 @@ def test_redis_is_renewed_only_rendered_anew_and_with_an_entry(
 
 @pytest.mark.parametrize(
     ("failure", "admitted"),
-    [(SIGNED, True), (LOST, True), (UNREACHABLE, False), ("the account answered 502", False)],
+    [
+        (SIGNED, True),
+        (LOST, True),
+        (LOST_500, True),
+        (UNREACHABLE, False),
+        (CACHE, False),
+        ("the account answered 502", False),
+        ("the account answered 500", False),
+        (f"{ANSWERED} 500, digest WATERFALL_API_UNREACHABLE", False),
+        ("GET /account did not answer: refused, digest WATERFALL_SESSION_LOST", False),
+    ],
 )
 def test_a_request_signed_out_is_a_page_not_the_account_without_another_error(
     failure: str, admitted: bool
 ) -> None:
     assert upgradeknown.signed_out(failure) is admitted
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.parametrize("cache", [CACHE, CACHE_500])
+def test_an_entry_admits_the_cache_unavailable_while_redis_is_replaced_then_its_sessions_lost(
+    tmp_path: Path, signed: Signed, monkeypatch: pytest.MonkeyPatch, cache: str
+) -> None:
+    # The failure of the queue of 2026-12-21 (#7049): the old pod gone, the front says the cache
+    # unavailable for a few seconds, then, Redis back, every request finds its session lost and
+    # the front answers 500 its screen.
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        yield Tally(sent=chartload.LEAST, failed=[cache, cache, LOST_500, cache, LOST_500])
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+    known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+    assert signed.again == [charttrial.ADMIN] * 3
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.parametrize(
+    "failed",
+    [[LOST_500, CACHE], [CACHE, CACHE], [SIGNED, LOST, CACHE_500]],
+    ids=["after the last session lost", "never back", "after the sign-in page"],
+)
+def test_a_cache_unavailable_that_no_session_lost_follows_is_not_admitted(
+    tmp_path: Path, signed: Signed, monkeypatch: pytest.MonkeyPatch, failed: list[str]
+) -> None:
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        yield Tally(sent=chartload.LEAST, failed=failed)
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+    with pytest.raises(ProductionError, match=r"of 50 requests failed .*;cache"):
+        known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+    assert signed.again == []
+
+
+def test_the_requests_redis_made_anew_explains_are_counted_and_removed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    tally = Tally(sent=60, failed=[CACHE, UNREACHABLE, CACHE_500, LOST_500, SIGNED, CACHE])
+    kept = upgradeknown.unexplained(tally)
+    assert (kept.sent, kept.failed) == (60, [UNREACHABLE, CACHE])
+    assert "2 requests no longer named the first administrator, and 2 said the cache" in (
+        capsys.readouterr().out
+    )
 
 
 def test_the_entry_of_the_repository_names_the_0_4_0_and_redis() -> None:
