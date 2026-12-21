@@ -19,7 +19,9 @@ du chiffrement : `pg_hba.conf`, `Caddyfile.storage`, `Caddyfile.front`, `prometh
 La plateforme compte un frontal Caddy, seul port ouvert, qui obtient ses certificats de Let's
 Encrypt et sert le front à la racine, Keycloak sous `/auth`, hors sa console, et Grafana sous `/grafana` ; le front, l'API, le worker et le
 planificateur de ses tâches ; PostgreSQL, qui porte deux bases, celle de Waterfall et celle de
-Keycloak ; Redis ; Garage, le stockage objet, et ses compartiments `backups` et `imports` ;
+Keycloak ; Redis ; Garage, le stockage objet, et son compartiment `backups`, qui porte les sauvegardes, les fichiers en
+transit (`uploads/`) et les exports (`exports/`) — le compartiment `imports`, créé aussi, n'est plus lu par
+rien ;
 Keycloak et l'application de son royaume ; Prometheus, qui collecte les métriques du front, de
 l'API et du worker et évalue les règles des alertes, Alertmanager, qui les notifie par courriel, et Grafana, le tableau
 de bord de l'exploitant (« Superviser »). Les données vivent dans des
@@ -85,8 +87,10 @@ Puis :
    les valeurs qui le suivent dans le modèle). Une réponse vide laisse la variable vide : Compose
    arrête ensuite la plateforme en la nommant, si elle est requise. Une variable déjà posée dans
    l'environnement du script est prise sans question, même vide ; sans terminal, une valeur qui manque arrête le
-   script, qui la nomme. Les variables que le modèle commente restent commentées : on les ajoute à
-   `.env` à la main. Git ignore `.env` ; en garder une copie à part, avec les secrets.
+   script, qui la nomme. Une valeur se demande sur l'annotation `#@ ask` au-dessus de sa variable, un
+   secret se tire sur `#@ secret` : le script ne devine jamais l'un ou l'autre d'après un nom, et une
+   variable vide du modèle sans annotation l'arrête. Les variables que le modèle commente restent
+   commentées : on les ajoute à `.env` à la main. Git ignore `.env` ; en garder une copie à part, avec les secrets.
 
    Relancé sur un `.env` existant, le script garde toute valeur présente, secrets compris — plusieurs
    ne sont lus qu'au premier démarrage, et un second tirage couperait une installation en service —,
@@ -115,10 +119,15 @@ PostgreSQL a son administrateur, `postgres`, dont le mot de passe,
 `WATERFALL_POSTGRES_ADMIN_PASSWORD`, ne sert qu'aux services d'initialisation qui créent, à chaque
 démarrage et s'ils manquent, les rôles et les bases (`waterfall-database.sql`,
 `keycloak-database.sql` et les scripts des rôles) ; il n'est lu qu'au premier démarrage, qui le
-crée. Pour le changer ensuite, on le change dans le serveur, puis dans `.env` :
+crée. Pour le changer ensuite, on le change dans le serveur, puis dans `.env`. Le mot de passe ne
+s'écrit jamais sur une ligne de commande, où l'historique du shell et la liste des processus le
+garderaient : on ouvre `psql` en interactif, et `\password` le demande sans l'afficher et ne
+l'envoie que haché :
 
 ```sh
-docker compose -f compose.prod.yaml exec postgres psql -U postgres -c "ALTER ROLE postgres PASSWORD '<nouveau>'"
+docker compose -f compose.prod.yaml exec postgres psql -U postgres
+# puis, à l'invite de psql :
+\password postgres
 ```
 
 Le mot de passe de Redis, `WATERFALL_REDIS_PASSWORD`, ne tient que des lettres et des chiffres : Redis
@@ -258,8 +267,9 @@ Le lien vaut jusqu'à son emploi. Relancée, la commande ne crée rien : elle é
 qui remplace le précédent, tant que l'administrateur n'a pas de mot de passe, et aucun ensuite.
 
 L'amorçage est un service à lui, `install`, que `up` ne démarre jamais : il passe par le
-propriétaire des tables (#701) et tient seul le secret du client de l'amorçage (#652), que ni
-l'API ni le worker ne tiennent. C'est la même image que l'API, sous la commande
+propriétaire des tables (#701) et tient, avec le service de la restauration et celui du royaume
+(`restore`, `keycloak-realm`), le secret du client de l'amorçage (#652), que ni l'API ni le worker
+ne tiennent. C'est la même image que l'API, sous la commande
 `waterfall-api install`.
 
 ## Administrer Keycloak
@@ -778,7 +788,7 @@ clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides 
 (`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
 l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
 garde du contrat (`E2E_CONTRACT_PROXY`). Sur cette plateforme de test, le front joint Prism en HTTP clair dans le réseau interne, comme le
-fait `compose.service.yaml` : c'est le seul saut hors TLS, et Prism sort vers l'API en TLS. Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
+fait `compose.service.yaml` : c'est le seul saut hors TLS, et Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
 accepte une adresse `https://`, et se fie à la racine de la plateforme.
 
 L'environnement que Playwright reçoit, en plus de celui de l'exécution (les secrets de

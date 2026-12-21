@@ -9,29 +9,21 @@ name: waterfall-dev
 
 services:
   mock:
-    # Prism, at the version the Makefile pins, run in the node image the front uses.
-    image: ${WATERFALL_MIRROR:-}node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
-    command:
-      - npx
-      - --yes
-      - "@stoplight/prism-cli@${PRISM_VERSION:?run make dev}"
-      - mock
-      - /contract/waterfall.mock.json
-      - --host
-      - 0.0.0.0
-      - --port
-      - "4010"
+    # Prism, at the version the Makefile pins, installed in the image of the fake back from its lock
+    # file (mock.Dockerfile, prism/package-lock.json): no npx at the start. Published on the loopback
+    # alone (PLD-10): nothing asks the workstation's network to reach it, where the front below is
+    # meant to be reached from another workstation (#481).
+    build:
+      context: .
+      dockerfile: mock.Dockerfile
+      args:
+        PRISM_VERSION: ${PRISM_VERSION:?run make dev}
+        WATERFALL_MIRROR: ${WATERFALL_MIRROR:-}
+    image: waterfall-dev-mock:${PRISM_VERSION:?run make dev}
     volumes:
       - ../../docs/api/waterfall.mock.json:/contract/waterfall.mock.json:ro
-      # npx keeps Prism in the npm cache: in a named volume, it is downloaded once, not at
-      # every start. Mounted on the home of the image's user, which owns it: Docker gives a new
-      # named volume the owner of the directory it is mounted on, so user 1000 can write there.
-      - mock-npm:/home/node
     ports:
-      - "4010:4010"
-    user: "1000:1000"
-    environment:
-      npm_config_cache: /home/node/.npm
+      - "127.0.0.1:4010:4010"
 
   front:
     build:
@@ -51,6 +43,3 @@ services:
       - ../../frontend/src:/app/src
     depends_on:
       - mock
-
-volumes:
-  mock-npm:

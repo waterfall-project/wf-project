@@ -541,9 +541,10 @@ class KeycloakAdmin:
         only, or not managed by the profile, as the nonce of the password link
         (``waterfall-password-link-nonce``) — stay as they are.
 
-        Nothing else goes back. Keycloak 26.5.7 applies ``enabled``, ``emailVerified`` and
-        ``requiredActions`` when a PUT names them, and leaves them as they are when it does not
-        (``UserResource.updateUserFromRep``). Sent back as read, ``enabled: true`` would enable
+        Nothing else goes back. The Keycloak of the platform (``make test-keycloak`` checks what
+        follows against its image, whatever its version) applies ``enabled``, ``emailVerified`` and
+        ``requiredActions`` when a PUT names them, and leaves them as they are when it does
+        not (``UserResource.updateUserFromRep``). Sent back as read, ``enabled: true`` would enable
         again an account disabled meanwhile, as an ``emailVerified`` read before would undo the
         one the extension sets when a password is chosen; it would also clear the failed sign-ins
         of an account locked for a while (``UserResource.updateUser``, before it applies the
@@ -551,7 +552,7 @@ class KeycloakAdmin:
 
         Why the identity read just before goes back with it: a PUT that carries ``attributes``
         replaces every attribute the user profile lets it write, and the identity it does not name
-        is erased — Keycloak 26.5.7 answers ``{"attributes": {"locale": ...}}`` alone with 400
+        is erased — Keycloak answers ``{"attributes": {"locale": ...}}`` alone with 400
         ``error-user-attribute-required``, and sets first and last name to ``null`` when only the
         email goes with it. Writing ``locale`` alone is therefore not possible here.
 

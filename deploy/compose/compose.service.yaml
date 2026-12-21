@@ -588,14 +588,18 @@ services:
   # the API.
   contract-proxy:
     profiles: [e2e]
-    image: ${WATERFALL_MIRROR:-}node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+    build:
+      context: .
+      dockerfile: mock.Dockerfile
+      args:
+        PRISM_VERSION: ${PRISM_VERSION:?run make e2e-service}
+        WATERFALL_MIRROR: ${WATERFALL_MIRROR:-}
+    image: waterfall-prism:${PRISM_VERSION:?run make e2e-service}
     command:
       - node
       - /bench/contract-proxy.ts
       - http://api:8000
-      - npx
-      - --yes
-      - "@stoplight/prism-cli@${PRISM_VERSION:?run make e2e-service}"
+      - prism
       - proxy
       - /contract/waterfall.proxy.json
       - http://127.0.0.1:4012
@@ -607,11 +611,7 @@ services:
     volumes:
       - ../../docs/api/waterfall.proxy.json:/contract/waterfall.proxy.json:ro
       - ../../frontend/bench/contract-proxy.ts:/bench/contract-proxy.ts:ro
-      # npx keeps Prism in the npm cache, in a named volume: downloaded once, not at every start.
-      - contract-proxy-npm:/home/node
     user: "${WATERFALL_UID:-1000}:${WATERFALL_GID:-1000}"
-    environment:
-      npm_config_cache: /home/node/.npm
     depends_on:
       api:
         condition: service_healthy
@@ -784,7 +784,6 @@ volumes:
   openldap-data:
   openldap-config:
   keycloak-front-end-data:
-  contract-proxy-npm:
   # The authority of the supervision, its root, and the certificates it issues (supervision-authority).
   supervision-authority:
   supervision-trust:

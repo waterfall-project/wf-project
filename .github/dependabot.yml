@@ -32,8 +32,12 @@ updates:
         update-types:
           - minor
           - patch
+  # The front, and the lock of Prism for the images of the fake back (deploy/compose/prism, which
+  # tools/tests/test_buildsources.py holds at the version of the front): one pull request moves both.
   - package-ecosystem: npm
-    directory: /frontend
+    directories:
+      - /frontend
+      - /deploy/compose/prism
     schedule:
       interval: monthly
     commit-message:
@@ -59,11 +63,14 @@ updates:
           - patch
   # The images of Docker Hub, behind the prefix of the mirror in the files, which Dependabot does
   # not read: it follows their manifest, deploy/images (make mirror-sync copies it into the files,
-  # US-2490); and the image of the paths, deploy/e2e, of other registries and with no prefix.
+  # US-2490); and the images of other registries, with no prefix: that of the paths, deploy/e2e, and
+  # uv, which the image of the back copies from its own (backend, US-5140). One pull request moves
+  # the two uv together; tools/tests/test_buildsources.py holds them at the same reference.
   - package-ecosystem: docker
     directories:
       - /deploy/images
       - /deploy/e2e
+      - /backend
     schedule:
       interval: monthly
     commit-message:

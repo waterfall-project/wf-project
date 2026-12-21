@@ -3487,10 +3487,9 @@ ses parcours contre le front de production, et pose les deux variables à son fr
 - `make dev` : le front (`http://localhost:3000`) contre le faux back, par
   `deploy/compose/compose.dev.yaml`. Le front ne connaît que l'adresse de l'API,
   `WATERFALL_API_ADDRESS` : à partir d'EP-03, la même variable désigne le vrai service.
-  `make dev-down` l'arrête. Le faux back garde le cache de npm, où `npx` a mis prism, dans
-  le volume nommé `mock-npm`, monté sur le répertoire de l'utilisateur 1000 de l'image, qui
-  en est propriétaire : prism n'est téléchargé qu'au premier démarrage.
-  `docker volume rm waterfall-dev_mock-npm`, la plateforme arrêtée, l'oublie.
+  `make dev-down` l'arrête. Le faux back se construit de `deploy/compose/mock.Dockerfile`, prism
+  installé du verrou `deploy/compose/prism/package-lock.json`, et n'écoute que sur la boucle locale
+  du poste (`127.0.0.1:4010`) ; le front reste joignable depuis un autre poste (#481, ci-dessous).
 - Le front s'ouvre à `localhost` et à `127.0.0.1`. Pour l'ouvrir depuis un autre poste, à
   l'adresse de celui-ci sur le réseau, la déclarer dans `WATERFALL_DEV_ORIGINS` (des hôtes
   séparés par des virgules), à l'appel ou dans `deploy/compose/.env`, que git ignore :
@@ -4608,9 +4607,11 @@ Règles des workflows :
   empreinte, comme pandoc dans `spec.yml`.
 - Dependabot propose chaque mois, par une pull request par écosystème, les mises à jour de
   ce qu'il suit : les Actions — celles des workflows et celles des actions locales,
-  `.github/actions/*` —, uv (`/backend`, `/tools`), npm (`/frontend`), Maven (l'extension de
+  `.github/actions/*` —, uv (`/backend`, `/tools`), npm (`/frontend`, avec `/deploy/compose/prism`,
+  le verrou de Prism des images du faux back, dans la même pull request), Maven (l'extension de
   Keycloak) et les images de Docker Hub par leur manifeste, `deploy/images` (plus haut) — avec
-  `deploy/e2e`, l'image de travail des parcours, qui n'a pas de préfixe — ; les mineures et les
+  `deploy/e2e`, l'image de travail des parcours, qui n'a pas de préfixe, et `/backend`, d'où
+  l'image du back copie uv, de l'image de la même empreinte que celle de `deploy/e2e` — ; les mineures et les
   correctifs d'un écosystème arrivent groupés, chaque majeure dans la sienne, sous le préfixe
   `Chaîne :`. Les dépendances `org.keycloak` et `jakarta.ws.rs-api` de l'extension sont
   ignorées : elles suivent l'image de Keycloak. La majeure de TypeScript n'a pas de règle
@@ -4619,11 +4620,27 @@ Règles des workflows :
   Dependabot : une action ou une image épinglée dans un répertoire qu'aucune entrée de
   `.github/dependabot.yml` ne nomme (un test des outils tient que ceux des actions et de
   `deploy/e2e` le sont, et qu'une action a la même empreinte partout), `packageManager` du
-  front, l'uv et le client PostgreSQL de l'image `wf-project-backend`
+  front, le client PostgreSQL de l'image `wf-project-backend`
   (et sa clé, `backend/pgdg.asc`), les runners et le pandoc de la chaîne, et
   `maven.compiler.release` du `pom.xml` de l'extension,
   qui reste à 21 exprès (le Java de l'image de Keycloak, pas le JDK de construction) : il se
   relève quand cette image change de Java.
+- **Une mise à jour de sécurité que Dependabot dit impossible** (`security_update_not_possible`,
+  #3724) : la version corrigée d'une dépendance transitive est hors de ce que son parent admet
+  (c'est arrivé à `vite`, `undici`, `minimatch`, `lodash`, `uuid`), et Dependabot abandonne sans
+  rien proposer. Le geste est un `override` de pnpm, dans `frontend/pnpm-workspace.yaml`, sous
+  `overrides` : la version corrigée, avec un accent circonflexe pour rester dans la majeure que le
+  parent supporte, et un **commentaire** qui dit l'avis qu'il ferme (`GHSA-…`), le parent qui tire
+  la dépendance et pourquoi celui-ci ne suit pas ; puis `pnpm install`, qui réécrit le verrou. Il se
+  **retire quand le parent suit** : à chaque montée du parent (`pnpm why <paquet>` dit qui tire quoi),
+  on l'essaie sans l'`override`, et on le supprime si le verrou reste sur la version corrigée. Un
+  `override` qui touche l'arbre de Prism (`lodash`, `uuid`) se recopie dans `overrides` de
+  `deploy/compose/prism/package.json`, que les images du faux back installent par `npm ci` : un test
+  des outils (`test_buildsources.py`) tient que les deux listes disent la même chose. N'en relève pas une
+  alerte dont la version corrigée casserait le parent : l'alerte 68, `@faker-js/faker`, reste
+  ouverte, parce qu'un `override` vers faker 10 casserait Prism (`postman-collection` le charge en
+  CommonJS, et faker 10 est en ESM seul) ; elle attend une montée de Prism, et se note dans
+  l'issue plutôt que de se contourner.
 - **Chrome et Edge de l'image de travail** (`deploy/e2e/Dockerfile`, #5165) : deux paquets `.deb`
   d'une version, que rien ne relève — Dependabot ne lit pas ces adresses, et l'image ne se
   reconstruit que lorsqu'un fichier de `deploy/e2e` change. WF-CMP-0010-A demande les deux

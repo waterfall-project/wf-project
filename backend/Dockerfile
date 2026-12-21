@@ -9,7 +9,7 @@
 # command reads its settings from the environment of the container, and stops naming the one that
 # lacks. The base image is pinned by digest: a tag can be moved, a digest cannot. It is Debian's
 # trixie; the client of PostgreSQL comes from the repository of the PostgreSQL project (PGDG), in
-# the major version of the server of the platform, 16 (#982).
+# the major version of the server of the platform, 18 (#982).
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
 FROM ${WATERFALL_MIRROR}python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS python
@@ -19,14 +19,18 @@ WORKDIR /app
 
 # The environment of the distribution, without its development dependencies, the package installed
 # in it rather than linked to its sources, on the Python of the base image. uv stays in this stage.
+# uv is copied from its own image, pinned by the digest of its index like the base (the image of the
+# end-to-end paths, deploy/e2e/Dockerfile, does the same), where `pip install` took it from PyPI
+# with no hash to check.
+FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
+
 FROM python AS build
 
-ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    UV_LINK_MODE=copy \
+ENV UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never
 
-RUN pip install --no-cache-dir uv==0.13.7
+COPY --from=uv /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
 COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable

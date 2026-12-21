@@ -9,8 +9,10 @@
 #
 # - A secret, annotated in the model `#@ secret hex24|hex32|base64` on the line above it, is drawn
 #   with openssl (`rand -hex 24`, `-hex 32`, `-base64 32`), never asked, never written on the output.
-#   An empty variable of a secret name (PASSWORD, SECRET, KEY, TOKEN) without annotation stops the
-#   script, which names it.
+# - A variable the model leaves empty and that is not a secret is annotated `#@ ask`: its value is
+#   asked, as below. An empty variable with no annotation at all stops the script, which names it:
+#   it does not guess a secret from the name of a variable (US-5140, #6953), and the tests of the
+#   tools hold that the model annotates every one of its empty variables.
 # - A variable the model gives a value keeps it, asked nothing; a variable the model comments stays
 #   commented, that is, absent from .env.
 # - An empty variable is taken, in this order, from digests.env (-d, as the chain published it), from
@@ -55,14 +57,6 @@ shift $((OPTIND - 1))
 [ -r "$model" ] || die "$model is not readable"
 [ -z "$digests" ] || [ -r "$digests" ] || die "$digests is not readable"
 
-# is_secret_name NAME: whether the name is one of a password, a secret, a key or a token.
-is_secret_name() {
-	case $1 in
-	*PASSWORD | *SECRET | *KEY | *TOKEN) return 0 ;;
-	*) return 1 ;;
-	esac
-}
-
 # lookup FILE NAME: found=1 and value, the first NAME=value line of FILE.
 lookup() {
 	found=0
@@ -105,6 +99,7 @@ bad=
 drawn=0
 comment=
 form=
+asked=no
 
 header="# Written by setenv.sh from production.env.example (README.md): keep it readable by its owner alone."
 printf '%s\n' "$header" >"$tmp"
@@ -114,8 +109,11 @@ while IFS= read -r line <&3 || [ -n "$line" ]; do
 	"")
 		comment=
 		form=
+		asked=no
 		;;
 	"#@ secret "*) form=${line#"#@ secret "} ;;
+	"#@ ask") asked=yes ;;
+	"#@"*) die "unknown annotation in the model: $line" ;;
 	"#"*)
 		# A variable the model comments out is not a comment of the next question.
 		commented=no
@@ -155,11 +153,13 @@ $name"
 			drawn=$((drawn + 1))
 			added="$added $name"
 			put "$name" "$value"
-		elif [ "$secrets_only" = yes ] && { [ -n "$default" ] || ! is_secret_name "$name"; }; then
+		elif [ "$secrets_only" = yes ] && { [ -n "$default" ] || [ "$asked" = yes ]; }; then
 			:
 		elif [ -n "$default" ]; then
 			added="$added $name"
 			put "$name" "$default"
+		elif [ "$asked" = no ]; then
+			unannotated="$unannotated $name"
 		else
 			lookup "${digests:-/nonexistent}" "$name"
 			given=$found
@@ -167,10 +167,7 @@ $name"
 				eval "if [ -n \"\${$name+x}\" ]; then given=1; value=\${$name}; fi"
 			fi
 			if [ "$given" = 0 ]; then
-				if is_secret_name "$name"; then
-					unannotated="$unannotated $name"
-					value=
-				elif [ -t 0 ]; then
+				if [ -t 0 ]; then
 					[ -z "$comment" ] || printf '\n%s\n' "$comment"
 					printf '%s= ' "$name"
 					IFS= read -r value || value=
@@ -184,16 +181,18 @@ $name"
 		fi
 		comment=
 		form=
+		asked=no
 		;;
 	*)
 		comment=
 		form=
+		asked=no
 		;;
 	esac
 done 3<"$model"
 
 [ -z "$bad" ] || die "the annotation of$bad is not hex24, hex32 or base64"
-[ -z "$unannotated" ] || die "a secret without annotation in the model, nor value:$unannotated"
+[ -z "$unannotated" ] || die "an empty variable of the model without annotation (#@ secret <form>, or #@ ask):$unannotated"
 [ -z "$missing" ] || die "no value, and no terminal to ask it:$missing (give it in the environment, or -d digests.env)"
 
 # What the .env holds that the model does not name stays, after the rest.

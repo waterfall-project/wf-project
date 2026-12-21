@@ -172,8 +172,9 @@ clients:
     defaultClientScopes: [web-origins, acr, profile, roles, basic, email, kc-admin-api]
 
   # The client of the bootstrap, `waterfall-api install`, and of it alone: the link of the first
-  # administrator, valid until it is used (#652). Its secret is given to the bootstrap only, never
-  # to the API nor to the worker, whose service account makes links of an hour.
+  # administrator, valid until it is used (#652). Its secret is given to the bootstrap, to the
+  # service of the restoration and to that of the realm, which apply it, never to the API nor to
+  # the worker, whose service account makes links of an hour.
   - clientId: waterfall-installation
     name: Waterfall installation
     enabled: true
