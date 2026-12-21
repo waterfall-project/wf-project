@@ -260,7 +260,10 @@ le paquet du module —, imports sous `TYPE_CHECKING` compris (US-3480). Une fon
 nom de son fichier (`workload`, `index_history`) s'appelle alors par le module, `from
 waterfall.core.estimate import interface as estimate_interface` puis
 `estimate_interface.workload(…)` : import-linter lit `from …interface import workload` comme un
-import du fichier. Le noyau n'importe ni l'API ni le worker, qui ne s'importent pas l'un l'autre.
+import du fichier. Ce contrat ne voit pas un fichier du noyau atteint par le schéma
+(`from waterfall.schema import projects_tables`) ni par attribut
+(`estimate_interface.kanban.X`) : ces deux cas relèvent de la revue. Le noyau n'importe ni l'API
+ni le worker, qui ne s'importent pas l'un l'autre.
 
 Ce qui n'est pas une fonction du métier — réglages et secrets, journaux, corrélation, exceptions
 typées — vit dans `waterfall.platform`, sous le noyau : le noyau, l'API et le worker l'importent,

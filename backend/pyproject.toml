@@ -155,7 +155,11 @@ unmatched_ignore_imports_alerting = "none"
 
 # Above the core, the same rule (US-3480): a direct import of anything of the core but the
 # `interface` of a module is refused, the package of a module and a file of its interface included.
-# What an interface imports itself is indirect, hence not judged.
+# `ignore_imports` takes the edges to the interfaces off the graph, so nothing is judged beyond
+# them. Indirect imports are allowed for `waterfall.schema`, which the three import and which
+# imports the tables of every module (api, worker, witness -> schema -> core.*.tables). Hence a
+# file of the core reached through the schema (`from waterfall.schema import projects_tables`)
+# or by attribute (`estimate_interface.kanban.X`) is not seen: the review holds these two cases.
 [[tool.importlinter.contracts]]
 name = "The API, the worker and the witness reach a module of the core only through its public interface"
 type = "forbidden"
