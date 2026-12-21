@@ -53,7 +53,7 @@ function frieze() {
     },
     read: (lane: number) => {
       act(() => {
-        result.current.reread({ [TASK]: lane }, undefined, result.current.writer.pending());
+        result.current.reread({ [TASK]: lane }, Date.now(), result.current.writer.pending());
       });
     },
     shown: () => result.current.placed?.[TASK],

@@ -26,8 +26,12 @@
  * otherwise. A later reading is compared by value with what the account is known to hold: one
  * that differs tells a change made elsewhere, as does any reading that follows a write lost. It
  * then becomes what the account holds, and the screen shows it, unless a change waits or is in
- * flight: the screen keeps it, and it replaces the preference whole. A reading or a write that
- * bears no date is taken as it comes.
+ * flight: the screen keeps it, and it replaces the preference whole.
+ *
+ * A reading that bears no date is one without a session read (`readAtOf`): it brings no value,
+ * whatever the account keeps, and is ignored — the screen would be emptied, and the next write
+ * would take from the account what it kept. A write that bears no date is taken as it comes: it
+ * makes no reading older than it was.
  */
 "use client";
 
@@ -122,7 +126,7 @@ export function useKeptValues<V extends KeptValues>(kept: V, goesBack: GoesBack)
   );
   const reread = useCallback((read: V, readAt: number | undefined, pending: boolean) => {
     const { accepted, acceptedAt, unknownAt, writtenAt } = ledger.current;
-    const stale = readAt !== undefined && readAt <= writtenAt;
+    const stale = readAt === undefined || readAt <= writtenAt;
     if (stale || (unknownAt <= acceptedAt && sameKept(accepted, read))) {
       return;
     }

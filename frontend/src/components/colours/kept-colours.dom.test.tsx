@@ -89,7 +89,7 @@ function frieze() {
       });
     },
     /** The page read anew, which brings this colour, read then, as the screen hands it over. */
-    read: (colour: string, readAt?: number) => {
+    read: (colour: string, readAt = Date.now()) => {
       act(() => {
         result.current.reread({ [TASK]: colour }, readAt, result.current.writer.pending());
       });
@@ -360,5 +360,13 @@ describe("the colours held over a page read anew [US-4820]", () => {
     await at.end(1, LOST);
     at.read(SAND);
     expect(at.shown()).toBe(SAND);
+  });
+
+  it("ignores a page read without a session, which bears no date: it says nothing of the account [US-4820]", () => {
+    const { result } = renderHook(() => useKeptColours({ [TASK]: SAND }));
+    act(() => {
+      result.current.reread(undefined, undefined, false);
+    });
+    expect(result.current.colours).toEqual({ [TASK]: SAND });
   });
 });

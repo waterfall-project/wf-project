@@ -6,7 +6,9 @@
  * the dates were calculated at, which the answer carries (`meta.scheduled_at`, #1404).
  *
  * It is the non-regression of the state the pieces of the page share (defect n° 20 of
- * `docs/dev/typescript.md`, #819.3), what a document alone shows; it cites no requirement.
+ * `docs/dev/typescript.md`, #819.3), what a document alone shows; that test cites no requirement.
+ * The page read anew is one too: the frieze takes what it brings only with the date it was read at
+ * (US-4820).
  */
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -102,5 +104,25 @@ describe("the exported image of the timeline shown", () => {
       text: `${timelines[0]?.label ?? ""} — ${project.label}`,
       subtext: `Révision : Révision en cours · Calculé le ${formatTimestamp(meta.scheduled_at, "fr")}`,
     });
+  });
+});
+
+describe("the timelines read anew [US-4820]", () => {
+  it("hands the frieze the date of its reading, without which it would not take what the page brings [US-4820]", async () => {
+    const page = async () => (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        {await TimelinesPage({
+          params: Promise.resolve({ projectId: PROJECT, revisionId: REVISION }),
+          searchParams: Promise.resolve({}),
+        })}
+      </NextIntlClientProvider>
+    );
+    const commissioning = () => screen.getByRole("img", { name: /^Mise en service, du / });
+    const view = render(await page());
+    expect(commissioning()).toHaveAccessibleName(/couloir 1$/);
+    // The account placed the commissioning since, from elsewhere.
+    server.answers = { ...server.answers, "GET /me": "me_grid_settings" };
+    view.rerender(await page());
+    expect(commissioning()).toHaveAccessibleName(/couloir 2$/);
   });
 });

@@ -37,11 +37,11 @@ const TASKS = [row(1), row(8)];
 const CONTROL = row(8).lineage_id;
 const NAVY = "#1e3a8a";
 
-/** The frieze, the lanes and the colours the page read given. */
+/** The frieze, the lanes and the colours the page read given; `readAt` null, without a session. */
 function friezeOf(
   kept?: Record<string, number>,
   colors?: Record<string, string>,
-  readAt = Date.now(),
+  readAt: number | null = Date.now(),
 ) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
@@ -51,7 +51,7 @@ function friezeOf(
         tasks={TASKS}
         kept={kept}
         colors={colors}
-        readAt={readAt}
+        readAt={readAt ?? undefined}
         provenance={{ project: "Projet", code: "PRJ-001", revision: "Révision en cours" }}
         scheduledAt="2026-06-03T08:30:00Z"
         scope="timelines:test"
@@ -113,6 +113,20 @@ describe("the frieze of a page read anew [US-4820]", () => {
     view.rerender(friezeOf());
     expect(station()).toHaveAccessibleName(/couloir 1$/);
     expect(station().style.backgroundColor).toBe("");
+  });
+
+  it("keeps its lanes and its colours over a page read without a session, and writes them next [US-4820]", async () => {
+    const view = render(friezeOf({ [CONTROL]: 1 }, { [CONTROL]: NAVY }));
+    // `GET /me` failed: the page brings no preference, and no date.
+    view.rerender(friezeOf(undefined, undefined, null));
+    expect(station()).toHaveAccessibleName(/couloir 2$/);
+    expect(station()).toHaveStyle({ backgroundColor: NAVY });
+    fireEvent.keyDown(frieze(), { key: "End" });
+    fireEvent.keyDown(frieze(), { key: "ArrowUp", altKey: true });
+    await written(1);
+    expect(server.client?.calls.at(-1)?.body).toMatchObject({
+      timelines: { [STEERING]: { lanes: { [CONTROL]: 0 }, colors: { [CONTROL]: NAVY } } },
+    });
   });
 
   it("keeps a move not yet written over the page read anew, and writes it [US-4820]", async () => {
