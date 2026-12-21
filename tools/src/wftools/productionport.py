@@ -26,7 +26,7 @@ before EADDRINUSE, and would see every port free.
 import errno
 import secrets
 import socket
-import threading
+import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -38,7 +38,9 @@ if TYPE_CHECKING:
     from wftools.productionmetrics import Read
 
 SOCKETS = ["ss", "--listening", "--tcp", "--numeric", "--processes"]
-SUDO_SOCKETS = ["sudo", "-n", *SOCKETS]
+SUDO_LIMIT = "8"
+"""The seconds ``ss`` may take under sudo, bounded by ``timeout`` from inside (#6876)."""
+SUDO_SOCKETS = ["sudo", "-n", "timeout", SUDO_LIMIT, *SOCKETS]
 CONTAINERS = ["docker", "ps", "--format", "{{.Names}}\t{{.Image}}\t{{.Ports}}"]
 HTTPS_PORT = 443
 HTTP_PORT = 80
@@ -50,6 +52,7 @@ LAST_PORT = 65535
 LISTEN = "0A"
 STATE = 3  # the column "st" of the tables
 LIMIT = 10.0
+"""The seconds ``ss`` and ``docker ps`` may take, killed beyond."""
 TRIES = 100
 
 
@@ -61,7 +64,13 @@ def is_report(command: Sequence[str]) -> bool:
 def listening(tables: Sequence[Path] | None = None) -> set[int] | None:
     """Return the ports the kernel lists as listening, on any address; None if it cannot be read.
 
-    Any address counts: the door binds every address, which a listener on one of them prevents.
+    Any address counts: the door binds every address, which a listener on one of them prevents. A
+    line that cannot be read is skipped.
+
+    The tables are those of the network namespace of this process: the detection supposes it is
+    the one of the Docker daemon, which publishes the ports of the door. Where the daemon runs
+    elsewhere (a remote ``DOCKER_HOST``, a rootless daemon with its own namespace), a port the
+    host of the daemon holds is not seen here (#6877).
     """
     found: set[int] = set()
     readable = False
@@ -74,12 +83,19 @@ def listening(tables: Sequence[Path] | None = None) -> set[int] | None:
         for line in lines:
             fields = line.split()
             if len(fields) > STATE and fields[STATE] == LISTEN:
-                found.add(int(fields[1].rpartition(":")[2], 16))
+                try:
+                    found.add(int(fields[1].rpartition(":")[2], 16))
+                except ValueError:
+                    continue
     return found if readable else None
 
 
 def is_held(port: int, tables: Sequence[Path] | None = None) -> bool:
-    """Tell whether something listens on ``port`` of the host: the door could not bind it."""
+    """Tell whether something listens on ``port`` of the host: the door could not bind it.
+
+    As ``listening``, it supposes the namespace of the network of this process is the Docker
+    daemon's (#6877).
+    """
     ports = listening(tables)
     if ports is not None:
         return port in ports
@@ -112,7 +128,7 @@ def free_port(
     them may take it before the door does.
     """
     candidates = _outside_ephemeral(ephemeral)
-    for _ in range(TRIES):
+    for _ in range(TRIES if candidates else 0):
         port = secrets.choice(candidates)
         if port not in avoid and not is_held(port, tables):
             return port
@@ -120,35 +136,19 @@ def free_port(
     raise ProductionError(message)
 
 
-def _within(read: Read, command: Sequence[str], limit: float) -> tuple[int, str]:
-    """Run ``read`` for at most ``limit`` seconds: a hung ``docker ps`` must not stop the trial."""
-    done: list[tuple[int, str]] = []
-    failed: list[Exception] = []
+def _ask(read: Read, command: Sequence[str]) -> str:
+    """Return what ``command`` says, or why it could not: a tool that fails must not stop the trial.
 
-    def work() -> None:
-        try:
-            done.append(read(list(command)))
-        except (OSError, ValueError) as error:
-            failed.append(error)
-
-    thread = threading.Thread(target=work, daemon=True)
-    thread.start()
-    thread.join(limit)
-    if thread.is_alive():
-        message = f"no answer in {limit:g} s"
-        raise TimeoutError(message)
-    if failed:
-        raise failed[0]
-    if not done:
-        message = "no answer"
-        raise OSError(message)
-    return done[0]
-
-
-def _ask(read: Read, command: Sequence[str], limit: float = LIMIT) -> str:
+    The real reader (``wftools.production``) bounds each of these commands by ``LIMIT`` seconds, by
+    the ``timeout=`` of ``subprocess.run``, which kills the child: a hung ``docker ps`` leaves
+    nothing behind (#6876). ``sudo`` is setuid root, which the caller cannot kill: ``ss`` under it
+    is bounded from inside by ``timeout`` (``SUDO_SOCKETS``).
+    """
     try:
-        code, said = _within(read, command, limit)
-    except (OSError, ValueError) as error:
+        code, said = read(list(command))
+    except subprocess.TimeoutExpired:
+        return f"({command[0]} gives no answer in {LIMIT:g} s)"
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         return f"({command[0]} cannot run: {error})"
     return said.strip() if code == 0 else f"({command[0]} exits {code})"
 
@@ -163,21 +163,19 @@ def _sockets_of(said: str, marks: tuple[str, ...]) -> list[str]:
 
 
 def holders(
-    read: Read, ports: Sequence[int] = (HTTP_PORT, HTTPS_PORT), limit: float = LIMIT
+    read: Read, ports: Sequence[int] = (HTTP_PORT, HTTPS_PORT), *, root: bool = False
 ) -> str:
     """Say who holds ``ports`` of the host: its listening sockets and the containers' ports.
 
-    The processes of another user are not named to a user who is not root: ``sudo -n`` is tried
-    then, and its refusal, or its absence, changes nothing.
+    The processes of another user are not named to a user who is not root. ``root`` asks ``sudo -n``
+    for them instead: the trial does it when the door fails to start, not before (#6876), so that a
+    host where ``sudo`` is configured to log or to ask is not touched by a trial that went well.
+    The refusal of ``sudo``, or its absence, is said in the report.
     """
     marks = tuple(f":{port}" for port in ports)
-    sockets = _sockets_of(_ask(read, SOCKETS, limit), marks)
-    if any(not line.startswith("(") and "users:(" not in line for line in sockets):
-        more = _sockets_of(_ask(read, SUDO_SOCKETS, limit), marks)
-        if not any(line.startswith("(") for line in more):
-            sockets = more or sockets
-    containers = _ask(read, CONTAINERS, limit).splitlines()
-    lines = [f"  listening on {', '.join(map(str, ports))}:"]
+    sockets = _sockets_of(_ask(read, SUDO_SOCKETS if root else SOCKETS), marks)
+    containers = _ask(read, CONTAINERS).splitlines()
+    lines = [f"  listening on {', '.join(map(str, ports))}{' (as root)' if root else ''}:"]
     lines += [f"    {line}" for line in sockets or ["(no socket)"]]
     lines += ["  containers and their published ports:"]
     lines += [f"    {line}" for line in containers or ["(none)"]]

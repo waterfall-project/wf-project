@@ -106,11 +106,34 @@ def compose(
     return done.stdout.split() if images else json.loads(done.stdout)
 
 
+@pytest.mark.story("US-5160")
+@pytest.mark.parametrize("mirror", [True, False])
+def test_compose_reads_the_mirror_of_the_shell_only_when_it_is_asked_to(
+    mirror: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # No daemon: ``subprocess.run`` is replaced, and says what environment ``compose`` gives it.
+    seen: list[dict[str, str]] = []
+
+    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        seen.append(options["env"])
+        return subprocess.CompletedProcess(command, 0, "{}", "")
+
+    monkeypatch.setenv("WATERFALL_MIRROR", "ghcr.io/waterfall-project/mirror/")
+    monkeypatch.setattr(subprocess, "run", run)
+    assert compose(PRODUCTION, mirror=mirror) == {}
+    (environment,) = seen
+    if mirror:
+        assert environment["WATERFALL_MIRROR"] == "ghcr.io/waterfall-project/mirror/"
+    else:
+        assert "WATERFALL_MIRROR" not in environment
+
+
 @pytest.fixture(scope="module")
 def isolated() -> dict[str, Any]:
     return compose(PRODUCTION, LOCAL, ISOLATED)
 
 
+@pytest.mark.requirement("WF-CMP-0020-A")
 def test_every_service_of_the_isolated_trial_runs_under_the_slice_the_chain_bounds() -> None:
     """The door and the sink, which only the isolated file declares, are bounded too (US-2810)."""
     written = yaml.safe_load(bounded.override(bounded.PRODUCTION, "waterfall-bounded.slice"))
@@ -185,9 +208,12 @@ def test_every_service_that_resolves_has_no_search_domain_to_add_after_a_name(
 ) -> None:
     # The host's search domain, a runner's, would follow a name not found — keycloak while it
     # restarts — and the sink would name keycloak.<domain>, a server outside that was never asked.
+    # The door has it too (#5099): on a network with a way out, a name not found would go to the
+    # resolver of the host, followed by the domain, with the sink none the wiser. Only the sink,
+    # which asks no name, has none.
     services = isolated["services"]
     for name, service in services.items():
-        if name not in {SINK, DOOR}:
+        if name != SINK:
             assert service.get("dns_search") == ["."], name
 
 

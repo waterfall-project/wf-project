@@ -805,14 +805,14 @@ def main(
 ) -> int:
     """Start the platform, hold it, and remove it; fail naming what it does not do."""
     given = dict(os.environ if environment is None else environment)
-    registry: list[str] = []
+    where, tag = "", ""
     try:
         platform = platform_of(given)
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
         added, pushed = trialregistry.local_images(
-            given, tag, run or runner(given), read or _reader(given)
+            given, tag, run or runner(given), read or reader(given)
         )
-        registry = list(added)
+        where = added.get("WATERFALL_REGISTRY", "")
         started = environment_of({**given, **added}, platform, pushed)
         with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
             started = {**started, **bounded.environment(started.get(PARENT), Path(folder))}
@@ -820,15 +820,15 @@ def main(
             started = {**started, **door}
 
             def commands(setting: Mapping[str, str]) -> tuple[Run, Read]:
-                return run or runner(setting), read or _reader(setting)
+                return run or runner(setting), read or reader(setting)
 
             return hold(started, tag, platform, commands, (send, ask))
     except (ProductionError, RegistryError, OSError, subprocess.CalledProcessError) as error:
         print(f"wftools.production: {error}", file=sys.stderr)
         return 1
     finally:
-        if registry:
-            trialregistry.stop(run or runner(given))
+        if where:
+            trialregistry.stop(run or runner(given), tags=trialregistry.targets(where, tag))
 
 
 def choose_ports(started: Mapping[str, str], platform: Platform) -> tuple[dict[str, str], Platform]:
@@ -873,10 +873,13 @@ def hold(
     up = [*compose, "up", "--detach", "--wait", "--quiet-pull"]
     print(f"  the images {tag}, at {platform.address}", flush=True)
     # Who holds 80 and 443 of the host when the door starts: #6768 failed on a held 443.
-    print(productionport.holders(read, (platform.http_port, platform.https_port)), flush=True)
+    ports = (platform.http_port, platform.https_port)
+    print(productionport.holders(read, ports), flush=True)
     failed = True
     try:
         if code := run(up):
+            # Only now the processes of another user: ``sudo -n`` is not asked of a trial that went.
+            print(productionport.holders(read, ports, root=True), flush=True)
             return code
         if parent := started.get(PARENT):
             check_bounded(compose, read, parent)
@@ -927,8 +930,12 @@ def runner(environment: Mapping[str, str]) -> Run:
     return run
 
 
-def _reader(environment: Mapping[str, str]) -> Read:
+def reader(environment: Mapping[str, str]) -> Read:
+    """Return the function that runs a command and reads what it says; the reports are bounded."""
+
     def read(command: list[str]) -> tuple[int, str]:
+        # The report of the holders of the ports is bounded, its child killed beyond (#6876).
+        limit = productionport.LIMIT if productionport.is_report(command) else None
         done = subprocess.run(
             command,
             cwd=REPOSITORY,
@@ -936,6 +943,7 @@ def _reader(environment: Mapping[str, str]) -> Read:
             capture_output=True,
             text=True,
             check=False,
+            timeout=limit,
         )
         if done.returncode != 0:
             print(done.stderr, file=sys.stderr)

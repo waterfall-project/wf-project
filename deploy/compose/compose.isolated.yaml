@@ -24,6 +24,8 @@
 # 10.213.2.0/24 for the storage —, which no other network of the machine may hold. The services that
 # run once and leave, which Docker no longer lists when the trial reads the names asked, keep an
 # address of their own, from .0.101 (wftools.production.ENDED): their request is named all the same.
+# That address follows the order of ENDED (tools/src/wftools/production.py), not the order of the
+# services below: a service that runs once is added to both, at the next address.
 
 x-sink: &sink
   depends_on:
@@ -70,6 +72,10 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
     volumes:
       - ../../tools/src/wftools/egress.py:/opt/egress.py:ro
+    # No search domain either, though the door is on a network with a way out, where the sink does
+    # not see its names: a name not found (caddy restarting) would else go to the resolver of the
+    # host, followed by the host's domain.
+    dns_search: ["."]
     networks:
       default: {}
       door: {}
