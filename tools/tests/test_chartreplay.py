@@ -86,6 +86,8 @@ def test_the_copy_is_anonymised_with_the_services_stopped_then_the_bootstrap_rep
     pods = next(i for i, step in enumerate(steps) if step.startswith("get pod"))
     assert "component=scheduler" in steps[pods]
     assert "--field-selector status.phase!=Succeeded,status.phase!=Failed" in steps[pods]
+    assert "--no-headers" in steps[pods]
+    assert "custom-columns=NAME:.metadata.name,PHASE:.status.phase" in steps[pods]
     assert waited < pods < anonymised
     upgraded = steps.index("upgrade bootstrap.replay=true")
     assert stopped < suspended < waited < anonymised < upgraded

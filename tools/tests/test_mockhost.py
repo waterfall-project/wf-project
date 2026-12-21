@@ -9,12 +9,17 @@ of the paths reaches it at 127.0.0.1, and the compose of dev builds its own imag
 
 import re
 
+import pytest
+
 from wftools import REPOSITORY
+
+pytestmark = pytest.mark.story("US-5120")
 
 
 def test_make_mock_serves_prism_on_the_loopback_alone() -> None:
     makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
     recipe = re.search(r"^mock:.*\n\t(.*)\n", makefile, re.MULTILINE)
     assert recipe is not None
-    assert "--host 127.0.0.1 " in recipe.group(1)
-    assert ".".join(["0"] * 4) not in recipe.group(1)
+    host = re.search(r"--host (\S+)", recipe.group(1))
+    assert host is not None
+    assert host.group(1) == "127.0.0.1"
