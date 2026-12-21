@@ -18,6 +18,9 @@ metadata:
 spec:
   schedule: {{ .Values.scheduler.schedule | quote }}
   concurrencyPolicy: Forbid
+  # Written out: the upgrade that replays the bootstrap (US-5120) sets it again on a CronJob the
+  # operator suspended by hand, which Helm merges on three ways only if the manifest holds it.
+  suspend: false
   jobTemplate:
     spec:
       backoffLimit: 0

@@ -62,11 +62,14 @@ def test_the_copy_is_anonymised_with_the_services_stopped_then_the_bootstrap_rep
         "scale deployment/waterfall-api deployment/waterfall-worker "
         "deployment/waterfall-keycloak --replicas=0"
     )
+    suspended = steps.index('patch cronjob/waterfall-scheduler --patch {"spec":{"suspend":true}}')
+    waited = next(i for i, step in enumerate(steps) if step.startswith("wait --for=delete pod"))
+    assert "app.kubernetes.io/component in (api,worker,keycloak,scheduler)" in steps[waited]
     anonymised = steps.index(
         "exec deployment/waterfall-restore -c restore -- "
         "waterfall-restore anonymize --yes-this-is-a-copy"
     )
-    assert stopped < anonymised < steps.index("upgrade bootstrap.replay=true")
+    assert stopped < suspended < waited < anonymised < steps.index("upgrade bootstrap.replay=true")
     assert steps[-1] == "logs job/waterfall-install"
 
 
@@ -96,4 +99,12 @@ def test_an_anonymisation_that_names_no_one_or_names_the_real_address_fails_the_
 
 def test_the_command_is_the_one_the_document_gives() -> None:
     document = Path(__file__).resolve().parents[2] / "docs" / "exploitation" / "anonymisation.md"
-    assert " ".join(chartreplay.ANONYMISE) in document.read_text(encoding="utf-8")
+    text = document.read_text(encoding="utf-8")
+    assert " ".join(chartreplay.ANONYMISE) in text
+    # The value of the replay, the Job it reruns, the scheduler suspended and the pods awaited.
+    assert "bootstrap.replay=true" in text
+    assert "job/<installation>-install" in text
+    suspension = """cronjob <installation>-scheduler -p '{"spec":{"suspend":true}}'"""
+    assert chartreplay.SCHEDULER == "scheduler"
+    assert suspension in text
+    assert "kubectl wait --for=delete pod" in text

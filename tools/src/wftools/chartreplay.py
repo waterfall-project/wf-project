@@ -27,7 +27,9 @@ ANONYMISE = ("waterfall-restore", "anonymize", "--yes-this-is-a-copy")
 """The command of the anonymisation, which the document gives for Kubernetes."""
 STOPPED = ("api", "worker", "keycloak")
 """The deployments the document takes to no instance before the anonymisation."""
-ROLLOUT = "--timeout=5m"
+SCHEDULER = "scheduler"
+"""The CronJob the document suspends: it deposits tasks the stopped worker would leave queued."""
+WAIT = "--timeout=5m"
 
 
 @dataclass
@@ -76,19 +78,47 @@ class ReplayTrial:
         ).strip()
 
     def stop(self) -> None:
-        """Take the API, the worker and Keycloak to no instance, and wait for it."""
+        """Take the API, the worker and Keycloak to no instance, suspend the scheduler, wait.
+
+        ``kubectl rollout status`` returns before the pods in termination are gone: the wait is
+        for their deletion. The upgrade that replays the bootstrap gives all back: Helm merges on
+        three ways, and what it renders (``replicas`` of each deployment, ``suspend: false`` of the
+        CronJob) differs from the live object the hand has changed, so it is set again.
+        """
         names = [f"deployment/{chart.RELEASE}-{component}" for component in STOPPED]
         must(
             self.run,
             [*self.kubectl, "scale", *names, "--replicas=0"],
             "take the API, the worker and Keycloak to no instance",
         )
-        for name in names:
-            must(
-                self.run,
-                [*self.kubectl, "rollout", "status", name, ROLLOUT],
-                "wait for the instances to stop",
-            )
+        must(
+            self.run,
+            [
+                *self.kubectl,
+                "patch",
+                f"cronjob/{chart.RELEASE}-{SCHEDULER}",
+                "--patch",
+                '{"spec":{"suspend":true}}',
+            ],
+            "suspend the scheduler",
+        )
+        components = ",".join((*STOPPED, SCHEDULER))
+        must(
+            self.run,
+            [
+                *self.kubectl,
+                "wait",
+                "--for=delete",
+                "pod",
+                "--selector",
+                (
+                    f"app.kubernetes.io/instance={chart.RELEASE},"
+                    f"app.kubernetes.io/component in ({components})"
+                ),
+                WAIT,
+            ],
+            "wait for the pods to be gone",
+        )
 
     def anonymise(self) -> str:
         """Run the anonymisation in the service of the restoration, and return its output."""

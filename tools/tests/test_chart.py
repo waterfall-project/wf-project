@@ -592,3 +592,15 @@ def test_an_image_without_a_name_in_the_registry_stops_the_rendering(
     component = next(iter(names))
     with pytest.raises(ChartError, match=rf"images\.names\.{component}"):
         rendered({"images": {"names": names}})
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_what_the_replay_gives_back_is_written_in_the_manifests(objects: Objects) -> None:
+    # The upgrade of the replay gives back the instances of the API, the worker and Keycloak taken
+    # to zero by hand, and the course of the scheduler suspended: Helm merges on three ways, and
+    # sets again a field only if the manifest it renders holds it, which differs from the live one.
+    deployments = of_kind(objects, "Deployment")
+    for component in ("api", "worker", "keycloak"):
+        assert deployments[component]["spec"]["replicas"] >= 1
+    assert of_kind(objects, "CronJob")["scheduler"]["spec"]["suspend"] is False
