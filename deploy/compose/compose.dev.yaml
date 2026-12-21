@@ -10,9 +10,9 @@ name: waterfall-dev
 services:
   mock:
     # Prism, at the version the Makefile pins, installed in the image of the fake back from its lock
-    # file (mock.Dockerfile, prism/package-lock.json): no npx at the start. Published on the loopback
-    # alone (PLD-10): nothing asks the workstation's network to reach it, where the front below is
-    # meant to be reached from another workstation (#481).
+    # file (mock.Dockerfile, prism/package-lock.json): no npx at the start. Published on the
+    # loopback alone (PLD-10): nothing asks the workstation's network to reach it, where the front
+    # below is meant to be reached from another workstation (#481).
     build:
       context: .
       dockerfile: mock.Dockerfile

@@ -118,3 +118,23 @@ def test_the_development_platform_publishes_the_fake_back_on_the_loopback_alone(
     assert services["mock"]["ports"] == ["127.0.0.1:4010:4010"]
     assert services["front"]["ports"] == ["3000:3000"]
     assert "WATERFALL_DEV_ORIGINS" in services["front"]["environment"]
+
+
+def test_the_recipes_that_start_the_contract_proxy_build_its_image() -> None:
+    """e2e-service, e2e-reference: without --build, a lock of Prism changed alone is not built."""
+    starts = re.findall(r"^\t.*\bup\b.*\bcontract-proxy\b.*$", text("Makefile"), re.MULTILINE)
+    assert len(starts) >= 2
+    assert all("--build" in line for line in starts), starts
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "deploy/compose/README.md",
+        "deploy/compose/compose.prod.yaml",
+        "deploy/compose/production.env.example",
+    ],
+)
+def test_no_file_of_the_production_platform_asks_to_alter_the_role_postgres(path: str) -> None:
+    """PLD-09: the password of the superuser is set by the image, never by an ALTER ROLE."""
+    assert "ALTER ROLE postgres PASSWORD" not in text(path)

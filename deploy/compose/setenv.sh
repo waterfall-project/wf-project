@@ -192,7 +192,8 @@ $name"
 done 3<"$model"
 
 [ -z "$bad" ] || die "the annotation of$bad is not hex24, hex32 or base64"
-[ -z "$unannotated" ] || die "an empty variable of the model without annotation (#@ secret <form>, or #@ ask):$unannotated"
+[ -z "$unannotated" ] || die "an empty variable of the model without annotation \
+(#@ secret <form>, or #@ ask):$unannotated"
 [ -z "$missing" ] || die "no value, and no terminal to ask it:$missing (give it in the environment, or -d digests.env)"
 
 # What the .env holds that the model does not name stays, after the rest.

@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # The fake back — of the public demonstration (compose.demo.yaml), of the development platform
-# (compose.dev.yaml) and, as a proxy, of the paths (compose.paths.yaml, compose.service.yaml): Prism,
-# installed once in the image rather than fetched by npx at every start, from the lock file beside
-# it (prism/package-lock.json), which holds its dependencies by their integrity hash and the
+# (compose.dev.yaml) and, as a proxy, of the paths (compose.paths.yaml, compose.service.yaml):
+# Prism, installed once in the image rather than fetched by npx at every start, from the lock file
+# beside it (prism/package-lock.json), which holds its dependencies by their integrity hash and the
 # overrides of the front for the two it flags (frontend/pnpm-workspace.yaml). The version is the
-# one the Makefile pins (PRISM_VERSION, from frontend/package.json): tools/tests/test_buildsources.py
-# holds that the lock names it, and the build stops when the lock installs another. The contract it
-# serves, waterfall.mock.json, is mounted, never baked in. Same base image as the front, pinned by
-# digest.
+# one the Makefile pins (PRISM_VERSION, from frontend/package.json):
+# tools/tests/test_buildsources.py holds that the lock names it, and the build stops when the lock
+# installs another. The contract it serves, waterfall.mock.json, is mounted, never baked in. Same
+# base image as the front, pinned by digest.
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
 FROM ${WATERFALL_MIRROR}node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5

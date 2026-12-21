@@ -33,7 +33,8 @@ updates:
           - minor
           - patch
   # The front, and the lock of Prism for the images of the fake back (deploy/compose/prism, which
-  # tools/tests/test_buildsources.py holds at the version of the front): one pull request moves both.
+  # tools/tests/test_buildsources.py holds at the version of the front): one pull request moves
+  # both.
   - package-ecosystem: npm
     directories:
       - /frontend
