@@ -15,7 +15,7 @@ import catalogue from "../messages/fr.json" with { type: "json" };
 export function beginning(text: string, rest = ""): RegExp {
   const [start = ""] = text.split("{", 1);
   const escaped = start.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
-  return new RegExp(`${escaped.replaceAll(/[\u00a0\u202f]/g, String.raw`\s`)}${rest}`);
+  return new RegExp(`^${escaped.replaceAll(/[\u00a0\u202f]/g, String.raw`\s`)}${rest}`);
 }
 
 /**
@@ -29,7 +29,10 @@ export const FOLLOWING = beginning(catalogue.tasks.toggle, String.raw`\s:`);
  * catalogue for one (`one { : # tâche suivie}`), with its number.
  */
 const [TOGGLE_START = ""] = catalogue.tasks.toggle.split("{", 1);
-const TOGGLE_ONE = /\{count, plural,.*?\bone \{([^}]*)\}/.exec(catalogue.tasks.toggle)?.[1] ?? "";
+const TOGGLE_ONE = /\{count, plural,.*?\bone \{([^}]*)\}/.exec(catalogue.tasks.toggle)?.[1];
+if (TOGGLE_ONE === undefined) {
+  throw new Error("No `one {…}` in the plural of the toggle of the tracker in the catalogue");
+}
 export const FOLLOWING_ONE = beginning(`${TOGGLE_START}${TOGGLE_ONE.replace("#", "1")}`);
 
 /** The name of the panel of the tasks and messages, the dialog the tracker opens. */

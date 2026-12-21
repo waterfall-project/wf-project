@@ -21,14 +21,14 @@ function forwardedTo(address: string, headers: Record<string, string> = {}): Hea
 }
 
 describe("the proxy of the front", () => {
-  it("tells the request which screen it asks for, its path and its query (#7063)", () => {
+  it("tells the request which screen it asks for, its path and its query (#7063, WF-SEC-0020-A)", () => {
     expect(forwardedTo("http://front.test/projects?tab=a&page=2").get(SCREEN_HEADER)).toBe(
       "/projects?tab=a&page=2",
     );
     expect(forwardedTo("http://front.test/").get(SCREEN_HEADER)).toBe("/");
   });
 
-  it("replaces what the browser sent under that name, and keeps the other headers", () => {
+  it("replaces what the browser sent under that name, and keeps the other headers (WF-SEC-0020-A)", () => {
     const forwarded = forwardedTo("http://front.test/account", {
       [SCREEN_HEADER]: "//evil.test/",
       cookie: "a=b",
