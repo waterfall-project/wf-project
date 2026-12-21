@@ -1169,7 +1169,7 @@ ce compte rendu est une lecture.
 
 ## US-4920 — Sur une branche, chaque grille montre ce qu'elle change, cellule par cellule, et la marque tient après une saisie
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-RIS-0030-A`
 - **opérations** : `listNodes`, `createNode`, `deleteNode`, `moveNodes`, `updateTaskFacet`,
   `updateEstimateLine`, `setPredecessors`, `previewPaste`, `applyPaste`, `undoLastChange`,

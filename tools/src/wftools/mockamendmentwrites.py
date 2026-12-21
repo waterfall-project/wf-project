@@ -78,7 +78,7 @@ def amendment_write(
     version with two contents (#421).
     """
     version = cast("int", mockamendment.structure("amendment")["lock_version"]) + 1
-    before = reading()
+    before, after = reading(), reading(roots)
     if following is not None:
         previous, numbers = following
         before = copy.deepcopy(reading(previous))
@@ -90,19 +90,26 @@ def amendment_write(
     return judged(
         written(
             before,
-            reading(roots),
+            after,
             [mockamendment.own_id(number) for number in writes],
             structure_version=version,
-        )
+        ),
+        after,
     )
 
 
-def judged(answer: JsonObject) -> JsonObject:
+SCHEDULE_DATES = ("start", "finish")
+"""The dates the base of a task re-dated gives (`NodeScheduleBase`, #6985)."""
+
+
+def judged(answer: JsonObject, after: JsonObject) -> JsonObject:
     """Return what a write on a branch answers, each node judged on its own values alone (#6458).
 
     The nodes written and their ancestors carry their difference and their base as the read of the
     branch renders them, but for a task modified by its content alone, which no value of its own
-    marks: the answer of a write says it unchanged, the next read judging it (`NodesWritten`).
+    marks: the answer of a write says it unchanged, the next read judging it (`NodesWritten`). Each
+    task re-dated carries the same difference, as the differential the write leaves (``after``)
+    marks it, and of its base the dates alone that differ (`NodeSchedule`, #6985).
     """
 
     def own(node: Node) -> Node:
@@ -110,10 +117,23 @@ def judged(answer: JsonObject) -> JsonObject:
             return {**node, "difference": mockdiff.UNCHANGED, "changes": [], "base": None}
         return node
 
+    marks = {node["node_id"]: own(node) for node in cast("list[Node]", after["items"])}
+
+    def dated(schedule: Node) -> Node:
+        node = marks[schedule["node_id"]]
+        base = cast("Node | None", node["base"])
+        if base is None:
+            return {**schedule, "difference": node["difference"], "base": None}
+        task = cast("Node", base.get("task") or {})
+        dates = {key: task[key] for key in SCHEDULE_DATES if key in task}
+        given: Node = {"task": dates} if dates else {}
+        return {**schedule, "difference": node["difference"], "base": given}
+
     return {
         **answer,
         "nodes": [own(node) for node in cast("list[Node]", answer["nodes"])],
         "ancestors": [own(node) for node in cast("list[Node]", answer["ancestors"])],
+        "rescheduled": [dated(each) for each in cast("list[Node]", answer["rescheduled"])],
     }
 
 
@@ -308,8 +328,9 @@ def node_deleted_amendment() -> JsonObject:
     node_id = mockamendment.own_id(BLOCKS)
     roots = amended(mockamendment.amendment(), line=removed(BLOCKS))
     version = cast("int", mockamendment.structure("amendment")["lock_version"]) + 1
+    after = reading(roots)
     answer = judged(
-        written(reading(), reading(roots), [], deleted=[node_id], structure_version=version)
+        written(reading(), after, [], deleted=[node_id], structure_version=version), after
     )
     items = cast("list[Node]", reading(roots)["items"])
     return {**answer, "nodes": [node for node in items if node["node_id"] == node_id]}
@@ -581,13 +602,10 @@ def paste_applied_amendment_skipping() -> JsonObject:
     return _applied(SKIPPING_BLOCK, SKIPPING_TARGET, mockamendment.amendment(), None)
 
 
-def _applied(
-    block: Block,
-    target: int,
-    roots: tuple[Task, ...],
-    following: tuple[Iterable[Task], Sequence[int]] | None,
-) -> JsonObject:
-    """Return what applyPaste answers to a block on the amendment from ``target``, on ``roots``."""
+def block_pasted(
+    block: Block, target: int, roots: tuple[Task, ...]
+) -> tuple[tuple[Task, ...], list[int]]:
+    """Return the description a block pasted from ``target`` leaves, and the nodes it writes."""
     if paste_plan_amendment(block, target)["rejected"]:
         message = "the block pasted on the amendment is refused in part"
         raise ValueError(message)
@@ -610,7 +628,18 @@ def _applied(
             quantity=Decimal(quantity),
         )
 
-    answer = amendment_write(amended(roots, task, line), targets, following=following)
+    return amended(roots, task, line), targets
+
+
+def _applied(
+    block: Block,
+    target: int,
+    roots: tuple[Task, ...],
+    following: tuple[Iterable[Task], Sequence[int]] | None,
+) -> JsonObject:
+    """Return what applyPaste answers to a block on the amendment from ``target``, on ``roots``."""
+    pasted, targets = block_pasted(block, target, roots)
+    answer = amendment_write(pasted, targets, following=following)
     return {**answer, "rejected": []}
 
 

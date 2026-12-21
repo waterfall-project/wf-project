@@ -1375,8 +1375,7 @@ Une grille qui lit un différentiel (`CostStructure.kind` = `amendment`) est un 
 structure principale, que le serveur calcule (`Node.difference`, rendu sur chaque nœud, avec les
 nœuds retirés à leur place) : elle reçoit `GridConfig.difference` (`withDifference`, `nodes.tsx`) et
 une colonne `DiffMark` en tête (`diff-mark.tsx`, `DIFF_MARK_KEY`), avant le numéro. Le caractère dit
-la différence — `+` un ajout, `-` un retrait, `M` une modification, une récapitulative dont le
-contenu change comprise —, la couleur le double, la marque dans le vert, le rouge ou le jaune de son
+la différence — `+` un ajout, `-` un retrait, `M` une modification —, la couleur le double, la marque dans le vert, le rouge ou le jaune de son
 jeton et la ligne teintée du même (`--diff-added`, `--diff-removed`, `--diff-modified` et leurs
 `-mark`, avec leurs valeurs sombres), jamais la couleur seule : le mot — « Ajouté », « Retiré », «
 Modifié » — est lu par qui ne voit ni l'un ni l'autre, et un nœud inchangé ne porte rien. Les jetons
@@ -1387,6 +1386,18 @@ ni « Supprimer » ni Ctrl+Suppr, il ne se déplace pas, rien ne se dépose à c
 `structure-rules.ts`, #1185), et la cellule des prédécesseurs suit `editable_fields`
 (`task.predecessors`) : celle d'une tâche retirée, qui ne le nomme pas, n'est pas saisissable
 (#1257).
+Une branche — un différentiel, le devis propre d'un risque — donne aussi, de chaque nœud modifié
+qu'elle lit ou qu'une écriture rend, les valeurs de sa base (`Node.base`, US-4920) : la cellule qui
+diffère porte la marque et la valeur de la base de la grille comparée (`base-mark.tsx`), et une
+ligne n'est marquée et teintée modifiée que lorsqu'une colonne que la grille montre diffère
+(`GridConfig.shownMarks`, `GridColumn.differs`, `shownDifference` de `columns.ts`) — la cellule,
+les dates, la durée et les liaisons que dessine le Gantt, la place dans l'arbre pour le libellé ;
+un prédécesseur marque la tâche au planning, non au devis, les heures d'une ligne la ligne et sa
+tâche au devis, non au planning ; une récapitulative modifiée par son seul contenu n'est marquée
+nulle part. « Écarts seulement » reste le filtre du serveur, qui garde toutes les lignes que la
+branche désigne, marquées ou non. La ligne répondue par une écriture arrive marquée, sans relecture
+de la branche, et une tâche redatée prend la marque et les dates de base que la réponse lui donne
+(`NodeSchedule`, `rescheduled` de `nodes.tsx`), les autres valeurs de sa base gardées.
 
 La comparaison de deux révisions (`/revisions?from_revision_id=…&to_revision_id=…`) est la même
 grille, en lecture seule (`comparison-grid.tsx`, `components/revisions/`) : les nœuds de

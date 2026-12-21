@@ -15808,6 +15808,45 @@ l'ouverture à son adresse (…4002, `open_succeeded`) et la révision ouverte �
 (`wftools.mock`). Écartée : garder l'opération synchrone et tenir deux secondes, la copie
 dépendant du volume (WF-ARC-0090).
 
+### Les tâches redatées d'une écriture de branche portent leur marque (US-4920/L3, #6985)
+
+C3 étendu, décision de l'auteur du 2026-12-20 sur #6985 : une tâche qu'une écriture redate sans la
+rendre entière (`NodesWritten.rescheduled`) ne portait aucune marque, et le critère d'US-4920 « les
+tâches redatées que l'écriture renvoie portent la leur » n'était tenu que pour celles que
+`ancestors` rend. Sur une branche, `NodeSchedule` porte désormais `difference`, jugée comme celle
+d'un nœud de `nodes` — sur la présence de la tâche dans la base et sur toutes ses valeurs propres,
+non ses seules dates, une tâche modifiée par son seul contenu rendue `unchanged` —, et `base`, de
+forme `NodeScheduleBase` : sous `task`, la date de début et la date de fin de la base, chacune
+seulement si elle diffère de celle rendue ; `{}` quand aucune ne diffère, la tâche étant modifiée par
+une autre valeur ; nul pour une tâche ajoutée ou inchangée ; nul ou omis sur la structure
+principale. La grille remplace par elle les dates de la base de la ligne lue, et garde les autres
+valeurs. Retenue : la forme la plus étroite qui laisse marquer une cellule de date avec la valeur de
+la base, sous les noms de `ComparedNodeBase` (`task.start`, `task.finish`), pour que la grille la
+lise comme les autres. Écartées : `ComparedNodeBase` entier, qui aurait fait de la projection du
+calendrier un nœud et redit des valeurs qu'un redatage ne change pas ; `changes`, que le front ne
+lit pas. `reinflated` (`NodeInflation`) reste sans marque. Exemple :
+`task_duration_entered_amendment` (`wftools.mockamendmentredated`), la reprise des essais de
+câblage de l'avenant 2 portée de cinq à huit jours : la mise en service, redatée, `modified` avec
+les dates de la structure principale, le montage des armoires, dont seule la marge change,
+`modified` par ses montants, sa base vide. La forme des marques des tâches redatées des autres
+exemples d'avenant suit (`wftools.mockamendmentwrites.judged`).
+
+Dans la même entrée, deux précisions de texte (#6986, #6987, point 3) : la description de
+`NodesWritten.nodes` dit ce que rendent l'annulation et le rétablissement d'une suppression sur une
+branche — l'annulation rend les nœuds qu'elle ramène sous leurs identifiants dans la branche, non
+sous celui du nœud de la base que la suppression rendait `removed`, et la grille rapproche les deux
+par la lignée (`lineage_id`) ; le rétablissement répond comme la suppression. `info.version` reste
+`1.8.0`, le contrat d'EP-45, que `main` n'a pas encore reçu : deux propriétés facultatives et deux
+schémas s'ajoutent, sans rien retirer.
+
+Un exemple de plus, sans changer le contrat : `estimate_line_hours_amendment`
+(`wftools.mockamendmentwrites`), les heures de la « Mise en service sur site », que l'avenant 2
+modifie déjà (120 heures au lieu de 80), saisies à 130 après le collage d'un bloc sur elle
+(`paste_applied_amendment`, qui l'a écrite d'abord : un exemple ne rend pas deux contenus d'un
+nœud à une même version) : la ligne reste `modified`, sa base celle de la structure principale. Il
+porte le critère d'US-4920 « après la saisie d'une autre cellule de la même ligne, elle est toujours
+présentée modifiée », qu'aucun exemple n'éprouvait sur une ligne déjà modifiée.
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

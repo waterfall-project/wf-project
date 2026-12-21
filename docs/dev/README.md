@@ -1371,8 +1371,7 @@ A grid that reads a differential (`CostStructure.kind` = `amendment`) is a diff 
 structure, which the server computes (`Node.difference`, rendered on each node, with the removed
 nodes in their place): it receives `GridConfig.difference` (`withDifference`, `nodes.tsx`) and a
 `DiffMark` column at the head (`diff-mark.tsx`, `DIFF_MARK_KEY`), before the number. The character
-says the difference — `+` an addition, `-` a removal, `M` a modification, a summary task whose
-content changes included —, the colour doubles it, the mark in the green, the red or the yellow of
+says the difference — `+` an addition, `-` a removal, `M` a modification —, the colour doubles it, the mark in the green, the red or the yellow of
 its token and the row tinted the same (`--diff-added`, `--diff-removed`, `--diff-modified` and
 their `-mark`, with their dark values), never the colour alone: the word — « Added », « Removed »,
 « Modified » — is read by whoever sees neither, and an unchanged node carries nothing. The tokens
@@ -1382,6 +1381,18 @@ is read and not touched: no structure gesture is offered on it, neither « Inser
 nor Ctrl+Delete, it does not move, nothing drops next to it (`isRemoved`, `structure-rules.ts`,
 #1185), and the predecessors cell follows `editable_fields` (`task.predecessors`): that of a
 removed task, which does not name it, is not enterable (#1257).
+A branch — a differential, the own estimate of a risk — also gives, of each modified node it reads
+or a write returns, the values of its base (`Node.base`, US-4920): the cell that differs carries the
+mark and the base value of the compared grid (`base-mark.tsx`), and a row is marked and tinted
+modified only when a column the grid shows differs (`GridConfig.shownMarks`, `GridColumn.differs`,
+`shownDifference` in `columns.ts`) — the cell, the dates, the duration and the links the Gantt
+draws, the place in the tree for the label; a predecessor marks the task in the planning, not in
+the estimate, the hours of a line the line and its task in the estimate, not in the planning; a
+summary task modified by its content alone is marked nowhere. « Differences only » stays the
+server's filter, which keeps every row the branch designates, marked or not. The row returned by a
+write arrives marked, without reading the branch anew, and a re-dated task takes the mark and the
+base dates the answer gives it (`NodeSchedule`, `rescheduled` in `nodes.tsx`), the other values of
+its base kept.
 
 The comparison of two revisions (`/revisions?from_revision_id=…&to_revision_id=…`) is the same grid,
 read-only (`comparison-grid.tsx`, `components/revisions/`): the nodes of `compareRevisions` — the

@@ -5149,6 +5149,15 @@ class Node(ContractModel):
     ] = None
 
 
+class NodeScheduleBaseDates(ContractModel):
+    start: WorkInstant | None = None
+    finish: WorkInstant | None = None
+
+
+class NodeScheduleBase(ContractModel):
+    task: NodeScheduleBaseDates | None = None
+
+
 class NodeSchedule(ContractModel):
     node_id: Uuid
     start: WorkInstant
@@ -5175,6 +5184,18 @@ class NodeSchedule(ContractModel):
             description="Finish overdue: true for a started task whose finish is earlier than the calculation date (WF-RAE-0040), like `TaskFacet.finish_overdue`."
         ),
     ]
+    difference: Annotated[
+        NodeDifference | None,
+        Field(
+            description="On a branch — a differential, the own estimate of a risk —, the task's difference, as a node of `NodesWritten.nodes` carries it (`Node.difference`): judged on its presence in what the branch is read against and on all its own values, not its dates alone — a task whose dates are back to those of the base stays `modified` when another of its values differs —, a task modified by its content alone being `unchanged` here, the next read judging it (WF-REV-0110, WF-RIS-0030; #6458, #6985). Null — or omitted — on the main structure. The grid takes it as the mark of the row."
+        ),
+    ] = None
+    base: Annotated[
+        NodeScheduleBase | None,
+        Field(
+            description="On a branch, for a `modified` task, the dates its base carried that differ from those returned (`NodeScheduleBase`); empty when neither differs, the task being modified by another value. Null for a task added or unchanged, and null — or omitted — on the main structure. The grid replaces with it the dates of the base of the row it read (`Node.base`), and keeps the other values there: the mark of a date cell and the value of the base follow the write without a read (#6985)."
+        ),
+    ] = None
 
 
 class NodeInflation(ContractModel):
@@ -5203,7 +5224,7 @@ class NodesWritten(ContractModel):
     nodes: Annotated[
         list[Node],
         Field(
-            description="The nodes written, as they now are, in outline order; each node is returned once. Besides those the write names, they include the siblings whose rank it moved, at the version that advanced theirs (`moveNodes`, `createNode`; US-3910): a former ancestor of a node moved is returned in `ancestors` instead. After a deletion, only the provision lines it moves under their new task, empty when it moves none, and after the write of the structure itself (`updateCostStructure`), which writes no node. On a branch, a deletion also returns the nodes of its base that it removes, at the place they had, `removed` and read-only (`editable_fields` empty), as the read of the branch returns them; a node the branch had added, and that its base does not carry, is not returned, gone (#6458)."
+            description="The nodes written, as they now are, in outline order; each node is returned once. Besides those the write names, they include the siblings whose rank it moved, at the version that advanced theirs (`moveNodes`, `createNode`; US-3910): a former ancestor of a node moved is returned in `ancestors` instead. After a deletion, only the provision lines it moves under their new task, empty when it moves none, and after the write of the structure itself (`updateCostStructure`), which writes no node. On a branch, a deletion also returns the nodes of its base that it removes, at the place they had, `removed` and read-only (`editable_fields` empty), as the read of the branch returns them; a node the branch had added, and that its base does not carry, is not returned, gone (#6458). The undoing of such a deletion (`undoLastChange`, `UndoResult.written`) returns the nodes it brings back, as they are in the branch again, under their identifiers in the branch, each with its mark — `unchanged` when nothing of it differs from the base, `added` for a node the branch had added —, not under the identifier of the node of the base under which the deletion returned it `removed`: the grid finds that row by its lineage (`lineage_id`), the same, and replaces it with the node returned. Its redoing (`redoLastUndo`) answers as the deletion does: the nodes of the base removed again, under the identifiers of the base, at their place, `removed` and read-only, a node the branch had added gone; a summary task it leaves without a subordinate is among the nodes it writes again (`nodes`), before them, and not among the ancestors (#6986, #6987)."
         ),
     ]
     ancestors: Annotated[
@@ -5215,7 +5236,7 @@ class NodesWritten(ContractModel):
     rescheduled: Annotated[
         list[NodeSchedule],
         Field(
-            description="The non-summary tasks whose start, finish, total float or criticality have changed through the write without being written — the successors of a link or of an entered duration, the automatic tasks without a predecessor and their successors that the planning start date shifts, and what the critical path shifts (WF-PLA-0020, WF-PLA-0100) —, each one once, in outline order; empty when nothing else moved. A projection of their schedule, not the whole node: a chain of a thousand tasks stays light. The summary tasks they shift are returned whole in `ancestors`. Neither the ones nor the others see their counter advance: it follows only writes (`LockVersion`). The amounts that depend on the dates — the amounts, inflation included, the consumption year — are not there: they are in `reinflated`. Unlike `reinflated`, a task that `ancestors` returns whole — the carrier of a written line that the write re-dates — also appears there: both carry the same dates, and the grid can read either one."
+            description="The non-summary tasks whose start, finish, total float or criticality have changed through the write without being written — the successors of a link or of an entered duration, the automatic tasks without a predecessor and their successors that the planning start date shifts, and what the critical path shifts (WF-PLA-0020, WF-PLA-0100) —, each one once, in outline order; empty when nothing else moved. A projection of their schedule, not the whole node: a chain of a thousand tasks stays light. The summary tasks they shift are returned whole in `ancestors`. Neither the ones nor the others see their counter advance: it follows only writes (`LockVersion`). The amounts that depend on the dates — the amounts, inflation included, the consumption year — are not there: they are in `reinflated`. Unlike `reinflated`, a task that `ancestors` returns whole — the carrier of a written line that the write re-dates — also appears there: both carry the same dates, and the grid can read either one. On a branch, each one carries its mark and the dates of its base (`NodeSchedule.difference`, `NodeSchedule.base`), so that a task re-dated without being returned whole is marked as the read marks it (#6985)."
         ),
     ]
     reinflated: Annotated[

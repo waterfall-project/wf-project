@@ -8,10 +8,11 @@ On a branch — a differential, the own estimate of a risk —, each node of ``n
 presence of the node in the base and on its own values alone, entered or computed: a summary
 carries the mark of its amounts and of its dates. The mark of a node modified by its content alone
 is not given here — the contract has the next read judge it —: such a node is ``unchanged``,
-without base. The nodes of the base a write removes — a deletion, an undoing, a redoing — are
-given back in ``nodes``, at the place they had, ``removed`` and read-only, as the read returns
-them, with what the union holds under them; a node the branch had added, which its base does not
-carry, is not, gone.
+without base. Each task of ``rescheduled`` carries its mark as well, and the dates of its base
+alone (``NodeSchedule``, #6985). The nodes of the base a write removes — a deletion, an undoing,
+a redoing — are given back in ``nodes``, at the place they had, ``removed`` and read-only, as the
+read returns them, with what the union holds under them; a node the branch had added, which its
+base does not carry, is not, gone.
 
 The marks are taken from the reading the numbering of the write already makes (``branch_read``):
 the union of the branch and of its base, read whole once, numbers the nodes given back and marks
@@ -37,6 +38,8 @@ if TYPE_CHECKING:
 MODIFIED = NodeDifference.modified.value
 REMOVED = NodeDifference.removed.value
 UNCHANGED = NodeDifference.unchanged.value
+# What the base of a task re-dated gives of its values: its dates alone (``NodeScheduleBase``).
+DATES = frozenset({"task.start", "task.finish"})
 
 
 def branch_written(
@@ -67,6 +70,10 @@ def branch_written(
         held = at.get(node["node_id"])
         if held is not None:
             node.update(_mark(held))
+    for task in cast("list[dict[str, Any]]", body["rescheduled"]):
+        held = at.get(task["node_id"])
+        if held is not None:
+            task.update(_dated(held))
     return body
 
 
@@ -82,6 +89,19 @@ def _mark(node: ComparedNode) -> dict[str, Any]:
         "difference": node.difference,
         "changes": list(node.changes),
         "base": base_body(node.base, None),
+    }
+
+
+def _dated(node: ComparedNode) -> dict[str, Any]:
+    """Give the mark of a task re-dated, and of its base the dates alone (``NodeSchedule``, #6985).
+
+    Its difference is the one of a node given back whole (``_mark``), judged on all its own values;
+    its base keeps only the dates that differ, ``{}`` when neither does.
+    """
+    mark = _mark(node)
+    return {
+        "difference": mark["difference"],
+        "base": None if mark["base"] is None else base_body(node.base, DATES),
     }
 
 

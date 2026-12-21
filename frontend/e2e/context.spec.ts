@@ -141,28 +141,32 @@ test("a grid opened on a differential structure names it, chosen in the banner, 
     "Avenant 2 — reprise des essais",
   );
   // The grid reads the nodes of the amendment, each marked by the difference the server renders
-  // (US-0500). The planning asks for tasks alone (`kinds`): the lines of the amendment are not
-  // among its rows. The fake back marks its first five tasks, in this order, as
+  // (US-0500), a task modified only where a value the planning shows differs (US-4920). The
+  // planning asks for tasks alone (`kinds`): the lines of the amendment are not among its rows. The
+  // fake back marks its first five tasks, in this order, as
   // `test_the_ranks_among_the_tasks_the_planning_journeys_read` holds (tools/tests/
-  // test_mockstructure.py): a task modified, a task added, a task modified again. The service marks
-  // the tasks the amendment 2 touches among the thousand of the witness: modified from the seventh
-  // row, two added at the fifteenth, a task modified again at the seventeenth.
+  // test_mockstructure.py): a task modified, a task modified by its amounts alone, which the
+  // planning does not mark, two tasks added, a task modified again. The service marks the tasks the
+  // amendment 2 touches among the thousand of the witness: the installation on site modified at
+  // the thirteenth row, two tasks added at the fifteenth, the commissioning modified at the
+  // seventeenth; the tasks modified by their amounts alone — the control station and its
+  // cabling at the seventh and eighth rows, the assembly on site at the fourteenth — bear no mark.
   const grid = page.getByRole("treegrid", { name: "Grille de planning" });
   const mark = (row: number) => rowAt(grid, row).getByRole("gridcell").first();
   await expect(grid.getByRole("columnheader").first()).toHaveAccessibleName("Écart");
   const marks: readonly (readonly [row: number, shown: string])[] = inService
     ? [
-        [6, ""],
-        [7, "MModifié"],
-        [8, "MModifié"],
-        [9, ""],
+        [7, ""],
+        [8, ""],
+        [13, "MModifié"],
+        [14, ""],
         [15, "+Ajouté"],
         [16, "+Ajouté"],
         [17, "MModifié"],
       ]
     : [
         [1, "MModifié"],
-        [2, "MModifié"],
+        [2, ""],
         [3, "+Ajouté"],
         [4, "+Ajouté"],
         [5, "MModifié"],
