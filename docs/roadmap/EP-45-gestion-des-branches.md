@@ -711,7 +711,8 @@ elle arrive marquée.
 
 **Le Gantt (US-4930).** La barre prend la teinte et le signe de sa tâche ; une tâche retirée se
 dessine aux dates de sa base ; la barre de la base, fine, se dessine quand `base` porte une date ou
-la durée. `layout.ts` et `gantt.tsx` ; l'image exportée ne change pas.
+la durée. `layout.ts` et `gantt.tsx` ; sans branche, l'axe et l'image exportée sont ceux d'avant ;
+sur une branche, l'axe atteint les dates de base des lignes marquées.
 
 **Le montant d'un avenant (US-4940).** Calculé à la lecture, par l'écart des totaux réestimés de
 l'avenant et de sa base, par nature de coût : `CostStructure` le porte pour un avenant non
@@ -1273,8 +1274,9 @@ pour une tâche modifiée dont `base` porte une date ou la durée, la barre de l
 est dessinée aux dates de sa base quand elle en porte. `branch-bar.tsx` dessine le trait de la couleur de
 la marque, le signe (`+`, `-`, `M`, `markCharacter`), la tâche retirée creuse et en pointillés, la barre
 fine de la base, l'infobulle des deux dates, la légende ; `bars.tsx` reçoit les parties d'une rangée tirées
-de `gantt.tsx`. Le nom accessible dit la différence et les dates de la base. L'axe et l'image exportée sont
-ceux d'avant. Tests : `layout.test.ts`, `gantt-branch.dom.test.tsx`.
+de `gantt.tsx`. Le nom accessible dit la différence et les dates de la base. Sans branche, l'axe et
+l'image exportée sont ceux d'avant ; sur une branche, l'axe atteint les dates de base des lignes
+marquées. Tests : `layout.test.ts`, `gantt-branch.dom.test.tsx`.
 
 **Hors périmètre.** Les chronologies et l'arborescence de tâches. Les images exportées.
 
