@@ -432,6 +432,7 @@ paths = [
     "tools/src/wftools/chartstateless.py",
     "tools/src/wftools/charttrial.py",
     "tools/src/wftools/chartupgrade.py",
+    "tools/src/wftools/chartversion.py",
     # The gaps of the upgrade a version announces (US-5110), and the command line of Redis the
     # trial reads.
     "tools/src/wftools/upgradeknown.py",
@@ -456,6 +457,7 @@ paths = [
     "tools/tests/test_chartsecurity.py",
     "tools/tests/test_chartstateless.py",
     "tools/tests/test_chartupgrade.py",
+    "tools/tests/test_chartversion.py",
     "tools/tests/test_upgradeknown.py",
     "tools/tests/test_rediscommand.py",
     "tools/tests/test_chartdrain.py",

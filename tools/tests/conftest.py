@@ -37,6 +37,7 @@ TRIAL_MODULES = (
     "test_chartupgrade_console",
     "test_chartupgrade_redis",
     "test_chartupgrade_serving",
+    "test_chartversion",
     "test_componentmetrics",
     "test_door",
     "test_isolated",

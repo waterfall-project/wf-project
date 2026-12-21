@@ -400,10 +400,12 @@ def test_every_command_of_the_trial_is_named_by_what_it_is_for() -> None:
 def test_the_images_are_loaded_by_the_tool_of_kind_and_by_none_on_k3s(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, distribution: str, kind: list[str] | None
 ) -> None:
-    seen: list[tuple[list[str] | None, str, str]] = []
+    seen: list[tuple[list[str] | None, str, str, bool]] = []
 
-    def load(_: object, tool: list[str] | None, name: str, tag: str) -> dict[str, str]:
-        seen.append((tool, name, tag))
+    def load(
+        _: object, tool: list[str] | None, name: str, tag: str, *, former: bool
+    ) -> dict[str, str]:
+        seen.append((tool, name, tag, former))
         return {"front": "sha256:x"}
 
     monkeypatch.setattr(chartimages, "load", load)
@@ -416,7 +418,8 @@ def test_the_images_are_loaded_by_the_tool_of_kind_and_by_none_on_k3s(
         distribution=distribution,
     )
     assert trial.load("cluster", "abc") == {"front": "sha256:x"}
-    assert seen == [(kind, "cluster", "abc")]
+    assert trial.load("cluster", "abc", former=True) == {"front": "sha256:x"}
+    assert seen == [(kind, "cluster", "abc", False), (kind, "cluster", "abc", True)]
 
 
 @pytest.mark.story("US-5060")

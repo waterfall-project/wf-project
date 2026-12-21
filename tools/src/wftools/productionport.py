@@ -41,6 +41,11 @@ SOCKETS = ["ss", "--listening", "--tcp", "--numeric", "--processes"]
 SUDO_LIMIT = "8"
 """The seconds ``ss`` may take under sudo, bounded by ``timeout`` from inside (#6876)."""
 SUDO_SOCKETS = ["sudo", "-n", "timeout", SUDO_LIMIT, *SOCKETS]
+"""``ss`` as root, without a prompt: the ``sudoers`` of the user must let ``sudo -n`` run
+``timeout`` with ``ss`` — not ``ss`` alone, which ``timeout`` hides from it —, else ``sudo`` refuses
+and the holder of the port is not named (#7046)."""
+TIMED_OUT = 124
+"""The exit code of ``timeout`` when it ended its command at the limit."""
 CONTAINERS = ["docker", "ps", "--format", "{{.Names}}\t{{.Image}}\t{{.Ports}}"]
 HTTPS_PORT = 443
 HTTP_PORT = 80
@@ -142,7 +147,9 @@ def _ask(read: Read, command: Sequence[str]) -> str:
     The real reader (``wftools.production``) bounds each of these commands by ``LIMIT`` seconds, by
     the ``timeout=`` of ``subprocess.run``, which kills the child: a hung ``docker ps`` leaves
     nothing behind (#6876). ``sudo`` is setuid root, which the caller cannot kill: ``ss`` under it
-    is bounded from inside by ``timeout`` (``SUDO_SOCKETS``).
+    is bounded from inside by ``timeout`` (``SUDO_SOCKETS``), whose code ``TIMED_OUT`` is a
+    limit reached, said as the other (#7046). A ``sudo`` that exits otherwise has refused, or ``ss``
+    failed: the report says what its ``sudoers`` must allow.
     """
     try:
         code, said = read(list(command))
@@ -150,7 +157,16 @@ def _ask(read: Read, command: Sequence[str]) -> str:
         return f"({command[0]} gives no answer in {LIMIT:g} s)"
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         return f"({command[0]} cannot run: {error})"
-    return said.strip() if code == 0 else f"({command[0]} exits {code})"
+    if code == 0:
+        return said.strip()
+    if list(command) == SUDO_SOCKETS:
+        if code == TIMED_OUT:
+            return f"({SOCKETS[0]} gives no answer in {SUDO_LIMIT} s)"
+        return (
+            f"(sudo exits {code}: its sudoers must let it run `timeout {SUDO_LIMIT} ss` without "
+            "a password)"
+        )
+    return f"({command[0]} exits {code})"
 
 
 def _sockets_of(said: str, marks: tuple[str, ...]) -> list[str]:

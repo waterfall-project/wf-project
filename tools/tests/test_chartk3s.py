@@ -34,7 +34,7 @@ def test_k3s_is_pulled_by_the_digest_of_its_manifest_and_is_not_the_kubernetes_o
     # two distributions at two versions, the one of kind being the oldest the chart declares: were
     # k3s on that minor, the trial would try the same Kubernetes twice
     minor = re.search(r":v(\d+)\.(\d+)\.", chartk3s.K3S)
-    assert minor
+    assert minor, f"K3S must carry its Kubernetes minor, :vX.Y., before its digest: {chartk3s.K3S}"
     assert (int(minor[1]), int(minor[2])) != kubeversions.minimum()
 
 

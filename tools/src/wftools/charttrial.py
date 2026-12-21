@@ -287,10 +287,13 @@ class Trial:
         else:
             self.run([*self.tools.kind, "delete", "cluster", "--name", name])
 
-    def load(self, name: str, tag: str) -> dict[str, str]:
-        """Load the images of the tag into the cluster; return the digest of each."""
+    def load(self, name: str, tag: str, *, former: bool = False) -> dict[str, str]:
+        """Load the images of the tag into the cluster; return the digest of each.
+
+        ``former`` says the images of a commit were published before the renaming (#5178).
+        """
         kind = None if self.distribution == K3S else self.tools.kind
-        return chartimages.load((self.run, self.read), kind, name, tag)
+        return chartimages.load((self.run, self.read), kind, name, tag, former=former)
 
     def ingress(self) -> str:
         """Install Traefik, serving HTTPS on the port of the node; return its address inside.
