@@ -6,6 +6,7 @@ The steps are held against a ``kubectl`` that answers as a test tells it; that t
 cluster is the trial itself (``wftools.charttrial``).
 """
 
+import re
 import time
 from pathlib import Path
 
@@ -192,7 +193,17 @@ def test_the_command_is_the_one_the_document_gives() -> None:
     assert f"timeout {chartreplay.SCHEDULER_WAIT:.0f} sh -c 'until" in text
     assert "`Pending`" in text
     assert "`Unknown`" in text
+    # The loop tests the status of `kubectl get`, and only a bound reached stops the anonymisation.
+    assert re.search(
+        r"until pods=\$\(kubectl get pod [^)]*--output name\) && \[ -z \"\$pods\" \]", text
+    )
+    assert re.search(
+        r"done' && \\\n\s+kubectl exec deployment/<installation>-restore -c restore -- "
+        r"waterfall-restore anonymize",
+        text,
+    )
     assert "--force-conflicts" in text
-    assert "--dry-run=server" in text
+    # The simulation is the same command without --force-conflicts, which would hide the conflicts.
+    assert "**sans** `--force-conflicts` et avec `--dry-run=server`" in " ".join(text.split())
     assert "kubectl rollout status" in text
     assert "--for=condition=Available" not in text
