@@ -16,13 +16,17 @@
  */
 import "server-only";
 
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import type { components } from "@/api/generated/schema";
 import { reach } from "@/api/problem";
 import { ACCOUNT_REFUSALS, accountRefusalOf } from "@/api/problem-kind";
 import { serverClient } from "@/api/server";
-import { asksIdentifiers } from "@/navigation/login";
+import { asksIdentifiers, loginHref, SCREEN_HEADER } from "@/navigation/login";
+
+import { SessionLost } from "./tokens";
 
 /** The account of the request, with its display preferences and its effective permissions. */
 export type Account = components["schemas"]["UserSelf"];
@@ -55,9 +59,28 @@ function refusedState(code: unknown): SessionState {
   return { kind: asksIdentifiers(code) ? "revoked" : "signed_out" };
 }
 
+/**
+ * Lead the browser to the sign-in page, which comes back to the screen asked for: the session its
+ * cookie names lives no more. The server answers 307, before any of the page is sent, and not the
+ * 500 the screen of failure of the root layout was served with (#7063) — a state the user is led
+ * out of is no failure of the server. The screen asked for is the one the proxy wrote down
+ * (`SCREEN_HEADER`); none, the sign-in goes home.
+ */
+async function leadToSignIn(): Promise<never> {
+  redirect(loginHref((await headers()).get(SCREEN_HEADER) ?? ""));
+}
+
 /** The state of the session of the request, read once per request, however many ask. */
 export const requestSessionState = cache(async (): Promise<SessionState> => {
-  const answer = await reach(() => serverClient({ session: "optional" }).GET("/me"));
+  let answer;
+  try {
+    answer = await reach(() => serverClient({ session: "optional" }).GET("/me"));
+  } catch (error) {
+    if (error instanceof SessionLost) {
+      return await leadToSignIn();
+    }
+    throw error;
+  }
   if (answer?.data !== undefined) {
     return { kind: "open", account: answer.data };
   }

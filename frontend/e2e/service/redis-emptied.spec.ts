@@ -112,8 +112,13 @@ test(
 
       emptyCache();
 
-      // Her session of the front is gone: she signs in again, and the screen she asked for is
-      // there.
+      // Her session of the front is gone: the front leads her to the sign-in page by a redirect,
+      // which comes back to the screen she asked for, and not by a 500 (#7063).
+      const asked = await page.request.get(screen, { maxRedirects: 0 });
+      expect(asked.status()).toBe(307);
+      expect(asked.headers().location).toBe(`/login?next=${encodeURIComponent(screen)}`);
+
+      // She signs in again, and the screen she asked for is there.
       await reconnect(page, person, screen);
 
       // Her project is on her home, and the platform serves it as it did.

@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 
 import type { PlaywrightTestConfig } from "@playwright/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -559,27 +559,78 @@ describe("the fronts of the harness, one for each worker of the paths (#1477)", 
   );
 });
 
-/**
- * The titles of the tests of a file of the paths, each followed by the tags the test carries in its
- * option `{ tag: "…" }` — one tag or a list —, as `e2e/service/backups.spec.ts` writes them: a
- * title is read where the file puts it on its line, and a tag as a part of what the test says.
- */
-function titlesOf(file: string): string[] {
-  const source = readFileSync(file, "utf-8");
-  const calls = source.matchAll(
-    /^test(?:\.\w+)?\(\s*(?:"([^"]+)"|'([^']+)'|`([^`]+)`)(?:,\s*\{\s*tag:([^}]*)\})?/gm,
-  );
-  return [...calls].map(([, double = "", single = "", template = "", tags = ""]) =>
-    [double || single || template, ...(tags.match(/@[\w-]+/g) ?? [])].join(" "),
-  );
+/** The front, where `playwright` and its configuration are. */
+const FRONT = join(import.meta.dirname, "../..");
+
+/** The tests Playwright lists, by file under the directory of the tests, each file's titles. */
+type Listing = Map<string, string[]>;
+
+/** What the JSON report of `playwright test --list` holds of a suite, the part this reads. */
+interface ListedSuite {
+  file?: string;
+  specs?: { title: string; file: string; tags?: string[] }[];
+  suites?: ListedSuite[];
 }
 
-/** Every file of the paths under `e2e/`, its sub-directories included. */
-function pathFiles(): string[] {
-  const root = join(import.meta.dirname, "../../e2e");
-  return readdirSync(root, { recursive: true, encoding: "utf-8" })
-    .filter((name) => /\.(?:spec|setup|teardown)\.ts$/.test(name))
-    .map((name) => join(root, name));
+/**
+ * The tests Playwright lists under a configuration, each title followed by the tags the test
+ * carries and its title does not already say: the tags of the option `{ tag }` of the test and
+ * of the `test.describe` around it, which Playwright resolves — a title written by
+ * concatenation, a path under a `describe`, are seen as it will play them (#7061). Slow to
+ * start, a second or two: no browser, no server.
+ */
+function listing(environment: NodeJS.ProcessEnv, ...config: string[]): Listing {
+  const report = execFileSync(
+    join(FRONT, "node_modules/.bin/playwright"),
+    ["test", "--list", "--reporter=json", ...config],
+    { cwd: FRONT, encoding: "utf-8", env: environment, maxBuffer: 1 << 26 },
+  );
+  const found: Listing = new Map();
+  const visit = (suite: ListedSuite): void => {
+    for (const { title, file, tags = [] } of suite.specs ?? []) {
+      const missing = tags.filter((tag) => !title.includes(`@${tag}`)).map((tag) => `@${tag}`);
+      found.set(file, [...(found.get(file) ?? []), [title, ...missing].join(" ")]);
+    }
+    suite.suites?.forEach(visit);
+  };
+  (JSON.parse(report) as { suites: ListedSuite[] }).suites.forEach(visit);
+  return found;
+}
+
+/** The environment under which the part `release` is configured, as `make e2e-release` sets it. */
+function releaseEnvironment(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    ...RELEASE,
+    E2E_PART: "release",
+    E2E_SERVICE_STARTED: "2026-11-29T00:00:00.000000000Z",
+    WATERFALL_API_ADDRESS: "http://127.0.0.1:20195",
+  };
+}
+
+/** The tests a directory holds, whatever the projects of the harness would play of them. */
+function listingAll(root: string, folder: string): Listing {
+  const config = join(folder, "all.config.mjs");
+  writeFileSync(
+    config,
+    `export default { testDir: ${JSON.stringify(root)}, testMatch: /\\.spec\\.ts$/ };\n`,
+  );
+  return listing(process.env, "-c", config);
+}
+
+/** The tests the part `release` plays, by file under `e2e/`, as its projects filter them. */
+function releasePlays(): Listing {
+  return listing(releaseEnvironment());
+}
+
+/** Every test of the paths under `e2e/`, the unit tests that sit among them left out. */
+function allPaths(): Listing {
+  const folder = mkdtempSync(join(tmpdir(), "listing-"));
+  try {
+    return listingAll(join(FRONT, "e2e"), folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-0050-A]", () => {
@@ -661,65 +712,75 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
     ]);
   });
 
+  /** The titles of a listing that cite the paths of a version, by file. */
+  function versionPaths(found: Listing): Record<string, string[]> {
+    const cited = [...found]
+      .map(([file, titles]): [string, string[]] => [
+        file,
+        titles.filter((title) => title.includes("[WF-QUA-0050-A]")),
+      ])
+      .filter(([, titles]) => titles.length > 0);
+    return Object.fromEntries(cited.sort(([one], [other]) => one.localeCompare(other)));
+  }
+
   it("has no path of a version among those it leaves out, which no run would then play", () => {
-    const left = pathFiles().flatMap((file) =>
-      titlesOf(file).filter(
-        (title) =>
-          title.includes("[WF-QUA-0050-A]") && /@realm-wide|@platform-wide|@serial/.test(title),
-      ),
-    );
+    const left = Object.values(versionPaths(allPaths()))
+      .flat()
+      .filter((title) => /@realm-wide|@platform-wide|@serial/.test(title));
     expect(left).toEqual([]);
   });
 
-  it("reads a tag given as an option, as a path of the platform writes it", () => {
+  it("reads a tag given as an option, or on the describe around the path, and a title written in pieces (#7061)", () => {
     const folder = mkdtempSync(join(tmpdir(), "titles-"));
     try {
-      const file = join(folder, "tagged.spec.ts");
+      // The specs import `@playwright/test`, which they find beside the front's own.
+      symlinkSync(join(FRONT, "node_modules"), join(folder, "node_modules"));
+      const root = join(folder, "paths");
+      mkdirSync(root);
       writeFileSync(
-        file,
+        join(root, "tagged.spec.ts"),
         [
+          'import { test } from "@playwright/test";',
           'test("plain [WF-QUA-0050-A]", async () => {});',
-          "test(",
-          '  "tagged [WF-QUA-0050-A]",',
-          '  { tag: "@platform-wide" },',
-          "  async () => {},",
-          ");",
+          'test("tagged [WF-QUA-0050-A]", { tag: "@platform-wide" }, async () => {});',
           'test("listed [WF-QUA-0050-A]", { tag: ["@serial", "@shared"] }, async () => {});',
-          "test('quoted [WF-QUA-0050-A]', { tag: '@serial' }, async () => {});",
+          'test("pieces " + "of [WF-QUA-0050-A]", { tag: "@serial" }, async () => {});',
           "test(`templated [WF-QUA-0050-A]`, async () => {});",
+          'test.describe("a group", { tag: "@realm-wide" }, () => {',
+          '  test("under a describe [WF-QUA-0050-A]", async () => {});',
+          "});",
         ].join("\n"),
       );
-      expect(titlesOf(file)).toEqual([
+      expect(listingAll(root, folder).get("tagged.spec.ts")).toEqual([
         "plain [WF-QUA-0050-A]",
         "tagged [WF-QUA-0050-A] @platform-wide",
         "listed [WF-QUA-0050-A] @serial @shared",
-        "quoted [WF-QUA-0050-A] @serial",
+        "pieces of [WF-QUA-0050-A] @serial",
         "templated [WF-QUA-0050-A]",
+        "under a describe [WF-QUA-0050-A] @realm-wide",
       ]);
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
   });
 
-  it("finds the paths of a version in the files that carry them", () => {
-    const root = join(import.meta.dirname, "../../e2e");
-    const found = new Map<string, number>();
-    for (const file of pathFiles()) {
-      const count = titlesOf(file).filter((title) => title.includes("[WF-QUA-0050-A]")).length;
-      if (count > 0) {
-        found.set(relative(root, file), count);
-      }
-    }
+  it("finds the paths of a version in the files that carry them, the part plays all but the witness", () => {
+    const counts = (found: Record<string, string[]>) =>
+      Object.fromEntries(Object.entries(found).map(([file, titles]) => [file, titles.length]));
     // The three exchanges of the project manager, the path of the administrator, the actual costs,
     // the indicators of the project manager and the path of the portfolio manager, and the witness
     // of the fake back, which the part leaves out by its file.
-    expect(Object.fromEntries([...found].sort())).toEqual({
+    const all = {
       "exchanges.spec.ts": 3,
       "service/actual-costs-import.spec.ts": 1,
       "service/administrator-path.spec.ts": 1,
       "service/portfolio-manager.spec.ts": 1,
       "service/project-manager-indicators.spec.ts": 1,
       "witness.spec.ts": 1,
-    });
+    };
+    expect(counts(versionPaths(allPaths()))).toEqual(all);
+    const { "witness.spec.ts": witness, ...played } = all;
+    expect(witness).toBe(1);
+    expect(counts(versionPaths(releasePlays()))).toEqual(played);
   });
 });
