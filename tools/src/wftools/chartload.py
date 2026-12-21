@@ -26,6 +26,8 @@ TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.DOTALL)
 """The title of a page, which says what it is when it is not the account."""
 DIGEST = re.compile(r'digest\\?":\\?"([^"\\]+)')
 """The digest of an error a page of Next streams: what failed, WATERFALL_SESSION_LOST or another."""
+SIGNED_OUT = "the account does not name the first administrator"
+"""What a request says when its page is not the account: the session lost, or the account unread."""
 THREADS = 4
 """How many requests are held at once."""
 PAUSE = 0.05
@@ -75,7 +77,7 @@ def request_once(
         title = unescape(found.group(1)).strip() if found else "no title"
         failed = DIGEST.search(answer.body)
         digest = f", digest {failed.group(1)}" if failed else ""
-        return f"the account does not name the first administrator: {address}, {title!r}{digest}"
+        return f"{SIGNED_OUT}: {address}, {title!r}{digest}"
     return None
 
 

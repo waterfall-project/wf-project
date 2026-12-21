@@ -1,0 +1,299 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The upgrade under load admits the restart of Redis for the version that announces it (US-5110).
+
+An entry of ``tools/upgrade-known.toml`` names the version, 0.4.0: as long as N is older, a passage
+whose pod of Redis is rendered anew admits its replacement and the requests signed out, until the
+first administrator signs in again, and nothing else; once N is that version, the entry is stale and
+the trial fails. Played on the fake cluster of ``test_chartupgrade``.
+"""
+
+import re
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlencode
+
+import pytest
+from test_chartupgrade import OF_N, Cluster, a_pod, upgrade_on
+
+from wftools import REPOSITORY, chartload, charttrial, chartupgrade, upgradeknown
+from wftools.chartload import SIGNED_OUT, Tally
+from wftools.charttrial import Trial
+from wftools.production import Answer, Browser, Platform, ProductionError
+from wftools.upgradeknown import Known, KnownError
+
+if TYPE_CHECKING:
+    from collections.abc import Generator, Mapping
+    from pathlib import Path
+
+pytestmark = pytest.mark.story("US-5110")
+
+REDIS = Known("0.4.0", "redis", "#6682", "la 0.4.0 refait le pod de Redis")
+SIGNED = f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Waterfall'"
+LOST = f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Erreur', digest WATERFALL_SESSION_LOST"
+UNREACHABLE = (
+    f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Erreur', digest WATERFALL_API_UNREACHABLE"
+)
+ENTRY = 'version = "0.4.0"\ncomponent = "redis"\nissue = "#6682"\nreason = "une phrase"\n'
+
+
+def a_redis(template: str, **changes: Any) -> dict[str, Any]:
+    """Return a pod of Redis of the Deployment, rendered from ``template``."""
+    pod = a_pod(f"waterfall-redis-{template}-x", OF_N, "2026-12-21T09:00:00Z", **changes)
+    pod["metadata"]["labels"] = {chartload.COMPONENT: "redis", upgradeknown.TEMPLATE: template}
+    return pod
+
+
+@dataclass
+class RedisCluster(Cluster):
+    """A cluster whose pod of Redis is rendered anew by each passage, when ``rendered_anew``."""
+
+    rendered_anew: bool = True
+
+    def renewed(self) -> list[dict[str, Any]]:
+        template = "n" if not self.rendered_anew or self.digests == OF_N else "branch"
+        return [a_redis(template)]
+
+
+@dataclass
+class Signed:
+    """What the trial did after each passage: the sign-ins again."""
+
+    again: list[str] = field(default_factory=list[str])
+
+
+@pytest.fixture
+def signed(monkeypatch: pytest.MonkeyPatch) -> Signed:
+    """Hold each passage under requests some of which were signed out, and record the sign-ins."""
+    done = Signed()
+
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        yield Tally(sent=chartload.LEAST, failed=[SIGNED, LOST])
+
+    def hold(_trial: Trial, _email: str, _console: object) -> Browser:
+        return Browser(unsent)
+
+    def sign_in_again(_browser: Browser, _platform: Platform, email: str) -> None:
+        done.again.append(email)
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+    monkeypatch.setattr(charttrial, "check_console_not_served", nothing)
+    monkeypatch.setattr(Trial, "hold", hold)
+    monkeypatch.setattr(Trial, "sender", nothing)
+    monkeypatch.setattr(upgradeknown, "sign_in_again", sign_in_again)
+    return done
+
+
+def unsent(*_: object) -> Answer:
+    pytest.fail("no request is sent but by the load")
+
+
+def nothing(*_: object) -> None:
+    return None
+
+
+def known_upgrade(cluster: Cluster, folder: Path, known: tuple[Known, ...]) -> chartupgrade.Upgrade:
+    upgrade = upgrade_on(cluster, folder)
+    return chartupgrade.Upgrade(
+        upgrade.trial, upgrade.version, upgrade.chart_n, upgrade.images_n, upgrade.images, known
+    )
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_an_entry_admits_redis_made_anew_and_its_users_signed_out_through_the_three_passages(
+    tmp_path: Path, signed: Signed, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cluster = RedisCluster()
+    known_upgrade(cluster, tmp_path, (REDIS,)).hold({})
+    assert cluster.verbs == ["install", "upgrade", "rollback", "upgrade"]
+    # Signed in again after each passage: the next one holds a session of its own.
+    assert signed.again == [charttrial.ADMIN] * 3
+    said = capsys.readouterr().out
+    assert said.count("2 requests no longer named the first administrator") == 3
+    assert said.count("replaced waterfall-redis-n-x, as tools/upgrade-known.toml admits") == 2
+    assert said.count("replaced waterfall-redis-branch-x, as tools/upgrade-known.toml admits") == 1
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_without_an_entry_redis_made_anew_fails_the_trial(tmp_path: Path, signed: Signed) -> None:
+    with pytest.raises(ProductionError, match=r"2 of 50 requests failed during the passage"):
+        known_upgrade(RedisCluster(), tmp_path, ()).hold({})
+    assert signed.again == []
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_with_an_entry_a_redis_rendered_the_same_admits_no_request_signed_out(
+    tmp_path: Path, signed: Signed
+) -> None:
+    with pytest.raises(ProductionError, match=r"2 of 50 requests failed during the passage"):
+        known_upgrade(RedisCluster(rendered_anew=False), tmp_path, (REDIS,)).hold({})
+    assert signed.again == []
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.parametrize(
+    "failure", ["the account answered 502", UNREACHABLE, "connection refused by the door"]
+)
+def test_an_entry_admits_the_signed_out_alone_not_another_failure(
+    tmp_path: Path, signed: Signed, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        yield Tally(sent=chartload.LEAST, failed=[SIGNED, failure])
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+    with pytest.raises(ProductionError, match=rf"1 of 50 requests failed .*: {re.escape(failure)}"):
+        known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+    assert signed.again == []
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.usefixtures("signed")
+def test_an_entry_does_not_spare_postgresql_restarted_by_the_passage(tmp_path: Path) -> None:
+    cluster = RedisCluster(restarts_data="upgrade")
+    with pytest.raises(ProductionError, match="waterfall-postgres-0 was restarted"):
+        known_upgrade(cluster, tmp_path, (REDIS,)).hold({})
+
+
+def test_the_pods_of_redis_are_those_that_run_with_their_template() -> None:
+    listing = {
+        "items": [
+            a_redis("a"),
+            a_redis("b", phase="Pending"),
+            a_redis("c", ending=True),
+            a_pod("waterfall-postgres-0", OF_N, "2026-12-21T09:00:00Z"),
+        ]
+    }
+    assert upgradeknown.templates(listing) == {"waterfall-redis-a-x": "a"}
+
+
+@pytest.mark.parametrize(
+    ("known", "before", "after", "renewed"),
+    [
+        ((REDIS,), {"r-1": "a"}, {"r-2": "b"}, {"r-1"}),
+        ((REDIS,), {"r-1": "a"}, {"r-1": "a"}, set[str]()),
+        ((REDIS,), {"r-1": "a"}, {"r-2": "a"}, set[str]()),
+        ((REDIS,), {"r-1": "a"}, {}, set[str]()),
+        ((), {"r-1": "a"}, {"r-2": "b"}, set[str]()),
+    ],
+)
+def test_redis_is_renewed_only_rendered_anew_and_with_an_entry(
+    known: tuple[Known, ...],
+    before: Mapping[str, str],
+    after: Mapping[str, str],
+    renewed: set[str],
+) -> None:
+    assert upgradeknown.renewed(known, before, after) == renewed
+
+
+@pytest.mark.parametrize(
+    ("failure", "admitted"),
+    [(SIGNED, True), (LOST, True), (UNREACHABLE, False), ("the account answered 502", False)],
+)
+def test_a_request_signed_out_is_a_page_not_the_account_without_another_error(
+    failure: str, admitted: bool
+) -> None:
+    assert upgradeknown.signed_out(failure) is admitted
+
+
+def test_the_entry_of_the_repository_names_the_0_4_0_and_redis() -> None:
+    (entry,) = upgradeknown.read()
+    assert (entry.version, entry.component, entry.issue) == ("0.4.0", "redis", "#6682")
+    assert upgradeknown.KNOWN == REPOSITORY / "tools" / "upgrade-known.toml"
+
+
+def test_a_file_without_entries_admits_nothing(tmp_path: Path) -> None:
+    path = tmp_path / "upgrade-known.toml"
+    path.write_text("# rien\n", encoding="utf-8")
+    assert upgradeknown.read(path) == ()
+
+
+@pytest.mark.parametrize(
+    ("entry", "said"),
+    [
+        (ENTRY.replace('issue = "#6682"\n', ""), r"lacks \['issue'\]"),
+        (f'{ENTRY}until = "0.5.0"\n', r"does not know \['until'\]"),
+        (ENTRY.replace('"0.4.0"', '"v0.4.0"'), "the version is X.Y.Z"),
+        (ENTRY.replace('"redis"', '"postgres"'), "the component is one of redis"),
+        (ENTRY.replace('"#6682"', '"6682"'), "the issue is #n"),
+        (ENTRY.replace('"une phrase"', '" "'), "none empty"),
+        ("[[known]\n", "cannot be read"),
+    ],
+)
+def test_a_malformed_entry_is_refused_naming_it(tmp_path: Path, entry: str, said: str) -> None:
+    path = tmp_path / "upgrade-known.toml"
+    path.write_text(f"[[known]]\n{entry}" if "[[" not in entry else entry, encoding="utf-8")
+    with pytest.raises(KnownError, match=said):
+        upgradeknown.read(path)
+
+
+@pytest.mark.parametrize("n", ["the base", "b" * 40, "v0.3.0", "v0.3.9"])
+def test_an_entry_holds_while_n_is_older_than_the_version_it_names(
+    n: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert upgradeknown.judged((REDIS,), n) == (REDIS,)
+    assert "admits the restart of redis until 0.4.0 (#6682)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("n", ["v0.4.0", "v0.4.1", "v1.0.0"])
+def test_once_the_version_it_names_is_published_the_entry_is_stale_and_fails(n: str) -> None:
+    with pytest.raises(
+        KnownError, match=f"stale, N is {n}, published: remove the restart of redis"
+    ):
+        upgradeknown.judged((REDIS,), n)
+
+
+SET = "Trial-set-by-the-link"
+"""What the first administrator set by the link, in the trial."""
+PAGE = '<form action="/auth/realms/waterfall/login-actions/authenticate">'
+
+
+@dataclass
+class Door:
+    """The front and Keycloak, played: the sign-in by Keycloak's session, or by its form."""
+
+    form: bool
+    asked: list[tuple[str, str, bytes | None]] = field(
+        default_factory=list[tuple[str, str, bytes | None]]
+    )
+
+    def send(
+        self, method: str, url: str, body: bytes | None, _headers: Mapping[str, str]
+    ) -> Answer:
+        self.asked.append((method, url, body))
+        address = "https://waterfall.localhost"
+        if url.endswith("/login"):
+            target = "/auth/realms/waterfall/protocol/openid-connect/auth"
+            return Answer(307, (("Location", f"{address}{target}"),), "")
+        if url.endswith("/auth") and self.form:
+            return Answer(200, (), PAGE)
+        if url.endswith(("/auth", "/authenticate")):
+            return Answer(302, (("Location", f"{address}/"),), "")
+        if url.endswith("/account"):
+            return Answer(200, (), f"<main>{charttrial.ADMIN}</main>")
+        return Answer(200, (), "<main>Accueil</main>")
+
+
+@pytest.mark.parametrize("form", [False, True])
+def test_the_first_administrator_signs_in_again_by_keycloak_or_its_form(form: bool) -> None:
+    door = Door(form)
+    browser = Browser(door.send)
+    browser.password = SET
+    platform = Platform("waterfall.localhost", 443, 0)
+    upgradeknown.sign_in_again(browser, platform, charttrial.ADMIN)
+    posted = [body for method, _, body in door.asked if method == "POST"]
+    filled = urlencode({"username": charttrial.ADMIN, "password": SET}).encode()
+    assert posted == ([filled] if form else [])
+    assert door.asked[-1][1] == "https://waterfall.localhost/account"
+
+
+def test_a_sign_in_again_that_does_not_reach_the_account_fails() -> None:
+    def send(_method: str, _url: str, _body: bytes | None, _headers: Mapping[str, str]) -> Answer:
+        return Answer(200, (), "<main>Connexion</main>")
+
+    with pytest.raises(ProductionError, match="does not name them"):
+        upgradeknown.sign_in_again(
+            Browser(send), Platform("waterfall.localhost", 443, 0), charttrial.ADMIN
+        )

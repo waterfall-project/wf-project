@@ -1,0 +1,192 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The gaps of the upgrade under load that a version announces, and nothing else (US-5110).
+
+Read by ``wftools.chartupgrade`` from ``tools/upgrade-known.toml``, on the model of the known
+failures of the family ``migrations`` (``tools/migrations-known.toml``).
+
+The upgrade under load holds that no data component is restarted, so that no user is signed out
+(WF-EXP-0030-A, #4089). A version may break that once, by the author's decision, and say so in its
+notes: the 0.4.0 changes the command and the image of Redis, whose sessions are lost when its pod is
+made anew (the author's decision of 2026-12-17). An entry names that version and the component. As
+long as the version N the trial upgrades from is older than the version named, a passage whose
+Redis pod is rendered anew — its ``pod-template-hash``, which the Deployment derives from the pod it
+renders, differs after the passage from before it — admits:
+
+- that the pod of Redis is replaced;
+- that requests held during the passage no longer name the first administrator, their session lost
+  with Redis, which is what a user who has to sign in again sees: a page that is not the account,
+  without the digest of an error or with that of a session lost. Any other failure — another
+  status, another error, a request that does not end — still fails the trial;
+- and, once the passage is over, the first administrator signs in again, whose session the next
+  passage holds: from there, every request must name them again.
+
+A passage whose pod of Redis is the same, its template unchanged, admits nothing. Once the version
+named is published, N is that version or a later one — the last published version is the one the
+trial upgrades from —, the entry is stale: the trial fails, naming it, until it is removed, and the
+next upgrade is held without any gap.
+"""
+
+import re
+import tomllib
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, cast
+from urllib.parse import urlsplit
+
+from wftools import REPOSITORY, chartload
+from wftools.chartload import SIGNED_OUT, Tally
+from wftools.production import check_signed_in
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
+    from wftools.production import Browser, Platform
+
+KNOWN = REPOSITORY / "tools" / "upgrade-known.toml"
+SHOWN = "tools/upgrade-known.toml"
+COMPONENTS = ("redis",)
+"""The components an entry may name: Redis alone, whose restart signs its users out."""
+FIELDS = frozenset({"version", "component", "issue", "reason"})
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+PUBLISHED = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
+"""The name of N when it is a published version, a tag; another name is a commit."""
+FINDING = re.compile(r"#\d+")
+DIGEST = ", digest "
+"""How a failed request names the digest of the error its page streamed (``chartload``)."""
+LOST = "WATERFALL_SESSION_LOST"
+"""The digest of the page of the front whose session is lost: the user is to sign in again."""
+TEMPLATE = "pod-template-hash"
+"""The label the Deployment gives each pod, derived from the pod it renders."""
+
+
+class KnownError(Exception):
+    """A list of known gaps that cannot be read, or an entry that is stale."""
+
+
+@dataclass(frozen=True, slots=True)
+class Known:
+    """A gap a version announces: the version, the component restarted, and why."""
+
+    version: str
+    component: str
+    issue: str
+    reason: str
+
+    def said(self) -> str:
+        """Name the entry, as the trial writes it."""
+        return f"the restart of {self.component} until {self.version} ({self.issue})"
+
+    def stale_for(self, n: str) -> bool:
+        """Say whether N, by its name, is the version named or a later one: a published version."""
+        found = PUBLISHED.fullmatch(n)
+        named = VERSION.fullmatch(self.version)
+        if found is None or named is None:
+            return False
+        return tuple(map(int, found.groups())) >= tuple(map(int, named.groups()))
+
+
+def entry_of(raw: Mapping[str, Any], place: int) -> Known:
+    """Read one entry, refusing what it lacks or what it does not know."""
+    where = f"{SHOWN}, entry {place}"
+    if frozenset(raw) != FIELDS:
+        missing, unknown = sorted(FIELDS - set(raw)), sorted(set(raw) - FIELDS)
+        message = f"{where}: lacks {missing}, does not know {unknown}"
+        raise KnownError(message)
+    values = {key: raw[key] for key in FIELDS}
+    if not all(isinstance(value, str) and value.strip() for value in values.values()):
+        message = f"{where}: every field is a text, none empty"
+        raise KnownError(message)
+    known = Known(**cast("dict[str, str]", values))
+    if VERSION.fullmatch(known.version) is None:
+        message = f"{where}: the version is X.Y.Z, not {known.version!r}"
+        raise KnownError(message)
+    if known.component not in COMPONENTS:
+        message = f"{where}: the component is one of {', '.join(COMPONENTS)}, not {known.component}"
+        raise KnownError(message)
+    if FINDING.fullmatch(known.issue) is None:
+        message = f"{where}: the issue is #n, not {known.issue!r}"
+        raise KnownError(message)
+    return known
+
+
+def read(path: Path = KNOWN) -> tuple[Known, ...]:
+    """Read the known gaps of the upgrade; a file without entries holds none."""
+    try:
+        document = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        message = f"{SHOWN} cannot be read: {error}"
+        raise KnownError(message) from error
+    entries = cast("list[dict[str, Any]]", document.get("known", []))
+    return tuple(entry_of(raw, place) for place, raw in enumerate(entries, start=1))
+
+
+def judged(known: tuple[Known, ...], n: str) -> tuple[Known, ...]:
+    """Return the entries that hold for an upgrade from N; fail naming those N made stale."""
+    stale = [entry for entry in known if entry.stale_for(n)]
+    if stale:
+        said = "; ".join(entry.said() for entry in stale)
+        message = f"{SHOWN} is stale, N is {n}, published: remove {said}"
+        raise KnownError(message)
+    for entry in known:
+        print(f"  {SHOWN} admits {entry.said()}: {n} is older", flush=True)
+    return known
+
+
+def templates(listing: Mapping[str, Any]) -> dict[str, str]:
+    """Return the pods of Redis that run in a kubectl listing, by name, with their template."""
+    return {
+        item["metadata"]["name"]: item["metadata"].get("labels", {}).get(TEMPLATE, "")
+        for item in listing["items"]
+        if item["metadata"].get("labels", {}).get(chartload.COMPONENT) in COMPONENTS
+        and item["status"].get("phase") == "Running"
+        and "deletionTimestamp" not in item["metadata"]
+    }
+
+
+def renewed(
+    known: tuple[Known, ...], before: Mapping[str, str], after: Mapping[str, str]
+) -> frozenset[str]:
+    """Return the pods of Redis a passage may replace: those before it, if an entry admits it.
+
+    Admitted when an entry holds and the template of Redis after the passage is not the one before
+    it; nothing otherwise.
+    """
+    if not known or not after or set(before.values()) == set(after.values()):
+        return frozenset()
+    return frozenset(before)
+
+
+def signed_out(failure: str) -> bool:
+    """Say whether a failed request is one of a user signed out: on a page, not the account.
+
+    A page that says another error than the session lost — the API out of reach — is not one.
+    """
+    if not failure.startswith(SIGNED_OUT):
+        return False
+    _, said, digest = failure.rpartition(DIGEST)
+    return not said or digest == LOST
+
+
+def unexplained(tally: Tally) -> Tally:
+    """Return the tally without the requests that were signed out; say how many there were."""
+    kept = [failure for failure in tally.failed if not signed_out(failure)]
+    admitted = len(tally.failed) - len(kept)
+    print(
+        f"  {admitted} requests no longer named the first administrator, Redis made anew ({SHOWN})",
+        flush=True,
+    )
+    return Tally(sent=tally.sent, failed=kept)
+
+
+def sign_in_again(browser: Browser, platform: Platform, email: str) -> None:
+    """Sign the first administrator in again, after a passage that lost their session.
+
+    Keycloak keeps its own session, which may let them in without a form; else, the form is filled
+    with the password they set.
+    """
+    page, url = browser.open(f"{platform.address}/login")
+    if urlsplit(url).path.startswith("/auth/"):
+        browser.submit(page, url, {"username": email, "password": browser.password})
+    check_signed_in(browser, platform, email)
+    print("  the first administrator signed in again", flush=True)

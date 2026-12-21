@@ -89,6 +89,7 @@ from wftools import (
     chartstateless,
     kubetools,
     kubeversions,
+    rediscommand,
 )
 from wftools.chartauthority import issue, make_authority
 from wftools.chartrun import Ask, Read, Run, TrialError, must, output
@@ -951,6 +952,7 @@ def main(environment: Mapping[str, str] | None = None) -> int:
             trial.install(values)
             browser = trial.hold(ADMIN)
             trial.hold_transport()
+            rediscommand.hold_cluster(_read, trial.kubectl, drawn)
             trial.hold_confined_at_start(tag)
             if distribution == KIND:
                 hold_the_rest(trial, values, browser, (given, drawn, tag))

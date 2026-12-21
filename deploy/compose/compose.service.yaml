@@ -135,13 +135,21 @@ services:
       retries: 30
 
   redis:
-    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     # Nothing durable is kept in Redis: the queue and the sessions are lost with it, not the data.
     # The shell of the container reads the password from the environment (`$$` keeps Compose from
-    # expanding it): the command line `docker inspect` shows names the variable, not its value.
+    # expanding it), and gives it to the server on its standard input, the configuration
+    # `redis-server -` reads, never in its arguments: neither `docker inspect` nor the list of the
+    # processes shows its value (US-5110, #4479). The shell then gives way to the server, process 1.
     # The entrypoint of the image no longer changes user when the command is `sh`, so the service fixes it.
     user: redis
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --save ''"]
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - --save '' <<EOF
+        requirepass $$REDISCLI_AUTH
+        EOF
     environment:
       # `redis-cli` reads its password here, so the health check does not carry it in its text.
       REDISCLI_AUTH: ${WATERFALL_REDIS_PASSWORD:?export WATERFALL_REDIS_PASSWORD}
