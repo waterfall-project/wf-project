@@ -46,8 +46,8 @@ async function attempt(failures: unknown[], restoration: () => Promise<void>): P
 }
 
 /**
- * What the paths write: a witness read holding them was left by a killed pass, unless they are its
- * legitimate values, which the paths cannot tell apart.
+ * What the paths write: a witness read holding them was left by a pass killed, or failed, before
+ * putting it back, unless they are its legitimate values, which the paths cannot tell apart.
  */
 const WRITTEN_BOUNDS = ["25", "55", "75"] as const;
 const WRITTEN_THRESHOLDS = ["0,95", "0,85", "0,95", "0,85"] as const;
@@ -57,7 +57,7 @@ const WRITTEN_DELAY = "6";
 function readNotWritten(read: readonly string[], written: readonly string[], what: string): void {
   if (read.length === written.length && read.every((value, at) => value === written[at])) {
     throw new Error(
-      `${what} already hold the values this path writes (${written.join(" ")}): either a previous pass was killed before putting the witness back (restore it by hand), or these are the legitimate values of this witness (the path must then write other values)`,
+      `${what} already hold the values this path writes (${written.join(" ")}): either a previous pass was killed, or failed, before putting the witness back (restore it by hand), or these are the legitimate values of this witness (the path must then write other values)`,
     );
   }
 }

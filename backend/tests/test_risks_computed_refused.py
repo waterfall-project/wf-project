@@ -4,7 +4,8 @@
 
 ``createRisk``, ``updateRisk`` and ``updateRiskProvision`` refuse a body that carries a severity or
 a provision amount: 422, ``FIELD_NOT_ACCEPTED`` on the field, ``depends_on`` naming what its value
-depends on, and nothing is written. The other fields of such a body keep their treatment.
+depends on, and nothing is written. The other fields of such a body are judged once the refused
+field is gone.
 """
 
 from typing import TYPE_CHECKING, Any
