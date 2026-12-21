@@ -1741,6 +1741,11 @@ laissés dans le front soient corrigés, **afin qu'** un refus affiché ne s'eff
 **Notes de réalisation.** Le corps de #6089 est celui d'un autre constat ; son titre et la
 décision du 2026-12-10 font foi. #6135 touche la session : l'authentification.
 
+Le 2026-12-21 (décision de l'auteur), deux mineurs relevés dans EP-45 par US-4910b sont reportés
+ici : US-4810b #7079, sonnet, après EP-45 dans `main` et sa reprise par `epic/EP-36` — l'avis
+`SentenceNotice` d'une ouverture sans résultat rend le focus à sa fermeture (#7077), et
+`Problem.params` cite `task_open_horizon_exceeded` (#7078).
+
 ---
 
 ## US-4820 — La frise suit une relecture de la page, et le nuage des risques tient ses marges d'un seul lieu
