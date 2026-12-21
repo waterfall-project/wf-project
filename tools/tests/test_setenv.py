@@ -3,7 +3,8 @@
 """The script that writes ``.env`` from the model of the production (US-5140b).
 
 The model, ``production.env.example``, lists the variables alone: ``setenv.sh`` carries none, and
-reads on each secret the annotation that says how it is drawn. Every trial works on a copy in a
+reads on each secret the annotation that says how it is drawn, and on each other empty variable the
+one that says it is asked. Every trial works on a copy in a
 temporary folder, never on the ``.env`` of the repository.
 """
 
@@ -226,6 +227,70 @@ def test_a_secret_without_annotation_stops_the_script_naming_it(folder: Path) ->
     assert not (folder / ".env").exists()
 
 
+def test_every_empty_variable_of_the_model_carries_an_annotation() -> None:
+    """The script guesses no secret from a name: the model annotates each variable it leaves empty.
+
+    ``#@ secret <form>`` says a secret to draw, ``#@ ask`` a value to ask that is no secret (#6953,
+    decision of the author of 2026-12-20). A variable the model gives a value, or comments out,
+    needs none.
+    """
+    lines = model_text().splitlines()
+    empty = [index for index, line in enumerate(lines) if re.fullmatch(r"[A-Z][A-Z0-9_]*=", line)]
+    assert len(empty) >= 30
+    bare = [
+        lines[index]
+        for index in empty
+        if index == 0 or not re.fullmatch(r"#@ (secret (hex24|hex32|base64)|ask)", lines[index - 1])
+    ]
+    assert bare == []
+
+
+def test_a_variable_without_annotation_is_not_taken_for_a_secret_nor_asked_by_its_name(
+    folder: Path,
+) -> None:
+    # No suffix of a name decides: a passphrase, a credential or a URL that carries a password
+    # stops the script like any empty variable left bare, and is never asked in clear.
+    model = folder / "production.env.example"
+    model.write_text(
+        model_text() + "\n# A later batch.\nWATERFALL_BACKUP_CREDENTIALS=\n", encoding="utf-8"
+    )
+    given = {**ANSWERS, "WATERFALL_BACKUP_CREDENTIALS": "given-anyway"}
+    done = run(folder, "-d", str(folder / "digests.env"), given=given)
+    assert done.returncode != 0
+    assert "WATERFALL_BACKUP_CREDENTIALS" in done.stderr
+    assert "#@ ask" in done.stderr
+    assert not (folder / ".env").exists()
+    # The secrets alone stop on it too, rather than leave the Secret of the chart short of one.
+    other = run(folder, "-s", str(folder / "secrets.env"), given={})
+    assert other.returncode != 0
+    assert "WATERFALL_BACKUP_CREDENTIALS" in other.stderr
+
+
+def test_a_variable_annotated_ask_is_asked_whatever_its_name(folder: Path) -> None:
+    model = folder / "production.env.example"
+    model.write_text(
+        model_text() + "\n# A later batch.\n#@ ask\nWATERFALL_BACKUP_CREDENTIALS=\n",
+        encoding="utf-8",
+    )
+    given = {**ANSWERS, "WATERFALL_BACKUP_CREDENTIALS": "given"}
+    done = run(folder, "-d", str(folder / "digests.env"), given=given)
+    assert done.returncode == 0, done.stderr
+    assert values(folder / ".env")["WATERFALL_BACKUP_CREDENTIALS"] == "given"
+    # Not a secret: the file of the secrets alone does not carry it.
+    target = folder / "secrets.env"
+    assert run(folder, "-s", str(target), given={}).returncode == 0
+    assert "WATERFALL_BACKUP_CREDENTIALS" not in values(target)
+
+
+def test_an_annotation_the_script_does_not_know_is_refused(folder: Path) -> None:
+    model = folder / "production.env.example"
+    model.write_text(model_text().replace("#@ ask\n", "#@ askk\n", 1), encoding="utf-8")
+    done = run(folder, "-d", str(folder / "digests.env"))
+    assert done.returncode != 0
+    assert "#@ askk" in done.stderr
+    assert not (folder / ".env").exists()
+
+
 def test_without_digests_and_a_terminal_the_script_names_the_empty_values_it_lacks(
     folder: Path,
 ) -> None:
@@ -443,8 +508,10 @@ def test_a_question_asked_on_a_terminal_shows_the_comment_and_writes_the_reply(
     # The comment of the model stands above the question, as the model says it.
     above = done.shown.split("WATERFALL_DOMAIN= ")[0]
     model = model_text()
-    first = model.split("WATERFALL_DOMAIN=")[0].rstrip("\n").splitlines()[-1]
+    before = model.split("WATERFALL_DOMAIN=")[0].rstrip("\n").splitlines()
+    first = [line for line in before if not line.startswith("#@ ")][-1]
     assert first in above
+    assert "#@" not in done.shown
     for secret in secrets():
         assert values(folder / ".env")[secret] not in done.shown
 

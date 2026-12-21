@@ -305,7 +305,8 @@ services:
     restart: "no"
 
   # The administrator of the server, postgres, made at the first start alone, as is its password:
-  # to change it afterwards, ALTER ROLE postgres PASSWORD '...' in the container, then in .env.
+  # to change it afterwards, \password postgres in psql in the container (never a password on a
+  # command line), then in .env.
   # The data live in <major>/docker of the volume, the layout of the images since 18. The health
   # check asks by TCP: the server of the first initialisation, which stops before the real one
   # starts, listens on the socket alone (US-1130).
@@ -727,7 +728,9 @@ services:
       timeout: 3s
       retries: 30
 
-  # Creates the buckets of the platform when missing, then stops: the backups, and the imports.
+  # Creates the buckets of the platform when missing, then stops: the backups, which carry the
+  # files in transit and the exports under their prefixes, and the imports, which nothing reads
+  # any more.
   storage-buckets:
     image: ${WATERFALL_MIRROR:-}curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
     entrypoint: ["/bin/sh", "/storage-buckets.sh"]

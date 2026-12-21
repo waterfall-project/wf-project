@@ -275,13 +275,14 @@ def test_the_refusal_of_redis_is_the_same_words_in_both_compose_and_the_chart() 
         assert f"echo '{REDIS_REFUSAL}' >&2" in path.read_text(encoding="utf-8"), path.name
 
 
-# The password the repository draws is hex: `#@ secret hex24` is held by test_setenv.py
-# (test_every_secret_of_the_model_has_a_form_and_the_value_drawn_holds_it).
-
-
 @pytest.mark.parametrize("password", ["a", "7", "Trial5110redis"])
 def test_under_compose_a_password_of_one_letter_or_digit_is_accepted(
     tmp_path: Path, password: str
 ) -> None:
+    """#7047: a password of one letter or digit is accepted, not only the long ones.
+
+    The password the repository draws is hex: `#@ secret hex24` is held by test_setenv.py
+    (test_every_secret_of_the_model_has_a_form_and_the_value_drawn_holds_it).
+    """
     said = run_with_stand_in(compose_command("compose.prod.yaml"), tmp_path, password)
     assert said["input"].splitlines() == [f"requirepass {password}"]

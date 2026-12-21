@@ -17,6 +17,8 @@ path = [
     "**/.python-version",
     "**/uv.lock",
     "frontend/package.json",
+    "deploy/compose/prism/package.json",
+    "deploy/compose/prism/package-lock.json",
     "frontend/tsconfig.json",
     "frontend/bench/tsconfig.json",
     "frontend/pnpm-lock.yaml",

@@ -1111,7 +1111,7 @@ e2e-service: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end pat
 	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
 	@$(MAKE) --no-print-directory service-up
 	@$(WFTOOLS).rediscommand $$($(COMPOSE_SERVICE) ps --quiet redis)
-	@$(COMPOSE_SERVICE) up --detach --wait contract-proxy
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait contract-proxy
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
 	@mkdir -p $(FRONT)/.e2e && \
 		E2E_INSTALLATION_LINK=$$($(call run-logged,install,$(INSTALL_LOG),2> $(INSTALL_LOG))) && \
@@ -1149,7 +1149,7 @@ reference-held = held=$$($(COMPOSE_SERVICE) exec --no-TTY postgres psql --userna
 e2e-reference: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end paths of the project `reference` (frontend/e2e/reference/) against the service platform that holds the reference set — make service-reference-restore first —, neither installed nor loaded again, through Prism as a proxy, on the front built for production (needs the secrets of service-up and a browser, make e2e-browsers); TESTS=<arguments of playwright test>, e.g. a file of frontend/e2e/reference/
 	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
 	@$(MAKE) --no-print-directory service-up
-	@$(COMPOSE_SERVICE) up --detach --wait contract-proxy
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait contract-proxy
 	@$(reference-held)
 	@mkdir -p $(FRONT)/.e2e && \
 		$(service-harness-env) && \

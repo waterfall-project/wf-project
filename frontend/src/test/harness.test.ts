@@ -17,8 +17,13 @@ const COMPOSE = readFileSync(
 /** The root of the repository, where the Makefile is. */
 const REPOSITORY = join(import.meta.dirname, "../../..");
 
-/** The ports `make dev` publishes on the workstation: `- "3000:3000"`. */
-const DEVELOPMENT_PORTS = [...COMPOSE.matchAll(/- "(\d+):\d+"/g)].map((match) => match[1]);
+/**
+ * The ports `make dev` publishes on the workstation: `- "3000:3000"`, or with a listening address
+ * in front, `- "127.0.0.1:4010:4010"`.
+ */
+const DEVELOPMENT_PORTS = [...COMPOSE.matchAll(/- "(?:[\d.]+:)?(\d+):\d+"/g)].map(
+  (match) => match[1],
+);
 
 /** The file of the contract the fake back of `make dev` serves, from the root of the repository. */
 const DEVELOPMENT_SPEC = /- \.\.\/\.\.\/(\S+):\/contract\//.exec(COMPOSE)?.[1];
