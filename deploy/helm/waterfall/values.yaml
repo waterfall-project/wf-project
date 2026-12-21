@@ -40,7 +40,8 @@ images:
 
 # The passwords and the secrets of the platform, under the names of production.env.example: a
 # Secret the chart makes from `values`, or the one `existingSecret` names, which holds the same keys.
-# A password written in a URL — PostgreSQL's, Redis's — holds letters and digits only.
+# A password written in a URL — PostgreSQL's, Redis's — holds letters and digits only. With an
+# `existingSecret` whose Redis password is not, the pod redis stops (`kubectl logs`, US-5110b).
 secrets:
   existingSecret: ""
   values: {}

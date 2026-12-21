@@ -121,6 +121,9 @@ crée. Pour le changer ensuite, on le change dans le serveur, puis dans `.env` :
 docker compose -f compose.prod.yaml exec postgres psql -U postgres -c "ALTER ROLE postgres PASSWORD '<nouveau>'"
 ```
 
+Le mot de passe de Redis, `WATERFALL_REDIS_PASSWORD`, ne tient que des lettres et des chiffres : Redis
+refuse de démarrer avec un autre, et le dit dans son journal (`docker compose logs redis`).
+
 Les migrations et l'amorçage passent par `waterfall`, propriétaire de la base et de ses
 tables, qui n'est pas superutilisateur et ne crée ni rôle ni base (`WATERFALL_POSTGRES_PASSWORD`) ;
 l'API, le worker et le planificateur, par le rôle du service, qui ne tient que ce que les tables lui

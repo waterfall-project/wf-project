@@ -50,8 +50,9 @@ spec:
           imagePullPolicy: IfNotPresent
           {{- include "waterfall.containerSecurity" (dict) | nindent 10 }}
           # The password is written unquoted in the configuration line: letters and digits only,
-          # as in its URL (values.yaml, secrets). The Secret of the operator is not read at the rendering,
-          # so the container refuses a password that is not, before the server starts (US-5110b).
+          # as in its URL (values.yaml, secrets). The Secret of the operator is not read at the
+          # rendering: the container refuses a password that is not, before the server starts
+          # (US-5110b).
           command:
             - sh
             - -c

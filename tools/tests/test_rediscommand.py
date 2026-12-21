@@ -9,8 +9,6 @@ shell was, the shell having given way to it. The trials read ``/proc/1/cmdline``
 Redis (``wftools.rediscommand``), which Redis rewrites once started: what was given is held here.
 """
 
-import re
-import secrets
 import subprocess
 from typing import TYPE_CHECKING, Any
 
@@ -20,6 +18,7 @@ from test_chart import of_kind, rendered
 
 from wftools import REPOSITORY, rediscommand
 from wftools.chart import ChartError
+from wftools.chartdata import REDIS_REFUSAL
 from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
@@ -44,7 +43,7 @@ def compose_command(name: str) -> list[str]:
     return [word.replace("$$", "$") for word in document["services"]["redis"]["command"]]
 
 
-def run_with_stand_in(command: list[str], folder: Path) -> Mapping[str, str]:
+def run_with_stand_in(command: list[str], folder: Path, password: str = GIVEN) -> Mapping[str, str]:
     """Run the command of Redis under a stand-in server; return what it wrote down."""
     stand_in = folder / "bin" / "redis-server"
     stand_in.parent.mkdir()
@@ -53,7 +52,7 @@ def run_with_stand_in(command: list[str], folder: Path) -> Mapping[str, str]:
     environment = {
         "PATH": f"{stand_in.parent}:/usr/bin:/bin",
         "OUT": str(folder),
-        "REDISCLI_AUTH": GIVEN,
+        "REDISCLI_AUTH": password,
     }
     started = subprocess.Popen(command, env=environment, cwd=folder)
     assert started.wait(timeout=30) == 0
@@ -203,7 +202,17 @@ def test_the_command_reads_the_container_named_with_the_password_of_the_environm
     assert GIVEN not in said
 
 
-REFUSED = ["with space", "hash#tag", 'quo"te', "back\\slash", "dash-dash", "under_score", ""]
+REFUSED = [
+    "with space",
+    "hash#tag",
+    'quo"te',
+    "back\\slash",
+    "dash-dash",
+    "under_score",
+    "ab\ncd",
+    "é",
+    "",
+]
 """Passwords an operator might give that the unquoted configuration line would mangle."""
 
 
@@ -224,12 +233,11 @@ def refusal(command: list[str], folder: Path, password: str) -> subprocess.Compl
 
 
 @pytest.mark.parametrize("password", REFUSED)
-@pytest.mark.parametrize("name", ["compose.prod.yaml"])
 def test_under_compose_a_password_that_is_not_letters_and_digits_stops_before_redis(
-    tmp_path: Path, name: str, password: str
+    tmp_path: Path, password: str
 ) -> None:
     """#7047: the variable is named, the secret is not told, the server is not started."""
-    done = refusal(compose_command(name), tmp_path, password)
+    done = refusal(compose_command("compose.prod.yaml"), tmp_path, password)
     assert done.returncode == 1
     assert "WATERFALL_REDIS_PASSWORD" in done.stderr
     assert not password or password not in done.stderr
@@ -260,9 +268,20 @@ def test_the_chart_refuses_at_the_rendering_a_password_it_is_given_that_is_not_a
         rendered({"secrets": {"values": {"WATERFALL_REDIS_PASSWORD": password}}})
 
 
-def test_the_password_of_redis_the_repository_draws_is_hexadecimal() -> None:
-    """#7047: `token_urlsafe` would give `-` and `_`; production.env.example asks hex24."""
-    lines = (COMPOSE / "production.env.example").read_text(encoding="utf-8").splitlines()
-    index = lines.index("WATERFALL_REDIS_PASSWORD=")
-    assert lines[index - 1] == "#@ secret hex24"
-    assert re.fullmatch(r"[A-Za-z0-9]+", secrets.token_hex(24))
+def test_the_refusal_of_redis_is_the_same_words_in_both_compose_and_the_chart() -> None:
+    """The text of `chartdata.REDIS_REFUSAL` is written as is in the Compose and the template."""
+    chart = REPOSITORY / "deploy" / "helm" / "waterfall" / "templates" / "redis.yaml"
+    for path in (COMPOSE / "compose.prod.yaml", chart):
+        assert f"echo '{REDIS_REFUSAL}' >&2" in path.read_text(encoding="utf-8"), path.name
+
+
+# The password the repository draws is hex: `#@ secret hex24` is held by test_setenv.py
+# (test_every_secret_of_the_model_has_a_form_and_the_value_drawn_holds_it).
+
+
+@pytest.mark.parametrize("password", ["a", "7", "Trial5110redis"])
+def test_under_compose_a_password_of_one_letter_or_digit_is_accepted(
+    tmp_path: Path, password: str
+) -> None:
+    said = run_with_stand_in(compose_command("compose.prod.yaml"), tmp_path, password)
+    assert said["input"].splitlines() == [f"requirepass {password}"]
