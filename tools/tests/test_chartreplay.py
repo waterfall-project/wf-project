@@ -6,6 +6,7 @@ The steps are held against a ``kubectl`` that answers as a test tells it; that t
 cluster is the trial itself (``wftools.charttrial``).
 """
 
+import re
 import time
 from pathlib import Path
 
@@ -86,15 +87,18 @@ def test_the_copy_is_anonymised_with_the_services_stopped_then_the_bootstrap_rep
     pods = next(i for i, step in enumerate(steps) if step.startswith("get pod"))
     assert "component=scheduler" in steps[pods]
     assert "--field-selector status.phase!=Succeeded,status.phase!=Failed" in steps[pods]
+    assert "--no-headers" in steps[pods]
+    assert "custom-columns=NAME:.metadata.name,PHASE:.status.phase" in steps[pods]
     assert waited < pods < anonymised
     upgraded = steps.index("upgrade bootstrap.replay=true")
     assert stopped < suspended < waited < anonymised < upgraded
     assert steps[-1] == "logs job/waterfall-install"
     # Then what the hand changed is held given back: instances, availability, the scheduler.
-    available = steps.index(
-        "wait --for=condition=Available deployment/waterfall-api deployment/waterfall-worker "
-        "deployment/waterfall-keycloak --timeout=5m"
+    available = max(
+        steps.index(f"rollout status deployment/waterfall-{name} --timeout=5m")
+        for name in chartreplay.STOPPED
     )
+    assert not any("--for=condition=Available" in step for step in steps)
     course = steps.index("get cronjob/waterfall-scheduler --output jsonpath={.spec.suspend}")
     instances = [
         steps.index(f"get deployment/waterfall-{name} --output jsonpath={{.spec.replicas}}")
@@ -136,10 +140,10 @@ def test_a_job_of_the_scheduler_that_never_ends_fails_the_trial(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     cluster = Cluster()
-    cluster.running = ["pod/waterfall-scheduler-1-x\n"] * 1000
+    cluster.running = ["waterfall-scheduler-1-x   Pending\n"] * 1000
     clock = iter(range(0, 100000, 100))
     monkeypatch.setattr(time, "monotonic", lambda: float(next(clock)))
-    with pytest.raises(TrialError, match="still running"):
+    with pytest.raises(TrialError, match=r"still running.*waterfall-scheduler-1-x\s+Pending"):
         cluster.trial().hold("real@company.test")
 
 
@@ -185,3 +189,21 @@ def test_the_command_is_the_one_the_document_gives() -> None:
     assert "component in (api,worker,keycloak,scheduler)" not in text
     assert chartreplay.ACTIVE in text
     assert "component=scheduler" in text
+    # The wait of the notice ends where the trial's does, and says what to look at then.
+    assert f"timeout {chartreplay.SCHEDULER_WAIT:.0f} sh -c 'until" in text
+    assert "`Pending`" in text
+    assert "`Unknown`" in text
+    # The loop tests the status of `kubectl get`, and only a bound reached stops the anonymisation.
+    assert re.search(
+        r"until pods=\$\(kubectl get pod [^)]*--output name\) && \[ -z \"\$pods\" \]", text
+    )
+    assert re.search(
+        r"done' && \\\n\s+kubectl exec deployment/<installation>-restore -c restore -- "
+        r"waterfall-restore anonymize",
+        text,
+    )
+    assert "--force-conflicts" in text
+    # The simulation is the same command without --force-conflicts, which would hide the conflicts.
+    assert "**sans** `--force-conflicts` et avec `--dry-run=server`" in " ".join(text.split())
+    assert "kubectl rollout status" in text
+    assert "--for=condition=Available" not in text

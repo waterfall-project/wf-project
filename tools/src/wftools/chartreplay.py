@@ -160,11 +160,12 @@ class ReplayTrial:
                     "bootstrap: it did not give back what the hand took"
                 )
                 raise TrialError(message)
-        must(
-            self.run,
-            [*self.kubectl, "wait", "--for=condition=Available", *self.stopped, WAIT],
-            "wait for the API, the worker and Keycloak to be available",
-        )
+        for name in self.stopped:
+            must(
+                self.run,
+                [*self.kubectl, "rollout", "status", name, WAIT],
+                f"wait for {name} to be rolled out",
+            )
         suspended = output(
             self.read,
             [*self.kubectl, "get", self.scheduler, "--output", "jsonpath={.spec.suspend}"],
@@ -192,13 +193,19 @@ class ReplayTrial:
             (f"app.kubernetes.io/instance={chart.RELEASE},app.kubernetes.io/component={SCHEDULER}"),
             "--field-selector",
             ACTIVE,
+            "--no-headers",
             "--output",
-            "name",
+            "custom-columns=NAME:.metadata.name,PHASE:.status.phase",
         ]
         deadline = time.monotonic() + SCHEDULER_WAIT
-        while output(self.read, command, "read the pods of the scheduler still running").strip():
+        while running := output(
+            self.read, command, "read the pods of the scheduler still running"
+        ).strip():
             if time.monotonic() > deadline:
-                message = "a Job of the scheduler is still running after the wait"
+                message = (
+                    f"a Job of the scheduler is still running after {SCHEDULER_WAIT:.0f} s; "
+                    f"the pod that blocks, and its phase: {' | '.join(running.splitlines())}"
+                )
                 raise TrialError(message)
             self.pause(POLL)
 
