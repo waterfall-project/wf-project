@@ -1553,7 +1553,9 @@ tient au moins `min(n, 10)` lignes (#7002), et le tri par taille se prouve entre
 affichées, non sur les dix plus grosses sauvegardes (#7010, accepté). US-4760b #7011 reprend le
 parcours : il retire la copie qu'il écrit sur le partage de 64 Mo (#7006), relit la réponse du
 service dans son attente (#7003, #7004), ne reprend le `POST` que sur le 409 attendu (#7008) et
-juge le tri sur deux lignes lues au moins (#7009).
+juge le tri sur deux lignes lues au moins (#7009). Le 2026-12-21, il reçoit #7059, relevé dans
+EP-39 : la précision de `taken_at` établie, la marge d'une seconde qui retrouve la sauvegarde du
+parcours ramenée à 0 ou sa troncature citée.
 
 **Hors périmètre.** La marge basse du nuage recopiée par `risks-prepared-service.spec.ts`
 (#5861) : US-4820.
