@@ -119,9 +119,9 @@ def test_the_opening_of_a_revision_answers_its_task_whose_result_is_the_revision
     task = _component("common.yaml", "BackgroundTaskRef")
     kind = _flat(task["properties"]["kind"]["description"])
     for code in ("PROJECT_HORIZON_EXCEEDED", "TASK_WITHOUT_WORKING_HOURS"):
-        # Named only to be sent back to the task, never as a refusal of the request.
+        # Named once, by the 422, to be sent back to the task; the kind does not repeat them.
         assert said.count(code) == 1
-        assert code in kind
+        assert code not in kind
     assert "never of a 422 of `createRevision`" in kind
 
 

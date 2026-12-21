@@ -39,7 +39,7 @@ import { Input } from "@/components/ui/input";
 import { ConfirmedCommand } from "./confirmed-command";
 import { commandIcon, PROJECT_COMMAND_ICONS, REVISION_COMMAND_ICONS } from "./icons";
 import type { CommandOffer } from "./offer";
-import { type ObjectNames, OutcomeNotice } from "./outcome-notice";
+import { type ObjectNames, OutcomeNotice, SentenceNotice } from "./outcome-notice";
 
 /** A revision a command is about: where it is, and how the screen names it. */
 export interface RevisionSubject {
@@ -162,9 +162,12 @@ export function CreateRevisionCommand({
         />
       )}
       {noResult ? (
-        <p role="alert" className="text-sm text-destructive">
-          {t("openedNoResult")}
-        </p>
+        <SentenceNotice
+          sentence={t("openedNoResult")}
+          onClear={() => {
+            setNoResult(false);
+          }}
+        />
       ) : null}
       <OutcomeNotice
         outcome={read}

@@ -189,7 +189,9 @@ def test_the_descriptions_say_what_is_served() -> None:
     assert "PROJECT_HORIZON_EXCEEDED" not in task
     assert "TASK_WITHOUT_WORKING_HOURS" not in task
     assert "PROJECT_HORIZON_EXCEEDED" in common
-    assert "`resource_roles` for any refusal that would leave a task without a working hour" in common
+    assert (
+        "`resource_roles` for any refusal that would leave a task without a working hour" in common
+    )
     # #5839: a recomputation advances the counter of the structure, of no node.
     lock = _flat(_component("common.yaml", "LockVersion")["description"])
     assert "does not advance the counter of any node" in lock

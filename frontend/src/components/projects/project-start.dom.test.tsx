@@ -753,7 +753,30 @@ describe("« Engendrer le planning » on a project without revision", () => {
     expect(command).not.toHaveAttribute("aria-busy", "true");
   });
 
-  it("reads the page anew when the generation is refused, the revision staying open, tells the refusal, and keeps the focus on the command [US-4910]", async () => {
+  it("takes the alert of an opening without result away when the notice is dismissed [WF-ARC-0090-A]", async () => {
+    serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    await userEvent.click(await screen.findByRole("button", { name: "Fermer l’avis" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("takes the alert of an opening without result away when the command is run again [WF-ARC-0090-A]", async () => {
+    serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.generatePlanning.openedNoResult,
+    );
+    await userEvent.click(command);
+    expect(screen.queryByText(CATALOGUES.fr.generatePlanning.openedNoResult)).toBeNull();
+  });
+
+  it("reads the page anew when the generation is refused, the revision staying open, tells the refusal, and keeps the focus on the command", async () => {
     serve({
       ...OPENING,
       [SKELETON]: {

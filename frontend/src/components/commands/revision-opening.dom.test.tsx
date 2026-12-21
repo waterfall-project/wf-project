@@ -214,6 +214,33 @@ describe("the opening of the current revision", () => {
     expectGivenBack(openCommand());
   });
 
+  it("takes the alert of an opening without result away when the notice is dismissed [WF-ARC-0090-A]", async () => {
+    serve({
+      [CREATE]: { example: "task_open_queued", status: 202 },
+      [TASK]: "task_succeeded",
+    });
+    show(followed());
+    await openRevision();
+    await tick();
+    await userEvent.click(await screen.findByRole("button", { name: "Fermer l’avis" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("takes the alert of an opening without result away when the command is run again [WF-ARC-0090-A]", async () => {
+    serve({
+      [CREATE]: { example: "task_open_queued", status: 202 },
+      [TASK]: "task_succeeded",
+    });
+    show(followed());
+    await openRevision();
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.revisionCommands.openedNoResult,
+    );
+    await openRevision();
+    expect(screen.queryByText(CATALOGUES.fr.revisionCommands.openedNoResult)).toBeNull();
+  });
+
   it("tells the refusal of the reading of the revision opened (404), leads nowhere and gives the command back [WF-ARC-0090-A] [US-4910]", async () => {
     serve({
       [CREATE]: { example: "task_open_queued", status: 202 },

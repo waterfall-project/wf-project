@@ -36,7 +36,7 @@ import type { BackgroundTask, Outcome } from "@/api/problem";
 import { Command } from "@/components/commands/command";
 import { commandIcon, REVISION_COMMAND_ICONS } from "@/components/commands/icons";
 import type { CommandOffer } from "@/components/commands/offer";
-import { OutcomeNotice } from "@/components/commands/outcome-notice";
+import { OutcomeNotice, SentenceNotice } from "@/components/commands/outcome-notice";
 import { Following } from "@/components/tasks/following";
 import { useRunningTask, useTaskRunning } from "@/components/tasks/task-tracker";
 import { type EndLine, taskAim } from "@/components/tasks/tracking";
@@ -164,9 +164,12 @@ export function GeneratePlanning({
         />
       )}
       {noResult ? (
-        <p role="alert" className="text-sm text-destructive">
-          {t("openedNoResult")}
-        </p>
+        <SentenceNotice
+          sentence={t("openedNoResult")}
+          onClear={() => {
+            setNoResult(false);
+          }}
+        />
       ) : null}
       <OutcomeNotice
         outcome={generated}
