@@ -1744,7 +1744,9 @@ décision du 2026-12-10 font foi. #6135 touche la session : l'authentification.
 Le 2026-12-21 (décision de l'auteur), deux mineurs relevés dans EP-45 par US-4910b sont reportés
 ici : US-4810b #7079, sonnet, après EP-45 dans `main` et sa reprise par `epic/EP-36` — l'avis
 `SentenceNotice` d'une ouverture sans résultat rend le focus à sa fermeture (#7077), et
-`Problem.params` cite `task_open_horizon_exceeded` (#7078).
+`Problem.params` cite `task_open_horizon_exceeded` (#7078). Le même jour, il reçoit #7064 : le
+parcours « declares a risk without a cost line » [US-4990] (`risks-service.spec.ts`) est joué
+contre le service. EP-45 est dans `main` depuis le 2026-12-21 (#7086).
 
 ---
 
