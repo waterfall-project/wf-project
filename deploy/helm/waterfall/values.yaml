@@ -40,7 +40,8 @@ images:
 
 # The passwords and the secrets of the platform, under the names of production.env.example: a
 # Secret the chart makes from `values`, or the one `existingSecret` names, which holds the same keys.
-# A password written in a URL — PostgreSQL's, Redis's — holds letters and digits only.
+# A password written in a URL — PostgreSQL's, Redis's — holds letters and digits only. With an
+# `existingSecret` whose Redis password is not, the pod redis stops (`kubectl logs`, US-5110b).
 secrets:
   existingSecret: ""
   values: {}
@@ -99,10 +100,12 @@ api:
   # readings of a workbook at WATERFALL_WORKBOOK_MEMORY, 2 x 448 + 11), plus 25 % (US-5100). The
   # peak, 1,277.6 MB at one process, is that of docs/measures/processes.json (US-2230/L2): (1,278 +
   # 907) x 1.25 = 2,731 MiB, 3Gi. A ceiling the kernel enforces, not a reservation: a limit alone
-  # would be taken for the request too (3Gi a pod, the node of a trial full at three instances), so
-  # the request is posed: 1Gi, the 674 MiB a process holds at four (docs/measures/processes.json)
-  # and room for the reading of a small workbook, far under the limit. With n processes, n x (674 + 907) x 1.25 MiB; the method to measure again is
-  # in deploy/compose/README.md, "La mémoire de l'API et du worker".
+  # would be taken for the request too (3Gi a pod), and the node of the kind trial, which runs
+  # three API instances and two workers, could not hold their limits as requests. So the request is
+  # posed: 1Gi, the 674 MiB a process holds at four (docs/measures/processes.json) and room for
+  # the reading of a small workbook, far under the limit. With n processes, n x (674 + 907) x 1.25
+  # MiB; the method to measure again is in deploy/compose/README.md, "La mémoire de l'API et du
+  # worker".
   resources:
     requests:
       memory: 1Gi

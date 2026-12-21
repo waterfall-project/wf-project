@@ -349,7 +349,8 @@ services:
   # expanded by the shell itself (`$$` keeps Compose from expanding it), which then gives way to the
   # server, process 1 (US-5110, #4479). The 0.4.0 changed this command and the image: its upgrade
   # restarts Redis, and every user signs in again once (docs/releases/0.4.0.md). The password is
-  # written unquoted in the configuration line: it holds letters and digits only, as in its URL.
+  # written unquoted in the configuration line: it holds letters and digits only, as in its URL, and
+  # the shell refuses any other before the server starts, naming the variable (US-5110b, #7047).
   redis:
     image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     user: redis
@@ -357,6 +358,9 @@ services:
       - sh
       - -c
       - |
+        case "$$REDISCLI_AUTH" in
+          ''|*[!A-Za-z0-9]*) echo 'WATERFALL_REDIS_PASSWORD: letters and digits only, not empty; Redis does not start' >&2; exit 1 ;;
+        esac
         exec redis-server - --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no <<EOF
         requirepass $$REDISCLI_AUTH
         EOF

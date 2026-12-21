@@ -17,6 +17,8 @@ import yaml
 from test_chart import of_kind, rendered
 
 from wftools import REPOSITORY, rediscommand
+from wftools.chart import ChartError
+from wftools.chartdata import REDIS_REFUSAL
 from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
@@ -41,7 +43,7 @@ def compose_command(name: str) -> list[str]:
     return [word.replace("$$", "$") for word in document["services"]["redis"]["command"]]
 
 
-def run_with_stand_in(command: list[str], folder: Path) -> Mapping[str, str]:
+def run_with_stand_in(command: list[str], folder: Path, password: str = GIVEN) -> Mapping[str, str]:
     """Run the command of Redis under a stand-in server; return what it wrote down."""
     stand_in = folder / "bin" / "redis-server"
     stand_in.parent.mkdir()
@@ -50,7 +52,7 @@ def run_with_stand_in(command: list[str], folder: Path) -> Mapping[str, str]:
     environment = {
         "PATH": f"{stand_in.parent}:/usr/bin:/bin",
         "OUT": str(folder),
-        "REDISCLI_AUTH": GIVEN,
+        "REDISCLI_AUTH": password,
     }
     started = subprocess.Popen(command, env=environment, cwd=folder)
     assert started.wait(timeout=30) == 0
@@ -198,3 +200,88 @@ def test_the_command_reads_the_container_named_with_the_password_of_the_environm
     said = capsys.readouterr().err
     assert "is in the command line of its process" in said
     assert GIVEN not in said
+
+
+REFUSED = [
+    "with space",
+    "hash#tag",
+    'quo"te',
+    "back\\slash",
+    "dash-dash",
+    "under_score",
+    "ab\ncd",
+    "é",
+    "",
+]
+"""Passwords an operator might give that the unquoted configuration line would mangle."""
+
+
+def refusal(command: list[str], folder: Path, password: str) -> subprocess.CompletedProcess[str]:
+    """Run the command of Redis with a password; the stand-in server must not be reached."""
+    stand_in = folder / "bin" / "redis-server"
+    stand_in.parent.mkdir()
+    stand_in.write_text(STAND_IN, encoding="utf-8")
+    stand_in.chmod(0o755)
+    environment = {
+        "PATH": f"{stand_in.parent}:/usr/bin:/bin",
+        "OUT": str(folder),
+        "REDISCLI_AUTH": password,
+    }
+    return subprocess.run(
+        command, env=environment, cwd=folder, capture_output=True, text=True, check=False
+    )
+
+
+@pytest.mark.parametrize("password", REFUSED)
+def test_under_compose_a_password_that_is_not_letters_and_digits_stops_before_redis(
+    tmp_path: Path, password: str
+) -> None:
+    """#7047: the variable is named, the secret is not told, the server is not started."""
+    done = refusal(compose_command("compose.prod.yaml"), tmp_path, password)
+    assert done.returncode == 1
+    assert "WATERFALL_REDIS_PASSWORD" in done.stderr
+    assert not password or password not in done.stderr
+    assert not (tmp_path / "process").exists()
+
+
+@pytest.mark.chart
+@pytest.mark.parametrize("password", REFUSED)
+def test_in_the_chart_a_password_that_is_not_letters_and_digits_stops_before_redis(
+    tmp_path: Path, password: str
+) -> None:
+    """#7047: the Secret of the operator is not read at the rendering; the container refuses."""
+    deployment = of_kind(rendered(), "Deployment")["redis"]
+    (container,) = deployment["spec"]["template"]["spec"]["containers"]
+    done = refusal(container["command"], tmp_path, password)
+    assert done.returncode == 1
+    assert "WATERFALL_REDIS_PASSWORD" in done.stderr
+    assert not password or password not in done.stderr
+    assert not (tmp_path / "process").exists()
+
+
+@pytest.mark.chart
+@pytest.mark.parametrize("password", [p for p in REFUSED if p])
+def test_the_chart_refuses_at_the_rendering_a_password_it_is_given_that_is_not_alphanumeric(
+    password: str,
+) -> None:
+    with pytest.raises(ChartError, match=r"secrets\.values\.WATERFALL_REDIS_PASSWORD: letters"):
+        rendered({"secrets": {"values": {"WATERFALL_REDIS_PASSWORD": password}}})
+
+
+def test_the_refusal_of_redis_is_the_same_words_in_both_compose_and_the_chart() -> None:
+    """The text of `chartdata.REDIS_REFUSAL` is written as is in the Compose and the template."""
+    chart = REPOSITORY / "deploy" / "helm" / "waterfall" / "templates" / "redis.yaml"
+    for path in (COMPOSE / "compose.prod.yaml", chart):
+        assert f"echo '{REDIS_REFUSAL}' >&2" in path.read_text(encoding="utf-8"), path.name
+
+
+# The password the repository draws is hex: `#@ secret hex24` is held by test_setenv.py
+# (test_every_secret_of_the_model_has_a_form_and_the_value_drawn_holds_it).
+
+
+@pytest.mark.parametrize("password", ["a", "7", "Trial5110redis"])
+def test_under_compose_a_password_of_one_letter_or_digit_is_accepted(
+    tmp_path: Path, password: str
+) -> None:
+    said = run_with_stand_in(compose_command("compose.prod.yaml"), tmp_path, password)
+    assert said["input"].splitlines() == [f"requirepass {password}"]

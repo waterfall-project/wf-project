@@ -121,6 +121,9 @@ crée. Pour le changer ensuite, on le change dans le serveur, puis dans `.env` :
 docker compose -f compose.prod.yaml exec postgres psql -U postgres -c "ALTER ROLE postgres PASSWORD '<nouveau>'"
 ```
 
+Le mot de passe de Redis, `WATERFALL_REDIS_PASSWORD`, ne tient que des lettres et des chiffres : Redis
+refuse de démarrer avec un autre, et le dit dans son journal (`docker compose logs redis`).
+
 Les migrations et l'amorçage passent par `waterfall`, propriétaire de la base et de ses
 tables, qui n'est pas superutilisateur et ne crée ni rôle ni base (`WATERFALL_POSTGRES_PASSWORD`) ;
 l'API, le worker et le planificateur, par le rôle du service, qui ne tient que ce que les tables lui
@@ -413,8 +416,9 @@ Depuis l'arrivée de Prometheus (US-2880), `.env` déclare les deux capacités d
 L'API et le worker ont une limite de mémoire (`mem_limit` dans `compose.prod.yaml`, `api.resources`
 et `worker.resources` dans le chart ; US-5100), des plafonds que le noyau impose et que Compose ne
 réserve pas ; le chart pose en plus une demande, 1 Gio pour l'API et 512 Mio pour le worker (une
-limite seule serait prise pour la demande, et trois instances de 3 Gio ne tiendraient pas sur un
-nœud d'essai). Une lecture de classeur importé, sous sa limite de 448 Mio (`WATERFALL_WORKBOOK_MEMORY`),
+limite seule serait prise pour la demande, et trois instances de 3 Gio ne tiendraient pas sur le
+nœud de l'essai sous kind, qui fait tourner trois instances de l'API et deux workers). Une lecture
+de classeur importé, sous sa limite de 448 Mio (`WATERFALL_WORKBOOK_MEMORY`),
 pèse jusqu'à 2 × 448 + 11 = 907 Mio dans un processus qui sert (le fils qui lit, et les lignes qu'il
 rend). La limite d'un conteneur est le nombre de processus qui servent × (la crête d'un processus +
 907 Mio), plus 25 %, arrondie :
