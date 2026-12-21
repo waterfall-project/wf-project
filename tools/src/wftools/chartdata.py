@@ -41,6 +41,10 @@ STORAGE = "storage"
 COMPONENTS = (POSTGRES, REDIS, STORAGE)
 
 
+REDIS_REFUSAL = "WATERFALL_REDIS_PASSWORD: letters and digits only, not empty; Redis does not start"
+"""What the shell of Redis says of a password that is not letters and digits (US-5110b)."""
+
+
 def host(component: str) -> str:
     """Return the name of the service of a component, as the pods of any namespace resolve it."""
     return f"{component}.{NAMESPACE}.svc.cluster.local"
@@ -216,6 +220,9 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
                 # The password on the standard input, as the chart gives it (US-5110),
                 # unquoted: letters and digits only, as in its URL.
                 (
+                    'case "$REDISCLI_AUTH" in\n'
+                    f"  ''|*[!A-Za-z0-9]*) echo '{REDIS_REFUSAL}' >&2; exit 1 ;;\n"
+                    "esac\n"
                     "exec redis-server - --save '' --port 0"
                     f" --tls-port 6379 --tls-cert-file {TLS}/tls.crt --tls-key-file {TLS}/tls.key"
                     f" --tls-ca-cert-file {TLS}/ca.crt --tls-auth-clients no"

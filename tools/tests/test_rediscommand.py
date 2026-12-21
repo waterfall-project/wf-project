@@ -9,6 +9,8 @@ shell was, the shell having given way to it. The trials read ``/proc/1/cmdline``
 Redis (``wftools.rediscommand``), which Redis rewrites once started: what was given is held here.
 """
 
+import re
+import secrets
 import subprocess
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +19,7 @@ import yaml
 from test_chart import of_kind, rendered
 
 from wftools import REPOSITORY, rediscommand
+from wftools.chart import ChartError
 from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
@@ -198,3 +201,68 @@ def test_the_command_reads_the_container_named_with_the_password_of_the_environm
     said = capsys.readouterr().err
     assert "is in the command line of its process" in said
     assert GIVEN not in said
+
+
+REFUSED = ["with space", "hash#tag", 'quo"te', "back\\slash", "dash-dash", "under_score", ""]
+"""Passwords an operator might give that the unquoted configuration line would mangle."""
+
+
+def refusal(command: list[str], folder: Path, password: str) -> subprocess.CompletedProcess[str]:
+    """Run the command of Redis with a password; the stand-in server must not be reached."""
+    stand_in = folder / "bin" / "redis-server"
+    stand_in.parent.mkdir()
+    stand_in.write_text(STAND_IN, encoding="utf-8")
+    stand_in.chmod(0o755)
+    environment = {
+        "PATH": f"{stand_in.parent}:/usr/bin:/bin",
+        "OUT": str(folder),
+        "REDISCLI_AUTH": password,
+    }
+    return subprocess.run(
+        command, env=environment, cwd=folder, capture_output=True, text=True, check=False
+    )
+
+
+@pytest.mark.parametrize("password", REFUSED)
+@pytest.mark.parametrize("name", ["compose.prod.yaml"])
+def test_under_compose_a_password_that_is_not_letters_and_digits_stops_before_redis(
+    tmp_path: Path, name: str, password: str
+) -> None:
+    """#7047: the variable is named, the secret is not told, the server is not started."""
+    done = refusal(compose_command(name), tmp_path, password)
+    assert done.returncode == 1
+    assert "WATERFALL_REDIS_PASSWORD" in done.stderr
+    assert not password or password not in done.stderr
+    assert not (tmp_path / "process").exists()
+
+
+@pytest.mark.chart
+@pytest.mark.parametrize("password", REFUSED)
+def test_in_the_chart_a_password_that_is_not_letters_and_digits_stops_before_redis(
+    tmp_path: Path, password: str
+) -> None:
+    """#7047: the Secret of the operator is not read at the rendering; the container refuses."""
+    deployment = of_kind(rendered(), "Deployment")["redis"]
+    (container,) = deployment["spec"]["template"]["spec"]["containers"]
+    done = refusal(container["command"], tmp_path, password)
+    assert done.returncode == 1
+    assert "WATERFALL_REDIS_PASSWORD" in done.stderr
+    assert not password or password not in done.stderr
+    assert not (tmp_path / "process").exists()
+
+
+@pytest.mark.chart
+@pytest.mark.parametrize("password", [p for p in REFUSED if p])
+def test_the_chart_refuses_at_the_rendering_a_password_it_is_given_that_is_not_alphanumeric(
+    password: str,
+) -> None:
+    with pytest.raises(ChartError, match=r"secrets\.values\.WATERFALL_REDIS_PASSWORD: letters"):
+        rendered({"secrets": {"values": {"WATERFALL_REDIS_PASSWORD": password}}})
+
+
+def test_the_password_of_redis_the_repository_draws_is_hexadecimal() -> None:
+    """#7047: `token_urlsafe` would give `-` and `_`; production.env.example asks hex24."""
+    lines = (COMPOSE / "production.env.example").read_text(encoding="utf-8").splitlines()
+    index = lines.index("WATERFALL_REDIS_PASSWORD=")
+    assert lines[index - 1] == "#@ secret hex24"
+    assert re.fullmatch(r"[A-Za-z0-9]+", secrets.token_hex(24))
