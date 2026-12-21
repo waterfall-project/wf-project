@@ -1,12 +1,18 @@
 {
-  "summary": "Un jalon prévu au 30 juin par trois revues successives trace une horizontale ; un jalon repoussé d'un mois à chacune de trois revues mensuelles, une droite de pente 1 : un mois de prévision par mois de revue (WF-IND-0090).",
-  "examples": ["WF-IND-0090-A#eee08fe6b818", "WF-IND-0090-A#e71e7076f679"],
+  "summary": "Un jalon prévu au 30 juin par trois revues successives trace une horizontale ; un jalon repoussé d'un mois à chacune de trois revues mensuelles, une droite de pente 1 : un mois de prévision par mois de revue ; un jalon non terminé, prévu au 30 juin par la revue de mai et toujours au 30 juin par celle d'août, porte au 30 juin un repère de date prévue dépassée (WF-IND-0090).",
+  "examples": ["WF-IND-0090-A#eee08fe6b818", "WF-IND-0090-A#e71e7076f679", "WF-IND-0090-A#b198d7334a38"],
   "finish": "2027-06-30",
   "horizontal": {
     "reviews": [
       {"marked_at": "2027-03-31T09:00:00Z", "forecast_date": "2027-06-30"},
       {"marked_at": "2027-04-30T09:00:00Z", "forecast_date": "2027-06-30"},
       {"marked_at": "2027-05-31T09:00:00Z", "forecast_date": "2027-06-30"}
+    ]
+  },
+  "overdue": {
+    "reviews": [
+      {"marked_at": "2027-05-31T09:00:00Z", "forecast_date": "2027-06-30"},
+      {"marked_at": "2027-08-31T09:00:00Z", "forecast_date": "2027-06-30"}
     ]
   },
   "pushed_back": {

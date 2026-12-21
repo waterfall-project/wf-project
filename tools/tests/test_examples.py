@@ -269,5 +269,6 @@ def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_onl
     # Adding a key to PENDING and to FROZEN_PENDING at once is no way round the freeze: the size
     # of the frozen list is pinned at the value US-4730/L1 reached (33), plus the seven examples
     # of EP-45 added when main was taken back into epic/EP-36 on 2026-12-19 (decision of the
-    # author on #4596): 39.
-    assert len(examples.FROZEN_PENDING) <= 39
+    # author on #4596): 39; less the mark of a forecast date overdue, given its test by US-4820
+    # (#6608): 38.
+    assert len(examples.FROZEN_PENDING) <= 38
