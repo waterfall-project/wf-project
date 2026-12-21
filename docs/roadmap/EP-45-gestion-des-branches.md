@@ -636,6 +636,110 @@ après un marquage puis après un avenant, de 69 % et 69 % sur PRJ-001, de 73 % 
 projet à vingt risques ; les autres prises en donnent de plus basses, jusqu'à 27 %. Elles se
 lisent sur plusieurs prises avant de décider (décision de l'auteur du 2026-12-17, #6623).
 
+**Le rapport d'après (US-4870/L2).** `docs/measures/branches/after.json` rejoue, d'une commande, les
+relevés d'avant : `make measure-core ONLY="revision branches" RUNS=3`, poste entier, trois
+passages, sur la plateforme du créneau rechargée, au commit `e30511904` (la branche d'US-4870/L2,
+qui ne change rien au service) le 2026-12-21. Médianes, le pire entre parenthèses, les lignes
+écrites comptées chacune une fois (`rows_written`) :
+
+| relevé | PRJ-001 avant | PRJ-001 après | BRANCHES-20 avant | BRANCHES-20 après |
+|---|---|---|---|---|
+| ouverture après un marquage | 8 106 ms (22 429), 65 080 lignes | 5 286 ms (5 327), 52 080 lignes | 6 114 ms (6 128), 13 460 lignes | 1 603 ms (1 603), 13 460 lignes |
+| ouverture après la fusion d'un avenant | 24 267 ms (29 590), 91 107 lignes | 5 342 ms (5 446), 52 080 lignes | 225 864 ms (226 353), 533 357 lignes | 3 078 ms (3 115), 26 472 lignes |
+| recomposition | 11 692 ms (11 712), 26 024 lignes | 2 008 ms (2 078), 13 012 lignes | 14 806 ms (15 117), 26 013 lignes | 3 544 ms (3 554), 26 013 lignes |
+| recomposition contre la base | — | 2 048 ms (2 082), 13 012 lignes | — | 2 108 ms (2 149), 13 001 lignes |
+| mise à jour | 4 609 ms (4 636), 14 175 lignes | 4 522 ms (4 606), 14 175 lignes | 5 081 ms (5 215), 14 063 lignes | 3 031 ms (3 085), 14 063 lignes |
+| marquage | 8 613 ms (13 512) | 4 754 ms (4 927) | 74 938 ms (91 337) | 31 945 ms (32 316) |
+| grille d'un devis propre entier, 6 001 nœuds | 997 ms (1 048) | 1 064 ms (1 076) | 1 054 ms (1 066) | 958 ms (1 070) |
+
+Trois réserves de lecture. La ligne « recomposition » de PRJ-001 (26 024 → 13 012 lignes, une structure
+écrite au lieu de deux) et sa ligne « marquage » (1 → 2 devis élagués, 26 006 → 12 994 lignes
+supprimées) ne sont pas homologues d'un côté à l'autre, comme l'ouverture ci-dessous. L'ouverture d'une révision (partie `revision`) passe de 11 976 ms
+(`us-4900-after.json`) à 4 215 ms (4 243), sous la référence de 4 640 ms (#5714). Les deux
+ouvertures après un marquage de PRJ-001 ne sont toujours pas homologues, et plus encore : le
+marquage élaguait un devis propre sur trois, il en élague deux (le troisième est consommé), si bien
+que l'ouverture ne copie plus que 28 lignes de devis propres, contre 13 028. La grille n'avait pas
+d'« avant » sous ce nom : `before.json` lisait une structure (370 ms et 335 ms), la lecture comparée
+à la base date d'US-4920/L1, dont `us-4920-after.json` donne les 997 ms et 1 054 ms de la ligne.
+
+*La part des clés étrangères, relevée de nouveau.* Sur trois prises et par clé, de l'ouverture
+décomposée (médiane, le pire entre parenthèses ; les clés se lisent sur la passe décomposée, plus
+lente que la chronométrée), avant puis après :
+
+| ouverture décomposée | durée avant | part des FK avant | clé `fk_node_project_id_node` avant | durée après | part des FK après | clé `fk_node_project_id_node` après | première clé après |
+|---|---|---|---|---|---|---|---|
+| PRJ-001, après un marquage | 17 737 ms (22 576) | 69 % (12 314 ms) | 6 768 ms, 55 % des FK | 5 443 ms (5 531) | 47 % (2 535 ms) | 550 ms, 22 % | `fk_node_project_id_cost_structure`, 850 ms, 34 % |
+| PRJ-001, après un avenant | 24 399 ms (29 247) | 69 % (16 895 ms) | 9 207 ms, 54 % | 5 629 ms (5 641) | 45 % (2 540 ms) | 555 ms, 22 % | la même, 848 ms, 33 % |
+| BRANCHES-20, après un marquage | 6 257 ms (6 300) | 73 % (4 594 ms) | 2 724 ms, 59 % | 1 698 ms (1 703) | 39 % (663 ms) | 138 ms, 21 % | la même, 222 ms, 34 % |
+| BRANCHES-20, après un avenant | 226 767 ms (227 786) | 81 % (184 566 ms) | 110 402 ms, 60 % | 3 160 ms (3 172) | 43 % (1 347 ms) | 285 ms, 21 % | la même, 459 ms, 34 % |
+
+- *Ce que les chiffres disent.* Les clés étrangères ne sont plus la majorité de l'ouverture sur
+  aucun des quatre relevés (39 % à 47 %, de 69 % à 81 % avant) ; elles restent la plus grosse des
+  trois parts relevées (les déclencheurs ne pèsent plus que 24 à 53 ms, les instructions 196 à
+  544 ms). La clé du nœud vers son parent, `fk_node_project_id_node`, où se concentrait l'écart d'une
+  prise à l'autre d'avant (110 s sur 227 s), pèse de 138 ms à 555 ms et
+  21 à 22 % des clés ; la première est désormais `fk_node_project_id_cost_structure` (222 à 850 ms,
+  33 à 34 % des clés sur les quatre relevés), puis `fk_node_project_id_node` et
+  `fk_estimate_line_project_id_node`.
+- *Stable, ou non.* L'écart entre la meilleure et la pire des trois prises de l'ouverture décomposée
+  est de 239 ms et 53 ms sur PRJ-001 (4 % et 1 %), de 47 ms et 55 ms sur BRANCHES-20 (3 % et 2 %),
+  contre 5 160 ms et 4 872 ms (29 % et 20 %) et 117 ms et 73 782 ms (2 % et 33 %) avant. Le rapport ne
+  garde que la médiane de chaque clé, non la part de chaque prise : la stabilité de la part se lit
+  sur la durée totale et sur le rang des clés, identique aux quatre relevés, non sur trois parts.
+- *Le gain d'US-4880.* L'ouverture après la fusion d'un avenant écrit 52 080 lignes au lieu de
+  91 107 sur PRJ-001, 26 472 au lieu de 533 357 sur BRANCHES-20, dont les vingt devis propres
+  portaient chacun sa base (260 220 lignes de bases) et n'en portent plus qu'une, partagée
+  (13 011) ; elle prend 5 342 ms au lieu de 24 267 ms et 3 078 ms au lieu de 225 864 ms. Ce gain est
+  celui des lots d'US-4880, d'US-4890 et d'US-4900 ensemble : l'« avant » est celui d'avant les
+  trois, et le rapport n'a pas de prise après chacun, sauf celle d'US-4900 (`us-4900-*.json`). La
+  déclaration d'un risque et l'ouverture d'un avenant, que le critère d'US-4880 nomme, ne sont
+  relevées par aucune partie de `make measure-core` : leur gain n'est pas mesuré.
+- *Ce que l'auteur tranche.* La mesure ne tranche pas le lot ciblé sur les clés étrangères
+  (décision de l'auteur du 2026-12-17) : elle dit que la part n'est plus majoritaire ni, hors la
+  clé vers `cost_structure`, concentrée sur une clé, et qu'elle reste la première des parts.
+
+*Le verrou du marquage (#6753).* Le marquage rejoué comme le worker le joue (`run_marking`), de
+son premier verrou de ligne sur une tâche ou un nœud jusqu'à la fin de la transaction, les contraintes
+différées rendues immédiates (le commit n'est pas chronométré) — `locks held by the marking`, relevé
+par `backend/measure/locks.py` — tient ses verrous : sur PRJ-001, 1 290 ms (1 328), le marquage entier
+4 887 ms ; sur BRANCHES-20, 29 326 ms (29 468) sur les trois prises, le marquage entier 32 327 ms.
+Le délai de verrou de l'API est de 10 s (US-5080, EP-39, non encore dans cette branche) : le marquage
+du témoin reste à 1,3 s, sous ce délai ; celui du projet à vingt risques le dépasse de 19,3 s, soit
+presque trois fois, sur chacune de ses trois prises. Il supprime alors 272 689 lignes en élaguant
+vingt devis propres (519 917 avant, pour un marquage de 74 938 ms (91 337), et 31 945 ms (32 316)
+aujourd'hui) ; le relevé dit la durée sous verrous, non la part de chaque passe du marquage. La fenêtre « lignes » est une borne basse : le marquage verrouille d'abord les `cost_structure` (`locking_order`), qu'une écriture de l'arbre prend aussi en premier, de sorte que l'attente d'une écriture est entre cette fenêtre et la tenue du verrou de la révision (`revision_lock`) ; le premier verrou de ligne repéré peut aussi être un faux positif (`FOR UPDATE OF revision` joint à `node`). Une requête de l'API qui rencontre une ligne
+tenue attendrait jusqu'à ce délai puis serait refusée en 503 ; le lot ciblé que la décision du
+2026-12-19 prévoit en ce cas — des passes plus courtes, des verrous pris plus tard, ou l'écriture
+par morceaux — est à ouvrir par l'auteur, sur BRANCHES-20.
+
+*La grille de BRANCHES-20 (#6952).* WF-QUA-0060 pose 1 s pour la grille de mille tâches : la
+grille de BRANCHES-20, sur 6 001 nœuds, six fois le volume de l'objectif, prend 958 ms (pire passage 1 070 ms ; 1 054 ms (1 066) avant), elle tient
+l'objectif à la médiane, de 4 %, et le dépasse de 7 % à son pire passage ; l'écart entre ses trois
+prises est de 134 ms, du même ordre que l'écart à l'objectif. Celle de PRJ-001, 1 064 ms (1 076),
+le dépasse de 6 % à la médiane, et de 8 % au pire (997 ms (1 048) avant). Aucune des deux ne
+l'atteint à tout passage : le dépassement reste signalé, et la mesure n'a pas changé de ce qu'elle
+mesure pour l'obtenir.
+
+*Le chargement du gabarit du témoin (#6872).* Le message de `make check-back` (« the template of the
+witness: the loading took 574 s ») vient de `backend/tests/conftest.py` (`pytest_terminal_summary`),
+qui relit la durée que le chargement du gabarit écrit dans son journal
+(`backend/tests/witness_template.py` : création de la base, migrations, `install`, chargement du
+témoin). Isolé, sur un seul fichier d'essais qui le demande
+(`make test-back TESTS=tests/test_witness_projects.py`), avant le modèle (`bffeca49f`, le dernier
+commit d'avant la migration d'US-4880/L1) puis après (le commit du lot), l'intervalle contenant la reprise de main `05caabfa2` : le gain additionne le modèle et ce que la reprise a apporté, trois prises de chaque côté,
+jouées en alternance sur le même poste, qui portait la charge des autres livreurs (de 6 à 9 de charge
+sur 32 cœurs, hors du mode exclusif) : 457, 484 et 508 s avant (médiane 484 s), 308, 324 et 337 s
+après (médiane 324 s), soit 33 % de moins, sur chacune des trois paires. Le chargement du témoin seul
+(`waterfall-api load-witness`, l'étape `witness` de `measure-fresh-witness`, sur la plateforme du
+créneau dont les données viennent d'être supprimées), trois prises d'après puis trois d'avant, non
+alternées, sous la même charge : 420, 295 et 331 s après (médiane 331 s), 515, 519 et 544 s avant
+(médiane 519 s), soit 36 % de moins. Les 574 s de `make check-back` ne se reproduisent pas ici, avant
+le modèle ; ils sont d'un poste ou d'un runner plus chargé, ce que cette mesure ne dit pas. Après le
+modèle, le gabarit se charge en 5 à 6 minutes sur ce poste chargé, loin des 130 à 140 s
+qu'`witness_template.py` dit d'un poste au repos (#4859) : un chargement à vide n'a pas été relevé, et
+les prises d'un même côté varient de 6 à 42 % de l'une à l'autre. Les prises sont rangées dans
+`docs/measures/branches/witness-loading.json`.
+
 ### Tables et migrations
 
 Les tables révisées restent partitionnées par projet. Aucune table nouvelle.
@@ -923,7 +1027,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 ## US-4870 — Les branches sont mesurées, en volume et en durée, avant de trancher leur modèle
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — un outil de mesure ; les relevés sont sans objectif nouveau (WF-QUA-0060
   reste tenue par son tableau)
 - **opérations** : `createRevision`, `markRevision`, `recomposeCostStructure`,
@@ -955,7 +1059,7 @@ tables (#5714) : la mesure se fait sur une base du poste, où l'outil l'est. Les
 
 ## US-4880 — Les branches nées du même état du projet partagent leur base
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REV-0110-A`
 - **opérations** : `createCostStructure`, `deleteCostStructure`, `createRisk`,
   `rebaseCostStructure`, `recomposeCostStructure`, `mergeCostStructure`, `createRevision`,
