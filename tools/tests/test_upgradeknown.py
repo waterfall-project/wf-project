@@ -18,7 +18,7 @@ import pytest
 from test_chartupgrade import OF_N, Cluster, a_pod, upgrade_on
 
 from wftools import REPOSITORY, chartconsole, chartload, charttrial, chartupgrade, upgradeknown
-from wftools.chartload import ANSWERED, SIGNED_OUT, Tally
+from wftools.chartload import ANSWERED, LED_TO_SIGN_IN, SIGNED_OUT, Tally
 from wftools.charttrial import Trial
 from wftools.production import Answer, Browser, Platform, ProductionError
 from wftools.upgradeknown import Known, KnownError
@@ -31,13 +31,17 @@ pytestmark = pytest.mark.story("US-5110")
 
 REDIS = Known("0.4.0", "redis", "#6682", "la 0.4.0 refait le pod de Redis")
 SIGNED = f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Waterfall'"
-LOST = f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Erreur', digest WATERFALL_SESSION_LOST"
+# The session lost, as the front gives it (#7063): a 307 to the sign-in page, not a 500.
+LOST = f"{LED_TO_SIGN_IN}: 307 /login?next=%2Faccount"
+LOST_500 = f"{ANSWERED} 500, digest WATERFALL_SESSION_LOST"
+LOST_PAGE = (
+    f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Erreur', digest WATERFALL_SESSION_LOST"
+)
 UNREACHABLE = (
     f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Erreur', digest WATERFALL_API_UNREACHABLE"
 )
-# The screen of a session lost, as the front answers it (500), and the account while Redis is being
-# replaced, which says the cache unavailable: what a passage that makes Redis anew sees (#6682).
-LOST_500 = f"{ANSWERED} 500, digest WATERFALL_SESSION_LOST"
+# The account while Redis is being replaced says the cache unavailable: what a passage that makes
+# Redis anew sees (#6682).
 CACHE = (
     f"{SIGNED_OUT}: https://waterfall.localhost/account, 'Mon compte — Waterfall', "
     "digest WATERFALL_COMPONENT_UNAVAILABLE;cache"
@@ -201,7 +205,9 @@ def test_redis_is_renewed_only_rendered_anew_and_with_an_entry(
     [
         (SIGNED, True),
         (LOST, True),
-        (LOST_500, True),
+        (LOST_500, False),
+        (LOST_PAGE, False),
+        (f"{LED_TO_SIGN_IN}: 302 /login", False),
         (UNREACHABLE, False),
         (CACHE, False),
         ("the account answered 502", False),
@@ -242,12 +248,10 @@ def test_an_entry_admits_the_cache_unavailable_while_redis_is_replaced_then_its_
 ) -> None:
     # The failure of the queue of 2026-12-21 (#7049): the old pod gone, the front says the cache
     # unavailable for a few seconds, then, Redis back, every request finds its session lost and
-    # the front answers 500 its screen.
+    # the front redirects it to the sign-in page.
     @contextmanager
     def requests_held(*_: object) -> Generator[Tally]:
-        yield Tally(
-            sent=chartload.LEAST, failed=[cache, cache, LOST_500, cache, *[LOST_500] * 3, SIGNED]
-        )
+        yield Tally(sent=chartload.LEAST, failed=[cache, cache, LOST, cache, *[LOST] * 3, SIGNED])
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
     known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
@@ -258,12 +262,12 @@ def test_an_entry_admits_the_cache_unavailable_while_redis_is_replaced_then_its_
 @pytest.mark.parametrize(
     "failed",
     [
-        [LOST_500, CACHE],
+        [LOST, CACHE],
         [CACHE, CACHE],
         [SIGNED, LOST, CACHE_500],
         [CACHE, CACHE, SIGNED],
-        [*[CACHE] * 5, LOST_500, *[SIGNED] * 10],
-        [*[CACHE] * 3, *[LOST_500] * 3],
+        [*[CACHE] * 5, LOST, *[SIGNED] * 10],
+        [*[CACHE] * 3, *[LOST] * 3],
     ],
     ids=[
         "after the last session lost",
@@ -290,21 +294,20 @@ def test_a_cache_unavailable_that_no_session_lost_follows_is_not_admitted(
 def test_the_requests_redis_made_anew_explains_are_counted_and_removed(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    tally = Tally(
-        sent=60, failed=[CACHE, UNREACHABLE, CACHE_500, LOST_500, SIGNED, LOST, LOST_500, CACHE]
-    )
+    tally = Tally(sent=60, failed=[CACHE, UNREACHABLE, CACHE_500, LOST, SIGNED, LOST, LOST, CACHE])
     kept = upgradeknown.unexplained(tally)
     assert (kept.sent, kept.failed) == (60, [UNREACHABLE, CACHE])
     assert (
-        "4 requests no longer named the first administrator, 3 of them on the screen of a session "
-        "lost, and 2 of 2 that said the cache unavailable before Redis came back were admitted"
+        "4 requests no longer named the first administrator, 3 of them on the redirection of a "
+        "session lost, and 2 of 2 that said the cache unavailable before Redis came back were "
+        "admitted"
     ) in capsys.readouterr().out
 
 
 def test_caches_unavailable_as_many_as_the_sessions_lost_are_all_kept(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    tally = Tally(sent=60, failed=[CACHE, CACHE_500, LOST_500, SIGNED, LOST_500])
+    tally = Tally(sent=60, failed=[CACHE, CACHE_500, LOST, SIGNED, LOST])
     kept = upgradeknown.unexplained(tally)
     assert kept.failed == [CACHE, CACHE_500]
     assert "and 0 of 2 that said the cache" in capsys.readouterr().out
