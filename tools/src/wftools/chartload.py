@@ -75,9 +75,13 @@ def request_once(
         address = f"{platform.address}/account"
         answer = browser.request("GET", address)
         # A session lost — the cookie names one Redis no longer knows — is a redirection to the
-        # sign-in page, 307 (#7063): it is read as it is, not followed, which would load Keycloak.
+        # sign-in page, 307 (#7063): it is read as it is, not followed, which would load the sign-in
+        # page. The front's own: a redirection to another host at the same path is not it.
         led = answer.header("Location")
-        to_sign_in = led is not None and urlsplit(urljoin(address, led)).path == SIGN_IN
+        to_sign_in = False
+        if led is not None:
+            target = urlsplit(urljoin(address, led))
+            to_sign_in = target.path == SIGN_IN and target.netloc == urlsplit(address).netloc
         if answer.status in REDIRECTIONS and to_sign_in:
             return f"{LED_TO_SIGN_IN}: {answer.status} {led}"
         answer, address = browser.follow(answer, address)

@@ -93,7 +93,7 @@ def test_a_request_answered_another_status_says_it_and_the_error_its_page_stream
 
 
 @pytest.mark.story("US-5170")
-@pytest.mark.parametrize("status", [307, 302])
+@pytest.mark.parametrize("status", [307, 302, 308])
 def test_a_session_lost_is_the_redirection_to_the_sign_in_read_not_followed(status: int) -> None:
     # The front leads a session the cookie names and Redis no longer knows to /login (#7063); the
     # request stops there, and does not load the sign-in page.
@@ -108,6 +108,7 @@ def test_a_session_lost_is_the_redirection_to_the_sign_in_read_not_followed(stat
     assert sent == [f"{PLATFORM.address}/account"]
 
 
+@pytest.mark.story("US-5170")
 def test_another_redirection_is_followed_as_before() -> None:
     def send(_method: str, url: str, *_: object) -> Answer:
         if url.endswith("/account"):
@@ -119,6 +120,22 @@ def test_another_redirection_is_followed_as_before() -> None:
         f"the account does not name the first administrator: {PLATFORM.address}/auth/sign-in, "
         "'Connexion'"
     )
+
+
+@pytest.mark.story("US-5170")
+def test_a_redirection_to_the_login_of_another_host_is_followed_as_before() -> None:
+    sent: list[str] = []
+
+    def send(_method: str, url: str, *_: object) -> Answer:
+        sent.append(url)
+        if url.endswith("/account"):
+            return Answer(307, (("Location", "https://keycloak.example/login"),), "")
+        return Answer(200, (), "<title>Keycloak</title>")
+
+    failure = chartload.request_once(send, {}, PLATFORM, EMAIL)
+    assert failure is not None
+    assert failure.startswith(chartload.SIGNED_OUT)
+    assert sent[-1] == "https://keycloak.example/login"
 
 
 def test_a_connection_that_does_not_answer_is_a_failure_not_an_exception() -> None:

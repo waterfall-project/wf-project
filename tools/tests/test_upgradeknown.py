@@ -412,3 +412,17 @@ def test_a_sign_in_again_that_does_not_reach_the_account_fails() -> None:
         upgradeknown.sign_in_again(
             Browser(send), Platform("waterfall.localhost", 443, 0), charttrial.ADMIN
         )
+
+
+@pytest.mark.story("US-5170")
+def test_a_session_lost_as_chartload_says_it_is_signed_out_for_upgradeknown() -> None:
+    # The two ends of the message: what request_once writes, and what signed_out reads.
+    platform = Platform("waterfall.localhost", 41443, 0)
+
+    def send(*_: object) -> Answer:
+        return Answer(307, (("Location", "/login?next=%2Faccount"),), "")
+
+    failure = chartload.request_once(send, {}, platform, "admin@example.org")
+    assert failure is not None
+    assert upgradeknown.signed_out(failure)
+    assert upgradeknown.lost(failure)
