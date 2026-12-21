@@ -94,15 +94,18 @@ class Time:
         return chartimages.Waiting(lambda: self.now, self.sleep)
 
 
-def node(unknown: int) -> Callable[[list[str]], tuple[int, str]]:
-    """Return a node whose runtime knows the name only after ``unknown`` tries of ``inspecti``."""
+def node(unknown: int, said: str = "no such image") -> Callable[[list[str]], tuple[int, str]]:
+    """Return a node whose runtime knows the name only after ``unknown`` tries of ``inspecti``.
+
+    Until then, ``crictl`` says ``said``.
+    """
     tries: list[list[str]] = []
 
     def read(command: list[str]) -> tuple[int, str]:
         if "ls" in command:
             return 0, listing(command[-1].removeprefix("name=="), f"sha256:{'b' * 64}")
         tries.append(command)
-        return (0, "{}") if len(tries) > unknown else (1, "no such image")
+        return (0, "{}") if len(tries) > unknown else (1, said)
 
     return read
 
@@ -135,6 +138,21 @@ def test_an_image_the_runtime_never_finds_stops_the_trial_after_the_bound() -> N
             clock.waiting(),
         )
     assert clock.now == chartimages.FIND_WAIT
+
+
+@pytest.mark.story("US-5160")
+@pytest.mark.parametrize("said", ["", " \n"], ids=["nothing", "blank"])
+def test_a_runtime_that_says_nothing_leaves_no_colon_at_the_end_of_the_failure(said: str) -> None:
+    # #5137: crictl writes « no such image » in practice; were it silent, the message would end
+    # on « : » with nothing after it.
+    with pytest.raises(TrialError) as failed:
+        chartimages.digest(
+            (lambda _: 0, node(10**6, said)),
+            "n",
+            "ghcr.io/waterfall-project/wf-project-frontend:abc",
+            Time().waiting(),
+        )
+    assert str(failed.value).endswith("failed (1) in 10 s")
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")

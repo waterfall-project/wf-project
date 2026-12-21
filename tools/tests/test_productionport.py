@@ -262,6 +262,42 @@ def test_a_sudo_that_is_absent_or_refuses_is_said(sudo: str) -> None:
     assert ("sudo cannot run" if sudo == "absent" else "sudo exits 1") in said
 
 
+@pytest.mark.story("US-5160")
+def test_a_sudo_that_refuses_says_what_its_sudoers_must_allow() -> None:
+    # #7046: a sudoers that lets `ss` alone refuses `sudo -n timeout 8 ss`, and said only "exits 1".
+    said = productionport.holders(
+        lambda command: (1, "") if command[0] == "sudo" else (0, ""), root=True
+    )
+    assert "sudo exits 1: refused by its sudoers? it must let it run `timeout 8 ss`" in said
+
+
+@pytest.mark.story("US-5160")
+def test_a_code_of_sudo_does_not_name_the_sudoers_as_the_sure_cause() -> None:
+    # `timeout` that finds no `ss` exits 127, as `ss` failing does: the cause is not established.
+    said = productionport.holders(
+        lambda command: (127, "") if command[0] == "sudo" else (0, ""), root=True
+    )
+    assert "sudo exits 127: refused by its sudoers? it must let it run" in said
+    assert "or ss failed" in said
+
+
+@pytest.mark.story("US-5160")
+def test_the_code_of_timeout_under_sudo_is_a_limit_reached_not_an_exit() -> None:
+    # #7046: `timeout` exits 124 when it ended `ss`; said as the limit the other commands reach.
+    said = productionport.holders(
+        lambda command: (productionport.TIMED_OUT, "") if command[0] == "sudo" else (0, ""),
+        root=True,
+    )
+    assert "(ss gives no answer in 8 s)" in said
+    assert "exits 124" not in said
+
+
+@pytest.mark.story("US-5160")
+def test_another_command_that_exits_124_is_an_exit() -> None:
+    said = productionport.holders(lambda command: (124, "") if command[0] == "ss" else (0, ""))
+    assert "(ss exits 124)" in said
+
+
 @pytest.mark.parametrize(("up", "asks_sudo"), [(0, False), (1, True)])
 def test_sudo_is_asked_only_when_the_door_fails_to_start(up: int, asks_sudo: bool) -> None:
     docker = Docker(up=up)

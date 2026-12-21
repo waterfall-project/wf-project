@@ -10,7 +10,7 @@ from test_chartupgrade import Cluster, upgrade_on
 
 from wftools import chartconsole
 from wftools.charttrial import Trial
-from wftools.chartupgrade import UpgradeError
+from wftools.chartversion import UpgradeError
 from wftools.production import Browser, Platform, ProductionError
 from wftools.productiondoor import HIDDEN
 

@@ -9,10 +9,12 @@ requirements, WF-EXP-0030-A and WF-DAT-0140-A, are cited here.
 from typing import TYPE_CHECKING
 
 import pytest
-from test_chartupgrade import BASE, OF_BRANCH, OF_N, a_pod, front, tree
+from test_chartupgrade import OF_BRANCH, OF_N, a_pod, front
+from test_chartversion import BASE, tree
 
-from wftools import chartupgrade
-from wftools.chartupgrade import Job, UpgradeError
+from wftools import chartupgrade, chartversion
+from wftools.chartupgrade import Job
+from wftools.chartversion import UpgradeError
 from wftools.images import REGISTRY
 
 if TYPE_CHECKING:
@@ -24,7 +26,7 @@ pytestmark = pytest.mark.story("US-2850")
 
 def test_a_commit_without_the_chart_gives_none(tmp_path: Path) -> None:
     with pytest.raises(UpgradeError, match="gives no chart"):
-        chartupgrade.extract_chart(lambda _: tree(("README.md", b"")), BASE, tmp_path)
+        chartversion.extract_chart(lambda _: tree(("README.md", b"")), BASE, tmp_path)
 
 
 @pytest.mark.requirement("WF-EXP-0030-A")
@@ -49,6 +51,57 @@ def test_an_image_of_the_mirror_below_the_registry_is_not_one_of_the_platform() 
     found = chartupgrade.serving({"items": [pod, kept]})
     assert found == {"front-1": ("2026-11-25T10:02:00Z", front(OF_BRANCH))}
     chartupgrade.check_serving(found, OF_BRANCH, "the branch")
+
+
+def test_a_name_below_the_registry_is_the_image_without_it() -> None:
+    assert chartupgrade.name_of(f"{REGISTRY}/wf-project-frontend:v1") == "wf-project-frontend:v1"
+    assert chartupgrade.name_of("mirror/caddy@sha256:0") == "mirror/caddy@sha256:0"
+
+
+@pytest.mark.story("US-5160")
+@pytest.mark.parametrize(
+    "image",
+    [
+        "wf-project-frontend:v1",
+        f"wf-project-frontend:v1@sha256:{'e' * 64}",
+        f"wf-project-frontend@sha256:{'e' * 64}",
+    ],
+    ids=["tag", "tag and digest", "digest"],
+)
+def test_an_image_of_the_platform_is_kept_in_each_form_a_pod_may_name_it(image: str) -> None:
+    # #5075: the filter cuts at the digest, then at the tag; the chart emits the digest form alone,
+    # so the others are held here.
+    pod = a_pod("front-1", OF_BRANCH, "2026-11-25T10:02:00Z")
+    pod["spec"]["containers"] = [{"image": f"{REGISTRY}/{image}"}]
+    assert chartupgrade.serving({"items": [pod]}) == {
+        "front-1": ("2026-11-25T10:02:00Z", frozenset({image}))
+    }
+
+
+@pytest.mark.story("US-5160")
+def test_an_image_of_the_mirror_by_a_tag_is_not_one_of_the_platform() -> None:
+    pod = a_pod("alertmanager-1", OF_BRANCH, "2026-11-25T10:02:00Z")
+    pod["spec"]["containers"] = [{"image": f"{REGISTRY}/mirror/prom/alertmanager:v0.35.0"}]
+    assert chartupgrade.serving({"items": [pod]}) == {}
+
+
+@pytest.mark.story("US-5160")
+def test_the_init_containers_of_a_pod_serve_too() -> None:
+    # #5075: the chart puts the image of Waterfall in the init containers (_helpers.tpl): a version
+    # that kept an old one there was not seen.
+    pod = a_pod("api-1", OF_BRANCH, "2026-11-25T10:02:00Z")
+    pod["spec"]["initContainers"] = [
+        {"image": f"{REGISTRY}/wf-project-backend@{OF_N['waterfall']}"}
+    ]
+    found = chartupgrade.serving({"items": [pod]})
+    assert found == {
+        "api-1": (
+            "2026-11-25T10:02:00Z",
+            front(OF_BRANCH) | {f"wf-project-backend@{OF_N['waterfall']}"},
+        )
+    }
+    with pytest.raises(UpgradeError, match=r"api-1 runs wf-project-backend@sha256:2"):
+        chartupgrade.check_serving(found, OF_BRANCH, "the branch")
 
 
 def test_the_images_of_a_version_are_named_by_their_digests() -> None:
