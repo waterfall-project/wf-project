@@ -8,7 +8,7 @@ import pytest
 import test_chartupgrade as upgraded
 from test_chartupgrade import Cluster, upgrade_on
 
-from wftools import charttrial
+from wftools import chartconsole
 from wftools.charttrial import Trial
 from wftools.chartupgrade import UpgradeError
 from wftools.production import Browser, Platform, ProductionError
@@ -32,12 +32,12 @@ def held(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, ...]]:
         return Browser(upgraded.unsent)
 
     def check(
-        _browser: Browser, _platform: Platform, console: tuple[str, ...] = charttrial.SPELT
+        _browser: Browser, _platform: Platform, console: tuple[str, ...] = chartconsole.SPELT
     ) -> None:
         paths.append(console)
 
     monkeypatch.setattr(Trial, "hold", hold)
-    monkeypatch.setattr(charttrial, "check_console_not_served", check)
+    monkeypatch.setattr(chartconsole, "check_console_not_served", check)
     return paths
 
 
@@ -48,10 +48,10 @@ def test_n_is_held_on_the_console_alone_and_the_branch_on_every_spelling_after_e
     # #7000: N, older than US-5060, sends all of /auth/ to Keycloak, whose root leads to the
     # console; it is held on what it promised, and the branch on the console and its spellings.
     upgrade_on(Cluster(), tmp_path).hold({})
-    assert held == [HIDDEN, charttrial.SPELT, charttrial.SPELT]
+    assert held == [HIDDEN, chartconsole.SPELT, chartconsole.SPELT]
     said = capsys.readouterr().out
     for passage in ("the upgrade", "the second upgrade"):
-        assert f"  after {passage}, {charttrial.console_said(charttrial.SPELT)}\n" in said
+        assert f"  after {passage}, {chartconsole.console_said(chartconsole.SPELT)}\n" in said
 
 
 @pytest.mark.usefixtures("loaded")
@@ -67,7 +67,7 @@ def test_a_branch_that_serves_a_spelling_of_the_console_after_an_upgrade_fails(
             message = "/auth/ ends on 200 at /auth/admin: it is served"
             raise ProductionError(message)
 
-    monkeypatch.setattr(charttrial, "check_console_not_served", check)
+    monkeypatch.setattr(chartconsole, "check_console_not_served", check)
     passage = "the upgrade" if upgrade == 1 else "the second upgrade"
     with pytest.raises(UpgradeError, match=f"^after {passage}, /auth/ ends on 200 at "):
         upgrade_on(Cluster(), tmp_path).hold({})
