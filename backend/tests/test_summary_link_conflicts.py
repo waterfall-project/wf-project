@@ -218,13 +218,23 @@ def test_a_conflict_is_copied_with_its_link_kept_read_only_once_marked_and_aband
         row = connection.execute(
             select(TaskLinkConflict).where(TaskLinkConflict.revision_id == UUID(marked))
         ).one()
-    # The guard refuses the insertion and the change of a row of a marked revision as well.
+    # The guard refuses the insertion and the change of a row of a marked revision as well. The row
+    # inserted names another task of the structure: the guard judges the statement once written
+    # (US-4900), and the key of a row the revision holds already would refuse it first.
+    with owner.connect() as connection:
+        other = connection.scalar(
+            select(Node.id).where(
+                Node.structure_id == row.structure_id,
+                Node.kind == "task",
+                Node.id != row.node_id,
+            )
+        )
     with pytest.raises(IntegrityError, match="never written"), owner.begin() as connection:
         connection.execute(
             insert(TaskLinkConflict).values(
                 project_id=row.project_id,
                 link_id=row.link_id,
-                node_id=row.node_id,
+                node_id=other,
                 revision_id=row.revision_id,
                 structure_id=row.structure_id,
             )

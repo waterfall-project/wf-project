@@ -6,6 +6,7 @@ import { chooseStructure } from "./banner";
 import { MARKING, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
+import { SEEDED } from "./planning-seed";
 import { addOwnTask, identifyRisk } from "./risk-seed";
 
 // What the fake back cannot replay: the success of a task of occurrence (#1830) — its exemples hold
@@ -136,7 +137,7 @@ test("declares a risk occurred against the service: the report, the task succeed
     // The success of the task itself, in its message (#1830): the detail says the occurrence done.
     await expect(
       detail.getByText(
-        "La survenance de « Grue indisponible » est terminée : son devis propre est fusionné dans la structure principale.",
+        "La survenance de « Grue indisponible » est terminée : son chiffrage est fusionné dans le projet.",
       ),
     ).toBeVisible({ timeout: MARKING });
     // The sheet is modal: closed, to reach the tracker of the shell under it.
@@ -219,6 +220,79 @@ test("shows the report of the occurrence before confirming, as the project manag
     await expect(again).toBeVisible({ timeout: WORKING });
     await expect(again).not.toHaveAttribute("aria-disabled", "true");
     await expect(again).toBeEnabled();
+  } finally {
+    await calls.dispose();
+  }
+});
+
+// A risk declared with its cost line is chiffré in the same operation: the service computes the
+// severity and the provision, which the fake back, serving examples, does not.
+const FIRST_LINE_SERVICE_ONLY =
+  "the service computes the severity of the line declared, which the fake back does not";
+
+test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 60, the line added under its task @shared [US-4990] [WF-RIS-0010-A]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, FIRST_LINE_SERVICE_ONLY);
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { risks } = await identifyRisk(
+      page,
+      browser,
+      calls,
+      manager,
+      "Risque avec ligne",
+      "Retard du fournisseur",
+      {
+        probability: "30",
+        disbursement: "200",
+        category: "Sous-traitance",
+        task: SEEDED[1],
+      },
+    );
+    // The own estimate it leads to presents the line added: the category chosen by its name, the
+    // 200 entered.
+    const line = page
+      .getByRole("treegrid", { name: "Grille de devis" })
+      .getByRole("row")
+      .filter({ hasText: "Sous-traitance" })
+      .filter({ hasText: "200,00" });
+    await expect(line).toHaveCount(1, { timeout: WORKING });
+    await openHydrated(page, risks);
+    const row = page.getByRole("row").filter({ hasText: "Retard du fournisseur" });
+    await expect(row).toContainText("200,00");
+    await expect(row).toContainText("60,00");
+  } finally {
+    await calls.dispose();
+  }
+});
+
+test("declares a risk without a cost line: its severity is null [US-4990] [WF-RIS-0010-A]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, FIRST_LINE_SERVICE_ONLY);
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const { risks } = await identifyRisk(
+      page,
+      browser,
+      calls,
+      manager,
+      "Risque sans ligne",
+      "Retard sans ligne",
+    );
+    await openHydrated(page, risks);
+    const row = page.getByRole("row").filter({ hasText: "Retard sans ligne" });
+    await expect(row).toContainText("0,00");
+    await expect(row).not.toContainText("200,00");
   } finally {
     await calls.dispose();
   }

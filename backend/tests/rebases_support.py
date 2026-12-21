@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import aliased
 
 from waterfall.core.planning.tables import Node, Task, TaskLink
+from waterfall.core.revisions.interface import branch_base
 from waterfall.core.revisions.tables import CostStructure
 
 if TYPE_CHECKING:
@@ -108,7 +109,9 @@ def base_of(project: Costed, structure_id: str) -> CostStructure:
     """Read the base of a differential, around the service."""
     with project.stage.database.transaction() as session:
         found = session.scalars(
-            select(CostStructure).where(CostStructure.differential_id == UUID(structure_id))
+            select(CostStructure).where(
+                CostStructure.id == branch_base(session, project.project_id, UUID(structure_id))
+            )
         ).one()
         session.expunge(found)
         return found

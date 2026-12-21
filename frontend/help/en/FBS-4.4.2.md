@@ -4,7 +4,7 @@
 
 The grid of the screen of the [estimate](FBS-4.4.md): the tasks of the structure read, in the order of the plan, and under each one the estimate lines it bears, before its sub-tasks. A labour line bears a resource role, which sets its category, and an effort in hours; another line bears a quantity and a unit disbursement. A provision line, which the server holds from a risk, is not entered. The totals of the answer are in the footer.
 
-On the differential of an amendment, the column “Change” marks each line: **+** added, **-** removed, **M** modified; the colour doubles the mark, and a removed line is read without being touched.
+On the amendment, the column “Change” marks each line: **+** added, **-** removed, **M** modified; the colour doubles the mark, and a removed line is read without being touched.
 
 ## Its commands
 
@@ -31,4 +31,4 @@ The category of a labour line is that of its role: it is not entered. A line tha
 
 - [The estimate](FBS-4.4.md), the whole screen, and [its indicators](FBS-4.4.1.md);
 - [the planning grid](FBS-4.3.2.md), the same tree without the lines;
-- the notions: [the amendment and the differential](notions/avenant-et-differentiel.md), [the provision and the reserve](notions/provision-et-reserve.md).
+- the notions: [the amendment](notions/avenant-et-differentiel.md), [the provision and the reserve](notions/provision-et-reserve.md).

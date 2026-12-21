@@ -22,7 +22,7 @@ Le lotissement s’enregistre entier, à chaque geste, depuis sa dernière lectu
 
 Au-dessus de la grille, pour tous : **Filtrer par nature** retient les lots, les postes ou les livrables, **Toutes les natures** lève le filtre ; le champ de recherche retient les éléments dont le libellé contient le texte saisi ; **Colonnes** ; **Arbre** plie et déplie.
 
-Sous la grille, **Engendrer le planning**, offert tant que la structure principale de la révision en cours n’a aucune tâche (« structure principale sans aucune tâche ») et à qui peut modifier le planning. Un projet sans révision ouvre d’abord sa révision en cours, puis engendre. Engendré, l’écran mène à la [grille de planning](FBS-4.3.2.md).
+Sous la grille, **Engendrer le planning**, offert tant que le projet de la révision en cours n’a aucune tâche (« projet sans aucune tâche ») et à qui peut modifier le planning. Un projet sans révision ouvre d’abord sa révision en cours, puis engendre. Engendré, l’écran mène à la [grille de planning](FBS-4.3.2.md).
 
 ## Ses colonnes et ses valeurs calculées
 

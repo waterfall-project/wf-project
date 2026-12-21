@@ -79,9 +79,11 @@ class RemainingFormat:
         """
         return kept_refusal(check_workbook, head)
 
-    def judge_header(self, session: Session, parsed: UnprocessableError | None) -> None:
+    def judge_header(
+        self, session: Session, parsed: UnprocessableError | None, target: ImportTarget
+    ) -> None:
         """Refuse a file that is not the workbook of a remaining of a known version (422)."""
-        del session
+        del session, target
         if parsed is not None:
             raise parsed
 

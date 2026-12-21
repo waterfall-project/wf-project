@@ -28,6 +28,8 @@ type EditableField = components["schemas"]["EditableField"];
 export interface FreshNode {
   readonly lock_version: number;
   readonly editable_fields: readonly EditableField[];
+  /** Its lineage, which the report of the update names what it touches by (US-4980). */
+  readonly lineage_id: string;
 }
 
 /**
@@ -49,7 +51,22 @@ export interface Entry<T extends NodesWritten> {
   readonly nodes: readonly string[];
   /** The fields entered, which each of those nodes must still accept (`editable_fields`). */
   readonly fields: readonly string[];
+  /**
+   * What the user entered, as the screen says it when the entry is not written again (US-4980); an
+   * entry that says none is told without its value.
+   */
+  readonly entered?: Entered;
   readonly send: (fresh?: Fresh) => Promise<Outcome<T>>;
+}
+
+/** What a user entered into a node: where, and the value of each field, as the screen says it. */
+export interface Entered {
+  /** The facet the fields belong to. */
+  readonly facet: "task" | "estimate_line";
+  /** The label of the node entered into. */
+  readonly label: string | null;
+  /** The fields, by the name of their column, and the value entered when it can be said. */
+  readonly values: readonly { readonly field: string; readonly value: string | undefined }[];
 }
 
 /** Let a write go once the structure is up to date, or say why it does not. */
@@ -72,6 +89,48 @@ export function counterOf(fresh: Fresh | undefined, nodeId: string, own: number)
 /** The fields a change enters, as a node names them among those it accepts: `task.label`. */
 export function fieldsOf(facet: "task" | "estimate_line", change: object): string[] {
   return Object.keys(change).map((key) => `${facet}.${key}`);
+}
+
+/**
+ * The text of a value entered, as the user typed it: a text, a number, a duration — its value and
+ * its unit —, a date; none for a value that has no short text (the links of a task), or a field
+ * emptied.
+ */
+function enteredText(value: unknown): string | undefined {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (typeof value === "object" && value !== null) {
+    if ("value" in value && "unit" in value) {
+      return `${String(value.value)} ${String(value.unit)}`;
+    }
+    if ("date" in value && typeof value.date === "string") {
+      return value.date;
+    }
+  }
+  return undefined;
+}
+
+/** What an entry says of itself when it is not written again: the node, the fields and values. */
+export function enteredOf(
+  node: {
+    readonly task?: { readonly label: string } | null | undefined;
+    readonly estimate_line?: { readonly label: string } | null | undefined;
+  },
+  facet: "task" | "estimate_line",
+  change: object,
+): Entered {
+  return {
+    facet,
+    label: node[facet]?.label ?? null,
+    // A reference to another object is entered by its identifier, which says nothing to the user:
+    // its column names it (`resource_role_id`, the column `resource_role`), without a value.
+    values: Object.entries(change).map(([field, value]) =>
+      field.endsWith("_id")
+        ? { field: field.slice(0, -"_id".length), value: undefined }
+        : { field, value: enteredText(value) },
+    ),
+  };
 }
 
 /** The provider of the guard of the structure a grid reads. */

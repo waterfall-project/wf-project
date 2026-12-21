@@ -121,7 +121,8 @@ se posent sur le contrat 1.7.0 d'EP-44 :
   écritures d'une branche portent la différence des nœuds qu'elles rendent (US-4920) ;
 - le montant d'un avenant, sur `CostStructure` et sur `StructureMergeReport` (US-4940) ;
 - l'export « Devis » d'un avenant filtré à ce qu'il change, une option de `requestExport`, et
-  l'import de ce fichier sur un avenant, sans rien retirer (US-4950) ;
+  l'import d'un fichier filtré, sans rien retirer, sur un avenant seulement (US-4950, #6766,
+  #6814) ;
 - `createRisk` étendu d'une ligne de coût (US-4990) ;
 - les deux valeurs d'un conflit au compte rendu d'une mise à jour (US-4980).
 
@@ -170,8 +171,9 @@ témoin chargé :
   une tâche dont seul le coût change, et le Gantt montre ce que la branche ajoute, déplace et
   abandonne ;
 - un avenant créé depuis l'onglet « Avenants » y présente son montant, par nature de coût, et son
-  devis s'exporte au format « Devis », filtré à ce qu'il change ; ce fichier se réimporte sur
-  l'avenant par le service, sans rien retirer, et il est refusé ailleurs ;
+  devis s'exporte au format « Devis », filtré à ce qu'il change ; ce fichier se réimporte sur un
+  avenant sans rien retirer, et il est refusé sur la structure principale et sur le chiffrage d'un
+  risque (#6766, #6814) ;
 - aucun écran d'une branche ne montre « différentiel », « base », « recomposer » ni « devis
   propre », dans les deux langues ;
 - une mise à jour qui signale présente ses trois paquets, chaque conflit par ses deux valeurs, et
@@ -232,6 +234,193 @@ même état de la structure principale, piste vérifiée dans le code le 2026-12
 
 Passés à EP-46 le 2026-12-13 (décision de l'auteur) : #6412, la page unique des coûts, et #6411, la
 colonne du délai de paiement masquée par défaut.
+
+Constats de la revue d'US-4900, tranchés le 2026-12-17 (décision de l'auteur) ; un lot ajouté,
+US-4900b #6649, sonnet, sans dépendance, « Pas avec » US-4880/L1 (la dernière migration et ses
+tests) :
+
+- #6642 — la descente de 0076 et les déplacements éprouvés aussi sur les partitions ;
+- #6643 — un test vérifie que chaque partition d'une table gardée porte ses trois déclencheurs à
+  l'instruction, et la règle s'écrit avec celles des migrations.
+
+Constats de la revue d'US-4870/L1, tranchés le 2026-12-17 (décision de l'auteur) ; un lot ajouté,
+US-4870b #6658, sonnet, sans dépendance, fusionné avant US-4870/L2 :
+
+- #6622 — la dispersion des durées d'une prise à l'autre : un `VACUUM (ANALYZE)` entre les chaînes
+  de passages, et l'état de la base (`n_dead_tup`, dernier autovacuum et `ANALYZE`) dans le sujet du
+  rapport ; le rapport « avant » n'est pas repris, la comparaison du modèle tenant sur les lignes
+  écrites — US-4870b #6658 ;
+- #6624 — l'appariement des durées et des faits ne lève plus sur une étape non comptée, et a son
+  test — US-4870b #6658 ;
+- #6623 — le paragraphe « ordre de grandeur » de la conception réécrit : l'hypothèse dite non
+  vérifiée, l'essai manuel dit tel, les parts données par opération et par prise, et leur base.
+
+Constats de la livraison d'US-4880/L1 et de la reprise de `main`, tranchés le 2026-12-18
+(décision de l'auteur) :
+
+- #6709 — les trois écarts à la conception laissés par la migration 0077, qui garde une base par
+  branche, se ferment avec la base partagée : l'index unique partiel d'une base par compteur ;
+  `base_id` non nul pour un avenant non fusionné, après le nettoyage des tests qui écrivent des
+  avenants sans base ; `_pruned` et `_delete_base` libèrent la base par `release_base` ; et
+  `shared_base` tient compte de la base que `put_out_of_date` laisse au compteur courant —
+  US-4880/L2 #6430, estimé ≈ 1 450 ;
+- #4813 — l'instabilité de `test_partitions` (le `VACUUM` qui finit sans tenter la troncature),
+  vue deux fois en CI, la seconde dans la file d'`epic/EP-45` : un lot ajouté, US-4870c #6728,
+  sonnet, sans dépendance, qui rend la troncature certaine avant le `VACUUM` et retire l'entrée de
+  `tools/queue-known.toml` ; fusionné avant US-4870/L2.
+
+Constats et question d'US-4880/L2, tranchés le 2026-12-18 (décision de l'auteur) :
+
+- #6737 — une base partagée par un avenant et un devis propre n'était plus rechiffrée ni redatée :
+  elle se scinde avant le rechiffrage (option 1, « Le modèle des branches ») — US-4880/L2 #6430,
+  estimé ≈ 2 150 ;
+- #6738 — l'ordre des verrous d'un avenant et d'un devis propre peut se croiser : écrit dans la
+  conception, sans code ;
+- US-4880 reste `en cours` après L2 : le gain relevé attend la mesure « après », US-4870/L2 #6424,
+  qui le passe `fini` ;
+- le refus de calendrier nomme la tâche dans une branche qui la porte, non dans chacune.
+
+Venu d'EP-39 le 2026-12-19 (décision de l'auteur) : #6753 — sous la charge d'US-5080, le marquage
+de la 102 du témoin tient les verrous des tâches 26,7 s, et des saisies reçoivent 503 au délai de
+verrou de 10 s. EP-45 réécrivant le marquage (US-4880, US-4890/L1), la mesure « après »
+(US-4870/L2 #6424) relève la plus longue tenue d'un verrou de ligne par le marquage ; si elle
+dépasse encore 10 s, un lot ciblé s'ouvre alors, comme pour les clés étrangères.
+
+Le 2026-12-19, encore (décision de l'auteur) :
+
+- US-4960 fusionné (#6813) : l'état vide de l'onglet « Avenants » n'est pas lisible au toucher, son
+  groupe est focalisable sans rôle, sa phrase écrite deux fois sous un id fixe (#6819) — un lot
+  ajouté, US-4960b #6820, sonnet, « Pas avec » US-4940/L2 : un bouton de basculement qui montre la
+  phrase ; le resserrement des bandeaux pour 360 px reste à voir à l'œil par l'auteur ;
+- US-4890/L1 #6432 — le témoin n'ayant plus de devis propre entier et en retard, un exemple ajouté
+  au contrat 1.8.0, `structures_own_estimate_late` (entier et à actualiser dans la révision en
+  cours, état atteignable avant le marquage), que lisent les tests de page des révisions
+  (US-4230), du devis et du planning ; les deux `structures*.json` corrigés à la main, faute de
+  générateur, sont acceptés.
+
+Le 2026-12-19 à midi (décision de l'auteur) :
+
+- #6814 — le fichier « Devis » filtré d'un avenant s'importe aussi sur un autre avenant de la même
+  structure, les lignées décidant (absente = inchangée), le compte rendu nommant l'avenant d'où il
+  vient ; le contrat 1.8.0 le permet déjà, US-4950/L1 #6448 le réalise et le teste, et clôt
+  l'entrée C5 de `docs/api/DECISIONS.md` ; la rédaction de #6766 le dira ;
+- #6822 et #6823 (C3) — la ligne de 129 colonnes de `paths/exchanges.yaml` et un test de contrat
+  de la suppression sur un avenant (`removed`, en lecture seule) vont à US-4910/L2 #6437 ; la part
+  C6 de #6823 est sans suite ;
+- #6824 — le test de la marque « Modifié » d'un nœud dont `changes` vaut `other`, sa citation et
+  son commentaire, repris par US-4920/L3 #6442 ;
+- #6827 — le critère d'US-4890 disait qu'aucune base n'est copiée pour un devis propre : la base
+  qu'un devis propre élagué garde est copiée, une fois, partagée ; le critère est corrigé, et
+  US-4890/L1 #6432 ajoute le test d'un seul devis propre élagué sans avenant ouvert ;
+- #6828 — le chargeur du témoin du portefeuille, qui recompose sans identifiants imposés : sans
+  suite, aucun cas du témoin ne l'exige.
+
+Le 2026-12-19 après-midi (décision de l'auteur), les restes d'US-5000 et d'US-4970 :
+
+- #6838, #6839 — le critère d'US-5000 précisé, sans code : la référence est le badge de la colonne
+  « version », « Consultation » et « Activité » sont visibles par défaut et masquables ;
+- #6840, #6841, #6842 — un lot ajouté, US-5000b #6858, sonnet, sans dépendance : la preuve contre
+  le service que chacun retrouve ses propres réglages de la table de l'historique
+  (`WF-IHM-0060-A`), la largeur d'une colonne épinglée hors de la préférence réécrite, la valeur
+  attendue du glissement calculée ;
+- #6843 — les textes de la mise à jour que le garde des mots tolère : US-4980/L2 #6455 les réécrit
+  et vide `UPDATE_NAMESPACES` et `UPDATE_HELP_FILES` ;
+- #6844, #6845, #6846 — « base » de la comparaison de révisions, les citations du glossaire, le
+  nom « Structure principale » donné par l'API : sans suite ;
+- #6847 — cinq échecs d'hydratation e2e vus en local seulement, sous charge : sans suite, rouvert
+  si l'un d'eux échoue en file.
+
+Le 2026-12-19 au soir (décision de l'auteur), les constats d'US-4940/L2 (#6887) :
+
+- #6898, #6899, #6900 — l'annulation et le rétablissement ne relisent pas le montant d'un avenant,
+  un test du démontage peut-être vacueux, le filtre d'`entry.spec.ts` qui reconnaît la relecture
+  par la forme de son corps : un lot ajouté, US-4940b #6902, sonnet, sans dépendance ;
+- #6901 — les exemples du contrat ne portent qu'un montant positif sur un seul type de coût : sans
+  suite, les autres cas sont prouvés au composant.
+
+Le 2026-12-19, tard (décision de l'auteur), les constats d'US-4890/L1, d'US-4940/L1, d'US-4980/L1 et
+d'US-4990/L1 :
+
+- #6865, #6866, #6880 — le contenu de `risks_own_estimate_late` éprouvé, le `summary` de
+  `structures_amendments.json` reformulé, et la copie de l'avenant 2 dans la 101 du témoin qui
+  porte son contenu (l'exemple fait foi) : US-4890/L2 #6433 ;
+- #6872 — le chargement du gabarit du témoin (574 s) relevé par la mesure « après », US-4870/L2 ;
+- #6910, #6912, #6914 — la phrase du contrat sur le rôle sans taux alignée sur `createNode`
+  (`missing_rates`), le témoin du test « structure sans tâche », `own_marks` indexé par nœud :
+  US-4990/L2 #6452 ;
+- #6906 — l'exemple `risks_own_estimate_late`, ajouté par US-4890/L1, retenu : l'option 1 le
+  couvre ;
+- #6868 à #6871, #6881 à #6884, #6911, #6913, #6915 : sans suite.
+
+Le 2026-12-20 au matin (décision de l'auteur), les constats de la nuit :
+
+- #6880 — la décision du 2026-12-19 reposait sur une prémisse fausse : l'exemple à 3180.00 vaut
+  pour la 102, où l'avenant 1 est fusionné ; dans la 101, l'avenant 2 s'ouvre avant. US-4890/L2
+  #6433 se livre sans #6880, avec la borne de `test_witness_risks.py` ; US-4890b #6974 donne à
+  l'exemple le montant réel de la 101, établi par le témoin, retire la borne, et ne nomme dans les
+  différences `kept` d'une ligne de main-d'œuvre que ce qui diffère (#6955) ;
+- #6930 — l'entrée n'est plus envoyée pendant qu'une mise à jour est présentée (WF-RIS-0070), avec
+  l'aide du compte rendu (#6929), un test (#6933) et deux mineurs (#6931, #6932) : US-4980b #6975 ;
+- #6952 — BRANCHES-20 (1 054 ms pour 1 s) remesuré par la mesure « après », US-4870/L2 #6424 ;
+- #6927 — un champ du compte rendu qui nomme l'avenant d'origine d'un fichier filtré : reporté à
+  EP-46, qui câble l'import ;
+- #6948, #6959 — le critère d'US-4950 reprend #6766 et #6814 ; `bd46` est retiré à la reprise de
+  `main` (« Ce qui croise EP-36 ») ;
+- #6934, #6968, #6947, #6969 : sans suite ; #6935, #6954, #6970, vus une fois en local
+  seulement : sans suite, à rouvrir s'ils échouent en CI ou en file.
+
+Le 2026-12-21 au matin (décision de l'auteur), les constats d'US-4910/L2, US-4910/L3, US-4920/L3
+et US-4930 :
+
+- les choix d'US-4920/L3 sont validés : US-4920 fini, BRANCHES-20 (1 054 ms pour 1 s) remesuré par
+  US-4870/L2 #6424 ; l'annulation d'une suppression relit la page, sans rapprochement par
+  `lineage_id` (#6986, point 1) ; la forme étroite `NodeScheduleBase`, le contrat en 1.8.0
+  (#6985) ; une récapitulative modifiée par son seul contenu n'est plus marquée sur une branche ;
+- #7016, #7019, #7037, #7042, #7043 — un lot ajouté, US-4910b #7053, sonnet, en parallèle
+  d'US-4870/L2, sans changer ce qu'il mesure : les docstrings, les tests et les citations d'US-4910,
+  la description de `NodeDifference`, le type de base du Gantt tiré du contrat, le Gantt affiché
+  dans le test de branche ; de #7016, la durée de l'ouverture sur le témoin (WF-ARC-0090-A sans
+  objectif de durée) et le rejugement de la permission par le worker sont sans suite ;
+- #7014 — `createRisk` ouvre la révision dans la requête sur un projet sans révision courante :
+  reporté à un EPIC à désigner, la forme décidée par l'issue de spécification #7054 (notes
+  d'US-4910) ;
+- #7020 — les attentes des livreurs sur un `pgrep -f` partagé : US-4910b #7053 aussi ;
+- #7036, #7038, #7039, #7041, #7044, #7045 : sans suite ; `dense-grid.tsx` (1 000 lignes) est
+  scindé par le prochain lot qui l'agrandit.
+
+Le 2026-12-20, fin de matinée (décision de l'auteur), les constats d'US-4920/L2 (#6966) :
+
+- #6985 — une tâche rendue seulement dans `rescheduled` ne portait pas de marque, et le critère
+  « les tâches redatées portent la leur » n'était tenu que par `ancestors` : C3 étendu à
+  `NodeSchedule` ; US-4920/L3 #6442 devient contrat, back et front (≈ 1 500), plutôt qu'un lot de
+  plus sur la chaîne la plus longue ;
+- #6986, #6987 — la ligne `removed` d'une suppression annulée rapprochée par `lineage_id`,
+  `difference: unchanged` avec `changes: []` accepté, `written_in` dans `api/skeleton.py`,
+  l'annulation d'une suppression dite au contrat : US-4920/L3 ; `api/nodes.py` compte 996 lignes
+  pour un plafond de 1 000 : tout lot qui doit y ajouter le scinde d'abord ;
+- #6988 : sans suite.
+
+US-5000c #6984 (2026-12-20, ouvert par le pilote) : l'entrée de durée de
+`revision-history-columns.spec.ts`, absente de `tools/e2e-service-durations.json` depuis US-5000b,
+cassait `tools / check` de toute pull request vers `epic/EP-45`.
+
+Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
+
+- US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
+  service ensemble ; L1 se livre avec C2 à C7 ; L2 estimé ≈ 1 600 (« Modifications du contrat ») ;
+- US-4960 #6427 — « Nouvel avenant » est au bandeau un bouton à icône seule, nommé, et la phrase de
+  l'état vide vit dans l'infobulle de l'onglet : le bandeau tient sa ligne de 32 px d'US-4200 ; à
+  défaut de place sur le planning comparé, la commande n'est pas offerte quand une base est
+  comparée ;
+- US-4890/L1 #6432 — l'élagage contre la base change `is_pruned` et les commandes offertes dans
+  les réponses attendues du témoin, refaites par les générateurs ; le chargeur garde identifiants
+  et compteurs (« Les tests et le témoin ») ; sa pull request suit la fusion d'US-4910/L1, qui
+  refait aussi `fixtures/api/`.
+
+Mineurs d'US-4880/L2 (#6769), tranchés le 2026-12-19 (décision de l'auteur) : la docstring de
+`split_shared_bases`, la citation de WF-REV-0110-A et le test du redatage d'une base partagée —
+US-4890/L2 #6433. `core/revisions/interface/structures.py` compte 996 lignes pour un plafond de
+1 000 : tout lot qui doit y ajouter le scinde d'abord.
 
 ## Conception
 
@@ -339,10 +528,20 @@ compteur, et une révision n'a qu'une base par compteur. Trois règles :
 - *ne jamais écrire une base pour une branche* : la mise à jour ne réécrit plus la base en place
   (`finish`, `core/planning/rebasing_writing.py`) ; elle donne à la branche la base du compteur
   courant. Seuls le rechiffrage et le redatage de l'ouverture d'une révision écrivent une base,
-  pour toutes ses branches à la fois, comme aujourd'hui ;
+  pour toutes ses branches à la fois, comme aujourd'hui. Une base nommée à la fois par un avenant
+  et par un devis propre, que le rechiffrage ne rejoue pas (#5083), se scinde d'abord : le devis
+  propre garde l'ancienne copie, mise hors compteur (`NEVER_BORNE`, comme `put_out_of_date`), et
+  l'avenant suit la base rejouée ; la règle d'une base par compteur tient pour les bases qui
+  portent un compteur (#6737, décision de l'auteur du 2026-12-18) ;
 - *mourir* : une base que plus aucune branche ne nomme est supprimée dans l'opération qui lui ôte
   sa dernière branche — fusion, abandon, élagage contre une révision, suppression d'un risque,
   mise à jour.
+
+**L'ordre des verrous.** Un avenant verrouille ses structures par identifiant ; un devis propre
+dans l'ordre devis, base, structure principale. Deux mises à jour concurrentes sur une base
+partagée peuvent donc se croiser : PostgreSQL détecte l'interblocage (40P01), l'API répond 503
+`WRITE_INTERRUPTED` (US-4120) et la requête rejouée passe. Le code reste en l'état (#6738,
+décision de l'auteur du 2026-12-18).
 
 L'écriture d'une ligne de provision avance le compteur de la structure principale sans mettre en
 retard les devis propres (EP-30) : dans la même transaction, la base qui portait l'ancien compteur
@@ -380,7 +579,8 @@ pour tous au lieu de deux par risque. Les états deviennent :
   structure principale d'une révision marquée.
 - **Le refus de calendrier** qui partait d'une base pour nommer la tâche de son différentiel
   (`base_differential`, `core/planning/rescheduling.py`) rend désormais les branches d'une base :
-  le refus nomme la tâche dans chacune.
+  le refus nomme la tâche dans une branche qui la porte, que l'utilisateur peut ouvrir — le contrat
+  n'a qu'une tâche (décision de l'auteur du 2026-12-18).
 
 **Le point d'arrêt après la mesure.** US-4870 fusionné et son rapport publié, le cadreur ou le
 pilote présente à l'auteur quatre chiffres, sur le témoin et sur le projet à vingt risques : les
@@ -392,6 +592,159 @@ ramènent l'ouverture d'une révision après un avenant à celle d'après un mar
 une copie du projet ; la part des clés étrangères ne justifie aucune correction. Si la mesure montre
 que la base partagée ne rapporte rien hors de ce cas, elle se construit quand même : c'est elle qui
 rend l'élagage d'un devis propre à actualiser possible sans rien perdre de sa mise à jour.
+
+**L'arrêt, tenu le 2026-12-17 (décision de l'auteur).** Le modèle est confirmé : la base partagée,
+puis l'élagage contre la base ; le cas qu'il vise, l'ouverture après la fusion d'un avenant, est
+celui qui coûte. La part des clés étrangères contredit la seconde issue attendue, mais ne reçoit
+pas de correction à l'arrêt : son coût suit les lignes écrites, que le modèle réduit, et elle varie
+d'une prise à l'autre (#6622). Elle se tranche sur la mesure « après » (US-4870/L2 #6424), sur au
+moins trois prises, décomposée par clé, `fk_node_project_id_node` nommée ; si elle reste dominante
+et stable, un lot ciblé s'ouvre alors. Avant US-4880/L1, `epic/EP-45` reprend `main`, qui porte la
+spécification 1.0.15.
+
+Le rapport d'avant, `docs/measures/branches/before.json` (`make measure-core ONLY=branches RUNS=3`,
+trois passages, médianes, le pire entre parenthèses), donne ces quatre chiffres, PRJ-001 puis le
+projet à vingt risques, les lignes comptées chacune une fois (`rows_written`) : l'ouverture après un
+marquage écrit 65 080 lignes en 8,1 s (22,4 s), puis 13 460 lignes en 6,1 s (6,1 s) ; après la
+fusion d'un avenant, 91 107 lignes en 24 s (30 s), puis 533 357 lignes en 226 s (226 s) ; une
+recomposition prend 11,7 s (11,7 s), puis 14,8 s (15,1 s). Les clés étrangères font, de la durée de
+l'ouverture décomposée, sur PRJ-001 69 % après un marquage (12,3 s sur 17,7 s) et 69 % après un
+avenant (16,9 s sur 24,4 s), sur le projet à vingt risques 73 % après un marquage (4,6 s sur 6,3 s)
+et 81 % après un avenant (185 s sur 227 s).
+
+Les deux ouvertures après un marquage ne sont pas homologues : sur PRJ-001, le marquage élague un
+devis propre sur trois, un autre est consommé, et le troisième reste entier, que l'ouverture copie
+avec sa base (26 011 lignes de bases, 13 028 de devis propres) ; sur le projet à vingt risques, les
+vingt sont élagués. Chaque marquage et chaque ouverture du rapport disent leurs devis propres
+élagués, entiers et consommés (`own_estimates_pruned`, `own_estimates_whole`,
+`own_estimates_consumed`), et une note quand certains restent entiers.
+
+Ces chiffres se lisent en ordre de grandeur. La mesure chronomètre, et décompose, sur le chemin du
+service : chaque opération dans la transaction seule, sans autre point de sauvegarde que ceux du
+service ; les lignes écrites se comptent dans une passe à part, non chronométrée, où chaque étape se
+joue dans un point de sauvegarde. Trois prises diffèrent du simple au triple sur les mêmes
+opérations : l'ouverture après un avenant du projet à vingt risques prend 178 s (pire 229 s) à la
+première (commit `702f6a945`, sans point de sauvegarde), 65 s à la deuxième (`487e62b53`, chaque
+étape chronométrée dans un point de sauvegarde), 226 s à celle-ci (sans point de sauvegarde) ; la
+recomposition, 15,0 s, 4,5 s et 14,8 s. Le point de sauvegarde n'explique pas l'écart, d'après
+un essai manuel, joué hors du dépôt et dont aucun script ni rapport ne garde la trace : sur la
+plateforme de cette prise, l'ouverture après un avenant jouée deux fois en alternance avec et sans
+lui prend 154 s et 156 s avec, 154 s et 154 s sans, sur le projet à vingt risques, et de 24 s à
+29 s dans les deux cas sur PRJ-001. L'écart varie avec l'état de la plateforme — sur la même,
+226 s pendant la mesure puis 154 s une heure plus tard —, et reste inexpliqué ; que l'autovacuum
+soit passé entre-temps sur les écritures annulées des passages est une hypothèse, non vérifiée
+(#6622, que US-4870b #6658 instrumente). L'écart se concentre sur la clé étrangère d'un nœud vers
+son parent (`fk_node_project_id_node`), dans l'ouverture décomposée après un avenant : 64 s,
+5,5 s puis 110 s sur le projet à vingt risques, 0,9 s, 9,2 s puis 9,2 s sur PRJ-001. Les parts
+des clés étrangères se calculent sur la passe décomposée, plus lente que la passe chronométrée
+(17,7 s contre 8,1 s pour l'ouverture après un marquage de PRJ-001). Dans cette prise, elles sont,
+après un marquage puis après un avenant, de 69 % et 69 % sur PRJ-001, de 73 % et 81 % sur le
+projet à vingt risques ; les autres prises en donnent de plus basses, jusqu'à 27 %. Elles se
+lisent sur plusieurs prises avant de décider (décision de l'auteur du 2026-12-17, #6623).
+
+**Le rapport d'après (US-4870/L2).** `docs/measures/branches/after.json` rejoue, d'une commande, les
+relevés d'avant : `make measure-core ONLY="revision branches" RUNS=3`, poste entier, trois
+passages, sur la plateforme du créneau rechargée, au commit `e30511904` (la branche d'US-4870/L2,
+qui ne change rien au service) le 2026-12-21. Médianes, le pire entre parenthèses, les lignes
+écrites comptées chacune une fois (`rows_written`) :
+
+| relevé | PRJ-001 avant | PRJ-001 après | BRANCHES-20 avant | BRANCHES-20 après |
+|---|---|---|---|---|
+| ouverture après un marquage | 8 106 ms (22 429), 65 080 lignes | 5 286 ms (5 327), 52 080 lignes | 6 114 ms (6 128), 13 460 lignes | 1 603 ms (1 603), 13 460 lignes |
+| ouverture après la fusion d'un avenant | 24 267 ms (29 590), 91 107 lignes | 5 342 ms (5 446), 52 080 lignes | 225 864 ms (226 353), 533 357 lignes | 3 078 ms (3 115), 26 472 lignes |
+| recomposition | 11 692 ms (11 712), 26 024 lignes | 2 008 ms (2 078), 13 012 lignes | 14 806 ms (15 117), 26 013 lignes | 3 544 ms (3 554), 26 013 lignes |
+| recomposition contre la base | — | 2 048 ms (2 082), 13 012 lignes | — | 2 108 ms (2 149), 13 001 lignes |
+| mise à jour | 4 609 ms (4 636), 14 175 lignes | 4 522 ms (4 606), 14 175 lignes | 5 081 ms (5 215), 14 063 lignes | 3 031 ms (3 085), 14 063 lignes |
+| marquage | 8 613 ms (13 512) | 4 754 ms (4 927) | 74 938 ms (91 337) | 31 945 ms (32 316) |
+| grille d'un devis propre entier, 6 001 nœuds | 997 ms (1 048) | 1 064 ms (1 076) | 1 054 ms (1 066) | 958 ms (1 070) |
+
+Trois réserves de lecture. La ligne « recomposition » de PRJ-001 (26 024 → 13 012 lignes, une structure
+écrite au lieu de deux) et sa ligne « marquage » (1 → 2 devis élagués, 26 006 → 12 994 lignes
+supprimées) ne sont pas homologues d'un côté à l'autre, comme l'ouverture ci-dessous. L'ouverture d'une révision (partie `revision`) passe de 11 976 ms
+(`us-4900-after.json`) à 4 215 ms (4 243), sous la référence de 4 640 ms (#5714). Les deux
+ouvertures après un marquage de PRJ-001 ne sont toujours pas homologues, et plus encore : le
+marquage élaguait un devis propre sur trois, il en élague deux (le troisième est consommé), si bien
+que l'ouverture ne copie plus que 28 lignes de devis propres, contre 13 028. La grille n'avait pas
+d'« avant » sous ce nom : `before.json` lisait une structure (370 ms et 335 ms), la lecture comparée
+à la base date d'US-4920/L1, dont `us-4920-after.json` donne les 997 ms et 1 054 ms de la ligne.
+
+*La part des clés étrangères, relevée de nouveau.* Sur trois prises et par clé, de l'ouverture
+décomposée (médiane, le pire entre parenthèses ; les clés se lisent sur la passe décomposée, plus
+lente que la chronométrée), avant puis après :
+
+| ouverture décomposée | durée avant | part des FK avant | clé `fk_node_project_id_node` avant | durée après | part des FK après | clé `fk_node_project_id_node` après | première clé après |
+|---|---|---|---|---|---|---|---|
+| PRJ-001, après un marquage | 17 737 ms (22 576) | 69 % (12 314 ms) | 6 768 ms, 55 % des FK | 5 443 ms (5 531) | 47 % (2 535 ms) | 550 ms, 22 % | `fk_node_project_id_cost_structure`, 850 ms, 34 % |
+| PRJ-001, après un avenant | 24 399 ms (29 247) | 69 % (16 895 ms) | 9 207 ms, 54 % | 5 629 ms (5 641) | 45 % (2 540 ms) | 555 ms, 22 % | la même, 848 ms, 33 % |
+| BRANCHES-20, après un marquage | 6 257 ms (6 300) | 73 % (4 594 ms) | 2 724 ms, 59 % | 1 698 ms (1 703) | 39 % (663 ms) | 138 ms, 21 % | la même, 222 ms, 34 % |
+| BRANCHES-20, après un avenant | 226 767 ms (227 786) | 81 % (184 566 ms) | 110 402 ms, 60 % | 3 160 ms (3 172) | 43 % (1 347 ms) | 285 ms, 21 % | la même, 459 ms, 34 % |
+
+- *Ce que les chiffres disent.* Les clés étrangères ne sont plus la majorité de l'ouverture sur
+  aucun des quatre relevés (39 % à 47 %, de 69 % à 81 % avant) ; elles restent la plus grosse des
+  trois parts relevées (les déclencheurs ne pèsent plus que 24 à 53 ms, les instructions 196 à
+  544 ms). La clé du nœud vers son parent, `fk_node_project_id_node`, où se concentrait l'écart d'une
+  prise à l'autre d'avant (110 s sur 227 s), pèse de 138 ms à 555 ms et
+  21 à 22 % des clés ; la première est désormais `fk_node_project_id_cost_structure` (222 à 850 ms,
+  33 à 34 % des clés sur les quatre relevés), puis `fk_node_project_id_node` et
+  `fk_estimate_line_project_id_node`.
+- *Stable, ou non.* L'écart entre la meilleure et la pire des trois prises de l'ouverture décomposée
+  est de 239 ms et 53 ms sur PRJ-001 (4 % et 1 %), de 47 ms et 55 ms sur BRANCHES-20 (3 % et 2 %),
+  contre 5 160 ms et 4 872 ms (29 % et 20 %) et 117 ms et 73 782 ms (2 % et 33 %) avant. Le rapport ne
+  garde que la médiane de chaque clé, non la part de chaque prise : la stabilité de la part se lit
+  sur la durée totale et sur le rang des clés, identique aux quatre relevés, non sur trois parts.
+- *Le gain d'US-4880.* L'ouverture après la fusion d'un avenant écrit 52 080 lignes au lieu de
+  91 107 sur PRJ-001, 26 472 au lieu de 533 357 sur BRANCHES-20, dont les vingt devis propres
+  portaient chacun sa base (260 220 lignes de bases) et n'en portent plus qu'une, partagée
+  (13 011) ; elle prend 5 342 ms au lieu de 24 267 ms et 3 078 ms au lieu de 225 864 ms. Ce gain est
+  celui des lots d'US-4880, d'US-4890 et d'US-4900 ensemble : l'« avant » est celui d'avant les
+  trois, et le rapport n'a pas de prise après chacun, sauf celle d'US-4900 (`us-4900-*.json`). La
+  déclaration d'un risque et l'ouverture d'un avenant, que le critère d'US-4880 nomme, ne sont
+  relevées par aucune partie de `make measure-core` : leur gain n'est pas mesuré.
+- *Ce que l'auteur tranche.* La mesure ne tranche pas le lot ciblé sur les clés étrangères
+  (décision de l'auteur du 2026-12-17) : elle dit que la part n'est plus majoritaire ni, hors la
+  clé vers `cost_structure`, concentrée sur une clé, et qu'elle reste la première des parts.
+
+*Le verrou du marquage (#6753).* Le marquage rejoué comme le worker le joue (`run_marking`), de
+son premier verrou de ligne sur une tâche ou un nœud jusqu'à la fin de la transaction, les contraintes
+différées rendues immédiates (le commit n'est pas chronométré) — `locks held by the marking`, relevé
+par `backend/measure/locks.py` — tient ses verrous : sur PRJ-001, 1 290 ms (1 328), le marquage entier
+4 887 ms ; sur BRANCHES-20, 29 326 ms (29 468) sur les trois prises, le marquage entier 32 327 ms.
+Le délai de verrou de l'API est de 10 s (US-5080, EP-39, non encore dans cette branche) : le marquage
+du témoin reste à 1,3 s, sous ce délai ; celui du projet à vingt risques le dépasse de 19,3 s, soit
+presque trois fois, sur chacune de ses trois prises. Il supprime alors 272 689 lignes en élaguant
+vingt devis propres (519 917 avant, pour un marquage de 74 938 ms (91 337), et 31 945 ms (32 316)
+aujourd'hui) ; le relevé dit la durée sous verrous, non la part de chaque passe du marquage. La fenêtre « lignes » est une borne basse : le marquage verrouille d'abord les `cost_structure` (`locking_order`), qu'une écriture de l'arbre prend aussi en premier, de sorte que l'attente d'une écriture est entre cette fenêtre et la tenue du verrou de la révision (`revision_lock`) ; le premier verrou de ligne repéré peut aussi être un faux positif (`FOR UPDATE OF revision` joint à `node`). Une requête de l'API qui rencontre une ligne
+tenue attendrait jusqu'à ce délai puis serait refusée en 503 ; le lot ciblé que la décision du
+2026-12-19 prévoit en ce cas — des passes plus courtes, des verrous pris plus tard, ou l'écriture
+par morceaux — est à ouvrir par l'auteur, sur BRANCHES-20.
+
+*La grille de BRANCHES-20 (#6952).* WF-QUA-0060 pose 1 s pour la grille de mille tâches : la
+grille de BRANCHES-20, sur 6 001 nœuds, six fois le volume de l'objectif, prend 958 ms (pire passage 1 070 ms ; 1 054 ms (1 066) avant), elle tient
+l'objectif à la médiane, de 4 %, et le dépasse de 7 % à son pire passage ; l'écart entre ses trois
+prises est de 134 ms, du même ordre que l'écart à l'objectif. Celle de PRJ-001, 1 064 ms (1 076),
+le dépasse de 6 % à la médiane, et de 8 % au pire (997 ms (1 048) avant). Aucune des deux ne
+l'atteint à tout passage : le dépassement reste signalé, et la mesure n'a pas changé de ce qu'elle
+mesure pour l'obtenir.
+
+*Le chargement du gabarit du témoin (#6872).* Le message de `make check-back` (« the template of the
+witness: the loading took 574 s ») vient de `backend/tests/conftest.py` (`pytest_terminal_summary`),
+qui relit la durée que le chargement du gabarit écrit dans son journal
+(`backend/tests/witness_template.py` : création de la base, migrations, `install`, chargement du
+témoin). Isolé, sur un seul fichier d'essais qui le demande
+(`make test-back TESTS=tests/test_witness_projects.py`), avant le modèle (`bffeca49f`, le dernier
+commit d'avant la migration d'US-4880/L1) puis après (le commit du lot), l'intervalle contenant la reprise de main `05caabfa2` : le gain additionne le modèle et ce que la reprise a apporté, trois prises de chaque côté,
+jouées en alternance sur le même poste, qui portait la charge des autres livreurs (de 6 à 9 de charge
+sur 32 cœurs, hors du mode exclusif) : 457, 484 et 508 s avant (médiane 484 s), 308, 324 et 337 s
+après (médiane 324 s), soit 33 % de moins, sur chacune des trois paires. Le chargement du témoin seul
+(`waterfall-api load-witness`, l'étape `witness` de `measure-fresh-witness`, sur la plateforme du
+créneau dont les données viennent d'être supprimées), trois prises d'après puis trois d'avant, non
+alternées, sous la même charge : 420, 295 et 331 s après (médiane 331 s), 515, 519 et 544 s avant
+(médiane 519 s), soit 36 % de moins. Les 574 s de `make check-back` ne se reproduisent pas ici, avant
+le modèle ; ils sont d'un poste ou d'un runner plus chargé, ce que cette mesure ne dit pas. Après le
+modèle, le gabarit se charge en 5 à 6 minutes sur ce poste chargé, loin des 130 à 140 s
+qu'`witness_template.py` dit d'un poste au repos (#4859) : un chargement à vide n'a pas été relevé, et
+les prises d'un même côté varient de 6 à 42 % de l'une à l'autre. Les prises sont rangées dans
+`docs/measures/branches/witness-loading.json`.
 
 ### Tables et migrations
 
@@ -436,7 +789,7 @@ d'un avenant »).
 |---|---|---|
 | `core/revisions` | le lien inversé de la base, sa naissance partagée, sa durée de vie ; l'état élagué contre une base ; l'élagage de tout devis propre entier au marquage ; la copie d'une base une fois ; l'ouverture d'une révision par une tâche demandée à part entière | `branch_base` à la place de `differential_base`, `base_branches` à la place de `base_differential` ; `shared_base`, qui trouve ou crée la base du compteur courant ; `release_base` ; l'ouverture demandée (`request_revision`) et son exécution par la tâche |
 | `core/planning` | sa part de la naissance, de la mise à jour (`finish` ne réécrit plus la base), de la recomposition depuis une base ; la comparaison d'une branche à sa base avec les valeurs de la base, pour une lecture entière comme pour les seuls nœuds qu'une écriture rend ; ce que la branche désigne, pour l'export filtré ; le refus de calendrier par `base_branches` | la comparaison restreinte à des lignées ; `designated`, déjà exposée |
-| `core/estimate` | les mêmes parts pour les lignes ; l'écart des totaux d'une branche et de sa base par nature de coût, pour toute branche entière (`own_estimate_gap` généralisé) ; l'export « Devis » filtré et sa mention ; l'import d'un fichier filtré sur son avenant, qui ne retire rien, et son refus ailleurs | l'écart par nature de coût ; l'option de filtre de l'export |
+| `core/estimate` | les mêmes parts pour les lignes ; l'écart des totaux d'une branche et de sa base par nature de coût, pour toute branche entière (`own_estimate_gap` généralisé) ; l'export « Devis » filtré et sa mention ; le refus d'un fichier filtré à l'import | l'écart par nature de coût ; l'option de filtre de l'export |
 | `core/risks` | la ligne de coût de la déclaration, écrite par l'interface de `core/estimate` dans l'opération de `createRisk`, la gravité et la provision enregistrées à sa suite | son interface, inchangée pour `core/portfolio` |
 | `core/exchanges` | l'option de l'export, le fichier filtré dit au compte rendu, le motif de refus de l'import hors d'un avenant | — |
 
@@ -487,7 +840,8 @@ elle arrive marquée.
 
 **Le Gantt (US-4930).** La barre prend la teinte et le signe de sa tâche ; une tâche retirée se
 dessine aux dates de sa base ; la barre de la base, fine, se dessine quand `base` porte une date ou
-la durée. `layout.ts` et `gantt.tsx` ; l'image exportée ne change pas.
+la durée. `layout.ts` et `gantt.tsx` ; sans branche, l'axe et l'image exportée sont ceux d'avant ;
+sur une branche, l'axe atteint les dates de base des lignes marquées.
 
 **Le montant d'un avenant (US-4940).** Calculé à la lecture, par l'écart des totaux réestimés de
 l'avenant et de sa base, par nature de coût : `CostStructure` le porte pour un avenant non
@@ -499,10 +853,7 @@ lecture d'une structure.
 **L'export filtré (US-4950).** `ExportRequest` reçoit une option, admise pour le seul export
 « Devis » d'un avenant ; le rédacteur du classeur ne reçoit que ce que l'avenant désigne et ses
 tâches parentes, et écrit la mention de périmètre sous le format et sa version, à « Présentation ».
-Le lecteur de l'import la reconnaît avant toute analyse : sur l'avenant qu'elle désigne, il
-analyse le fichier sans compter pour retirée aucune tâche ni aucune ligne absente, et le compte
-rendu dit le fichier filtré ; sur toute autre structure, il le refuse par un motif nouveau (décision
-du 2026-12-18, #6766).
+Le lecteur de l'import la reconnaît avant toute analyse et refuse le fichier par un motif nouveau.
 Le format garde son nom et sa version : la mention est une ligne de plus, que les fichiers entiers
 ne portent pas.
 
@@ -525,11 +876,14 @@ ne portent pas.
   largeurs du composant des grilles (`grid-table.ts`), sous la clé `revision_history` de
   `DisplayPreferences.grids`. Rien au contrat.
 - **L'onglet « Avenants » (US-4960).** La commande de création et l'état vide vivent au bandeau des
-  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`.
+  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`. La commande est une
+  icône seule, nommée, et la phrase de l'état vide est dans l'infobulle de l'onglet : le bandeau
+  tient sa ligne de 32 px à 1366 px (US-4200 ; décision de l'auteur du 2026-12-19).
 
 ### Modifications du contrat
 
-Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. Chaque modification a son issue de
+Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. C1 seule est posée par US-4910/L2,
+avec le service qui la tient (décision de l'auteur du 2026-12-19). Chaque modification a son issue de
 contrat, tranchée par l'auteur (« La règle d'après le gel »), et son entrée dans
 `docs/api/DECISIONS.md`.
 
@@ -539,7 +893,7 @@ contrat, tranchée par l'auteur (« La règle d'après le gel »), et son entré
 | C2 #6457 | `Node.base`, de la forme de `ComparedNodeBase`, nul hors d'une branche ; `changes` d'une lecture de branche dit `other` ; `NodeDifference` et `NodeChange` réécrits — retour sur #5794 | US-4920 |
 | C3 #6458 | `NodesWritten` sur une branche : `difference` et `base` de chaque nœud rendu, jugés sur ses valeurs ; un nœud du projet supprimé rendu `removed` à sa place | US-4920 |
 | C4 #6459 | `CostStructure.amount` et `StructureMergeReport.amount` : le total signé et son détail par nature de coût ; nul hors d'un avenant non fusionné | US-4940 |
-| C5 #6460 | `ExportRequest` : l'option de filtre de l'export « Devis » d'un avenant, refusée ailleurs (422) ; `ImportReport` dit le fichier filtré, dont les absentes sont gardées ; un motif de refus de l'import pour un fichier filtré hors de son avenant | US-4950 |
+| C5 #6460 | `ExportRequest` : l'option de filtre de l'export « Devis » d'un avenant, refusée ailleurs (422) ; un motif de refus de l'import pour un fichier filtré | US-4950 |
 | C6 #6461 | `RiskWrite.first_line`, à la création seule | US-4990 |
 | C7 #6462 | `ImportDifference` : les deux valeurs de chaque champ gardé d'une différence `kept` | US-4980 |
 
@@ -579,17 +933,34 @@ révision 1.0.15 les écrit elle-même (2026-12-16), sans branche `roadmap/EP-45
 | le menu « Exporter » de l'avenant | US-4660, le bouton sans menu pour un seul format (`export-menu.tsx`) | l'avenant a deux entrées, le menu revient pour lui |
 | le titre de la section des avenants | US-4710 | US-4970 le réécrit |
 | `ListTable`, `grid-table.ts` | US-4620 (filtres des tables plates), US-4720 (`dense-grid.tsx`) | à relire contre `main` au lot d'US-5000 |
-| l'onglet « Avenants » du bandeau | `context-banner.tsx`, que `epic/EP-44` change (relevé le 2026-12-16) | à relire contre `main` au lot d'US-4960 |
+| l'onglet « Avenants » du bandeau | `context-banner.tsx`, que `epic/EP-44` change (relevé le 2026-12-16) | relu au lot d'US-4960 : le bandeau d'EP-44 reçoit la commande sans autre reprise |
 
 Ce qui attend EP-44 dans `main` (décision de l'auteur du 2026-12-16) : les lignes de ce tableau qui
 le nomment — le lot de contrat, sur le 1.7.0, et ce qui en dépend ; US-4950, US-4970, US-5000 et
 US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans `main`.
 
+**Ce qui croise EP-36** (décision de l'auteur du 2026-12-19) : EP-36 apporte à `main` le contrôle
+`check-fixtures`, qui veut un test citant la clé de chaque exemple numérique de la spécification.
+Sept exemples de la révision 1.0.15 sont ceux d'EP-45 — `WF-REV-0110-A#5fd3` (US-4880),
+`WF-REV-0100-A` ×3 (US-4890, US-4940), `WF-RIS-0030-A#16c9` (US-4920), `WF-INTF-0110-A#bd46`
+(US-4950), `WF-RIS-0010-A#777a` (US-4990) — et EP-36 les livre dans la liste « en attente » de
+`wftools.examples`, avec la raison « attend EP-45 ». Les lots de ces US écrivent un test qui cite
+la clé de leur exemple ; la reprise de `main` qui suit la livraison d'EP-36 retire ces entrées,
+puis la liste « en attente » et sa tolérance, une fois vide. Cette reprise retire aussi
+`WF-INTF-0110-A#bd46` et garde la section US-4950 de cette branche, non celle de `main`, restée à
+« refusé sur un autre avenant » (#6948).
+
 ### Les tests et le témoin
 
 - Les réponses attendues des lectures et des écritures d'une branche du témoin (`fixtures/api/`)
-  changent une fois, au lot de contrat, pour porter `base` ; US-4880 et US-4890 ne les changent
-  plus : c'est leur critère.
+  changent au lot de contrat, pour porter `base`, et une seconde fois à US-4890/L1, pour le seul
+  effet voulu de l'élagage contre la base : `is_pruned` et les commandes offertes (`recompose` au
+  lieu de `rebase`), refaits par les générateurs. Les identifiants imposés et les compteurs du
+  témoin ne changent pas : le chargeur les garde (décision de l'auteur du 2026-12-19, qui amende
+  « US-4880 et US-4890 ne les changent plus »).
+- Un devis propre entier et à actualiser reste un état de la révision en cours, avant le marquage :
+  l'exemple `structures_own_estimate_late` le montre aux tests de page (décision de l'auteur du
+  2026-12-19).
 - Le projet à vingt risques d'US-4870 se prépare par le chargeur, par les interfaces, et ne fait
   pas partie du jeu de référence de WF-QUA-0040.
 - Les parcours de bout en bout des avenants et des risques se rejouent contre le service ; ceux qui
@@ -601,7 +972,8 @@ US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans
 disent (décision de l'auteur du 2026-12-16) :
 
 1. **La mesure** (US-4870) : le projet à vingt risques, les relevés, le rapport « avant ». **Arrêt :
-   l'auteur lit les chiffres et confirme le modèle.**
+   l'auteur lit les chiffres et confirme le modèle.** Confirmé le 2026-12-17 ; puis la reprise de
+   `main`.
 2. Une fois EP-44 dans `main` et repris, ce qui ne dépend ni du modèle ni du contrat : la passe des
    mots et son garde (US-4970) ; l'historique (US-5000) ; l'onglet « Avenants », sa création et sa
    contractualisation (US-4960).
@@ -622,6 +994,13 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| Le fichier filtré d'un avenant s'importe sur un autre avenant de la même structure, les lignées décidant (auteur, 2026-12-19, #6814) | le refuser, comme le disait #6460 : le contrat 1.8.0 l'admet déjà, et l'import par lignée, absente = inchangée, ne retire rien de l'autre avenant |
+| C1 (`createRevision` en 202) posée par US-4910/L2 avec le service ; le client se régénère deux fois (auteur, 2026-12-19, #6456) | C1 dans L1, les tests qui attendent 201 mis à part : le service contredirait son contrat sur `epic/EP-45` jusqu'à L2 ; le minimum du service dans L1 : l'essentiel de L2 dans un lot de contrat |
+| « Nouvel avenant » en icône seule au bandeau, la phrase de l'état vide dans l'infobulle de l'onglet (auteur, 2026-12-19) | un bandeau sur deux lignes : US-4200 ; pas de commande quand une base est comparée : gardé en repli seulement |
+| US-4890/L1 change `is_pruned` et les commandes du témoin, refaits par les générateurs (auteur, 2026-12-19) | réunir L1 et L2 en une pull request : un lot trop gros à relire ; garder entier un devis à actualiser : contredit US-4890 |
+| Une base partagée par un avenant et un devis propre se scinde avant le rechiffrage de l'ouverture (auteur, 2026-12-18, #6737) | ne partager une base qu'entre branches de même sorte : l'index par compteur distinguerait deux sortes de base, et le gain baisserait pour un projet à risques et avenants mêlés ; rejouer aussi la base d'un devis propre : revient sur #5083, hors d'EP-45 |
+| Vingt tests d'EP-38 adaptés par US-4880/L1 à la migration 0077, sans reprise des données : trois tests d'aller-retour retirent d'abord les branches, dix-sept écrivent l'installation en SQL ; le code de production n'est pas touché (auteur, 2026-12-18, validé après coup) | une reprise des données dans 0077 pour garder ces tests tels quels : elle ne servirait qu'aux tests, la base partagée d'US-4880/L2 changeant de nouveau le lien |
+| Le modèle confirmé à l'arrêt ; la part des clés étrangères tranchée sur la mesure « après » (auteur, 2026-12-17) | une correction des clés étrangères à l'arrêt : leur part varie de 27 % à 81 % d'une prise à l'autre, et suit les lignes que le modèle cesse d'écrire |
 | EP-45 part dès EP-38 dans `main` ; seuls les lots qui croisent EP-44 l'attendent — retour sur la décision du 2026-12-13 (auteur, 2026-12-16) | attendre EP-38 et EP-44 pour tout lot : EP-44 n'est pas prêt, et les deux migrations ne le croisent pas ; lancer aussi le contrat et les écrans sans lui : le contrat se poserait sur un 1.6.0 qu'EP-44 monte de son côté, et les écrans sur des fichiers que `epic/EP-44` change |
 | Deux EPIC (auteur, 2026-12-13) | un seul, en trois vagues : la page des coûts attend le texte le plus long de la spécification et n'est pas une affaire de branche ; trois : le stockage et la lecture des différences touchent le même code |
 | La branche nomme sa base, une base par état de la structure principale | garder une base par branche : deux copies du projet par risque entier, et rien pour élaguer un devis propre à actualiser |
@@ -642,7 +1021,7 @@ disent (décision de l'auteur du 2026-12-16) :
 | Le montant d'un avenant se calcule à la lecture | l'enregistrer à chaque écriture, comme la gravité : rien n'en dépend, un avenant a toujours sa base, et une colonne de plus demande sa reprise |
 | Le devis d'un avenant au format « Devis », filtré (auteur, 2026-12-13, contre la recommandation du cadrage) | un format « Devis d'avenant » : le fichier ne va pas tel quel à un client, il ne porte pas de marge |
 | Le filtre est une option de l'export « Devis » | un genre d'export de plus : deux rédacteurs pour un format |
-| Un fichier filtré porte une mention que l'import reconnaît : sur l'avenant qu'elle désigne, il s'importe sans rien retirer ; ailleurs, il est refusé (auteur, 2026-12-18, #6766) | l'accepter sur tout avenant de la révision : une erreur d'onglet mêlerait deux offres ; le refuser partout (décision du 2026-12-13, révision 1.0.15) : le seul fichier importable est alors le projet entier, où l'on cherche ses lignes et où une ligne effacée devient un retrait ; l'importer par la règle du devis : il supprimerait tout ce que l'avenant ne change pas (WF-INTF-0100) ; changer la version du format : les fichiers entiers ne changent pas |
+| Un fichier filtré porte une mention que l'import refuse | le laisser importable : il supprimerait de la structure tout ce que l'avenant ne change pas (WF-INTF-0100) ; changer la version du format : les fichiers entiers ne changent pas |
 | Une ligne retirée ne figure pas dans le fichier filtré | la porter en négatif : une quantité négative que le format ne connaît pas |
 | Une ligne de coût à la déclaration, par `createRisk` étendu (auteur, 2026-12-13) | deux appels enchaînés par l'écran : un risque né à gravité nulle si le second échoue ; plusieurs lignes, le retard seul : la grille est là pour eux |
 | « Chiffrage du risque » à l'écran seul (auteur, 2026-12-13) | aligner le glossaire et les exigences : une révision de la spécification pour un mot d'écran |
@@ -654,7 +1033,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 ## US-4870 — Les branches sont mesurées, en volume et en durée, avant de trancher leur modèle
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — un outil de mesure ; les relevés sont sans objectif nouveau (WF-QUA-0060
   reste tenue par son tableau)
 - **opérations** : `createRevision`, `markRevision`, `recomposeCostStructure`,
@@ -686,7 +1065,7 @@ tables (#5714) : la mesure se fait sur une base du poste, où l'outil l'est. Les
 
 ## US-4880 — Les branches nées du même état du projet partagent leur base
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0110-A`
 - **opérations** : `createCostStructure`, `deleteCostStructure`, `createRisk`,
   `rebaseCostStructure`, `recomposeCostStructure`, `mergeCostStructure`, `createRevision`,
@@ -725,6 +1104,26 @@ le rechiffrage et le redatage de la révision et par la mise à jour (`finish`,
 `uq_cost_structure_base`, `core/revisions/tables.py`) : le lien s'inverse. La conception peut
 écarter cette US si la mesure d'US-4870 ne montre pas de gain ; elle l'écrit alors.
 
+Réalisée par la migration `0077` (US-4880/L1, le lien inversé à comportement constant) puis par
+`core/revisions/interface/base_sharing.py` et la migration `0078` (US-4880/L2). `shared_base` trouve
+la base du compteur de l'état (lue `FOR KEY SHARE`) ou la crée vide, que l'appelant remplit ; la
+naissance d'un avenant, d'un devis propre, sa mise à jour (`rebased_structure`, `finish` ne copie
+plus que dans une base née) et sa recomposition (au compteur que le devis propre retient) passent
+par elle. `release_base` supprime une base qu'aucune branche ne nomme plus ; le planning efface ses
+nœuds d'abord, quand la branche qui la quitte était la dernière (`base_left`, sous le verrou de la
+base). Une base d'aucun compteur que porte la structure principale (`0`, `NEVER_BORNE` : reprise en
+retard par la copie, née pour un devis propre recréé en retard par une annulation) n'est jamais
+partagée : l'index unique `uq_cost_structure_base_counter` la laisse hors de sa condition. La copie
+d'une révision donne le compteur de sa structure principale à la base de l'état de la source, et
+`NEVER_BORNE` aux autres. `0078` pose aussi `amendment_names_its_base` (un avenant non fusionné
+nomme sa base, #6709), et refuse de s'appliquer sur deux bases d'un même compteur ou un avenant sans
+base. La scission de la base partagée (#6737, « Le modèle des branches ») se fait par `split_base` et
+`split_shared_bases`, qui gardent au devis propre l'ancienne copie hors compteur et font nommer aux
+avenants une copie née au compteur qu'elle portait. Le rechiffrage la fait sous les verrous de
+toutes les structures de la révision (`reprice_revision`), le redatage, quand il atteint la base,
+sous son verrou (`reschedule_current_structures`). L'ordre des verrous reste en l'état (#6738,
+« L'ordre des verrous »).
+
 **Hors périmètre.** Une base partagée entre deux révisions : chaque révision possède ses lignes
 (§4.4.2). L'avenant élagué.
 
@@ -732,7 +1131,7 @@ le rechiffrage et le redatage de la révision et par la mise à jour (`finish`,
 
 ## US-4890 — La copie d'une révision ne reprend plus aucun devis propre entier
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `createRevision`, `markRevision`, `mergeCostStructure`,
   `recomposeCostStructure`, `getStructureRebaseReport`, `rebaseCostStructure`, `listNodes`,
@@ -754,7 +1153,7 @@ et que le chiffrage d'un risque ne soit recomposé que lorsque j'y travaille (#6
 - écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
 - écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
 - écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
-- propre à l'US : après la fusion d'un avenant sur le témoin, qui laisse ses trois devis propres à actualiser, la révision ouverte ensuite ne porte aucun devis propre entier : chacun n'y a que ce qu'il désigne et ce qu'il abandonne, et aucune base n'y est copiée pour lui.
+- propre à l'US : après la fusion d'un avenant sur le témoin, qui laisse ses trois devis propres à actualiser, la révision ouverte ensuite ne porte aucun devis propre entier : chacun n'y a que ce qu'il désigne et ce qu'il abandonne, et la base qu'il garde y est copiée une fois, partagée.
 - propre à l'US : un devis propre repris ainsi reste à actualiser ; sa gravité et sa provision sont celles de sa dernière mise à jour ou de sa dernière saisie (WF-RIS-0070), inchangées par la copie.
 - propre à l'US : ouvert, il est recomposé, puis mis à jour ; ce qu'il désigne est inchangé, lignée par lignée et valeur par valeur, et le compte rendu de sa mise à jour présente ce qu'il aurait présenté resté entier — les mêmes différences, les mêmes valeurs gardées, les mêmes refus.
 - propre à l'US : une ligne que le devis propre porte à 130 heures et que le projet a réestimée à 110 avant la fusion de l'avenant garde 130 après la copie, la recomposition et la mise à jour, et le compte rendu la nomme.
@@ -772,13 +1171,52 @@ principale — et le moment de l'élagage, au marquage ou à la copie, sont à l
 mesures d'US-4870. Une mise à jour d'office après la fusion reste écartée (EP-30) : elle réglerait
 sans les présenter les écarts de risques identifiés.
 
+US-4890/L1 élague au marquage tout devis propre entier (`core/revisions/interface/pruning.py`) : à
+jour, contre la révision marquée ; à actualiser, contre sa base, qu'il garde (`pruned` vrai,
+`base_id` posé, `pruned_revision_id` nul). `pruned_against` rend ce contre quoi un devis propre
+élagué est exact — la structure principale de la révision marquée, ou sa base, dans sa révision —,
+que la lecture et la recomposition lisent ; `whole_base` ne rend la base que d'une branche entière,
+seule à donner un écart de gravité (`own_estimate_gap`) : la gravité et la provision d'un devis
+propre élagué contre sa base ne bougent plus au rejeu de l'ouverture. La recomposition copie déjà la
+base gardée dans la structure, sans l'écrire : le chargeur du témoin en a besoin dès ce lot, la 102
+mettant à jour 751 et 752 après la fusion de l'avenant 1 ; ce que L2 éprouve du compte rendu reste
+à L2. Cinq tests d'US-4060 (`test_projected_disbursement_provisions.py`) lisent désormais, à
+l'ouverture de l'année suivante, la gravité gardée par la copie et non plus recalculée. Le
+chargeur recompose sous les identifiants que les exemples nomment (`load_recomposition`, ses nœuds
+imposés hors des lignées que le devis tient déjà) et rend au risque et à son devis propre le
+compteur d'avant la recomposition (`risk_counter_kept`, `structure_counter_kept`), que les exemples
+ne comptent pas (décision de l'auteur du 2026-12-19, option (a)) : seuls `is_pruned` et les
+commandes de 753 dans la 102, et de 751 à 753 dans la 101, changent dans `structures` et
+`structures_amendments`, deux exemples écrits à la main, corrigés à la main.
+
+Aucun exemple ne montrant plus un devis propre entier et en retard, que la révision en cours porte
+pourtant avant son marquage, un exemple s'ajoute au contrat sans changer de schéma
+(`structures_own_estimate_late`, engendré par `wftools.mockownestimate`, décision de l'auteur du
+2026-12-19, option 1), avec son registre des risques, `risks_own_estimate_late`, où 753 est encore
+identifié : les trois tests de page qui les lisent sont `revisions/page.test.tsx`,
+`[revisionId]/estimate/page.test.tsx` et `[revisionId]/planning/page.test.tsx`.
+
+US-4890/L2 éprouve la recomposition depuis la base gardée et la mise à jour qui la suit, sans code de
+production nouveau dans le noyau : la recomposition copiait déjà la base gardée, et `core/risks`
+recompose puis met à jour, avant un marquage ou la fusion d'un avenant, tout devis propre élagué et
+en retard, contre une révision comme contre sa base. « Resté entier » s'éprouve sur un jumeau : un
+second risque, aux mêmes désignations et à la même probabilité, que le test laisse entier au
+marquage de la fusion, comme le faisait la règle d'EP-30 ; son compte rendu, dans la révision
+suivante, est celui du devis propre recomposé, aux lignées près des tâches que chacun ajoute et aux
+nœuds que nomment ses refus (`test_own_estimates_recomposed_against_base.py`). La ligne réestimée à
+110 heures l'est par l'avenant fusionné : réestimée dans la structure principale avant la fusion, la
+tâche de la fusion nommerait le risque, sa mise à jour gardant 130 (WF-RIS-0070). L'attente de la
+recomposition est celle qu'US-3140 dit déjà à l'écran (« Préparation du risque … »), la commande
+étant la même ; la mesure des branches relève la durée d'une recomposition contre la base, dans la
+révision ouverte après la fusion (« recompose an own estimate pruned against its base »).
+
 **Hors périmètre.** L'avenant élagué. Le 503 du compte rendu de survenance (#5666, EP-40).
 
 ---
 
 ## US-4900 — La copie d'une révision ne paie plus les déclencheurs ligne à ligne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — une correction de durée ; WF-QUA-0060 reste « signalé et documenté »
 - **opérations** : `createRevision`
 - **issue** : #6434
@@ -799,13 +1237,32 @@ lignes insérées, 4,2 s supposées pour les clés étrangères, 6 s pour le rej
 leurs bases, que traitent US-4880 et US-4890. EP-38 (US-4570) pose des contraintes et des clés sur
 les mêmes tables : la migration se chaîne après les siennes.
 
+Réalisée par la migration `0076` : chaque table garde sa fonction `<table>_refuse_marked_change`,
+appelée par trois déclencheurs après l'instruction, `<table>_refuse_marked_insert`, `_update` et
+`_delete` — une table de transition n'admet qu'un événement par déclencheur —, posés aussi sur
+chaque partition, celles qui existent et celles que `create_project_partitions` et
+`reserve_project_partitions` créent : un déclencheur à l'instruction ne se clone pas, et une
+écriture qui nomme la partition est refusée comme par la table. Une garde à
+l'instruction juge après l'écriture : une ligne qu'une autre contrainte refuse aussi (clé en double,
+clé étrangère) est refusée par celle-ci d'abord. Aucune clé étrangère n'est touchée : la conception
+n'en a arrêté aucune correction sur le chiffre d'US-4870.
+
+La mesure, poste entier (`make measure-core ONLY="revision branches" RUNS=3`, trois passages,
+médianes, le pire entre parenthèses), avant (`docs/measures/branches/us-4900-before.json`, commit
+`fe08490bc`) puis après (`us-4900-after.json`, `b2144de9f`) : l'ouverture d'une révision du témoin
+passe de 16 691 ms (16 976) à 11 976 ms (12 107), toujours au-dessus de la référence de 4 640 ms,
+ce qui reste signalé (#5714) ; la part des gardes dans l'ouverture décomposée de PRJ-001 après un
+marquage, de 1 495 ms à 66 ms, après la fusion d'un avenant de 2 081 ms à 92 ms, et sur le projet à
+vingt risques après un avenant de 12 138 ms à 669 ms ; celle des clés étrangères ne bouge pas
+(3,1 s, 4,2 s, 112 s).
+
 **Hors périmètre.** Le rejeu des devis propres. #5747 et #4859, restés en EP-40.
 
 ---
 
 ## US-4910 — L'ouverture d'une révision se fait en tâche de fond, et montre sa progression
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0010-A`
 - **opérations** : `createRevision`, `getBackgroundTask`, `getBackgroundTaskResult`,
   `getRevision`, `listRevisions`
@@ -836,13 +1293,19 @@ l'objectif d'US-2240 était de deux secondes. Le changement casse le contrat fig
 suit la tâche. #5666, le 503 du compte rendu de survenance, n'est pas réglé par la tâche de fond :
 ce compte rendu est une lecture.
 
-**Hors périmètre.** #5666 (EP-40). Un objectif de durée.
+Écart connu (#7014, décision de l'auteur du 2026-12-21) : la déclaration d'un risque sur un projet
+sans révision courante (`createRisk`) crée encore la révision dans la requête. Reporté à un EPIC à
+désigner ; l'issue de spécification #7054 décide entre un refus, l'enchaînement par le worker ou
+une exception de WF-ARC-0090-A.
+
+**Hors périmètre.** #5666 (EP-40). Un objectif de durée. L'ouverture implicite par la déclaration
+d'un risque (#7014, #7054).
 
 ---
 
 ## US-4920 — Sur une branche, chaque grille montre ce qu'elle change, cellule par cellule, et la marque tient après une saisie
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0030-A`
 - **opérations** : `listNodes`, `createNode`, `deleteNode`, `moveNodes`, `updateTaskFacet`,
   `updateEstimateLine`, `setPredecessors`, `previewPaste`, `applyPaste`, `undoLastChange`,
@@ -884,6 +1347,29 @@ Aujourd'hui seule la lecture `listNodes` d'une branche calcule `Node.difference`
 teinte (`diff-mark.tsx`, `base-mark.tsx`). Le service doit juger la marque des récapitulatives
 au-dessus de ce qui est écrit : la conception dit comment, sans comparer la branche entière.
 
+**Mesure de L1.** La partie branches de `make measure-core` ouvrait la grille d'un devis propre
+entier par la lecture d'une structure, sans comparaison (389 ms, `us-4900-after.json`) ; elle la lit
+désormais comme `listNodes` lit une branche, contre sa base, par la fonction même que `get_nodes`
+appelle (`read_branch`). Relevée avant (`us-4920-before.json`, `c2058bbf2`) puis après
+(`us-4920-after.json`, `a9ddcf8f9`), `ONLY=branches RUNS=3`, médianes, 6 001 nœuds : 1 146 ms puis
+997 ms sur PRJ-001, 1 013 ms puis 1 054 ms sur le projet à vingt risques (BRANCHES-20).
+
+- *Le lot ne dégrade pas le service.* Avant et après sont pris sur la même lecture comparée : la
+  base et `other` ne coûtent rien de mesurable, l'écart (−13 % et +4 %) est dans le bruit de trois
+  passages ; la comparaison elle-même, déjà là, fait le temps.
+- *Les 389 ms ne sont pas un point de départ.* L'écart avec `us-4900-after.json` est un changement
+  de ce qui est mesuré — la lecture d'une structure, puis la lecture comparée, sous un autre nom de
+  mesure —, non un ralentissement du service.
+- *Contre l'objectif.* Le critère dit « l'objectif d'ouverture d'une grille » (WF-QUA-0060) : c'est
+  celui de 1 s d'une grille de mille tâches (§4.6.2), non celui de 2 s d'une grille comparée à une
+  révision marquée, qu'une branche n'est pas. PRJ-001 y tient (997 ms, pire passage 1 048 ms) ;
+  BRANCHES-20 le dépasse (1 054 ms, +5 %). Le dépassement est signalé ici, comme WF-QUA-0060 le
+  demande ; le critère n'est donc pas tenu sans réserve, et la suite — accepter l'écart, ou
+  l'attaquer — est à trancher par l'auteur.
+- *Ce que la mesure n'est pas.* Elle est faite dans le processus seul, sans HTTP ni Next, et sans la
+  charge de cinquante utilisateurs que le §4.6.2 suppose ; trois passages (`RUNS=3`) : un ordre de
+  grandeur, non la preuve de l'objectif.
+
 **Hors périmètre.** Le devis propre qui s'ouvrirait sans marques, non reproduit. La comparaison de
 deux révisions, qui ne change pas. Les colonnes d'écart de montants de la grille comparée, que la
 branche n'offre pas : son montant est celui d'US-4940.
@@ -892,7 +1378,7 @@ branche n'offre pas : son montant est celui d'US-4940.
 
 ## US-4930 — Le Gantt d'une branche montre ce qu'elle ajoute, déplace et abandonne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0070-A`
 - **opérations** : `listNodes`
 - **issue** : #6443
@@ -916,13 +1402,24 @@ il se lit (#6408).
 **Notes de réalisation.** `frontend/src/components/gantt/` ne lit pas `Node.difference`. Les valeurs
 de la base viennent de la lecture d'US-4920 : le Gantt ne calcule rien (WF-ARC-0020).
 
+**Réalisé.** La grille donne au Gantt la différence qu'elle marque (`useShownDifference`,
+`dense-grid-parts.tsx`, passée par `around` à `GanttRows`) : la règle d'US-4920 s'y applique, une tâche dont
+seul le coût change n'est pas marquée. `ganttLayout` (`layout.ts`) porte sur chaque barre sa différence et,
+pour une tâche modifiée dont `base` porte une date ou la durée, la barre de la base ; une tâche retirée
+est dessinée aux dates de sa base quand elle en porte. `branch-bar.tsx` dessine le trait de la couleur de
+la marque, le signe (`+`, `-`, `M`, `markCharacter`), la tâche retirée creuse et en pointillés, la barre
+fine de la base, l'infobulle des deux dates, la légende ; `bars.tsx` reçoit les parties d'une rangée tirées
+de `gantt.tsx`. Le nom accessible dit la différence et les dates de la base. Sans branche, l'axe et
+l'image exportée sont ceux d'avant ; sur une branche, l'axe atteint les dates de base des lignes
+marquées. Tests : `layout.test.ts`, `gantt-branch.dom.test.tsx`.
+
 **Hors périmètre.** Les chronologies et l'arborescence de tâches. Les images exportées.
 
 ---
 
 ## US-4940 — Un avenant présente son montant avant sa fusion
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `listCostStructures`, `listNodes`, `getStructureMergeReport`
 - **issue** : #6444
@@ -954,6 +1451,16 @@ contractualiser, et non après (#6400).
 appelle. Le contrat ne le sert ni sur `CostStructure` ni sur `StructureMergeReport`. Calculé à la
 lecture ou enregistré à chaque écriture, comme la gravité : à la conception.
 
+**Réalisé.** Le service calcule et sert le montant (`CostStructure.amount`, `StructureMergeReport.amount`,
+US-4940/L1) ; l'écran le présente tel quel (`amendment-amount.tsx`) : en tête de la grille de l'avenant,
+planning et devis (`structure-commands.tsx`), dans la liste des avenants de la page des révisions
+(`dependents-panel.tsx`, colonne « Montant ») et au compte rendu de la fusion
+(`merge-amendment-command.tsx`), total et par nature de coût, signé. Après une saisie, un geste ou un
+collage que le service accepte, `amendment-amount-live.tsx` relit la structure
+(`readAmendmentAmount`) sans relire la grille ; sur un avenant à actualiser, la mention dit qu'il se
+lit contre le projet de sa dernière mise à jour. Tests : `amendment-amount.dom.test.tsx`,
+`e2e/amendment.spec.ts`.
+
 **Hors périmètre.** Le montant aux taux de l'année de référence, avant inflation. Le chiffrage d'un
 risque, dont la gravité est déjà ce montant. L'écart de montant budgété, qui se lit après la fusion
 à la comparaison des révisions (WF-REV-0080).
@@ -962,20 +1469,19 @@ risque, dont la gravité est déjà ce montant. L'écart de montant budgété, q
 
 ## US-4950 — Le devis d'un avenant s'exporte au format « Devis », filtré à ce qu'il change
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0100-A`, `WF-INTF-0110-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`,
-  `getImport`, `applyImport`
+  `getImport`
 - **issue** : #6447
 
 **En tant que** chef de projet, **je veux** sortir le devis de mon avenant dans le fichier Excel du
 devis, tel qu'il est, réduit aux tâches et aux lignes que l'avenant change, **afin de** le
-retravailler pour mon offre sans y chercher ces lignes dans le projet entier (#6400), et de le
-réimporter dans l'avenant une fois chiffré (#6766).
+retravailler pour mon offre sans y chercher ces lignes dans le projet entier (#6400).
 
 **Critères d'acceptation.**
 
-- écart : `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision en cours. » : constaté par son EPIC d'origine pour l'export entier, qui ne change pas ; l'export filtré, lui, se réimporte sur un avenant par sa propre règle (ci-dessous).
+- écart : `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision en cours. » : constaté par son EPIC d'origine pour l'export entier, qui ne change pas ; l'export filtré, lui, n'est pas réimportable (ci-dessous).
 - écart : `WF-INTF-0110-A` — « Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes obtenues sont identiques. » : constaté par son EPIC d'origine, non touché.
 - `WF-INTF-0110-A` — « Le devis exporté d'un projet de l'activité A porte, à sa présentation, le code et le libellé de l'activité A ; celui d'une révision marquée porte l'activité qu'elle conserve ; celui d'un projet sans activité ne porte aucune ligne d'activité. » : l'export filtré d'un avenant porte l'activité de même.
 - écart : `WF-INTF-0100-A` — « On importe un fichier qui comporte des lignes de main-d'œuvre et des lignes hors main-d'œuvre. » : constaté par son EPIC d'origine, non touché.
@@ -987,44 +1493,37 @@ réimporter dans l'avenant une fois chiffré (#6766).
 - écart : `WF-INTF-0100-A` — « Une ligne d'une tâche démarrée dont le sous-projet a reçu des coûts réels, que le fichier place sous un autre sous-projet ou laisse sans sous-projet, est rejetée, et le compte rendu nomme ce sous-projet. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-INTF-0100-A` — « Un devis exporté d'une révision marquée puis réimporté dans la révision en cours met à jour les lignes de même lignée sans en créer aucune. » : constaté par son EPIC d'origine, pour un fichier entier.
 - écart : `WF-INTF-0100-A` — « Un fichier d'où une ligne de provision a été retirée laisse cette ligne en place ; une ligne de catégorie de provision sans identifiant est rejetée au compte rendu. » : constaté par son EPIC d'origine, non touché.
-- `WF-INTF-0100-A` — « Sur un projet En cours, l'import d'un devis sur la structure principale est refusé et nomme la condition ; sur une structure différentielle, il aboutit. » : pour un fichier entier ; un fichier filtré aboutit sur une structure différentielle, sans rien retirer, et il est refusé sur toute autre, en nommant la condition (ci-dessous).
+- `WF-INTF-0100-A` — « Sur un projet En cours, l'import d'un devis sur la structure principale est refusé et nomme la condition ; sur une structure différentielle, il aboutit. » : pour un fichier entier ; un fichier filtré s'importe sur un différentiel de la révision — celui qu'il désigne, ou un autre, les lignées décidant (#6814) — sans rien retirer, et il est refusé sur la structure principale et sur le chiffrage d'un risque, en nommant la condition (#6766).
 - écart : `WF-INTF-0100-A` — « Un fichier qui recopie une ligne avec sa lignée voit les deux lignes rejetées, et la ligne existante inchangée. » : constaté par son EPIC d'origine, non touché.
 - propre à l'US (décision de l'auteur du 2026-12-13) : le devis d'un avenant s'exporte au format « Devis » de l'annexe B, tel qu'il est — mêmes onglets, mêmes colonnes, même version —, filtré à ce que l'avenant désigne : les tâches et les lignes qu'il ajoute, modifie ou retire, sous leurs tâches parentes. Aucun format nouveau.
 - propre à l'US : une tâche parente que l'avenant ne change pas figure pour situer ce qu'elle porte, sans ses propres lignes inchangées ; une ligne inchangée d'une tâche modifiée ne figure pas.
 - propre à l'US (retenu le 2026-12-13) : une ligne modifiée porte ses valeurs dans l'avenant — ses grandeurs et ses montants tels que la grille de l'avenant les montre —, non son écart : le format n'a pas de colonne d'écart, et l'écart se lit à l'écran (US-4920, US-4940).
 - propre à l'US (retenu le 2026-12-13) : une tâche ou une ligne retirée ne figure pas dans le fichier : le format ne sait pas dire « retiré », et une quantité négative en fausserait les colonnes. La présentation du fichier dit combien de tâches et de lignes l'avenant retire, et son montant net (US-4940), pour que le total des lignes présentes ne soit pas pris pour lui.
 - propre à l'US (retenu le 2026-12-13) : le filtre est une option de l'export « Devis » d'un avenant, non une commande ni un format à part : le menu « Exporter » de sa grille offre « Devis — tout le projet avec l'avenant » et « Devis — ce que l'avenant change » ; sur la structure principale et sur le chiffrage d'un risque, l'export « Devis » reste seul.
-- propre à l'US (retenu le 2026-12-13) : un export filtré ne peut pas être pris pour un export entier : l'onglet « Présentation » porte, sous le format et sa version, une mention de périmètre qui nomme l'avenant, et le nom du fichier la reprend ; c'est à cette mention que l'import reconnaît un fichier filtré, avant toute analyse.
-- propre à l'US (décision de l'auteur du 2026-12-18, #6766, qui revient sur celle du 2026-12-13) : un fichier filtré s'importe sur une structure différentielle : une ligne dont la lignée est celle d'une ligne de l'avenant la met à jour, une ligne sans identifiant en crée une, une tâche ou une ligne absente du fichier est inchangée ; rien n'est retiré par ce fichier, un retrait se fait à l'écran. Les autres règles de l'import du devis s'appliquent telles quelles (WF-INTF-0100).
-- propre à l'US (2026-12-18) : le compte rendu de l'import dit que le fichier est filtré et que les lignes absentes sont gardées ; il ne présente aucune ligne absente comme un écart.
-- propre à l'US (2026-12-18) : sur la structure principale, sur le chiffrage d'un risque et sur un autre avenant que le sien, un fichier filtré est refusé avant toute analyse, en nommant la condition — la règle du devis y supprimerait les lignes absentes (WF-INTF-0100).
-- propre à l'US (décision de l'auteur du 2026-12-18, #6766) : un fichier filtré ne s'importe que sur l'avenant que sa présentation désigne — le même avenant repris d'une révision à la suivante reste le sien ; sur un autre avenant, il est refusé avant toute analyse, en nommant la condition.
+- propre à l'US (retenu le 2026-12-13) : un export filtré ne peut pas être pris pour un export entier : l'onglet « Présentation » porte, sous le format et sa version, une mention de périmètre qui nomme l'avenant, et le nom du fichier la reprend ; un fichier qui porte cette mention s'importe sur un différentiel par la règle d'absence du reste à engager : une tâche ou une ligne absente du fichier est inchangée, rien n'est retiré, et le compte rendu dit que le fichier est filtré ; sur la structure principale et sur le chiffrage d'un risque, il est refusé avant toute analyse, en nommant la condition (décision de l'auteur du 2026-12-18, #6766, revenue sur celle du 2026-12-13). Importé sur un autre avenant de la même révision, il s'importe aussi, les lignées décidant ; le nom du fichier, formé sur le libellé de l'avenant, le nomme au compte rendu (#6814 ; un champ propre du compte rendu, #6927, relève d'EP-46).
 - propre à l'US : un avenant qui ne change rien donne un fichier sans ligne, qui le dit à sa présentation ; un avenant à actualiser s'exporte contre sa base, et la présentation le dit à actualiser.
 - propre à l'US : il est demandé et servi comme l'export « Devis » (tâche de fond), sous la même permission, avec les en-têtes d'US-4660.
 - `WF-INTF-0110-A` — « Le devis d'un différentiel qui ajoute une ligne sous une tâche existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
-- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la condition. » : ajouté par la spécification 1.0.15 (#6400), sur lequel l'auteur revient le 2026-12-18 (#6766) ; tenu ici pour la structure principale et le chiffrage d'un risque seuls, et le critère reprendra le texte de la révision suivante.
-- propre à l'US (Vérif proposé, #6766) : pour `WF-INTF-0100-A` : « Un devis exporté filtré, dont une charge est portée de 130 à 150 heures et auquel une ligne sans identifiant est ajoutée, réimporté sur son différentiel, met à jour la première et crée la seconde ; les tâches et les lignes absentes du fichier sont inchangées. Le même fichier importé sur la structure principale est refusé et nomme la condition. »
+- `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la condition. » : ajouté par la spécification 1.0.15 (#6400), remplacé par la décision de l'auteur du 2026-12-18 (#6766) ; le critère reprendra le Vérif que sa rédaction donnera — proposé : « Un devis exporté filtré, dont une charge est portée de 130 à 150 heures et auquel une ligne sans identifiant est ajoutée, réimporté sur son différentiel, met à jour la première et crée la seconde ; les tâches et les lignes absentes du fichier sont inchangées. Le même fichier importé sur la structure principale est refusé et nomme la condition. »
 
 **Notes de réalisation.** L'export d'une structure différentielle rend aujourd'hui le projet entier
 avec l'avenant appliqué, puisqu'un différentiel est une copie de la structure principale. L'import
 du devis supprime de la structure les tâches et les lignes absentes du fichier (WF-INTF-0100) : un
-fichier filtré pris pour un fichier entier viderait l'avenant, et c'est pourquoi il s'importe par la
-règle d'absence du reste à engager (WF-INTF-0120), reconnu à sa mention. L'écran des échanges
-n'envoie pas la structure visée par un import (`ImportAsked`, `api/actions/exchanges.ts`) : l'import
-sur un avenant se constate ici au service, et l'écran qui le désigne est d'EP-46. Le format porte son nom et sa version
+fichier filtré pris pour un fichier entier viderait l'avenant. Le format porte son nom et sa version
 en tête de « Présentation » (`core/estimate/excel/writer.py`, `_write_presentation`). Ce que
 l'avenant désigne est déjà calculé pour l'élagage d'un devis propre (`designated`). EP-44 (US-4660)
 rend « Exporter » sans menu quand il n'y a qu'un format : l'avenant en a deux entrées.
 
 **Hors périmètre.** Un format « Devis d'avenant » à l'annexe B, écarté par l'auteur : le fichier ne
 va pas tel quel à un client, il ne porte pas de marge. Le chiffrage d'un risque exporté filtré. Un
-retrait porté par le fichier filtré. La désignation de l'avenant à l'import depuis l'écran — EP-46.
+champ du compte rendu d'import qui nomme l'avenant d'origine d'un fichier filtré (#6927, reporté à
+EP-46) : le nom du fichier le dit.
 
 ---
 
 ## US-4960 — Un avenant se crée, se chiffre et se contractualise depuis son onglet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — un geste d'écran sur une opération existante (parcours 4 de #6412)
 - **opérations** : `createCostStructure`, `listCostStructures`, `getStructureMergeReport`,
   `mergeCostStructure`
@@ -1046,13 +1545,25 @@ grille où je vais le chiffrer, **afin de** ne pas passer par l'écran des révi
 (`frontend/messages/fr.json`). Le reste de #6412 — la page unique des coûts — est en EP-46, qui
 reprendra cet onglet.
 
+**Réalisé.** `context-banner.tsx` offre « Nouvel avenant » (`PrepareAmendmentCommand`, avec `grid`)
+quand la révision, brouillon, liste `create_structure` : l'avenant s'ouvre dans la grille où l'on
+était, et sans avenant l'onglet reste offert avec sa phrase. La contractualisation depuis la grille
+d'un avenant est celle de l'écran (`StructureCommands`, `merge-amendment-command.tsx`) : montée au
+planning, elle l'est aussi à la page du devis (`estimate/page.tsx`, en tête de `OwnEstimateScope`, à
+la place de la seule note de retard, que `StructureCommands` porte). « Nouvel avenant » garde les
+autres paramètres de l'adresse (filtres, sous-projet), sauf la comparaison. Tests :
+`amendment-tab.dom.test.tsx`, `estimate/page.test.tsx`, `e2e/amendment.spec.ts` (la
+contractualisation y est éprouvée au planning ; au devis, par le test de page). Le montant de
+l'avenant se lit en tête de sa grille (US-4940, `amendment-amount-live.tsx`, monté par
+`StructureCommands`).
+
 **Hors périmètre.** La page unique des coûts. La création d'un risque depuis l'onglet « Risques ».
 
 ---
 
 ## US-4970 — Les écrans d'une branche parlent de l'avenant, du risque et de ce qu'ils changent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — les textes des écrans ; le glossaire et les exigences gardent leurs
   termes
 - **opérations** : aucune
@@ -1083,7 +1594,7 @@ qu'US-4980 réécrit avec son écran.
 
 ## US-4980 — La mise à jour d'une branche dit ce que le projet a reçu, ce qu'elle garde et ce qui l'empêche
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — la présentation de la mise à jour, dont les règles (WF-REV-0110,
   WF-RIS-0070) ne changent pas
 - **opérations** : `getStructureRebaseReport`, `rebaseCostStructure`, `recomposeCostStructure`,
@@ -1118,7 +1629,7 @@ sans la présenter.
 
 ## US-4990 — Un risque simple se déclare avec une ligne de coût, et il est chiffré dès sa création
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-RIS-0010-A`, `WF-RIS-0080-A`
 - **opérations** : `createRisk`, `getRisk`, `listRisks`, `listNodes`
 - **issue** : #6450
@@ -1153,7 +1664,7 @@ aussitôt au registre et à la provision, sans aller poser une ligne dans une gr
 - écart : `WF-RIS-0080-A` — « Une réestimation dans la structure principale ne change ni la gravité ni la provision d'un risque avant la mise à jour de son devis propre. » : constaté par EP-30, non touché.
 - propre à l'US : le formulaire de déclaration offre, sans l'exiger, une ligne de coût : sa catégorie, puis un débours, ou des heures et un rôle, et la tâche qui la porte — à défaut la tâche désignée pour la provision, à défaut la première tâche de premier niveau.
 - propre à l'US : le service l'écrit comme la première ligne ajoutée du chiffrage du risque, dans l'opération de la déclaration : la gravité et la provision sont enregistrées avec le risque, et rien n'est créé si la ligne est refusée.
-- propre à l'US : une ligne refusée l'est par les règles de la création d'une ligne dans la grille — un rôle sans taux, une catégorie inactive, une grandeur hors bornes —, le motif nommé sur le champ en cause.
+- propre à l'US : une ligne refusée l'est par les règles de la création d'une ligne dans la grille — un rôle sans taux, une catégorie inactive, une grandeur hors bornes —, le motif nommé sur le champ en cause, et le rôle sans taux par les rôles qu'il nomme (`missing_rates`), comme à la création d'une ligne dans la grille (#6910).
 - propre à l'US : la ligne est une ligne ordinaire du chiffrage : sa grille la présente ajoutée, sous sa tâche, et elle s'y modifie, s'y déplace et s'y supprime.
 - propre à l'US : sans ligne de coût, la déclaration est celle d'aujourd'hui : un chiffrage qui ne change rien, une gravité nulle.
 - `WF-RIS-0010-A` — « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée. » : ajouté par la spécification 1.0.15 (#6466) ; réalisé ici.
@@ -1172,7 +1683,7 @@ modification du risque (`updateRisk`), qui ne saisit pas de ligne.
 
 ## US-5000 — La table de l'historique des révisions offre le choix de ses colonnes et de leur largeur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `listRevisions`, `getMe`, `updateMyPreferences`
 - **issue** : #6426
@@ -1192,7 +1703,7 @@ je ne me sers pas et régler la largeur des autres, **afin de** lire le parcours
 - écart : `WF-IHM-0060-A` — « Le panneau des filtres d'une table plate, fermé par défaut, est retrouvé ouvert ou fermé comme l'utilisateur l'a laissé, sans changer celui des autres tables ; ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : constaté par son EPIC d'origine ; l'historique ne se filtre pas.
 - propre à l'US : la table de l'historique offre le choix de ses colonnes, par le composant de choix des grilles, et le réglage de leur largeur, comme une grille ; l'un et l'autre sont conservés comme une préférence d'affichage du compte, sous une clé qui lui est propre.
 - propre à l'US (retenu le 2026-12-13) : trois colonnes ne se masquent pas : le graphe du parcours des avenants, dont les couloirs courent d'une révision à la suivante, la version, qui identifie la ligne, et les commandes.
-- propre à l'US (retenu le 2026-12-13) : sont visibles par défaut le graphe, la version, l'état, la référence, le marquage, la description, « Avenants » et les commandes ; sont masqués par défaut l'année de référence, la révision d'origine, le taux d'inflation et la probabilité de gain.
+- propre à l'US (retenu le 2026-12-13, précisé le 2026-12-19, #6838, #6839) : sont visibles par défaut le graphe, la version et son badge de référence, l'état, le marquage, la description, « Consultation », « Activité », « Avenants » et les commandes ; sont masqués par défaut l'année de référence, la révision d'origine, le taux d'inflation et la probabilité de gain.
 - propre à l'US : une préférence déjà enregistrée est gardée, et une colonne que la table reçoit plus tard suit la règle des grilles (`known_columns`).
 - propre à l'US : ni tri ni filtre ne sont offerts (US-4250).
 

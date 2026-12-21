@@ -3,8 +3,9 @@
 /**
  * The mark of a difference in a dense grid (US-0500, WF-IHM-0100): a structure read as a diff
  * against another bears on each node the difference the server marks (`Node.difference`) — `+` for
- * a node added, `-` for one removed, shown at the place it had, `M` for one modified, a summary
- * whose content changes included. The character says it, in a column at the start of the grid; the
+ * a node added, `-` for one removed, shown at the place it had, `M` for one modified; on a branch,
+ * modified only where a value the grid shows differs (`shownDifference`, US-4920). The character
+ * says it, in a column at the start of the grid; the
  * colour doubles it — the mark in a green, a red or a yellow, and the row tinted of the same —,
  * never alone, and the word of the difference is read by who does not see either. A node unchanged
  * bears nothing. The tints and the marks are tokens of the charter, with their dark values,
@@ -57,6 +58,15 @@ function markedOf(difference: RowDifference | null | undefined): Marked | undefi
 export function differenceTint(difference: RowDifference | null | undefined): string | null {
   const marked = markedOf(difference);
   return marked === undefined ? null : MARKS[marked].row;
+}
+
+/**
+ * The character that marks a difference — `+`, `-` or `M` —, for a drawing that cannot take the
+ * mark of the grid, the Gantt of a branch (US-4930); none for a row that bears none.
+ */
+export function markCharacter(difference: RowDifference | null | undefined): string | undefined {
+  const marked = markedOf(difference);
+  return marked === undefined ? undefined : MARKS[marked].mark;
 }
 
 /**

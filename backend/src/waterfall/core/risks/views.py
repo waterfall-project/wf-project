@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from decimal import Decimal
     from uuid import UUID
 
+    from waterfall.core.estimate.interface import LineEntry
     from waterfall.core.projects.interface import CommandAvailability
 
 # The states of a risk, and its commands, as the contract says them (``RiskState``,
@@ -100,11 +101,24 @@ class RiskView:
 
 
 @dataclass(frozen=True, slots=True)
+class FirstLine:
+    """The cost line a risk is declared with (``RiskFirstLine``), written at the declaration alone.
+
+    ``estimate_line`` its facet, as a line created in a grid sends it; ``task_node_id`` the task of
+    the main structure that bears it, none for the task that bears the provision (US-4990).
+    """
+
+    estimate_line: LineEntry
+    task_node_id: UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class RiskEntry:
     """A risk declared (``RiskWrite``): its identity, its probability, what bears its provision.
 
     A category, a subproject or a task not designated is ``None``: the only active category of the
     provision kind, no subproject, the first task of the first level (WF-RIS-0010, #786).
+    ``first_line`` the line of cost it is declared with, if any (US-4990).
     """
 
     label: str
@@ -114,6 +128,7 @@ class RiskEntry:
     provision_cost_category_id: UUID | None = None
     provision_subproject_id: UUID | None = None
     provision_task_id: UUID | None = None
+    first_line: FirstLine | None = None
 
 
 @dataclass(frozen=True, slots=True)

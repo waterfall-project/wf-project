@@ -23,7 +23,7 @@ describe("the help of the screens of the risks and of the review [US-3140]", () 
     [
       "fr",
       [
-        "devis propre",
+        "chiffrage du risque",
         "est préparé sur le projet",
         "opportunité",
         "ne désigne plus que l’endroit où la provision pèse",
@@ -32,7 +32,7 @@ describe("the help of the screens of the risks and of the review [US-3140]", () 
     [
       "en",
       [
-        "own estimate",
+        "risk estimate",
         "is prepared on the project",
         "opportunity",
         "now only names where the provision weighs",

@@ -22,6 +22,7 @@ from uuid import UUID
 import pytest
 from estimate_support import give_a_line
 from indicators_support import clock_setter, indicator_row, marked, under_way
+from opening_support import opened_revision
 from planning_support import insert_link, insert_task, main_structure, node_row, task_row
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -65,9 +66,8 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 def open_revision(api: ContractClient, stage: Scene) -> UUID:
     """Open the current revision of the project of the stage, as its manager does; give it."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = api.post(path, headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return UUID(response.json()["revision_id"])
+    response = opened_revision(api, path, stage.manager.headers)
+    return UUID(response["revision_id"])
 
 
 def mark(session: Session, revision_id: UUID) -> None:
@@ -285,16 +285,25 @@ PLANNED = (Node, Task, TaskLink)
 
 @dataclass(frozen=True)
 class Planned:
-    """A revision with two tasks of its main structure, the first the predecessor of the second."""
+    """A revision with two tasks of its main structure, the first the predecessor of the second.
+
+    ``bare``, when asked for, is the node of a third task, written without its facet: the facet a
+    test inserts in a marked revision is then refused by its guard alone, which judges the
+    statement once written (US-4900), and not by the key of a facet the node holds already. The
+    copy of the revision would not take it.
+    """
 
     project_id: UUID
     revision_id: UUID
     structure_id: UUID
     first: UUID
     second: UUID
+    bare: UUID | None = None
 
 
-def planned_revision(api: ContractClient, stage: Scene, *, marked: bool = True) -> Planned:
+def planned_revision(
+    api: ContractClient, stage: Scene, *, marked: bool = True, bare: bool = False
+) -> Planned:
     """Open a revision, give its main structure two linked tasks around the service; mark it."""
     revision_id = open_revision(api, stage)
     with stage.owner.begin() as connection:
@@ -302,10 +311,14 @@ def planned_revision(api: ContractClient, stage: Scene, *, marked: bool = True) 
         first = insert_task(connection, project_id, revision_id, structure_id)
         second = insert_task(connection, project_id, revision_id, structure_id, rank=2)
         connection.execute(insert_link(project_id, revision_id, structure_id, first, second))
+        node = node_row(project_id, revision_id, structure_id, rank=3) if bare else None
+        if node is not None:
+            connection.execute(insert(Node).values(**node))
     if marked:
         with stage.database.transaction() as session:
             mark(session, revision_id)
-    return Planned(project_id, revision_id, structure_id, first, second)
+    facetless = None if node is None else UUID(str(node["id"]))
+    return Planned(project_id, revision_id, structure_id, first, second, facetless)
 
 
 def rows_of(owner: Engine, planned: Planned) -> list[tuple[object, ...]]:
@@ -331,18 +344,19 @@ def writes_of(table: type[Node | Task | TaskLink], planned: Planned) -> list[Exe
     )
     if table is Node:
         mine = Node.id == planned.first
-        added = node_row(project_id, revision_id, structure_id, rank=3)
+        added = node_row(project_id, revision_id, structure_id, rank=4)
         return [
             update(Node).where(mine).values(rank=9),
             delete(Node).where(mine),
             insert(Node).values(**added),
         ]
     if table is Task:
+        assert planned.bare is not None
         facet = Task.node_id == planned.first
         return [
             update(Task).where(facet).values(label="Changée"),
             delete(Task).where(facet),
-            insert(Task).values(**task_row(project_id, planned.first, structure_id)),
+            insert(Task).values(**task_row(project_id, planned.bare, structure_id)),
         ]
     link = TaskLink.predecessor_id == planned.first
     return [
@@ -360,7 +374,7 @@ def test_a_task_or_a_link_of_a_marked_revision_written_directly_in_the_base_is_r
     # « Une mise à jour ou une suppression exécutée directement en base sur une tâche, une ligne de
     # devis ou une valeur de référentiel d'une révision marquée est rejetée par la base. » : a
     # node, its facet task and a link, written by the owner around the service; an insertion too.
-    planned = planned_revision(api, stage)
+    planned = planned_revision(api, stage, bare=True)
     before = rows_of(owner, planned)
     for statement in writes_of(table, planned):
         refused_by_owner(owner, statement, ROW_REFUSED)
@@ -507,8 +521,8 @@ def test_the_indicators_a_marking_kept_are_never_written_again(
     # à une révision marquée, quel que soit le client qui la tente. » : a document the marking of a
     # review kept is neither changed, deleted nor joined by another, its owner refused, nor
     # truncated with its table or its partition. The documents are those the indicators keep
-    # (US-1670/L1, US-1690/L3), and those of the portfolio (US-2680/L2); another, of a kind and a
-    # scope kept already, is refused as any would be.
+    # (US-1670/L1, US-1690/L3), and those of the portfolio (US-2680/L2); another, of a kind not
+    # kept, is refused as any would be.
     project = under_way(api, stage, clock_setter(monkeypatch))
     revision = project.tree.revision
     at = marked(stage, revision, "Revue de novembre")
@@ -536,7 +550,11 @@ def test_the_indicators_a_marking_kept_are_never_written_again(
     changed = update(RevisionIndicator).where(of_it).values(document={"changed": True})
     refused_by_owner(owner, changed, ROW_REFUSED)
     refused_by_owner(owner, delete(RevisionIndicator).where(of_it), ROW_REFUSED)
-    another = indicator_row(project.project_id, revision_id, kind="cost_curve", computed_at=at)
+    # Of a kind the marking did not keep: the guard judges the statement once written (US-4900),
+    # and a second document of a kind and a scope, which a key refuses, would speak first.
+    another = indicator_row(
+        project.project_id, revision_id, kind="portfolio_offer_curves", computed_at=at
+    )
     refused_by_owner(owner, insert(RevisionIndicator).values(**another), ROW_REFUSED)
     partition = f"revision_indicator_p_{project.project_id.hex}"
     for table in ("revision_indicator", partition):

@@ -53,7 +53,7 @@ import {
   updateTaskFacet,
 } from "@/api/actions/nodes";
 import type { Outcome } from "@/api/problem";
-import { counterOf, fieldsOf, useEntryGuard } from "@/components/revisions/entry-guard";
+import { counterOf, enteredOf, fieldsOf, useEntryGuard } from "@/components/revisions/entry-guard";
 import { Command } from "@/components/commands/command";
 import { rejectedRead, rejectedWrite } from "@/components/commands/rejection";
 import { commandIcon, REVISION_COMMAND_ICONS } from "@/components/commands/icons";
@@ -505,6 +505,7 @@ export function PlanningGrid({
           await guard({
             nodes: [node.node_id],
             fields: fieldsOf("task", change),
+            entered: enteredOf(node, "task", change),
             send: (fresh) =>
               updateTaskFacet(structure, node.node_id, {
                 ...change,
@@ -524,6 +525,7 @@ export function PlanningGrid({
             await guard({
               nodes: [node.node_id],
               fields: ["task.predecessors"],
+              entered: enteredOf(node, "task", { predecessors }),
               send: (fresh) =>
                 setPredecessors(structure, node.node_id, {
                   predecessors: [...predecessors],
@@ -722,7 +724,7 @@ export function PlanningGrid({
                 }
               />
             )}
-            around={(rows, table, active) => (
+            around={(rows, table, active, difference) => (
               <GanttRows
                 rows={rows}
                 active={active}
@@ -730,6 +732,7 @@ export function PlanningGrid({
                 hoursPerDay={gantt?.hoursPerDay}
                 exported={gantt?.exported}
                 start={planningStart?.on}
+                difference={difference}
               >
                 {table}
                 <GanttLegend />

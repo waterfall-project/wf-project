@@ -219,7 +219,7 @@ def test_hours_of_7_33_on_a_unit_at_100_give_733_kept_through_an_applied_rate_up
     lines.made(task, quantity="1", resource_role_id=str(costs.role), hours="7.33")
     mark(stage, tree.revision)
     rate_next_year(stage.database, costs.labour, "100.00")
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: LATER)
     revision = open_next(api, stage)
     applied = apply(api, stage, revision, costs.labour)

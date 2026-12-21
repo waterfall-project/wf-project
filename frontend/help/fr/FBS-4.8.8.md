@@ -8,7 +8,7 @@ Le graphique **Valeur planifiée, valeur acquise et coût réel**, sous les cart
 - **Valeur acquise** : cumulée selon les dates de terminaison des tâches, jusqu’à la date de calcul ; une tâche terminée y fait une marche au mois de sa terminaison.
 - **Coût réel** : cumulé selon les dates de pièce, jusqu’à la date de calcul.
 
-La survenance d’un risque qui termine des tâches que son devis propre abandonne, ou rouvre des tâches terminées, fait une **marche** de la valeur acquise à la date de son réexamen de survenance : la valeur acquise des tâches terminées, moins celle des tâches rouvertes, signée. La marche est tracée en travers du graphique et listée sous la table des valeurs, dans **Marches de la valeur acquise**, avec sa date, son montant et sa cause : « Survenance du risque » et son nom. Restreinte à un sous-projet, elle ne compte que ce qui change dans le sous-projet.
+La survenance d’un risque qui termine des tâches que son chiffrage abandonne, ou rouvre des tâches terminées, fait une **marche** de la valeur acquise à la date de son réexamen de survenance : la valeur acquise des tâches terminées, moins celle des tâches rouvertes, signée. La marche est tracée en travers du graphique et listée sous la table des valeurs, dans **Marches de la valeur acquise**, avec sa date, son montant et sa cause : « Survenance du risque » et son nom. Restreinte à un sous-projet, elle ne compte que ce qui change dans le sous-projet.
 
 Au survol d’un mois, le curseur de lecture donne sa valeur planifiée, sa valeur acquise, son coût réel, son indice de coût et son indice de délai, tels que le serveur les a calculés.
 

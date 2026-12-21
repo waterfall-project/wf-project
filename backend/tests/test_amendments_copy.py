@@ -104,8 +104,9 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
     # différentielles et propres des risques comprises, hors les structures différentielles déjà
     # fusionnées »: the main structure, the differentials not merged, with their tasks, lines and
     # lineages, and the own estimates of the risks, one identified, one dismissed. With each
-    # differential not merged, its base, naming its copy; not the base of the merged one, and the
-    # rows of each table but those of the merged one and of its base (US-3050/L2).
+    # differential not merged, its base, naming its copy, and the rows of each table but those of
+    # the merged one (US-3050/L2). The branches, born of one state of the main structure, share
+    # one base, which the merged one names too: it is taken up once, for the others (EP-45).
     stage = project.stage
     first = on(project.tree, opened_amendment(api, project, "Avenant 1"))
     second_id = opened_amendment(api, project, "Avenant 2")
@@ -131,15 +132,22 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
         taken = structures_of(session, new_id)
         by_lineage = {each.lineage_id: each for each in taken}
         merged = next(each for each in marked if each.id == UUID(merged_id))
-        merged_base = next(each for each in marked if each.differential_id == merged.id)
-        left = (merged, merged_base)
-        # Every structure of the revision marked but the one merged and its base is in the new
-        # one, under an identifier of its own and its lineage, its label, its kind and its risk; a
-        # base names the copy of its differential.
-        assert len(marked) == 9
-        assert len(taken) == 7
-        assert merged.lineage_id not in by_lineage
-        assert merged_base.lineage_id not in by_lineage
+        merged_base = next(each for each in marked if each.id == merged.base_id)
+        left = (merged,)
+        # Every structure of the revision marked but the one merged is in the new one, under an
+        # identifier of its own and its lineage, its label, its kind and its risk; a branch names
+        # the copy of its base, the one base of the state they were born of.
+        assert len(marked) == 7
+        assert len(taken) == 6
+        assert (merged.lineage_id in by_lineage, merged_base.lineage_id in by_lineage) == (
+            False,
+            True,
+        )
+        assert (
+            [each.kind for each in marked].count("base")
+            == 1
+            == [each.kind for each in taken].count("base")
+        )
         lineage_of = {each.id: each.lineage_id for each in (*marked, *taken)}
         for source in marked:
             if source in left:
@@ -152,10 +160,10 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
                 source.risk_id,
             )
             assert (copy.planning_start_on, copy.is_merged) == (source.planning_start_on, False)
-            if source.differential_id is not None:
-                assert copy.differential_id is not None
-                named = (lineage_of[copy.differential_id], copy.revision_id)
-                assert named == (lineage_of[source.differential_id], new_id)
+            if source.base_id is not None:
+                assert copy.base_id is not None
+                named = (lineage_of[copy.base_id], copy.revision_id)
+                assert named == (lineage_of[source.base_id], new_id)
         assert {each.kind for each in taken} == {"main", "amendment", "risk", "base"}
         assert {each.risk_id for each in taken if each.kind == "risk"} == {
             identified.risk_id,
@@ -175,7 +183,7 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
             ]
             assert shapes[0] == shapes[1]
         # Every table that bears the revision: as many rows as in the revision marked, but those
-        # of the structure merged and of its base (WF-DAT-0010).
+        # of the structure merged (WF-DAT-0010).
         excluded = [each.id for each in left]
         assert counts(session, new_id, []) == counts(session, project.revision_id, excluded)
     listed_in_new = [
@@ -286,3 +294,36 @@ def test_the_copy_of_the_links_remaps_their_ends_and_structures_and_leaves_out_a
         }
         assert len({each.id for each in copied}) == 2
         assert {each.id for each in copied}.isdisjoint(kept_ids)
+
+
+@pytest.mark.requirement("WF-REV-0100-A")
+def test_a_base_only_the_merged_differential_names_is_not_taken_up_with_it(
+    api: ContractClient, project: Costed
+) -> None:
+    # « les structures différentielles déjà fusionnées » are not taken up, nor the base that only
+    # they name (``copy_structures``, EP-45): the revision marked holds it, the next none, while
+    # the differential not merged of another state is copied with its own.
+    stage = project.stage
+    merged_id = opened_amendment(api, project, "Avenant fusionné")
+    project.tree.made("Tâche de l'état suivant")
+    kept_id = opened_amendment(api, project, "Avenant 2")
+    with stage.owner.begin() as connection:
+        connection.execute(
+            update(CostStructure).where(CostStructure.id == UUID(merged_id)).values(is_merged=True)
+        )
+    mark(stage, project.tree.revision)
+    created = opened(api, stage)
+    with stage.database.transaction() as session:
+        marked = structures_of(session, project.revision_id)
+        taken = structures_of(session, UUID(created["revision_id"]))
+        merged_base = next(each.base_id for each in marked if each.id == UUID(merged_id))
+        kept_base = next(each.base_id for each in marked if each.id == UUID(kept_id))
+        assert merged_base != kept_base
+        assert [each.kind for each in marked].count("base") == 2
+        assert merged_base in {each.id for each in marked}
+        assert [each.kind for each in taken].count("base") == 1
+        lineages = {each.lineage_id for each in taken}
+        base_lineages = {each.lineage_id: each.id for each in marked if each.kind == "base"}
+        kept_lineage = next(each for each, held in base_lineages.items() if held == kept_base)
+        merged_lineage = next(each for each, held in base_lineages.items() if held == merged_base)
+        assert (kept_lineage in lineages, merged_lineage in lineages) == (True, False)

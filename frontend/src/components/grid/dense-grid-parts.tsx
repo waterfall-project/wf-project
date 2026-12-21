@@ -9,12 +9,19 @@
 
 import type { RowData } from "@tanstack/react-table";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 
 import type { RowSelection } from "./row-selection";
-import { type GridColumn, type GridConfig, type GridName, labelColumn } from "./columns";
+import {
+  type GridColumn,
+  type GridConfig,
+  type GridName,
+  labelColumn,
+  type RowDifference,
+  shownDifference,
+} from "./columns";
 import { type RunEnd } from "./folded-runs";
 import { configColumn, type GridTable } from "./grid-table";
 import { pinningOf } from "./pinning";
@@ -58,17 +65,47 @@ export function sharedName(
 }
 
 /**
+ * What a screen puts around a grid: given the rows it shows, the grid, the row of its active cell,
+ * and the difference the grid marks on a row, of the columns it shows (`shownDifference`).
+ */
+export type GridAround<Row> = (
+  rows: readonly Row[],
+  grid: ReactNode,
+  active: Row | undefined,
+  difference: (row: Row) => RowDifference | null | undefined,
+) => ReactNode;
+
+/**
+ * The difference a grid marks on a row, of the columns it shows: the same function while its
+ * configuration and its columns shown are the same, so that what is laid out by it is not laid out
+ * again at each render.
+ */
+export function useShownDifference<Row extends RowData, Sort extends string, Totals>(
+  config: GridConfig<Row, Sort, Totals>,
+  table: GridTable<Row>,
+): (row: Row) => RowDifference | null | undefined {
+  const shown = table
+    .getVisibleLeafColumns()
+    .map(({ id }) => id)
+    .join("\n");
+  return useMemo(() => {
+    const columns = shown.split("\n").map((id) => ({ id }));
+    return (row: Row) => shownDifference(config, row, columns);
+  }, [config, shown]);
+}
+
+/**
  * The grid, held by what its screen puts around it, if anything: given the rows it shows and the
  * row of its active cell.
  */
 export function held<Row>(
   grid: ReactNode,
   rows: readonly Row[],
-  around:
-    ((rows: readonly Row[], grid: ReactNode, active: Row | undefined) => ReactNode) | undefined,
+  around: GridAround<Row> | undefined,
   active: Row | undefined,
+  difference: (row: Row) => RowDifference | null | undefined,
 ): ReactNode {
-  return around === undefined ? grid : around(rows, grid, active);
+  return around === undefined ? grid : around(rows, grid, active, difference);
 }
 
 /** Whether the server computes the cell of a column in a row. */

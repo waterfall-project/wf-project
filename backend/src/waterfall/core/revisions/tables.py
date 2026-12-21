@@ -32,6 +32,7 @@ from sqlalchemy import (
     SmallInteger,
     Text,
     UniqueConstraint,
+    false,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -60,6 +61,20 @@ LABEL_LENGTH = 300
 YEARS = (2000, 2100)
 # The clause of the partitioning of every revised table.
 BY_PROJECT = "LIST (project_id)"
+# Who names a base (EP-45): a differential, the own estimate of a risk; no other kind.
+BASE_OF_ITS_KIND = "base_id IS NULL OR kind IN ('amendment', 'risk')"
+# A differential not merged always names its base (EP-45, migration ``0078``).
+AMENDMENT_BASED = "kind <> 'amendment' OR is_merged OR base_id IS NOT NULL"
+# The index of a base by the counter of the state it is (EP-45), and the counter no state bears.
+BASE_BY_COUNTER = "uq_cost_structure_base_counter"
+NEVER_BORNE = 0
+# An own estimate pruned names what its differences are exact against: the marked revision or its
+# base, one of the two and never both; a marked revision is named by an own estimate pruned alone
+# (EP-30, EP-45).
+PRUNED_OF_ITS_KIND = (
+    "(pruned_revision_id IS NULL OR pruned)"
+    " AND (NOT pruned OR (kind = 'risk' AND (pruned_revision_id IS NULL) <> (base_id IS NULL)))"
+)
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -184,13 +199,15 @@ class CostStructure(Audited):
 
     The first revised table, partitioned by project. A revision has one main structure; the own
     estimate of a risk names its risk (``risk_id``, there for that kind alone), one at most by risk
-    and by revision (EP-08, migration ``0035``). The base of a differential names its differential
-    (``differential_id``, there for that kind alone), of the same revision, one base at most by
-    differential; a differential keeps the counter the main structure bore when its base was taken
-    (``main_lock_version``, there for that kind and the own estimate of a risk alone): it is up to
-    date while the main structure bears it (US-3050, migration ``0038``). An own estimate pruned
-    names the marked revision its differences are exact against (``pruned_revision_id``, EP-30,
-    migration ``0062``), and what it abandons is kept apart (``OwnEstimateAbandonment``).
+    and by revision (EP-08, migration ``0035``). A differential and the own estimate of a risk name
+    their base (``base_id``, of the same revision), which several may name (EP-45, migration
+    ``0077``); a differential keeps the counter the main structure bore when its base was taken
+    (``main_lock_version``, there for that kind, the own estimate of a risk and the base alone): it
+    is up to date while the main structure bears it (US-3050, migration ``0038``), and a base bears
+    the counter of the state of the main structure it is. An own estimate pruned says so
+    (``pruned``) and names what its differences are exact against: the marked revision
+    (``pruned_revision_id``, EP-30, migration ``0062``) or its base, never both; what it abandons
+    is kept apart (``OwnEstimateAbandonment``).
     ``lineage_id`` is kept by the copy of the revision, its own identifier at the creation of the
     structure (WF-DAT-0030). The date its
     planning starts on and the instant its dates were computed (EP-06, #2170) are null for a row
@@ -211,18 +228,18 @@ class CostStructure(Audited):
         ),
         CheckConstraint(_in("kind", STRUCTURE_KINDS), name="kind_known"),
         CheckConstraint("(risk_id IS NOT NULL) = (kind = 'risk')", name="risk_of_its_kind"),
-        # The differential of a base, with its revision; it refuses (US-3050).
+        # The base of a branch, with its revision; it refuses (EP-45).
         ForeignKeyConstraint(
-            ["project_id", "differential_id", "revision_id"],
+            ["project_id", "base_id", "revision_id"],
             ["cost_structure.project_id", "cost_structure.id", "cost_structure.revision_id"],
             ondelete="RESTRICT",
         ),
+        CheckConstraint(BASE_OF_ITS_KIND, name="base_of_its_kind"),
+        CheckConstraint(AMENDMENT_BASED, name="amendment_names_its_base"),
+        # A differential, the own estimate of a risk and a base keep it alike (US-3050, EP-30,
+        # EP-45).
         CheckConstraint(
-            "(differential_id IS NOT NULL) = (kind = 'base')", name="differential_of_its_kind"
-        ),
-        # A differential and the own estimate of a risk keep it alike (US-3050, EP-30).
-        CheckConstraint(
-            "(main_lock_version IS NOT NULL) = (kind IN ('amendment', 'risk'))",
+            "(main_lock_version IS NOT NULL) = (kind IN ('amendment', 'risk', 'base'))",
             name="main_counter_of_its_kind",
         ),
         # A differential copied out of date keeps 0, which the main structure never bears.
@@ -234,7 +251,7 @@ class CostStructure(Audited):
             ["revision.id", "revision.project_id"],
             ondelete="RESTRICT",
         ),
-        CheckConstraint("pruned_revision_id IS NULL OR kind = 'risk'", name="pruned_of_its_kind"),
+        CheckConstraint(PRUNED_OF_ITS_KIND, name="pruned_of_its_kind"),
         # Only a differential or an own estimate goes out of date, and says since when (EP-42).
         CheckConstraint(
             "out_of_date_since IS NULL OR kind IN ('amendment', 'risk')",
@@ -253,6 +270,16 @@ class CostStructure(Audited):
             unique=True,
             postgresql_where=text("kind = 'main'"),
         ),
+        # One base by state of the main structure of a revision, which its branches share; a base
+        # of no counter the main structure bears (0) is never shared (EP-45, migration ``0078``).
+        Index(
+            BASE_BY_COUNTER,
+            "project_id",
+            "revision_id",
+            "main_lock_version",
+            unique=True,
+            postgresql_where=text(f"kind = 'base' AND main_lock_version <> {NEVER_BORNE}"),
+        ),
         Index(
             "uq_cost_structure_risk",
             "project_id",
@@ -260,13 +287,6 @@ class CostStructure(Audited):
             "risk_id",
             unique=True,
             postgresql_where=text("kind = 'risk'"),
-        ),
-        Index(
-            "uq_cost_structure_base",
-            "project_id",
-            "differential_id",
-            unique=True,
-            postgresql_where=text("kind = 'base'"),
         ),
         counted(),
         {"postgresql_partition_by": BY_PROJECT},
@@ -283,14 +303,19 @@ class CostStructure(Audited):
     scheduled_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     # The risk whose own estimate the structure is; null for any other kind.
     risk_id: Mapped[UUID | None]
-    # The differential whose base the structure is; null for any other kind (US-3050).
-    differential_id: Mapped[UUID | None]
+    # The base of a differential, or of an own estimate whole or pruned against it; null for any
+    # other (EP-45).
+    base_id: Mapped[UUID | None]
     # The counter the main structure bore when the base of the differential, or of the own estimate
     # of a risk, was taken or last carried over, 0 when it bore none in this revision (one taken up
-    # out of date); null for any other kind.
+    # out of date); for a base, the counter of the state of the main structure it is; null for the
+    # main structure.
     main_lock_version: Mapped[int | None] = mapped_column(Integer)
+    # Whether an own estimate is pruned: it holds what it designates alone (EP-30, EP-45).
+    pruned: Mapped[bool] = mapped_column(Boolean, server_default=false())
     # The marked revision against whose main structure the differences of an own estimate pruned
-    # are exact; null for an own estimate whole, and for any other kind (EP-30).
+    # are exact; null for an own estimate whole, or pruned against its base, and for any other kind
+    # (EP-30).
     pruned_revision_id: Mapped[UUID | None]
     # The instant of the first write of the main structure of its revision that a differential, or
     # an own estimate, did not receive: written by that write (``structures._counted``), cleared by

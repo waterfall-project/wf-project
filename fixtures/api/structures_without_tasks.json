@@ -10,6 +10,7 @@
       "risk_id": null,
       "is_merged": false,
       "out_of_date_since": null,
+      "amount": null,
       "available_commands": [
         {
           "command": "edit_planning",

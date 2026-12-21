@@ -22,7 +22,7 @@ The log has no command that writes, nor an export. To read it, its filters in th
 
 The authors and the projects offered are those the whole log cites, even for whoever cannot read the accounts; an author chosen whom the log no longer cites stays chosen, under their name. In the table:
 
-- The object and the project are links when the server says you may consult the project: the project; a revision; a risk, in the risks of its revision, its detail open; an import, in the imports and exports of its revision, its report shown; the differential of an amendment, in the cost structures of its revision. An account, a role, a backup or a cost line have no screen of their own: their name is read alone.
+- The object and the project are links when the server says you may consult the project: the project; a revision; a risk, in the risks of its revision, its detail open; an import, in the imports and exports of its revision, its report shown; the amendment, in the cost structures of its revision. An account, a role, a backup or a cost line have no screen of their own: their name is read alone.
 - **History of the object** filters the log on this object alone; the cross of its chip, under the bar of the table, takes this filter off, like that of any active filter.
 - The correlation leads to the entries of its request alone.
 

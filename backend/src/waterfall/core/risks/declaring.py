@@ -21,8 +21,11 @@ copied twice under its lock, into the own estimate and into its base, as a diffe
 designates nothing (EP-30, "La recomposition, la mise à jour et l'élagage") —, its provision line
 under the task designated or the first of the first level, of nought while its own estimate
 designates nothing, and its evaluation in the revision — its probability, the state identified,
-its severity recorded at nought, its own estimate, its line, the category, the subproject and the
-lineage of the task it designates — with a first review dated of the day (WF-RIS-0010). The
+its severity recorded — at nought, or the one the first line gives, below — its own estimate, its
+line, the category, the subproject and the lineage of the task it designates — with a first review
+dated of the day (WF-RIS-0010). A cost line it is declared with (``RiskEntry.first_line``, US-4990)
+is written last under its task of the own estimate (``first_lines``), as a line of the grid is: the
+write of the own estimate records the severity and the provision it gives the risk. The
 natures of cost are shared first, then the revision is held ``FOR SHARE``, as any write of the tree
 takes them; the entry of the history of the writer (``risk_create``, US-2590/L2) is opened once the
 revision is known, which locks the stack, and its main structure is locked by the opening of the
@@ -83,6 +86,7 @@ from waterfall.core.risks.commands import (
     RISK_NOT_OCCURRED,
     is_terminal,
 )
+from waterfall.core.risks.first_lines import line_task, write_first_line
 from waterfall.core.risks.reading import (
     NOUGHT,
     PROVISION_KIND,
@@ -202,11 +206,12 @@ def designated_category(
 
 def _designated(
     session: Session, place: Place, entry: RiskEntry
-) -> tuple[UUID, UUID | None, TaskNamed]:
-    """Judge what a declaration designates for its provision; give the category, subproject, task.
+) -> tuple[UUID, UUID | None, TaskNamed, TaskNamed]:
+    """Judge what a declaration designates; give the category, subproject, task and line's task.
 
-    ``place`` the main structure of the revision written in. Every field refused is named at once
-    (422); nothing is written.
+    ``place`` the main structure of the revision written in; the task of the line of cost it is
+    declared with is the one it names, else the task of the provision. Every field refused is named
+    at once (422); nothing is written.
     """
     project_id = place.project_id
     faults = probability_faults(entry.probability)
@@ -224,9 +229,10 @@ def _designated(
     )
     if task is None:
         faults.append(FieldError(TASK, UNKNOWN_TASK))
-    if faults or category is None or task is None:
+    bearer = line_task(session, place, entry.first_line, faults) or task
+    if faults or category is None or task is None or bearer is None:
         raise UnprocessableError(VALIDATION_FAILED, fields=tuple(faults))
-    return category, subproject, task
+    return category, subproject, task, bearer
 
 
 def declare(
@@ -278,7 +284,7 @@ def _declared(
         raise refuse(AT_LEAST_ONE_TASK)
     place = Place(project_id, revision_id, main)
     entry = asked if isinstance(asked, RiskEntry) else asked.entry
-    category, subproject, task = _designated(session, place, entry)
+    category, subproject, task, bearer = _designated(session, place, entry)
     imposed = None if isinstance(asked, RiskEntry) else asked
     risk_id = new_id() if imposed is None else imposed.risk_id
     session.add(
@@ -297,30 +303,35 @@ def _declared(
     opening = OwnEstimateOpening(
         risk_id, entry.label, kept, None if imposed is None else imposed.nodes
     )
-    structure_id = open_own_estimate(session, place, opening, act)
+    structure_id = open_own_estimate(session, place, opening, act).structure_id
     provision = ProvisionEntry(entry.label, category, subproject, NOUGHT)
     if imposed is None:
         line = create_borne_line(session, place, task.node_id, provision, writer)
     else:
         borne = (task.node_id, imposed.provision_node_id)
         line = recreate_borne_line(session, place, borne, provision, writer)
-    session.add(
-        RiskEvaluation(
-            project_id=project_id,
-            risk_id=risk_id,
-            revision_id=revision_id,
-            probability=entry.probability,
-            state=IDENTIFIED,
-            structure_id=structure_id,
-            provision_node_id=line,
-            provision_cost_category_id=category,
-            provision_subproject_id=subproject,
-            provision_task_lineage_id=None if entry.provision_task_id is None else task.lineage_id,
-            occurrence_cost=None,
-            severity=NOUGHT,
-            **_stamp(act),
-        )
+    evaluation = RiskEvaluation(
+        project_id=project_id,
+        risk_id=risk_id,
+        revision_id=revision_id,
+        probability=entry.probability,
+        state=IDENTIFIED,
+        structure_id=structure_id,
+        provision_node_id=line,
+        provision_cost_category_id=category,
+        provision_subproject_id=subproject,
+        provision_task_lineage_id=None if entry.provision_task_id is None else task.lineage_id,
+        occurrence_cost=None,
+        severity=NOUGHT,
+        **_stamp(act),
     )
+    session.add(evaluation)
+    session.flush()
+    if entry.first_line is not None:
+        # The write of the own estimate records the severity and the provision it gives the risk.
+        write_first_line(
+            session, Place(project_id, revision_id, structure_id), entry.first_line, bearer, writer
+        )
     session.add(
         RiskReview(
             project_id=project_id,
@@ -329,7 +340,7 @@ def _declared(
             revision_id=revision_id,
             reviewed_on=current_day(act.at),
             probability=entry.probability,
-            severity=NOUGHT,
+            severity=evaluation.severity,
             state=IDENTIFIED,
             created_at=act.at,
             created_by=act.author,

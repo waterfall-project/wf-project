@@ -134,6 +134,8 @@ import {
   gridBusy,
   barOf,
   held,
+  type GridAround,
+  useShownDifference,
   keepingUndo,
   menuRowsOf,
   PasteNotices,
@@ -240,8 +242,7 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
    * (`GanttRows`), and brings the bar of the active row into its frame. One element around the
    * grid, never a prop of each row (défaut n° 14).
    */
-  readonly around?:
-    ((rows: readonly Row[], grid: ReactNode, active: Row | undefined) => ReactNode) | undefined;
+  readonly around?: GridAround<Row> | undefined;
   /**
    * The filters of the screen, as menus in the bar of the grid (#2916/L6); none, the bar as it is.
    */
@@ -538,6 +539,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       writer.record(keptNow());
     },
   });
+  const difference = useShownDifference(config, table);
 
   // « Colonnes par défaut » (US-3720): what the grid hides by default hidden, every width its own,
   // written as any change of the columns is — the filters, the sort and the size of pages as they
@@ -993,5 +995,6 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     shownRows,
     around,
     activeRow,
+    difference,
   );
 }

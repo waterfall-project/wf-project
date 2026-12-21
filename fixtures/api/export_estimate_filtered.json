@@ -1,0 +1,9 @@
+{
+  "summary": "La demande d'export du devis de l'avenant 2 « reprise des essais », différentiel non fusionné de la révision courante (structures), filtré à ce qu'il change : au format « Devis », même version, le fichier ne porte que les tâches et les lignes que l'avenant ajoute ou modifie, sous leurs tâches parentes, une ligne modifiée avec ses valeurs dans l'avenant ; ce qu'il retire n'y figure pas, et sa présentation le compte, avec le montant de l'avenant, sous la mention de périmètre qui le nomme (WF-INTF-0110, #6460).",
+  "value": {
+    "kind": "estimate",
+    "revision_id": "01926f3a-7c00-7000-8000-000000000102",
+    "structure_id": "01926f3a-7c00-7000-8000-000000000203",
+    "filtered": true
+  }
+}

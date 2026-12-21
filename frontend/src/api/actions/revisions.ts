@@ -2,16 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The server actions of the revisions of a project — marked (`markRevision`), opened
- * (`createRevision`), its description written (`updateRevisionDescription`), abandoned
- * (`abandonRevision`), designated as the reference (`designateReferenceRevision`), their rates
- * proposed (`readRateUpdateProposal`) and updated (`applyRateUpdate`), an amendment prepared
- * (`prepareAmendment`), its merge read (`readMergeReport`) and confirmed (`mergeAmendment`), its
- * update from the main structure read (`readRebaseReport`) and confirmed (`rebaseStructure`) —
- * the own estimate of a risk is updated and recomposed (`recomposeStructure`) likewise —, and
- * abandoned (`abandonAmendment`): the browser asks the
- * server of Next, which calls the API (§4.3.1), and gets back the outcome the one decoder makes
- * of its answer (`src/api/problem.ts`). A write answered reads the page anew: the state of the
- * project, its banner, the commands of its revisions are the server's again.
+ * (`createRevision`) and read once opened (`readOpenedRevision`), its description written
+ * (`updateRevisionDescription`), abandoned (`abandonRevision`), designated as the reference
+ * (`designateReferenceRevision`), their rates proposed (`readRateUpdateProposal`) and updated
+ * (`applyRateUpdate`), an amendment prepared (`prepareAmendment`), its amount read anew
+ * (`readAmendmentAmount`), its merge read (`readMergeReport`) and confirmed (`mergeAmendment`), its
+ * update from the main structure read (`readRebaseReport`) and confirmed (`rebaseStructure`) — the
+ * own estimate of a risk is updated and recomposed (`recomposeStructure`) likewise —, and abandoned
+ * (`abandonAmendment`): the browser asks the server of Next, which calls the API (§4.3.1), and gets
+ * back the outcome the one decoder makes of its answer (`src/api/problem.ts`). A write answered
+ * reads the page anew: the state of the project, its banner, the commands of its revisions are the
+ * server's again.
  */
 "use server";
 
@@ -62,19 +63,40 @@ export async function markRevision(
 
 /**
  * Open the current revision of a project, copied from its last marked revision (WF-REV-0010): the
- * API answers the revision created, or refuses a second one while one is current (409).
+ * API judges the opening, hands the copy to the worker and answers at once with the reference of
+ * the background task, `revision_open` (WF-ARC-0090, EP-45), which the tracker of the shell
+ * follows; it refuses a second one while one is current or a task runs (409). The page is not read
+ * anew here: the tracker reads it once the task has ended.
  */
 export async function createRevision(
   projectId: string,
   create: Schemas["RevisionCreate"],
-): Promise<Outcome<Schemas["Revision"]>> {
-  return readAnew(
-    await decode(() =>
-      serverClient().POST("/projects/{project_id}/revisions", {
-        params: { path: { project_id: projectId } },
-        body: create,
-      }),
-    ),
+): Promise<Outcome<BackgroundTask>> {
+  return decodeTask(() =>
+    serverClient().POST("/projects/{project_id}/revisions", {
+      params: { path: { project_id: projectId } },
+      body: create,
+    }),
+  );
+}
+
+/** What a `result_url` designates a revision by: `/api/v1/projects/{p}/revisions/{r}`. */
+const OPENED = /\/projects\/([^/?#]+)\/revisions\/([^/?#]+)$/;
+
+/**
+ * Read the revision an opening has opened, where its task, succeeded, designates it (`result_url`,
+ * EP-45): by `getRevision`, not `getBackgroundTaskResult`, which serves files. A result that
+ * designates no revision is a defect of the API, thrown.
+ */
+export async function readOpenedRevision(resultUrl: string): Promise<Outcome<Schemas["Revision"]>> {
+  const [, projectId, revisionId] = OPENED.exec(resultUrl) ?? [];
+  if (projectId === undefined || revisionId === undefined) {
+    throw new Error(`the result of an opening designates no revision: ${resultUrl}`);
+  }
+  return decode(() =>
+    serverClient().GET("/projects/{project_id}/revisions/{revision_id}", {
+      params: { path: { project_id: projectId, revision_id: revisionId } },
+    }),
   );
 }
 
@@ -199,6 +221,29 @@ export async function readMergeReport(
 }
 
 /**
+ * Read anew the amount of an amendment (US-4940, WF-REV-0100): the structure the grid reads, as the
+ * service lists it, after a series of entries — the grid answers neither the amount nor a reading
+ * of itself, and the screen sums nothing (WF-ARC-0020). Null when the structure is not an unmerged
+ * amendment or is no longer listed. A read, which writes nothing.
+ */
+export async function readAmendmentAmount(
+  projectId: string,
+  revisionId: string,
+  structureId: string,
+): Promise<Outcome<Schemas["AmendmentAmount"] | null>> {
+  const outcome = await decode(() =>
+    serverClient().GET("/projects/{project_id}/revisions/{revision_id}/structures", {
+      params: { path: { project_id: projectId, revision_id: revisionId } },
+    }),
+  );
+  if (outcome.kind !== "done") {
+    return outcome;
+  }
+  const read = outcome.data.find((structure) => structure.structure_id === structureId);
+  return { kind: "done", data: read?.amount ?? null };
+}
+
+/**
  * What confirming the merge of an amendment takes: its version name, and the counters the report
  * read.
  */
@@ -302,6 +347,18 @@ export async function readRebaseReport(
 export interface StructureRebase {
   readonly mainStructureLockVersion: number;
   readonly structureLockVersion: number;
+}
+
+/**
+ * Read the page anew, for writes that went through other actions without reading it: the entries
+ * replayed once an update is confirmed, of an amendment (WF-REV-0110) or of an own estimate
+ * (WF-RIS-0070-A, US-4980), whose grid must take the counters they answered.
+ */
+export async function readPageAnew(): Promise<void> {
+  // Awaited for nothing: a server action is exported `async` ("use server"), and the strict lint
+  // refuses an `async` function that awaits nothing (`@typescript-eslint/require-await`).
+  await Promise.resolve();
+  refresh();
 }
 
 /**

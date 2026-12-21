@@ -14,7 +14,7 @@
 
 ## In Waterfall
 
-As long as the project is in pricing, the estimate is entered in the [estimate](../FBS-4.4.md). As soon as it is In progress, the grid of the [remaining to commit](../FBS-4.5.md) becomes the updated estimate: that of the main structure is read only, and it is in the remaining to commit that the remaining expense is re-estimated, from the date of the review to the end of the project. A task or a line for work that had not been costed is added there: it is an unanticipated line.
+As long as the project is in pricing, the estimate is entered in the [estimate](../FBS-4.4.md). As soon as it is In progress, the grid of the [remaining to commit](../FBS-4.5.md) becomes the updated estimate: that of the project is read only, and it is in the remaining to commit that the remaining expense is re-estimated, from the date of the review to the end of the project. A task or a line for work that had not been costed is added there: it is an unanticipated line.
 
 The remaining to commit of a completed task is zero; that of a started task, or re-estimated, is the re-estimated amount of its lines; that of a task not started that no one has re-estimated is calculated from the quantities of the reference, on its current year of consumption. The provisions of the identified risks are added to it. The re-estimation is entered on the quantities — the effort, or the quantity and the disbursement —, and the amount follows; a zero remaining on all the lines of a task completes it, at a date asked at the validation.
 

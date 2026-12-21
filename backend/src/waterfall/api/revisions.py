@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The revisions of a project and their structures (FBS-4.1).
 
-``listRevisions``, ``createRevision``, ``getRevision`` — with, for a marked revision, what it keeps
-of the reference (``snapshot``, US-1500) —, ``abandonRevision`` and ``listCostStructures``
-(US-0960); ``markRevision``, which submits its task to the worker and
-answers 202 with it, which ``getBackgroundTask`` follows (US-0970, WF-ARC-0090).
+``listRevisions``, ``getRevision`` — with, for a marked revision, what it keeps of the reference
+(``snapshot``, US-1500) —, ``abandonRevision`` and ``listCostStructures`` (US-0960);
+``createRevision`` and ``markRevision``, which submit their task to the worker and answer 202
+with it, which ``getBackgroundTask`` follows (US-0970, EP-45 US-4910/L2, WF-ARC-0090).
 
 Each names the project and is judged by ``RequiresProject``: the permission of the function of
 the revisions and the quality of the caller on the project (WF-ADM-0110, WF-PRJ-0060). The
@@ -20,7 +20,7 @@ action of its own (WF-ADM-0100). These keep ``CONSULT`` first: a reader of a gri
 consult the revisions is refused them as before, by a 404.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
@@ -44,7 +44,13 @@ from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.queries import Offset, Search, listed
 from waterfall.api.tasks import task_ref
 from waterfall.api.wire import money_of
-from waterfall.core.estimate.interface import KeptReference, Stamp, kept_reference
+from waterfall.core.estimate.interface import (
+    BranchAmount,
+    KeptReference,
+    Stamp,
+    amendment_amounts,
+    kept_reference,
+)
 from waterfall.core.projects.interface import CommandAvailability, Viewer
 from waterfall.core.revisions.interface import (
     KEPT,
@@ -57,10 +63,10 @@ from waterfall.core.revisions.interface import (
     RevisionView,
     StructureView,
     abandon_revision,
-    create_revision,
     list_cost_structures,
     list_revisions,
     read_revision,
+    request_revision,
     submit_marking,
     update_revision_description,
 )
@@ -102,8 +108,40 @@ def _commands(commands: tuple[CommandAvailability, ...]) -> list[dict[str, Any]]
     ]
 
 
-def structure_body(view: StructureView) -> dict[str, Any]:
-    """Write a cost structure as the contract does (``CostStructure``), with its commands."""
+def amount_body(amount: BranchAmount | None) -> dict[str, Any] | None:
+    """Write the amount of a differential as the contract does (``AmendmentAmount``), signed."""
+    if amount is None:
+        return None
+    return {
+        "total": money_of(amount.total),
+        "by_cost_type": [
+            {
+                "cost_type_id": each.cost_type_id,
+                "label": each.label,
+                "amount": money_of(each.amount),
+            }
+            for each in amount.by_cost_type
+        ],
+    }
+
+
+def amounts_of(
+    session: Session, project_id: UUID, revision_id: UUID, views: Sequence[StructureView]
+) -> dict[UUID, BranchAmount]:
+    """Compute, by the service, the amount of each differential not merged among the views.
+
+    The amount of the other kinds is null (``CostStructure.amount``, US-4940): they are not asked.
+    """
+    asked = [view.structure_id for view in views if view.kind == "amendment" and not view.is_merged]
+    return amendment_amounts(session, project_id, revision_id, asked)
+
+
+def structure_body(view: StructureView, amount: BranchAmount | None = None) -> dict[str, Any]:
+    """Write a cost structure as the contract does (``CostStructure``), with its commands.
+
+    ``amount`` is that of a differential not merged, computed by the caller (``amounts_of``); the
+    other structures have none.
+    """
     return CostStructure.model_validate(
         {
             "structure_id": view.structure_id,
@@ -120,6 +158,8 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             # for one out of date since before the service kept it (US-4230, #5975).
             "out_of_date_since": view.out_of_date_since,
             "is_pruned": view.is_pruned,
+            # The amount of a differential not merged, null for any other structure (US-4940).
+            "amount": amount_body(amount),
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,
             # The risk of an own estimate, null for the other kinds: always returned (#4467).
@@ -346,23 +386,29 @@ def get_revisions(
     REVISIONS,
     operation_id="createRevision",
     dependencies=[Depends(RequiresProject(CONSULT, MANAGE))],
-    status_code=201,
+    status_code=202,
     response_model_exclude_unset=True,
 )
 def post_revision(
-    project_id: UUID, body: RevisionCreate, actor: Acting, account: Caller, session: Transaction
-) -> Revision:
-    """Open the current revision of a project, a copy of its last marked one (WF-REV-0010).
+    project_id: UUID,
+    body: RevisionCreate,
+    account: Caller,
+    session: Transaction,
+    services: ServicesOf,
+) -> BackgroundTaskRef:
+    """Deposit the opening of the current revision of a project for the worker (WF-REV-0010).
 
-    The body's ``apply_rate_update`` accepts the update of the rates the proposal would present at
+    Judged under the lock of the project, nothing deposited if refused; the task is written in the
+    transaction of the request, and deposited once it is committed (WF-ARC-0090, US-4910/L2). The
+    body's ``apply_rate_update`` accepts the update of the rates the proposal would present at
     the rate of the reference (WF-REV-0060, #1764); its ``description`` is kept on the revision,
-    which its marking takes up (#2171).
+    which its marking takes up (#2171): both travel with the task.
     """
     act = Act(account.user_id, utc_now())
     description = None if body.description is None else body.description.root
     asked = RevisionAsked(description, apply_rate_update=bool(body.apply_rate_update))
-    opened = create_revision(session, project_id, act, viewer_of(actor), asked)
-    return described(session, [opened])[0]
+    task_id = request_revision(session, services.queue, project_id, act, asked)
+    return task_ref(session.get_one(BackgroundTask, task_id))
 
 
 @router.get(
@@ -477,4 +523,5 @@ def get_structures(
 ) -> list[dict[str, Any]]:
     """Give the structures of a revision, the main one first, with their commands (WF-REV-0100)."""
     views = list_cost_structures(session, project_id, revision_id, viewer_of(actor))
-    return [structure_body(view) for view in views]
+    amounts = amounts_of(session, project_id, revision_id, views)
+    return [structure_body(view, amounts.get(view.structure_id)) for view in views]

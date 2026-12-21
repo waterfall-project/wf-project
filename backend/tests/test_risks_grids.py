@@ -347,7 +347,7 @@ def test_the_provision_line_keeps_its_amount_when_the_reference_year_changes_at_
     plans = node_of(project.tree, "Plans")["estimate_line"]["reestimated_amount"]
     mark(stage, project.tree.revision)
     monkeypatch.setattr(
-        "waterfall.api.revisions.utc_now", lambda: datetime(YEAR + 1, 1, 12, tzinfo=UTC)
+        "waterfall.worker.opening.utc_now", lambda: datetime(YEAR + 1, 1, 12, tzinfo=UTC)
     )
     second = risks.revision()
     assert second["reference_year"] == YEAR + 1

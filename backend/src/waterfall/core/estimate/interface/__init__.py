@@ -123,10 +123,12 @@ from waterfall.core.estimate.interface.comparison import (
     compare_revisions as compare_revisions,
 )
 from waterfall.core.estimate.interface.comparison import (
-    differential_rows as differential_rows,
-)
-from waterfall.core.estimate.interface.comparison import (
     read_differential as read_differential,
+)
+
+# ``comparison`` (US-4920/L2): the rows of a branch read whole, from a reading already made.
+from waterfall.core.estimate.interface.comparison import (
+    rows_read as rows_read,
 )
 
 # ``contributors`` (US-1490/L1; US-1540): the roles the lines employ.
@@ -301,6 +303,9 @@ from waterfall.core.estimate.interface.kanban import (
 )
 
 # ``lines`` (US-1490/L1; US-1490/L3, US-1570): a line changed, the question of the designation.
+from waterfall.core.estimate.interface.lines import (
+    create_declared_line as create_declared_line,
+)
 from waterfall.core.estimate.interface.lines import (
     load_lines as load_lines,
 )
@@ -553,6 +558,17 @@ from waterfall.core.estimate.reading import (
 # ``repricing`` (US-1500/L2): a current revision priced again after a rate of the reference.
 from waterfall.core.estimate.repricing import (
     reprice_after_rate as reprice_after_rate,
+)
+
+# ``severities`` (US-4940): the amount of a differential, by cost type, against its base.
+from waterfall.core.estimate.severities import (
+    BranchAmount as BranchAmount,
+)
+from waterfall.core.estimate.severities import (
+    TypeGap as TypeGap,
+)
+from waterfall.core.estimate.severities import (
+    amendment_amounts as amendment_amounts,
 )
 
 # ``severities`` (US-3070/L3): the gap of an own estimate to its base, the severity (EP-30).

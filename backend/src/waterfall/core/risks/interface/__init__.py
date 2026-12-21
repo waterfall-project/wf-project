@@ -139,6 +139,9 @@ from waterfall.core.risks.interface.risks import (
     read_risk as read_risk,
 )
 from waterfall.core.risks.interface.risks import (
+    risk_counter_kept as risk_counter_kept,
+)
+from waterfall.core.risks.interface.risks import (
     risks_stamp as risks_stamp,
 )
 from waterfall.core.risks.interface.risks import (
@@ -204,6 +207,9 @@ from waterfall.core.risks.views import (
 # what the register asks for and gives.
 from waterfall.core.risks.views import (
     Bounds as Bounds,
+)
+from waterfall.core.risks.views import (
+    FirstLine as FirstLine,
 )
 from waterfall.core.risks.views import (
     MatrixCell as MatrixCell,

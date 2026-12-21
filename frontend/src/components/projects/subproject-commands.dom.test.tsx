@@ -574,7 +574,7 @@ describe("the deletion of a sub-project", () => {
     const ess = SUBPROJECTS.find((row) => row.code === "PRJ-001/SP-ESS")?.subproject_id ?? "";
     expect(
       screen.getByRole("link", {
-        name: "Voir au devis les lignes de la structure principale qui portent «\u00a0PRJ-001/SP-ESS\u00a0»",
+        name: "Voir au devis les lignes du projet qui portent «\u00a0PRJ-001/SP-ESS\u00a0»",
       }),
     ).toHaveAttribute(
       "href",

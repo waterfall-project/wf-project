@@ -22,7 +22,7 @@ Le journal n’a pas de commande d’écriture, ni d’export. Pour le lire, ses
 
 Les auteurs et les projets proposés sont ceux que le journal entier cite, même pour qui ne peut pas lire les comptes ; un auteur choisi que le journal ne cite plus reste choisi, sous son nom. Dans la table :
 
-- L’objet et le projet sont des liens quand le serveur dit que vous pouvez consulter le projet : le projet ; une révision ; un risque, dans les risques de sa révision, son détail ouvert ; un import, dans les imports et exports de sa révision, son compte rendu montré ; le différentiel d’un avenant, dans les structures de coûts de sa révision. Un compte, un rôle, une sauvegarde ou une ligne de coût n’ont pas d’écran à eux : leur nom se lit seul.
+- L’objet et le projet sont des liens quand le serveur dit que vous pouvez consulter le projet : le projet ; une révision ; un risque, dans les risques de sa révision, son détail ouvert ; un import, dans les imports et exports de sa révision, son compte rendu montré ; l’avenant, dans les structures de coûts de sa révision. Un compte, un rôle, une sauvegarde ou une ligne de coût n’ont pas d’écran à eux : leur nom se lit seul.
 - **Histoire de l’objet** filtre le journal sur ce seul objet ; la croix de sa pastille, sous la barre de la table, ôte ce filtre, comme celle de tout filtre actif.
 - La corrélation mène aux seules inscriptions de sa requête.
 

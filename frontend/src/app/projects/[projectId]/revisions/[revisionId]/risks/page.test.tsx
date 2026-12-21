@@ -157,6 +157,7 @@ const COVERAGE = "GET /projects/{project_id}/risks/coverage";
 const RISK = "GET /projects/{project_id}/risks/{risk_id}";
 const REVIEWS = "GET /projects/{project_id}/risks/{risk_id}/reviews";
 const CATEGORIES = "GET /reference/cost-categories";
+const ROLES = "GET /reference/resource-roles";
 const SUBPROJECTS = "GET /projects/{project_id}/subprojects";
 const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
 const NODES = `${STRUCTURES}/{structure_id}/nodes` as const;
@@ -243,6 +244,7 @@ beforeEach(() => {
     [REVIEWS]: "risk_reviews",
     // What the form of a risk chooses its provision among, read while the declaration is available.
     [CATEGORIES]: "volume/cost_categories",
+    [ROLES]: "resource_roles",
     [SUBPROJECTS]: "subprojects",
     [STRUCTURES]: "structures",
     [NODES]: "nodes",
@@ -689,9 +691,7 @@ describe("the screen of the risks", () => {
     expect(said).toContain(
       "Mitigation actions Contrôle du câblage en atelier avant expédition ; essais de continuité systématiques.",
     );
-    expect(said).toContain(
-      "Provision line In the main structure: the provision weighs on the estimate.",
-    );
+    expect(said).toContain("Provision line In the project: the provision weighs on the estimate.");
     // The history, from the latest, shows the probability and the severity move.
     expect(said).toContain(
       "History of the reviews Date Probability Severity State By " +
@@ -719,7 +719,7 @@ describe("the screen of the risks", () => {
   it("names the category and the sub-project the risk designates for its provision, by the labels the server resolves (EP-14/L42p)", async () => {
     const page = await risksAt({ risk: CABLING });
     expect(text(page)).toContain(
-      "Provision line In the main structure: the provision weighs on the estimate. " +
+      "Provision line In the project: the provision weighs on the estimate. " +
         "Category Provisions pour risques Subproject Out of any subproject",
     );
   });
@@ -746,7 +746,7 @@ describe("the screen of the risks", () => {
     };
     const page = await risksAt({ risk: DELIVERY });
     expect(text(page)).toContain(
-      "Provision line Withdrawn from the main structure at the occurrence: the lines merged from its own estimate bear its cost.",
+      "Provision line Withdrawn from the project at the occurrence: the lines merged from its risk estimate bear its cost.",
     );
   });
 
@@ -841,6 +841,7 @@ describe("the commands of the risks", () => {
     ["the sub-projects", SUBPROJECTS],
     ["the tasks of the main structure", NODES],
     ["the categories of cost", CATEGORIES],
+    ["the roles of the cost line", ROLES],
   ] as const)(
     "renders the screen and offers the command when the session may not read %s, the server judging the declaration",
     async (_listing, route) => {

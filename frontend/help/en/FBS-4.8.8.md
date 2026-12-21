@@ -8,7 +8,7 @@ The chart **Planned value, earned value and actual cost**, under the cards of th
 - **Earned value**: cumulated by the dates of completion of the tasks, up to the date of calculation; a completed task makes a step in it at the month of its completion.
 - **Actual cost**: cumulated by the document dates, up to the date of calculation.
 
-The occurrence of a risk that completes tasks its own estimate abandons, or reopens completed tasks, makes a **step** of the earned value at the date of its review of occurrence: the earned value of the tasks completed, minus that of the tasks reopened, signed. The step is drawn across the chart and listed under the table of the values, in **Steps of the earned value**, with its date, its amount and its cause: “Occurrence of the risk” and its name. Restricted to a sub-project, it counts only what changes in the sub-project.
+The occurrence of a risk that completes tasks its risk estimate abandons, or reopens completed tasks, makes a **step** of the earned value at the date of its review of occurrence: the earned value of the tasks completed, minus that of the tasks reopened, signed. The step is drawn across the chart and listed under the table of the values, in **Steps of the earned value**, with its date, its amount and its cause: “Occurrence of the risk” and its name. Restricted to a sub-project, it counts only what changes in the sub-project.
 
 Over a month, the reading cursor gives its planned value, its earned value, its actual cost, its cost index and its schedule index, as the server calculated them.
 

@@ -66,6 +66,8 @@ DATA = {
     # cost, as the reference data read them (``getProjectSpending``, US-2050).
     "SpendingCostType.label": "a label",
     "SpendingCategory.label": "a label",
+    # The label a person gave a nature of cost, in the amount of an amendment (#6459).
+    "AmendmentAmount.by_cost_type.label": "a label",
     # The label of a milestone the diagram of the time/time tracking draws.
     "MilestoneTracking.milestones.label": "a label",
     # What the evolution of the indices names: the scope of a curve, a subproject by its label, and

@@ -46,7 +46,8 @@ from uuid import UUID
 
 from waterfall.core.estimate.costing import TASK_WITHOUT_WORKING_HOURS, hourless_tasks
 from waterfall.core.estimate.interface.merging import COLUMNS, LINE
-from waterfall.core.estimate.reading import line_rows, rows_of
+from waterfall.core.estimate.reading import line_labels, line_rows, rows_of
+from waterfall.core.estimate.rebasing_values import PARENT, line_values
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import (
     LinesPlaced,
@@ -58,16 +59,15 @@ from waterfall.core.resource_settings.interface import role_calendars
 from waterfall.core.revisions.interface import RebasePart
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.estimate.reading import LineRow
+    from waterfall.core.estimate.reading import LineLabels, LineRow
     from waterfall.core.planning.interface import MergedLine, RebasedLines
     from waterfall.core.revisions.interface import StructureRebasing
 
 type Json = dict[str, Any]
-PARENT = "parent"
 # The fields of a line, as the differences name them: its columns, then its task.
 FIELDS = (*(name for name, _ in COLUMNS), PARENT)
 _COLUMN = dict(COLUMNS)
@@ -146,6 +146,7 @@ class _Update:
     """
 
     where: RebasedLines
+    labels: Mapping[UUID, LineLabels]
     differences: list[Json] = field(default_factory=list[Json])
     roles: dict[UUID, set[UUID]] = field(default_factory=dict[UUID, set[UUID]])
     placed: dict[UUID, UUID | None] = field(default_factory=dict[UUID, UUID | None])
@@ -203,7 +204,8 @@ class _Update:
         """Carry what the main structure changes of a line, keep what the differential changes.
 
         A task the differential moves the line to and that leaves keeps its parent, named (rule 3).
-        The coupled columns (``COUPLED``) are carried together or kept together.
+        The coupled columns (``COUPLED``) are carried together or kept together, the report naming
+        those that differ.
         """
         designates, received = _fields(old, own), _fields(old, new)
         carried = received - designates
@@ -212,10 +214,9 @@ class _Update:
         )
         if designates & COUPLED and received & COUPLED:
             # The differential designates one of the coupled columns: it keeps the three, and the
-            # report names them all, the main structure having changed one of them.
+            # report names those the main structure's value differs on, no more (#6955).
             carried -= COUPLED
-            if any(new.value(name) != own.value(name) for name in COUPLED):
-                kept |= COUPLED
+            kept |= {name for name in COUPLED if new.value(name) != own.value(name)}
         task = (new if PARENT in carried else own).task
         if PARENT in designates and task not in self.where.tasks:
             kept |= {PARENT}
@@ -232,16 +233,33 @@ class _Update:
         if carried:
             self.differences.append(_difference("updated", named, _ordered(carried)))
         if kept:
-            self.differences.append(_difference("kept", named, _ordered(kept)))
+            found = _difference("kept", named, _ordered(kept))
+            # The parent of each side by its node in the branch; the main structure's own for a task
+            # the branch does not hold (one the main structure added): the fallback.
+            nodes = self.where.structure_nodes
+            sides = (
+                (own.row, self.labels[own.node_id], nodes.get(own.task)),
+                (
+                    new.row,
+                    self.labels[new.node_id],
+                    nodes.get(new.task, self.where.main_nodes.get(new.task)),
+                ),
+            )
+            if values := line_values(sides, _ordered(kept)):
+                found["values"] = values
+            self.differences.append(found)
 
 
-def _found(where: RebasedLines, lines: tuple[dict[UUID, _Line], ...]) -> _Update:
+def _found(
+    where: RebasedLines, lines: tuple[dict[UUID, _Line], ...], labels: Mapping[UUID, LineLabels]
+) -> _Update:
     """Find what the update carries and keeps of the lines, in the order of the differential.
 
-    Then the lines the main structure adds, in its order.
+    Then the lines the main structure adds, in its order. ``labels`` those of the lines of the
+    differential and of the main structure, which a kept difference says its values with.
     """
     base, own, main = lines
-    found = _Update(where)
+    found = _Update(where, labels)
     for lineage, line in own.items():
         named = (lineage, line.row.label)
         role = line.row.resource_role_id
@@ -355,7 +373,8 @@ def rebase_lines(rebasing: StructureRebasing) -> RebasePart:
     """
     where = rebased_lines(rebasing)
     lines = _read(rebasing, where)
-    found = _found(where, lines)
+    rows = [each.row for side in lines[1:] for each in side.values()]
+    found = _found(where, lines, line_labels(rebasing.session, rebasing.project_id, rows))
     if rebasing.applying:
         _write(rebasing, found, lines)
     calendars = role_calendars(

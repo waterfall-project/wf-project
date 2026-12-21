@@ -1,9 +1,19 @@
 {
-  "summary": "Une variante déclarée : un autre différentiel de la révision courante, « Avenant 3 — pupitres déportés », que le témoin ne porte pas — son seul différentiel est l'avenant 2 (structure_merge_report) —, qui retire les « Pupitres opérateurs », démarrés, ajoute la tâche « Pupitres déportés » et sa ligne, et allonge la « Mise en service ». Le compte rendu préalable de sa fusion : la tâche et la ligne ajoutées, la durée modifiée, et les « Pupitres opérateurs », que la fusion ne retire pas mais conserve et termine, leur reste à engager porté à zéro, sans date tant qu'elle n'est pas appliquée ; aucun motif de refus, la confirmation est offerte, qui renverra les compteurs lus — celui de la structure principale de la révision courante, 1, comme `structures` le dit, et celui du différentiel, 2 (WF-REV-0050, WF-IHM-0110).",
+  "summary": "Une variante déclarée : un autre différentiel de la révision courante, « Avenant 3 — pupitres déportés », que le témoin ne porte pas — son seul différentiel est l'avenant 2 (structure_merge_report) —, qui retire les « Pupitres opérateurs », démarrés, ajoute la tâche « Pupitres déportés » et sa ligne, et allonge la « Mise en service ». Le compte rendu préalable de sa fusion : la tâche et la ligne ajoutées, la durée modifiée, et les « Pupitres opérateurs », que la fusion ne retire pas mais conserve et termine, leur reste à engager porté à zéro, sans date tant qu'elle n'est pas appliquée ; aucun motif de refus, la confirmation est offerte, qui renverra les compteurs lus — celui de la structure principale de la révision courante, 1, comme `structures` le dit, et celui du différentiel, 2 (WF-REV-0050, WF-IHM-0110). Son montant, déclaré par la variante, est de 2 400,00 de débours : la ligne des « Pupitres déportés » ajoutée, les « Pupitres opérateurs » retirés ne portant aucune ligne, et la mise en service allongée consommant ses lignes la même année (amount, WF-REV-0100, #6459).",
   "value": {
     "main_structure_lock_version": 10,
     "amendment_lock_version": 5,
     "creates_current_revision": false,
+    "amount": {
+      "total": "2400.00",
+      "by_cost_type": [
+        {
+          "cost_type_id": "01926f3a-7c00-7000-8000-000000000462",
+          "label": "Débours",
+          "amount": "2400.00"
+        }
+      ]
+    },
     "differences": [
       {
         "change": "added",

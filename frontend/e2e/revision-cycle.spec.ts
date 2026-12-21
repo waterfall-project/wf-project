@@ -202,9 +202,21 @@ test("a project created, a revision opened, marked by the worker, the designatio
   // which stays marked (WF-REV-0010, WF-REV-0090).
   await open.click();
   await main.getByRole("button", { name: "Ouvrir la révision" }).click();
-  await expect(page).not.toHaveURL(opened, { timeout: WORKING });
+  // The opening is a task of the worker (EP-45): the screen leads to the revision once it ends.
+  await expect(page).not.toHaveURL(opened, { timeout: MARKING });
   await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/);
   await expect(history.getByRole("row")).toHaveCount(3);
+  // The tracker of the shell followed the task of the opening to its end, and keeps it
+  // (WF-ARC-0090-A, US-4910).
+  await page.getByRole("button", { name: /^Tâches et messages/ }).click();
+  const tracker = page.getByRole("dialog", { name: "Tâches et messages" });
+  const opening = tracker
+    .getByRole("region", { name: "Tâches de fond" })
+    .getByRole("listitem")
+    .filter({ hasText: "Ouverture d’une révision" });
+  await expect(opening.getByText("Réussie")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tracker).toHaveCount(0);
   await commands.getByRole("button", { name: "Abandonner la révision en cours" }).click();
   const abandon = commands.getByRole("form", { name: "Abandonner la révision en cours" });
   await abandon.getByRole("button", { name: "Confirmer l’abandon" }).click();
@@ -216,7 +228,7 @@ test("a project created, a revision opened, marked by the worker, the designatio
   // Opened again: a current revision once more, the history counting the marked one and it.
   await open.click();
   await main.getByRole("button", { name: "Ouvrir la révision" }).click();
-  await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/, { timeout: WORKING });
+  await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/, { timeout: MARKING });
   await expect(history.getByRole("row")).toHaveCount(3);
 
   // The code entered on the settings, kept once the page is read anew. Without a reference the

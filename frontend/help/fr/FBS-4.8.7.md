@@ -32,4 +32,4 @@ Toutes les valeurs sont calculées par le serveur, le décalage compris : rien n
 
 - [Les indicateurs projets](FBS-4.8.md), [les courbes de valeur acquise](FBS-4.8.8.md), [la projection à terminaison](FBS-4.8.2.md) ;
 - [la courbe en S du portefeuille](FBS-2.6.md), [le devis](FBS-4.4.md), où se saisit le délai de paiement d’une ligne ;
-- les notions : [le budget de référence](notions/budget-de-reference.md), [l’avenant et le différentiel](notions/avenant-et-differentiel.md), [la provision et la réserve](notions/provision-et-reserve.md).
+- les notions : [le budget de référence](notions/budget-de-reference.md), [l’avenant](notions/avenant-et-differentiel.md), [la provision et la réserve](notions/provision-et-reserve.md).

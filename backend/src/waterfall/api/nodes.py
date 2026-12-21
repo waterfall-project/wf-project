@@ -35,6 +35,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from waterfall.api.authentication import Caller, Transaction
+from waterfall.api.branch_writes import branch_written
 from waterfall.api.contract.base import Text
 from waterfall.api.contract.models import (
     ComputedValueDependencies,
@@ -61,7 +62,7 @@ from waterfall.api.contract.models import (
 from waterfall.api.counting import cell_written
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.node_risks import unknown_risks
-from waterfall.api.numbering import renumbered, resolved, rows_of
+from waterfall.api.numbering import resolved, rows_of
 from waterfall.api.queries import read_list, refuse_query
 from waterfall.api.wire import instant_of, money_of, text_of
 from waterfall.core.access_roles.interface import PERMISSION_MISSING
@@ -162,8 +163,9 @@ TASK = NodeKind.task.value
 # The format of the body of a structure read whole, as this code writes it: a reading kept of
 # another is ignored and made again (US-2270). A field added to a node changes it, and a value
 # written otherwise: ``FORMAT_SHAPES`` and ``FORMAT_BODIES`` of the tests fail until it does. 2: the
-# summaries' physical progress computed (US-1680); 3: the manual task of a conflict (US-3300).
-FORMAT = 3
+# summaries' physical progress computed (US-1680); 3: the manual task of a conflict (US-3300); 4:
+# the values of the base of a branch, a property of a node (`Node.base`, #6457).
+FORMAT = 4
 
 
 class NodeQuery(BaseModel):
@@ -713,11 +715,10 @@ def written_of(result: NodesWritten) -> dict[str, Any]:
 def written_in(session: Session, place: Place, result: NodesWritten) -> dict[str, Any]:
     """Write what a write of a structure gives back, numbered as that structure is read.
 
-    A differential is numbered with the nodes it removes in their place (``numbering``).
+    A branch is numbered with the nodes it removes in their place, each node marked and given its
+    base, the nodes of its base the write removes given back removed (``branch_writes``, US-4920).
     """
-    body = written_of(result)
-    rows = rows_of(session, place, node_body)
-    return body if rows is None else renumbered(body, rows)
+    return branch_written(session, place, written_of(result), result.deleted_lineages, node_body)
 
 
 def _sent_instant(sent: WorkInstantWrite | None) -> InstantSent | None:

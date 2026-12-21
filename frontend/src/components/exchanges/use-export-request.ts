@@ -63,9 +63,14 @@ function commandOf(target: ExportTarget, kind: ExportKind, more: Partial<ExportR
 export interface ExportRequestState {
   /**
    * Ask for an export of the kind, with what the kind takes besides the revision (`depth`,
-   * `review_date`, `structure_id`, `reading`); nothing while the last one is awaited.
+   * `review_date`, `structure_id`, `reading`); nothing while the last one is awaited. With
+   * `options.subject`, the export is named so on its cards, by the name of its kind by default.
    */
-  readonly ask: (kind: ExportKind, more?: Partial<ExportRequest>) => void;
+  readonly ask: (
+    kind: ExportKind,
+    more?: Partial<ExportRequest>,
+    options?: { readonly subject?: string },
+  ) => void;
   /** Whether the request is on its way to the server, not yet answered. */
   readonly busy: boolean;
   /** Whether an export is awaited: asked, running, or lost once sent until the screen is read. */
@@ -101,7 +106,11 @@ export function useExportRequest(target: ExportTarget): ExportRequestState {
   const waiting = busy || running || reading;
   // A link clicked while the export is asked waits for it, and is not followed when refused.
   const held = useHeldCommand();
-  const ask = (kind: ExportKind, more: Partial<ExportRequest> = {}) => {
+  const ask = (
+    kind: ExportKind,
+    more: Partial<ExportRequest> = {},
+    { subject }: { readonly subject?: string } = {},
+  ) => {
     if (waiting) {
       return;
     }
@@ -113,7 +122,7 @@ export function useExportRequest(target: ExportTarget): ExportRequestState {
     void held(command()).then((result) => {
       setBusy(false);
       if (result.kind === "done") {
-        track(result.data, { command, subject: t(`enums.ExportKind.${kind}`), aim });
+        track(result.data, { command, subject: subject ?? t(`enums.ExportKind.${kind}`), aim });
         setExporting(result.data.task_id);
       }
       setOutcome(result.kind === "done" ? undefined : result);
