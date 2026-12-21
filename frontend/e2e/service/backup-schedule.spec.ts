@@ -251,8 +251,8 @@ const GRID_PAGE = 10;
 const GRID_ADDRESS = `${BACKUPS}?limit=${String(GRID_PAGE)}`;
 
 /**
- * The time `listedAs` has: a page read anew is a navigation (30 s), then its hydration, its
- * filters and its rows, `WORKING` each at most.
+ * The time `listedAs` has: a page read anew is a navigation, then its hydration, its filters and
+ * its rows. Six times `WORKING` keeps a margin for the navigation.
  */
 const LISTED = 6 * WORKING;
 
@@ -272,8 +272,10 @@ const LISTED = 6 * WORKING;
  * path may mark a backup, or the rotation remove one, once the grid is rendered: the grid does not
  * read again by itself. The page is read anew only when the rows fail the answer and that answer
  * is no longer the one last read before the grid was rendered — before the filter is chosen
- * (`choose`), then before each reload. An answer unchanged leaves the grid to follow in place: the
- * reload never stands for a grid that does not update.
+ * (`choose`), then before each reload. An answer unchanged leaves the grid to follow in place:
+ * while the answer has not changed, the reload never stands for a grid that does not update. An
+ * answer gone and back again (another at the rendering, then the former one) is not seen, and the
+ * wait ends at its timeout: an accepted case.
  */
 async function listedAs(
   grid: Locator,
@@ -599,8 +601,10 @@ function onTheLocation(path: string): string[] {
 
 /**
  * Whether the worker has ended the copy of a backup: read back, the folder turned, then
- * `backup_copy.made`. The log is read from the moment the backup was taken, on the clock of the
- * containers, its two outputs, the worker writing its records on the error one.
+ * `backup_copy.made`. A copy refused is not tried again (`backup_copy.refused`): it throws at
+ * once with the record, which names the reason (`failure`). The log is read from the moment the
+ * backup was taken, on the clock of the containers, its two outputs, the worker writing its
+ * records on the error one.
  */
 function copyMade(id: string, since: string): boolean {
   const read = spawnSync("docker", ["logs", "--since", since, container("worker")], {
@@ -608,9 +612,12 @@ function copyMade(id: string, since: string): boolean {
     maxBuffer: 1 << 28,
   });
   expect(read.status, `docker logs of the worker: ${read.stderr}`).toBe(0);
-  return `${read.stdout}\n${read.stderr}`
-    .split("\n")
-    .some((line) => line.includes("backup_copy.made") && line.includes(id));
+  const records = `${read.stdout}\n${read.stderr}`.split("\n").filter((line) => line.includes(id));
+  const refused = records.find((line) => line.includes("backup_copy.refused"));
+  if (refused !== undefined) {
+    throw new Error(`the copy was refused: ${refused}`);
+  }
+  return records.some((line) => line.includes("backup_copy.made"));
 }
 
 /**
