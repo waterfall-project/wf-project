@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 import pytest
 from test_chartupgrade import OF_N, Cluster, a_pod, upgrade_on
 
-from wftools import REPOSITORY, chartload, charttrial, chartupgrade, upgradeknown
+from wftools import REPOSITORY, chartconsole, chartload, charttrial, chartupgrade, upgradeknown
 from wftools.chartload import SIGNED_OUT, Tally
 from wftools.charttrial import Trial
 from wftools.production import Answer, Browser, Platform, ProductionError
@@ -79,7 +79,7 @@ def signed(monkeypatch: pytest.MonkeyPatch) -> Signed:
         done.again.append(email)
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
-    monkeypatch.setattr(charttrial, "check_console_not_served", nothing)
+    monkeypatch.setattr(chartconsole, "check_console_not_served", nothing)
     monkeypatch.setattr(Trial, "hold", hold)
     monkeypatch.setattr(Trial, "sender", nothing)
     monkeypatch.setattr(upgradeknown, "sign_in_again", sign_in_again)

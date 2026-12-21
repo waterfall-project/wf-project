@@ -86,6 +86,7 @@ from wftools import (
     REPOSITORY,
     chart,
     chartauthority,
+    chartconsole,
     chartload,
     chartrun,
     charttrial,
@@ -716,11 +717,11 @@ class Upgrade:
         """
         browser = Browser(self.trial.sender())
         try:
-            charttrial.check_console_not_served(browser, self.trial.platform)
+            chartconsole.check_console_not_served(browser, self.trial.platform)
         except ProductionError as error:
             message = f"after {passage}, {error}"
             raise UpgradeError(message) from error
-        print(f"  after {passage}, {charttrial.console_said(charttrial.SPELT)}", flush=True)
+        print(f"  after {passage}, {chartconsole.console_said(chartconsole.SPELT)}", flush=True)
 
     def stamps(self) -> list[str]:
         """Return the writes to the stamp of Alembic since the last read, and clear them."""

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 import pytest
 from test_chart import Objects, of_kind, rendered
 
-from wftools import chart, charttrial, transport
+from wftools import chart, chartplan, charttrial, transport
 from wftools.chartrun import TrialError
 from wftools.charttrial import Tools, Trial
 from wftools.production import Platform
@@ -35,7 +35,7 @@ PODS = {
     "storage": "10.244.0.13",
     "front": "10.1.0.4",
 }
-PLAN = charttrial.chart_plan(PODS)
+PLAN = chartplan.chart_plan(PODS)
 REFUSED = PLAN.expected()
 
 

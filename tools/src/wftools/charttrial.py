@@ -65,8 +65,6 @@ credentials of Docker, as the chain logs in.
 
 import json
 import os
-import posixpath
-import re
 import secrets
 import socket
 import subprocess
@@ -76,7 +74,6 @@ from base64 import b64encode
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import unquote, urlsplit
 
 from wftools import (
     REPOSITORY,
@@ -92,12 +89,12 @@ from wftools import (
     rediscommand,
 )
 from wftools.chartauthority import issue, make_authority
+from wftools.chartconsole import SPELT, check_console_not_served, console_said
+from wftools.chartplan import PODS, chart_plan
 from wftools.chartrun import Ask, Read, Run, TrialError, must, output
 from wftools.images import image_of, reference
 from wftools.production import (
     LIVENESS,
-    OK,
-    Answer,
     Browser,
     Platform,
     ProductionError,
@@ -109,26 +106,18 @@ from wftools.production import (
     set_password,
     sign_in,
 )
-from wftools.productiondoor import DISGUISED, HIDDEN, METRICS, NOT_FOUND, check_metrics_hidden
+from wftools.productiondoor import METRICS, NOT_FOUND, check_metrics_hidden
 from wftools.restoration_trial import access_token
-from wftools.transport import Plan, TransportError, check_clear_refused
+from wftools.transport import TransportError, check_clear_refused
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
 TOOL = "wftools.charttrial"
-NOINDEX = re.compile(
-    r'<meta(?=[^>]*\bname="robots")(?=[^>]*\bcontent="[^"]*noindex)[^>]*>', re.IGNORECASE
-)
-"""The mark Next puts on a page whose status it could not turn into 404, whatever the order of the
-attributes of the tag."""
-
 CLUSTER = "waterfall-chart"
 KIND = "kind"
 K3S = "k3s"
 DISTRIBUTIONS = (KIND, K3S)
-SPELT = (*HIDDEN, *DISGUISED)
-"""The paths of the console the trial holds not served: as they are, and spelt otherwise."""
 DOMAIN = "waterfall.localhost"
 NAMESPACE = "waterfall"
 ADMIN = "administrateur@waterfall.test"
@@ -149,81 +138,6 @@ SCALED_TO = 3
 """The instances of the API the trial takes it to, from one: the most the chart is sized for."""
 WORKERS = 2
 """The instances of the worker the trial of the services without state holds."""
-
-
-REFUSED = frozenset({400, NOT_FOUND})
-"""What a server that refuses a path answers: Keycloak refuses ``..;``, a backslash or dots escaped
-with a 400, and so may the controller (``backend/tests/test_keycloak_door.py``)."""
-
-
-DOTS_WITH_PARAMETERS = re.compile(r"(?<=/)(\.\.?);[^/]*(?=/|$)")
-"""A segment of dots with parameters, ``..;`` or ``.;x``: Traefik takes it for the dots alone, as
-Tomcat does, and routes the path it resolves (Traefik 3.7, the controller of the trial; #7000)."""
-
-KEYCLOAK_MARKS = re.compile(r'<html[^>]*\bclass="[^"]*\blogin-pf\b', re.IGNORECASE)
-"""The class Keycloak puts on the root of its pages, the sign-in of master included."""
-
-
-def resolved(path: str) -> str:
-    """Give a path as a server resolves it: decoded, its dots and repeated slashes resolved."""
-    plain = DOTS_WITH_PARAMETERS.sub(r"\1", re.sub(r"[/\\]+", "/", unquote(path)))
-    return posixpath.normpath(plain).rstrip("/")
-
-
-def of_keycloak(answer: Answer) -> bool:
-    """Tell a page of Keycloak: its header ``X-Robots-Tag``, or the class of its root."""
-    marked = KEYCLOAK_MARKS.search(answer.body) is not None
-    return marked or answer.header("X-Robots-Tag") is not None
-
-
-def check_console_not_served(
-    browser: Browser, platform: Platform, paths: Sequence[str] = SPELT
-) -> None:
-    """Hold that the console of Keycloak and its realm master are not served behind the ingress.
-
-    As they are and disguised (``wftools.productiondoor``, US-5060). Not
-    ``wftools.productiondoor.check_console_answers_not_found``, which holds the 404 of Caddy at the
-    first request: the ingress sends most of these paths to the front, and those under a prefix it
-    admits to Keycloak.
-
-    The front answers 308 to the address without its slash, then shows its screen "not found" with
-    the status 200 and `noindex` (a soft 404, as its pages stream); Keycloak, or the controller,
-    answers 404 or 400 to a spelling it refuses. Any is accepted, if the redirections end on the
-    path asked for, as a server resolves both, on the same host: a redirection to the console or to
-    the sign-in page of Keycloak, itself a 200, is the console served. The front renders no stable
-    marker of its screen (its texts are translated), so the path reached and `noindex` are what is
-    held — and no mark of Keycloak, whose pages say `noindex` too.
-
-    The controller resolves a path before routing it, ``..;`` as ``..``: Traefik sends
-    ``/auth/realms/waterfall/..;/master/`` to the front as ``/auth/realms/master/``, which it
-    redirects to ``/auth/realms/master`` and answers there with its screen (#7000).
-
-    ``paths``, :data:`SPELT` but for a chart older than US-5060, whose ingress sends all of
-    ``/auth/`` to Keycloak: its root leads to the console (``wftools.chartupgrade``).
-    """
-    for path in paths:
-        url = f"{platform.address}{path}"
-        answer, final = browser.follow(browser.request("GET", url), url)
-        reached, asked = urlsplit(final), urlsplit(url)
-        same = reached.netloc == asked.netloc and resolved(reached.path) == resolved(path)
-        soft = (
-            answer.status == OK
-            and NOINDEX.search(answer.body) is not None
-            and not of_keycloak(answer)
-        )
-        if not same or (answer.status not in REFUSED and not soft):
-            message = (
-                f"{path} ends on {answer.status} at {final}, "
-                f"not {NOT_FOUND}, 400 nor the screen of the front: it is served"
-            )
-            raise ProductionError(message)
-
-
-def console_said(paths: Sequence[str]) -> str:
-    """Say which paths of the console ``check_console_not_served`` held."""
-    spellings = len([path for path in paths if path not in HIDDEN])
-    said = "the console of Keycloak and its realm master are not served"
-    return f"{said}, nor {spellings} spellings of them" if spellings else said
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,52 +205,6 @@ def chart_values(
 
 
 INSTANCE = f"app.kubernetes.io/instance={chart.RELEASE}"
-PODS = ("api", "keycloak", "storage", "front")
-"""The components whose pods hold a listener that must not be reached, or the metrics of the API."""
-
-
-def chart_plan(pods: Mapping[str, str]) -> Plan:
-    """Return where the probe of the transport reaches each listener of the chart.
-
-    The servers by the names of their Services, which their certificates name; what must not be
-    reached at all by the addresses of the pods, as a pod of the cluster reaches another — the
-    Services do not route these ports, the addresses do. ``pods`` gives the address of a pod of
-    each of ``PODS``. The management of Keycloak, which serves in TLS and which its Service routes,
-    for Prometheus, is closed to every other pod by its NetworkPolicy (US-4410), as under Compose:
-    it is tried at its Service, where Prometheus reaches it, and the API must not. So are the ports
-    of the metrics of the exporters, by theirs (#6103).
-    """
-
-    def service(component: str) -> str:
-        return f"{chart.RELEASE}-{component}"
-
-    return Plan(
-        postgres=(service("postgres"), 5432),
-        redis=(service("redis"), 6379),
-        served={
-            "api": (service("api"), 8443),
-            "keycloak": (service("keycloak"), 8443),
-            "storage": (service("storage"), 3900),
-            "storage-metrics": (service("storage"), 3903),
-            "prometheus": (service("prometheus"), 9090),
-            "alertmanager": (service("alertmanager"), 9093),
-            "grafana": (service("grafana"), 3000),
-            "front": (service("front"), 3443),
-        },
-        closed={
-            "keycloak-http": (pods["keycloak"], 8080),
-            "keycloak-management": (service("keycloak"), 9000),
-            "keycloak-cluster": (pods["keycloak"], 7800),
-            "keycloak-cluster-detection": (pods["keycloak"], 57800),
-            "garage": (pods["storage"], 3902),
-            "garage-rpc": (pods["storage"], 3901),
-            "garage-admin": (pods["storage"], 3904),
-            "front-http": (pods["front"], 3000),
-            "postgres-exporter": (service("postgres-exporter"), 9187),
-            "redis-exporter": (service("redis-exporter"), 9121),
-        },
-        metrics=(pods["api"], 8000),
-    )
 
 
 def free_port() -> int:
