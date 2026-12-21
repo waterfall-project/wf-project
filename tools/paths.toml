@@ -268,6 +268,10 @@ paths = [
     # The search of the secrets and of the story of an identifier in the logs, which the paths play
     # after them (WF-OBS-0020, US-2900).
     "tools/src/wftools/logsearch.py",
+    # The command line of Redis, which make e2e-service reads once the platform is up (US-5110),
+    # and how it fails.
+    "tools/src/wftools/rediscommand.py",
+    "tools/src/wftools/productionmetrics.py",
     # The launcher the Makefile starts the slots by, and the slots that run its heavy checks
     # (US-2450, PLC-06).
     "tools/src/wftools/launch.py",
@@ -346,6 +350,8 @@ paths = [
     "tools/src/wftools/productiondoor.py",
     "tools/src/wftools/productionmetrics.py",
     "tools/src/wftools/productionport.py",
+    # The command line of Redis, which the trial reads (US-5110).
+    "tools/src/wftools/rediscommand.py",
     "tools/src/wftools/bounded.py",
     "tools/src/wftools/trialregistry.py",
     "tools/src/wftools/restoration_trial.py",
@@ -425,6 +431,11 @@ paths = [
     "tools/src/wftools/chartstateless.py",
     "tools/src/wftools/charttrial.py",
     "tools/src/wftools/chartupgrade.py",
+    # The gaps of the upgrade a version announces (US-5110), and the command line of Redis the
+    # trial reads.
+    "tools/src/wftools/upgradeknown.py",
+    "tools/upgrade-known.toml",
+    "tools/src/wftools/rediscommand.py",
     "tools/src/wftools/production.py",
     "tools/src/wftools/productiondoor.py",
     "tools/src/wftools/productionmetrics.py",
@@ -444,6 +455,8 @@ paths = [
     "tools/tests/test_chartsecurity.py",
     "tools/tests/test_chartstateless.py",
     "tools/tests/test_chartupgrade.py",
+    "tools/tests/test_upgradeknown.py",
+    "tools/tests/test_rediscommand.py",
     "tools/tests/test_chartdrain.py",
     "tools/tests/test_chartcertificates.py",
     "tools/tests/test_charttransport.py",

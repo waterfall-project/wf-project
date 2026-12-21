@@ -20,6 +20,8 @@ gives them; no file holds them. Then it holds that:
 
 - the bootstrap, ``docker compose run --rm install``, writes the link of the first administrator;
 - the API answers its liveness probe, ``status`` ``ok``;
+- the command line of Redis, process 1 of its container, does not hold its password
+  (``wftools.rediscommand``, US-5110);
 - the owner of the tables, ``waterfall``, is no superuser, and can create neither a role nor a
   database: the administrator of the server is ``postgres``, the services' of initialisation alone;
 - PostgreSQL, Redis, the API, Keycloak, the object storage and Prometheus refuse a connection in the
@@ -90,6 +92,7 @@ from wftools import (
     egress,
     productionmetrics,
     productionport,
+    rediscommand,
     transport,
     trialregistry,
 )
@@ -293,6 +296,8 @@ class Browser:
 
     send: Send
     cookies: dict[str, str] = field(default_factory=dict[str, str])
+    password: str = field(default="", repr=False)
+    """The password its user set by the link (``set_password``), to sign in again (US-5110)."""
 
     def request(self, method: str, url: str, form: Mapping[str, str] | None = None) -> Answer:
         """Send one request, the cookies held with it, and keep those its answer sets."""
@@ -403,7 +408,10 @@ def check_no_forgotten_password(browser: Browser, platform: Platform) -> None:
 
 
 def set_password(browser: Browser, link: str, password: str) -> None:
-    """Open the link of the bootstrap, confirm it, and set the password in the form it opens."""
+    """Open the link of the bootstrap, confirm it, and set the password in the form it opens.
+
+    The browser keeps it, to sign in again where a passage lost the session (US-5110).
+    """
     confirmation, url = browser.open(link)
     target = _CONFIRMATION.search(confirmation.body)
     if target is None:
@@ -417,6 +425,7 @@ def set_password(browser: Browser, link: str, password: str) -> None:
     if done.status != OK:
         message = f"the password of the first administrator is not set ({done.status})"
         raise ProductionError(message)
+    browser.password = password
 
 
 def sign_in(browser: Browser, platform: Platform, email: str, password: str) -> Answer:
@@ -891,6 +900,7 @@ def hold(
             scheduled_backup(compose, read)
             back_up_and_restore(compose, read, platform, signed, restoration)
             restore_test(compose, run, read, project)
+        rediscommand.hold_compose(read, compose, started)
         check_no_egress(compose, read, project, platform.domain)
         failed = False
     except (ProductionError, TrialError) as error:

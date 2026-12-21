@@ -53,6 +53,7 @@ TRIAL_MODULES = (
     "test_restoretest",
     "test_supervision",
     "test_trialregistry",
+    "test_upgradeknown",
 )
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs

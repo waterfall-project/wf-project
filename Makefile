@@ -1110,6 +1110,7 @@ e2e-service: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end pat
 	@$(if $(SHARD),$(WFTOOLS).e2eparts service-part $(SHARD) > /dev/null)
 	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
 	@$(MAKE) --no-print-directory service-up
+	@$(WFTOOLS).rediscommand $$($(COMPOSE_SERVICE) ps --quiet redis)
 	@$(COMPOSE_SERVICE) up --detach --wait contract-proxy
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
 	@mkdir -p $(FRONT)/.e2e && \

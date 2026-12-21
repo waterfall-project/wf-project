@@ -29,6 +29,7 @@ from wftools import (
     production,
     productiondoor,
     productionmetrics,
+    rediscommand,
     restoration_trial,
     transport,
 )
@@ -714,6 +715,7 @@ class Docker:
             return 0, next((v for k, v in kinds.items() if k in command[-1]), "1\n")
         if "exec" in command:
             said = {
+                rediscommand.COMMAND_LINE: "redis-server *:6379\0",
                 productionmetrics.EVENTS_ADDRESS: self.events,
                 "postgres": self.rights,
                 **self.exporters,
@@ -743,6 +745,8 @@ def platform_sender(fake: FakePlatform) -> Callable[[Platform], Callable[[Path],
 
 GIVEN = {"WATERFALL_IMAGE_TAG": TAG, "WATERFALL_PRODUCTION_PROJECT": "trial-a3", **GIVEN_DIGESTS}
 GIVEN["WATERFALL_DOMAIN"] = PLATFORM.domain
+# [US-5110] The password of Redis, which its command line must not hold.
+GIVEN[rediscommand.VARIABLE] = "Trial5110redis"
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -752,8 +756,10 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     docker = Docker()
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 0
-    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec", "logs", "down"]
-    assert docker.verbs() == verbs
+    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec", "exec", "logs"]
+    assert docker.verbs() == [*verbs, "down"]
+    # [US-5110] The command line of Redis, read once the trial is done.
+    assert docker.ran[-3][-5:] == ["exec", "-T", "redis", "cat", "/proc/1/cmdline"]
     assert docker.ran[-2][-2:] == ["--no-log-prefix", production.SINK]
     # [US-4410] The exporters, read where Prometheus collects them.
     assert [command[-1] for command in docker.ran[4:6]] == list(EXPORTED)

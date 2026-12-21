@@ -218,7 +218,7 @@ redis:
   enabled: true
   host: ""
   port: 6379
-  image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+  image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
   resources: {}
   exporterImage: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
   # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,

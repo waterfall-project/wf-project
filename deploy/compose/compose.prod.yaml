@@ -344,11 +344,22 @@ services:
 
   # Nothing durable is kept in Redis: the queue and the sessions are lost with it, not the data. In
   # TLS alone (TFX-04, TFX-10): no port in the clear (--port 0); no certificate asked of its
-  # clients, who sign in with the password.
+  # clients, who sign in with the password. The password reaches the server on its standard input,
+  # a configuration that `redis-server -` reads, and never in its arguments: the here-document is
+  # expanded by the shell itself (`$$` keeps Compose from expanding it), which then gives way to the
+  # server, process 1 (US-5110, #4479). The 0.4.0 changed this command and the image: its upgrade
+  # restarts Redis, and every user signs in again once (docs/releases/0.4.0.md). The password is
+  # written unquoted in the configuration line: it holds letters and digits only, as in its URL.
   redis:
-    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     user: redis
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no"]
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no <<EOF
+        requirepass $$REDISCLI_AUTH
+        EOF
     environment:
       REDISCLI_AUTH: ${WATERFALL_REDIS_PASSWORD:?set WATERFALL_REDIS_PASSWORD in .env}
     volumes:
@@ -357,7 +368,9 @@ services:
     depends_on:
       authority: *done
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt -h localhost ping | grep -q PONG"]
+      # redis-cli 8 checks the name of the certificate, which localhost is not: the chain is still
+      # checked against the root, the name alone is not, on the loopback of the container (#6010).
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG"]
       interval: 2s
       timeout: 3s
       retries: 30

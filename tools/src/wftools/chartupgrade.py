@@ -57,7 +57,9 @@ Garage reads its configuration at its start only, so a passage that changes the 
 Garage or of its proxy — the ``checksum/configuration`` of the pod of the storage — replaces that
 pod, and the trial admits it (the author's decision of 2026-12-09, #5967). The reason is the one of
 the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps none. PostgreSQL and
-Redis have no such exception: their pods are held even if their own checksum changed. The
+Redis have no such exception: their pods are held even if their own checksum changed — but for the
+version that announces it, by an entry of ``tools/upgrade-known.toml`` (``wftools.upgradeknown``,
+US-5110): Redis made anew, its users signed out, then signed in again. The
 supervision is not held so: a version that changes its rules or its dashboards restarts it, by
 design, and no request of a user goes through it.
 
@@ -89,6 +91,7 @@ from wftools import (
     chartrun,
     charttrial,
     kubetools,
+    upgradeknown,
 )
 from wftools.images import (
     IMAGES,
@@ -531,6 +534,8 @@ class Upgrade:
     images_n: Mapping[str, str]
     images: Mapping[str, str]
     """The digests of the images of N, then of N+1, as the cluster holds them."""
+    known: tuple[upgradeknown.Known, ...] = ()
+    """The gaps a version announces, that hold for an upgrade from N (``wftools.upgradeknown``)."""
 
     def output(self, command: list[str], what: str) -> str:
         """Run a command that must succeed and return what it wrote; fail naming what it was for."""
@@ -628,7 +633,7 @@ class Upgrade:
         """Return the pods of the data components as they are now."""
         return Seen(self.data(), self.data_images(), self.storage_configurations())
 
-    def check_data_untouched(self, was: Seen, passage: str) -> Seen:
+    def check_data_untouched(self, was: Seen, passage: str, renewed: frozenset[str]) -> Seen:
         """Hold that the pods of the data components are those there were, none restarted.
 
         A pod whose image the passage changed is an exception: the chart cannot change an image
@@ -638,6 +643,7 @@ class Upgrade:
         author's decision of 2026-12-09, #5967). Nothing else is spared: #4089 protects the
         sessions, which Redis keeps, so Redis and PostgreSQL have no exception, whatever their own
         checksum. The chart itself — its rules, its certificates, its values — restarts none.
+        ``renewed`` are the pods of Redis an entry of ``tools/upgrade-known.toml`` lets it replace.
         Return the pods as they are now, from which the next passage is held.
         """
         now = self.seen()
@@ -649,8 +655,10 @@ class Upgrade:
             for name, checksum in was.configurations.items()
             if now.configurations.get(name) != checksum
         )
-        chartload.check_untouched(was.pods, now.pods, imaged | configured)
-        reasons = [f"{name}, whose image it changed" for name in sorted(imaged)]
+        held = {name: pod for name, pod in was.pods.items() if name not in renewed}
+        chartload.check_untouched(held, now.pods, imaged | configured)
+        reasons = [f"{name}, as {upgradeknown.SHOWN} admits" for name in sorted(renewed)]
+        reasons += [f"{name}, whose image it changed" for name in sorted(imaged - renewed)]
         reasons += [
             f"{name}, whose configuration it changed" for name in sorted(configured - imaged)
         ]
@@ -771,13 +779,17 @@ class Upgrade:
             if held.failed and not said:
                 said.append(self.witness())
 
-    def under_load(self, browser: Browser, passage: Callable[[], None], what: str) -> None:
+    def under_load(
+        self, browser: Browser, passage: Callable[[], None], what: str
+    ) -> frozenset[str]:
         """Run a passage under requests of the signed-in administrator, none of which may fail.
 
         What the serving pods said at the first failure of a request is printed, the passage
-        itself failed or not.
+        itself failed or not. Return the pods of Redis an entry lets the passage replace, after
+        which the administrator signed in again (``wftools.upgradeknown``).
         """
         trial = self.trial
+        before = upgradeknown.templates(self.data_listing("list the pods of Redis"))
         said: list[str] = []
         try:
             with (
@@ -792,8 +804,14 @@ class Upgrade:
                     file=sys.stderr,
                     flush=True,
                 )
+        after = upgradeknown.templates(self.data_listing("list the pods of Redis"))
+        if renewed := upgradeknown.renewed(self.known, before, after):
+            held = upgradeknown.unexplained(held)
         chartload.check_uninterrupted(held)
         print(f"  {held.sent} requests were held through {what}, none failed", flush=True)
+        if renewed:
+            upgradeknown.sign_in_again(browser, trial.platform, ADMIN)
+        return renewed
 
     def hold(self, values: Mapping[str, Any]) -> None:
         """Install N, upgrade to N+1, roll back to N, upgrade again, holding what each must do."""
@@ -819,11 +837,11 @@ class Upgrade:
                 "upgrade to the branch",
             )
 
-        self.under_load(browser, upgrade, "the upgrade to the branch")
+        renewed = self.under_load(browser, upgrade, "the upgrade to the branch")
         upgraded = self.job()
         check_migrated_anew(installed, upgraded, "the upgrade")
         check_serving(self.pods(), self.images, "the branch", upgraded.completed)
-        seen = self.check_data_untouched(seen, "the upgrade")
+        seen = self.check_data_untouched(seen, "the upgrade", renewed)
         self.check_monitored("the upgrade")
         self.check_console("the upgrade")
         applied = self.stamps()
@@ -837,17 +855,17 @@ class Upgrade:
         def rollback() -> None:
             self.helm(["rollback", chart.RELEASE, str(INSTALLED)], None, "roll back to N")
 
-        self.under_load(browser, rollback, f"the rollback to {self.version.name}")
+        renewed = self.under_load(browser, rollback, f"the rollback to {self.version.name}")
         check_serving(self.pods(), self.images_n, self.version.name, tag=self.version.tag)
-        seen = self.check_data_untouched(seen, "the rollback")
+        seen = self.check_data_untouched(seen, "the rollback", renewed)
         check_none_stamped(self.stamps(), "the rollback")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the rollback")
         print(f"  {self.version.name} runs again on the schema of the branch, {head}", flush=True)
-        self.under_load(browser, upgrade, "the second upgrade to the branch")
+        renewed = self.under_load(browser, upgrade, "the second upgrade to the branch")
         again = self.job()
         check_migrated_anew(upgraded, again, "the second upgrade")
         check_serving(self.pods(), self.images, "the branch", again.completed)
-        seen = self.check_data_untouched(seen, "the second upgrade")
+        seen = self.check_data_untouched(seen, "the second upgrade", renewed)
         self.check_monitored("the second upgrade")
         self.check_console("the second upgrade")
         check_none_stamped(self.stamps(), "the second upgrade")
@@ -916,6 +934,7 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
             return 1
         failed = True
         try:
+            known = upgradeknown.judged(upgradeknown.read(), found.name)
             chart_n = extract_chart(_archive, found.commit, Path(folder) / "version-n")
             pull(_run, found.tag)
             chartauthority.make_authority(_read, Path(folder), charttrial.DOMAIN)
@@ -927,10 +946,11 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
                 images, platform, address, given, charttrial.drawn_secrets()
             )
             trial.prepare()
-            Upgrade(trial, found, chart_n, images_n, images).hold(values)
+            Upgrade(trial, found, chart_n, images_n, images, known).hold(values)
             failed = False
         except (
             UpgradeError,
+            upgradeknown.KnownError,
             chartrun.TrialError,
             ProductionError,
             OSError,

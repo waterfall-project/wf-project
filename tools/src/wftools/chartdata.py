@@ -213,10 +213,13 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
             "command": [
                 "sh",
                 "-c",
+                # The password on the standard input, as the chart gives it (US-5110),
+                # unquoted: letters and digits only, as in its URL.
                 (
-                    "exec redis-server --requirepass \"$REDISCLI_AUTH\" --save '' --port 0"
+                    "exec redis-server - --save '' --port 0"
                     f" --tls-port 6379 --tls-cert-file {TLS}/tls.crt --tls-key-file {TLS}/tls.key"
                     f" --tls-ca-cert-file {TLS}/ca.crt --tls-auth-clients no"
+                    " <<EOF\nrequirepass $REDISCLI_AUTH\nEOF\n"
                 ),
             ],
             "env": [_env("REDISCLI_AUTH", given["WATERFALL_REDIS_PASSWORD"])],
@@ -225,7 +228,10 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
                 "command": [
                     "sh",
                     "-c",
-                    f"redis-cli --tls --cacert {TLS}/ca.crt -h localhost ping | grep -q PONG",
+                    (
+                        f"redis-cli --tls --cacert {TLS}/ca.crt --no-verify-hostname"
+                        " -h localhost ping | grep -q PONG"
+                    ),
                 ]
             },
         },
