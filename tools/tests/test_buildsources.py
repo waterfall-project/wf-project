@@ -51,7 +51,7 @@ def prism_of_the_front() -> str:
 def test_no_dockerfile_names_a_frontend_of_buildkit() -> None:
     """A ``# syntax=`` line pulls ``docker/dockerfile`` from Docker Hub at each build, by a tag.
 
-    The frontend Docker carries reads ``RUN --mount`` and ``ADD --checksum`` (PLD-08).
+    The frontend Docker carries reads ``RUN --mount`` and ``ADD --checksum`` (#4483, PLD-08).
     """
     for path in dockerfiles():
         assert not re.search(r"^#\s*syntax\s*=", text(path), re.MULTILINE), path
@@ -113,7 +113,7 @@ def test_no_compose_file_fetches_prism_by_npx_at_the_start(name: str) -> None:
 
 
 def test_the_development_platform_publishes_the_fake_back_on_the_loopback_alone() -> None:
-    """PLD-10: the fake back is this workstation's alone; the front stays reachable (#481)."""
+    """#4483 (PLD-10): the fake back is this workstation's alone; the front stays reachable."""
     services = yaml.safe_load(text("deploy/compose/compose.dev.yaml"))["services"]
     assert services["mock"]["ports"] == ["127.0.0.1:4010:4010"]
     assert services["front"]["ports"] == ["3000:3000"]
@@ -136,5 +136,5 @@ def test_the_recipes_that_start_the_contract_proxy_build_its_image() -> None:
     ],
 )
 def test_no_file_of_the_production_platform_asks_to_alter_the_role_postgres(path: str) -> None:
-    """PLD-09: the password of the superuser is set by the image, never by an ALTER ROLE."""
+    """#4482 (PLD-09): the superuser password is set by the image, never on a command line."""
     assert "ALTER ROLE postgres PASSWORD" not in text(path)
