@@ -234,9 +234,18 @@ def test_the_process_of_another_user_is_named_through_sudo_when_the_door_fails()
         return (0, nameless) if command[0] == "ss" else (0, "")
 
     assert "nginx" not in productionport.holders(read)
-    assert ["sudo", "-n", *productionport.SOCKETS] not in asked
+    assert productionport.SUDO_SOCKETS not in asked
     assert "nginx" in productionport.holders(read, root=True)
-    assert ["sudo", "-n", *productionport.SOCKETS] in asked
+    assert productionport.SUDO_SOCKETS in asked
+
+
+def test_ss_under_sudo_is_bounded_from_inside_for_sudo_cannot_be_killed() -> None:
+    """``timeout`` under ``sudo`` ends ``ss``, for ``subprocess.run`` cannot kill sudo (#6876)."""
+    command = productionport.SUDO_SOCKETS
+    assert command[:3] == ["sudo", "-n", "timeout"]
+    assert float(command[3]) < productionport.LIMIT
+    assert command[4:] == productionport.SOCKETS
+    assert productionport.is_report(command)
 
 
 @pytest.mark.parametrize("sudo", ["absent", "refuses"])
@@ -263,7 +272,7 @@ def test_sudo_is_asked_only_when_the_door_fails_to_start(up: int, asks_sudo: boo
         return docker.read(command)
 
     production.main(GIVEN, docker.run, read, platform_sender(FakePlatform(realm_routes())))
-    assert (["sudo", "-n", *productionport.SOCKETS] in seen) is asks_sudo
+    assert (productionport.SUDO_SOCKETS in seen) is asks_sudo
 
 
 def test_no_candidate_port_stops_the_trial_with_no_free_port(tmp_path: Path) -> None:
@@ -292,24 +301,60 @@ def test_the_detection_of_held_ports_says_it_reads_the_namespace_of_this_process
         assert "Docker" in (function.__doc__ or "")
 
 
-def _imports_the_trial(path: Path) -> bool:
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.Import) and any(a.name == "wftools.production" for a in node.names):
-            return True
-        if isinstance(node, ast.ImportFrom) and (
-            node.module == "wftools.production"
-            or (node.module == "wftools" and any(a.name == "production" for a in node.names))
-        ):
-            return True
-    return False
+def _imports(source: str, package: str = "wftools") -> set[str]:
+    """Return the modules of ``package`` that ``source`` imports, by short name."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            found |= {a.name.split(".")[1] for a in node.names if a.name.startswith(f"{package}.")}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            if node.module == package:
+                found |= {a.name for a in node.names}
+            elif node.module.startswith(f"{package}."):
+                found.add(node.module.split(".")[1])
+    return found
+
+
+def reaching_the_trial(sources: Path) -> set[str]:
+    """Return the modules of the tools that reach ``production``, through any chain of imports."""
+    graph = {path.stem: _imports(path.read_text(encoding="utf-8")) for path in sources.glob("*.py")}
+    reaching = {"production"}
+    while grown := {name for name, seen in graph.items() if seen & reaching} - reaching:
+        reaching |= grown
+    return reaching
+
+
+def _imports_the_trial(path: Path, reaching: set[str]) -> bool:
+    return bool(_imports(path.read_text(encoding="utf-8")) & reaching)
+
+
+def test_a_module_that_reaches_the_trial_through_a_module_of_the_tools_is_found(
+    tmp_path: Path,
+) -> None:
+    sources = tmp_path / "src"
+    sources.mkdir()
+    (sources / "production.py").write_text("", encoding="utf-8")
+    (sources / "charttrial.py").write_text("from wftools import production\n", encoding="utf-8")
+    (sources / "other.py").write_text("import json\n", encoding="utf-8")
+    reaching = reaching_the_trial(sources)
+    assert reaching == {"production", "charttrial"}
+    fake = tmp_path / "test_fake.py"
+    fake.write_text("from wftools.charttrial import run\n", encoding="utf-8")
+    assert _imports_the_trial(fake, reaching)
+    fake.write_text("from wftools import other\n", encoding="utf-8")
+    assert not _imports_the_trial(fake, reaching)
 
 
 def test_every_module_of_tests_that_imports_the_trial_has_its_ports_free() -> None:
-    """The fixture ``door_ports_free`` covers each module that imports ``wftools.production``."""
+    """The fixture ``door_ports_free`` covers each module that reaches ``wftools.production``."""
+    reaching = reaching_the_trial(Path(production.__file__).parent)
     found = {
-        path.stem for path in Path(__file__).parent.glob("test_*.py") if _imports_the_trial(path)
+        path.stem
+        for path in Path(__file__).parent.glob("test_*.py")
+        if _imports_the_trial(path, reaching)
     }
     assert "test_production" in found
+    assert "test_chartupgrade_serving" in found
     assert found <= set(TRIAL_MODULES), sorted(found - set(TRIAL_MODULES))
 
 

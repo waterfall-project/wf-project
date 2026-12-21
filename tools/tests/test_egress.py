@@ -231,6 +231,7 @@ class Network:
     def __init__(self) -> None:
         self.name = f"waterfall-egress-us3010-{uuid.uuid4().hex[:8]}"
         self.started: list[str] = []
+        self.commands: list[tuple[str, ...]] = []
         self.address = ""
 
     def start(self) -> None:
@@ -260,9 +261,9 @@ class Network:
         """
         name = f"{self.name}-{role}"
         dns = ("--dns", self.address, "--dns-search", ".") if resolved else ()
-        started = docker(
-            "run", "--detach", "--name", name, "--network", self.name, *dns, *arguments
-        )
+        command = ("run", "--detach", "--name", name, "--network", self.name, *dns, *arguments)
+        self.commands.append(command)
+        started = docker(*command)
         assert started.returncode == 0, started.stderr
         self.started.append(name)
         return name
@@ -297,14 +298,17 @@ def network() -> Iterator[Network]:
 def test_a_container_of_the_trial_has_no_search_domain_whatever_the_host_gives(
     network: Network,
 ) -> None:
-    # The option is proven by its effect, not by the text of the Compose (#5099): a host without a
-    # search domain would leave the file as it is whether the option is there or not. The control
-    # shows the file does carry one when it is given.
+    # A host without a search domain would leave the file as it is whether the option is there or
+    # not, so the effect alone proves nothing (#5099): the command that starts the container is
+    # asserted to carry the option, and the control shows Docker writes a domain when it is given.
     image = image_of(ISOLATED, "egress-sink")
+    network.commands.clear()
     name = network.run("resolv", "--entrypoint", "cat", image, "/etc/resolv.conf")
     assert docker("wait", name).returncode == 0
     searched = [line.split() for line in docker("logs", name).stdout.splitlines()]
     assert [line for line in searched if line[:1] == ["search"] and line[1:] != ["."]] == []
+    started = network.commands[-1]
+    assert started[started.index("--dns-search") :][:2] == ("--dns-search", ".")
     control = docker(
         *("run", "--rm", "--dns-search", "host.example", "--entrypoint", "cat"),
         *(image, "/etc/resolv.conf"),

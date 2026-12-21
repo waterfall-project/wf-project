@@ -175,6 +175,8 @@ def test_the_registry_is_removed_with_what_it_holds() -> None:
     assert len(docker.ran) == 1
 
 
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-5160")
 def test_the_registry_removed_removes_the_local_tags_its_pushes_put() -> None:
     docker = Registry()
     tags = trialregistry.targets(LOCATION, TAG)
@@ -287,6 +289,8 @@ def test_the_documentation_says_what_a_volume_that_takes_no_group_asks_of_an_ins
         assert word in text, word
 
 
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-5160")
 def test_a_registry_that_does_not_start_leaves_nothing_of_the_trial(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

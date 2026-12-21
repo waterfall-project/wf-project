@@ -36,6 +36,8 @@ def test_every_service_of_the_production_runs_under_the_slice_even_those_of_a_pr
     assert all(service == {"cgroup_parent": PARENT} for service in written.values())
 
 
+@pytest.mark.requirement("WF-CMP-0020-A")
+@pytest.mark.story("US-5160")
 def test_a_merge_tag_is_removed_where_it_is_one_and_only_there(tmp_path: Path) -> None:
     text = (
         "services:\n"

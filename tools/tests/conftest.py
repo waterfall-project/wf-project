@@ -21,10 +21,12 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
     from pathlib import Path
 
-# The modules of the tests that import the trial of the production (``wftools.production``), by
-# name of file: the fixture ``door_ports_free`` covers each, and a test guards the list (#6875).
+# The modules of the tests that reach the trial of the production (``wftools.production``), directly
+# or by a module of the tools, by name of file: the fixture ``door_ports_free`` covers each, and a
+# test guards the list (#6875).
 TRIAL_MODULES = (
     "test_bounded",
+    "test_caddyfile",
     "test_chartdata",
     "test_chartk3s",
     "test_chartload",
@@ -33,6 +35,9 @@ TRIAL_MODULES = (
     "test_charttrial",
     "test_chartupgrade",
     "test_chartupgrade_console",
+    "test_chartupgrade_redis",
+    "test_chartupgrade_serving",
+    "test_componentmetrics",
     "test_door",
     "test_isolated",
     "test_kubeversions",
@@ -41,6 +46,8 @@ TRIAL_MODULES = (
     "test_production_events",
     "test_production_restoration",
     "test_productionport",
+    "test_publication",
+    "test_release",
     "test_releasepaths",
     "test_restoration_trial",
     "test_restoretest",

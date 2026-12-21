@@ -38,7 +38,9 @@ if TYPE_CHECKING:
     from wftools.productionmetrics import Read
 
 SOCKETS = ["ss", "--listening", "--tcp", "--numeric", "--processes"]
-SUDO_SOCKETS = ["sudo", "-n", *SOCKETS]
+SUDO_LIMIT = "8"
+"""The seconds ``ss`` may take under sudo, bounded by ``timeout`` from inside (#6876)."""
+SUDO_SOCKETS = ["sudo", "-n", "timeout", SUDO_LIMIT, *SOCKETS]
 CONTAINERS = ["docker", "ps", "--format", "{{.Names}}\t{{.Image}}\t{{.Ports}}"]
 HTTPS_PORT = 443
 HTTP_PORT = 80
@@ -139,7 +141,8 @@ def _ask(read: Read, command: Sequence[str]) -> str:
 
     The real reader (``wftools.production``) bounds each of these commands by ``LIMIT`` seconds, by
     the ``timeout=`` of ``subprocess.run``, which kills the child: a hung ``docker ps`` leaves
-    nothing behind (#6876).
+    nothing behind (#6876). ``sudo`` is setuid root, which the caller cannot kill: ``ss`` under it
+    is bounded from inside by ``timeout`` (``SUDO_SOCKETS``).
     """
     try:
         code, said = read(list(command))
