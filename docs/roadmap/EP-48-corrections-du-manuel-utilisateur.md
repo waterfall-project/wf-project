@@ -1,10 +1,10 @@
 ---
 id: EP-48
 titre: Corriger ce que la rédaction du manuel utilisateur a relevé — un jalon à date imposée, le total des heures d'une grille, des textes de l'écran qui disent autre chose que le serveur
-statut: prêt
+statut: en cours
 depend_de: EP-45
 famille: front, back
-issue:
+issue: 7089
 ---
 
 # EP-48 — Corrections relevées à la rédaction du manuel utilisateur
@@ -51,7 +51,7 @@ touche pas sont des écarts qui disent qui les constate. Leur portée reste cell
 closent : `WF-PLA-0020-A` (EP-06), `WF-DEV-0050-A` (EP-08).
 
 Deux règles tranchées par l'auteur le 2026-12-19 ne sont écrites nulle part dans la spécification ;
-une issue `specification` chacune lui en soumet le texte, et les US qui en dépendent portent un
+une issue `specification` chacune (#7090, #7091) lui en soumet le texte, et les US qui en dépendent portent un
 « Vérif proposé », que les critères reprendront mot pour mot une fois la révision rédigée :
 
 - le jalon manuel placé à la date saisie — `WF-PLA-0020-A` (US-5340) ;
@@ -66,7 +66,7 @@ Consommées ou servies : `listNodes`, `updateTaskFacet`, `updateEstimateLine`, `
 `listContributors`, `setContributors`, `searchContributorCandidates`, `listRisks`, `getRisk`.
 
 Modifications du contrat, que la conception arrête ; le contrat est figé (`docs/api/DECISIONS.md`,
-« La règle d'après le gel »), et elles passent par une issue « contrat » que l'auteur tranche :
+« La règle d'après le gel »), et elles passent par une issue « contrat » (#7095) que l'auteur tranche :
 
 - un code d'erreur nouveau, `MILESTONE_SINGLE_DATE`, pour un début et une fin différents envoyés
   pour un jalon manuel, et la description de `updateTaskFacet` qui dit ce que devient une date
@@ -160,8 +160,12 @@ de la grille de planning dit comment dater un jalon.
 chaque ligne que les totaux d'une lecture additionnent). L'une et l'autre lisent désormais la
 quantité avec la charge et comptent leur produit ; une ligne sans charge compte zéro, comme
 aujourd'hui. La charge d'une ligne, rendue par `EstimateLineFacet.hours`, ne change pas.
-`api/nodes.py` (`totals_body`) et `api/comparison.py` rendent ce qu'on leur donne : à vérifier, sans
-calcul ajouté. Le total des grandeurs précédentes du reste à engager suit la même règle s'il existe.
+`api/nodes.py` (`totals_body`) rend ce qu'on lui donne, sans calcul ajouté. La comparaison, elle, lit
+elle-même la charge d'une ligne, à deux endroits que le plan de lots du 2026-12-21 a relevés :
+`core/estimate/comparing.py` (les `LineAmounts` d'une ligne lue) et `api/comparison.py` (`_united`,
+la ligne d'un document) ; l'un et l'autre comptent le même produit, pour que le total et l'écart
+d'heures d'une grille comparée suivent la règle. Le total des grandeurs précédentes du reste à
+engager suit la même règle s'il existe.
 Le plan de charge (`workloading.py`) et l'export (`excel/figures.py`) comptent déjà le produit : ils
 sont la référence des tests.
 
@@ -169,8 +173,8 @@ sont la référence des tests.
 de leur quantité multipliée par leur charge, et celle d'`EstimateLineFacet.hours` qu'il s'agit
 d'une charge unitaire : un texte, dans la même version que le code de l'US-5340 si elles se
 suivent, sans forme nouvelle. Les exemples dont un total change se corrigent, et le faux back
-(`mockcore.py`, la somme des `hours` des lignes retenues) compte le même produit, par son propre
-calcul.
+(`mockcore.py` et `mockcomparisons.py`, la somme des `hours` des lignes retenues) compte le même
+produit, par son propre calcul.
 
 **Front.** Il affiche `totals.hours` tel quel (`grid/estimate.tsx`, `grid/remaining.tsx`) ; seule
 l'aide de la colonne « Charge (h) » change.
@@ -217,6 +221,10 @@ Prises par l'auteur le 2026-12-19, chacune avec l'option écartée :
   contrat ne change pas. Écarté : « Contributeur », et la spécification corrigée.
 - **Les deux règles nouvelles passent par la spécification**, une issue `specification` chacune.
   Écarté : les écrire dans le seul fichier de l'EPIC.
+- **La comparaison compte aussi quantité × charge** (décision de l'auteur du 2026-12-21, au plan de
+  lots), contre la première rédaction de cette conception, qui la disait sans calcul. Écarté : la
+  laisser sommer la charge unitaire, contre le critère d'US-5350, « chaque total d'heures qu'elles
+  présentent ».
 - **EP-48 dépend d'EP-45 seul.** Écartés : attendre aussi EP-46 ; ne dépendre de rien et reprendre
   les infobulles après EP-45.
 
@@ -227,7 +235,7 @@ Prises par l'auteur le 2026-12-19, chacune avec l'option écartée :
 - **statut** : à faire
 - **exigences** : `WF-PLA-0020-A`
 - **opérations** : `updateTaskFacet`, `listNodes`
-- **issue** :
+- **issue** : #7093
 
 **En tant que** chef de projet, **je veux** donner à un jalon la date d'une livraison client ou
 d'une échéance contractuelle, **afin que** le planning le tienne à cette date quoi que fassent ses
@@ -242,7 +250,7 @@ prédécesseurs (#6893).
 - écart : `WF-PLA-0020-A` — « Une tâche en mode automatique sans prédécesseur commence à la date de début de planning ; avancer cette date d’une semaine l’avance d’autant, ainsi que ses successeurs automatiques. » : constaté par EP-06, non touché.
 - écart : `WF-PLA-0020-A` — « Le successeur d’une tâche d’un jour, lié fin à début avec une avance de cinq jours, commence avant la date de début de planning. » : constaté par EP-06, non touché.
 - écart : `WF-PLA-0020-A` — « Un prédécesseur lié fin à début à une récapitulative, dont une subordonnée manuelle est datée avant sa fin, est signalé avec cette subordonnée. » : constaté par EP-06, non touché.
-- propre à l'US (Vérif proposé, issue `specification` ouverte avec les issues de l'EPIC, pour `WF-PLA-0020-A`) : « La date de début ou de fin saisie sur un jalon en mode manuel place le jalon à cette date, au début de la journée travaillée, et il reste un jalon ; son successeur lié fin à début commence le même jour. Un début et une fin différents envoyés ensemble pour un jalon sont refusés, en nommant la règle, et rien n’est écrit. »
+- propre à l'US (Vérif proposé, issue `specification` #7090, pour `WF-PLA-0020-A`) : « La date de début ou de fin saisie sur un jalon en mode manuel place le jalon à cette date, au début de la journée travaillée, et il reste un jalon ; son successeur lié fin à début commence le même jour. Un début et une fin différents envoyés ensemble pour un jalon sont refusés, en nommant la règle, et rien n’est écrit. »
 - propre à l'US (décision de l'auteur du 2026-12-19) : saisi sans heure, au début comme à la fin, le jalon se place au début de la journée travaillée du jour saisi, ses deux extrémités au même instant ; une date envoyée avec son heure garde cette heure, comme pour toute tâche manuelle.
 - propre à l'US : passer un jalon automatique en mode manuel le garde à la date que le calcul lui donnait, et il reste un jalon.
 - propre à l'US : la durée d'un jalon reste non saisissable, comme aujourd'hui ; aucune saisie de date ne fait plus d'un jalon une tâche.
@@ -263,7 +271,7 @@ mode manuel en tient lieu (`WF-PLA-0020-A`, motif). L'import MS Project, inchang
 - **statut** : à faire
 - **exigences** : `WF-DEV-0050-A`
 - **opérations** : `listNodes`, `updateEstimateLine`
-- **issue** :
+- **issue** : #7094
 
 **En tant que** manager, **je veux** que le total des heures d'une grille de devis ou de reste à
 engager soit celui que le plan de charge et le fichier du devis comptent, **afin de** ne pas lire
@@ -277,7 +285,7 @@ engager soit celui que le plan de charge et le fichier du devis comptent, **afin
 - écart : `WF-DEV-0050-A` — « Dans un différentiel, la modification de la quantité d’une ligne d’une tâche terminée aboutit, et la fusion lui donne ce montant budgété. » : constaté par EP-08, non touché.
 - écart : `WF-DEV-0050-A` — « La grille de devis ne propose la saisie ni de la durée ni des prédécesseurs d’une tâche. » : constaté par EP-08, non touché.
 - écart : `WF-DEV-0050-A` — « Sur un projet En cours, la grille de devis de la structure principale ne propose aucune saisie ni aucune commande d’écriture ; celle d’une structure différentielle les propose. » : constaté par EP-08, non touché.
-- propre à l'US (Vérif proposé, issue `specification` ouverte avec les issues de l'EPIC, pour `WF-DEV-0050-A`) : « Une ligne de quantité 3 et de charge 10 heures présente une charge de 10 heures ; le total des heures de la grille, comme celui d’une récapitulative qui la porte, en compte 30, comme le plan de charge. »
+- propre à l'US (Vérif proposé, issue `specification` #7091, pour `WF-DEV-0050-A`) : « Une ligne de quantité 3 et de charge 10 heures présente une charge de 10 heures ; le total des heures de la grille, comme celui d’une récapitulative qui la porte, en compte 30, comme le plan de charge. »
 - propre à l'US (décision de l'auteur du 2026-12-19) : chaque ligne continue de présenter sa charge unitaire, saisie ; le total des heures du pied de la grille, et celui d'une récapitulative qui en présente un, est la somme, sur les lignes retenues, de leur quantité multipliée par leur charge.
 - propre à l'US : la règle vaut pour la grille de devis et pour celle du reste à engager, pour toute structure, et pour chaque total d'heures qu'elles présentent, celui des grandeurs précédentes compris ; le service la calcule, le front ne somme rien (WF-ARC-0020).
 - propre à l'US : au témoin, le total des heures du pied de la grille de devis égale celui du plan de charge de la même structure, et la somme de la colonne « Heures totales » du fichier Excel du devis.
@@ -299,7 +307,7 @@ total change.
 - **statut** : à faire
 - **exigences** : aucune — quatre textes des catalogues de messages
 - **opérations** : `getPortfolioCostCurve`, `listContributors`, `searchContributorCandidates`, `listRisks`
-- **issue** :
+- **issue** : #7092
 
 **En tant que** chef de projet, **je veux** que chaque texte de l'écran décrive le calcul et le geste
 qui sont réellement là, **afin de** ne pas chercher un chiffre ou une commande qui n'existe pas
