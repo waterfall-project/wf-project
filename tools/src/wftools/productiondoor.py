@@ -66,7 +66,7 @@ answers 404 to both, the metrics being served on a port of their own inside the 
 def check_console_answers_not_found(browser: Browser, platform: Platform) -> None:
     """Hold that Caddy answers 404, at the first request, to the console and the realm master.
 
-    As they are and disguised. Not ``wftools.charttrial.check_console_not_served``, which follows
+    As they are and disguised. Not ``wftools.chartconsole.check_console_not_served``, which follows
     the redirection of the front and admits its screen "not found": behind Caddy the front is never
     reached.
     """
