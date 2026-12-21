@@ -133,7 +133,7 @@ def test_the_command_is_the_one_the_document_gives() -> None:
     text = document.read_text(encoding="utf-8")
     assert " ".join(chartreplay.ANONYMISE) in text
     # The value of the replay, the Job it reruns, the scheduler suspended and the pods awaited.
-    assert "bootstrap.replay=true" in text
+    assert "bootstrap.replay=true --force-conflicts" in text
     assert "job/<installation>-install" in text
     suspension = """cronjob <installation>-scheduler -p '{"spec":{"suspend":true}}'"""
     assert chartreplay.SCHEDULER == "scheduler"

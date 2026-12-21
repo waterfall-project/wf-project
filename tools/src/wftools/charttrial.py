@@ -578,8 +578,14 @@ class Trial:
         )
         return chartload.pods_of(json.loads(listing))
 
-    def upgrade(self, values: Mapping[str, Any]) -> None:
-        """Upgrade the installed chart to ``values``, and wait for Helm to see it through."""
+    def upgrade(self, values: Mapping[str, Any], *, force_conflicts: bool = False) -> None:
+        """Upgrade the installed chart to ``values``, and wait for Helm to see it through.
+
+        Helm 4 applies server-side: a field a hand changed (``kubectl patch``) belongs to that
+        manager, and the upgrade that sets it again refuses on a conflict. ``force_conflicts``
+        adds ``--force-conflicts`` to this one upgrade, the one that takes back what the hand
+        changed (the replay of the bootstrap, US-5120); every other upgrade keeps the refusal.
+        """
         given = self.folder / "values.json"
         given.write_text(json.dumps(values), encoding="utf-8")
         command = [
@@ -595,6 +601,8 @@ class Trial:
             "--timeout",
             INSTALLATION,
         ]
+        if force_conflicts:
+            command.append("--force-conflicts")
         must(self.run, command, "upgrade the chart to the values given")
 
     def scale(self, values: Mapping[str, Any], browser: Browser, email: str, replicas: int) -> None:
@@ -671,11 +679,17 @@ class Trial:
     def hold_replay(self, values: Mapping[str, Any]) -> None:
         """Anonymise the copy and replay the bootstrap by the value of the chart (US-5120, #5144).
 
-        The chart is upgraded to ``values`` with ``bootstrap.replay`` true, as the document says.
+        The chart is upgraded to ``values`` with ``bootstrap.replay`` true, as the document says,
+        and with ``--force-conflicts``: the upgrade takes back ``suspend`` of the scheduler, which
+        the hand of the document holds for Helm 4.
         """
         replayed = {**values, "bootstrap": {**values.get("bootstrap", {}), "replay": True}}
         replay = chartreplay.ReplayTrial(
-            self.kubectl, self.run, self.read, lambda: self.upgrade(replayed), self.platform
+            self.kubectl,
+            self.run,
+            self.read,
+            lambda: self.upgrade(replayed, force_conflicts=True),
+            self.platform,
         )
         replay.hold(ADMIN)
         self.rolled_out()

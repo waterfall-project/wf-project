@@ -615,7 +615,8 @@ def test_the_replay_upgrades_the_chart_with_bootstrap_replay_true_and_keeps_the_
     given: list[Any] = []
     trial = _replay_trial(tmp_path)
 
-    def upgrade(_: Trial, upgraded: Mapping[str, Any]) -> None:
+    def upgrade(_: Trial, upgraded: Mapping[str, Any], *, force_conflicts: bool = False) -> None:
+        assert force_conflicts is True
         given.append(upgraded)
 
     def rolled_out(_: Trial) -> None:
@@ -636,6 +637,28 @@ def test_the_replay_upgrades_the_chart_with_bootstrap_replay_true_and_keeps_the_
     assert given[0]["bootstrap"]["replay"] is True
     assert given[0] == expected
     assert values == original
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_only_the_upgrade_of_the_replay_forces_the_conflicts_of_the_server_side_apply(
+    tmp_path: Path,
+) -> None:
+    # Helm 4 refuses to take back `suspend`, held by `kubectl patch`; the upgrade of the replay
+    # asks for it, every other upgrade of the trial keeps the refusal.
+    commands: list[list[str]] = []
+
+    def run(command: list[str]) -> int:
+        commands.append(command)
+        return 0
+
+    tools = Tools(["kind"], ["kubectl"], ["helm"])
+    trial = Trial(tools, run, lambda _: (0, ""), tmp_path, PLATFORM)
+    trial.upgrade({})
+    trial.upgrade({}, force_conflicts=True)
+    assert "--force-conflicts" not in commands[0]
+    assert commands[1][-1] == "--force-conflicts"
+    assert commands[1][:-1] == commands[0]
 
 
 def _recorder(seen: list[str], name: str) -> Callable[..., None]:

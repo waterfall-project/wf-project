@@ -87,9 +87,11 @@ class ReplayTrial:
         """Take the API, the worker and Keycloak to no instance, suspend the scheduler, wait.
 
         ``kubectl rollout status`` returns before the pods in termination are gone: the wait is
-        for their deletion. The upgrade that replays the bootstrap gives all back: Helm merges on
-        three ways, and what it renders (``replicas`` of each deployment, ``suspend: false`` of the
-        CronJob) differs from the live object the hand has changed, so it is set again.
+        for their deletion. The upgrade that replays the bootstrap gives all back, with
+        ``--force-conflicts``: Helm 4 applies server-side, ``kubectl patch`` holds ``suspend`` of
+        the CronJob, and the upgrade that sets ``suspend: false`` again refuses on that conflict
+        unless told to take the field back. The ``replicas`` set by ``kubectl scale`` are no
+        conflict (as played on kind), the manifest sets them again as well.
         """
         names = [f"deployment/{chart.RELEASE}-{component}" for component in STOPPED]
         must(
