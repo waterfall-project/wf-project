@@ -369,6 +369,25 @@ Le 2026-12-20 au matin (décision de l'auteur), les constats de la nuit :
 - #6934, #6968, #6947, #6969 : sans suite ; #6935, #6954, #6970, vus une fois en local
   seulement : sans suite, à rouvrir s'ils échouent en CI ou en file.
 
+Le 2026-12-21 au matin (décision de l'auteur), les constats d'US-4910/L2, US-4910/L3, US-4920/L3
+et US-4930 :
+
+- les choix d'US-4920/L3 sont validés : US-4920 fini, BRANCHES-20 (1 054 ms pour 1 s) remesuré par
+  US-4870/L2 #6424 ; l'annulation d'une suppression relit la page, sans rapprochement par
+  `lineage_id` (#6986, point 1) ; la forme étroite `NodeScheduleBase`, le contrat en 1.8.0
+  (#6985) ; une récapitulative modifiée par son seul contenu n'est plus marquée sur une branche ;
+- #7016, #7019, #7037, #7042, #7043 — un lot ajouté, US-4910b #7053, sonnet, en parallèle
+  d'US-4870/L2, sans changer ce qu'il mesure : les docstrings, les tests et les citations d'US-4910,
+  la description de `NodeDifference`, le type de base du Gantt tiré du contrat, le Gantt affiché
+  dans le test de branche ; de #7016, la durée de l'ouverture sur le témoin (WF-ARC-0090-A sans
+  objectif de durée) et le rejugement de la permission par le worker sont sans suite ;
+- #7014 — `createRisk` ouvre la révision dans la requête sur un projet sans révision courante :
+  reporté à un EPIC à désigner, la forme décidée par l'issue de spécification #7054 (notes
+  d'US-4910) ;
+- #7020 — les attentes des livreurs sur un `pgrep -f` partagé : US-5160d #6998, EP-39 ;
+- #7036, #7038, #7039, #7041, #7044, #7045 : sans suite ; `dense-grid.tsx` (1 000 lignes) est
+  scindé par le prochain lot qui l'agrandit.
+
 Le 2026-12-20, fin de matinée (décision de l'auteur), les constats d'US-4920/L2 (#6966) :
 
 - #6985 — une tâche rendue seulement dans `rescheduled` ne portait pas de marque, et le critère
@@ -1164,7 +1183,13 @@ l'objectif d'US-2240 était de deux secondes. Le changement casse le contrat fig
 suit la tâche. #5666, le 503 du compte rendu de survenance, n'est pas réglé par la tâche de fond :
 ce compte rendu est une lecture.
 
-**Hors périmètre.** #5666 (EP-40). Un objectif de durée.
+Écart connu (#7014, décision de l'auteur du 2026-12-21) : la déclaration d'un risque sur un projet
+sans révision courante (`createRisk`) crée encore la révision dans la requête. Reporté à un EPIC à
+désigner ; l'issue de spécification #7054 décide entre un refus, l'enchaînement par le worker ou
+une exception de WF-ARC-0090-A.
+
+**Hors périmètre.** #5666 (EP-40). Un objectif de durée. L'ouverture implicite par la déclaration
+d'un risque (#7014, #7054).
 
 ---
 
