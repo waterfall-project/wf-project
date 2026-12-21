@@ -137,7 +137,7 @@ def test_what_the_refusal_names_is_what_the_risk_says_in_its_state(
 
 
 @pytest.mark.requirement("WF-IHM-0030-A")
-def test_the_other_faults_of_the_body_keep_their_treatment_beside_the_refusal(
+def test_the_other_faults_of_the_body_keep_their_treatment_once_the_refused_field_is_gone(
     risks: Risks, project: Costed
 ) -> None:
     # The refusal is judged before the schema of the body: a severity beside an empty label is
