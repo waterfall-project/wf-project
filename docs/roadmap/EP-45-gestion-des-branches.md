@@ -384,7 +384,7 @@ et US-4930 :
 - #7014 — `createRisk` ouvre la révision dans la requête sur un projet sans révision courante :
   reporté à un EPIC à désigner, la forme décidée par l'issue de spécification #7054 (notes
   d'US-4910) ;
-- #7020 — les attentes des livreurs sur un `pgrep -f` partagé : US-5160d #6998, EP-39 ;
+- #7020 — les attentes des livreurs sur un `pgrep -f` partagé : US-4910b #7053 aussi ;
 - #7036, #7038, #7039, #7041, #7044, #7045 : sans suite ; `dense-grid.tsx` (1 000 lignes) est
   scindé par le prochain lot qui l'agrandit.
 
