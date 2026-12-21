@@ -13,6 +13,7 @@ bootstrap anew — on the platform the trial has installed, which stands for the
   and its log holds the link of the administrators kept, under the address of the platform.
 """
 
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -30,6 +31,10 @@ STOPPED = ("api", "worker", "keycloak")
 SCHEDULER = "scheduler"
 """The CronJob the document suspends: it deposits tasks the stopped worker would leave queued."""
 WAIT = "--timeout=5m"
+ACTIVE = "status.phase!=Succeeded,status.phase!=Failed"
+"""The pods of the scheduler not finished: those of its past Jobs stay, and are not awaited."""
+SCHEDULER_WAIT = 300.0
+POLL = 5.0
 
 
 @dataclass
@@ -41,6 +46,7 @@ class ReplayTrial:
     read: Read
     upgrade: Callable[[], None]
     platform: Platform
+    pause: Callable[[float], None] = time.sleep
 
     @property
     def job(self) -> str:
@@ -102,7 +108,6 @@ class ReplayTrial:
             ],
             "suspend the scheduler",
         )
-        components = ",".join((*STOPPED, SCHEDULER))
         must(
             self.run,
             [
@@ -113,12 +118,37 @@ class ReplayTrial:
                 "--selector",
                 (
                     f"app.kubernetes.io/instance={chart.RELEASE},"
-                    f"app.kubernetes.io/component in ({components})"
+                    f"app.kubernetes.io/component in ({','.join(STOPPED)})"
                 ),
                 WAIT,
             ],
             "wait for the pods to be gone",
         )
+        self.await_scheduler()
+
+    def await_scheduler(self) -> None:
+        """Wait for the end of a Job of the scheduler already started.
+
+        Suspending the CronJob keeps the pods of its past Jobs (``Completed``, ``Failed``): they
+        are never deleted, so their deletion is not awaited, only that none is still running.
+        """
+        command = [
+            *self.kubectl,
+            "get",
+            "pod",
+            "--selector",
+            (f"app.kubernetes.io/instance={chart.RELEASE},app.kubernetes.io/component={SCHEDULER}"),
+            "--field-selector",
+            ACTIVE,
+            "--output",
+            "name",
+        ]
+        deadline = time.monotonic() + SCHEDULER_WAIT
+        while output(self.read, command, "read the pods of the scheduler still running").strip():
+            if time.monotonic() > deadline:
+                message = "a Job of the scheduler is still running after the wait"
+                raise TrialError(message)
+            self.pause(POLL)
 
     def anonymise(self) -> str:
         """Run the anonymisation in the service of the restoration, and return its output."""

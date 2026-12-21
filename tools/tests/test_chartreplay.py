@@ -6,6 +6,7 @@ The steps are held against a ``kubectl`` that answers as a test tells it; that t
 cluster is the trial itself (``wftools.charttrial``).
 """
 
+import time
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,8 @@ class Cluster:
         self.reruns = reruns
         self.written = written
         self.logs = f"the bootstrap ran\n{LINK}\n"
+        self.running: list[str] = []
+        self.pauses: list[float] = []
 
     def run(self, command: list[str]) -> int:
         self.seen.append(" ".join(command[1:]))
@@ -41,6 +44,8 @@ class Cluster:
         self.seen.append(words)
         if words.startswith("get job"):
             return 0, self.uid
+        if words.startswith("get pod"):
+            return 0, self.running.pop(0) if self.running else ""
         if words.startswith("exec"):
             return 0, self.written
         return 0, self.logs
@@ -51,7 +56,9 @@ class Cluster:
             self.uid = "uid-2"
 
     def trial(self) -> ReplayTrial:
-        return ReplayTrial(KUBECTL, self.run, self.read, self.upgrade, PLATFORM)
+        return ReplayTrial(
+            KUBECTL, self.run, self.read, self.upgrade, PLATFORM, pause=self.pauses.append
+        )
 
 
 def test_the_copy_is_anonymised_with_the_services_stopped_then_the_bootstrap_replays() -> None:
@@ -64,13 +71,37 @@ def test_the_copy_is_anonymised_with_the_services_stopped_then_the_bootstrap_rep
     )
     suspended = steps.index('patch cronjob/waterfall-scheduler --patch {"spec":{"suspend":true}}')
     waited = next(i for i, step in enumerate(steps) if step.startswith("wait --for=delete pod"))
-    assert "app.kubernetes.io/component in (api,worker,keycloak,scheduler)" in steps[waited]
+    assert "app.kubernetes.io/component in (api,worker,keycloak)" in steps[waited]
+    assert "scheduler" not in steps[waited]
     anonymised = steps.index(
         "exec deployment/waterfall-restore -c restore -- "
         "waterfall-restore anonymize --yes-this-is-a-copy"
     )
+    pods = next(i for i, step in enumerate(steps) if step.startswith("get pod"))
+    assert "component=scheduler" in steps[pods]
+    assert "--field-selector status.phase!=Succeeded,status.phase!=Failed" in steps[pods]
+    assert waited < pods < anonymised
     assert stopped < suspended < waited < anonymised < steps.index("upgrade bootstrap.replay=true")
     assert steps[-1] == "logs job/waterfall-install"
+
+
+def test_a_job_of_the_scheduler_running_is_awaited_and_the_past_ones_are_not() -> None:
+    cluster = Cluster()
+    cluster.running = ["pod/waterfall-scheduler-1-x\n", "pod/waterfall-scheduler-1-x\n"]
+    cluster.trial().hold("real@company.test")
+    assert cluster.pauses == [chartreplay.POLL, chartreplay.POLL]
+    assert not any(" ".join(chartreplay.STOPPED) in s and "scheduler" in s for s in cluster.seen)
+
+
+def test_a_job_of_the_scheduler_that_never_ends_fails_the_trial(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cluster = Cluster()
+    cluster.running = ["pod/waterfall-scheduler-1-x\n"] * 1000
+    clock = iter(range(0, 100000, 100))
+    monkeypatch.setattr(time, "monotonic", lambda: float(next(clock)))
+    with pytest.raises(TrialError, match="still running"):
+        cluster.trial().hold("real@company.test")
 
 
 def test_a_bootstrap_that_did_not_run_again_fails_the_trial() -> None:
@@ -108,3 +139,7 @@ def test_the_command_is_the_one_the_document_gives() -> None:
     assert chartreplay.SCHEDULER == "scheduler"
     assert suspension in text
     assert "kubectl wait --for=delete pod" in text
+    assert "component in (api,worker,keycloak)'" in text
+    assert "component in (api,worker,keycloak,scheduler)" not in text
+    assert chartreplay.ACTIVE in text
+    assert "component=scheduler" in text
