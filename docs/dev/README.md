@@ -1032,11 +1032,14 @@ follows the severity upwards, its colour is that of the zone the server classes;
 the table of the count per cell (`RiskCountsTable`, `cells`) give the exact values. The legend is
 in the option (`legend`), hence in the exported image: a frame in the colour and the stroke of each
 zone, what the size of a bubble measures, and the band of the opportunities, these last two entries
-being series without a point, at the top of the drawing, on three lines at most at 360 points (`grid.top` of 76, short
-labels: an entry wider than the drawing would be cut off; the parcours of `risks.spec.ts` checks
-the five texts above the plot at 911 and 360 points). An opportunity keeps its diameter within
-its band (`opportunityLargest`), so as not to spill over onto the axis or the matrix; these
-figures are in `risks/bubble-frame.ts`, which the parcours reads instead of copying them.
+being series without a point, at the top of the drawing, on three lines at most at 320 points. The
+margin above (`grid.top`) is deduced from the legend (`LEGEND`: padding, number of lines, height of
+a line, gap); its icons are narrow enough for the three zones to share a line at 320 points, and
+its labels short, an entry wider than the drawing being cut off. The parcours of `risks.spec.ts`
+checks the five texts above the plot, on three lines at most, at 911, 360 and 320 points. An
+opportunity keeps its diameter within its band (`bandHeight`, `opportunityLargest`), so as not to
+spill over onto the axis or the matrix; these figures are in `risks/bubble-frame.ts`, which the
+parcours reads instead of copying them.
 The tooltip says the risk, its project in the portfolio, and the click (`onPoint` of `Chart`, by
 the `id` of the datum) opens the detail of the risk in the address of a project, or the project of
 a point that `can_open` allows to open. No bubble is reachable by keyboard, and it is said: the

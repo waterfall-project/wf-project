@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 
 import { WORKING } from "./bounds";
-import { GRID } from "../src/components/risks/bubble-frame";
+import { GRID, LEGEND } from "../src/components/risks/bubble-frame";
 import { menuButton, openFilters, pick } from "./check-menu";
 import { type Download, expect, type Locator } from "@playwright/test";
 
@@ -366,8 +366,8 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
   });
 });
 
-for (const width of [911, 360]) {
-  test(`keeps the legend of the matrix, five entries, above the plot at ${String(width)} points, the navigation open @shared [US-4350]`, async ({
+for (const width of [911, 360, 320]) {
+  test(`keeps the legend of the matrix, five entries in three lines at most, above the plot at ${String(width)} points, the navigation open @shared [US-4350] [US-4820]`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -382,36 +382,39 @@ for (const width of [911, 360]) {
       "Taille : gravité en montant",
       "Opportunité : bande du bas",
     ];
-    // The legend is in the drawing: its texts, one by entry, are all there, each wholly in the
-    // drawing and above the top of the plot (`grid.top`, under the legend), not over the matrix.
+    // The legend is in the drawing: its texts, one by entry, are all there, each wholly in it. A
+    // zone is named in the matrix too: the entry is the topmost text that bears the name. The
+    // lowest of the five ends above the top of the plot (`GRID.top`), and they stand on no more
+    // lines than the margin is made for (`LEGEND`).
     await expect
       .poll(async () => {
         const frame = await drawing.boundingBox();
         if (frame === null) {
           return undefined;
         }
-        const placed: boolean[] = [];
+        const legend: { x: number; y: number; width: number; height: number }[] = [];
         for (const entry of entries) {
-          // The zones are named in the matrix too: the entry is the text that starts in the band
-          // of the legend, above the top of the plot; the names of the cells start under it.
           const all = await drawing.locator("text", { hasText: new RegExp(`^${entry}$`) }).all();
-          const boxes = (await Promise.all(all.map((each) => each.boundingBox()))).filter(
-            (box): box is NonNullable<typeof box> => box !== null && box.y < frame.y + GRID.top,
-          );
-          placed.push(
-            boxes.length === 1 &&
-              boxes.every(
-                (box) =>
-                  box.y >= frame.y - 1 &&
-                  box.x >= frame.x - 1 &&
-                  box.x + box.width <= frame.x + frame.width + 1 &&
-                  box.y + box.height <= frame.y + GRID.top + 1,
-              ),
-          );
+          const boxes = (await Promise.all(all.map((each) => each.boundingBox())))
+            .filter((box) => box !== null)
+            .sort((one, other) => one.y - other.y);
+          if (boxes[0] !== undefined) {
+            legend.push(boxes[0]);
+          }
         }
-        return placed;
+        return {
+          entries: legend.length,
+          within: legend.every(
+            (box) =>
+              box.y >= frame.y - 1 &&
+              box.x >= frame.x - 1 &&
+              box.x + box.width <= frame.x + frame.width + 1,
+          ),
+          lines: new Set(legend.map((box) => Math.round(box.y))).size <= LEGEND.lines,
+          under: Math.max(...legend.map((box) => box.y + box.height)) <= frame.y + GRID.top,
+        };
       })
-      .toEqual(entries.map(() => true));
+      .toEqual({ entries: entries.length, within: true, lines: true, under: true });
   });
 }
 

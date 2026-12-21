@@ -83,6 +83,12 @@ function frieze() {
         result.current.writer.writeNow(timelinePreferences(undefined, {}));
       });
     },
+    /** The page read anew, which brings this colour, as the screen hands it over. */
+    read: (colour: string) => {
+      act(() => {
+        result.current.reread({ [TASK]: colour }, result.current.writer.pending());
+      });
+    },
     /** The colour of the task on the screen, which the image and the next write read. */
     shown: () => result.current.colours?.[TASK],
     sent: () => writes.map((each) => each.sent?.colors?.[TASK]),
@@ -279,5 +285,44 @@ describe("the colours a task tree holds against those its account keeps [WF-PLA-
       await Promise.resolve();
     });
     expect(result.current.colours).toBeUndefined();
+  });
+});
+
+describe("the colours held over a page read anew [US-4820]", () => {
+  it("takes what the page brings once no change waits, and goes back to it on a refusal [US-4820]", async () => {
+    const at = frieze();
+    at.read(RED);
+    expect(at.shown()).toBe(RED);
+    at.paint(GREEN);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(RED);
+  });
+
+  it("keeps a change in flight over the page read anew, and goes back to that reading if it is refused [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.read(ORANGE);
+    expect(at.shown()).toBe(RED);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(ORANGE);
+  });
+
+  it("leaves the colours written when the page read anew says the same as before the write [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, DONE);
+    at.read(RED);
+    expect(at.shown()).toBe(RED);
+    // Put back elsewhere to what the page had read first: it differs from what the account held.
+    at.read(SAND);
+    expect(at.shown()).toBe(SAND);
+  });
+
+  it("settles by the page read anew what a write lost left unknown [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, LOST);
+    at.read(SAND);
+    expect(at.shown()).toBe(SAND);
   });
 });

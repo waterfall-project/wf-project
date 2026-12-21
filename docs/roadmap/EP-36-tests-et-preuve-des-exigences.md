@@ -1750,7 +1750,7 @@ ici : US-4810b #7079, sonnet, après EP-45 dans `main` et sa reprise par `epic/E
 
 ## US-4820 — La frise suit une relecture de la page, et le nuage des risques tient ses marges d'un seul lieu
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — défauts mineurs des graphiques, reportés par l'auteur
 - **opérations** : aucune en propre
 - **issue** : #6376

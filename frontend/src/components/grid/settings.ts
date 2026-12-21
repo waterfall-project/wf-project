@@ -255,6 +255,8 @@ export interface KeptWriter<P> {
   readonly outcome: Settled | undefined;
   /** Forget the outcome told. */
   readonly clear: () => void;
+  /** Whether a change waits to be written, or a write is in flight. Stable. */
+  readonly pending: () => boolean;
 }
 
 /** Record the settings of a grid under its key: after a pause, or once the page is shown. */
@@ -291,12 +293,15 @@ export function useKeptWriter<P>(
   const waiting = useRef<() => P>(undefined);
   const awaitsPage = useRef(false);
   const latest = useRef(0);
+  const inFlight = useRef(0);
 
   const send = useCallback(
     async (sent: P) => {
       latest.current += 1;
       const order = latest.current;
+      inFlight.current += 1;
       const result = await write(grid, sent).catch(rejectedWrite());
+      inFlight.current -= 1;
       // Told to the screen that keeps a copy of what it sent, to go back to what was accepted.
       settled?.(sent, result, {
         order,
@@ -377,5 +382,6 @@ export function useKeptWriter<P>(
   const clear = useCallback(() => {
     setOutcome(undefined);
   }, []);
-  return { record, recordLater, recordShown, shown, flush, writeNow, outcome, clear };
+  const pending = useCallback(() => waiting.current !== undefined || inFlight.current > 0, []);
+  return { record, recordLater, recordShown, shown, flush, writeNow, outcome, clear, pending };
 }

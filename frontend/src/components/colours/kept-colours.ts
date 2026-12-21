@@ -17,6 +17,15 @@
  * A write may also end without an answer, after it left (`unreachable` with `sent`): the account
  * may hold what it sent. What it holds is then unknown until a write sent after it is accepted;
  * the screen is left as it is, and never goes back to colours that may no longer be the account's.
+ *
+ * The page read anew (US-4820) brings what the account holds when it arrives: the server actions
+ * of Next run one after the other, so a reading that comes back before a write has ended was made
+ * before it. Its colours are compared by value with those the account is known to hold — a
+ * reading always brings new objects, and a write of this screen does not read the page again, so
+ * a reading that differs from them tells a change made elsewhere; so does any reading that
+ * follows a write lost after it left. They then become what the account holds, and the screen
+ * shows them, unless a change waits or is in flight: the screen keeps it, and it replaces the
+ * preference whole.
  */
 "use client";
 
@@ -32,6 +41,21 @@ import type { Colors } from "./colours";
  * or those of a task tree; `null`, the default given back, carries none.
  */
 export type Coloured = { readonly colors?: Colors } | null;
+
+/**
+ * Whether two readings of a preference by key — colours, lanes — say the same: the same keys with
+ * the same values, none and empty being alike.
+ */
+export function sameKept(
+  one: Readonly<Record<string, string | number>> | undefined,
+  other: Readonly<Record<string, string | number>> | undefined,
+): boolean {
+  const entries = Object.entries(one ?? {});
+  return (
+    entries.length === Object.keys(other ?? {}).length &&
+    entries.every(([key, value]) => other?.[key] === value)
+  );
+}
 
 /** What the screen knows of the writes of its colours that ended. */
 export interface ColourLedger {
@@ -75,9 +99,10 @@ export function settleColours(
 }
 
 /**
- * The colours a screen holds, from those the account kept, how it changes them, and what hears
+ * The colours a screen holds, from those the account kept, how it changes them, what hears
  * each write of them end (`settled`, stable, for `useKeptWriter`), whatever preference carries
- * them.
+ * them, and what takes the colours of the page read anew (`reread`, stable), told whether a
+ * change waits or is in flight.
  */
 export function useKeptColours(kept: Colors | undefined) {
   const [colours, setColours] = useState(kept);
@@ -89,5 +114,15 @@ export function useKeptColours(kept: Colors | undefined) {
       setColours(ended.shown);
     }
   }, []);
-  return { colours, setColours, settled };
+  const reread = useCallback((read: Colors | undefined, pending: boolean) => {
+    const { accepted, acceptedAt, unknownAt } = ledger.current;
+    if (unknownAt <= acceptedAt && sameKept(accepted, read)) {
+      return;
+    }
+    ledger.current = { ...ledger.current, accepted: read, unknownAt: 0 };
+    if (!pending) {
+      setColours(read);
+    }
+  }, []);
+  return { colours, setColours, settled, reread };
 }

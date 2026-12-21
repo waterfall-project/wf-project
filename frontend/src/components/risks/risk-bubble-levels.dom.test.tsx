@@ -16,7 +16,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { roomForCharts } from "@/test/chart-room";
 import { example } from "@/test/fixtures";
 
-import { BAND, GRID, ROOM, opportunityLargest } from "./bubble-frame";
+import { bandHeight, opportunityLargest } from "./bubble-frame";
 import { PortfolioRiskMatrix, ProjectRiskMatrix } from "./risk-bubble-chart";
 import type { RiskMatrix } from "./risk-matrix";
 
@@ -250,10 +250,8 @@ describe("the risk matrix on a scale by levels", () => {
     };
     project(heavy);
     const opportunity = Object.values(bubblesById()).find(({ value }) => (value[1] ?? 0) < 0);
-    const unit = (ROOM.height - GRID.top - GRID.bottom) / (4 - BAND.bottom);
-    const band = unit * (BAND.top - BAND.bottom);
     expect(opportunity?.symbolSize).toBe(opportunityLargest(4));
-    expect(opportunity?.symbolSize).toBeLessThan(band);
+    expect(opportunity?.symbolSize).toBeLessThan(bandHeight(4));
     expect(opportunity?.symbolSize).toBeGreaterThanOrEqual(12);
   });
 

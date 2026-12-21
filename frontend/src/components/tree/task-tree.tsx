@@ -34,6 +34,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -276,12 +277,17 @@ export function TaskTree({
   const say = (text: string) => {
     setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   };
-  const { colours, setColours, settled } = useKeptColours(colors);
+  const { colours, setColours, settled, reread } = useKeptColours(colors);
   const writer = useKeptWriter<TaskTreePreferences | null>(
     projectId,
     updateTaskTreePreferences,
     settled,
   );
+  // The colours of the page read anew, the nodes or the colours of which are then new objects.
+  const { pending } = writer;
+  useEffect(() => {
+    reread(colors, pending());
+  }, [nodes, colors, pending, reread]);
   const colouring = useColours({
     colors: colours,
     setColors: setColours,
