@@ -491,8 +491,8 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 # `$attempt`. Ces entrées précèdent celle de #4790 : un journal dont le dernier essai a expiré est
 # classé ici ; un journal où un essai a expiré puis un autre a été refusé est classé sous #4790, la
 # ligne « within … » du premier tombant hors des 30 lignes que l'outil lit avant le `##[error]`
-# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde entrée classe le passage du 2026-11-28, d'avant la
-# borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne au passage
+# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde entrée classe le passage du 2026-11-28,
+# d'avant la borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne au passage
 # relevé (un job annulé sans sortie ne se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"

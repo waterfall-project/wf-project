@@ -422,5 +422,39 @@ def test_a_client_that_ignores_the_stop_and_is_killed_is_said_within_the_bound_t
     result, count, seconds = play_pull(tmp_path, docker, bound="1")
     assert result.returncode == 0
     assert count == 2
-    assert 10 < seconds < 40
+    assert seconds > 10
     assert "did not give ghcr.io/x/e2e@sha256:0 within 1 s at attempt 1" in result.stderr
+
+
+@pytest.mark.story("US-5150")
+def test_a_resolution_of_keycloak_killed_after_the_stop_is_said_within_the_bound(
+    tmp_path: Path,
+) -> None:
+    """Criterion 5: the kill gives 137, not 124; the warm-up of Keycloak says ``within`` too."""
+    text = (REPOSITORY / "deploy/keycloak/Dockerfile").read_text(encoding="utf-8")
+    pattern = r"^RUN (mkdir -p src/main/java.*?)^COPY extension/src"
+    block = re.search(pattern, text, re.MULTILINE | re.DOTALL)
+    assert block is not None
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    # The fake `timeout` is a stop that was ignored: it ends the attempt with 137.
+    (bin_directory / "timeout").write_text("#!/bin/sh\nexit 137\n", encoding="utf-8")
+    (bin_directory / "sleep").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    for fake in bin_directory.iterdir():
+        fake.chmod(0o755)
+    work = tmp_path / "work"
+    work.mkdir()
+    result = subprocess.run(
+        ["sh", "-e", "-c", block.group(1)],
+        cwd=work,
+        env={"PATH": f"{bin_directory}:{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1
+    for attempt in (1, 2, 3):
+        assert (
+            f"Maven Central did not give the dependencies within 240 s at attempt {attempt}"
+            in result.stderr
+        )

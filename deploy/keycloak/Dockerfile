@@ -34,8 +34,8 @@ COPY extension/pom.xml ./
 # the next, as the old cache mount kept it.
 # Resolver 2 settings (Maven 3.10, native HTTP transport): connection twenty seconds, request sixty;
 # a failed or refused (429, 502, 503, 504) request is retried six times, the pause growing from ten
-# to sixty seconds (10, 20 ... 60, read below). The loop below starts the whole resolution again, three times at most, thirty
-# seconds apart: in the queue, Central left a build hanging until Maven gave up, five minutes later
+# to sixty seconds (10, 20 ... 60, read below). The loop below starts the whole resolution again,
+# three times at most, thirty seconds apart: in the queue, Central left a build hanging until Maven gave up, five minutes later
 # (run 44885271614, 2026-11-21). A new attempt finds in the repository what the previous one downloaded,
 # and asks again, by -U, what Central said it did not have: without it, a 404 is cached in the local
 # repository and the next attempts fail on it without asking (#5145).
