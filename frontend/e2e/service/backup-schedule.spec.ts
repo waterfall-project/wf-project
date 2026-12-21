@@ -20,10 +20,10 @@
  * anew, « Ne plus conserver » lifts it; the list is filtered by the origin and the marking, sorted
  * by size, under the names of the contract — the order of the screen is checked row by row, on the
  * size the service gives each backup shown, two rows at least when the page shows two. A filtered
- * grid is judged against the answer of the service read at the same turn, the page read anew when
- * they disagree (#7003). The platform is shared: other paths take backups beside
- * this one (`administrator-path.spec.ts`), so the path asserts nothing of the list as a whole that
- * a backup of theirs would change.
+ * grid is judged against the answer of the service read at the same turn, the page read anew only
+ * when they disagree and that answer has changed (#7003). The platform is shared: other paths take
+ * backups beside this one (`administrator-path.spec.ts`), so the path asserts nothing of the list
+ * as a whole that a backup of theirs would change.
  *
  * The external copy: the installation declares its locations in a file its deployment mounts
  * (`external_backup_locations_file`), and the platform of the paths declares one, `mounted_share`,
@@ -41,7 +41,7 @@
  * run on the platform of a slot, and a copy left there fills it until it refuses the next one
  * (`storage_full`, #7006).
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
@@ -251,6 +251,12 @@ const GRID_PAGE = 10;
 const GRID_ADDRESS = `${BACKUPS}?limit=${String(GRID_PAGE)}`;
 
 /**
+ * The time `listedAs` has: a page read anew is a navigation (30 s), then its hydration, its
+ * filters and its rows, `WORKING` each at most.
+ */
+const LISTED = 6 * WORKING;
+
+/**
  * Wait until a grid shows the list the service answers for the filter its address carries, read by
  * the identifiers. The platform is shared: another path may take a backup between the answer and
  * the grid, so the grid is not required to equal the answer. It is required to be a state that only
@@ -264,43 +270,52 @@ const GRID_ADDRESS = `${BACKUPS}?limit=${String(GRID_PAGE)}`;
  *
  * The answer is read at each turn (`read`), and judged with the rows of that turn (#7003). Another
  * path may mark a backup, or the rotation remove one, once the grid is rendered: the grid does not
- * read again by itself, so from the second turn the page is read anew, its filters opened again,
- * and the rows awaited before they are judged.
+ * read again by itself. The page is read anew only when the rows fail the answer and that answer
+ * is no longer the one last read before the grid was rendered — before the filter is chosen
+ * (`choose`), then before each reload. An answer unchanged leaves the grid to follow in place: the
+ * reload never stands for a grid that does not update.
  */
 async function listedAs(
   grid: Locator,
   filter: RegExp,
   read: () => Promise<string[]>,
   known: ReadonlySet<string>,
+  choose: () => Promise<unknown>,
 ): Promise<void> {
   const page = grid.page();
-  await expect(page).toHaveURL(filter, { timeout: WORKING });
   const empty = grid.getByText(catalogue.grid.empty);
   const first = grid.getByRole("link", { name: /^Télécharger la sauvegarde du / }).first();
-  let anew = false;
+  let rendered = String(await read());
+  await choose();
+  await expect(page).toHaveURL(filter, { timeout: WORKING });
+  let reloads = 0;
   await expect
     .poll(
       async () => {
-        if (anew) {
+        const rows = await listed(grid);
+        const answered = await read();
+        const agreed =
+          rows.length >= Math.min(answered.length, GRID_PAGE) &&
+          (rows.length === 0
+            ? await empty.isVisible()
+            : rows.every((one) => answered.includes(one) || !known.has(one)));
+        if (agreed) {
+          return "as the service answers";
+        }
+        const seen = `rows ${String(rows)}; answer ${String(answered)}; reloads ${String(reloads)}`;
+        if (String(answered) !== rendered) {
+          rendered = String(answered);
+          reloads += 1;
           await page.reload();
           await untilHydrated(page);
           await openFilters(page);
           await expect(first.or(empty)).toBeVisible({ timeout: WORKING });
         }
-        anew = true;
-        const rows = await listed(grid);
-        const answered = await read();
-        if (rows.length < Math.min(answered.length, GRID_PAGE)) {
-          return false;
-        }
-        if (rows.length === 0) {
-          return empty.isVisible();
-        }
-        return rows.every((one) => answered.includes(one) || !known.has(one));
+        return seen;
       },
-      { timeout: WORKING, intervals: [2_000], message: "the rows of the filtered list" },
+      { timeout: LISTED, intervals: [2_000], message: `the rows of the list ${String(filter)}` },
     )
-    .toBe(true);
+    .toBe("as the service answers");
 }
 
 /**
@@ -352,7 +367,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
   playwright,
 }) => {
   // A backup by the worker, its verification: a minute or more, after one another path started.
-  test.setTimeout(2 * BACKUP_DONE + 240_000);
+  test.setTimeout(2 * BACKUP_DONE + 240_000 + 2 * LISTED);
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   const administrator = await accountAdministrator(browser, calls);
   const holder = await localAccount(browser, administrator);
@@ -440,9 +455,6 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     // Filtered by the marking, under the name of the contract: the backup is there marked, not
     // among those the rotation takes.
     await openFilters(page);
-    await page.getByRole("combobox", { name: "Conservation" }).selectOption({
-      label: "Marquées à conserver",
-    });
     const identifiers = async (query: string): Promise<string[]> =>
       (await backups(query)).map((one) => one.backup_id);
     await listedAs(
@@ -450,6 +462,10 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       /is_retained=true/,
       () => identifiers("?is_retained=true&limit=100"),
       known,
+      () =>
+        page.getByRole("combobox", { name: "Conservation" }).selectOption({
+          label: "Marquées à conserver",
+        }),
     );
     await expect(rowOf(page, id)).toHaveCount(1);
     await page.getByRole("combobox", { name: "Conservation" }).selectOption({
@@ -463,12 +479,12 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     await expect(page).not.toHaveURL(/is_retained/, { timeout: WORKING });
 
     // Filtered by the origin: the backup of the path is a manual one, no scheduled one.
-    await pick(page, "Filtrer par déclenchement", "Planifiée");
     await listedAs(
       grid,
       /origins=scheduled/,
       () => identifiers("?origins=scheduled&limit=100"),
       known,
+      () => pick(page, "Filtrer par déclenchement", "Planifiée"),
     );
     await expect(page.locator(`a[href^="${BACKUPS}/${id}/content"]`)).toHaveCount(0);
     await pick(page, "Filtrer par déclenchement", "Planifiée");
@@ -579,6 +595,22 @@ function onTheLocation(path: string): string[] {
     }
     throw error;
   }
+}
+
+/**
+ * Whether the worker has ended the copy of a backup: read back, the folder turned, then
+ * `backup_copy.made`. The log is read from the moment the backup was taken, on the clock of the
+ * containers, its two outputs, the worker writing its records on the error one.
+ */
+function copyMade(id: string, since: string): boolean {
+  const read = spawnSync("docker", ["logs", "--since", since, container("worker")], {
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+  });
+  expect(read.status, `docker logs of the worker: ${read.stderr}`).toBe(0);
+  return `${read.stdout}\n${read.stderr}`
+    .split("\n")
+    .some((line) => line.includes("backup_copy.made") && line.includes(id));
 }
 
 /**
@@ -709,9 +741,16 @@ test("the copy of a schedule to a declared location is chosen, its location test
       )
       .toBe("passed");
     const name = copyName(taken?.taken_at ?? "");
+    // The file stands there once renamed, before the worker reads it back and turns the folder: a
+    // removal then would have the copy refused. The end of the copy is awaited first.
     await expect
-      .poll(() => onTheLocation(folder), { timeout: BACKUP_DONE, intervals: [2_000] })
-      .toEqual([name]);
+      .poll(() => copyMade(taken?.backup_id ?? "", taken?.taken_at ?? ""), {
+        timeout: BACKUP_DONE,
+        intervals: [2_000],
+        message: "backup_copy.made in the log of the worker",
+      })
+      .toBe(true);
+    expect(onTheLocation(folder)).toEqual([name]);
   } finally {
     try {
       if (shipped !== undefined) {
@@ -726,8 +765,9 @@ test("the copy of a schedule to a declared location is chosen, its location test
         expect(withoutVersion(await current())).toEqual(whole);
       }
     } finally {
-      // Once the schedule is put back: a copy not begun yet reads it, and is not made. One under
-      // way, which the path has given `BACKUP_DONE` to be found, is not waited for again.
+      // Once the schedule is put back: a copy not begun yet reads it, and is not made. A path that
+      // failed before the end of the copy was told does not wait for one under way: the removal
+      // may have it refused, or come before it writes its file.
       removeFromTheLocation(folder);
       withdrawRoles(holder.email);
       await calls.dispose();
