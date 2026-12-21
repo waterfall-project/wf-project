@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /** The frieze follows the page read anew, without being mounted again (US-4820, #6224). */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { startTransition } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
@@ -36,7 +38,11 @@ const CONTROL = row(8).lineage_id;
 const NAVY = "#1e3a8a";
 
 /** The frieze, the lanes and the colours the page read given. */
-function friezeOf(kept?: Record<string, number>, colors?: Record<string, string>) {
+function friezeOf(
+  kept?: Record<string, number>,
+  colors?: Record<string, string>,
+  readAt = Date.now(),
+) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <TimelineChart
@@ -45,6 +51,7 @@ function friezeOf(kept?: Record<string, number>, colors?: Record<string, string>
         tasks={TASKS}
         kept={kept}
         colors={colors}
+        readAt={readAt}
         provenance={{ project: "Projet", code: "PRJ-001", revision: "Révision en cours" }}
         scheduledAt="2026-06-03T08:30:00Z"
         scope="timelines:test"
@@ -122,6 +129,20 @@ describe("the frieze of a page read anew [US-4820]", () => {
     expect(station()).toHaveAccessibleName(/couloir 2$/);
   });
 
+  it("goes back to the lanes read while a move waited once it is refused [US-4820]", async () => {
+    server.client = fakeClient({
+      "PATCH /me/preferences": { problem: { code: "VALIDATION_FAILED", status: 422 } },
+    });
+    const view = render(friezeOf({}));
+    moveDown();
+    // The studies moved elsewhere under the station, read while the move here waits for its pause.
+    view.rerender(friezeOf({ [row(1).lineage_id]: 1, [CONTROL]: 0 }));
+    expect(station()).toHaveAccessibleName(/couloir 2$/);
+    await written(1);
+    await screen.findByRole("alert");
+    expect(station()).toHaveAccessibleName(/couloir 1$/);
+  });
+
   it("keeps a move the service refused when the page read anew brings nothing new [US-4820]", async () => {
     server.client = fakeClient({
       "PATCH /me/preferences": { problem: { code: "VALIDATION_FAILED", status: 422 } },
@@ -132,5 +153,69 @@ describe("the frieze of a page read anew [US-4820]", () => {
     await screen.findByRole("alert");
     view.rerender(friezeOf({}));
     expect(station()).toHaveAccessibleName(/couloir 2$/);
+  });
+});
+
+/** A service which keeps the first write in flight until the test releases it. */
+function holding(): () => Promise<void> {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  server.client = fakeClient(
+    { "PATCH /me/preferences": "preferences_timeline_lanes" },
+    { hold: () => held },
+  );
+  return async () => {
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+}
+
+describe("the frieze over a reading made before its write [US-4820]", () => {
+  it("takes a page read after the write, without what it wrote: put back elsewhere [US-4820]", async () => {
+    const view = render(friezeOf({}));
+    moveDown();
+    await written(1);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    view.rerender(friezeOf({}, undefined, Date.now() + 1));
+    expect(station()).toHaveAccessibleName(/couloir 1$/);
+  });
+
+  it("keeps the lane moved over a reading held by the write it was made before [US-4820]", async () => {
+    const release = holding();
+    const view = render(friezeOf({}));
+    moveDown();
+    await written(1);
+    // As `router.refresh` does: a transition, which React keeps back while the write is in flight.
+    act(() => {
+      startTransition(() => {
+        view.rerender(friezeOf({}));
+      });
+    });
+    await release();
+    expect(station()).toHaveAccessibleName(/couloir 2$/);
+  });
+
+  it("keeps the colour given over a reading held by the write it was made before [US-4820]", async () => {
+    const release = holding();
+    const user = userEvent.setup();
+    const view = render(friezeOf(undefined, {}));
+    fireEvent.keyDown(frieze(), { key: "End" });
+    await user.click(screen.getByRole("button", { name: "Couleur" }));
+    await user.click(await screen.findByRole("radio", { name: "Bleu marine" }));
+    await user.keyboard("{Escape}");
+    await written(1);
+    act(() => {
+      startTransition(() => {
+        view.rerender(friezeOf(undefined, {}));
+      });
+    });
+    await release();
+    expect(station()).toHaveStyle({ backgroundColor: NAVY });
   });
 });

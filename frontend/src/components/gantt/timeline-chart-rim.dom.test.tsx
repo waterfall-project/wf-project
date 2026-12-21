@@ -55,6 +55,7 @@ function friezeWith(colour: string | undefined) {
         kept={undefined}
         colors={colour === undefined ? {} : { [MILESTONE]: colour }}
         provenance={{ project: "Projet", code: "PRJ-001", revision: "Révision en cours" }}
+        readAt={undefined}
         scheduledAt="2026-06-03T08:30:00Z"
         scope="timelines:test"
       />

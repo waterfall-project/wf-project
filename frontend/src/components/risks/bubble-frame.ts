@@ -16,18 +16,24 @@ export const BUBBLE = { smallest: 12, largest: 40 } as const;
 
 /**
  * The legend above the plot, in pixels: the padding ECharts gives it, the most lines it takes —
- * its five entries in a drawing of 320 points —, the height of a line, that of its text, and the
- * gap ECharts leaves between two entries, across and down. The icons are narrow enough for the
- * three zones to share a line at 320 points (#6162).
+ * its five entries in a drawing of 320 points —, the height of its text, and the gap ECharts
+ * leaves between two entries, across and down. The icons are narrow enough for the three zones to
+ * share a line at 320 points (#6162).
  */
 export const LEGEND = {
   padding: 5,
   lines: 3,
-  lineHeight: 16,
+  textHeight: 16,
   itemGap: 6,
   itemWidth: 18,
   itemHeight: 14,
 } as const;
+
+/**
+ * The height of a line of the legend, in pixels: the higher of its icon and its text. The drawing
+ * gives it to its text (`textStyle.lineHeight`), so that the margin above the plot follows it.
+ */
+export const LEGEND_LINE = Math.max(LEGEND.itemHeight, LEGEND.textHeight);
 
 /** The room left between the foot of the legend and the top of the plot, in pixels. */
 const UNDER_LEGEND = 5;
@@ -38,7 +44,7 @@ export const GRID = {
   right: 24,
   top:
     LEGEND.padding +
-    LEGEND.lines * LEGEND.lineHeight +
+    LEGEND.lines * LEGEND_LINE +
     (LEGEND.lines - 1) * LEGEND.itemGap +
     UNDER_LEGEND,
   bottom: 44,

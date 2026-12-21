@@ -173,6 +173,23 @@ describe("the risk matrix on a scale by levels", () => {
     ]);
   });
 
+  it("leaves above the plot the lines of the legend it draws [US-4820]", () => {
+    project();
+    const { option } = drawn();
+    const legend = option?.legend as {
+      padding: number;
+      itemGap: number;
+      itemHeight: number;
+      textStyle: { lineHeight: number };
+    };
+    // A line is as high as the higher of its icon and its text, both as ECharts is given them.
+    const line = Math.max(legend.itemHeight, legend.textStyle.lineHeight);
+    // The padding, three lines, the two gaps between them, then 5 pixels before the plot.
+    expect((option?.grid as { top: number }).top).toBe(
+      legend.padding + 3 * line + 2 * legend.itemGap + 5,
+    );
+  });
+
   it("tells in a legend the colour and the stroke of each zone, what the size of a bubble measures, and the opportunity, inert [US-4350]", () => {
     project();
     const { option, size, band } = drawn();

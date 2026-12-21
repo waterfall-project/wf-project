@@ -97,6 +97,7 @@ function renderFrieze(
         kept={undefined}
         colors={colors}
         provenance={{ project: PROJECT, code: "PRJ-001", revision: "Révision en cours" }}
+        readAt={undefined}
         scheduledAt={SCHEDULED_AT}
         scope="timelines:test"
       />

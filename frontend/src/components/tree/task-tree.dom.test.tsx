@@ -48,6 +48,7 @@ function treeOf(depth = 2, colors?: Colors, nodes = core) {
         projectId={PROJECT_ID}
         nodes={hangTree(nodes.filter((node) => node.level <= depth))}
         colors={colors}
+        readAt={undefined}
       />
     </NextIntlClientProvider>
   );

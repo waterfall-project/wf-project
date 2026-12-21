@@ -22,7 +22,7 @@ import { startTransition, useCallback, useEffect, useRef, useState } from "react
 
 import { updateGridPreferences } from "@/api/actions/preferences";
 import type { components } from "@/api/generated/schema";
-import type { Settled } from "@/api/problem";
+import type { Dated, Settled } from "@/api/problem";
 import { rejectedWrite } from "@/components/commands/rejection";
 
 import { MAX_WIDTH, MIN_WIDTH, WIDEST } from "./columns";
@@ -284,8 +284,8 @@ export interface KeptWrite {
  */
 export function useKeptWriter<P>(
   grid: string,
-  write: (key: string, preferences: P) => Promise<Settled>,
-  settled?: (sent: P, result: Settled, write: KeptWrite) => void,
+  write: (key: string, preferences: P) => Promise<Dated>,
+  settled?: (sent: P, result: Dated, write: KeptWrite) => void,
 ): KeptWriter<P> {
   const [outcome, setOutcome] = useState<Settled>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

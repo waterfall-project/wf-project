@@ -15,7 +15,7 @@
  * lanes are a display preference of each user, by timeline (`DisplayPreferences.timelines`,
  * WF-ADM-0040), recorded after a pause as the settings of a grid are; moving a lane modifies no
  * task. Lanes and colours follow the page read anew without the frieze being mounted again
- * (US-4820), by the rule of `kept-colours.ts`.
+ * (US-4820), by the rule of `kept-values.ts`.
  *
  * Each rectangle and each milestone may be given a colour by the user (US-4300, WF-PLA-0140-A): a
  * display preference too, by timeline and by task (`TimelinePreferences.colors`, `colors.ts`),
@@ -53,7 +53,7 @@ import {
 
 import type { components } from "@/api/generated/schema";
 import { updateTimelinePreferences } from "@/api/actions/preferences";
-import type { Settled } from "@/api/problem";
+import type { Dated } from "@/api/problem";
 import {
   type ChartOption,
   type ChartPalette,
@@ -190,6 +190,8 @@ export interface TimelineChartProps {
   readonly colors?: Colors | undefined;
   /** The project and the revision, which the exported image names. */
   readonly provenance: ChartProvenance;
+  /** When the preferences were read, on the clock of the server of Next (`readAtOf`). */
+  readonly readAt: number | undefined;
   /** The instant the dates were last calculated at (`scheduled_at`), which the image names. */
   readonly scheduledAt: string;
   /** The scope the level of the zoom is kept under for the session. */
@@ -418,6 +420,7 @@ function Frieze({
   tasks,
   kept,
   colors,
+  readAt,
   provenance,
   scheduledAt,
 }: TimelineChartProps) {
@@ -451,8 +454,8 @@ function Frieze({
     reread: rereadColours,
   } = useKeptColours(colors);
   const settled = useCallback(
-    (sent: TimelinePreferences | null, result: Settled, write: KeptWrite) => {
-      lanesEnded(sent, result, write.order);
+    (sent: TimelinePreferences | null, result: Dated, write: KeptWrite) => {
+      lanesEnded(sent, result, write);
       coloursEnded(sent, result, write);
     },
     [lanesEnded, coloursEnded],
@@ -463,13 +466,13 @@ function Frieze({
     settled,
   );
   // The lanes and the colours of the page read anew, the tasks or the preferences of which are
-  // then new objects.
+  // then new objects, unless the page was read before the last write ended.
   const { pending } = writer;
   useEffect(() => {
     const waits = pending();
-    rereadLanes(kept, waits);
-    rereadColours(colors, waits);
-  }, [tasks, kept, colors, pending, rereadLanes, rereadColours]);
+    rereadLanes(kept, readAt, waits);
+    rereadColours(colors, readAt, waits);
+  }, [tasks, kept, colors, readAt, pending, rereadLanes, rereadColours]);
   const exported = useProvenance(provenance, name, scheduledAt, t("file"));
   const ids = useId();
   const frame = useRef<HTMLDivElement>(null);

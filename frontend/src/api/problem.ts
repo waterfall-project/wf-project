@@ -522,6 +522,13 @@ export async function decode<T>(call: () => Promise<Answer<T>>): Promise<Outcome
 export type Settled = Outcome<null>;
 
 /**
+ * How a write ended, dated by the server of Next once the API answered (`at`): what tells a page
+ * read before the write from one read after it (`src/components/grid/kept-values.ts`). Undated when
+ * the server action itself never answered.
+ */
+export type Dated = Settled & { readonly at?: number };
+
+/**
  * An outcome, its data left on the server: what an action gives back when the screen only needs
  * to know it succeeded — a session opened, a password changed —, and nothing of the answer.
  */

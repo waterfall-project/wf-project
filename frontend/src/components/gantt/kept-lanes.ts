@@ -1,12 +1,17 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * The lanes a frieze holds against those its account keeps, by the rule of `kept-values.ts`: a
+ * move refused stays on the screen, unless a reading came while the screen held a change.
+ */
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
 
 import type { components } from "@/api/generated/schema";
-import type { Settled } from "@/api/problem";
-import { sameKept } from "@/components/colours/kept-colours";
+import type { Dated } from "@/api/problem";
+import { useKeptValues } from "@/components/grid/kept-values";
+import type { KeptWrite } from "@/components/grid/settings";
 
 /** What the account keeps of a timeline: its lanes and its colours. */
 type TimelinePreferences = components["schemas"]["TimelinePreferences"];
@@ -15,36 +20,16 @@ type TimelinePreferences = components["schemas"]["TimelinePreferences"];
 type KeptLanes = Readonly<Record<string, number>>;
 
 /**
- * The lanes a frieze holds against those its account keeps, by the rule of its colours
- * (`kept-colours.ts`): what hears a write end (`settled`, stable), and what takes the lanes of
- * the page read anew (`reread`, stable).
+ * The lanes a frieze holds, from those the account kept: see `useKeptValues`, `settled` taking
+ * the preference written.
  */
 export function useKeptLanes(kept: KeptLanes | undefined) {
-  const [placed, setPlaced] = useState(kept);
-  // What the account is known to hold, and the rank of the write that told it; unknown after a
-  // write lost once it had left.
-  const account = useRef<{ lanes: KeptLanes | undefined; at: number; unknown: boolean }>({
-    lanes: kept,
-    at: 0,
-    unknown: false,
-  });
-  const settled = useCallback(
-    (sent: TimelinePreferences | null, result: Settled, order: number) => {
-      const unknown = result.kind === "unreachable" && result.sent === true;
-      if ((result.kind === "done" || unknown) && order > account.current.at) {
-        account.current = { lanes: sent?.lanes, at: order, unknown };
-      }
+  const { values, setValues, settled, reread } = useKeptValues(kept, "after_reading");
+  const heard = useCallback(
+    (sent: TimelinePreferences | null, result: Dated, write: KeptWrite) => {
+      settled(sent?.lanes, result, write);
     },
-    [],
+    [settled],
   );
-  const reread = useCallback((read: KeptLanes | undefined, pending: boolean) => {
-    if (!account.current.unknown && sameKept(account.current.lanes, read)) {
-      return;
-    }
-    account.current = { ...account.current, lanes: read, unknown: false };
-    if (!pending) {
-      setPlaced(read);
-    }
-  }, []);
-  return { placed, setPlaced, settled, reread };
+  return { placed: values, setPlaced: setValues, settled: heard, reread };
 }

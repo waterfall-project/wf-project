@@ -6,7 +6,7 @@ import { type ApiClient, createApiClient } from "@/api/client";
 import { ACCOUNT_REFUSALS } from "@/api/problem-kind";
 import { fakeClient } from "@/test/fixtures";
 
-import { requestSession, requestSessionState } from "./request";
+import { readAtOf, requestSession, requestSessionState } from "./request";
 
 const server = vi.hoisted(() => ({ client: undefined as ApiClient | undefined }));
 
@@ -20,6 +20,15 @@ describe("the session of a request", () => {
     const session = await requestSession();
     expect(session?.display_preferences?.theme).toBe("dark");
     expect(session?.permissions).toContain("system_status.read");
+  });
+
+  it("dates the reading of the account before the API is asked [US-4820]", async () => {
+    server.client = fakeClient({ "GET /me": "me" });
+    const before = Date.now();
+    const readAt = readAtOf(await requestSession());
+    expect(readAt).toBeGreaterThanOrEqual(before);
+    expect(readAt).toBeLessThanOrEqual(Date.now());
+    expect(readAtOf(undefined)).toBeUndefined();
   });
 
   it("is none without a session", async () => {
