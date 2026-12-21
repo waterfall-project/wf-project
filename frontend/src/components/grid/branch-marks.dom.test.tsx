@@ -201,6 +201,20 @@ describe("the grids of a branch", () => {
     expect(cellAt(row, "label").closest("tr")?.className).not.toContain("bg-diff-modified");
   });
 
+  it("draw the bar of a task modified in the Gantt, which the grid shows explicitly: shown, with the timelines hidden [WF-REV-0110-A] [US-4920]", () => {
+    // The Gantt is drawn only when `timelines` is hidden and `gantt` shown (#7043): the other tests
+    // of this file hide it, to keep their time.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1600);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1400);
+    const pushed = finishPushedBack();
+    const tasks = { ...pushed, items: pushed.items.filter((node) => node.kind === "task") };
+    const post = rowOf(tasks, "Poste de commande");
+    const shown = { ...PLANNING_SHOWN, hidden_columns: ["timelines"] };
+    render(planning(tasks, OWN, shown));
+    expect(within(cellAt(post, "gantt")).getByRole("img")).toBeVisible();
+  });
+
   it("present a line whose hours change modified in the estimate, with the hours of the base, and its task not in the planning [WF-RIS-0030-A] [WF-REV-0110-A]", () => {
     // Une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les
     // 100 heures de la structure principale, et sa tâche ne l'est pas dans la grille de planning.

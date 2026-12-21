@@ -2657,6 +2657,7 @@
     "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Sa description s’écrit au marquage, quand vous savez ce qui a changé.",
     "createSubmit": "Ouvrir la révision",
     "createQueued": "L’ouverture de la révision est confiée au traitement de fond ; elle est suivie dans « Tâches de fond ».",
+    "openedNoResult": "L’ouverture de la révision a abouti sans désigner de révision : rien n’est ouvert, vérifiez l’historique des révisions.",
     "amendment": {
       "newLabel": "Nouvel avenant",
       "statementHere": "Un avenant est créé sous le libellé donné, à part du projet, et s’ouvre dans cette grille, où vous ajoutez et modifiez tâches et lignes. Rien n’est fusionné.",
@@ -2715,6 +2716,7 @@
     "reopen": "Démarrer le projet"
   },
   "generatePlanning": {
+    "openedNoResult": "L’ouverture de la révision a abouti sans désigner de révision : rien n’est ouvert, vérifiez l’historique des révisions.",
     "title": "Engendrer le planning",
     "lead": "Le lotissement saisi, engendrez le planning : une récapitulative par lot et par poste, une tâche par livrable et leurs jalons de fin.",
     "label": "Engendrer le planning"

@@ -15,6 +15,7 @@ import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tra
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { atCommit } from "@/test/committed";
+import { rejectingReading } from "@/test/rejecting-reading";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 import {
   example,
@@ -700,7 +701,7 @@ describe("« Engendrer le planning » on a project without revision", () => {
     expect(command).not.toHaveAttribute("aria-busy", "true");
   });
 
-  it("tells the failure of the opening with its code, generates nothing, and gives the command back to ask it again [US-4910]", async () => {
+  it("tells the failure of the opening with its code, generates nothing, and gives the command back to ask it again [WF-ARC-0090-A] [US-4910]", async () => {
     const client = serve({
       [CREATE]: { example: "task_open_queued", status: 202 },
       [TASK]: "task_open_horizon_exceeded",
@@ -724,17 +725,9 @@ describe("« Engendrer le planning » on a project without revision", () => {
     });
   });
 
-  it("gives the command back and says so when the action that reads the revision opened is rejected [US-4910]", async () => {
+  it("gives the command back and says so when the action that reads the revision opened is rejected [WF-ARC-0090-A] [US-4910]", async () => {
     const client = serve(OPENING);
-    server.client = new Proxy(client, {
-      get: (target, key) =>
-        key === "GET"
-          ? (route: string, ...rest: unknown[]) =>
-              route === "/projects/{project_id}/revisions/{revision_id}"
-                ? Promise.reject(new Error("the server of Next fails"))
-                : (target.GET as (...args: unknown[]) => unknown)(route, ...rest)
-          : (Reflect.get(target, key) as unknown),
-    });
+    server.client = rejectingReading(client);
     open(generate());
     const command = screen.getByRole("button", { name: "Engendrer le planning" });
     await userEvent.click(command);
@@ -746,16 +739,41 @@ describe("« Engendrer le planning » on a project without revision", () => {
     expect(command).not.toHaveAttribute("aria-busy", "true");
   });
 
-  it("gives the command back and says so when the task succeeded designates no revision [US-4910]", async () => {
+  it("gives the command back and says so when the task succeeded designates no revision [WF-ARC-0090-A] [US-4910]", async () => {
     const client = serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
     open(generate());
     const command = screen.getByRole("button", { name: "Engendrer le planning" });
     await userEvent.click(command);
     await tick();
-    expect(await screen.findByRole("alert")).toHaveTextContent(/injoignable/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.generatePlanning.openedNoResult,
+    );
     expect(client.calls.map((call) => call.route)).not.toContain(SKELETON);
     expect(router.push).not.toHaveBeenCalled();
     expect(command).not.toHaveAttribute("aria-busy", "true");
+  });
+
+  it("takes the alert of an opening without result away when the notice is dismissed [WF-ARC-0090-A]", async () => {
+    serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    await userEvent.click(await screen.findByRole("button", { name: "Fermer l’avis" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("takes the alert of an opening without result away when the command is run again [WF-ARC-0090-A]", async () => {
+    serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.generatePlanning.openedNoResult,
+    );
+    await userEvent.click(command);
+    expect(screen.queryByText(CATALOGUES.fr.generatePlanning.openedNoResult)).toBeNull();
   });
 
   it("reads the page anew when the generation is refused, the revision staying open, tells the refusal, and keeps the focus on the command", async () => {
@@ -801,7 +819,7 @@ describe("« Engendrer le planning » on a project without revision", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("generates nothing, and leads nowhere, when the screen is left before the opening ends [US-4910]", async () => {
+  it("generates nothing, and leads nowhere, when the screen is left before the opening ends [WF-ARC-0090-A] [US-4910]", async () => {
     const client = serve({
       ...OPENING,
       [SKELETON]: { example: "skeleton_generated", status: 201 },

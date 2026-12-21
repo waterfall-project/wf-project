@@ -55,11 +55,7 @@ export interface GanttTask {
  * What the base of a branch carried of a task that the Gantt draws (`Node.base`): the dates and the
  * duration it held, only those that differ.
  */
-interface GanttTaskBase {
-  readonly start?: WorkInstant | null;
-  readonly finish?: WorkInstant | null;
-  readonly duration?: unknown;
-}
+type GanttTaskBase = NonNullable<components["schemas"]["ComparedNodeBase"]["task"]>;
 
 /** What the Gantt reads of a row: its identity, its task, its links. */
 export interface GanttRow {

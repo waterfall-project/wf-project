@@ -1263,8 +1263,7 @@ NodeDifference:
     `removed`, absent from the structure read, returned at the place it had, between the nodes
     that surrounded it, read-only (`editable_fields` empty); `modified`, present on both sides,
     one of whose values changes (`changes`), or a task under which a node is added, removed or
-    modified, or from which a node is moved, so that the mark of a summary task says that its
-    content changes; `unchanged`,
+    modified, or from which a node is moved; `unchanged`,
     everything else (WF-REV-0080, C-361). A removed node occupies its row: `row_number` and
     `position` count the returned tree, removed nodes included, and a moved node is returned
     once, at its new place, `parent` among its `changes`. The tasks modified by their own

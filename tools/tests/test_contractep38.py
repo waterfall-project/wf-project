@@ -174,14 +174,24 @@ def test_the_descriptions_say_what_is_served() -> None:
     assert "every deactivated role that the lines of the revision employ" in _flat(
         roles["description"]
     )
-    # #4669: the node null of a task of a base its differential no longer holds, three times.
+    # #4669: the node null of a task of a base its differential no longer holds, said twice.
     common = _flat(_component("common.yaml", "Problem")["properties"]["params"]["description"])
     assert "a task of a base that its differential no longer holds" in common
     said = _said("updateCostStructure", "422")
     assert "a task of a base that its differential no longer holds" in said
-    # The task of the opening of a revision says the dating of its copy (EP-45, US-4910/L2).
+    # The task of the opening of a revision only points to `problem` for the dating of its copy
+    # (EP-45, US-4910/L2, #7016): the params are said once, above.
     task = _component("common.yaml", "BackgroundTaskRef")["properties"]["kind"]["description"]
-    assert "a task of a base that its differential no longer holds" in _flat(task)
+    assert (
+        "the two codes of its refusal are those of `problem`, never of a 422 of `createRevision`"
+        in _flat(task)
+    )
+    assert "PROJECT_HORIZON_EXCEEDED" not in task
+    assert "TASK_WITHOUT_WORKING_HOURS" not in task
+    assert "PROJECT_HORIZON_EXCEEDED" in common
+    assert (
+        "`resource_roles` for any refusal that would leave a task without a working hour" in common
+    )
     # #5839: a recomputation advances the counter of the structure, of no node.
     lock = _flat(_component("common.yaml", "LockVersion")["description"])
     assert "does not advance the counter of any node" in lock

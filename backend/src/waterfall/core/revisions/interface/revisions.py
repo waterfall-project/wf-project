@@ -8,7 +8,7 @@ partial index on ``draft`` is the second rampart, which decides between two open
 would not have kept apart —, and on a terminal project (``project_not_terminal``). It retains the
 current year for its reference year — the year of the current day of the installation, in its time
 zone (``current_day``, US-4060) —, and is the copy of the last marked revision of the project
-(``_copy_revision(session, source, target)``), which each epic extends table by table by
+(``_copy_revision(session, source, opening)``), which each epic extends table by table by
 ``register_copy``: the structures here, EP-06 the tasks, EP-07 the lines and the images, EP-08 the
 structures it adds; the first revision of a project copies nothing, and is born with its main
 structure alone (WF-REV-0100). Its opening is the fact that moves the project from Created to

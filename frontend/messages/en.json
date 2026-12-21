@@ -2657,6 +2657,7 @@
     "createStatement": "A revision in progress is opened for the project. Its description is written when it is marked, once you know what has changed.",
     "createSubmit": "Open the revision",
     "createQueued": "The opening of the revision is handed to the background processing; it is followed in “Background tasks”.",
+    "openedNoResult": "The opening of the revision succeeded without designating a revision: nothing is opened, check the history of the revisions.",
     "amendment": {
       "newLabel": "New amendment",
       "statementHere": "An amendment is created under the given label, apart from the project, and opens in this grid, where you add and change tasks and lines. Nothing is merged.",
@@ -2715,6 +2716,7 @@
     "reopen": "Start the project"
   },
   "generatePlanning": {
+    "openedNoResult": "The opening of the revision succeeded without designating a revision: nothing is opened, check the history of the revisions.",
     "title": "Generate the planning",
     "lead": "Once the work breakdown is entered, generate the planning: a summary task for each work package and order item, a task for each deliverable and their end milestones.",
     "label": "Generate the planning"

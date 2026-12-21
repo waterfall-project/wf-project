@@ -56,6 +56,8 @@ if TYPE_CHECKING:
 # and the copy sends some 420 statements within the year, 450 a year later, some 50 a structure,
 # none by row. 500 is the declared deviation of US-3070/L3: the pruning at the marking, US-3070/L4
 # (#4587), takes the bases of the 101 away and brings the bound back to 300.
+# The copy of a revision, a private function of the opening, patched by name to be counted.
+COPY = "_copy_revision"
 COPY_STATEMENTS_BOUND = 500
 # The volume of the source the bound is read against: a thinner witness would let a copy by row
 # pass under 200 (PRJ-001: some 1 000 tasks, 5 000 lines).
@@ -83,7 +85,7 @@ def test_the_copy_of_a_revision_sends_fewer_statements_than_its_bound(
     def heard(*arguments: Any) -> None:
         sent.append(str(arguments[2]))
 
-    copy = vars(revisions)["_copy_revision"]
+    copy = getattr(revisions, COPY)
 
     def counted(*arguments: Any, **keywords: Any) -> None:
         # Only the copy: the opening, its reads and its writes around it are not counted.
@@ -94,7 +96,7 @@ def test_the_copy_of_a_revision_sends_fewer_statements_than_its_bound(
         finally:
             event.remove(engine, "before_cursor_execute", heard)
 
-    monkeypatch.setattr(revisions, "_copy_revision", counted)
+    monkeypatch.setattr(revisions, COPY, counted)
     with logging_context(correlation_id="revision-copy"), witness.transaction() as session:
         filters = ContributorFilters(kinds=frozenset({"project_manager"}))
         manager = list_contributors(session, PRJ_001, filters, ContributorSort()).items[0].user_id

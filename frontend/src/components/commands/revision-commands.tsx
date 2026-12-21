@@ -39,7 +39,7 @@ import { Input } from "@/components/ui/input";
 import { ConfirmedCommand } from "./confirmed-command";
 import { commandIcon, PROJECT_COMMAND_ICONS, REVISION_COMMAND_ICONS } from "./icons";
 import type { CommandOffer } from "./offer";
-import { type ObjectNames, OutcomeNotice } from "./outcome-notice";
+import { type ObjectNames, OutcomeNotice, SentenceNotice } from "./outcome-notice";
 
 /** A revision a command is about: where it is, and how the screen names it. */
 export interface RevisionSubject {
@@ -93,6 +93,8 @@ export function CreateRevisionCommand({
   // The revision opened, read before the screen leads to it, and its refusal told here.
   const [reading, setReading] = useState(false);
   const [read, setRead] = useState<Outcome<unknown>>();
+  // A task succeeded that designates no revision: the lack is told, not a service out of reach.
+  const [noResult, setNoResult] = useState(false);
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
@@ -105,7 +107,7 @@ export function CreateRevisionCommand({
       const { result_url: result } = line.task;
       // A succeeded task that designates nothing leads nowhere, and says so.
       if (result == null) {
-        setRead({ kind: "unreachable" });
+        setNoResult(true);
         return;
       }
       setReading(true);
@@ -145,6 +147,7 @@ export function CreateRevisionCommand({
         done={() => t("createQueued")}
         onDone={(task) => {
           setRead(undefined);
+          setNoResult(false);
           setOpening(task);
         }}
       />
@@ -158,6 +161,14 @@ export function CreateRevisionCommand({
           onSucceeded={onOpened}
         />
       )}
+      {noResult ? (
+        <SentenceNotice
+          sentence={t("openedNoResult")}
+          onClear={() => {
+            setNoResult(false);
+          }}
+        />
+      ) : null}
       <OutcomeNotice
         outcome={read}
         names={names}
