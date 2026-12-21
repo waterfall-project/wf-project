@@ -143,6 +143,9 @@ services:
     # processes shows its value (US-5110, #4479). The shell then gives way to the server, process 1.
     # The entrypoint of the image no longer changes user when the command is `sh`, so the service fixes it.
     user: redis
+    # This Compose keeps the password of Redis as is, without the refusal of
+    # compose.prod.yaml and of the chart (#7047): it only receives values drawn by
+    # the repository (development, walkthroughs, CI), never an operator's own.
     command:
       - sh
       - -c
