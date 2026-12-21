@@ -7,8 +7,10 @@
  */
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 
-import { MARKING, WORKING } from "./bounds";
+import catalogue from "../messages/fr.json" with { type: "json" };
+import { MARKING, REPORT_POLLED, REPORT_SEEN, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
+import { FOLLOWING } from "./names";
 import { employRole, wiringService } from "./own-project";
 import type { Seeded } from "./planning-seed";
 import { API } from "./service/realm";
@@ -33,6 +35,8 @@ export async function mark(page: Page, version: string): Promise<void> {
   await expect(task.getByText("Réussie")).toBeVisible({ timeout: MARKING });
   await task.getByRole("button", { name: "Recharger l’écran" }).click();
 }
+
+const { confirmTitle, confirm } = catalogue.exchanges.report;
 
 type Schemas = components["schemas"];
 
@@ -168,8 +172,10 @@ export async function awaitReport(page: Page, report: Locator): Promise<void> {
       await page.reload();
       await page.waitForLoadState("domcontentloaded");
     }
-    expect(await read.count(), "the report of the import says the lines read").toBeGreaterThan(0);
-  }).toPass({ timeout: WORKING });
+    await expect(read, "the report of the import says the lines read").toBeVisible({
+      timeout: REPORT_SEEN,
+    });
+  }).toPass({ timeout: WORKING, intervals: REPORT_POLLED });
 }
 
 /**
@@ -177,10 +183,10 @@ export async function awaitReport(page: Page, report: Locator): Promise<void> {
  */
 export async function applyReport(page: Page, report: Locator, name: string): Promise<void> {
   await report.getByRole("button", { name: "Appliquer l’import" }).click();
-  const confirmation = report.getByRole("form", { name: "Confirmation de l’application" });
-  await confirmation.getByRole("button", { name: "Confirmer l’application" }).click();
+  const confirmation = report.getByRole("form", { name: confirmTitle });
+  await confirmation.getByRole("button", { name: confirm }).click();
   await expect(confirmation).toHaveCount(0);
-  await page.getByRole("button", { name: /^Tâches et messages\s:/ }).click();
+  await page.getByRole("button", { name: FOLLOWING }).click();
   const application = page
     .getByRole("dialog", { name: "Tâches et messages" })
     .getByRole("region", { name: "Tâches de fond" })

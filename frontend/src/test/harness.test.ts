@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 
 import type { PlaywrightTestConfig } from "@playwright/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -553,10 +554,17 @@ describe("the fronts of the harness, one for each worker of the paths (#1477)", 
   );
 });
 
-/** The test titles of a file of the paths, each on its line as the files write them. */
+/**
+ * The titles of the tests of a file of the paths, each followed by the tags the test carries in its
+ * option `{ tag: "…" }` — one tag or a list —, as `e2e/service/backups.spec.ts` writes them: a
+ * title is read where the file puts it on its line, and a tag as a part of what the test says.
+ */
 function titlesOf(file: string): string[] {
   const source = readFileSync(file, "utf-8");
-  return [...source.matchAll(/^test(?:\.\w+)?\(\s*"([^"]+)"/gm)].map((match) => match[1] ?? "");
+  const calls = source.matchAll(/^test(?:\.\w+)?\(\s*"([^"]+)"(?:,\s*\{\s*tag:([^}]*)\})?/gm);
+  return [...calls].map(([, title = "", tags = ""]) =>
+    [title, ...(tags.match(/@[\w-]+/g) ?? [])].join(" "),
+  );
 }
 
 /** Every file of the paths under `e2e/`, its sub-directories included. */
@@ -656,12 +664,51 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
     expect(left).toEqual([]);
   });
 
-  it("finds the paths of a version where it looks for them", () => {
-    const found = pathFiles().flatMap((file) =>
-      titlesOf(file).filter((title) => title.includes("[WF-QUA-0050-A]")),
-    );
-    // The seven flows and the three paths of the actors, in eight tests, and the witness of the
-    // fake back, which the part leaves out by its file.
-    expect(found.length).toBeGreaterThanOrEqual(8);
+  it("reads a tag given as an option, as a path of the platform writes it", () => {
+    const folder = mkdtempSync(join(tmpdir(), "titles-"));
+    try {
+      const file = join(folder, "tagged.spec.ts");
+      writeFileSync(
+        file,
+        [
+          'test("plain [WF-QUA-0050-A]", async () => {});',
+          "test(",
+          '  "tagged [WF-QUA-0050-A]",',
+          '  { tag: "@platform-wide" },',
+          "  async () => {},",
+          ");",
+          'test("listed [WF-QUA-0050-A]", { tag: ["@serial", "@shared"] }, async () => {});',
+        ].join("\n"),
+      );
+      expect(titlesOf(file)).toEqual([
+        "plain [WF-QUA-0050-A]",
+        "tagged [WF-QUA-0050-A] @platform-wide",
+        "listed [WF-QUA-0050-A] @serial @shared",
+      ]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it("finds the paths of a version in the files that carry them", () => {
+    const root = join(import.meta.dirname, "../../e2e");
+    const found = new Map<string, number>();
+    for (const file of pathFiles()) {
+      const count = titlesOf(file).filter((title) => title.includes("[WF-QUA-0050-A]")).length;
+      if (count > 0) {
+        found.set(relative(root, file), count);
+      }
+    }
+    // The three exchanges of the project manager, the path of the administrator, the actual costs,
+    // the indicators of the project manager and the path of the portfolio manager, and the witness
+    // of the fake back, which the part leaves out by its file.
+    expect(Object.fromEntries([...found].sort())).toEqual({
+      "exchanges.spec.ts": 3,
+      "service/actual-costs-import.spec.ts": 1,
+      "service/administrator-path.spec.ts": 1,
+      "service/portfolio-manager.spec.ts": 1,
+      "service/project-manager-indicators.spec.ts": 1,
+      "witness.spec.ts": 1,
+    });
   });
 });

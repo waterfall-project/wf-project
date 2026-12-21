@@ -599,6 +599,8 @@ function releaseProjects(): Project[] {
     },
     {
       // The backup of the whole platform, once the paths beside are done (`BACKS_UP_THE_PLATFORM`).
+      // It depends on `release`: a path of `release` that fails keeps this one from playing, and
+      // the report says it skipped, not why.
       name: "release-backup",
       testMatch: BACKS_UP_THE_PLATFORM,
       grep: VERSION_PATHS,

@@ -84,6 +84,7 @@ interface Backup {
   verification: "pending" | "passed" | "failed";
   is_retained: boolean;
   size_bytes: number;
+  taken_at: string;
 }
 
 const withoutVersion = (schedule: Schedule): Omit<Schedule, "lock_version"> => ({
@@ -265,6 +266,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     const before = new Set((await backups("?limit=100")).map((one) => one.backup_id));
 
     // The backup of the path, taken by the worker, as « Sauvegarder maintenant » asks it.
+    const asked = Date.now();
     const started = await calls.post(`${API}/backups`, { headers });
     expect(started.status(), "POST backups").toBe(202);
     const { task_id: task } = (await started.json()) as { task_id: string };
@@ -278,10 +280,16 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       )
       .toBe("succeeded");
     // The contract links a backup to no task (`BackgroundTaskRef` names no backup, and the task has
-    // no result to read), so the backup is the one the list did not hold before. No other path of
-    // the project `service` takes one: `backups.spec.ts`, which does, is `@platform-wide` and plays
-    // alone, after the others (`playwright.config.ts`, project `restoration`).
-    const taken = (await backups("?limit=100")).find((one) => !before.has(one.backup_id));
+    // no result to read), so the backup is the manual one the list did not hold before, taken after
+    // the request. Another path of the project `service` takes one too
+    // (`administrator-path.spec.ts`, « Sauvegarder maintenant »), and plays in parallel: the origin
+    // and the instant of the request keep a backup asked before ours out; `backups.spec.ts` is
+    // `@platform-wide` and plays alone, after the others (`playwright.config.ts`, project
+    // `restoration`).
+    const taken = (await backups("?limit=100")).find(
+      (one) =>
+        !before.has(one.backup_id) && one.origin === "manual" && Date.parse(one.taken_at) >= asked,
+    );
     expect(taken, "the backup of the path in the list").toBeDefined();
     const id = taken?.backup_id ?? "";
     expect(taken).toMatchObject({ origin: "manual", verification: "passed", is_retained: false });
@@ -482,10 +490,10 @@ test("the copy of a schedule to a declared location is chosen, its location test
     expect(answer.status(), "GET backup-schedule").toBe(200);
     return (await answer.json()) as Schedule;
   };
-  const scheduled = async (): Promise<(Backup & { taken_at: string })[]> => {
+  const scheduled = async (): Promise<Backup[]> => {
     const answer = await calls.get(`${API}/backups?origins=scheduled&limit=100`, { headers });
     expect(answer.status(), "GET backups, scheduled").toBe(200);
-    return ((await answer.json()) as { items: (Backup & { taken_at: string })[] }).items;
+    return ((await answer.json()) as { items: Backup[] }).items;
   };
   const folder = `parcours-${String(Date.now())}`;
   let shipped: Schedule | undefined;
