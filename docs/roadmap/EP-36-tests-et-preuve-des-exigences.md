@@ -1434,6 +1434,18 @@ sa tolérance restent pour les sept exemples qui attendent EP-45, arrivés par c
 les retire (décision de l'auteur du 2026-12-19). Un exemple du noyau n'entre jamais dans la liste hors du harnais : la liste « en
 attente » n'en est pas une.
 
+Le 2026-12-21 (décision de l'auteur, sur la conception proposée par le livreur d'US-4730/L2 dans
+#6591) : environ 2 200 lignes au lieu de 1 000, en trois lots, « Pas avec » entre eux et avec
+US-4820 (`tools/src/wftools/examples.py`). US-4730/L2 #6591 (≈ 750) prend les neuf exemples dont
+la règle est déjà pure ou se sépare simplement de la session, et #6610 à #6612. US-4730/L3 #7099
+(≈ 850) : la mise à jour, la fusion et la survenance. US-4730/L4 #7100 (≈ 730) : les taux — la
+règle gardée aussi en SQL pour la grille, un test sur base comparant les deux —, l'activité, la
+capacité d'un rôle, tout en Python, la probabilité, éprouvée sans base, et la gravité, une
+fonction pure sur les totaux par catégorie d'EP-45 ; il passe l'US `fini`. Une phrase qui dit une
+non-écriture garde cette part au test sur base, nommé en commentaire. L3 et L4 attendent la
+reprise de `main` après EP-45, US-4730b #7101, qu'attend aussi US-4810b #7079. La conception
+s'écrit ici avec L2.
+
 **Hors périmètre.** La reprise des doublons du noyau (US-2780/L4 d'EP-11, retiré : EP-35 et EP-34).
 
 ---
