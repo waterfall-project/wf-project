@@ -4585,7 +4585,13 @@ Rules of the workflows:
   them rebuilds the image. Microsoft's repository keeps its old files; Google's lists the current
   version alone, and that it keeps the old ones is not established: a hash whose file is gone
   fails the build, which says so. The two packages do not go through the mirror (`make mirror`),
-  which holds images alone. No watch signals a version that is behind.
+  which holds images alone. A line `# published chrome <version> <date>` (likewise for `edge`)
+  precedes each package: the date its version was published, the `Last-Modified` of the file at
+  the vendor's (`curl -sI <address of the package>`). The job `browsers` reads it with no network
+  (`make browser-age`, `wftools.browserage`, #7050) and writes a `::warning::` when it is more than
+  eight weeks old — two major versions of Chrome —, when the version of the package is not that of
+  the line, or when the line is missing: raise the date with the version. The warning never fails
+  the job.
 - A path of a part or of the service that fails uploads what Playwright kept
   (`frontend/test-results/`: traces, screenshots, `error-context.md`) as an artifact, on
   failure only, for seven days, under the name `test-results-e2e-<n>` or

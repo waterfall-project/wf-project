@@ -25,7 +25,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
@@ -253,7 +253,10 @@ def upgrade_status(port: int, path: str) -> str:
 
 @pytest.mark.story("US-5150")
 @pytest.mark.unexecuted("skipped where the front's dependencies are not installed")
-@pytest.mark.skipif(not PLAYWRIGHT.is_file(), reason="Playwright is not installed in frontend/")
+@pytest.mark.skipif(
+    not PLAYWRIGHT.is_file() or shutil.which("node") is None,
+    reason="Playwright is not installed in frontend/, or Node is not on the PATH",
+)
 def test_the_real_playwright_serves_at_the_path_the_makefiles_code_hands_it() -> None:
     """The code of the Makefile, played by Node against Playwright's own cli.js (`run-server`)."""
     node = shutil.which("node")
@@ -272,10 +275,13 @@ def test_the_real_playwright_serves_at_the_path_the_makefiles_code_hands_it() ->
         start_new_session=True,
     )
     try:
+        # #7051: a port that answers is the server's only while the server runs: another process
+        # may take the port between its draw and Node's listening, and the server then dies.
         assert wait_until(lambda: server.poll() is not None or listening(port), 60)
         assert server.poll() is None, "the server stopped: its command line was refused"
         assert " 101 " in upgrade_status(port, f"/{drawn}")
         assert " 101 " not in upgrade_status(port, "/")
+        assert server.poll() is None, "the server stopped while it was asked"
     finally:
         with contextlib.suppress(ProcessLookupError):
             os.killpg(server.pid, signal.SIGKILL)
@@ -338,37 +344,83 @@ PULL_ERRORS = [
 ]
 
 
-@pytest.mark.parametrize(("message", "attempts"), PULL_ERRORS)
-def test_the_pull_of_the_work_image_tries_again_on_a_silence_and_not_on_a_refusal(
-    tmp_path: Path, message: str, attempts: int
-) -> None:
-    """A registry that denies the image or does not hold it ends the step at the first attempt."""
+def pull_step() -> dict[str, Any]:
     workflow = yaml.safe_load(
         (REPOSITORY / ".github/workflows/service.yml").read_text(encoding="utf-8")
     )
-    step = next(
+    return next(
         step for step in workflow["jobs"]["paths"]["steps"] if "docker pull" in step.get("run", "")
     )
+
+
+def play_pull(tmp_path: Path, docker: str, bound: str | None = None) -> tuple[Any, int, float]:
+    """Play the step of the pull against a fake ``docker``; return its result, attempts, seconds."""
+    step = pull_step()
     bin_directory = tmp_path / "bin"
     bin_directory.mkdir()
     count = tmp_path / "count"
     (bin_directory / "docker").write_text(
-        f'#!/bin/sh\necho x >> {count}\necho "{message}" >&2\nexit 1\n', encoding="utf-8"
+        f"#!/bin/sh\necho x >> {count}\n{docker}", encoding="utf-8"
     )
-    (bin_directory / "sleep").write_text("#!/bin/sh\n", encoding="utf-8")
+    # The pause between two attempts is skipped; any other sleep is the real one.
+    (bin_directory / "sleep").write_text(
+        '#!/bin/sh\n[ "$1" = 20 ] && exit 0\nexec /bin/sleep "$@"\n', encoding="utf-8"
+    )
     for fake in bin_directory.iterdir():
         fake.chmod(0o755)
+    started = time.monotonic()
     result = subprocess.run(
         ["bash", "-e", "-c", step["run"]],
         env={
             "PATH": f"{bin_directory}:{os.environ['PATH']}",
             "RUNNER_TEMP": str(tmp_path),
             "E2E_IMAGE": "ghcr.io/x/e2e@sha256:0",
-            "PULL_BOUND": str(step["env"]["PULL_BOUND"]),
+            "PULL_BOUND": bound or str(step["env"]["PULL_BOUND"]),
         },
         capture_output=True,
         text=True,
         check=False,
     )
+    attempts = len(count.read_text(encoding="utf-8").split()) if count.exists() else 0
+    return result, attempts, time.monotonic() - started
+
+
+@pytest.mark.parametrize(("message", "attempts"), PULL_ERRORS)
+def test_the_pull_of_the_work_image_tries_again_on_a_silence_and_not_on_a_refusal(
+    tmp_path: Path, message: str, attempts: int
+) -> None:
+    """A registry that denies the image or does not hold it ends the step at the first attempt."""
+    result, count, _ = play_pull(tmp_path, f'echo "{message}" >&2\nexit 1\n')
     assert result.returncode == 1
-    assert len(count.read_text(encoding="utf-8").split()) == attempts
+    assert count == attempts
+
+
+@pytest.mark.story("US-5150")
+def test_a_client_that_hangs_is_stopped_at_the_bound_and_said_so_at_each_attempt(
+    tmp_path: Path,
+) -> None:
+    """#5237: ``timeout`` bounds an attempt, which says ``within`` and starts the next (124)."""
+    result, count, seconds = play_pull(tmp_path, "exec /bin/sleep 30\n", bound="1")
+    assert result.returncode == 1
+    assert count == 4
+    assert seconds < 25
+    for attempt in (1, 2, 3, 4):
+        assert (
+            f"did not give ghcr.io/x/e2e@sha256:0 within 1 s at attempt {attempt}" in result.stderr
+        )
+
+
+@pytest.mark.story("US-5150")
+def test_a_client_that_ignores_the_stop_and_is_killed_is_said_within_the_bound_too(
+    tmp_path: Path,
+) -> None:
+    """#5236: the kill ten seconds later gives 137, not 124: the attempt is said as one expired."""
+    docker = (
+        'if [ "$(wc -l < ' + str(tmp_path / "count") + ')" -ge 2 ]; then exit 0; fi\n'
+        "trap '' TERM\nwhile :; do /bin/sleep 0.2; done\n"
+    )
+    result, count, seconds = play_pull(tmp_path, docker, bound="1")
+    assert result.returncode == 0
+    assert count == 2
+    assert 10 < seconds < 40
+    assert "did not give ghcr.io/x/e2e@sha256:0 within 1 s at attempt 1" in result.stderr

@@ -79,8 +79,14 @@ RUN npm install --global --offline /tmp/pnpm/pnpm.tgz /tmp/pnpm/exe.tgz && rm -r
 # its old files; Google's index lists the current version of the stable channel alone, and whether
 # the pool keeps the older files is not established: a hash whose file is gone stops the build,
 # which says so.
+# The line `# published` before each package is the date its version was published (the
+# Last-Modified of the file on the vendor's server): the job `browsers` reads it, with no network,
+# and warns when it is more than eight weeks old (wftools.browserage, #7050). Raise it with the
+# version.
+# published chrome 159.0.8154.112 2026-12-17
 ADD --checksum=sha256:41145cd1d7b45a1e6138cb5dd57af3ceadd500693c011638c9befc8be8cede84 \
     https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.112-1_amd64.deb /tmp/chrome.deb
+# published edge 159.0.4402.72 2026-12-18
 ADD --checksum=sha256:1cb6ff43d6bb9cb388353a1bc905a04c758bcb22a82aae6e7f1cef5ed8e159ea \
     https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-stable/microsoft-edge-stable_159.0.4402.72-1_amd64.deb /tmp/edge.deb
 RUN dpkg-deb --extract /tmp/chrome.deb / && dpkg-deb --extract /tmp/edge.deb / \

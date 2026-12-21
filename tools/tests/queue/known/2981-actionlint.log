@@ -1,0 +1,2 @@
+2026-11-08T09:00:00.0000001Z download failed for https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz: HTTP 502
+2026-11-08T09:00:00.0000002Z ##[error]Process completed with exit code 1.

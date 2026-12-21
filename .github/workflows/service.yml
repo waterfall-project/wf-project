@@ -146,7 +146,7 @@ jobs:
       # PULL_BOUND (240 s), killed ten seconds later if it ignores the stop: a `docker pull` that
       # hangs gives neither failure nor success (#5135), so the four attempts and the pattern of
       # the refusals would never play and the job would end at its own limit, silent. An attempt
-      # that expires is said and the next one starts; the step has its own limit, above
+      # that expires (124), or that the kill ended (137), is said and the next one starts; the step has its own limit, above
       # 4 x (240 + 10) s + 3 x 20 s, under the one of the job, to fail by its name.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -169,7 +169,7 @@ jobs:
               echo "ghcr.io does not give $E2E_IMAGE: no other attempt" >&2
               exit 1
             fi
-            if [ "$status" = 124 ]; then
+            if [ "$status" = 124 ] || [ "$status" = 137 ]; then
               echo "ghcr.io did not give $E2E_IMAGE within $PULL_BOUND s at attempt $attempt" >&2
             else
               echo "ghcr.io did not give $E2E_IMAGE at attempt $attempt" >&2

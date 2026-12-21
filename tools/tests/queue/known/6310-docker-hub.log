@@ -1,0 +1,2 @@
+2026-12-19T09:00:00.0000001Z Error response from daemon: failed to resolve reference "docker.io/library/python:3.14-slim-trixie": unexpected status from HEAD request to https://registry-1.docker.io/v2/library/python/manifests/3.14-slim-trixie: 502 Bad Gateway
+2026-12-19T09:00:00.0000002Z ##[error]Process completed with exit code 1.

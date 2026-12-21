@@ -1,0 +1,7 @@
+2026-11-12T09:00:00.0000001Z  FAIL  src/components/commands/cost-commands.dom.test.tsx > cost commands > runs the command
+2026-11-12T09:00:00.0000002Z Error: An update to CostCommands inside a test was not wrapped in act(...)
+2026-11-12T09:00:00.0000003Z  ❯ src/components/commands/cost-commands.dom.test.tsx:40:9
+2026-11-12T09:00:00.0000004Z 
+2026-11-12T09:00:00.0000005Z  Test Files  1 failed (40)
+2026-11-12T09:00:00.0000006Z make: *** [Makefile:588: coverage-front] Error 1
+2026-11-12T09:00:00.0000007Z ##[error]Process completed with exit code 2.
