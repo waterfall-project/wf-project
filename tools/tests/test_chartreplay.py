@@ -91,10 +91,11 @@ def test_the_copy_is_anonymised_with_the_services_stopped_then_the_bootstrap_rep
     assert stopped < suspended < waited < anonymised < upgraded
     assert steps[-1] == "logs job/waterfall-install"
     # Then what the hand changed is held given back: instances, availability, the scheduler.
-    available = steps.index(
-        "wait --for=condition=Available deployment/waterfall-api deployment/waterfall-worker "
-        "deployment/waterfall-keycloak --timeout=5m"
+    available = max(
+        steps.index(f"rollout status deployment/waterfall-{name} --timeout=5m")
+        for name in chartreplay.STOPPED
     )
+    assert not any("--for=condition=Available" in step for step in steps)
     course = steps.index("get cronjob/waterfall-scheduler --output jsonpath={.spec.suspend}")
     instances = [
         steps.index(f"get deployment/waterfall-{name} --output jsonpath={{.spec.replicas}}")
@@ -136,10 +137,10 @@ def test_a_job_of_the_scheduler_that_never_ends_fails_the_trial(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     cluster = Cluster()
-    cluster.running = ["pod/waterfall-scheduler-1-x\n"] * 1000
+    cluster.running = ["waterfall-scheduler-1-x   Pending\n"] * 1000
     clock = iter(range(0, 100000, 100))
     monkeypatch.setattr(time, "monotonic", lambda: float(next(clock)))
-    with pytest.raises(TrialError, match="still running"):
+    with pytest.raises(TrialError, match=r"still running.*waterfall-scheduler-1-x\s+Pending"):
         cluster.trial().hold("real@company.test")
 
 
@@ -185,3 +186,11 @@ def test_the_command_is_the_one_the_document_gives() -> None:
     assert "component in (api,worker,keycloak,scheduler)" not in text
     assert chartreplay.ACTIVE in text
     assert "component=scheduler" in text
+    # The wait of the notice ends where the trial's does, and says what to look at then.
+    assert f"timeout {chartreplay.SCHEDULER_WAIT:.0f} sh -c 'until" in text
+    assert "`Pending`" in text
+    assert "`Unknown`" in text
+    assert "--force-conflicts" in text
+    assert "--dry-run=server" in text
+    assert "kubectl rollout status" in text
+    assert "--for=condition=Available" not in text

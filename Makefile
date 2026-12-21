@@ -269,7 +269,7 @@ mock-data-up-to-date: ## The versioned volumes and witness readings and writes a
 	@$(WFTOOLS).mockdata --check
 
 mock: mock-spec ## Serve the fake back on http://localhost:4010 (MOCK_PORT), from the contract's examples
-	@$(PRISM) mock $(MOCK_SPEC) --host 0.0.0.0 --port $(MOCK_PORT)
+	@$(PRISM) mock $(MOCK_SPEC) --host 127.0.0.1 --port $(MOCK_PORT)
 
 dev: mock-spec ## Start the front against the fake back (http://localhost:3000)
 	@PRISM_VERSION=$(PRISM_VERSION) $(COMPOSE_DEV) up --build
