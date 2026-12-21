@@ -108,7 +108,7 @@ test("reads the workload of the revision under way from its address, the context
     // drawn closed by the new reading is opened again and not waited for in vain.
     await expect(async () => {
       if (!(await table.isVisible())) {
-        await figure.getByText("Valeurs du graphique").click();
+        await figure.getByText("Valeurs du graphique").click({ timeout: 2_000 });
       }
       await expect(table).toBeVisible({ timeout: 2_000 });
       await expect(fitter.first()).toBeVisible({ timeout: 2_000 });

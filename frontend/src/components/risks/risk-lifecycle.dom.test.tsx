@@ -195,10 +195,16 @@ describe("le risque relu après une écriture dans son devis propre", () => {
   it("ne relit rien au montage du détail ouvert par un lien, qui vient de lire la page (#6756) [US-4360]", () => {
     vi.useFakeTimers();
     serve({});
-    // A note of traversal an earlier test left in the module of the reading on return is spent by
-    // a detail mounted and gone first: this one then depends on no other test.
-    render(detail(IDENTIFIED)).unmount();
+    // A note of traversal an earlier test would leave in the module of the reading on return,
+    // left here by a traversal told before any detail is mounted.
+    window.history.replaceState(null, "", window.location.href);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    // A first detail spends it: it decides in a task after its mounting, so the timers run before
+    // it is unmounted, and the reading anew it asks for is forgotten. This test then depends on no
+    // other.
+    const first = render(detail(IDENTIFIED));
     vi.runOnlyPendingTimers();
+    first.unmount();
     router.refresh.mockClear();
     render(detail(IDENTIFIED));
     // The page the detail comes with was read by the link followed: the router of Next keeps no
