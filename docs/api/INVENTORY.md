@@ -7,7 +7,7 @@ les réponses en citent d'autres, comptées dans la couverture ci-dessous mais p
 dans le tableau.
 
 **183 opérations sur 140 chemins, dans 13 familles.**
-Le contrat cite **204 des 227 exigences** de la spécification.
+Le contrat cite **204 des 230 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -285,14 +285,16 @@ Le contrat cite **204 des 227 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-23 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+26 sur 230. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
 |---|---|---|
-| ARC | WF-ARC-0010, WF-ARC-0070, WF-ARC-0080 | Choix d'architecture interne : noyau unique, rôles des composants de données, empaquetage, autorité du serveur, absence d'état. Ils se vérifient sur le dépôt et le déploiement. |
+| ADM | WF-ADM-0210 | Le compte technique (WF-ADM-0210), ajouté par la spécification 1.0.16 : EP-47 écrit son contrat (US-5290), dont les issues s'ouvrent avec celles de ses lots. |
+| ARC | WF-ARC-0010, WF-ARC-0070, WF-ARC-0080, WF-ARC-0120 | Choix d'architecture interne : noyau unique, rôles des composants de données, empaquetage, autorité du serveur, absence d'état. Ils se vérifient sur le dépôt et le déploiement. Les clients du contrat (WF-ARC-0120), ajoutés par la spécification 1.0.16 : EP-47 écrit ce que le contrat en dit (US-5320). |
 | CMP | WF-CMP-0010 | Compatibilité des navigateurs et largeurs d'affichage : propriété du front. |
 | DAT | WF-DAT-0050, WF-DAT-0140, WF-DAT-0150 | Partitionnement et migrations : propriétés du schéma, invisibles du contrat. |
+| DEV | WF-DEV-0110 | La page de chiffrage (WF-DEV-0110), ajoutée par la spécification 1.0.16 : EP-46 la réalise sur les opérations du devis et du reste à engager, et y écrit ce que le contrat en cite. |
 | EXP | WF-EXP-0010 | Exploitation : environnements, amorçage, mise à jour, perte maximale. Aucune n'est une opération d'API. |
 | IHM | WF-IHM-0010, WF-IHM-0100, WF-IHM-0140 | Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent dans le front. |
 | INTF | WF-INTF-0010, WF-INTF-0020, WF-INTF-0030, WF-INTF-0170 | Les trois usages d'acteurs décrivent le contenu des rôles prédéfinis, servi par le catalogue des permissions ; la règle de traduction vit dans le front. |
