@@ -50,6 +50,9 @@ EP-46, chaque US qui relève d'une exigence la cite avec tout son Vérif ; les p
 touche pas sont des écarts qui disent qui les constate. Leur portée reste celle des EPIC qui les
 closent : `WF-PLA-0020-A` (EP-06), `WF-DEV-0050-A` (EP-08).
 
+La spécification 1.0.16, du 2026-12-21, a écrit ces Vérif tels que proposés : les critères qui
+les citent portent désormais son texte, et ses exigences nouvelles ont leur identifiant.
+
 Deux règles tranchées par l'auteur le 2026-12-19 ne sont écrites nulle part dans la spécification ;
 une issue `specification` chacune (#7090, #7091) lui en soumet le texte, et les US qui en dépendent portent un
 « Vérif proposé », que les critères reprendront mot pour mot une fois la révision rédigée :
@@ -250,7 +253,7 @@ prédécesseurs (#6893).
 - écart : `WF-PLA-0020-A` — « Une tâche en mode automatique sans prédécesseur commence à la date de début de planning ; avancer cette date d’une semaine l’avance d’autant, ainsi que ses successeurs automatiques. » : constaté par EP-06, non touché.
 - écart : `WF-PLA-0020-A` — « Le successeur d’une tâche d’un jour, lié fin à début avec une avance de cinq jours, commence avant la date de début de planning. » : constaté par EP-06, non touché.
 - écart : `WF-PLA-0020-A` — « Un prédécesseur lié fin à début à une récapitulative, dont une subordonnée manuelle est datée avant sa fin, est signalé avec cette subordonnée. » : constaté par EP-06, non touché.
-- propre à l'US (Vérif proposé, issue `specification` #7090, pour `WF-PLA-0020-A`) : « La date de début ou de fin saisie sur un jalon en mode manuel place le jalon à cette date, au début de la journée travaillée, et il reste un jalon ; son successeur lié fin à début commence le même jour. Un début et une fin différents envoyés ensemble pour un jalon sont refusés, en nommant la règle, et rien n’est écrit. »
+- propre à l'US (Vérif de la spécification 1.0.16, issue `specification` #7090, pour `WF-PLA-0020-A`) : « La date de début ou de fin saisie sur un jalon en mode manuel place le jalon à cette date, au début de la journée travaillée, et il reste un jalon ; son successeur lié fin à début commence le même jour. Un début et une fin différents envoyés ensemble pour un jalon sont refusés, en nommant la règle, et rien n’est écrit. »
 - propre à l'US (décision de l'auteur du 2026-12-19) : saisi sans heure, au début comme à la fin, le jalon se place au début de la journée travaillée du jour saisi, ses deux extrémités au même instant ; une date envoyée avec son heure garde cette heure, comme pour toute tâche manuelle.
 - propre à l'US : passer un jalon automatique en mode manuel le garde à la date que le calcul lui donnait, et il reste un jalon.
 - propre à l'US : la durée d'un jalon reste non saisissable, comme aujourd'hui ; aucune saisie de date ne fait plus d'un jalon une tâche.
@@ -284,8 +287,9 @@ engager soit celui que le plan de charge et le fichier du devis comptent, **afin
 - écart : `WF-DEV-0050-A` — « La grille de devis ne présente pas le montant budgété ; une ligne dont la tâche se place deux ans après l’année de référence, avec une inflation de 2 %, affiche un montant réestimé supérieur de 4,04 % à son montant aux taux de l’année de référence. » : constaté par EP-08, non touché.
 - écart : `WF-DEV-0050-A` — « Dans un différentiel, la modification de la quantité d’une ligne d’une tâche terminée aboutit, et la fusion lui donne ce montant budgété. » : constaté par EP-08, non touché.
 - écart : `WF-DEV-0050-A` — « La grille de devis ne propose la saisie ni de la durée ni des prédécesseurs d’une tâche. » : constaté par EP-08, non touché.
-- écart : `WF-DEV-0050-A` — « Sur un projet En cours, la grille de devis de la structure principale ne propose aucune saisie ni aucune commande d’écriture ; celle d’une structure différentielle les propose. » : constaté par EP-08, non touché.
-- propre à l'US (Vérif proposé, issue `specification` #7091, pour `WF-DEV-0050-A`) : « Une ligne de quantité 3 et de charge 10 heures présente une charge de 10 heures ; le total des heures de la grille, comme celui d’une récapitulative qui la porte, en compte 30, comme le plan de charge. »
+- écart : `WF-DEV-0050-A` — « Sur un projet En cours, la structure principale ne se lit plus en mode devis ; une structure différentielle s'y lit et s'y modifie. » : réécrit par la spécification 1.0.16 (#6412), à la place de la lecture seule de la grille de devis de la structure principale d'un projet En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180).
+- écart : `WF-DEV-0050-A` — « Le délai de paiement n'est pas présenté tant que l'utilisateur n'a pas affiché sa colonne ; affichée, elle se saisit. » : ajouté par la spécification 1.0.16 (#6411) ; EP-46 le réalise (US-5180).
+- propre à l'US (Vérif de la spécification 1.0.16, issue `specification` #7091, pour `WF-DEV-0050-A`) : « Une ligne de quantité 3 et de charge 10 heures présente une charge de 10 heures ; le total des heures de la grille, comme celui d’une récapitulative qui la porte, en compte 30, comme le plan de charge. »
 - propre à l'US (décision de l'auteur du 2026-12-19) : chaque ligne continue de présenter sa charge unitaire, saisie ; le total des heures du pied de la grille, et celui d'une récapitulative qui en présente un, est la somme, sur les lignes retenues, de leur quantité multipliée par leur charge.
 - propre à l'US : la règle vaut pour la grille de devis et pour celle du reste à engager, pour toute structure, et pour chaque total d'heures qu'elles présentent, celui des grandeurs précédentes compris ; le service la calcule, le front ne somme rien (WF-ARC-0020).
 - propre à l'US : au témoin, le total des heures du pied de la grille de devis égale celui du plan de charge de la même structure, et la somme de la colonne « Heures totales » du fichier Excel du devis.

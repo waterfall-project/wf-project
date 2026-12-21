@@ -1267,6 +1267,10 @@ opportunité, **afin que** la provision dise ce que le risque pèserait vraiment
   (#6466) ; EP-45 le réalise (US-4990) ;
 - écart : `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » :
   ajouté par la spécification 1.0.15 (#6466) ; EP-45 le réalise (US-4990) ;
+- écart : `WF-RIS-0010-A` — « Sur un projet dont toutes les révisions sont marquées, la déclaration
+  d'un risque est refusée et nomme la condition manquante, sans créer de révision ; elle aboutit une
+  fois la révision ouverte. » : ajouté par la spécification 1.0.16 (#7054) ; EP-40 le réalisera, à
+  son cadrage ;
 - `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec une
   provision nulle, et figure dans la matrice au plus bas niveau de gravité. » : `matrix_cell` et
   `getProjectRiskMatrix` la classent au premier niveau de gravité, sa part de l'assiette étant sous
