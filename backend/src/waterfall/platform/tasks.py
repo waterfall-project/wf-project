@@ -235,8 +235,9 @@ def report_progress(session: Session, task_id: UUID, progress: int) -> None:
     The task runs in one transaction, which nothing outside reads before it commits: its progress
     is written beside it, on a connection of the same engine, so that ``getBackgroundTask`` reads
     it while the task runs (WF-ARC-0090, WF-IHM-0080). Only a task that runs moves; a progress is
-    bounded to 0 and 99 — the end of the task alone writes 100. A task taken up again starts its
-    progress over, as its work does.
+    bounded to 0 and 99 — the end of the task alone writes 100. A task of opening that is taken up
+    again starts its progress over (``run_opening`` writes 0 first, as its copy does); no other
+    task does.
     """
     bounded = max(0, min(progress, 99))
     engine = session.get_bind().engine
