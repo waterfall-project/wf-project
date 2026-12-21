@@ -239,6 +239,19 @@ def test_the_manifest_of_a_build_on_the_checkout_is_held_without_docker(
     assert said in (output.out if code == 0 else output.err)
 
 
+def make_environment() -> dict[str, str]:
+    """Return the environment of the caller as a make of its own reads it, slot 0 given.
+
+    What the caller's make carries — its variables (MAKEFLAGS), its depth (MAKELEVEL) — and what a
+    test passes as a variable (E2E_BUILT, E2E_DEV_SERVER, SHARD) does not leak in (#5176).
+    """
+    return {
+        name: value
+        for name, value in os.environ.items()
+        if name not in {"E2E_BUILT", "E2E_DEV_SERVER", "SHARD", "MAKEFLAGS", "MAKELEVEL"}
+    } | slots.variables(0)
+
+
 def dry_run(target: str, tier: str, *variables: str) -> list[str]:
     """Return the commands make would run for a target in a tier, without running them.
 
@@ -249,15 +262,10 @@ def dry_run(target: str, tier: str, *variables: str) -> list[str]:
     a hardening that no test can prove. The ports and names of slot 0 are given: the dry run is the
     same in a worktree of a lot that holds no slot (US-1100).
     """
-    environment = {
-        name: value
-        for name, value in os.environ.items()
-        if name not in {"E2E_BUILT", "E2E_DEV_SERVER", "SHARD", "MAKEFLAGS", "MAKELEVEL"}
-    } | slots.variables(0)
     result = subprocess.run(
         ["make", "--dry-run", "--no-print-directory", target, f"TIER={tier}", *variables],
         cwd=REPOSITORY,
-        env=environment,
+        env=make_environment(),
         capture_output=True,
         text=True,
         check=True,
@@ -391,16 +399,38 @@ def test_one_target_installs_every_browser_and_the_paths_of_the_chain_need_chrom
     assert "firefox" not in commands
     assert "msedge" not in commands
     assert [c for c in dry_run("e2e-compat", "full", "E2E_BUILT=1") if "playwright test" in c]
-    # The part of the config the target plays: the dry run does not print an exported variable.
-    database = subprocess.run(
+    assert PLAYS_BROWSERS.search(compat_database())
+
+
+COMPAT_PART = r"^e2e-compat: E2E_PART = browsers$"
+PLAYS_BROWSERS = re.compile(COMPAT_PART, re.MULTILINE)
+
+
+def compat_database() -> str:
+    """Return the database of make for e2e-compat: the dry run does not print an exported variable.
+
+    Made in the environment of a make of its own (#5176).
+    """
+    return subprocess.run(
         ["make", "--print-data-base", "--dry-run", "--no-print-directory", "e2e-compat"],
         cwd=REPOSITORY,
-        env=os.environ | slots.variables(0),
+        env=make_environment(),
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    assert "e2e-compat: E2E_PART = browsers" in database
+
+
+@pytest.mark.story("US-5150")
+def test_the_part_of_e2e_compat_is_read_in_the_environment_of_a_make_of_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A variable of the command line of the make that runs pytest, carried by MAKEFLAGS, would
+    # win over the `export` of the target; the line is anchored, not sought in the whole database.
+    monkeypatch.setenv("MAKEFLAGS", "E2E_PART=x")
+    assert "MAKEFLAGS" not in make_environment()
+    assert PLAYS_BROWSERS.search(compat_database())
+    assert not PLAYS_BROWSERS.search("# e2e-compat: E2E_PART = browsers-and-more\n")
 
 
 def downloaded(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:

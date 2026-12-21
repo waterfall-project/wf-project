@@ -915,7 +915,8 @@ roadmap: ## Confront the stories of docs/roadmap with the requirements of the do
 # The paths of the chain play in Chromium alone (e2e-chromium); the browsers of the specification
 # (WF-CMP-0010-A, US-0290) are Chrome and Edge, the channels of Chromium that Playwright installs
 # from the vendors' packages — which a workstation may refuse without its administrator —, Firefox
-# and WebKit, which stands for Safari. Only the part `browsers` of the chain plays them (e2e-compat).
+# and WebKit, which stands for Safari. Only the part `browsers` of the chain plays them (e2e-compat), in
+# the work image, which carries them (deploy/e2e, #5165): this target is a workstation's.
 e2e-chromium: install-front ## Install Chromium, the browser the end-to-end paths run in
 	@$(PNPM) exec playwright install $(PLAYWRIGHT_INSTALL) chromium
 
@@ -963,8 +964,16 @@ e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2
 # answer ends it, an error too: `run-server` serves only the path drawn, so that something listens
 # on the port is all a request to `/` can tell, and a probe of the path itself would be
 # Playwright's to answer.
+# The path is drawn in the shell and handed to the server by the environment, never by an argument:
+# `ps` shows the arguments of `docker run` and of `node` to every user of the host, which `--network
+# host` makes the loopback of (#5336). The shell gives it to the one command that needs it,
+# E2E_BROWSER_PATH, which wftools.e2eimage passes to Docker by name; and Playwright's `run-server`
+# reads `--path` from its arguments alone, so that Node adds it to its own list, after it started,
+# before it hands the list to Playwright's command line: what `ps` reads, the arguments Node was
+# started with, holds no path. The first argument left is the name of the command, as Playwright's.
+e2e-run-server = process.argv.push("--path", "/" + process.env.E2E_BROWSER_PATH); process.argv.splice(1, 0, "cli"); require(require("path").resolve("node_modules/@playwright/test/cli.js"))
 e2e-port-free = python3 -c 'import socket, sys; sys.exit(socket.socket().connect_ex(("127.0.0.1", $(E2E_BROWSER_PORT))) == 0)'
-e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); $(e2e-in-image) node node_modules/@playwright/test/cli.js run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --path /$$secret --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
+e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); E2E_BROWSER_PATH=$$secret $(e2e-in-image) node -e '$(e2e-run-server)' run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
 
 # The paths play against the front built for production (US-0590): built first by build-front, which
 # Next's cache (.next/cache) shortens after the first time, then started by the harness, told it is
@@ -998,8 +1007,9 @@ e2e-measure: install-front $(call e2e-build) ## The measure of the second of §4
 
 # The paths tagged @browsers — the grids, the Gantt and the curves — on Chrome, Edge, Firefox and WebKit
 # at 1366 points, and those tagged @mobile — the indicators, read and never written — at 360 points
-# (E2E_PART=browsers, frontend/playwright.config.ts, US-0290): the part `browsers` of the chain, which
-# installs the browsers first (make e2e-browsers). Against the front built for production, as the paths.
+# (E2E_PART=browsers, frontend/playwright.config.ts, US-0290): the part `browsers` of the chain, in the
+# work image that carries them; a workstation installs them first (make e2e-browsers). Against the
+# front built for production, as the paths.
 e2e-compat: export E2E_PART = browsers
 e2e-compat: export E2E_BUILT = 1
 e2e-compat: export E2E_WORKERS = $(WORKERS)

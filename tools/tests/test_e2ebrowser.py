@@ -14,13 +14,16 @@ on one that refuses, is played the same way, with a stand-in for Docker.
 """
 
 import contextlib
+import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -30,7 +33,6 @@ from wftools import REPOSITORY
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from pathlib import Path
 
 STAND_IN = """
 import http.server, os, signal, sys, time
@@ -39,12 +41,16 @@ signal.signal(signal.SIGINT, signal.SIG_IGN)
 signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
 port = int(args[args.index("--port") + 1])
 record = os.environ["STAND_IN_RECORD"]
-open(record + ".tmp", "w").write(f"{os.getpid()} {args[args.index('--path') + 1]}")
+path = "/" + os.environ["E2E_BROWSER_PATH"]
+open(record + ".tmp", "w").write(f"{os.getpid()} {path}")
+open(record + ".argv", "w").write(" ".join(args))
 os.replace(record + ".tmp", record)
 time.sleep(float(os.environ.get("STAND_IN_DELAY", "0")))
 http.server.HTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler).serve_forever()
 """
-LINES = re.compile(r"^(E2E_BROWSER_PORT|e2e-port-free|e2e-browser) \??=.*$", re.MULTILINE)
+LINES = re.compile(
+    r"^(E2E_BROWSER_PORT|e2e-port-free|e2e-run-server|e2e-browser) \??=.*$", re.MULTILINE
+)
 PROBE = """{lines}
 E2E_IMAGE = image
 probe: ; @cd . && {{ $(e2e-browser) $(COMMAND); }}
@@ -171,6 +177,57 @@ def test_the_paths_connect_to_the_path_the_server_was_given_and_the_server_stops
     second = probe.start("true")
     second.communicate(timeout=60)
     assert probe.served()[1] != path
+
+
+@pytest.mark.story("US-5150")
+def test_the_path_is_given_by_the_environment_and_in_no_argument(probe: Probe) -> None:
+    """#5336: the arguments of the command, which `ps` shows, hold no path; the environment does."""
+    run = probe.start("true")
+    run.communicate(timeout=60)
+    _, path = probe.served()
+    arguments = Path(f"{probe.record}.argv").read_text(encoding="utf-8")
+    assert re.fullmatch(r"/[0-9a-f]{32}", path)
+    assert path not in arguments
+
+
+@pytest.mark.story("US-5150")
+def test_node_hands_the_path_to_playwrights_command_line_and_not_to_its_own_arguments(
+    tmp_path: Path,
+) -> None:
+    """The code of the Makefile, played by Node against a stand-in of Playwright's cli.js."""
+    node = shutil.which("node")
+    assert node is not None, "Node is the chain's"
+    cli = tmp_path / "node_modules" / "@playwright" / "test" / "cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text(
+        "const fs = require('fs');"
+        " fs.writeFileSync('seen.json', JSON.stringify({argv: process.argv.slice(1),"
+        " started: fs.readFileSync('/proc/self/cmdline', 'utf8').split('\\0')}));",
+        encoding="utf-8",
+    )
+    code = re.search(r"^e2e-run-server = (.*)$", Probe.text(), re.MULTILINE)
+    assert code is not None
+    drawn = "0123456789abcdef0123456789abcdef"
+    subprocess.run(
+        [node, "-e", code.group(1), "run-server", "--host", "127.0.0.1", "--port", "1", "--unsafe"],
+        cwd=tmp_path,
+        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        check=True,
+        timeout=60,
+    )
+    seen = json.loads((tmp_path / "seen.json").read_text(encoding="utf-8"))
+    assert seen["argv"] == [
+        "cli",
+        "run-server",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "1",
+        "--unsafe",
+        "--path",
+        f"/{drawn}",
+    ]
+    assert drawn not in " ".join(seen["started"])
 
 
 def test_a_port_already_taken_stops_before_the_server_starts(probe: Probe) -> None:

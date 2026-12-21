@@ -4438,7 +4438,9 @@ The full tier aims at under eight minutes in the queue for its longest job
   image (`mcr.microsoft.com/playwright`) at the version of `@playwright/test` that
   `frontend/pnpm-lock.yaml` resolves, pinned by its digest, with `make`, the Python of
   `tools/.python-version` as `python3`, pnpm at the version of `packageManager` and Docker's client:
-  Chromium and its system packages are there, nothing comes from the Ubuntu mirror, whose throughput
+  Chromium and its system packages are there, and Chrome and Edge in a layer of their own (the
+  packages of Google and of Microsoft of one version, by their hash, extracted: the job `browsers`
+  installs nothing, #5165); nothing comes from the Ubuntu mirror, whose throughput
   and answers are not ours (#472, #2913). It is built for amd64 alone, the architecture of the
   runners and of the workstations. It is published on `ghcr.io/waterfall-project/e2e`, tagged by
   the hash of its directory, and asked of the registry (`make e2e-image`), whenever `e2e` or
@@ -5100,7 +5102,10 @@ Chromium, the browser of the paths; `make e2e-browsers` installs every one of th
 (Chromium, Chrome, Edge, Firefox, WebKit) and `make e2e-compat`, the part `browsers` of the chain
 (`E2E_PART=browsers`), plays on them the paths tagged `@browsers` — grids, Gantt, curves — at 1366
 points, and in the project `mobile`, at 360 points, those tagged `@mobile`: the views of the
-indicators, readable and with no input (WF-CMP-0010-A, US-0290).
+indicators, readable and with no input (WF-CMP-0010-A, US-0290). Both targets are a workstation's: in
+the chain, the work image carries the five browsers already — Chrome and Edge in a layer of
+`deploy/e2e/Dockerfile`, extracted from the packages of one version whose hash is checked (#5165) —
+and the job `browsers` runs `make e2e-compat` alone, installing nothing.
 `make e2e SHARD=i/N` plays only the i-th of N shards of the paths, spread by measured
 duration (`tools/e2e-durations.json`, which `make e2e-durations` refreshes), like each of the
 chain's runners (« The chain »; `SHARD` does not combine with `TESTS=<file>`, which the recipe

@@ -4483,7 +4483,9 @@ Le palier complet vise moins de huit minutes dans la file pour son travail le pl
   Playwright (`mcr.microsoft.com/playwright`) à la version de `@playwright/test` que résout
   `frontend/pnpm-lock.yaml`, épinglée par son empreinte, avec `make`, le Python de
   `tools/.python-version` en `python3`, pnpm à la version de `packageManager` et le client de
-  Docker : Chromium et ses paquets système y sont, rien ne vient du miroir d'Ubuntu, dont le débit
+  Docker : Chromium et ses paquets système y sont, comme Chrome et Edge, d'une couche à eux (les
+  paquets de Google et de Microsoft d'une version, par leur empreinte, extraits : le travail
+  `browsers` n'installe rien, #5165) ; rien ne vient du miroir d'Ubuntu, dont le débit
   et la réponse ne sont pas les nôtres (#472, #2913). Elle est construite pour amd64 seulement,
   l'architecture des runners et des postes. Elle est publiée sur `ghcr.io/waterfall-project/e2e`,
   étiquetée par l'empreinte de son répertoire, et demandée au registre (`make e2e-image`), dès
@@ -5155,7 +5157,10 @@ Chromium, le navigateur des parcours ; `make e2e-browsers` installe tous ceux de
 (Chromium, Chrome, Edge, Firefox, WebKit) et `make e2e-compat`, la part `browsers` de la chaîne
 (`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
 1366 points, et dans le projet `mobile`, à 360 points, ceux étiquetés `@mobile` : les vues
-d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290).
+d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290). Les deux cibles sont celles d'un
+poste : dans la chaîne, l'image de travail porte déjà les cinq navigateurs — Chrome et Edge dans
+une couche de `deploy/e2e/Dockerfile`, extraits des paquets d'une version dont l'empreinte est
+vérifiée (#5165) — et le travail `browsers` ne lance que `make e2e-compat`, sans rien installer.
 `make e2e SHARD=i/N` ne joue que le i-ième de N morceaux des parcours, répartis par durée
 mesurée (`tools/e2e-durations.json`, que rafraîchit `make e2e-durations`) — `SHARD` ne se combine pas
 avec `TESTS=<fichier>`, que la recette refuse : le fichier peut être dans un autre morceau ;
