@@ -187,7 +187,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Améliorations d'ergonomie et de supervision, d'après les essais manuels de décembre | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activités et taux horaires par activité | livré | EP-35 |
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Lisibilité des écrans et des graphiques, d'après les essais manuels de mi-décembre | livré | EP-42, EP-43 |
-| [EP-45](EP-45-gestion-des-branches.md) | Gestion des branches : avenants et devis propres des risques | en cours | EP-30, EP-42, EP-38, EP-44 |
+| [EP-45](EP-45-gestion-des-branches.md) | Gestion des branches : avenants et devis propres des risques | livré | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | Une seule page des coûts : le devis et le reste à engager réunis | prêt | EP-44, EP-45 |
 | [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients du contrat et compte technique | prêt | EP-39 |
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections relevées à la rédaction du manuel utilisateur | prêt | EP-45 |

@@ -1,7 +1,7 @@
 ---
 id: EP-45
 titre: Gérer les branches de la structure principale — avenants et devis propres des risques : ce qu'elles coûtent à porter, ce qu'on en lit, et l'ouverture d'une révision qui les reprend
-statut: en cours
+statut: livré
 depend_de: EP-30, EP-42, EP-38, EP-44
 famille: front, back
 issue: 6421
@@ -470,7 +470,8 @@ l'attendent (« Ce que l'auteur a décidé le 2026-12-16 »).
   fait des imports et des exports) : une ligne présente est mise à jour ou créée, une tâche ou une
   ligne absente est inchangée, rien n'est retiré. **Cela revient sur la décision du 2026-12-13**
   (« un fichier filtré est refusé à l'import ») **et sur la révision 1.0.15** (`WF-INTF-0100-A`,
-  `WF-INTF-0110-A`) ; #6766 le soumet à l'auteur. L'écran qui désigne l'avenant à l'import est
+  `WF-INTF-0110-A`) ; l'auteur l'a accepté le 2026-12-20, le critère d'US-4950 le suit, et
+  #6766 porte le changement de la spécification. L'écran qui désigne l'avenant à l'import est
   d'EP-46.
 - **La table de l'historique** offre le choix de ses colonnes et leur largeur ; le graphe, la
   version et les commandes ne se masquent pas.
@@ -800,7 +801,7 @@ Les modules ne se lisent que par leur interface. `core/risks` dépend toujours d
 
 - **`createRevision` juge puis dépose.** Les refus d'aujourd'hui — projet terminal, révision en
   cours, tâche de fond qui court — sont jugés dans la requête, qui répond 202 avec la tâche ; la
-  tâche exécute la copie (`_open`, `copy_revision`) dans une seule transaction : interrompue, elle
+  tâche exécute la copie (`_open`, `_copy_revision`) dans une seule transaction : interrompue, elle
   ne laisse rien, et se reprend. `apply_rate_update` et la description voyagent avec la demande ; la
   proposition de mise à jour des taux se lit avant, comme aujourd'hui (`getRateUpdateProposal`).
 - **La progression** avance d'un pas par table copiée (`register_copy`, `register_copy_end`) ;
@@ -1264,8 +1265,7 @@ vingt risques après un avenant de 12 138 ms à 669 ms ; celle des clés étrang
 
 - **statut** : fini
 - **exigences** : `WF-REV-0010-A`
-- **opérations** : `createRevision`, `getBackgroundTask`, `getBackgroundTaskResult`,
-  `getRevision`, `listRevisions`
+- **opérations** : `createRevision`, `getBackgroundTask`, `getRevision`, `listRevisions`
 - **issue** : #6435
 
 **En tant que** chef de projet, **je veux** que l'ouverture d'une révision rende la main aussitôt
