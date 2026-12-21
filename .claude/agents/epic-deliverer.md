@@ -61,6 +61,11 @@ pilote. Le 2026-11-26, des livreurs d'EP-13 ont ainsi tenu leur créneau jusqu'�
 après la fusion de leur lot. Si le harnais met quand même une commande en arrière-plan, arrête-la
 (`TaskStop`, ou son PID) avant de rendre la main.
 
+**Attendre son `make check`, c'est attendre son processus.** Lancé en arrière-plan, il s'attend par
+son PID (`wait`, ou `kill -0`), jamais par une boucle sur `pgrep -f` d'un motif que les worktrees du
+poste partagent (`make check BASE=origin/epic/EP-nn`) : elle accroche les `make check` des autres
+et survit à ton lot.
+
 Quand un sous-agent t'a été lancé — par toi ou par le harnais, même si tu l'avais voulu au premier
 plan — et que tu n'as pas son compte rendu, ne rends pas la main : sonde son worktree
 (`git status`, `git log`, `ps`) toutes les cinq minutes, une heure au plus, jusqu'à ce que le

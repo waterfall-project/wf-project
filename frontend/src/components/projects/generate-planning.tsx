@@ -78,6 +78,8 @@ export function GeneratePlanning({
   // The generation that follows the opening, under way, and what the API answered of it.
   const [generating, setGenerating] = useState(false);
   const [generated, setGenerated] = useState<Outcome<unknown>>();
+  // A task succeeded that designates no revision: the lack is told, not a service out of reach.
+  const [noResult, setNoResult] = useState(false);
   // Whether the screen is still the one the call was made from: it is not once left.
   const here = useRef(true);
   useEffect(() => {
@@ -108,7 +110,7 @@ export function GeneratePlanning({
     (line: EndLine) => {
       const { result_url: result } = line.task;
       if (result == null) {
-        setGenerated({ kind: "unreachable" });
+        setNoResult(true);
         return;
       }
       setGenerating(true);
@@ -128,6 +130,7 @@ export function GeneratePlanning({
   );
   const generate = async (): Promise<Outcome<unknown>> => {
     setGenerated(undefined);
+    setNoResult(false);
     if (revisionId !== undefined) {
       return generateOn(revisionId, false);
     }
@@ -160,6 +163,11 @@ export function GeneratePlanning({
           onSucceeded={onOpened}
         />
       )}
+      {noResult ? (
+        <p role="alert" className="text-sm text-destructive">
+          {t("openedNoResult")}
+        </p>
+      ) : null}
       <OutcomeNotice
         outcome={generated}
         onClear={() => {

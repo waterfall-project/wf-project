@@ -20,6 +20,7 @@ import { POLL_INTERVAL } from "@/components/tasks/task-entry";
 import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectCommandRule } from "@/test/command-rule";
+import { rejectingReading } from "@/test/rejecting-reading";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 import type { ProjectContext } from "@/navigation/context";
@@ -183,26 +184,13 @@ describe("the opening of the current revision", () => {
     expect(client.calls.map((call) => call.route)).not.toContain(RESULT);
   });
 
-  /** Make the reading of the revision opened reject, as an action of Next that fails does. */
-  function rejectingReading(client: FakeClient) {
-    server.client = new Proxy(client, {
-      get: (target, key) =>
-        key === "GET"
-          ? (route: string, ...rest: unknown[]) =>
-              route === "/projects/{project_id}/revisions/{revision_id}"
-                ? Promise.reject(new Error("the server of Next fails"))
-                : (target.GET as (...args: unknown[]) => unknown)(route, ...rest)
-          : (Reflect.get(target, key) as unknown),
-    });
-  }
-
-  it("gives the command back and tells the failure when the action that reads the revision opened is rejected [US-4910]", async () => {
+  it("gives the command back and tells the failure when the action that reads the revision opened is rejected [WF-ARC-0090-A] [US-4910]", async () => {
     const client = serve({
       [CREATE]: { example: "task_open_queued", status: 202 },
       [TASK]: "task_open_succeeded",
       [READ]: "revision_created",
     });
-    rejectingReading(client);
+    server.client = rejectingReading(client);
     show(followed());
     await openRevision();
     await tick();
@@ -211,7 +199,7 @@ describe("the opening of the current revision", () => {
     expectGivenBack(openCommand());
   });
 
-  it("gives the command back and tells it when the task succeeded designates no revision [US-4910]", async () => {
+  it("gives the command back and tells it when the task succeeded designates no revision [WF-ARC-0090-A] [US-4910]", async () => {
     serve({
       [CREATE]: { example: "task_open_queued", status: 202 },
       [TASK]: "task_succeeded",
@@ -219,12 +207,14 @@ describe("the opening of the current revision", () => {
     show(followed());
     await openRevision();
     await tick();
-    expect(await screen.findByRole("alert")).toHaveTextContent(/injoignable/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.revisionCommands.openedNoResult,
+    );
     expect(router.push).not.toHaveBeenCalled();
     expectGivenBack(openCommand());
   });
 
-  it("tells the refusal of the reading of the revision opened (404), leads nowhere and gives the command back [US-4910]", async () => {
+  it("tells the refusal of the reading of the revision opened (404), leads nowhere and gives the command back [WF-ARC-0090-A] [US-4910]", async () => {
     serve({
       [CREATE]: { example: "task_open_queued", status: 202 },
       [TASK]: "task_open_succeeded",
@@ -244,7 +234,7 @@ describe("the opening of the current revision", () => {
     expectGivenBack(openCommand());
   });
 
-  it("leads nowhere when the screen is left before the reading of the revision answers [US-4910]", async () => {
+  it("leads nowhere when the screen is left before the reading of the revision answers [WF-ARC-0090-A] [US-4910]", async () => {
     const release = held();
     const client = fakeClient(
       {
@@ -291,6 +281,8 @@ describe("the opening of the current revision", () => {
     });
     expect(router.push).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).not.toContain(READ);
+    // Nothing went wrong: the end of a task it only waited for tells no failure.
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("asks no description: the dialogue keeps its confirmation, and sends none [US-4220]", async () => {
@@ -368,7 +360,7 @@ describe("the opening of the current revision", () => {
     expect(within(tasksRegion()).queryByRole("progressbar")).toBeNull();
   });
 
-  it("tells the failure of its task with its code, leads nowhere, and gives the command back to ask the opening again [US-4910]", async () => {
+  it("tells the failure of its task with its code, leads nowhere, and gives the command back to ask the opening again [WF-ARC-0090-A] [US-4910]", async () => {
     const client = serve({
       [CREATE]: { example: "task_open_queued", status: 202 },
       [TASK]: "task_open_horizon_exceeded",
