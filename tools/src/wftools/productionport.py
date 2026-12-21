@@ -149,7 +149,7 @@ def _ask(read: Read, command: Sequence[str]) -> str:
     nothing behind (#6876). ``sudo`` is setuid root, which the caller cannot kill: ``ss`` under it
     is bounded from inside by ``timeout`` (``SUDO_SOCKETS``), whose code ``TIMED_OUT`` is a
     limit reached, said as the other (#7046). A ``sudo`` that exits otherwise has refused, or ``ss``
-    failed: the report says what its ``sudoers`` must allow.
+    failed: the report says so, and what its ``sudoers`` must allow.
     """
     try:
         code, said = read(list(command))
@@ -163,8 +163,8 @@ def _ask(read: Read, command: Sequence[str]) -> str:
         if code == TIMED_OUT:
             return f"({SOCKETS[0]} gives no answer in {SUDO_LIMIT} s)"
         return (
-            f"(sudo exits {code}: its sudoers must let it run `timeout {SUDO_LIMIT} ss` without "
-            "a password)"
+            f"(sudo exits {code}: refused by its sudoers? it must let it run "
+            f"`timeout {SUDO_LIMIT} ss` without a password; or ss failed)"
         )
     return f"({command[0]} exits {code})"
 

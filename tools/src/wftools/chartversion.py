@@ -91,8 +91,9 @@ def renamed_tree(read: Read, commit: str) -> bool:
 
     The chart of a commit designates the images its publication wrote: the key ``images.names``
     holds their names from the lot that renamed them, and a chart before it has none. A tree that
-    cannot be read, or holds no chart, is taken for a renamed one: the nearest commits are, and a
-    wrong answer fails loudly, the registry holding no image under the names asked.
+    cannot be read as a tree, or holds no chart, is taken for a renamed one: the nearest commits
+    are, and a wrong answer fails loudly, the registry holding no image under the names asked. A
+    ``values.yaml`` that is not valid YAML, or not a mapping, raises ``UpgradeError``.
     """
     code, values = _git(read, "show", f"{commit}:{VALUES_FILE}")
     if code != 0:
@@ -102,7 +103,10 @@ def renamed_tree(read: Read, commit: str) -> bool:
     except yaml.YAMLError as error:
         message = f"the values of the chart of {commit} cannot be read: {error}"
         raise UpgradeError(message) from error
-    document = cast("dict[str, Any]", found) if isinstance(found, dict) else {}
+    if found is not None and not isinstance(found, dict):
+        message = f"the values of the chart of {commit} are not a mapping"
+        raise UpgradeError(message)
+    document = cast("dict[str, Any]", found or {})
     section = document.get("images")
     names = cast("dict[str, Any]", section).get("names") if isinstance(section, dict) else None
     return isinstance(names, dict) and all(

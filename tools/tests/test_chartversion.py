@@ -339,10 +339,10 @@ def test_a_base_published_after_the_renaming_is_looked_for_under_the_new_names()
         ("images:\n  digests: {}\n", 0, False),
         ("images:\n  names:\n    front: wf-project-frontend\n", 0, False),
         ("# wf-project-frontend wf-project-backend wf-project-keycloak\nimages: {}\n", 0, False),
-        ("[]\n", 0, False),
+        ("", 0, False),
         ("", 128, True),
     ],
-    ids=["names", "no names", "some names", "names in a comment", "not a mapping", "unreadable"],
+    ids=["names", "no names", "some names", "names in a comment", "empty", "unreadable"],
 )
 def test_a_tree_is_renamed_by_the_key_images_names_of_its_values(
     values: str, code: int, renamed: bool
@@ -357,6 +357,13 @@ def test_a_tree_is_renamed_by_the_key_images_names_of_its_values(
 def test_values_that_are_not_yaml_fail_by_name() -> None:
     read, _ = history("images: [unclosed\n", set())
     with pytest.raises(UpgradeError, match=r"values of the chart of .* cannot be read"):
+        chartversion.renamed_tree(read, BASE)
+
+
+@pytest.mark.story("US-5160")
+def test_values_that_are_not_a_mapping_fail_by_name() -> None:
+    read, _ = history("[]\n", set())
+    with pytest.raises(UpgradeError, match=r"values of the chart of .* are not a mapping"):
         chartversion.renamed_tree(read, BASE)
 
 

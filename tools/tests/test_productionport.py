@@ -268,7 +268,17 @@ def test_a_sudo_that_refuses_says_what_its_sudoers_must_allow() -> None:
     said = productionport.holders(
         lambda command: (1, "") if command[0] == "sudo" else (0, ""), root=True
     )
-    assert "sudo exits 1: its sudoers must let it run `timeout 8 ss` without a password" in said
+    assert "sudo exits 1: refused by its sudoers? it must let it run `timeout 8 ss`" in said
+
+
+@pytest.mark.story("US-5160")
+def test_a_code_of_sudo_does_not_name_the_sudoers_as_the_sure_cause() -> None:
+    # `timeout` that finds no `ss` exits 127, as `ss` failing does: the cause is not established.
+    said = productionport.holders(
+        lambda command: (127, "") if command[0] == "sudo" else (0, ""), root=True
+    )
+    assert "sudo exits 127: refused by its sudoers? it must let it run" in said
+    assert "or ss failed" in said
 
 
 @pytest.mark.story("US-5160")
