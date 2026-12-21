@@ -915,8 +915,9 @@ roadmap: ## Confront the stories of docs/roadmap with the requirements of the do
 # The paths of the chain play in Chromium alone (e2e-chromium); the browsers of the specification
 # (WF-CMP-0010-A, US-0290) are Chrome and Edge, the channels of Chromium that Playwright installs
 # from the vendors' packages — which a workstation may refuse without its administrator —, Firefox
-# and WebKit, which stands for Safari. Only the part `browsers` of the chain plays them (e2e-compat), in
-# the work image, which carries them (deploy/e2e, #5165): this target is a workstation's.
+# and WebKit, which stands for Safari. Only the part `browsers` of the chain plays them
+# (e2e-compat), in the work image, which carries them (deploy/e2e, #5165): this target is a
+# workstation's.
 e2e-chromium: install-front ## Install Chromium, the browser the end-to-end paths run in
 	@$(PNPM) exec playwright install $(PLAYWRIGHT_INSTALL) chromium
 
@@ -1005,11 +1006,11 @@ e2e-measure: export E2E_BUILT = 1
 e2e-measure: install-front $(call e2e-build) ## The measure of the second of §4.6.2 alone, against the front built for production (US-0110)
 	@$(PNPM_HEAVY) exec playwright test
 
-# The paths tagged @browsers — the grids, the Gantt and the curves — on Chrome, Edge, Firefox and WebKit
-# at 1366 points, and those tagged @mobile — the indicators, read and never written — at 360 points
-# (E2E_PART=browsers, frontend/playwright.config.ts, US-0290): the part `browsers` of the chain, in the
-# work image that carries them; a workstation installs them first (make e2e-browsers). Against the
-# front built for production, as the paths.
+# The paths tagged @browsers — the grids, the Gantt and the curves — on Chrome, Edge, Firefox and
+# WebKit at 1366 points, and those tagged @mobile — the indicators, read and never written — at
+# 360 points (E2E_PART=browsers, frontend/playwright.config.ts, US-0290): the part `browsers` of
+# the chain, in the work image that carries them; a workstation installs them first (make
+# e2e-browsers). Against the front built for production, as the paths.
 e2e-compat: export E2E_PART = browsers
 e2e-compat: export E2E_BUILT = 1
 e2e-compat: export E2E_WORKERS = $(WORKERS)

@@ -4571,6 +4571,21 @@ Rules of the workflows:
   image (and its key, `backend/pgdg.asc`), the runners and the pandoc of the chain, and
   `maven.compiler.release` of the extension's `pom.xml`, which stays at 21 on purpose (the
   Java of the Keycloak image, not the build JDK): it is bumped when that image changes Java.
+- **Chrome and Edge of the work image** (`deploy/e2e/Dockerfile`, #5165): two `.deb` packages of
+  one version, which nothing raises — Dependabot does not read these addresses, and the image is
+  rebuilt only when a file of `deploy/e2e` changes. WF-CMP-0010-A asks for the last two major
+  versions: the author reads the two versions again at each major version of Chrome and Edge,
+  about every four weeks, and at Dependabot's monthly pull request at the latest. Chrome: the
+  `Version` line of `google-chrome-stable` in
+  `https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages`, which gives the
+  `Filename` and the `SHA256` too. Edge: the latest of
+  `https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-stable/`, its hash in
+  `dists/stable/main/binary-amd64/Packages` of the same repository. The two `ADD --checksum` change
+  address and hash; the image's tag is the hash of the directory, so the pull request that changes
+  them rebuilds the image. Microsoft's repository keeps its old files; Google's lists the current
+  version alone, and that it keeps the old ones is not established: a hash whose file is gone
+  fails the build, which says so. The two packages do not go through the mirror (`make mirror`),
+  which holds images alone. No watch signals a version that is behind.
 - A path of a part or of the service that fails uploads what Playwright kept
   (`frontend/test-results/`: traces, screenshots, `error-context.md`) as an artifact, on
   failure only, for seven days, under the name `test-results-e2e-<n>` or

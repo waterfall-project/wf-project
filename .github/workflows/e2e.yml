@@ -128,7 +128,8 @@ jobs:
     # of 20-21 December 2026, the job took 170 to 231 seconds (median 178), `make e2e-compat` 98 to
     # 160 (median 114), and the 30 to 37 seconds of `make e2e-browsers`, which the job no longer
     # plays, are inside them: at most 200 seconds now. 10 minutes is three times the slowest, and
-    # leaves room for a slow runner and for the pull of an image that carries two more browsers.
+    # leaves room for a slow runner and for the pull of an image that carries two more browsers
+    # (about 360 MB heavier: its pull is not measured yet, to review at the first real measure).
     timeout-minutes: 10
     env:
       E2E_BUILT: "1"

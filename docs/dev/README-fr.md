@@ -4624,6 +4624,22 @@ Règles des workflows :
   `maven.compiler.release` du `pom.xml` de l'extension,
   qui reste à 21 exprès (le Java de l'image de Keycloak, pas le JDK de construction) : il se
   relève quand cette image change de Java.
+- **Chrome et Edge de l'image de travail** (`deploy/e2e/Dockerfile`, #5165) : deux paquets `.deb`
+  d'une version, que rien ne relève — Dependabot ne lit pas ces adresses, et l'image ne se
+  reconstruit que lorsqu'un fichier de `deploy/e2e` change. WF-CMP-0010-A demande les deux
+  dernières versions majeures : l'auteur relève les deux versions à chaque majeure de Chrome et
+  d'Edge, soit environ toutes les quatre semaines, et à la pull request mensuelle de Dependabot au
+  plus tard. Chrome : la ligne `Version` de `google-chrome-stable` dans
+  `https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages`, qui donne aussi
+  le `Filename` et le `SHA256`. Edge : le plus récent de
+  `https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-stable/`, son empreinte
+  dans `dists/stable/main/binary-amd64/Packages` du même dépôt. Les deux `ADD --checksum` changent
+  d'adresse et d'empreinte ; l'étiquette de l'image est le hachage du répertoire, de sorte que la
+  pull request qui les change fait reconstruire l'image. Le dépôt de Microsoft garde ses anciens
+  fichiers ; celui de Google ne liste que la version courante, et qu'il garde les anciens n'est pas
+  établi : une empreinte dont le fichier a disparu fait échouer la construction, qui le dit. Ces
+  deux paquets ne passent pas par le miroir (`make mirror`), qui ne porte que des images. Aucune
+  veille ne signale une version en retard.
 - Un parcours de bout en bout ou de service qui échoue verse ce que Playwright a gardé
   (`frontend/test-results/` : traces, captures, `error-context.md`) en artefact, sur échec
   seulement, pour sept jours, sous le nom `test-results-e2e-<n>` ou `test-results-service-<n>`

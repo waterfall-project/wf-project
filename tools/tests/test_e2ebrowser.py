@@ -8,7 +8,8 @@ ignores SIGINT as a server in a container does, and stops on SIGTERM; it writes 
 and renames it, so that a record that exists is whole. What is held: the paths know a path drawn at
 each run, the port must be free, a server that dies ends the wait at once, and a shell interrupted
 stops the server. Whatever a test started is stopped at its end, even when it failed.
-That Playwright's `run-server` takes `--path` is not seen here.
+That Playwright's `run-server` takes `--path` is seen against the real cli.js where the front's
+node_modules holds it (a test declared unexecuted otherwise), and not by the others.
 The pull of the image by service.yml, which tries again on a registry that does not answer and not
 on one that refuses, is played the same way, with a stand-in for Docker.
 """
@@ -228,6 +229,57 @@ def test_node_hands_the_path_to_playwrights_command_line_and_not_to_its_own_argu
         f"/{drawn}",
     ]
     assert drawn not in " ".join(seen["started"])
+
+
+PLAYWRIGHT = REPOSITORY / "frontend" / "node_modules" / "@playwright" / "test" / "cli.js"
+
+
+def listening(port: int) -> bool:
+    with socket.socket() as probe:
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def upgrade_status(port: int, path: str) -> str:
+    """Return the status line that a WebSocket handshake at `path` is answered with."""
+    request = (
+        f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
+        "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
+    )
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as connection:
+        connection.sendall(request.encode())
+        return connection.recv(1024).decode(errors="replace").split("\r\n", 1)[0]
+
+
+@pytest.mark.story("US-5150")
+@pytest.mark.unexecuted("skipped where the front's dependencies are not installed")
+@pytest.mark.skipif(not PLAYWRIGHT.is_file(), reason="Playwright is not installed in frontend/")
+def test_the_real_playwright_serves_at_the_path_the_makefiles_code_hands_it() -> None:
+    """The code of the Makefile, played by Node against Playwright's own cli.js (`run-server`)."""
+    node = shutil.which("node")
+    assert node is not None, "Node is the chain's"
+    code = re.search(r"^e2e-run-server = (.*)$", Probe.text(), re.MULTILINE)
+    assert code is not None
+    drawn = "0123456789abcdef0123456789abcdef"
+    port = free_port()
+    flags = ["--host", "127.0.0.1", "--port", str(port), "--unsafe"]
+    server = subprocess.Popen(
+        [node, "-e", code.group(1), "run-server", *flags],
+        cwd=PLAYWRIGHT.parents[3],
+        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        assert wait_until(lambda: server.poll() is not None or listening(port), 60)
+        assert server.poll() is None, "the server stopped: its command line was refused"
+        assert " 101 " in upgrade_status(port, f"/{drawn}")
+        assert " 101 " not in upgrade_status(port, "/")
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(server.pid, signal.SIGKILL)
+        server.wait(timeout=10)
 
 
 def test_a_port_already_taken_stops_before_the_server_starts(probe: Probe) -> None:
