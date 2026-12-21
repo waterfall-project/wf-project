@@ -12,7 +12,7 @@ Under the chart, the **Detail by role and by task**: a grid from the role to the
 
 ## Its commands
 
-At the top of the plan, then **Show**:
+At the top of the plan, each choice applying as soon as it is made:
 
 - **Basis**: **Budget of the reference revision**, **Remaining of a marked revision** or **Remaining of the current revision**. Only the bases the project admits are offered: the budget of the reference when the project has a reference revision, the remaining of a marked revision when it has one, the current revision always — alone, with neither.
 - **Marked revision**, for the basis of a marked revision: each of those of the project.
@@ -35,7 +35,7 @@ The detail sums nothing: the load of a month of a role is the chart’s, that of
 
 ## Keyboard gestures
 
-- `Tab` goes through the choice of the basis, of the revision and of the node, **Show**, then the commands of the chart; `Enter` on **Values of the chart** unfolds or folds the table.
+- `Tab` goes through the choice of the basis, of the revision and of the node, then the commands of the chart; `Enter` on **Values of the chart** unfolds or folds the table.
 - The table of the values, when it overflows its box, scrolls with the arrows once reached.
 - The grid of the detail is a single `Tab` stop: the arrows move the active cell, `Enter` on the label of a task follows its link to the planning grid; `Alt` and `-` folds a role, `Alt` and `+` unfolds it.
 - `F1` opens this help.

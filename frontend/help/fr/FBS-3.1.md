@@ -6,7 +6,7 @@ Les paramètres de coûts de l’installation, hors de tout projet, que chaque p
 
 De haut en bas, chaque partie sous son titre :
 
-- [les natures et les catégories de coûts](FBS-3.1.1.md) : deux tables, les **Natures de coût** puis les **Catégories de coût** ;
+- [les natures et les catégories de coûts](FBS-3.1.1.md) : trois tables, les **Natures de coût**, les **Catégories de coût** puis les **Activités** ;
 - les [taux horaires](FBS-3.1.2.md) : une ligne par catégorie de main-d’œuvre, une colonne par année.
 
 Chaque table est triée, cherchée, filtrée et paginée par le serveur, et tient sa propre hauteur. Les listes ne montrent que les objets actifs par défaut ; le filtre « État » montre aussi les désactivés : rien ne se supprime dans le référentiel, un objet se désactive et peut être réactivé. Un objet désactivé n’est plus proposé à la saisie, et reste lisible partout où il est employé.
@@ -36,6 +36,6 @@ Rien ne se calcule ici : chaque table montre les objets tels que le serveur les 
 
 ## Voir aussi
 
-- [Les natures et les catégories de coûts](FBS-3.1.1.md), [les taux horaires](FBS-3.1.2.md), [la correspondance de l’extraction des coûts réels](FBS-3.1.3.md) ;
+- [Les natures et les catégories de coûts](FBS-3.1.1.md), [les taux horaires](FBS-3.1.2.md), [la correspondance de l’extraction des coûts réels](FBS-3.5.md) ;
 - [les paramètres de ressources](FBS-3.2.md), où chaque rôle de ressource se rattache à une catégorie de main-d’œuvre ;
 - [la structure des coûts du portefeuille](FBS-2.4.md), qui ventile les montants par nature de coût.
