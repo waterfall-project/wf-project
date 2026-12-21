@@ -308,6 +308,11 @@ from waterfall.core.planning.scheduling import (
 from waterfall.core.planning.scheduling import (
     DurationUnit as DurationUnit,
 )
+
+# Beside the interface (US-3480): the unit of a lag, which the files of the witness write.
+from waterfall.core.planning.scheduling import (
+    LagUnit as LagUnit,
+)
 from waterfall.core.planning.scheduling import (
     UnitConstants as UnitConstants,
 )
@@ -391,6 +396,7 @@ __all__ = [
     "Holding",
     "InflationView",
     "InstantSent",
+    "LagUnit",
     "LineSort",
     "NodeCreation",
     "NodeFilters",

@@ -254,7 +254,13 @@ marquage l'attend, puis se voit refusé, et le marquage attend l'écrivain comme
 Chaque EPIC qui ajoute une table révisionnée lui donne un déclencheur de cette forme. Les verrous se
 prennent dans un seul ordre : la révision, puis son projet, jamais le projet avant la révision.
 Un module en importe un autre par `waterfall.core.<module>.interface`, jamais par ses
-tables. Le noyau n'importe ni l'API ni le worker, qui ne s'importent pas l'un l'autre.
+tables. L'API, le worker et le témoin suivent la même règle : d'un module du noyau, ils
+n'importent que son `interface` — ni le fichier d'un objet, fût-il dans le paquet `interface`, ni
+le paquet du module —, imports sous `TYPE_CHECKING` compris (US-3480). Une fonction qui porte le
+nom de son fichier (`workload`, `index_history`) s'appelle alors par le module, `from
+waterfall.core.estimate import interface as estimate_interface` puis
+`estimate_interface.workload(…)` : import-linter lit `from …interface import workload` comme un
+import du fichier. Le noyau n'importe ni l'API ni le worker, qui ne s'importent pas l'un l'autre.
 
 Ce qui n'est pas une fonction du métier — réglages et secrets, journaux, corrélation, exceptions
 typées — vit dans `waterfall.platform`, sous le noyau : le noyau, l'API et le worker l'importent,
