@@ -21,8 +21,10 @@
 #   keycloak-realm applies it at each start of the Compose;
 # - the components Keycloak and the Redis of the chart, read once the realm is applied (the Job
 #   `components`, after the installation and each upgrade);
-# - the bootstrap, after the installation alone, once the realm is applied: the link of the first
-#   administrator is in the log of its Job, which stays until the next installation.
+# - the bootstrap, after the installation, once the realm is applied: the link of the first
+#   administrator is in the log of its Job, which stays until the next installation. After an
+#   upgrade as well when `bootstrap.replay` is true (US-5120): the replay of a copy restored and
+#   anonymised, whose link of the administrators kept the bootstrap writes anew.
 #
 # Helm waits for each hook, by its weight, and fails the installation with the first that fails.
 # Each reaches its components in TLS, their certificates checked against the roots of its pod
@@ -381,7 +383,9 @@ spec:
 ---
 # The bootstrap (US-0420): the migrations, then what nobody may enter without, and the link of the
 # first administrator, alone on its standard output. As the owner of the tables (#701), with the
-# secret of the client of the bootstrap (#652). Once: a second run would write a second link.
+# secret of the client of the bootstrap (#652). Once: a second run would write a second link, and
+# does an installation already bootstrapped nothing — which is why `bootstrap.replay` may be true
+# for the one upgrade after the anonymisation of a copy, and false again at the next.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -389,7 +393,7 @@ metadata:
   labels:
     {{- include "waterfall.labels" (list . "install") | nindent 4 }}
   annotations:
-    {{- include "waterfall.hook" (list "post-install" 10) | nindent 4 }}
+    {{- include "waterfall.hook" (list (include "waterfall.bootstrapEvents" .) 10) | nindent 4 }}
 spec:
   backoffLimit: 0
   template:

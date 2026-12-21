@@ -156,7 +156,13 @@ scheduler:
 # The bootstrap (US-0420), run once after the installation: the link of the first administrator is
 # in the log of its Job. `avatarMaxBytes` is the largest avatar a user may give, in bytes, at most
 # 8 MiB (WATERFALL_AVATAR_MAX_BYTES).
+# `replay` (US-5120): true makes the Job of the bootstrap a hook of the upgrade as well, for the one
+# upgrade that carries it: on a copy restored and anonymised, it writes the link of the
+# administrators kept (docs/exploitation/anonymisation.md); on an installation already
+# bootstrapped it does nothing. Set it with `helm upgrade --set bootstrap.replay=true`, and leave it
+# false otherwise. Anything but true or false stops the rendering.
 bootstrap:
+  replay: false
   adminEmail: ""
   defaultLanguage: fr
   currency: ""

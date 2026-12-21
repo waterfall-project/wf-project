@@ -444,3 +444,15 @@ helm.sh/hook: {{ index . 0 }}
 helm.sh/hook-weight: {{ index . 1 | quote }}
 helm.sh/hook-delete-policy: before-hook-creation
 {{- end -}}
+
+{{/*
+The events of the hook of the bootstrap: the installation, and the upgrade as well when
+bootstrap.replay is true (US-5120). Anything but true or false stops the rendering.
+*/}}
+{{- define "waterfall.bootstrapEvents" -}}
+{{- $replay := .Values.bootstrap.replay -}}
+{{- if not (kindIs "bool" $replay) -}}
+{{- fail (printf "bootstrap.replay: true or false, not %q" (toString $replay)) -}}
+{{- end -}}
+{{- if $replay -}}post-install,post-upgrade{{- else -}}post-install{{- end -}}
+{{- end -}}

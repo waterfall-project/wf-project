@@ -43,6 +43,10 @@ and, once more:
 - then the test of a restoration, as the platform plans it, on a scheduled backup: its environment
   is reachable by no one while it runs, and is gone once it has ended (WF-EXP-0060-A, US-2930,
   ``wftools.chartrestoretest``);
+- then the replay of the bootstrap on a copy anonymised: the services stopped, the copy anonymised
+  in the service of the restoration, the chart upgraded with ``bootstrap.replay`` true, which makes
+  the Job of the bootstrap run anew and write the link of the administrators kept (US-5120, #5144,
+  ``wftools.chartreplay``);
 - on the components of the operator's, the chart makes none of its own, and the migrations ended
   before the installation began.
 
@@ -82,6 +86,7 @@ from wftools import (
     chartimages,
     chartk3s,
     chartload,
+    chartreplay,
     chartrestoretest,
     chartstateless,
     kubetools,
@@ -663,6 +668,18 @@ class Trial:
         image = reference(image_of("waterfall"), tag)
         chartrestoretest.RestoreTestTrial(self.kubectl, self.read, image).hold()
 
+    def hold_replay(self, values: Mapping[str, Any]) -> None:
+        """Anonymise the copy and replay the bootstrap by the value of the chart (US-5120, #5144).
+
+        The chart is upgraded to ``values`` with ``bootstrap.replay`` true, as the document says.
+        """
+        replayed = {**values, "bootstrap": {**values.get("bootstrap", {}), "replay": True}}
+        replay = chartreplay.ReplayTrial(
+            self.kubectl, self.run, self.read, lambda: self.upgrade(replayed), self.platform
+        )
+        replay.hold(ADMIN)
+        self.rolled_out()
+
     def hold_provided(self) -> None:
         """Hold that the chart made no data component, and that it migrated before it installed."""
         found = output(
@@ -773,6 +790,7 @@ def hold_the_rest(
     trial.scale(values, browser, ADMIN, SCALED_TO)
     trial.hold_stateless(values, browser)
     trial.hold_restore_test(tag)
+    trial.hold_replay(values)
     trial.remove()
     print("the chart, on the data components of an operator:", flush=True)
     trial.prepare()
