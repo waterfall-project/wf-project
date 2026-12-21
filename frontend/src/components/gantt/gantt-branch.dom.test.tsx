@@ -65,7 +65,13 @@ function planning(
     differential = true,
     structure = AMENDMENT,
     locale = "fr",
-  }: { differential?: boolean; structure?: typeof AMENDMENT; locale?: Locale } = {},
+    hidden = SHOWN.hidden_columns,
+  }: {
+    differential?: boolean;
+    structure?: typeof AMENDMENT;
+    locale?: Locale;
+    hidden?: string[];
+  } = {},
 ) {
   return (
     <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
@@ -75,7 +81,7 @@ function planning(
         structureVersion={5}
         filters={{ kinds: ["task"] }}
         query={NO_QUERY}
-        preferences={SHOWN}
+        preferences={{ ...SHOWN, hidden_columns: hidden }}
         undoable
         editable
         differential={differential}
@@ -210,15 +216,47 @@ describe("the Gantt of a branch", () => {
         .querySelector("rect[rx]")
         ?.getAttribute("stroke-dasharray"),
     ).toBeNull();
-    // The bar takes no gesture: nothing is written.
-    const target = bar ?? cell;
-    fireEvent.pointerDown(target, { clientX: 100 });
-    fireEvent.pointerMove(target, { clientX: 220 });
-    fireEvent.pointerUp(target, { clientX: 220 });
-    fireEvent.mouseDown(target, { clientX: 100 });
-    fireEvent.mouseMove(target, { clientX: 220 });
-    fireEvent.mouseUp(target, { clientX: 220 });
+    // The Gantt is read, never entered: the same gestures, on the bar of a task removed and on that
+    // of a living one, write nothing (the svg takes no pointer, so the two cannot differ).
+    const living = ganttOf(ownTasks, "Reprise du câblage des armoires").querySelector("rect[rx]");
+    for (const target of [bar ?? cell, living ?? cell]) {
+      fireEvent.pointerDown(target, { clientX: 100 });
+      fireEvent.pointerMove(target, { clientX: 220 });
+      fireEvent.pointerUp(target, { clientX: 220 });
+      fireEvent.mouseDown(target, { clientX: 100 });
+      fireEvent.mouseMove(target, { clientX: 220 });
+      fireEvent.mouseUp(target, { clientX: 220 });
+    }
     expect(client.calls.filter((call) => call.route === TASK)).toEqual([]);
+  });
+
+  it("does not mark a summary modified by its content alone, as the grid does not [US-4930] [WF-REV-0110-A]", () => {
+    // « Installation sur site », a summary whose base differs by its amounts alone.
+    const summaries: NodeList = {
+      ...amendmentTasks,
+      items: amendmentTasks.items.map((node) =>
+        node.task?.label === "Installation sur site"
+          ? { ...node, base: { task: { base_amount: "18600.00" } } }
+          : node,
+      ),
+    };
+    render(planning(summaries));
+    const cell = ganttOf(summaries, "Installation sur site");
+    expect(cell.querySelector("g[data-difference]")).toBeNull();
+    expect(cell.querySelector("text")).toBeNull();
+  });
+
+  it("keeps the sign of a bar when the columns of dates are hidden, the Gantt drawing the dates itself [US-4930] [WF-REV-0110-A]", () => {
+    // The Gantt column is one of those that differ (`DRAWN_FIELDS`): hiding the columns of dates
+    // does not unmark a task whose dates differ, while the sign is that of the columns shown.
+    render(
+      planning(amendmentTasks, {
+        hidden: [...SHOWN.hidden_columns, "duration", "start", "finish"],
+      }),
+    );
+    const cell = ganttOf(amendmentTasks, "Installation sur site");
+    expect(cell.querySelector("g[data-difference=modified]")).not.toBeNull();
+    expect(cell.querySelector("text")?.textContent).toBe("M");
   });
 
   it("names in a legend the differences it draws and the base, none outside a branch [US-4930]", () => {

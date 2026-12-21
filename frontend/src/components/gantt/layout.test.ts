@@ -359,15 +359,36 @@ describe("the layout of the Gantt", () => {
       expect(gone?.base).toBeUndefined();
     });
 
-    it("keeps the base within the axis, and the axis to the dates of the rows", () => {
+    // US-4930 : la barre de la base n'est pas tronquée, l'axe l'atteint.
+    it("reaches the axis to the dates of the base of a task modified, so that its bar is not cut", () => {
       const early: GanttRow = {
         ...rowOf("moved"),
         node_id: "early",
+        base: { task: { start: { date: "2026-02-02", hours: "0" } } },
+      };
+      const alone = ganttLayout([early, rowOf("added")], undefined, (row) =>
+        row.node_id === "early" ? "modified" : "added",
+      );
+      expect(alone.ticks[0]).toBe(day("2026-02-01"));
+      expect(alone.bar(early)?.base?.from).toBeGreaterThan(0);
+      expect(alone.bar(early)?.base?.from).toBeCloseTo(alone.at(day("2026-02-02")));
+      expect(alone.bar(early)?.base?.to).toBeLessThanOrEqual(1);
+      // Without a branch, the axis is that of the dates of the rows.
+      expect(ganttLayout([early]).ticks[0]).toBe(day("2026-04-01"));
+    });
+
+    it("reaches the axis to the base of a task removed, drawn within it", () => {
+      const gone: GanttRow = {
+        ...rowOf("removed"),
+        node_id: "gone",
         base: { task: { start: { date: "2026-01-05", hours: "0" } } },
       };
-      const alone = ganttLayout([early], undefined, () => "modified");
-      expect(alone.bar(early)?.base?.from).toBe(0);
-      expect(alone.ticks[0]).toBe(day("2026-04-01"));
+      const layout = ganttLayout([gone, rowOf("moved")], undefined, (row) =>
+        row.node_id === "gone" ? "removed" : undefined,
+      );
+      expect(layout.bar(gone)?.from).toBeGreaterThanOrEqual(0);
+      expect(layout.bar(gone)?.to).toBeLessThanOrEqual(1);
+      expect(layout.ticks[0]).toBe(day("2026-01-01"));
     });
   });
 });

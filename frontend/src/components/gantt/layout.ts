@@ -283,11 +283,6 @@ function differenceOf(marked: string | null | undefined): GanttDifference | unde
   return marked === "added" || marked === "modified" || marked === "removed" ? marked : undefined;
 }
 
-/** The share of the axis a place of the base takes, kept within the axis. */
-function kept(share: number): number {
-  return Math.min(Math.max(share, 0), 1);
-}
-
 /** What a base carried of the dates of a task: where it started and finished. */
 interface CarriedDates {
   readonly start: number;
@@ -347,7 +342,7 @@ function datedBy(carried: CarriedDates | undefined): CarriedDates | undefined {
   return carried?.dated === true ? carried : undefined;
 }
 
-/** The bar of the base a task carries, its places kept within the axis; none for a task without. */
+/** The bar of the base a task carries, on the axis that reaches it; none for a task without. */
 function baseBar(
   carried: CarriedDates | undefined,
   at: (time: number) => number,
@@ -355,8 +350,8 @@ function baseBar(
   return carried === undefined
     ? undefined
     : {
-        from: kept(at(carried.start)),
-        to: kept(at(carried.finish)),
+        from: at(carried.start),
+        to: at(carried.finish),
         start: carried.startDate,
         finish: carried.finishDate,
       };
@@ -371,15 +366,38 @@ function baseBar(
  * On a branch, `difference` tells what the grid marks on a row (US-4930): the bar of a task
  * added, modified or removed bears it, a task removed is drawn at the dates of its base, and a task
  * modified whose base carries a date or the duration has the bar of its base beside it. The axis is
- * that of the dates the rows have; the layout compares nothing, the base is the server's.
+ * that of the dates the rows have, reaching the dates the base carried of the rows marked, so
+ * that no base bar is cut; the layout compares nothing, the base is the server's.
  */
 export function ganttLayout<Row extends GanttRow>(
   rows: readonly Row[],
   start?: string,
   difference?: (row: Row) => string | null | undefined,
 ): GanttLayout {
+  const marks = new Map(
+    difference === undefined ? [] : rows.map((row) => [row.node_id, differenceOf(difference(row))]),
+  );
+  // What the base carried of a row marked modified or removed, which the bar of the base shows.
+  const carriedOf = (row: GanttRow) => {
+    const kind = marks.get(row.node_id);
+    const { task } = row;
+    if (kind === undefined || task === null || task === undefined) {
+      return undefined;
+    }
+    const carried = carriedBy(task, row.base?.task);
+    return kind === "removed" ? datedBy(carried) : carried;
+  };
   const times = rows
-    .flatMap(({ task }) => [anchor(task, false) ?? [], anchor(task, true) ?? []])
+    .flatMap((row) => {
+      const { task } = row;
+      const carried = carriedOf(row);
+      return [
+        anchor(task, false) ?? [],
+        anchor(task, true) ?? [],
+        carried?.start ?? [],
+        carried?.finish ?? [],
+      ];
+    })
     .flat();
   // The axis reaches the planning start date, so that its mark is always drawn: a structure whose
   // tasks all begin after it, or whose dates are all before it, still shows where it stands.
@@ -397,9 +415,6 @@ export function ganttLayout<Row extends GanttRow>(
   const links = linksOf(rows, index);
   const parts = partsByRow(links, at);
   const marked = start === undefined ? undefined : at(midnight(start));
-  const marks = new Map(
-    difference === undefined ? [] : rows.map((row) => [row.node_id, differenceOf(difference(row))]),
-  );
   const barOf = (row: GanttRow): GanttBar | undefined => {
     const { task } = row;
     const [start, finish] = [anchor(task, false), anchor(task, true)];
@@ -407,10 +422,10 @@ export function ganttLayout<Row extends GanttRow>(
       return undefined;
     }
     const kind = marks.get(row.node_id);
-    const carried = kind === undefined ? undefined : carriedBy(task, row.base?.task);
+    const carried = carriedOf(row);
     // A task removed is read in its place, which its base gave it: at its dates, of the base where
-    // the branch carries them.
-    const moved = kind === "removed" ? datedBy(carried) : undefined;
+    // the branch carries them (`carriedOf` has kept those it dated only).
+    const moved = kind === "removed" ? carried : undefined;
     return {
       from: at(moved?.start ?? start),
       to: at(moved?.finish ?? finish),
