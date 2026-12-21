@@ -1242,7 +1242,7 @@ branche n'offre pas : son montant est celui d'US-4940.
 
 ## US-4930 — Le Gantt d'une branche montre ce qu'elle ajoute, déplace et abandonne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0070-A`
 - **opérations** : `listNodes`
 - **issue** : #6443
@@ -1265,6 +1265,16 @@ il se lit (#6408).
 
 **Notes de réalisation.** `frontend/src/components/gantt/` ne lit pas `Node.difference`. Les valeurs
 de la base viennent de la lecture d'US-4920 : le Gantt ne calcule rien (WF-ARC-0020).
+
+**Réalisé.** La grille donne au Gantt la différence qu'elle marque (`useShownDifference`,
+`dense-grid-parts.tsx`, passée par `around` à `GanttRows`) : la règle d'US-4920 s'y applique, une tâche dont
+seul le coût change n'est pas marquée. `ganttLayout` (`layout.ts`) porte sur chaque barre sa différence et,
+pour une tâche modifiée dont `base` porte une date ou la durée, la barre de la base ; une tâche retirée
+est dessinée aux dates de sa base quand elle en porte. `branch-bar.tsx` dessine le trait de la couleur de
+la marque, le signe (`+`, `-`, `M`, `markCharacter`), la tâche retirée creuse et en pointillés, la barre
+fine de la base, l'infobulle des deux dates, la légende ; `bars.tsx` reçoit les parties d'une rangée tirées
+de `gantt.tsx`. Le nom accessible dit la différence et les dates de la base. L'axe et l'image exportée sont
+ceux d'avant. Tests : `layout.test.ts`, `gantt-branch.dom.test.tsx`.
 
 **Hors périmètre.** Les chronologies et l'arborescence de tâches. Les images exportées.
 

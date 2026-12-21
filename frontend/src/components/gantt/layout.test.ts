@@ -271,4 +271,103 @@ describe("the layout of the Gantt", () => {
       expect(layout.crossing(2).map(({ part, down }) => [part, down])).toEqual([["passes", false]]);
     });
   });
+
+  describe("on a branch", () => {
+    const task = (from: string, to: string) => ({
+      start: { date: from, hours: "0" },
+      finish: { date: to, hours: "8" },
+      is_summary: false,
+      is_milestone: false,
+    });
+    // A task moved from 6-10 April to 13-17 April, one added, one removed, one whose cost alone
+    // changes, one whose duration alone changes.
+    const rows: GanttRow[] = [
+      {
+        node_id: "moved",
+        task: task("2026-04-13", "2026-04-17"),
+        base: { task: { start: { date: "2026-04-06", hours: "0" } } },
+      },
+      { node_id: "added", task: task("2026-04-13", "2026-04-14"), base: null },
+      { node_id: "removed", task: task("2026-04-06", "2026-04-08") },
+      { node_id: "cost", task: task("2026-04-06", "2026-04-08"), base: { task: {} } },
+      {
+        node_id: "longer",
+        task: task("2026-04-06", "2026-04-10"),
+        base: { task: { duration: { value: "3", unit: "d" } } },
+      },
+    ];
+    const marks: Record<string, string | undefined> = {
+      moved: "modified",
+      added: "added",
+      removed: "removed",
+      cost: "unchanged",
+      longer: "modified",
+    };
+    const layout = ganttLayout(rows, undefined, (row) => marks[row.node_id]);
+    const rowOf = (id: string): GanttRow =>
+      rows.find((row) => row.node_id === id) ?? { node_id: id };
+    const bar = (id: string) => layout.bar(rowOf(id));
+
+    // US-4930 : propre à l'US, la barre d'une tâche ajoutée, modifiée ou retirée porte sa
+    // différence.
+    it("gives the bar of a task added, modified or removed its difference, none to the others", () => {
+      expect(["moved", "added", "removed", "cost"].map((id) => bar(id)?.difference)).toEqual([
+        "modified",
+        "added",
+        "removed",
+        undefined,
+      ]);
+      expect(layout.differences).toEqual(["added", "modified", "removed"]);
+      expect(ganttLayout(rows).differences).toEqual([]);
+      expect(ganttLayout(rows).bar(rowOf("moved"))?.difference).toBeUndefined();
+    });
+
+    // US-4930 : une tâche dont seul le coût change n'est pas marquée.
+    it("does not mark a task the grid leaves unmarked, whatever its base holds", () => {
+      expect(bar("cost")?.difference).toBeUndefined();
+      expect(bar("cost")?.base).toBeUndefined();
+    });
+
+    // US-4930 : propre à l'US (retenu le 2026-12-13), la barre de la base, fine, en regard.
+    it("places the bar of the base of a task modified at the dates the base carries, the other date kept", () => {
+      const moved = bar("moved");
+      expect(moved?.base?.from).toBeCloseTo(layout.at(day("2026-04-06")));
+      expect(moved?.base?.to).toBeCloseTo(moved?.to ?? Number.NaN);
+      expect(moved?.base?.start).toBe("2026-04-06");
+      expect(moved?.base?.finish).toBe("2026-04-17");
+      expect(layout.based).toBe(true);
+    });
+
+    it("draws the bar of the base for a duration alone, at the dates of the task, none for a task added", () => {
+      expect(bar("longer")?.base).toMatchObject({
+        from: bar("longer")?.from,
+        to: bar("longer")?.to,
+      });
+      expect(bar("added")?.base).toBeUndefined();
+    });
+
+    // US-4930 : une tâche retirée est dessinée à sa place, aux dates de sa base.
+    it("draws a task removed at the dates of its base where it carries them, at its own otherwise", () => {
+      expect(bar("removed")?.from).toBe(layout.at(day("2026-04-06")));
+      const carried: GanttRow = {
+        ...rowOf("removed"),
+        node_id: "gone",
+        base: { task: { start: { date: "2026-04-01", hours: "0" } } },
+      };
+      const gone = ganttLayout([carried], undefined, () => "removed").bar(carried);
+      expect(gone?.from).toBe(0);
+      expect(gone?.base).toBeUndefined();
+    });
+
+    it("keeps the base within the axis, and the axis to the dates of the rows", () => {
+      const early: GanttRow = {
+        ...rowOf("moved"),
+        node_id: "early",
+        base: { task: { start: { date: "2026-01-05", hours: "0" } } },
+      };
+      const alone = ganttLayout([early], undefined, () => "modified");
+      expect(alone.bar(early)?.base?.from).toBe(0);
+      expect(alone.ticks[0]).toBe(day("2026-04-01"));
+    });
+  });
 });

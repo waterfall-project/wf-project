@@ -61,6 +61,15 @@ export function differenceTint(difference: RowDifference | null | undefined): st
 }
 
 /**
+ * The character that marks a difference — `+`, `-` or `M` —, for a drawing that cannot take the
+ * mark of the grid, the Gantt of a branch (US-4930); none for a row that bears none.
+ */
+export function markCharacter(difference: RowDifference | null | undefined): string | undefined {
+  const marked = markedOf(difference);
+  return marked === undefined ? undefined : MARKS[marked].mark;
+}
+
+/**
  * The mark of a difference: its character, and the word that names it to a reader of the screen.
  */
 export function DiffMark({
