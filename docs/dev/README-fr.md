@@ -4483,7 +4483,9 @@ Le palier complet vise moins de huit minutes dans la file pour son travail le pl
   Playwright (`mcr.microsoft.com/playwright`) à la version de `@playwright/test` que résout
   `frontend/pnpm-lock.yaml`, épinglée par son empreinte, avec `make`, le Python de
   `tools/.python-version` en `python3`, pnpm à la version de `packageManager` et le client de
-  Docker : Chromium et ses paquets système y sont, rien ne vient du miroir d'Ubuntu, dont le débit
+  Docker : Chromium et ses paquets système y sont, comme Chrome et Edge, d'une couche à eux (les
+  paquets de Google et de Microsoft d'une version, par leur empreinte, extraits : le travail
+  `browsers` n'installe rien, #5165) ; rien ne vient du miroir d'Ubuntu, dont le débit
   et la réponse ne sont pas les nôtres (#472, #2913). Elle est construite pour amd64 seulement,
   l'architecture des runners et des postes. Elle est publiée sur `ghcr.io/waterfall-project/e2e`,
   étiquetée par l'empreinte de son répertoire, et demandée au registre (`make e2e-image`), dès
@@ -4622,6 +4624,22 @@ Règles des workflows :
   `maven.compiler.release` du `pom.xml` de l'extension,
   qui reste à 21 exprès (le Java de l'image de Keycloak, pas le JDK de construction) : il se
   relève quand cette image change de Java.
+- **Chrome et Edge de l'image de travail** (`deploy/e2e/Dockerfile`, #5165) : deux paquets `.deb`
+  d'une version, que rien ne relève — Dependabot ne lit pas ces adresses, et l'image ne se
+  reconstruit que lorsqu'un fichier de `deploy/e2e` change. WF-CMP-0010-A demande les deux
+  dernières versions majeures : l'auteur relève les deux versions à chaque majeure de Chrome et
+  d'Edge, soit environ toutes les quatre semaines, et à la pull request mensuelle de Dependabot au
+  plus tard. Chrome : la ligne `Version` de `google-chrome-stable` dans
+  `https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages`, qui donne aussi
+  le `Filename` et le `SHA256`. Edge : le plus récent de
+  `https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-stable/`, son empreinte
+  dans `dists/stable/main/binary-amd64/Packages` du même dépôt. Les deux `ADD --checksum` changent
+  d'adresse et d'empreinte ; l'étiquette de l'image est le hachage du répertoire, de sorte que la
+  pull request qui les change fait reconstruire l'image. Le dépôt de Microsoft garde ses anciens
+  fichiers ; celui de Google ne liste que la version courante, et qu'il garde les anciens n'est pas
+  établi : une empreinte dont le fichier a disparu fait échouer la construction, qui le dit. Ces
+  deux paquets ne passent pas par le miroir (`make mirror`), qui ne porte que des images. Aucune
+  veille ne signale une version en retard.
 - Un parcours de bout en bout ou de service qui échoue verse ce que Playwright a gardé
   (`frontend/test-results/` : traces, captures, `error-context.md`) en artefact, sur échec
   seulement, pour sept jours, sous le nom `test-results-e2e-<n>` ou `test-results-service-<n>`
@@ -5155,7 +5173,10 @@ Chromium, le navigateur des parcours ; `make e2e-browsers` installe tous ceux de
 (Chromium, Chrome, Edge, Firefox, WebKit) et `make e2e-compat`, la part `browsers` de la chaîne
 (`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
 1366 points, et dans le projet `mobile`, à 360 points, ceux étiquetés `@mobile` : les vues
-d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290).
+d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290). Les deux cibles sont celles d'un
+poste : dans la chaîne, l'image de travail porte déjà les cinq navigateurs — Chrome et Edge dans
+une couche de `deploy/e2e/Dockerfile`, extraits des paquets d'une version dont l'empreinte est
+vérifiée (#5165) — et le travail `browsers` ne lance que `make e2e-compat`, sans rien installer.
 `make e2e SHARD=i/N` ne joue que le i-ième de N morceaux des parcours, répartis par durée
 mesurée (`tools/e2e-durations.json`, que rafraîchit `make e2e-durations`) — `SHARD` ne se combine pas
 avec `TESTS=<fichier>`, que la recette refuse : le fichier peut être dans un autre morceau ;
