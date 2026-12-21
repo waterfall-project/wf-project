@@ -294,6 +294,26 @@ def network() -> Iterator[Network]:
 
 @NO_DAEMON
 @UNEXECUTED
+def test_a_container_of_the_trial_has_no_search_domain_whatever_the_host_gives(
+    network: Network,
+) -> None:
+    # The option is proven by its effect, not by the text of the Compose (#5099): a host without a
+    # search domain would leave the file as it is whether the option is there or not. The control
+    # shows the file does carry one when it is given.
+    image = image_of(ISOLATED, "egress-sink")
+    name = network.run("resolv", "--entrypoint", "cat", image, "/etc/resolv.conf")
+    assert docker("wait", name).returncode == 0
+    searched = [line.split() for line in docker("logs", name).stdout.splitlines()]
+    assert [line for line in searched if line[:1] == ["search"] and line[1:] != ["."]] == []
+    control = docker(
+        *("run", "--rm", "--dns-search", "host.example", "--entrypoint", "cat"),
+        *(image, "/etc/resolv.conf"),
+    )
+    assert "search host.example" in control.stdout, control.stderr
+
+
+@NO_DAEMON
+@UNEXECUTED
 def test_a_client_that_asks_for_a_server_outside_fails_at_once_and_the_sink_names_it(
     network: Network,
 ) -> None:
@@ -412,6 +432,11 @@ def keycloak_stage() -> tuple[str, dict[str, str]]:
     return base.replace("${WATERFALL_MIRROR}", os.environ.get("WATERFALL_MIRROR", "")), variables
 
 
+def tail(journal: str, lines: int = 20) -> str:
+    """Give the end of a journal, for the message of a container that does not start."""
+    return "\n".join(journal.splitlines()[-lines:])
+
+
 def start_keycloak(network: Network, *, image_settings: bool) -> str:
     """Start Keycloak on the network, with the variables of its image or without; give its name.
 
@@ -425,21 +450,24 @@ def start_keycloak(network: Network, *, image_settings: bool) -> str:
         *(image, "start-dev"),
     )
     deadline = time.monotonic() + KEYCLOAK_STARTED_WITHIN
-    while "started in" not in docker("logs", name).stdout + docker("logs", name).stderr:
-        assert time.monotonic() < deadline, "Keycloak did not start"
+    while True:
+        logged = docker("logs", name)
+        journal = logged.stdout + logged.stderr
+        if "started in" in journal:
+            return name
+        running = docker("inspect", "--format", "{{.State.Running}}", name).stdout.strip()
+        assert running == "true", f"Keycloak ended before it started:\n{tail(journal)}"
+        assert time.monotonic() < deadline, f"Keycloak did not start:\n{tail(journal)}"
         time.sleep(1)
-    return name
 
 
 def test_the_image_of_keycloak_turns_the_analytics_of_liquibase_off() -> None:
     # Read by Liquibase from the environment (WF-CMP-0030): config.liquibase.com is never asked.
     image, variables = keycloak_stage()
-    assert image.split("@")[0].endswith("keycloak/keycloak:26.8.2-3")
-    # Beside the events its metrics count (US-4410), a setting that reaches nothing outside.
-    assert variables == {
-        "LIQUIBASE_ANALYTICS_ENABLED": "false",
-        "KC_EVENT_METRICS_USER_EVENTS": "login",
-    }
+    assert "keycloak/keycloak:" in image
+    # Not the whole of the variables, nor the version of the image: another `ENV` of the stage, or
+    # a new version of Keycloak, breaks nothing of this setting (#5113).
+    assert variables.get("LIQUIBASE_ANALYTICS_ENABLED") == "false"
 
 
 @NO_DAEMON

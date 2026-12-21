@@ -36,6 +36,33 @@ def test_every_service_of_the_production_runs_under_the_slice_even_those_of_a_pr
     assert all(service == {"cgroup_parent": PARENT} for service in written.values())
 
 
+def test_a_merge_tag_is_removed_where_it_is_one_and_only_there(tmp_path: Path) -> None:
+    text = (
+        "services:\n"
+        "  a:\n"
+        "    ports: !reset []\n"
+        "    command: !override\n"
+        "      - 1\n"
+        "    labels: !override {x: 1}\n"
+        "    healthcheck: !reset\n"
+        "  b: !reset null\n"
+        "  c:\n"
+        "    note: 'a !reset b, an !override c'\n"
+    )
+    document = bounded.load(text)
+    assert document["services"]["a"] == {
+        "ports": [],
+        "command": [1],
+        "labels": {"x": 1},
+        "healthcheck": None,
+    }
+    assert document["services"]["b"] is None
+    assert document["services"]["c"] == {"note": "a !reset b, an !override c"}
+    path = tmp_path / "compose.yaml"
+    path.write_text(text, encoding="utf-8")
+    assert bounded.services([path]) == ["a", "b", "c"]
+
+
 def test_the_ephemeral_platform_of_the_test_of_a_restoration_runs_under_it_too() -> None:
     written = yaml.safe_load(bounded.override(bounded.RESTORE_TEST, PARENT))["services"]
     assert {"restore-test", "restore-test-postgres"} <= set(written)
