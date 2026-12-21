@@ -17,11 +17,12 @@
 # Tant qu'elle vaut, un passage — la mise à jour, le retour arrière, la seconde mise à jour — dont le
 # pod de Redis est rendu à nouveau (son `pod-template-hash` change) admet : le remplacement de ce pod ;
 # les requêtes qui ne nomment plus l'administrateur, une page qui n'est pas son compte, sans erreur, ou
-# l'écran d'une session perdue (`WATERFALL_SESSION_LOST`), que le front répond 500, jusqu'à sa
-# reconnexion à la fin du passage ; celles qui disent le cache indisponible
-# (`WATERFALL_COMPONENT_UNAVAILABLE;cache`) pendant le remplacement du pod, pourvu qu'une session
-# perdue suive la dernière d'entre elles dans le passage — Redis revenu, sans ses sessions ; et rien
-# d'autre. Un passage dont le pod de Redis est le même n'admet rien.
+# l'écran d'une session perdue (`WATERFALL_SESSION_LOST`), que le front répond 500 — pas un autre
+# statut —, jusqu'à sa reconnexion à la fin du passage ; celles qui disent le cache indisponible
+# (`WATERFALL_COMPONENT_UNAVAILABLE;cache`, sur une page ou répondu 500) pendant le remplacement du
+# pod, pourvu qu'un écran de session perdue suive la dernière d'entre elles dans le passage, et que
+# ces écrans soient plus nombreux qu'elles — Redis revenu, sans ses sessions, plus longtemps qu'il
+# n'a manqué ; et rien d'autre. Un passage dont le pod de Redis est le même n'admet rien.
 #
 # Une fois la version publiée, N est cette version ou une suivante (la dernière version publiée que
 # la base atteint, `vX.Y.Z`) : l'entrée est périmée, et l'essai échoue en la nommant tant qu'elle

@@ -208,12 +208,31 @@ def test_redis_is_renewed_only_rendered_anew_and_with_an_entry(
         ("the account answered 500", False),
         (f"{ANSWERED} 500, digest WATERFALL_API_UNREACHABLE", False),
         ("GET /account did not answer: refused, digest WATERFALL_SESSION_LOST", False),
+        (f"{ANSWERED} 502, digest WATERFALL_SESSION_LOST", False),
+        (f"{ANSWERED} 503, digest WATERFALL_SESSION_LOST", False),
     ],
 )
 def test_a_request_signed_out_is_a_page_not_the_account_without_another_error(
     failure: str, admitted: bool
 ) -> None:
     assert upgradeknown.signed_out(failure) is admitted
+
+
+@pytest.mark.parametrize(
+    ("failure", "admitted"),
+    [
+        (CACHE, True),
+        (CACHE_500, True),
+        (f"{ANSWERED} 502, digest WATERFALL_COMPONENT_UNAVAILABLE;cache", False),
+        (f"{ANSWERED} 503, digest WATERFALL_COMPONENT_UNAVAILABLE;cache", False),
+        (UNREACHABLE, False),
+        (LOST_500, False),
+    ],
+)
+def test_the_cache_unavailable_is_a_page_or_a_500_and_no_other_status(
+    failure: str, admitted: bool
+) -> None:
+    assert upgradeknown.restarting(failure) is admitted
 
 
 @pytest.mark.requirement("WF-EXP-0030-A")
@@ -226,7 +245,9 @@ def test_an_entry_admits_the_cache_unavailable_while_redis_is_replaced_then_its_
     # the front answers 500 its screen.
     @contextmanager
     def requests_held(*_: object) -> Generator[Tally]:
-        yield Tally(sent=chartload.LEAST, failed=[cache, cache, LOST_500, cache, LOST_500])
+        yield Tally(
+            sent=chartload.LEAST, failed=[cache, cache, LOST_500, cache, *[LOST_500] * 3, SIGNED]
+        )
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
     known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
@@ -236,8 +257,22 @@ def test_an_entry_admits_the_cache_unavailable_while_redis_is_replaced_then_its_
 @pytest.mark.requirement("WF-EXP-0030-A")
 @pytest.mark.parametrize(
     "failed",
-    [[LOST_500, CACHE], [CACHE, CACHE], [SIGNED, LOST, CACHE_500]],
-    ids=["after the last session lost", "never back", "after the sign-in page"],
+    [
+        [LOST_500, CACHE],
+        [CACHE, CACHE],
+        [SIGNED, LOST, CACHE_500],
+        [CACHE, CACHE, SIGNED],
+        [*[CACHE] * 5, LOST_500, *[SIGNED] * 10],
+        [*[CACHE] * 3, *[LOST_500] * 3],
+    ],
+    ids=[
+        "after the last session lost",
+        "never back",
+        "after the sign-in page",
+        "before the sign-in page alone",
+        "longer than Redis was back",
+        "as long as Redis was back",
+    ],
 )
 def test_a_cache_unavailable_that_no_session_lost_follows_is_not_admitted(
     tmp_path: Path, signed: Signed, monkeypatch: pytest.MonkeyPatch, failed: list[str]
@@ -255,12 +290,24 @@ def test_a_cache_unavailable_that_no_session_lost_follows_is_not_admitted(
 def test_the_requests_redis_made_anew_explains_are_counted_and_removed(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    tally = Tally(sent=60, failed=[CACHE, UNREACHABLE, CACHE_500, LOST_500, SIGNED, CACHE])
+    tally = Tally(
+        sent=60, failed=[CACHE, UNREACHABLE, CACHE_500, LOST_500, SIGNED, LOST, LOST_500, CACHE]
+    )
     kept = upgradeknown.unexplained(tally)
     assert (kept.sent, kept.failed) == (60, [UNREACHABLE, CACHE])
-    assert "2 requests no longer named the first administrator, and 2 said the cache" in (
-        capsys.readouterr().out
-    )
+    assert (
+        "4 requests no longer named the first administrator, 3 of them on the screen of a session "
+        "lost, and 2 of 2 that said the cache unavailable before Redis came back were admitted"
+    ) in capsys.readouterr().out
+
+
+def test_caches_unavailable_as_many_as_the_sessions_lost_are_all_kept(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    tally = Tally(sent=60, failed=[CACHE, CACHE_500, LOST_500, SIGNED, LOST_500])
+    kept = upgradeknown.unexplained(tally)
+    assert kept.failed == [CACHE, CACHE_500]
+    assert "and 0 of 2 that said the cache" in capsys.readouterr().out
 
 
 def test_the_entry_of_the_repository_names_the_0_4_0_and_redis() -> None:

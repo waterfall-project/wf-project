@@ -16,13 +16,13 @@ renders, differs after the passage from before it — admits:
 - that the pod of Redis is replaced;
 - that requests held during the passage no longer name the first administrator, their session lost
   with Redis, which is what a user who has to sign in again sees: a page that is not the account,
-  without the digest of an error, or the screen of a session lost, whatever its status — the front
-  answers it 500;
+  without the digest of an error, or the screen of a session lost, which the front answers 500;
 - that requests held while Redis is replaced say the cache unavailable, its pod gone and the next
-  not yet reached — the restart itself —, as long as a request whose session is lost follows the
-  last of them in the passage: Redis came back, and lost its sessions. A cache that stays out of
-  reach to the end of the passage is not admitted. Any other failure — another status, another
-  error, a request that does not end — still fails the trial;
+  not yet reached — the restart itself —, on a page or answered 500, as long as a screen of a
+  session lost follows the last of them in the passage, and those screens outnumber them: Redis
+  came back, lost its sessions, and stayed back longer than it was gone. A cache that stays out of
+  reach to the end of the passage, or most of it, is not admitted. Any other failure — another
+  status, another error, a request that does not end — still fails the trial;
 - and, once the passage is over, the first administrator signs in again, whose session the next
   passage holds: from there, every request must name them again.
 
@@ -63,6 +63,8 @@ LOST = "WATERFALL_SESSION_LOST"
 """The digest of the page of the front whose session is lost: the user is to sign in again."""
 CACHE = "WATERFALL_COMPONENT_UNAVAILABLE;cache"
 """The digest of the page of the front that cannot reach Redis, its sessions out of reach."""
+ERROR = f"{ANSWERED} 500,"
+"""How a request answered 500 begins, the status the front gives its error screens."""
 TEMPLATE = "pod-template-hash"
 """The label the Deployment gives each pod, derived from the pod it renders."""
 
@@ -174,39 +176,59 @@ def signed_out(failure: str) -> bool:
     """Say whether a failed request is one of a user signed out: on a page, not the account.
 
     A page that is not the account without the digest of an error — the sign-in —, or the screen
-    of a session lost, whatever the status the front answers it with (500). A page that says
-    another error — the API out of reach — is not one, nor another status without that digest.
+    of a session lost, on a page or answered 500, the status the front gives it. A page that says
+    another error — the API out of reach — is not one, nor another status, whatever its digest: a
+    proxy that answers 502 or 503 is not the front saying a session lost.
     """
     digest = digest_of(failure)
     if failure.startswith(SIGNED_OUT):
         return digest in {None, LOST}
-    return failure.startswith(ANSWERED) and digest == LOST
+    return failure.startswith(ERROR) and digest == LOST
+
+
+def lost(failure: str) -> bool:
+    """Say whether a failed request is the screen of a session lost, Redis back without it."""
+    return signed_out(failure) and digest_of(failure) == LOST
 
 
 def restarting(failure: str) -> bool:
-    """Say whether a failed request is a page of the front that says the cache unavailable."""
-    return failure.startswith((SIGNED_OUT, ANSWERED)) and digest_of(failure) == CACHE
+    """Say whether a failed request is a page of the front that says the cache unavailable.
+
+    On a page, or answered 500 as the screen of a session lost is; not another status.
+    """
+    return failure.startswith((SIGNED_OUT, ERROR)) and digest_of(failure) == CACHE
 
 
 def unexplained(tally: Tally) -> Tally:
     """Return the tally without the requests Redis made anew explains; say how many there were.
 
-    The requests signed out, and those that said the cache unavailable before the last of them:
-    Redis replaced, then back without its sessions. One that says it after is not explained.
+    The requests signed out, and those that said the cache unavailable before the last screen of a
+    session lost, as long as those screens outnumber them: Redis replaced, then back without its
+    sessions, for longer than it was gone — 15, 123 and 151 caches unavailable against 2087, 976
+    and 2023 sessions lost in the passages of 2026-12-21. The sign-in page, without a digest, does
+    not say Redis came back. One that says the cache unavailable after the last session lost, or a
+    cache out of reach longer than Redis was back, is not explained.
     """
-    lost = [place for place, failure in enumerate(tally.failed) if signed_out(failure)]
-    last = lost[-1] if lost else -1
-    restarted = {
+    # The order of the tally is the order in which requests ended, on THREADS threads: a request
+    # that said the cache unavailable may end just after a session lost another thread saw, the two
+    # held together. The bound is approximate in that, and errs only towards a failure: a cache
+    # placed after the last session lost is kept. The count does not depend on the order.
+    screens = [place for place, failure in enumerate(tally.failed) if lost(failure)]
+    last = screens[-1] if screens else -1
+    before = {
         place for place, failure in enumerate(tally.failed) if place < last and restarting(failure)
     }
+    restarted: set[int] = before if len(before) < len(screens) else set()
     kept = [
         failure
         for place, failure in enumerate(tally.failed)
         if place not in restarted and not signed_out(failure)
     ]
+    signed = sum(1 for failure in tally.failed if signed_out(failure))
     print(
-        f"  {len(lost)} requests no longer named the first administrator, and {len(restarted)} "
-        f"said the cache unavailable before Redis came back, Redis made anew ({SHOWN})",
+        f"  {signed} requests no longer named the first administrator, {len(screens)} of them on "
+        f"the screen of a session lost, and {len(restarted)} of {len(before)} that said the cache "
+        f"unavailable before Redis came back were admitted, Redis made anew ({SHOWN})",
         flush=True,
     )
     return Tally(sent=tally.sent, failed=kept)

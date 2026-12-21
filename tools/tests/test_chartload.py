@@ -41,10 +41,6 @@ def test_a_request_that_ends_on_the_account_of_the_administrator_is_not_a_failur
     [
         (Answer(502, (), "bad gateway"), "answered 502"),
         (Answer(503, (), ""), "answered 503"),
-        (
-            Answer(500, (), '<script>{\\"digest\\":\\"WATERFALL_SESSION_LOST\\"}</script>'),
-            "the account answered 500, digest WATERFALL_SESSION_LOST",
-        ),
         (Answer(200, (), "<main>somebody else</main>"), "does not name the first administrator"),
         (
             Answer(200, (), "<title>Compte &#x2014; indisponible</title><main></main>"),
@@ -60,7 +56,6 @@ def test_a_request_that_ends_on_the_account_of_the_administrator_is_not_a_failur
     ids=[
         "502",
         "503",
-        "500 and the error it streamed",
         "another account",
         "a page that says what it is",
         "an error streamed",
@@ -75,6 +70,28 @@ def test_a_request_that_does_not_end_on_the_account_is_a_failure_that_says_why(
     failure = chartload.request_once(send, {}, PLATFORM, EMAIL)
     assert failure is not None
     assert said in failure
+
+
+@pytest.mark.story("US-5110")
+@pytest.mark.parametrize(
+    ("status", "digest"),
+    [
+        (500, "WATERFALL_SESSION_LOST"),
+        (500, "WATERFALL_COMPONENT_UNAVAILABLE;cache"),
+        (502, "WATERFALL_SESSION_LOST"),
+        (503, "WATERFALL_COMPONENT_UNAVAILABLE;cache"),
+    ],
+)
+def test_a_request_answered_another_status_says_it_and_the_error_its_page_streamed(
+    status: int, digest: str
+) -> None:
+    # The front answers 500 the screen of a session lost (US-5110); the status stays in the
+    # failure, so that a 502 or 503 is never taken for it.
+    def send(*_: object) -> Answer:
+        return Answer(status, (), f'<script>{{\\"digest\\":\\"{digest}\\"}}</script>')
+
+    failure = chartload.request_once(send, {}, PLATFORM, EMAIL)
+    assert failure == f"the account answered {status}, digest {digest}"
 
 
 def test_a_connection_that_does_not_answer_is_a_failure_not_an_exception() -> None:
