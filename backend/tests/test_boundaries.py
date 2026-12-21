@@ -612,8 +612,8 @@ ABOVE_THE_CORE = ["api.routes", "worker.tasks", "witness.filling"]
 @pytest.mark.story("US-3480")
 @pytest.mark.parametrize("module", ABOVE_THE_CORE)
 def test_above_the_core_a_module_is_used_through_its_interface(sample: Path, module: str) -> None:
-    # A file of an interface package is imported by the package, and by name from it: neither
-    # is judged, the edge to the interface being ignored.
+    # The package imports its files, and a name they declare is imported from the package:
+    # neither is judged, the edge to the interface being ignored.
     code = (
         "from sample.core.accounts import interface\n"
         "from sample.core.settings.interface import RATE\n"
