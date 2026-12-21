@@ -13,6 +13,12 @@ deletes a row of ``task`` or of ``node``, or selects one ``FOR UPDATE``, to the 
 then of the statements deferred to the commit, made immediate there (``SET CONSTRAINTS ALL
 IMMEDIATE``): a transaction rolled back never fires them, and the commit of the service does.
 The lock of the revision, taken first, is held for the whole block.
+
+The window of the rows is a lower bound of what a write waits: the marking first locks the cost
+structures (``locking_order``, ``own_estimates.py``), which a write of the tree takes first as
+well, so the wait of a write lies between the window of the rows and the lock of the revision. The
+statement that opens the window may also be a false positive: ``FOR UPDATE OF revision`` joined to
+``node`` matches as a lock of a row of a node although it locks the revision alone.
 """
 
 import re

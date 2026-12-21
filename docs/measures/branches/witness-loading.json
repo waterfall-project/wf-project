@@ -1,0 +1,35 @@
+{
+  "issue": "#6872",
+  "unit": "s",
+  "machine_load": "6 to 9 on 32 cores, outside the exclusive mode",
+  "before_commit": "bffeca49f",
+  "after": "the commit of the lot (US-4880/L1 model), after the merge of main 05caabfa2",
+  "test_file_alternating": {
+    "before": [
+      457,
+      484,
+      508
+    ],
+    "after": [
+      308,
+      324,
+      337
+    ],
+    "median_before": 484,
+    "median_after": 324
+  },
+  "witness_alone_load_witness": {
+    "after": [
+      420,
+      295,
+      331
+    ],
+    "before": [
+      515,
+      519,
+      544
+    ],
+    "median_after": 331,
+    "median_before": 519
+  }
+}

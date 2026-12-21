@@ -15,8 +15,8 @@ from risks_support import Costed, costed
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from measure.branches import Steps, held_by_marking, measure_project
-from measure.locks import holding, takes_rows
+from measure.branches import Steps, held_by_marking, locks_measure, measure_project
+from measure.locks import Hold, holding, takes_rows
 from measure.target import Target
 from waterfall.core.planning.interface import Place
 from waterfall.core.projects.interface import Viewer
@@ -73,6 +73,7 @@ def _target(project: Costed) -> Target:
 def test_a_statement_that_writes_or_locks_a_row_of_a_task_or_a_node_is_one_that_holds(
     statement: str,
 ) -> None:
+    """[US-4870] a statement that writes or locks a row of a task or of a node opens the window."""
     assert takes_rows(statement)
 
 
@@ -87,12 +88,14 @@ def test_a_statement_that_writes_or_locks_a_row_of_a_task_or_a_node_is_one_that_
     ],
 )
 def test_a_reading_or_another_table_holds_no_row_of_a_task_or_a_node(statement: str) -> None:
+    """[US-4870] a reading, or another table, opens no window."""
     assert not takes_rows(statement)
 
 
 def test_a_block_that_writes_no_row_of_a_task_reads_none_held(
     project: Costed, owner: Engine
 ) -> None:
+    """[US-4870] a block that writes no row says none held, and holds the revision."""
     with Session(owner) as session, holding(session) as held:
         session.execute(text("SELECT 1"))
         session.execute(select(Revision.id).where(Revision.project_id == project.project_id))
@@ -107,6 +110,7 @@ def _listeners(session: Session) -> int:
 def test_a_block_holds_the_rows_from_its_first_write_and_the_probe_is_lifted_after(
     project: Costed, owner: Engine
 ) -> None:
+    """[US-4870] the rows are held from the first write, and the probe is lifted after."""
     with Session(owner) as session:
         try:
             before = _listeners(session)
@@ -133,6 +137,7 @@ def _refused(session: Session) -> None:
 
 
 def test_a_block_that_raises_lifts_the_probe_and_says_what_it_raised(owner: Engine) -> None:
+    """[US-4870] a block that raises lifts the probe, and the error goes on."""
     with Session(owner) as session:
         try:
             before = _listeners(session)
@@ -176,3 +181,20 @@ def test_the_pass_that_counts_does_not_mark_again(project: Costed, owner: Engine
         held_by_marking(session, target, steps)
         session.rollback()
     assert steps.holds == []
+
+
+def test_a_row_lock_longer_than_the_timeout_of_the_api_is_counted() -> None:
+    """[US-4870] #6753: only the holds above the 10 s of the API count, the others do not."""
+    measure = locks_measure("P", [Hold(32.0, 29.0), Hold(32.0, 9.0)])
+    assert measure.facts["row_locks_longer_than_timeout"] == 1
+    assert measure.summary is not None
+    assert len(measure.notes) == 3
+
+
+def test_a_marking_that_locked_no_row_has_no_summary_and_says_so() -> None:
+    """[US-4870] #6753: no row held, no summary, a note, and the revision still reported."""
+    measure = locks_measure("P", [Hold(1.0, None)])
+    assert measure.summary is None
+    assert "row_locks_longer_than_timeout" not in measure.facts
+    assert measure.facts["revision_lock_worst_ms"] == 1000.0
+    assert measure.notes == ("the marking wrote and locked no row of a task or of a node",)

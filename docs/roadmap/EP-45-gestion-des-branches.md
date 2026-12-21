@@ -633,7 +633,9 @@ qui ne change rien au service) le 2026-12-21. Médianes, le pire entre parenthè
 | marquage | 8 613 ms (13 512) | 4 754 ms (4 927) | 74 938 ms (91 337) | 31 945 ms (32 316) |
 | grille d'un devis propre entier, 6 001 nœuds | 997 ms (1 048) | 1 064 ms (1 076) | 1 054 ms (1 066) | 958 ms (1 070) |
 
-Trois réserves de lecture. L'ouverture d'une révision (partie `revision`) passe de 11 976 ms
+Trois réserves de lecture. La ligne « recomposition » de PRJ-001 (26 024 → 13 012 lignes, une structure
+écrite au lieu de deux) et sa ligne « marquage » (1 → 2 devis élagués, 26 006 → 12 994 lignes
+supprimées) ne sont pas homologues d'un côté à l'autre, comme l'ouverture ci-dessous. L'ouverture d'une révision (partie `revision`) passe de 11 976 ms
 (`us-4900-after.json`) à 4 215 ms (4 243), sous la référence de 4 640 ms (#5714). Les deux
 ouvertures après un marquage de PRJ-001 ne sont toujours pas homologues, et plus encore : le
 marquage élaguait un devis propre sur trois, il en élague deux (le troisième est consommé), si bien
@@ -686,13 +688,13 @@ Le délai de verrou de l'API est de 10 s (US-5080, EP-39, non encore dans cette 
 du témoin reste à 1,3 s, sous ce délai ; celui du projet à vingt risques le dépasse de 19,3 s, soit
 presque trois fois, sur chacune de ses trois prises. Il supprime alors 272 689 lignes en élaguant
 vingt devis propres (519 917 avant, pour un marquage de 74 938 ms (91 337), et 31 945 ms (32 316)
-aujourd'hui) ; le relevé dit la durée sous verrous, non la part de chaque passe du marquage. Une requête de l'API qui rencontre une ligne
+aujourd'hui) ; le relevé dit la durée sous verrous, non la part de chaque passe du marquage. La fenêtre « lignes » est une borne basse : le marquage verrouille d'abord les `cost_structure` (`locking_order`), qu'une écriture de l'arbre prend aussi en premier, de sorte que l'attente d'une écriture est entre cette fenêtre et la tenue du verrou de la révision (`revision_lock`) ; le premier verrou de ligne repéré peut aussi être un faux positif (`FOR UPDATE OF revision` joint à `node`). Une requête de l'API qui rencontre une ligne
 tenue attendrait jusqu'à ce délai puis serait refusée en 503 ; le lot ciblé que la décision du
 2026-12-19 prévoit en ce cas — des passes plus courtes, des verrous pris plus tard, ou l'écriture
 par morceaux — est à ouvrir par l'auteur, sur BRANCHES-20.
 
 *La grille de BRANCHES-20 (#6952).* WF-QUA-0060 pose 1 s pour la grille de mille tâches : la
-grille de BRANCHES-20 prend 958 ms (pire passage 1 070 ms ; 1 054 ms (1 066) avant), elle tient
+grille de BRANCHES-20, sur 6 001 nœuds, six fois le volume de l'objectif, prend 958 ms (pire passage 1 070 ms ; 1 054 ms (1 066) avant), elle tient
 l'objectif à la médiane, de 4 %, et le dépasse de 7 % à son pire passage ; l'écart entre ses trois
 prises est de 134 ms, du même ordre que l'écart à l'objectif. Celle de PRJ-001, 1 064 ms (1 076),
 le dépasse de 6 % à la médiane, et de 8 % au pire (997 ms (1 048) avant). Aucune des deux ne
@@ -705,7 +707,7 @@ qui relit la durée que le chargement du gabarit écrit dans son journal
 (`backend/tests/witness_template.py` : création de la base, migrations, `install`, chargement du
 témoin). Isolé, sur un seul fichier d'essais qui le demande
 (`make test-back TESTS=tests/test_witness_projects.py`), avant le modèle (`bffeca49f`, le dernier
-commit d'avant la migration d'US-4880/L1) puis après (le commit du lot), trois prises de chaque côté,
+commit d'avant la migration d'US-4880/L1) puis après (le commit du lot), l'intervalle contenant la reprise de main `05caabfa2` : le gain additionne le modèle et ce que la reprise a apporté, trois prises de chaque côté,
 jouées en alternance sur le même poste, qui portait la charge des autres livreurs (de 6 à 9 de charge
 sur 32 cœurs, hors du mode exclusif) : 457, 484 et 508 s avant (médiane 484 s), 308, 324 et 337 s
 après (médiane 324 s), soit 33 % de moins, sur chacune des trois paires. Le chargement du témoin seul
@@ -716,7 +718,8 @@ alternées, sous la même charge : 420, 295 et 331 s après (médiane 331 s), 51
 le modèle ; ils sont d'un poste ou d'un runner plus chargé, ce que cette mesure ne dit pas. Après le
 modèle, le gabarit se charge en 5 à 6 minutes sur ce poste chargé, loin des 130 à 140 s
 qu'`witness_template.py` dit d'un poste au repos (#4859) : un chargement à vide n'a pas été relevé, et
-les prises d'un même côté varient de 6 à 42 % de l'une à l'autre.
+les prises d'un même côté varient de 6 à 42 % de l'une à l'autre. Les prises sont rangées dans
+`docs/measures/branches/witness-loading.json`.
 
 ### Tables et migrations
 

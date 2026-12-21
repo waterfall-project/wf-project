@@ -117,6 +117,9 @@ OWN_ESTIMATE = "risk"
 _LABEL = "measure"
 _VERSION = "measure"
 _MILLISECOND = 1000
+# The delay of the lock of the API (US-5080, EP-39): what a write that meets a row held waits for.
+# To read from ``platform/database.py`` once US-5080 is taken up again in the branch.
+_API_LOCK_TIMEOUT_S = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -457,6 +460,11 @@ _LOCKS_NOTES = (
         "deferred made immediate; the commit itself is not timed"
     ),
     (
+        "that window is a lower bound: the marking first locks the cost structures "
+        "(locking_order), which a write of the tree takes first as well, so the wait of a write "
+        "lies between the rows' window and revision_lock"
+    ),
+    (
         "revision_lock is the whole marking, which holds the lock of the revision from its first "
         "statement"
     ),
@@ -690,7 +698,7 @@ def measure_project(
             replays[opening] = played.replays.get("open", [])
     found = measures_of(code, steps, replays)
     state |= _vacuumed(owner, "locks")
-    found.append(_locks(code, _runs(database, chain_locks, runs).holds))
+    found.append(locks_measure(code, _runs(database, chain_locks, runs).holds))
     state_at = len(found) - 1
     with database.transaction() as session:
         role = str(session.execute(select(func.current_user())).scalar_one())
@@ -709,11 +717,7 @@ def measure_project(
     return tuple(found)
 
 
-# The delay of the lock of the API (US-5080, EP-39): what a write that meets a row held waits for.
-_API_LOCK_TIMEOUT_S = 10
-
-
-def _locks(code: str, holds: Sequence[Hold]) -> Measure:
+def locks_measure(code: str, holds: Sequence[Hold]) -> Measure:
     """Give how long the marking held the rows of the tasks and of the nodes, and the revision."""
     rows = [each.rows for each in holds if each.rows is not None]
     revision = [each.revision for each in holds]
