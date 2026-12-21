@@ -49,6 +49,8 @@ spec:
           image: {{ include "waterfall.thirdParty" (list . .Values.redis.image) }}
           imagePullPolicy: IfNotPresent
           {{- include "waterfall.containerSecurity" (dict) | nindent 10 }}
+          # The password is written unquoted in the configuration line: letters and digits only,
+          # as in its URL (values.yaml, secrets).
           command:
             - sh
             - -c

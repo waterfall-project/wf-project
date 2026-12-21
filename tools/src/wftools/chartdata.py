@@ -213,7 +213,8 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
             "command": [
                 "sh",
                 "-c",
-                # The password on the standard input, as the chart gives it (US-5110).
+                # The password on the standard input, as the chart gives it (US-5110),
+                # unquoted: letters and digits only, as in its URL.
                 (
                     "exec redis-server - --save '' --port 0"
                     f" --tls-port 6379 --tls-cert-file {TLS}/tls.crt --tls-key-file {TLS}/tls.key"

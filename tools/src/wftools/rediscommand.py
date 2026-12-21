@@ -22,6 +22,7 @@ a shell, a stand-in server in its place, and reads its arguments and its input.
 import os
 import subprocess
 import sys
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from wftools.productionmetrics import ProductionError, output_of
@@ -47,7 +48,7 @@ def check_hidden(command_line: str, password: str) -> None:
         message = f"no password of Redis to look for ({VARIABLE})"
         raise ProductionError(message)
     words = command_line.replace("\0", " ").split()
-    if not words or not words[0].endswith(SERVER):
+    if not words or PurePosixPath(words[0]).name != SERVER:
         message = f"process 1 of Redis is not {SERVER}: {words[0] if words else 'nothing'}"
         raise ProductionError(message)
     if password in command_line:
