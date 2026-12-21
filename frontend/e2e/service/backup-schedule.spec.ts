@@ -40,7 +40,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import catalogue from "../../messages/fr.json" with { type: "json" };
 import type { components } from "../../src/api/generated/schema";
-import { BACKUP_DONE, SCHEDULED_BACKUP_COPIED, WORKING } from "../bounds";
+import { BACKUP_DONE, BACKUP_INSTANT_GRAIN, SCHEDULED_BACKUP_COPIED, WORKING } from "../bounds";
 import { menuButton, openFilters, pick } from "../check-menu";
 import { compileAnswered } from "../compile";
 import { untilHydrated } from "../hydration";
@@ -84,6 +84,7 @@ interface Backup {
   verification: "pending" | "passed" | "failed";
   is_retained: boolean;
   size_bytes: number;
+  taken_at: string;
 }
 
 const withoutVersion = (schedule: Schedule): Omit<Schedule, "lock_version"> => ({
@@ -267,7 +268,10 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     // The backup of the path, taken by the worker, as « Sauvegarder maintenant » asks it.
     const started = await calls.post(`${API}/backups`, { headers });
     expect(started.status(), "POST backups").toBe(202);
-    const { task_id: task } = (await started.json()) as { task_id: string };
+    const { task_id: task, submitted_at: submitted } = (await started.json()) as {
+      task_id: string;
+      submitted_at: string;
+    };
     await expect
       .poll(
         async () => {
@@ -278,10 +282,20 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       )
       .toBe("succeeded");
     // The contract links a backup to no task (`BackgroundTaskRef` names no backup, and the task has
-    // no result to read), so the backup is the one the list did not hold before. No other path of
-    // the project `service` takes one: `backups.spec.ts`, which does, is `@platform-wide` and plays
-    // alone, after the others (`playwright.config.ts`, project `restoration`).
-    const taken = (await backups("?limit=100")).find((one) => !before.has(one.backup_id));
+    // no result to read), so the backup is the manual one the list did not hold before, taken after
+    // the request, by the instant of the service (`submitted_at` of the task, the clock of the
+    // service on both sides, not that of the client). Another path of the project `service` takes
+    // one too (`administrator-path.spec.ts`, « Sauvegarder maintenant », a manual backup as every
+    // one asked by a user), and plays in parallel: the origin and that instant keep a backup asked
+    // before ours out; `backups.spec.ts` is
+    // `@platform-wide` and plays alone, after the others (`playwright.config.ts`, project
+    // `restoration`).
+    const taken = (await backups("?limit=100")).find(
+      (one) =>
+        !before.has(one.backup_id) &&
+        one.origin === "manual" &&
+        Date.parse(one.taken_at) >= Date.parse(submitted) - BACKUP_INSTANT_GRAIN,
+    );
     expect(taken, "the backup of the path in the list").toBeDefined();
     const id = taken?.backup_id ?? "";
     expect(taken).toMatchObject({ origin: "manual", verification: "passed", is_retained: false });
@@ -482,10 +496,10 @@ test("the copy of a schedule to a declared location is chosen, its location test
     expect(answer.status(), "GET backup-schedule").toBe(200);
     return (await answer.json()) as Schedule;
   };
-  const scheduled = async (): Promise<(Backup & { taken_at: string })[]> => {
+  const scheduled = async (): Promise<Backup[]> => {
     const answer = await calls.get(`${API}/backups?origins=scheduled&limit=100`, { headers });
     expect(answer.status(), "GET backups, scheduled").toBe(200);
-    return ((await answer.json()) as { items: (Backup & { taken_at: string })[] }).items;
+    return ((await answer.json()) as { items: Backup[] }).items;
   };
   const folder = `parcours-${String(Date.now())}`;
   let shipped: Schedule | undefined;
