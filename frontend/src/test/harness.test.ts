@@ -561,9 +561,11 @@ describe("the fronts of the harness, one for each worker of the paths (#1477)", 
  */
 function titlesOf(file: string): string[] {
   const source = readFileSync(file, "utf-8");
-  const calls = source.matchAll(/^test(?:\.\w+)?\(\s*"([^"]+)"(?:,\s*\{\s*tag:([^}]*)\})?/gm);
-  return [...calls].map(([, title = "", tags = ""]) =>
-    [title, ...(tags.match(/@[\w-]+/g) ?? [])].join(" "),
+  const calls = source.matchAll(
+    /^test(?:\.\w+)?\(\s*(?:"([^"]+)"|'([^']+)'|`([^`]+)`)(?:,\s*\{\s*tag:([^}]*)\})?/gm,
+  );
+  return [...calls].map(([, double = "", single = "", template = "", tags = ""]) =>
+    [double || single || template, ...(tags.match(/@[\w-]+/g) ?? [])].join(" "),
   );
 }
 
@@ -678,12 +680,16 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
           "  async () => {},",
           ");",
           'test("listed [WF-QUA-0050-A]", { tag: ["@serial", "@shared"] }, async () => {});',
+          "test('quoted [WF-QUA-0050-A]', { tag: '@serial' }, async () => {});",
+          "test(`templated [WF-QUA-0050-A]`, async () => {});",
         ].join("\n"),
       );
       expect(titlesOf(file)).toEqual([
         "plain [WF-QUA-0050-A]",
         "tagged [WF-QUA-0050-A] @platform-wide",
         "listed [WF-QUA-0050-A] @serial @shared",
+        "quoted [WF-QUA-0050-A] @serial",
+        "templated [WF-QUA-0050-A]",
       ]);
     } finally {
       rmSync(folder, { recursive: true, force: true });

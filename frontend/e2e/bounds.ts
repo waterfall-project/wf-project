@@ -91,6 +91,13 @@ export const REPORT_SEEN = 1_000;
 export const REPORT_POLLED = [500, 1_000, 2_000];
 
 /**
+ * The grain of the instant of a backup, in milliseconds (`backup-schedule.spec.ts`): `taken_at`
+ * may be given to the second, so a backup taken just after the submission of its task can read up
+ * to a second before it. The margin is that second, no more: it keeps out a backup asked earlier.
+ */
+export const BACKUP_INSTANT_GRAIN = 1_000;
+
+/**
  * How long a tooltip is given to show after the pointer enters a cut box, in milliseconds
  * (`legibility.spec.ts`): a `title` set by a render that follows the `mouseenter`
  * (`TruncatedLabel`), or the tooltip of a command, which opens after its rest of 300 ms

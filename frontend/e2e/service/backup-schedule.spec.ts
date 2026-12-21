@@ -40,7 +40,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import catalogue from "../../messages/fr.json" with { type: "json" };
 import type { components } from "../../src/api/generated/schema";
-import { BACKUP_DONE, SCHEDULED_BACKUP_COPIED, WORKING } from "../bounds";
+import { BACKUP_DONE, BACKUP_INSTANT_GRAIN, SCHEDULED_BACKUP_COPIED, WORKING } from "../bounds";
 import { menuButton, openFilters, pick } from "../check-menu";
 import { compileAnswered } from "../compile";
 import { untilHydrated } from "../hydration";
@@ -266,10 +266,12 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     const before = new Set((await backups("?limit=100")).map((one) => one.backup_id));
 
     // The backup of the path, taken by the worker, as « Sauvegarder maintenant » asks it.
-    const asked = Date.now();
     const started = await calls.post(`${API}/backups`, { headers });
     expect(started.status(), "POST backups").toBe(202);
-    const { task_id: task } = (await started.json()) as { task_id: string };
+    const { task_id: task, submitted_at: submitted } = (await started.json()) as {
+      task_id: string;
+      submitted_at: string;
+    };
     await expect
       .poll(
         async () => {
@@ -281,14 +283,18 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       .toBe("succeeded");
     // The contract links a backup to no task (`BackgroundTaskRef` names no backup, and the task has
     // no result to read), so the backup is the manual one the list did not hold before, taken after
-    // the request. Another path of the project `service` takes one too
-    // (`administrator-path.spec.ts`, « Sauvegarder maintenant »), and plays in parallel: the origin
-    // and the instant of the request keep a backup asked before ours out; `backups.spec.ts` is
+    // the request, by the instant of the service (`submitted_at` of the task, the clock of the
+    // service on both sides, not that of the client). Another path of the project `service` takes
+    // one too (`administrator-path.spec.ts`, « Sauvegarder maintenant », a manual backup as every
+    // one asked by a user), and plays in parallel: the origin and that instant keep a backup asked
+    // before ours out; `backups.spec.ts` is
     // `@platform-wide` and plays alone, after the others (`playwright.config.ts`, project
     // `restoration`).
     const taken = (await backups("?limit=100")).find(
       (one) =>
-        !before.has(one.backup_id) && one.origin === "manual" && Date.parse(one.taken_at) >= asked,
+        !before.has(one.backup_id) &&
+        one.origin === "manual" &&
+        Date.parse(one.taken_at) >= Date.parse(submitted) - BACKUP_INSTANT_GRAIN,
     );
     expect(taken, "the backup of the path in the list").toBeDefined();
     const id = taken?.backup_id ?? "";
