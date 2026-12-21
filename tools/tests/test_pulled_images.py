@@ -74,6 +74,21 @@ def test_an_image_out_of_the_manifest_is_refused(
     assert "is not in deploy/images/Dockerfile" in pinned
 
 
+def test_the_long_forms_let_the_pinned_image_of_the_mirror_pass(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # #6937: the long form of a pull or of a run is not refused for the image it names.
+    image = held()
+    monkeypatch.setenv("WATERFALL_MIRROR", PREFIX)
+    pulled = ["docker", "image", "pull", f"{PREFIX}{image}"]
+    assert imageguard.image_of(pulled) == f"{PREFIX}{image}"
+    assert imageguard.refused(pulled, set()) is None
+    run = ["docker", "container", "run", "--rm", f"{PREFIX}{image}", "true"]
+    assert imageguard.refused(run, set()) is None
+    monkeypatch.delenv("WATERFALL_MIRROR")
+    assert imageguard.refused(["docker", "image", "pull", image], set()) is None
+
+
 def test_a_value_of_an_option_is_not_taken_for_the_image() -> None:
     command = ["docker", "run", "--rm", "--name", "x", "--volume", "a:b:ro", "alpine:3", "true"]
     assert imageguard.image_of(command) == "alpine:3"

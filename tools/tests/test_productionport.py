@@ -7,13 +7,17 @@ in use``: the trial writes down who holds 80 and 443 before the door starts, and
 on a free port when the host holds its default.
 """
 
+import ast
 import errno
+import os
 import socket
-import threading
+import subprocess
 import types
-from typing import TYPE_CHECKING, Self
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Self
 
 import pytest
+from conftest import TRIAL_MODULES
 from test_production import (
     GIVEN,
     Docker,
@@ -27,7 +31,6 @@ from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
-    from pathlib import Path
 
     from wftools.restoretest_trial import Run
 
@@ -181,21 +184,46 @@ def test_an_answer_that_is_no_text_does_not_stop_the_report() -> None:
     assert "cannot run" in productionport.holders(read)
 
 
-def test_a_tool_that_hangs_does_not_hold_the_trial() -> None:
-    release = threading.Event()
+def test_a_tool_that_hangs_is_said_and_does_not_hold_the_trial() -> None:
+    def read(command: list[str]) -> tuple[int, str]:
+        raise subprocess.TimeoutExpired(command, productionport.LIMIT)
 
-    def read(_command: list[str]) -> tuple[int, str]:
-        release.wait(10)
-        return 0, ""
-
-    try:
-        said = productionport.holders(read, limit=0.05)
-    finally:
-        release.set()
-    assert "no answer" in said
+    said = productionport.holders(read)
+    assert "ss gives no answer in 10 s" in said
+    assert "docker gives no answer in 10 s" in said
 
 
-def test_the_process_of_another_user_is_named_through_sudo() -> None:
+def test_the_reader_of_the_trial_kills_a_report_that_hangs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ``timeout=`` of the reader kills the child: no ``ss`` is left running (#6876)."""
+    pid = tmp_path / "pid"
+    tool = tmp_path / "ss"
+    tool.write_text(f"#!/bin/sh\necho $$ > {pid}\nexec sleep 60\n", encoding="utf-8")
+    tool.chmod(0o755)
+    monkeypatch.setattr(productionport, "LIMIT", 0.5)
+    read = production.reader({"PATH": f"{tmp_path}:/usr/bin:/bin"})
+    said = productionport.holders(read)
+    assert "ss gives no answer in 0.5 s" in said
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid.read_text(encoding="utf-8")), 0)
+
+
+def test_only_the_reports_of_the_ports_are_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    limits: list[float | None] = []
+
+    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        limits.append(options["timeout"])
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    read = production.reader({})
+    for command in (productionport.SOCKETS, productionport.CONTAINERS, ["docker", "ps", "-a"]):
+        read(list(command))
+    assert limits == [productionport.LIMIT, productionport.LIMIT, None]
+
+
+def test_the_process_of_another_user_is_named_through_sudo_when_the_door_fails() -> None:
     nameless = SOCKETS.replace('users:(("nginx",pid=812,fd=6))', "")
     asked: list[list[str]] = []
 
@@ -205,25 +233,129 @@ def test_the_process_of_another_user_is_named_through_sudo() -> None:
             return 0, SOCKETS
         return (0, nameless) if command[0] == "ss" else (0, "")
 
-    assert "nginx" in productionport.holders(read)
-    assert ["sudo", "-n", *productionport.SOCKETS] in asked
+    assert "nginx" not in productionport.holders(read)
+    assert productionport.SUDO_SOCKETS not in asked
+    assert "nginx" in productionport.holders(read, root=True)
+    assert productionport.SUDO_SOCKETS in asked
+
+
+def test_ss_under_sudo_is_bounded_from_inside_for_sudo_cannot_be_killed() -> None:
+    """``timeout`` under ``sudo`` ends ``ss``, for ``subprocess.run`` cannot kill sudo (#6876)."""
+    command = productionport.SUDO_SOCKETS
+    assert command[:3] == ["sudo", "-n", "timeout"]
+    assert float(command[3]) < productionport.LIMIT
+    assert command[4:] == productionport.SOCKETS
+    assert productionport.is_report(command)
 
 
 @pytest.mark.parametrize("sudo", ["absent", "refuses"])
-def test_a_sudo_that_is_absent_or_refuses_changes_nothing(sudo: str) -> None:
-    nameless = SOCKETS.replace('users:(("nginx",pid=812,fd=6))', "")
-
+def test_a_sudo_that_is_absent_or_refuses_is_said(sudo: str) -> None:
     def read(command: list[str]) -> tuple[int, str]:
         if command[0] == "sudo":
             if sudo == "absent":
                 name = "sudo"
                 raise FileNotFoundError(name)
             return 1, ""
-        return (0, nameless) if command[0] == "ss" else (0, "")
+        return 0, ""
 
-    said = productionport.holders(read)
-    assert "0.0.0.0:443" in said
-    assert "nginx" not in said
+    said = productionport.holders(read, root=True)
+    assert ("sudo cannot run" if sudo == "absent" else "sudo exits 1") in said
+
+
+@pytest.mark.parametrize(("up", "asks_sudo"), [(0, False), (1, True)])
+def test_sudo_is_asked_only_when_the_door_fails_to_start(up: int, asks_sudo: bool) -> None:
+    docker = Docker(up=up)
+    seen: list[list[str]] = []
+
+    def read(command: list[str]) -> tuple[int, str]:
+        seen.append(command)
+        return docker.read(command)
+
+    production.main(GIVEN, docker.run, read, platform_sender(FakePlatform(realm_routes())))
+    assert (productionport.SUDO_SOCKETS in seen) is asks_sudo
+
+
+def test_no_candidate_port_stops_the_trial_with_no_free_port(tmp_path: Path) -> None:
+    """An ephemeral range that takes the whole range of the trial leaves no candidate (#6874)."""
+    ephemeral = tmp_path / "range"
+    ephemeral.write_text("1024 65535\n", encoding="ascii")
+    with pytest.raises(ProductionError, match="no free port"):
+        productionport.free_port((), [], ephemeral)
+
+
+def test_a_line_of_the_table_that_cannot_be_read_is_skipped(tmp_path: Path) -> None:
+    broken = tmp_path / "tcp"
+    broken.write_text(
+        HEADER
+        + "  0: nonsense rem 0A 0 0\n"
+        + "  1: 00000000:ZZZZ 00000000:0000 0A 0 0\n"
+        + ROW.format(n=2, address=ANY4, port=8080, remote=ANY4, state="0A"),
+        encoding="ascii",
+    )
+    assert productionport.listening([broken]) == {8080}
+
+
+def test_the_detection_of_held_ports_says_it_reads_the_namespace_of_this_process() -> None:
+    for function in (productionport.listening, productionport.is_held):
+        assert "namespace" in (function.__doc__ or "")
+        assert "Docker" in (function.__doc__ or "")
+
+
+def _imports(source: str, package: str = "wftools") -> set[str]:
+    """Return the modules of ``package`` that ``source`` imports, by short name."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            found |= {a.name.split(".")[1] for a in node.names if a.name.startswith(f"{package}.")}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            if node.module == package:
+                found |= {a.name for a in node.names}
+            elif node.module.startswith(f"{package}."):
+                found.add(node.module.split(".")[1])
+    return found
+
+
+def reaching_the_trial(sources: Path) -> set[str]:
+    """Return the modules of the tools that reach ``production``, through any chain of imports."""
+    graph = {path.stem: _imports(path.read_text(encoding="utf-8")) for path in sources.glob("*.py")}
+    reaching = {"production"}
+    while grown := {name for name, seen in graph.items() if seen & reaching} - reaching:
+        reaching |= grown
+    return reaching
+
+
+def _imports_the_trial(path: Path, reaching: set[str]) -> bool:
+    return bool(_imports(path.read_text(encoding="utf-8")) & reaching)
+
+
+def test_a_module_that_reaches_the_trial_through_a_module_of_the_tools_is_found(
+    tmp_path: Path,
+) -> None:
+    sources = tmp_path / "src"
+    sources.mkdir()
+    (sources / "production.py").write_text("", encoding="utf-8")
+    (sources / "charttrial.py").write_text("from wftools import production\n", encoding="utf-8")
+    (sources / "other.py").write_text("import json\n", encoding="utf-8")
+    reaching = reaching_the_trial(sources)
+    assert reaching == {"production", "charttrial"}
+    fake = tmp_path / "test_fake.py"
+    fake.write_text("from wftools.charttrial import run\n", encoding="utf-8")
+    assert _imports_the_trial(fake, reaching)
+    fake.write_text("from wftools import other\n", encoding="utf-8")
+    assert not _imports_the_trial(fake, reaching)
+
+
+def test_every_module_of_tests_that_imports_the_trial_has_its_ports_free() -> None:
+    """The fixture ``door_ports_free`` covers each module that reaches ``wftools.production``."""
+    reaching = reaching_the_trial(Path(production.__file__).parent)
+    found = {
+        path.stem
+        for path in Path(__file__).parent.glob("test_*.py")
+        if _imports_the_trial(path, reaching)
+    }
+    assert "test_production" in found
+    assert "test_chartupgrade_serving" in found
+    assert found <= set(TRIAL_MODULES), sorted(found - set(TRIAL_MODULES))
 
 
 def test_the_trial_says_the_holders_before_it_starts_the_door(

@@ -21,8 +21,39 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
     from pathlib import Path
 
-# The modules of the tests that start the platform of the trial (``wftools.production``).
-TRIAL_MODULES = ("test_production", "test_trialregistry")
+# The modules of the tests that reach the trial of the production (``wftools.production``), directly
+# or by a module of the tools, by name of file: the fixture ``door_ports_free`` covers each, and a
+# test guards the list (#6875).
+TRIAL_MODULES = (
+    "test_bounded",
+    "test_caddyfile",
+    "test_chartdata",
+    "test_chartk3s",
+    "test_chartload",
+    "test_chartstateless",
+    "test_charttransport_trial",
+    "test_charttrial",
+    "test_chartupgrade",
+    "test_chartupgrade_console",
+    "test_chartupgrade_redis",
+    "test_chartupgrade_serving",
+    "test_componentmetrics",
+    "test_door",
+    "test_isolated",
+    "test_kubeversions",
+    "test_production",
+    "test_production_door",
+    "test_production_events",
+    "test_production_restoration",
+    "test_productionport",
+    "test_publication",
+    "test_release",
+    "test_releasepaths",
+    "test_restoration_trial",
+    "test_restoretest",
+    "test_supervision",
+    "test_trialregistry",
+)
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs
 # the plugin on tests written for its own tests.
@@ -43,7 +74,9 @@ def no_process_table(
 
 @pytest.fixture(autouse=True)
 def door_ports_free(
-    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    request: pytest.FixtureRequest,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """In the tests of the trial of the production, the host listens on no port.
 
@@ -51,9 +84,10 @@ def door_ports_free(
     address would depend on the host. The tables of listening sockets it reads are pointed at an
     empty one; a test that needs a held port writes its own table. The other tools are not touched.
     """
-    if not request.path.name.startswith(TRIAL_MODULES):
+    if request.path.stem not in TRIAL_MODULES:
         return
-    empty = tmp_path / "tcp"
+    # Its own directory: a test that lists the files of its ``tmp_path`` must not see the table.
+    empty = tmp_path_factory.mktemp("ports") / "tcp"
     empty.write_text("  sl  local_address rem_address   st\n", encoding="ascii")
     monkeypatch.setattr(productionport, "TABLES", (empty,))
 
@@ -77,6 +111,9 @@ def images_of_the_mirror() -> Iterator[None]:
     Every test is watched, whatever file it is in, and the fixtures of module scope too (the build
     of test_openldap_entrypoint): see ``imageguard`` (#6310). A test that replaces
     ``subprocess.run`` by its own mock starts nothing, and is not watched.
+
+    The set ``built`` lives the whole session of the worker: a tag a test built exempts the image
+    it names in every test that follows on the same worker, not only in its own (#6937).
     """
     real: Any = subprocess.run
     built: set[str] = set()

@@ -602,11 +602,11 @@ lint-compose: ## Validate the Compose files
 build-keycloak: ## Build the image of Keycloak: the extension compiled and tested, the themes, the realm (deploy/keycloak)
 	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR $(call build-cache-from,keycloak) --tag $(WATERFALL_KEYCLOAK_IMAGE) deploy/keycloak
 
-# The image of Keycloak built once in the run of the chain, by one job (keycloak-image, in ci.yml, #4790): the
-# Maven downloads of its build are made there and nowhere else. save-keycloak writes it to
-# KEYCLOAK_ARCHIVE, which the job uploads; load-keycloak reads it in each part of the paths
-# (service.yml), which then start the
-# platform with WATERFALL_KEYCLOAK_LOADED=1, so that Compose does not build it again.
+# The image of Keycloak built once in the run of the chain, by one job (keycloak-image, in ci.yml,
+# #4790): the Maven downloads of its build are made there and nowhere else. save-keycloak writes it
+# to KEYCLOAK_ARCHIVE, which the job uploads; load-keycloak reads it in each part of the paths
+# (service.yml), which then start the platform with WATERFALL_KEYCLOAK_LOADED=1, so that Compose
+# does not build it again.
 KEYCLOAK_ARCHIVE ?= $(or $(RUNNER_TEMP),/tmp)/keycloak-image.tar
 
 save-keycloak: ## Write the image of Keycloak, built by build-keycloak, to KEYCLOAK_ARCHIVE

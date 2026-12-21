@@ -69,7 +69,7 @@ class Registry(Docker):
         for command in self.ran:
             if str(trialregistry.COMPOSE) in command:
                 found.append(next(word for word in command if word in ("up", "port", "down")))
-            elif command[:2] in (["docker", "tag"], ["docker", "push"]):
+            elif command[:2] in (["docker", "tag"], ["docker", "push"], ["docker", "rmi"]):
                 found.append(command[1])
         return found
 
@@ -116,6 +116,8 @@ def test_a_registry_that_gives_no_port_is_said(said: str) -> None:
     docker = Registry(said=said)
     with pytest.raises(trialregistry.RegistryError, match="gives no port"):
         trialregistry.start(docker.run, docker.read)
+    # The registry is up, and removed before the error: its container would else stay (#4987).
+    assert docker.registry_commands() == ["up", "port", "down"]
 
 
 def test_a_registry_that_does_not_start_is_said() -> None:
@@ -123,6 +125,9 @@ def test_a_registry_that_does_not_start_is_said() -> None:
     docker.up = 1
     with pytest.raises(trialregistry.RegistryError, match="does not start"):
         trialregistry.start(docker.run, docker.read)
+    # A start that fails may leave a container behind: it is removed (#4987).
+    assert docker.registry_commands() == ["up", "down"]
+    assert docker.ran[-1][-2:] == ["down", "--volumes"]
 
 
 def test_each_image_of_the_tag_is_pushed_and_named_by_the_digest_its_push_says() -> None:
@@ -167,6 +172,18 @@ def test_the_registry_is_removed_with_what_it_holds() -> None:
     docker = Registry()
     trialregistry.stop(docker.run)
     assert docker.ran[0][-2:] == ["down", "--volumes"]
+    assert len(docker.ran) == 1
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-5160")
+def test_the_registry_removed_removes_the_local_tags_its_pushes_put() -> None:
+    docker = Registry()
+    tags = trialregistry.targets(LOCATION, TAG)
+    trialregistry.stop(docker.run, tags=tags)
+    assert docker.registry_commands() == ["down", "rmi"]
+    assert docker.ran[-1] == ["docker", "rmi", *tags]
+    assert tags == [f"{LOCATION}/{image.package}:{TAG}" for image in IMAGES]
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="docker is not installed")
@@ -213,7 +230,7 @@ def test_the_trial_on_images_built_here_runs_them_from_its_registry_and_removes_
     docker = Registry()
     fake = FakePlatform(realm_routes())
     assert production.main(BUILT, docker.run, docker.read, platform_sender(fake)) == 0
-    assert docker.registry_commands() == ["up", "port", *["tag", "push"] * 3, "down"]
+    assert docker.registry_commands() == ["up", "port", *["tag", "push"] * 3, "down", "rmi"]
     up = next(
         index
         for index, command in enumerate(docker.ran)
@@ -222,8 +239,9 @@ def test_the_trial_on_images_built_here_runs_them_from_its_registry_and_removes_
     )
     # The registry is up before the platform and removed after it.
     assert str(trialregistry.COMPOSE) in docker.ran[0]
-    assert str(trialregistry.COMPOSE) in docker.ran[-1]
-    assert 0 < up < len(docker.ran) - 1
+    assert str(trialregistry.COMPOSE) in docker.ran[-2]
+    assert docker.ran[-1] == ["docker", "rmi", *trialregistry.targets(LOCATION, TAG)]
+    assert 0 < up < len(docker.ran) - 2
 
 
 def test_a_push_refused_stops_the_trial_before_the_platform_and_removes_the_registry(
@@ -231,7 +249,7 @@ def test_a_push_refused_stops_the_trial_before_the_platform_and_removes_the_regi
 ) -> None:
     docker = Registry(refusing="push")
     assert production.main(BUILT, docker.run, docker.read, platform_sender(FakePlatform({}))) == 1
-    assert docker.registry_commands() == ["up", "port", "tag", "push", "down"]
+    assert docker.registry_commands() == ["up", "port", "tag", "push", "down", "rmi"]
     assert not [c for c in docker.ran if str(production.FILES[0]) in c]
     assert "does not take" in capsys.readouterr().err
 
@@ -241,7 +259,7 @@ def test_images_not_built_here_stop_the_trial_naming_the_remedy(
 ) -> None:
     docker = Registry(refusing="tag")
     assert production.main(BUILT, docker.run, docker.read, platform_sender(FakePlatform({}))) == 1
-    assert docker.registry_commands() == ["up", "port", "tag", "down"]
+    assert docker.registry_commands() == ["up", "port", "tag", "down", "rmi"]
     assert "make images first" in capsys.readouterr().err
 
 
@@ -269,3 +287,15 @@ def test_the_documentation_says_what_a_volume_that_takes_no_group_asks_of_an_ins
     text = EXPLOITATION.read_text(encoding="utf-8")
     for word in ("fsGroup", "OnRootMismatch", "hostPath", "local", "NFS", "chown -R 1000:1000"):
         assert word in text, word
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-5160")
+def test_a_registry_that_does_not_start_leaves_nothing_of_the_trial(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    docker = Registry()
+    docker.up = 1
+    assert production.main(BUILT, docker.run, docker.read, platform_sender(FakePlatform({}))) == 1
+    assert docker.registry_commands() == ["up", "down"]
+    assert "does not start" in capsys.readouterr().err

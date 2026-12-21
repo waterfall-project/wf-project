@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from composeloader import ComposeLoader
 
 from wftools import REPOSITORY, e2eimage, slots
 from wftools import registry as shared
@@ -285,13 +286,6 @@ def test_the_paths_against_the_service_play_in_the_image_pulled_first() -> None:
     assert found[played]["env"]["E2E_IMAGE"] == "${{ inputs.image }}"
 
 
-class ResetLoader(yaml.SafeLoader):
-    """A safe loader that knows Compose's `!reset` tag, which it reads as None."""
-
-
-ResetLoader.add_constructor("!reset", lambda _loader, _node: None)
-
-
 def test_keycloak_is_built_once_per_run_and_loaded_by_the_parts() -> None:
     # Four parts building it asked Maven Central four times at once (#4790): one job of ci.yml
     # builds it, the parts load it and Compose does not build it again.
@@ -312,7 +306,7 @@ def test_keycloak_is_built_once_per_run_and_loaded_by_the_parts() -> None:
     entry = next(e for e in known["known"] if e.get("issue") == "#4790")
     assert re.search(entry["job"], "keycloak-image")
     loaded = REPOSITORY / "deploy" / "compose" / "compose.keycloak-loaded.yaml"
-    override = ResetLoader(loaded.read_text(encoding="utf-8")).get_single_data()["services"]
+    override = ComposeLoader(loaded.read_text(encoding="utf-8")).get_single_data()["services"]
     compose = REPOSITORY / "deploy" / "compose" / "compose.service.yaml"
     base = yaml.safe_load(compose.read_text(encoding="utf-8"))["services"]
     built = {

@@ -21,7 +21,7 @@ from wftools.images import DIGEST, IMAGES, Image, digest_variable, reference
 from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Mapping, Sequence
 
     Run = Callable[..., int]
     Read = Callable[[list[str]], tuple[int, str]]
@@ -46,20 +46,37 @@ def compose(project: str) -> list[str]:
 
 
 def start(run: Run, read: Read, project: str = PROJECT) -> str:
-    """Start the registry; return the address Docker reaches it at, ``localhost:<port>``."""
+    """Start the registry; return the address Docker reaches it at, ``localhost:<port>``.
+
+    A registry that does not start, or that gives no port, is stopped before the error is raised:
+    its container, published on the loopback, would else stay and mask the next run (#4987).
+    """
     if code := run([*compose(project), "up", "--detach", "--wait", "--quiet-pull"]):
+        stop(run, project)
         message = f"the registry of the trial does not start (exit {code})"
         raise RegistryError(message)
     code, said = read([*compose(project), "port", "registry", str(PORT)])
     if code != 0 or not (found := ADDRESS.search(said.strip())):
+        stop(run, project)
         message = f"the registry of the trial gives no port: {said.strip()!r}"
         raise RegistryError(message)
     return f"localhost:{found['port']}"
 
 
-def stop(run: Run, project: str = PROJECT) -> None:
-    """Remove the registry, and what it holds."""
+def targets(where: str, tag: str) -> list[str]:
+    """Return the local tags a push to the registry puts on the images, ``where`` being its path."""
+    return [f"{where}/{image.package}:{tag}" for image in IMAGES]
+
+
+def stop(run: Run, project: str = PROJECT, tags: Sequence[str] = ()) -> None:
+    """Remove the registry, and what it holds, and the local ``tags`` its pushes put on images.
+
+    Removing a tag of an image that has others only untags it; one that was never put is no error
+    that matters here.
+    """
     run([*compose(project), "down", "--volumes"])
+    if tags:
+        run(["docker", "rmi", *tags])
 
 
 def pushed(image: Image, tag: str, address: str, read: Read) -> str:
@@ -126,6 +143,6 @@ def local_images(
     try:
         digests = publish(tag, address, read)
     except RegistryError:
-        stop(run, project)
+        stop(run, project, targets(location(address), tag))
         raise
     return {"WATERFALL_REGISTRY": location(address)}, digests
