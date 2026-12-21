@@ -12,13 +12,13 @@ The list, in its card **List of projects**, opens on the projects you are a cont
 
 At the right of the title of the card:
 
-- **Create a project**, offered to whoever has the permission, opens the form: the **Label**, required, the **Project code**, which may wait for the order, the **Client** and the **Description**, optional. The project is born in the state Created, and you are its project manager. Unavailable as long as the reference data is incomplete. A code another project already bears is refused at its field.
+- **Create a project**, offered to whoever has the permission, opens the form: the **Label**, required, the **Project code**, which may wait for the order, the **Client** and the **Description**, optional, and the **Activity**, optional too, chosen among the active activities of the reference data — the field shows only if the reference data declares some. The project is born in the state Created, and you are its project manager. Unavailable as long as the reference data is incomplete. A code another project already bears is refused at its field.
 
 In the bar of the list, **Filters** opens its filters; under it, each active filter has its chip, which its cross removes:
 
 - **Projects**: the chip “My projects (by default)”, for whoever may consult all the projects; removing it shows also the projects you may open without being a contributor, and the field **Projects** of the filters puts it back. The filter comes back at each sign-in. For the others, the card says “Projects you contribute to”, without a chip: the filter does not restrict what they may read, it says what the list shows.
 - **Filter by state**: a button per state, pressed when it is retained, and **Every state** to lift them. A choice of states other than the default one is kept in your preferences.
-- **Modification period**, **From** and **To**, then **Filter**: an end that precedes the start is refused at its field, the list not read.
+- **Modification period**, **From** and **To**: a choice of the other filters applies at once, the period on `Enter` or on leaving the field, with no button to press; an end that precedes the start is refused at its field, the list not read.
 - The search field keeps the projects whose label or code contains the text entered.
 - **Columns** chooses the columns shown; **Rows per page** and the links of the pages go through the list.
 

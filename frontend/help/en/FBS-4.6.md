@@ -25,14 +25,14 @@ In the detail of a risk:
 - **Modify** opens the form of the risk: label, description, mitigation actions and provision, without the probability, which only the review changes; the category, the subproject and the task of the provision change only as long as the risk is identified.
 - **Review** confirms or changes the probability and the state — identified or dismissed. Before an out-of-date risk estimate, it first opens the step of the update, then the form, where the severity is recomputed; dismissing the risk asks none. The review is dated of the day; confirming it without changing anything produces one, which is added to the history.
 - **Delete the risk**, once confirmed, with its risk estimate and its provision line. Unavailable for a risk a marked revision cites (“risk cited by no marked revision”): it is then dismissed by a review.
-- **Declare occurred**, once confirmed: its risk estimate is merged into the project of the current revision, with a zero budgeted amount, and its provision line is removed; the risk keeps its cost at occurrence, the total of its risk estimate at that instant. The merge is handed to the background processing. The declaration is final: an occurred risk lists all its commands unavailable.
+- **Declare occurred**, once confirmed: its risk estimate is merged into the project of the current revision, with a zero budgeted amount, and its provision line is removed; the risk keeps its cost at occurrence, its severity at that instant. The merge is handed to the background processing. The declaration is final: an occurred risk lists all its commands unavailable.
 - **Close the detail of the risk**.
 
 These entries are made only on the current revision, where it lists “Edit the risks” for you.
 
 ## Its columns and computed values
 
-The severity, the provision and the cost at occurrence are calculated by the server: the severity is the total of the risk estimate; the provision of an identified risk, its severity weighted by its probability, that of a risk occurred or dismissed, the provision it bore in the reference revision; the cost at occurrence, the total of the risk estimate when the risk was declared occurred. They are not entered: a computed cell names the rules its value depends on. The footer of the register bears the grand total of the provisions.
+The severity, the provision and the cost at occurrence are calculated by the server: the severity is the net gap the risk estimate makes to the project, provision lines excluded — the lines it adds, the gap of those it modifies, less those of the tasks it abandons, and what the slipping of the tasks downstream changes to their amount; the provision of an identified risk, its severity weighted by its probability, that of a risk occurred or dismissed, the provision it bore in the reference revision; the cost at occurrence, the severity of the risk when it was declared occurred. They are not entered: a computed cell names the rules its value depends on. The footer of the register bears the grand total of the provisions.
 
 Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover. In the column “Matrix cell”, an icon tells the zone of the risk: a ticked circle for nominal, a triangle for watch, an octagon for alert; its tooltip names it.
 

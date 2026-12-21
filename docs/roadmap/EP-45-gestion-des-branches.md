@@ -87,7 +87,7 @@ et les critères reprennent alors son texte mot pour mot. Cinq issues `specifica
 
 - #6400 — `WF-REV-0100-A` et `WF-INTF-0110-A` : le montant d'un avenant, et son devis exporté au
   format « Devis », filtré à ce qu'il change (US-4940, US-4950) ; `WF-INTF-0100-A` : un fichier
-  filtré refusé à l'import ;
+  filtré refusé à l'import — ce refus est levé le 2026-12-18, #6766 ;
 - #6463 — `WF-REV-0110-A`, corps : « La base est conservée avec le différentiel : la révision suivante la
   reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon » — une base partagée
   est reprise avec les branches qui la nomment et disparaît avec la dernière (US-4880) ;
@@ -466,6 +466,12 @@ l'attendent (« Ce que l'auteur a décidé le 2026-12-16 »).
   cadrage, qui proposait un format « Devis d'avenant » : « Je ne l'enverrai pas directement à un
   client. Il ne porte pas de marge. Il faut garder le même format que le devis initial. Il faut
   juste filtrer tâches et coûts. »
+- **Le fichier filtré se réimporte sur un avenant** (auteur, 2026-12-18, en regardant ce qu'EP-46
+  fait des imports et des exports) : une ligne présente est mise à jour ou créée, une tâche ou une
+  ligne absente est inchangée, rien n'est retiré. **Cela revient sur la décision du 2026-12-13**
+  (« un fichier filtré est refusé à l'import ») **et sur la révision 1.0.15** (`WF-INTF-0100-A`,
+  `WF-INTF-0110-A`) ; #6766 le soumet à l'auteur. L'écran qui désigne l'avenant à l'import est
+  d'EP-46.
 - **La table de l'historique** offre le choix de ses colonnes et leur largeur ; le graphe, la
   version et les commandes ne se masquent pas.
 - **La définition de fini**, les quatorze US, et le sort de #5747 et de #4859, qui restent en EP-40.
@@ -785,7 +791,7 @@ d'un avenant »).
 | `core/planning` | sa part de la naissance, de la mise à jour (`finish` ne réécrit plus la base), de la recomposition depuis une base ; la comparaison d'une branche à sa base avec les valeurs de la base, pour une lecture entière comme pour les seuls nœuds qu'une écriture rend ; ce que la branche désigne, pour l'export filtré ; le refus de calendrier par `base_branches` | la comparaison restreinte à des lignées ; `designated`, déjà exposée |
 | `core/estimate` | les mêmes parts pour les lignes ; l'écart des totaux d'une branche et de sa base par nature de coût, pour toute branche entière (`own_estimate_gap` généralisé) ; l'export « Devis » filtré et sa mention ; le refus d'un fichier filtré à l'import | l'écart par nature de coût ; l'option de filtre de l'export |
 | `core/risks` | la ligne de coût de la déclaration, écrite par l'interface de `core/estimate` dans l'opération de `createRisk`, la gravité et la provision enregistrées à sa suite | son interface, inchangée pour `core/portfolio` |
-| `core/exchanges` | l'option de l'export, le motif de refus de l'import | — |
+| `core/exchanges` | l'option de l'export, le fichier filtré dit au compte rendu, le motif de refus de l'import hors d'un avenant | — |
 
 Les modules ne se lisent que par leur interface. `core/risks` dépend toujours de `core/revisions`,
 `core/planning` et `core/estimate`, et aucun d'eux de lui.
@@ -903,7 +909,7 @@ l'emplacement, la citation et le Vérif proposé de son US :
 
 | # | Objet | Texte touché | Attendu par |
 |---|---|---|---|
-| S1 #6400 | Le montant d'un avenant ; son devis exporté filtré, refusé à l'import | `WF-REV-0100-A`, `WF-INTF-0110-A`, `WF-INTF-0100-A`, l'annexe B (la mention de « Présentation ») | US-4940, US-4950 |
+| S1 #6400, puis #6766 | Le montant d'un avenant ; son devis exporté filtré, refusé à l'import — puis réimporté sur un avenant sans rien retirer (#6766, 2026-12-18) | `WF-REV-0100-A`, `WF-INTF-0110-A`, `WF-INTF-0100-A`, l'annexe B (la mention de « Présentation ») | US-4940, US-4950 |
 | S2 #6463 | La base partagée | `WF-REV-0110-A`, corps | US-4880 |
 | S3 #6464 | L'ouverture d'une révision confiée au worker | `WF-ARC-0090-A`, corps et Vérif | US-4910 |
 | S4 #6465 | La valeur de la base, et la marque par grille | `WF-REV-0110-A`, `WF-RIS-0030-A` | US-4920 |
