@@ -190,11 +190,15 @@ export async function openRevision(page: Page, own: OwnProject): Promise<void> {
   // suivie") count their own alone.
   await page.getByRole("button", { name: /^Tâches et messages/ }).click();
   const panel = page.getByRole("dialog", { name: "Tâches et messages" });
-  await panel
-    .getByRole("button", { name: /^Retirer du suivi\s:\sOuverture d’une révision/ })
-    .click();
-  // The task is taken off: the panel no more lists it.
-  await expect(panel.getByText("Ouverture d’une révision")).toHaveCount(0);
+  // The panel of an account keeps the openings of the other paths too: ours is counted off by one,
+  // never expected alone.
+  const taken = panel.getByRole("button", {
+    name: /^Retirer du suivi\s:\sOuverture d’une révision/,
+  });
+  const before = await taken.count();
+  await taken.first().click();
+  // The task is taken off: the panel lists one opening less.
+  await expect(taken).toHaveCount(before - 1);
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
 }
