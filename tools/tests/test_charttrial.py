@@ -9,12 +9,13 @@ Helm, kind and kubectl decide by themselves, without a cluster nor a download.
 
 import ast
 import base64
+import copy
 import hashlib
 import io
 import re
 import tarfile
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -22,19 +23,21 @@ from wftools import (
     chart,
     chartauthority,
     chartconsole,
+    chartdata,
     chartimages,
     chartk3s,
+    chartreplay,
     charttrial,
     kubetools,
 )
 from wftools.chartrun import TrialError
-from wftools.charttrial import Tools, Trial
+from wftools.charttrial import ADMIN, Tools, Trial, hold_the_rest
 from wftools.kubetools import Binary, ToolError
 from wftools.production import Answer, Browser, Platform, ProductionError
 from wftools.productiondoor import DISGUISED, HIDDEN
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
 pytestmark = [pytest.mark.requirement("WF-ARC-0050-A"), pytest.mark.story("US-2800")]
 
@@ -581,3 +584,117 @@ def test_a_chart_older_than_us5060_is_held_on_the_console_alone_its_root_leading
     assert chartconsole.console_said(chartconsole.SPELT).endswith(
         f", nor {len(DISGUISED)} spellings of them"
     )
+
+
+def _replay_trial(tmp_path: Path) -> Trial:
+    tools = Tools(["kind"], ["kubectl"], ["helm"])
+    return Trial(tools, lambda _: 0, lambda _: (0, ""), tmp_path, PLATFORM)
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ({"api": {"replicas": 2}}, {"api": {"replicas": 2}, "bootstrap": {"replay": True}}),
+        (
+            {"bootstrap": {"other": 1}},
+            {"bootstrap": {"other": 1, "replay": True}},
+        ),
+    ],
+    ids=["no bootstrap key", "bootstrap key"],
+)
+def test_the_replay_upgrades_the_chart_with_bootstrap_replay_true_and_keeps_the_values(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    values: dict[str, Any],
+    expected: dict[str, Any],
+) -> None:
+    # The upgrade of the trial carries `bootstrap.replay` true, as the document gives it, without
+    # changing the values the trial goes on with.
+    given: list[Any] = []
+    trial = _replay_trial(tmp_path)
+
+    def upgrade(_: Trial, upgraded: Mapping[str, Any], *, force_conflicts: bool = False) -> None:
+        assert force_conflicts is True
+        given.append(upgraded)
+
+    def rolled_out(_: Trial) -> None:
+        return None
+
+    monkeypatch.setattr(Trial, "upgrade", upgrade)
+    monkeypatch.setattr(Trial, "rolled_out", rolled_out)
+
+    def hold(self: chartreplay.ReplayTrial, address: str) -> str:
+        assert address == ADMIN
+        self.upgrade()
+        return ""
+
+    monkeypatch.setattr(chartreplay.ReplayTrial, "hold", hold)
+    original = copy.deepcopy(values)
+    trial.hold_replay(values)
+    assert len(given) == 1
+    assert given[0]["bootstrap"]["replay"] is True
+    assert given[0] == expected
+    assert values == original
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_only_the_upgrade_of_the_replay_forces_the_conflicts_of_the_server_side_apply(
+    tmp_path: Path,
+) -> None:
+    # On the release applied server-side, Helm 4 refuses to take back `suspend`, held by
+    # `kubectl patch`; the upgrade of the replay asks for it, every other upgrade keeps the refusal.
+    commands: list[list[str]] = []
+
+    def run(command: list[str]) -> int:
+        commands.append(command)
+        return 0
+
+    tools = Tools(["kind"], ["kubectl"], ["helm"])
+    trial = Trial(tools, run, lambda _: (0, ""), tmp_path, PLATFORM)
+    trial.upgrade({})
+    trial.upgrade({}, force_conflicts=True)
+    assert "--force-conflicts" not in commands[0]
+    assert commands[1][-1] == "--force-conflicts"
+    assert commands[1][:-1] == commands[0]
+
+
+def _recorder(seen: list[str], name: str) -> Callable[..., None]:
+    def record(*_: object, **__: object) -> None:
+        seen.append(name)
+
+    return record
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_the_replay_is_played_after_the_restore_test_and_before_the_removal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+    for name in (
+        "scale",
+        "hold_stateless",
+        "hold_restore_test",
+        "hold_replay",
+        "remove",
+        "prepare",
+        "provide",
+        "install",
+        "hold",
+        "hold_provided",
+    ):
+        monkeypatch.setattr(Trial, name, _recorder(seen, name))
+
+    def provided(values: Mapping[str, Any]) -> Mapping[str, Any]:
+        return values
+
+    def send(*_: object) -> Answer:
+        return Answer(200, (), "")
+
+    monkeypatch.setattr(chartdata, "provided_values", provided)
+    browser = Browser(send)
+    hold_the_rest(_replay_trial(tmp_path), {}, browser, ({}, {}, "t"))
+    assert seen.index("hold_restore_test") < seen.index("hold_replay") < seen.index("remove")

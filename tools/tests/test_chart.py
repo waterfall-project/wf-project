@@ -524,6 +524,27 @@ def test_the_realm_offers_a_forgotten_password_only_when_the_values_say_true(
         rendered({"keycloak": {"resetPassword": "yes"}})
 
 
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_the_bootstrap_is_a_hook_of_the_upgrade_only_when_the_values_replay_it(
+    objects: Objects,
+) -> None:
+    # « Aucun environnement hors production ne contient une adresse électronique réelle » : the
+    # copy anonymised is bootstrapped anew for the link of its administrators kept (#5144), by one
+    # value of the chart, false by default, and the hook of the installation alone stays so.
+    def hook(found: Objects) -> tuple[str, str]:
+        annotations = of_kind(found, "Job")["install"]["metadata"]["annotations"]
+        return annotations["helm.sh/hook"], annotations["helm.sh/hook-weight"]
+
+    assert hook(objects) == ("post-install", "10")
+    assert hook(rendered({"bootstrap": {"replay": False}})) == ("post-install", "10")
+    # Still after the realm (weight 0) and the components (5), as at the installation.
+    assert hook(rendered({"bootstrap": {"replay": True}})) == ("post-install,post-upgrade", "10")
+    for refused in ("true", "yes", 1):
+        with pytest.raises(ChartError, match=r"bootstrap\.replay: true or false, not"):
+            rendered({"bootstrap": {"replay": refused}})
+
+
 @pytest.mark.requirement("WF-SEC-0010-A")
 def test_the_front_trusts_the_authority_it_is_given() -> None:
     # Its server reaches the API, Redis, and Keycloak through the ingress, trusting the root of
@@ -571,3 +592,16 @@ def test_an_image_without_a_name_in_the_registry_stops_the_rendering(
     component = next(iter(names))
     with pytest.raises(ChartError, match=rf"images\.names\.{component}"):
         rendered({"images": {"names": names}})
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_what_the_replay_gives_back_is_written_in_the_manifests(objects: Objects) -> None:
+    # The upgrade of the replay gives back the instances of the API, the worker and Keycloak taken
+    # to zero by hand, and the course of the scheduler suspended: the upgrade — server-side with
+    # --force-conflicts, or client-side on three ways — sets a field the hand changed again only
+    # for a value its manifest holds.
+    deployments = of_kind(objects, "Deployment")
+    for component in ("api", "worker", "keycloak"):
+        assert deployments[component]["spec"]["replicas"] >= 1
+    assert of_kind(objects, "CronJob")["scheduler"]["spec"]["suspend"] is False
