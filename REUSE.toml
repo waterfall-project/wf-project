@@ -35,6 +35,7 @@ path = [
     "backend/tests/workbooks/*.xlsx",
     "tools/src/wftools/py.typed",
     "tools/tests/queue/*.log",
+    "tools/tests/queue/known/*.log",
     "tools/e2e-durations.json",
     "tools/e2e-service-durations.json",
     "docs/measures/*.json",

@@ -4638,8 +4638,13 @@ Règles des workflows :
   pull request qui les change fait reconstruire l'image. Le dépôt de Microsoft garde ses anciens
   fichiers ; celui de Google ne liste que la version courante, et qu'il garde les anciens n'est pas
   établi : une empreinte dont le fichier a disparu fait échouer la construction, qui le dit. Ces
-  deux paquets ne passent pas par le miroir (`make mirror`), qui ne porte que des images. Aucune
-  veille ne signale une version en retard.
+  deux paquets ne passent pas par le miroir (`make mirror`), qui ne porte que des images. Une ligne
+  `# published chrome <version> <date>` (de même pour `edge`) précède chaque paquet : la date de
+  publication de sa version, le `Last-Modified` du fichier chez l'éditeur
+  (`curl -sI <adresse du paquet>`). Le travail `browsers` la lit sans réseau (`make browser-age`,
+  `wftools.browserage`, #7050) et émet un `::warning::` quand elle a plus de huit semaines — deux
+  majeures de Chrome —, quand la version du paquet n'est pas celle de la ligne, ou quand la ligne
+  manque : on relève la date avec la version. L'avertissement ne fait jamais échouer le travail.
 - Un parcours de bout en bout ou de service qui échoue verse ce que Playwright a gardé
   (`frontend/test-results/` : traces, captures, `error-context.md`) en artefact, sur échec
   seulement, pour sept jours, sous le nom `test-results-e2e-<n>` ou `test-results-service-<n>`

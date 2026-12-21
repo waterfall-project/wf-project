@@ -1,0 +1,2 @@
+2026-11-27T09:00:00.0000001Z ghcr.io did not give the work image within 120 s at attempt 4
+2026-11-27T09:00:00.0000002Z ##[error]Process completed with exit code 1.

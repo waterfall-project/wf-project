@@ -25,6 +25,10 @@
 # relecture du passage, qu'elle nomme par `runs`. `family`, `issue` (l'issue qui la suit),
 # `frequency` et `cause` sont dus ; la cause s'ouvre par « établie : » ou « hypothèse : ».
 #
+# Chaque entrée a son extrait de journal, sous tests/queue/ (réduit à ce que l'outil en lit),
+# nommé par tests/queue/known-extracts.toml : test_queue_known.py refuse une entrée qu'aucun extrait
+# ne reconnaît, et dit laquelle. Une entrée s'écrit avec son extrait (US-5150, #5222).
+#
 # L'inventaire est celui de la conception d'EP-24 (« La chaîne : ce qui est mesuré »), relevé
 # sur les passages du 2026-11-05 au 2026-11-12. Une ligne de parcours bouge avec son fichier :
 # l'intervalle `lines` est celui des passages relevés, et le lot qui corrige une famille
@@ -484,10 +488,13 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 # « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
 # reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
 # commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
-# `$attempt`. Ces entrées précèdent celle de #4790 : un journal où un essai a expiré et un autre a été
-# refusé est classé ici, le silence vu. La seconde entrée classe le passage du 2026-11-28, d'avant la
-# borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne au passage
-# relevé (un job annulé sans sortie ne se distingue pas d'un autre).
+# `$attempt`. Ces entrées précèdent celle de #4790 : un journal dont le dernier essai a expiré est
+# classé ici ; un journal où un essai a expiré puis un autre a été refusé est classé sous #4790, la
+# ligne « within … » du premier tombant hors des 30 lignes que l'outil lit avant le `##[error]`
+# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde
+# entrée classe le passage du 2026-11-28, d'avant la borne : le job annulé n'a pas de message,
+# l'étape seule le reconnaît, et `runs` le borne au passage relevé (un job annulé sans sortie ne
+# se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
@@ -625,8 +632,8 @@ cause = "hypothèse : sous la charge de la file, le chargement du gabarit du té
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
 
 # Le morceau 1/4 des parcours de service annulé à la borne de 25 min de son job, tous ses parcours
-# passés (#6487) : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne
-# au passage relevé.
+# passés (#6487) : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le
+# borne au passage relevé.
 [[known]]
 class = "known flakiness"
 family = "délai de service / paths, le morceau 1/4 à sa borne"
@@ -820,7 +827,7 @@ class = "known flakiness"
 family = "le SIGINT relayé de slots.py, l'essai attend son fils au-delà de 60 s"
 issue = "#5790"
 job = '^tools / check$'
-test = 'tests/test_slots\.py::test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
+test = 'tests/test_slots\.py\S* test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
 message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
 runs = [47621477967]
 frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"

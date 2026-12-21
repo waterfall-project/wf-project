@@ -1,0 +1,4 @@
+2026-11-06T09:00:00.0000001Z src/waterfall/app.py:3:1: F401 `os` imported but unused
+2026-11-06T09:00:00.0000002Z Found 1 error.
+2026-11-06T09:00:00.0000003Z make: *** [Makefile:588: lint-back] Error 1
+2026-11-06T09:00:00.0000004Z ##[error]Process completed with exit code 2.

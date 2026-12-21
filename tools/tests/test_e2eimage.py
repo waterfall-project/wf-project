@@ -117,13 +117,14 @@ def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
     # packages of their own, are other networks of US-1900, outside the paths.
     # What the workflows do, without their comments, which may name what they no longer do. No
     # exception: Chrome and Edge are in the image (#5165), and the job `browsers` plays the paths
-    # of `make e2e-compat` and installs nothing, like the others.
+    # of `make e2e-compat` and installs nothing, like the others. It first reads the age of the two
+    # browsers from the Dockerfile, with no network (#7050).
     for name in ("ci.yml", "e2e.yml", "service.yml"):
         content = workflow(name)
         text = json.dumps(content)
         if name == "e2e.yml":
             runs = [step["run"] for step in content["jobs"]["browsers"]["steps"] if "run" in step]
-            assert runs == ["make e2e-compat"]
+            assert runs == ["make browser-age", "make e2e-compat"]
             # The name of the artifact of the traces of the same job.
             text = text.replace("test-results-e2e-browsers", "")
         for forbidden in ("archive.ubuntu.com", "apt-get", "dpkg", "e2e-browsers", "--with-deps"):

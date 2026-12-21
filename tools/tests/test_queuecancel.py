@@ -149,7 +149,9 @@ def test_a_pull_request_that_left_the_queue_is_cancelled_even_if_newer() -> None
     assert chosen([gone], {5112}) == [MY_ID + 50]
 
 
-def test_a_truncated_queue_is_unread(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_truncated_queue_is_unread(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     nodes = ",".join(f'{{"pullRequest":{{"number":{n}}}}}' for n in range(100))
     answer = (
         '{"data":{"repository":{"mergeQueue":{"entries":{"totalCount":150,"nodes":['
@@ -162,6 +164,7 @@ def test_a_truncated_queue_is_unread(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(queuecancel, "gh", read)
     assert queuecancel.queued_numbers("owner/name", BASE) is None
+    assert capsys.readouterr().out.startswith("::warning::queue truncated (100 of 150)")
 
 
 def test_unreadable_runs_are_a_warning_not_a_failure(
@@ -199,7 +202,7 @@ def test_a_run_that_has_just_finished_is_a_warning_not_a_failure(
 
 
 def test_an_error_of_the_graphql_api_leaves_the_queue_unread(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def refuse(_arguments: list[str]) -> str:
         message = "forbidden"
@@ -207,6 +210,53 @@ def test_an_error_of_the_graphql_api_leaves_the_queue_unread(
 
     monkeypatch.setattr(queuecancel, "gh", refuse)
     assert queuecancel.queued_numbers("owner/name", BASE) is None
+    assert capsys.readouterr().out.startswith("::warning::queue unreadable")
+
+
+def test_a_missing_gh_is_a_warning_not_a_failure(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # #5133: ``gh`` not on the PATH, as the OS says it, at each of the three calls of the step.
+    def absent(_arguments: list[str]) -> str:
+        message = "gh"
+        raise FileNotFoundError(message)
+
+    monkeypatch.setattr(queuecancel, "gh", absent)
+    assert queuecancel.queued_numbers("owner/name", BASE) is None
+    assert "::warning::queue unreadable" in capsys.readouterr().out
+    _environment(monkeypatch)
+    assert queuecancel.main() == 0
+    assert "::warning::runs of the chain unreadable" in capsys.readouterr().out
+    older = run(1, f"gh-readonly-queue/{BASE}/pr-5112-bbb222")
+    monkeypatch.setattr(queuecancel, "list_runs", lambda: [older])
+    assert queuecancel.main() == 0
+    assert "::warning::run 1 not cancelled" in capsys.readouterr().out
+
+
+def test_an_unreadable_queue_cancels_the_earlier_build_of_main_and_keeps_the_other_pull_request(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # #5133: the mixed case of ``main``: the queue is unread (``None``), the earlier build of the
+    # same pull request is cancelled, and that of a pull request that may have left it is kept.
+    older = run(1, f"gh-readonly-queue/{BASE}/pr-5112-bbb222", "in_progress")
+    other = run(2, f"gh-readonly-queue/{BASE}/pr-4000-ddd444")
+    cancelled: list[str] = []
+
+    def cancel(arguments: list[str]) -> str:
+        cancelled.append(arguments[-1])
+        return ""
+
+    monkeypatch.setattr(queuecancel, "list_runs", lambda: [older, other, run(MY_ID, MINE)])
+
+    def unread(_repository: str, _base: str) -> None:
+        return None
+
+    monkeypatch.setattr(queuecancel, "queued_numbers", unread)
+    monkeypatch.setattr(queuecancel, "gh", cancel)
+    _environment(monkeypatch)
+    assert queuecancel.main() == 0
+    assert cancelled == ["1"]
+    assert "cancel run 1" in capsys.readouterr().out
 
 
 def test_the_queue_is_read_from_the_entries_of_the_graphql_answer(

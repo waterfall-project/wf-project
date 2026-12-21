@@ -14,8 +14,9 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
 
-from wftools import chartk3s, charttrial, kubeversions
+from wftools import REPOSITORY, chartk3s, charttrial, kubeversions
 from wftools.chartrun import TrialError
 from wftools.charttrial import Tools, Trial
 from wftools.production import Platform
@@ -207,3 +208,16 @@ def test_a_node_that_does_not_start_is_named_by_what_it_was_for(tmp_path: Path) 
 def test_a_distribution_that_is_neither_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert charttrial.main({"WATERFALL_CHART_DISTRIBUTION": "minikube"}) == 2
     assert "minikube is none of kind, k3s" in capsys.readouterr().err
+
+
+@pytest.mark.story("US-5150")
+def test_the_job_of_k3s_says_in_its_log_that_it_checks_nothing_at_the_fast_tier() -> None:
+    """#5039: its other steps are left out at that tier; this is the one that runs, and says why."""
+    workflow = yaml.safe_load(
+        (REPOSITORY / ".github" / "workflows" / "chart.yml").read_text(encoding="utf-8")
+    )
+    steps = workflow["jobs"]["check"]["steps"]
+    saying = [step for step in steps if "checks nothing" in step.get("run", "")]
+    assert len(saying) == 1
+    assert saying[0]["if"] == "inputs.tier == 'fast' && matrix.distribution == 'k3s'"
+    assert workflow["jobs"]["check"]["strategy"]["matrix"]["distribution"] == ["kind", "k3s"]

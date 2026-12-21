@@ -43,6 +43,11 @@ jobs:
     # The three images and the first start of Keycloak on the cluster are the longest of it.
     timeout-minutes: 40
     steps:
+      # The job of k3s says so in its log, rather than pass green in silence (#5039).
+      - if: inputs.tier == 'fast' && matrix.distribution == 'k3s'
+        run: >-
+          echo "k3s checks nothing at the fast tier (the job of kind lints and renders the chart
+          once); the full tier installs the chart here"
       # The whole history and its tags: the trial of an upgrade takes the version N from them — the
       # last published version that carries the chart, or the base and its first parents — and the
       # chart of N from its commit (US-2850).
