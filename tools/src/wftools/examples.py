@@ -373,11 +373,10 @@ FROZEN_PENDING: frozenset[str] = frozenset(
         "WF-RIS-0080-A#f6d9bb91f45c",
     }
 )
-"""The keys the pending list held when US-4730/L1 froze it: it never grows beyond them.
+"""The keys the pending list may hold: those US-4730/L1 froze, and those a decision of the author
+added since, with the specification or an EPIC that reached main (2026-12-19, 2026-12-22).
 
-Never added to: an example of the core without its test receives it, it does not wait here. It
-has taken examples only with the specification or an EPIC that brought them into main, each time
-by a decision of the author (2026-12-19, 2026-12-22).
+Nothing else adds one: an example of the core without its test receives it, it does not wait here.
 """
 
 
@@ -475,8 +474,8 @@ def _pending_problems(
         tests = cited_by.get(each.key, [])
         if each.key not in frozen:
             problems.append(
-                f"{each.key}: pending, but not in the list US-4730/L1 froze: an example of the "
-                "core receives its test, the list never grows"
+                f"{each.key}: pending, but not in the frozen list (FROZEN_PENDING): an example of "
+                "the core receives its test, only a decision of the author adds to that list"
             )
         if each.key not in keys:
             problems.append(f"{each.key}: pending, but no sentence of the document any more")

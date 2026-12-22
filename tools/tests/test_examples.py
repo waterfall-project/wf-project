@@ -267,13 +267,11 @@ def test_an_example_pending_without_a_test_is_no_problem_while_the_frozen_list_h
     assert examples.check_tests([SENTENCE], {}, (), (WAITING,), FROZEN) == []
 
 
-def test_a_pending_example_the_frozen_list_does_not_hold_is_a_problem_the_list_never_grows() -> (
-    None
-):
+def test_a_pending_example_the_frozen_list_does_not_hold_is_a_problem() -> None:
     assert examples.check_tests([SENTENCE], {}, (), (WAITING,), frozenset()) == [
         (
-            f"{SENTENCE.key}: pending, but not in the list US-4730/L1 froze: an example of the "
-            "core receives its test, the list never grows"
+            f"{SENTENCE.key}: pending, but not in the frozen list (FROZEN_PENDING): an example of "
+            "the core receives its test, only a decision of the author adds to that list"
         )
     ]
 
