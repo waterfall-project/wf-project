@@ -2235,7 +2235,10 @@
       day, the finish at the end of the hours the calendar grants that day
       (`WorkInstantWrite`, #1244). A date on a day without any worked hour in that calendar is
       refused, and the refusal names the next working day; nothing is written (WF-PLA-0020;
-      #1271).
+      #1271). A start or a finish entered on a milestone in manual mode moves the whole milestone
+      to that date, at the beginning of the working day when sent without hours, and it remains a
+      milestone; a start and a finish that differ, sent together, are refused
+      (`MILESTONE_SINGLE_DATE`) and nothing is written (WF-PLA-0020; #7095).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -2269,6 +2272,7 @@
               duration_entered_amendment: { $ref: ../../../fixtures/api/task_duration_entered_amendment.json }
               description_entered: { $ref: ../../../fixtures/api/task_description_entered.json }
               dates_conflicting: { $ref: ../../../fixtures/api/task_dates_conflicting.json }
+              milestone_dated: { $ref: ../../../fixtures/api/task_milestone_dated.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
@@ -2323,7 +2327,10 @@
           `/start` or `/finish`, `VALUE_REQUIRED` (`dates_required`); or a finish before the
           start, the one sent or the one the task keeps: `/finish/date`, `VALUE_OUT_OF_RANGE`,
           `fields[].params.minimum` the date of the start (`finish_before_start`; WF-PLA-0020,
-          #2490). Or `label`, `scheduling_mode` or `duration` sent null: `VALIDATION_FAILED` at
+          #2490). Or a start and a finish that differ, sent together for a milestone in manual
+          mode, which has a single date: `/finish/date`, `MILESTONE_SINGLE_DATE`,
+          `fields[].params` naming the milestone, `node_id` and `label`
+          (`milestone_dates_refused`; WF-PLA-0020, #7095). Or `label`, `scheduling_mode` or `duration` sent null: `VALIDATION_FAILED` at
           its field. Or a body that sends the counter alone, which `minProperties` refuses:
           `VALIDATION_FAILED` without `fields`, there being no field to designate
           (`update_empty`; #2490). Or dates that would carry the consumption year of one of its estimate lines out of 2000 to 2100, the years it is kept in:
@@ -2345,6 +2352,8 @@
                 $ref: ../../../fixtures/api/task_consumption_year_out_of_range.json
               milestone_duration_refused:
                 $ref: ../../../fixtures/api/task_milestone_duration_refused.json
+              milestone_dates_refused:
+                $ref: ../../../fixtures/api/task_milestone_dates_refused.json
               horizon_exceeded: { $ref: ../../../fixtures/api/task_horizon_exceeded.json }
               non_working_day: { $ref: ../../../fixtures/api/task_date_non_working_day.json }
               hours_beyond_day: { $ref: ../../../fixtures/api/task_hours_beyond_day.json }

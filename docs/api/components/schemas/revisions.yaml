@@ -2608,6 +2608,15 @@ TaskFacetUpdate:
     milestone, which has none to enter (WF-PLA-0050) —, with `FIELD_NOT_ACCEPTED`
     (`editable_fields`; EP-14/L42s).
 
+    A milestone in manual mode has a single date (WF-PLA-0020; #7095): the start or the finish
+    sent, either one, moves the whole milestone, both its ends at the same instant, and it remains
+    a milestone, its duration zero. Without `hours`, that instant is the beginning of the working
+    day sent, for the finish as for the start; with `hours`, it is at those hours, bounded as for
+    any task. A start and a finish sent together are accepted when they give the same instant, and
+    otherwise refused with `MILESTONE_SINGLE_DATE` on `/finish/date`, `fields[].params` naming the
+    milestone (`node_id`, `label`); a day without any working hour is refused first, at each date
+    sent.
+
     The attachment to the work breakdown (WF-PLA-0170): `work_package_id` or `order_item_id`
     attaches the task, summary, leaf or milestone, to that work package or order item, `null`
     removes the attachment. The swap is done in one write: `{work_package_id: null, order_item_id:

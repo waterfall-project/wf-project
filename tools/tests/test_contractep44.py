@@ -63,7 +63,7 @@ def _cited(operation: Entry, status: str) -> set[str]:
 
 def test_the_version_1_7_0_and_each_modification_have_their_entry() -> None:
     # A minor version: neither 1.6.0 kept nor 2.0.0, the entry says why (#6322). The current
-    # version is held by the test of the contract of EP-45 (1.8.0, US-4910/L1).
+    # version is held by the test of the contract of EP-48 (1.9.0, US-5340).
     version = _decision("La version 1.7.0 : le contrat d'EP-44")
     assert "`1.6.0` à `1.7.0`" in version
     assert "`1.6.0` inchangée" in version
