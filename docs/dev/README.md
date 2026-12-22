@@ -3353,7 +3353,8 @@ of what it describes, and two generations write the same bytes:
   undo and the redo of a renaming, in `wftools.mockundoable`, #2559, #2564), the gestures of the cards of the Kanban and their responses
   (`wftools.mockkanban`), and the refusals of a paste and of an import that a subproject or the
   phase of the project command (`wftools.mockexchanges`), and a manual date on a non-working day,
-  refused at entry and flagged at import (`wftools.mocknonworking`, #1271); its history
+  refused at entry and flagged at import (`wftools.mocknonworking`, #1271), and the date of a
+  milestone in manual mode (`wftools.mockmilestonedated`, US-5340); its history
   (`wftools.mockhistory`), its revisions read before the designation of the offer, while it is still
   proposed (`wftools.mockcycle`), its marked revisions read with their snapshot
   (`wftools.mocksnapshot`), its compared revisions (`wftools.mockcomparisons`) and its risks, and

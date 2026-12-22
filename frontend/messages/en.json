@@ -1868,10 +1868,10 @@
         "help": "Duration of the task, in the chosen unit."
       },
       "startDate": {
-        "help": "Start date of the task, computed by the server from its links and the calendar."
+        "help": "Start date of the task: computed by the server from its links and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
       },
       "finishDate": {
-        "help": "Finish date of the task, computed by the server from its duration and the calendar."
+        "help": "Finish date of the task: computed by the server from its duration and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
       },
       "progress": {
         "help": "Progress of the task: to do, in progress or done."
@@ -3898,6 +3898,7 @@
     "NODE_NOT_SIBLING": "The node to place it after is not among the siblings of the new place: the grid is read again.",
     "MILESTONE_HAS_NO_SUBTASK": "A milestone bears no subtasks.",
     "MILESTONE_REQUIRED": "Only a milestone can be tracked on the time/time diagram.",
+    "MILESTONE_SINGLE_DATE": "A milestone has a single date: its start and its finish cannot differ.",
     "UPLOAD_PURPOSE_MISMATCH": "This file was not uploaded for this purpose.",
     "PROVISION_CATEGORY_RESERVED": "A provision line is created only by declaring a risk: this category cannot be entered.",
     "PROVISION_CATEGORY_REQUIRED": "The provision of a risk takes a category of the kind provision for risks.",

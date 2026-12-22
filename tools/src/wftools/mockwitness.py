@@ -417,6 +417,8 @@ class Task:
     time/time tracking —, which are otherwise those ``INSCRIBED`` and ``TRACKED`` say. The
     occurrence of a risk sets ``origin_risk`` on each task and line it merges, which a copy, a move
     and an import keep, and a creation leaves none (`Node.origin_risk_id`, WF-RIS-0060, #1761).
+    A milestone in manual mode is ``at_day_start`` when its date was entered (US-5340); one put in
+    that mode at the date computed keeps its instant, the end of its day.
     """
 
     number: int
@@ -428,6 +430,7 @@ class Task:
     lines: tuple[Line, ...] = ()
     children: tuple[Task, ...] = ()
     manual: tuple[date, date] | None = None
+    at_day_start: bool = False
     progress: str | None = None
     declared_on: date | None = None
     bears: WorkPackage | OrderItem | None = None

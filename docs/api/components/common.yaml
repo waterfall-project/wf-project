@@ -81,8 +81,10 @@ WorkInstantWrite:
     know the applicable calendar (WF-PLA-0010): without `hours`, the server fills
     them in from that calendar, the start at the beginning of its day (`0`), the finish at the
     end of the hours the calendar grants that day — `8` on a Friday of an eight-hour
-    calendar. A date on a day with no working hour at all on the applicable calendar is
-    refused, and the refusal names the next working day; nothing is written (WF-PLA-0020;
+    calendar —, except for a milestone in manual mode, whose single date is at the beginning of
+    its day whichever end is sent (`TaskFacetUpdate`, #7095). A date on a day
+    with no working hour at all on the applicable calendar is refused, and the refusal
+    names the next working day; nothing is written (WF-PLA-0020;
     #1271): 422 `VALIDATION_FAILED`, `fields` on `/start/date` or `/finish/date` with
     `NON_WORKING_DAY` — `/task/start/date` or `/task/finish/date` at creation —,
     `fields[].params.date` the date sent and `next_working_day` the next
@@ -722,6 +724,11 @@ ErrorCode:
     # tracking is that of milestones (`/entries/<n>/kind`, `setNodeTracking`, WF-PLA-0060;
     # #1159).
     - MILESTONE_REQUIRED
+    # A start and a finish sent together for a milestone in manual mode that are not one instant:
+    # a milestone has a single date (`/finish/date`, `updateTaskFacet`, WF-PLA-0020; #7095).
+    # `fields[].params` names the milestone, `node_id` and `label`; nothing is written. Also the
+    # reason for a pasted line that gives a milestone two dates (`PasteRejection`).
+    - MILESTONE_SINGLE_DATE
     # A `timeline` entry whose timeline is not a timeline of the project, or that the
     # server does not have (`/entries/<n>/timeline_id`, `setNodeTracking`, WF-PLA-0060, WF-PLA-0140;
     # F-11, US-0702/L2).

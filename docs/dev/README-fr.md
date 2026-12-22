@@ -3384,7 +3384,8 @@ et de ce qu'elle décrit, et deux engendrements écrivent les mêmes octets :
   gestes des cartes du Kanban et leurs réponses
   (`wftools.mockkanban`), et les refus d'un collage et d'un import qu'un sous-projet ou la phase du
   projet commandent (`wftools.mockexchanges`), et une date manuelle sur un jour chômé, refusée à la
-  saisie et signalée à l'import (`wftools.mocknonworking`, #1271) ; son histoire
+  saisie et signalée à l'import (`wftools.mocknonworking`, #1271), et la date d'un jalon en mode
+  manuel (`wftools.mockmilestonedated`, US-5340) ; son histoire
   (`wftools.mockhistory`), ses révisions lues avant la désignation de l'offre, quand elle est encore
   proposée (`wftools.mockcycle`), ses révisions marquées lues avec leur instantané
   (`wftools.mocksnapshot`), ses révisions comparées (`wftools.mockcomparisons`) et ses risques, et

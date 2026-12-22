@@ -273,7 +273,7 @@ export interface Examples {
     200: "estimate_line_entered" | "estimate_line_hours_amendment" | "estimate_line_payment_delay_amendment" | "estimate_line_rebudgeted_amendment" | "estimate_line_redated" | "estimate_line_subproject_changed" | "estimate_line_updated" | "estimate_line_updated_amendment";
   };
   "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/task": {
-    200: "task_attached" | "task_dates_conflicting" | "task_dates_entered" | "task_description_entered" | "task_duration_entered" | "task_duration_entered_amendment" | "task_mode_changed" | "task_renamed" | "volume/task_lengthened";
+    200: "task_attached" | "task_dates_conflicting" | "task_dates_entered" | "task_description_entered" | "task_duration_entered" | "task_duration_entered_amendment" | "task_milestone_dated" | "task_mode_changed" | "task_renamed" | "volume/task_lengthened";
   };
   "PATCH /projects/{project_id}/risks/{risk_id}": {
     200: "risk_updated" | "risk_updated_without_current_revision";

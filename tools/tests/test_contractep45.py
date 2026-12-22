@@ -66,10 +66,9 @@ def _nodes(name: str) -> list[Entry]:
     return [*cast("list[Entry]", found["nodes"]), *cast("list[Entry]", found["ancestors"])]
 
 
-def test_the_version_is_1_8_0_and_each_modification_has_its_entry() -> None:
-    # A minor version: neither 1.7.0 kept nor 2.0.0, the entry says why (#6436).
-    contract = yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8"))
-    assert contract["info"]["version"] == "1.8.0"
+def test_the_version_1_8_0_and_each_modification_have_their_entry() -> None:
+    # A minor version: neither 1.7.0 kept nor 2.0.0, the entry says why (#6436). The current
+    # version is held by the test of the contract of EP-48 (1.9.0, US-5340).
     version = _decision("La version 1.8.0 : le contrat d'EP-45")
     assert "`1.7.0` à `1.8.0`" in version
     assert "`1.7.0` inchangée" in version

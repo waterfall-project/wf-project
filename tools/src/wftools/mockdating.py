@@ -179,9 +179,11 @@ def _schedule(roots: tuple[Task, ...], planning_start: date) -> Mapping[int, Dat
             # start of its day, the finish at the end of that day's hours on the applicable
             # calendar (#1244). A day without hours, refused entered, is kept imported, at no
             # hour (#1271). A milestone in manual mode is an instant, like any other
-            # (WF-PLA-0050).
+            # (WF-PLA-0050): at the start of its day when its date was entered (WF-PLA-0020,
+            # #7095), at the end of it when it kept the one computed.
             first, last = task.manual
-            finish = Instant(last, calendar.hours_on(last))
+            begun = task.is_milestone and task.at_day_start
+            finish = Instant(last) if begun else Instant(last, calendar.hours_on(last))
             start = finish if task.is_milestone else Instant(first)
             dated[task.number] = Dated(task, calendar, start, finish)
             continue

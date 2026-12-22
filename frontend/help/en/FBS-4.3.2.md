@@ -25,6 +25,8 @@ The gestures and the entry are offered only where the structure read lists “Ed
 
 The duration is typed with its unit: “2 d”, “1 wk”, “1 mo” for a month, “30 min”, “4 h”; a number alone is a number of days. A date is typed in its short form, or in the form 2026-05-31; the server completes the hours according to the calendar.
 
+A milestone is dated as a delivery to the customer or a contractual deadline is: set it to manual mode, then enter its date, at the start or at the finish. The whole milestone is placed at that date, at the beginning of the working day, and remains a milestone: both columns show the same date, its successor linked finish to start begins the same day, and its predecessors no longer move it. In automatic mode, its dates are computed and are not entered. A milestone has a single date: a start and a finish that differ, pasted together, are refused.
+
 The predecessors are entered as in MS Project, separated by semicolons: the row number, the type of the link — FS (finish to start, which may be left out), SS, FF, SF —, then the lag, positive or negative, with its unit or in percent: “3FS+2 d; 5SS”. A number the grid does not know leaves the entry open; a loop of links is refused, with the tasks it goes through.
 
 The columns “Started on” and “Completed on” say when the task changed state: the server sets them, they are not entered, and that of a summary task is the first of its started subordinates. A link that the manual task cannot respect — it is dated before the finish of its automatic predecessor — is marked by an icon in the column of the predecessors, on the manual task as on its predecessor, and named: the row of the predecessor, the type of the link, the row of the task. The Gantt says it in the name of the bar.
