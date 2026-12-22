@@ -3,6 +3,8 @@
 /** What the help of the grid of the planning says of the date of a milestone (US-5340). */
 import { describe, expect, it } from "vitest";
 
+import en from "../../messages/en.json";
+import fr from "../../messages/fr.json";
 import { readHelpPage } from "./read";
 
 describe("the help of the grid of the planning", () => {
@@ -31,4 +33,15 @@ describe("the help of the grid of the planning", () => {
       expect(text).toContain(rule);
     }
   });
+
+  it.each([
+    ["fr", fr, "saisie en mode manuel"],
+    ["en", en, "entered in manual mode"],
+  ] as const)(
+    "defines, in %s, both dates as entered in manual mode [US-5340]",
+    (_locale, catalogue, manual) => {
+      expect(catalogue.columns.planning.startDate.help).toContain(manual);
+      expect(catalogue.columns.planning.finishDate.help).toContain(manual);
+    },
+  );
 });

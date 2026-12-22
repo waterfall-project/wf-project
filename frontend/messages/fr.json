@@ -1868,10 +1868,10 @@
         "help": "Durée de la tâche, dans l’unité choisie."
       },
       "startDate": {
-        "help": "Date de début de la tâche, calculée par le serveur d’après ses liens et le calendrier."
+        "help": "Date de début de la tâche : calculée par le serveur d’après ses liens et le calendrier en mode automatique, saisie en mode manuel ; celle d’une récapitulative vient de ses subordonnées."
       },
       "finishDate": {
-        "help": "Date de fin de la tâche, calculée par le serveur d’après sa durée et le calendrier."
+        "help": "Date de fin de la tâche : calculée par le serveur d’après sa durée et le calendrier en mode automatique, saisie en mode manuel ; celle d’une récapitulative vient de ses subordonnées."
       },
       "progress": {
         "help": "Avancement de la tâche : à faire, en cours ou terminée."

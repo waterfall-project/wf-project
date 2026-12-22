@@ -1868,10 +1868,10 @@
         "help": "Duration of the task, in the chosen unit."
       },
       "startDate": {
-        "help": "Start date of the task, computed by the server from its links and the calendar."
+        "help": "Start date of the task: computed by the server from its links and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
       },
       "finishDate": {
-        "help": "Finish date of the task, computed by the server from its duration and the calendar."
+        "help": "Finish date of the task: computed by the server from its duration and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
       },
       "progress": {
         "help": "Progress of the task: to do, in progress or done."
