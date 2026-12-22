@@ -29,8 +29,9 @@ redates (US-1390/L2).
 A differential is born with its base (US-3050/L2): the copy of the main structure it is read
 against, which no operation serves — neither listed, nor read by its identifier (``structure_facts``
 refuses it as an unknown structure, but for what sweeps every structure of a revision), nor counted
-by what reads the structures of a revision —, which the abandonment of the differential deletes and
-the copy of a revision takes up with a differential not merged, its state with it (``bases``). A
+by what reads the structures of a revision —, which the branches born of the same state share, which
+goes with the last of them (``base_sharing``, EP-45) and which the copy of a revision takes up with
+a differential not merged, its state with it (``bases``). A
 differential keeps the counter the main structure bore when its base was taken: it is up to date
 while the main structure bears it (``CostStructure.is_up_to_date``), and lists its update
 (``rebase``) available once out of date.
@@ -68,10 +69,16 @@ from waterfall.core.revisions.commands import (
     phase_conditions,
     structure_commands_of,
 )
+from waterfall.core.revisions.interface.base_sharing import (
+    BaseState,
+    release_base,
+    shared_base,
+)
 from waterfall.core.revisions.interface.own_estimates import left_to_update, own_estimate_state_of
 from waterfall.core.revisions.interface.shared import (
     AMENDMENT,
     BASE,
+    FIRST_VERSION,
     MAIN,
     NEVER_BORNE,
     RISK,
@@ -82,12 +89,7 @@ from waterfall.core.revisions.interface.shared import (
 )
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.states import revision_state
-from waterfall.core.revisions.tables import (
-    DRAFT,
-    CostStructure,
-    OwnEstimateAbandonment,
-    Revision,
-)
+from waterfall.core.revisions.tables import DRAFT, CostStructure, OwnEstimateAbandonment, Revision
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
@@ -110,9 +112,6 @@ if TYPE_CHECKING:
 # the table constrains.
 # The label of the main structure at its creation, as the examples of the contract name it.
 MAIN_LABEL = "Structure principale"
-# The counter of a structure at its creation, its own or a copy's: every resource is born at 1
-# (``LockVersion`` of the contract; E-16, #2542).
-FIRST_VERSION = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,10 +151,15 @@ class DifferentialName:
 
 @dataclass(frozen=True, slots=True)
 class OpenedDifferential:
-    """A differential just created, and its base: two structures the caller copies the main into."""
+    """A branch just created, and its base: born with it, or another branch's of the same state.
+
+    The caller copies the main structure into the branch, and into its base when it is
+    ``base_born`` (EP-45).
+    """
 
     structure_id: UUID
     base_id: UUID
+    base_born: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,8 +208,9 @@ def _counted(
     to date over to its new counter: the counter advances by one under the lock of the structure, so
     those that bore the one before were up to date until now (EP-30). A consumed own estimate, which
     its risk's occurrence merged, has no update left and is not carried over, as
-    ``keep_differential_states`` leaves it. Those the write puts out of date are dated by it
-    (``date_out_of_date``).
+    ``keep_differential_states`` leaves it. The base of the counter before takes the new one: it
+    holds no provision line, and is the state of the main structure still (EP-45). Those the write
+    puts out of date are dated by it (``date_out_of_date``).
     """
     project_id, structure_id = place
     row = session.execute(
@@ -231,40 +236,35 @@ def _counted(
             .where(
                 CostStructure.project_id == project_id,
                 CostStructure.revision_id == revision_id,
-                CostStructure.kind == RISK,
+                CostStructure.kind.in_((RISK, BASE)),
                 CostStructure.is_merged.is_(False),
                 CostStructure.main_lock_version == counter - 1,
             )
             .values(main_lock_version=counter)
             .execution_options(synchronize_session=False)
         )
-        # The statement does not synchronize the session: an own estimate it holds reads its
-        # counter again, as ``rename_own_estimates`` does of a label (#4041).
+        # The statement does not synchronize the session: an own estimate or a base it holds reads
+        # its counter again, as ``rename_own_estimates`` does of a label (#4041).
         for held in tuple(session.identity_map.values()):
-            if isinstance(held, CostStructure) and held.kind == RISK:
+            if isinstance(held, CostStructure) and held.kind in (RISK, BASE):
                 session.expire(held, ["main_lock_version"])
-    followed = structure_id
+    followed = [(structure_id, risk_id)]
     if kind == BASE:
         # The base of an own estimate written — priced again, redated at the opening of a revision
-        # — changes the gap its severity is (EP-30, "La gravité et la provision"): its own
-        # estimate's followers are told, as for a write of the own estimate.
-        held = session.execute(
-            select(CostStructure.id, CostStructure.risk_id).where(
-                CostStructure.project_id == project_id,
-                CostStructure.id
-                == select(CostStructure.differential_id)
-                .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
-                .scalar_subquery(),
+        # — changes the gap its severity is (EP-30, "La gravité et la provision"): the followers of
+        # each own estimate that names it are told, as for a write of the own estimate (EP-45).
+        followed = session.execute(
+            select(CostStructure.id, CostStructure.risk_id)
+            .where(CostStructure.project_id == project_id, CostStructure.base_id == structure_id)
+            .order_by(CostStructure.id)
+        ).all()
+    for own, risk in followed:
+        if risk is not None:
+            counted = OwnEstimateCounted(
+                session, project_id, revision_id, own, risk, at, base=kind == BASE
             )
-        ).first()
-        if held is not None:
-            followed, risk_id = held
-    if risk_id is not None:
-        counted = OwnEstimateCounted(
-            session, project_id, revision_id, followed, risk_id, at, base=kind == BASE
-        )
-        for follower in _OWN_ESTIMATES.entries():
-            follower(counted)
+            for follower in _OWN_ESTIMATES.entries():
+                follower(counted)
     return counter
 
 
@@ -297,29 +297,21 @@ def delete_own_estimate(session: Session, project_id: UUID, structure_id: UUID) 
     """Delete the own estimate of a risk deleted with it, its nodes already deleted (US-2590/L1).
 
     The structure is locked by the caller, which has deleted the evaluation that names it and the
-    nodes it holds, and those of its base; what it abandons goes with it, and its base before it,
-    which names it (EP-30).
+    nodes it holds, and those of its base if it was its last branch; what it abandons goes with it,
+    then its base after it, which it names, if no other branch names it (EP-30, EP-45).
     """
     _delete_abandonments(session, project_id, OwnEstimateAbandonment.structure_id == structure_id)
-    session.execute(
-        delete(CostStructure)
-        .where(
+    own = session.scalars(
+        select(CostStructure).where(
             CostStructure.project_id == project_id,
-            CostStructure.differential_id == structure_id,
-            CostStructure.kind == BASE,
+            CostStructure.id == structure_id,
+            CostStructure.kind == RISK,
         )
-        .execution_options(synchronize_session=False)
-    )
-    session.delete(
-        session.scalars(
-            select(CostStructure).where(
-                CostStructure.project_id == project_id,
-                CostStructure.id == structure_id,
-                CostStructure.kind == RISK,
-            )
-        ).one()
-    )
+    ).one()
+    base_id = own.base_id
+    session.delete(own)
     session.flush()
+    release_base(session, project_id, base_id)
 
 
 def consume_own_estimate(session: Session, project_id: UUID, structure_id: UUID) -> None:
@@ -391,55 +383,56 @@ def create_differential(
     named: DifferentialName,
     act: Act,
 ) -> OpenedDifferential:
-    """Create a differential in a revision and its base, copies of its main structure; give them.
+    """Create a differential in a revision, naming the base of its state; give them.
 
     ``revision`` is the project and the revision, ``main`` the facts of its main structure, read
-    under its lock. Both start their planning the day the main structure does and hold its dates as
-    it computed them (``scheduled_at``); their nodes are copied after them (``open_differential``).
-    The differential keeps the counter of the main structure read: it is up to date while the main
-    structure bears it (US-3050). The lineage of each structure is its own: the next revision copies
-    them under it (WF-REV-0100, WF-DAT-0030). The label is not unique: several differentials
-    coexist; the base bears its differential's, which nothing reads. ``named`` the label, and the
-    identifier the witness imposes on the differential, none for the service (US-2650/L1); the base
-    is drawn.
+    under its lock. The differential starts its planning the day the main structure does and holds
+    its dates as it computed them (``scheduled_at``); its nodes are copied after it
+    (``open_differential``). It keeps the counter of the main structure read: it is up to date while
+    the main structure bears it (US-3050). Its base is that of the counter, which another branch
+    born of the same state made, or which is born empty with it (``shared_base``, EP-45). The
+    lineage of each structure is its own: the next revision copies them under it (WF-REV-0100,
+    WF-DAT-0030). The label is not unique: several differentials coexist. ``named`` the label, and
+    the identifier the witness imposes on the differential, none for the service (US-2650/L1); the
+    base is drawn.
     """
     project_id, revision_id = revision
-    structure_id, base_id = named.imposed or new_id(), new_id()
-    for each, kind, differential in (
-        (structure_id, AMENDMENT, None),
-        (base_id, BASE, structure_id),
-    ):
-        session.add(
-            CostStructure(
-                project_id=project_id,
-                id=each,
-                revision_id=revision_id,
-                kind=kind,
-                label=named.label,
-                is_merged=False,
-                lineage_id=each,
-                differential_id=differential,
-                main_lock_version=main.lock_version if kind == AMENDMENT else None,
-                planning_start_on=main.planning_start_on,
-                scheduled_at=main.scheduled_at,
-                lock_version=FIRST_VERSION,
-                created_at=act.at,
-                created_by=act.author,
-                updated_at=act.at,
-                updated_by=act.author,
-            )
+    structure_id = named.imposed or new_id()
+    state = BaseState(main.lock_version, main.planning_start_on, main.scheduled_at)
+    base = shared_base(session, revision, state, (named.label, act))
+    session.add(
+        CostStructure(
+            project_id=project_id,
+            id=structure_id,
+            revision_id=revision_id,
+            kind=AMENDMENT,
+            label=named.label,
+            is_merged=False,
+            lineage_id=structure_id,
+            base_id=base.base_id,
+            main_lock_version=main.lock_version,
+            planning_start_on=main.planning_start_on,
+            scheduled_at=main.scheduled_at,
+            lock_version=FIRST_VERSION,
+            created_at=act.at,
+            created_by=act.author,
+            updated_at=act.at,
+            updated_by=act.author,
         )
-        # The base names its differential, which is written first.
-        session.flush()
-    return OpenedDifferential(structure_id, base_id)
+    )
+    session.flush()
+    return OpenedDifferential(structure_id, base.base_id, base.born)
 
 
 def copy_structures(copy: RevisionCopy) -> None:
     """Copy the structures of the source but the merged ones, each keeping its lineage (#1759).
 
-    The own estimate of a risk keeps its risk (``risk_id``, EP-08), which is not revised. The base
-    of a differential not merged is copied after it, naming its copy; that of a merged one is not
-    copied, as its differential is not (US-3050, WF-REV-0100). A differential's counter of the main
+    The own estimate of a risk keeps its risk (``risk_id``, EP-08), which is not revised. A base
+    that a branch copied names is copied once, before the branches, each naming its copy; that of
+    a merged differential alone is not copied, as its differential is not (US-3050, WF-REV-0100,
+    EP-45). An own estimate pruned is copied pruned, naming what it is exact against: the marked
+    revision, or the copy of its base, which its update reads (US-4890). A differential's counter
+    of the main
     structure is ``NEVER_BORNE`` here, the main structure of the copy never bearing it: the state of
     each differential is given once every table is copied and the main structure redated
     (``keep_differential_states``).
@@ -459,10 +452,10 @@ def copy_structures(copy: RevisionCopy) -> None:
         )
         .order_by(CostStructure.id)
     ).all()
-    taken = {row.id for row in rows}
-    # The differentials before their bases, which name their copies.
-    for row in sorted(rows, key=lambda row: row.kind == BASE):
-        if row.differential_id is not None and row.differential_id not in taken:
+    named = {row.base_id for row in rows if row.base_id is not None}
+    # The bases before the branches, which name their copies.
+    for row in sorted(rows, key=lambda row: row.kind != BASE):
+        if row.kind == BASE and row.id not in named:
             continue
         copied = copy.imposed.structure(row.kind, row.lineage_id) or new_id()
         copy.identifiers[row.id] = copied
@@ -476,10 +469,9 @@ def copy_structures(copy: RevisionCopy) -> None:
                 is_merged=False,
                 lineage_id=row.lineage_id,
                 risk_id=row.risk_id,
-                differential_id=None
-                if row.differential_id is None
-                else copy.identifiers[row.differential_id],
+                base_id=None if row.base_id is None else copy.identifiers[row.base_id],
                 main_lock_version=None if row.main_lock_version is None else NEVER_BORNE,
+                pruned=row.pruned,
                 pruned_revision_id=row.pruned_revision_id,
                 # Taken up with its state (``keep_differential_states``): one out of date stays so
                 # since the same write (US-4230).
@@ -499,8 +491,8 @@ def copy_structures(copy: RevisionCopy) -> None:
 def delete_structures(session: Session, project_id: UUID, revision_id: UUID) -> None:
     """Delete the structures of a revision being abandoned, row by row (WF-DAT-0010).
 
-    What the own estimates abandon first, then the bases, which name their differentials
-    (US-3050, EP-30).
+    What the own estimates abandon first, then the branches, which name their bases, then the
+    bases (US-3050, EP-30, EP-45).
     """
     _delete_abandonments(session, project_id, OwnEstimateAbandonment.revision_id == revision_id)
     rows = session.scalars(
@@ -508,10 +500,10 @@ def delete_structures(session: Session, project_id: UUID, revision_id: UUID) -> 
             CostStructure.project_id == project_id, CostStructure.revision_id == revision_id
         )
     ).all()
-    for row in sorted(rows, key=lambda row: row.kind != BASE):
-        session.delete(row)
+    for row in sorted(rows, key=lambda row: row.kind == BASE):
         if row.kind == BASE:
             session.flush()
+        session.delete(row)
     session.flush()
 
 
@@ -662,7 +654,7 @@ def list_cost_structures(
             lock_version=row.lock_version,
             risk_id=row.risk_id,
             is_up_to_date=_up_to_date(row, main_counter),
-            is_pruned=None if row.kind != RISK else row.pruned_revision_id is not None,
+            is_pruned=None if row.kind != RISK else row.pruned,
             out_of_date_since=_out_of_date_since(row, main_counter),
         )
         for row, born in rows
@@ -767,20 +759,19 @@ def abandon_structure(
     """Delete the row of a differential and inscribe its abandonment (``structure_abandon``).
 
     To be called under the lock of the structure, once the modules that hold rows of its own
-    (``abandon_differential``: the history, the nodes and their facets, its base's too) have deleted
-    them; its base goes before it, which names it (US-3050). The inscription names the structure by
-    its label of the moment, in its revision, which is current and bears no name yet (WF-SEC-0030).
+    (``abandon_differential``: the history, the nodes and their facets, its base's too if it was its
+    last branch) have deleted them; its base goes after it, which it names, if no other branch
+    names it (US-3050, EP-45). The inscription names the structure by its label of the moment, in
+    its revision, which is current and bears no name yet (WF-SEC-0030).
     """
     inscribe_structure(session, project_id, structure, act)
-    for criterion in (
-        CostStructure.differential_id == structure.structure_id,
-        CostStructure.id == structure.structure_id,
-    ):
-        session.execute(
-            delete(CostStructure)
-            .where(CostStructure.project_id == project_id, criterion)
-            .execution_options(synchronize_session=False)
-        )
+    base_id = session.scalar(
+        delete(CostStructure)
+        .where(CostStructure.project_id == project_id, CostStructure.id == structure.structure_id)
+        .returning(CostStructure.base_id)
+        .execution_options(synchronize_session=False)
+    )
+    release_base(session, project_id, base_id)
     session.flush()
 
 
@@ -813,6 +804,11 @@ class StructureFacts:
     def is_own_estimate(self) -> bool:
         """Tell whether the structure is the own estimate of a risk (WF-RIS-0030)."""
         return self.kind == RISK
+
+    @property
+    def is_base(self) -> bool:
+        """Tell whether the structure is a base, the state of the main one its branches name."""
+        return self.kind == BASE
 
 
 def structure_facts(

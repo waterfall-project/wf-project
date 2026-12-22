@@ -563,7 +563,7 @@ class = "infrastructure"
 family = "ghcr.io, au pull du miroir comme au push des images"
 issue = "#4894"
 message = '''ghcr\.io[^\n]*(?:dial tcp[^\n]*(?:i/o timeout|connection (?:refused|reset)|no such host)|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF|\": EOF)'''
-frequency = "3 passages : 2 le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679) ; le 2026-12-01 (46736969123, file d'`epic/EP-30`, pr-5468, production / trial), la connexion tombée au téléchargement d'une couche de `grafana/grafana`"
+frequency = "4 passages : 2 le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679) ; le 2026-12-01 (46736969123, file d'`epic/EP-30`, pr-5468, production / trial), la connexion tombée au téléchargement d'une couche de `grafana/grafana`"
 cause = "établie : le registre ghcr.io est injoignable depuis le runner, au pull du miroir comme au push des images du projet (`publish` d'`images.yml`), `dial tcp … i/o timeout` au bout de 60 s ; `make e2e-service` ne finit pas de tirer `node:26-alpine`. Depuis US-3270b, la commande est rejouée quatre fois (`wftools.retried`) : l'échec qui reste est celui d'un registre injoignable pendant tous les essais"
 
 # ghcr.io répond « not found » à la résolution d'une référence du miroir qu'un job voisin du même
@@ -633,8 +633,8 @@ family = "délai de back / tests"
 issue = "#5155"
 job = "^back / tests"
 message = 'The operation was canceled\.'
-runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926]
-frequency = "6 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683)"
+runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926, 50695970950]
+frequency = "7 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683), 1 le 2026-12-21 (50695970950, file d'`epic/EP-45`, pr-7032, `back / tests (1/7)` annulé à 99 % au délai de 25 minutes, sans échec ; le même morceau en 24 min 3 s au palier rapide de la pull request)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
 
 # Le morceau 1/4 des parcours de service annulé à la borne de 25 min de son job, tous ses parcours
@@ -962,3 +962,16 @@ message = 'Service des achats'
 runs = [44825307872]
 frequency = "1 passage de la file sur 1 000 du 2026-11-19 au 2026-12-17 (44825307872, le 2026-11-20, file d'`epic/EP-13`, pr-4348, `service / paths (2/4)`), et une fois en local le 2026-11-19 ; aucun depuis la réécriture de la cellule (US-3600, 2026-12-02) ; 15 passages au calme et 3 sous charge verts le 2026-12-17 (US-3410)"
 cause = "hypothèse : une relecture de la liste des comptes concurrente de l'écriture — les préférences de la grille écrites 0,1 s avant le PATCH du compte, puis la page relue (GET /users, GET /reference/org-nodes) — a rendu la ligne sans le nœud dans l'ancienne cellule, une liste native que le parcours rechoisissait jusqu'à ce que la région dise l'écriture ; le journal ne garde ni le corps de l'écriture ni la ligne relue, et aucun passage ne l'a reproduite"
+
+# Le port 443 de l'hôte déjà pris quand la porte de la plateforme d'essai démarre
+# (`make production-trial`, job `production / trial`, #6768).
+[[known]]
+class = "infrastructure"
+family = "production / trial, le port 443 de l'hôte déjà pris"
+issue = "#6768"
+job = '^production / trial$'
+step = 'Run make check-production|production-trial'
+message = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
+runs = [50354504434]
+frequency = "1 passage, le 2026-12-18 (50354504434, job 155340843061, file d'`epic/EP-45`, pr-6765)"
+cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte"

@@ -2,9 +2,9 @@
 
 ## Ce que montre l’écran
 
-Le reste à engager de la révision : ce qu’il reste à dépenser pour terminer le projet, réestimé à chaque revue périodique, ligne par ligne. En réalisation, c’est ici que se tient le devis : le devis de la structure principale se lit seulement dès que le projet est En cours, et la dépense restante se réestime sur cet écran.
+Le reste à engager de la révision : ce qu’il reste à dépenser pour terminer le projet, réestimé à chaque revue périodique, ligne par ligne. En réalisation, c’est ici que se tient le devis : le devis du projet se lit seulement dès que le projet est En cours, et la dépense restante se réestime sur cet écran.
 
-Au-dessus de la grille, les [indicateurs du reste à engager](FBS-4.5.1.md) : son total, la marge sur le budget de référence, l’écart à la revue précédente, les ventilations et la couverture des risques. Puis la [grille du reste à engager](FBS-4.5.2.md), sur la structure principale : par défaut les lignes des seules tâches démarrées, que la revue réestime.
+Au-dessus de la grille, les [indicateurs du reste à engager](FBS-4.5.1.md) : son total, la marge sur le budget de référence, l’écart à la revue précédente, les ventilations et la couverture des risques. Puis la [grille du reste à engager](FBS-4.5.2.md), sur le projet : par défaut les lignes des seules tâches démarrées, que la revue réestime.
 
 Le bandeau ne montre que le sous-projet, seul filtre que ses lectures prennent, et dit qu’il ne restreint que la grille : les indicateurs sont ceux du projet entier.
 
@@ -25,7 +25,7 @@ Au-dessus de la grille : **Tâches non démarrées**, qui ajoute à la grille l
 
 Dans le menu d’une cellule (clic droit, `Maj+F10` ou la touche Menu) : les gestes de structure, dont **Insérer une ligne** (`Ctrl+Inser`) pour une dépense qui n’avait pas été chiffrée, le pliage, **Annuler** et **Rétablir**, et le sous-menu **Sous-projet**.
 
-La grille ne se saisit que là où la structure principale liste « Réestimer le reste à engager » disponible pour vous : elle manque tant que le projet n’est pas En cours (« projet en cours »), et une ligne d’une tâche terminée ne se réestime plus (« tâche non terminée »).
+La grille ne se saisit que là où le projet liste « Réestimer le reste à engager » disponible pour vous : elle manque tant que le projet n’est pas En cours (« projet en cours »), et une ligne d’une tâche terminée ne se réestime plus (« tâche non terminée »).
 
 ## Ses colonnes et ses valeurs calculées
 

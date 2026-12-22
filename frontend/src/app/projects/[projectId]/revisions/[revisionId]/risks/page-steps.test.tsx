@@ -100,6 +100,7 @@ beforeEach(() => {
     [RISK]: "risk",
     [REVIEWS]: "risk_reviews",
     "GET /reference/cost-categories": "volume/cost_categories",
+    "GET /reference/resource-roles": "resource_roles",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures",
     "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes": "nodes",

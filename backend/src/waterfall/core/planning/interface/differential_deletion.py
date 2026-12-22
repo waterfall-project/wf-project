@@ -30,7 +30,8 @@ from waterfall.core.planning.writing import (
 from waterfall.core.revisions.interface import (
     UNMERGED_AMENDMENT_EXISTS,
     abandon_structure,
-    differential_base,
+    base_left,
+    branch_base,
     structure_facts,
 )
 from waterfall.platform.errors import (
@@ -68,7 +69,7 @@ def abandon_differential(session: Session, place: Place, lock_version: int, writ
     a differential that is not merged — the main structure, the own estimate of a risk, a merged
     differential — is refused (409 ``unmerged_amendment_exists``), then the counter (412).
     Nothing is deleted then. Its base is locked after it, as the update of a differential takes
-    them, and deleted with it (US-3050).
+    them, and deleted with it when no other branch names it (US-3050, EP-45).
     """
     hold_before_lock(session)
     facts_of(session, place, lock=False)
@@ -86,7 +87,7 @@ def abandon_differential(session: Session, place: Place, lock_version: int, writ
             Node.project_id == place.project_id, Node.structure_id == place.structure_id
         )
     ).all()
-    base_id = differential_base(session, place.project_id, place.structure_id)
+    base_id = branch_base(session, place.project_id, place.structure_id)
     if base_id is not None:
         structure_facts(session, place.project_id, base_id, lock=True, base=True)
     # The imports aimed at either structure go with it by the key: their deposits stay used.
@@ -94,6 +95,6 @@ def abandon_differential(session: Session, place: Place, lock_version: int, writ
     expire_structure_deposits(session, place.project_id, held, writer.act.at)
     forget_structure(session, place.revision_id, place.structure_id, node_ids)
     delete_structure_nodes(session, place)
-    if base_id is not None:
+    if base_id is not None and base_left(session, place.project_id, base_id, place.structure_id):
         delete_structure_nodes(session, Place(place.project_id, place.revision_id, base_id))
     abandon_structure(session, place.project_id, facts, writer.act)

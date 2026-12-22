@@ -2,7 +2,7 @@
 
 ## What the screen shows
 
-Where the project stands in its lifecycle, and what will move it forward. A project has six states, and no other: **Created**, **Pricing**, **In progress**, **Completed**, **Lost** and **Abandoned**. The passages to Pricing and to In progress follow facts: the first revision created leads to Pricing; a reference revision designated and a project code set, in one order or the other, lead to In progress. They are never commanded. The three terminal states are irreversible: the project and all its data — plannings, estimates, remaining to commit, actual costs — pass into read only there, and stay entirely consultable and exportable.
+Where the project stands in its lifecycle, and what will move it forward. A project has six states, and no other: **Created**, **Pricing**, **In progress**, **Completed**, **Lost** and **Abandoned**. The passages to Pricing and to In progress follow facts: the first revision created leads to Pricing; a reference revision designated and a project code set, in one order or the other, lead to In progress — the reference being chosen among the marked revisions, the remaining conditions also name, as long as no marked revision bears them, a “revision bearing at least one task and one estimate line”. They are never commanded. The three terminal states are irreversible: the project and all its data — plannings, estimates, remaining to commit, actual costs — pass into read only there, and stay entirely consultable and exportable.
 
 Under the title, the state of the project. Then, from top to bottom:
 

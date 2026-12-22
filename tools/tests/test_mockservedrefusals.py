@@ -62,7 +62,7 @@ CITED = {
     "duration_units_horizon_exceeded.json": ("setDurationUnits", "422"),
     "calendar_update_horizon_exceeded.json": ("updateCalendar", "422"),
     "calendar_default_horizon_exceeded.json": ("setDefaultCalendar", "422"),
-    "revision_create_horizon_exceeded.json": ("createRevision", "422"),
+    "task_open_horizon_exceeded.json": ("getBackgroundTask", "200"),
     "project_rate_precision.json": ("updateProject", "422"),
 }
 

@@ -35,9 +35,11 @@ import { CreateRevisionCommand, DesignateCommand } from "@/components/commands/r
 import type { Project } from "@/components/context/reading";
 import { LocalTime } from "@/components/local-time";
 import { MarkdownView } from "@/components/markdown/markdown-view";
-import { CELL, ICON, ListCard, ListTable } from "@/components/projects/project-tables";
+import { type ChosenColumn, ChosenCell, ChosenTable } from "@/components/projects/chosen-table";
+import { CELL, ICON, ListCard } from "@/components/projects/project-tables";
+import type { GridPreferences } from "@/components/grid/settings";
 import { Badge } from "@/components/ui/badge";
-import { TableCell, TableRow } from "@/components/ui/table";
+import { TableRow } from "@/components/ui/table";
 import { formatPercent } from "@/i18n/format";
 import { contextQuery, type ProjectContext } from "@/navigation/context";
 import type { NavigationFunction } from "@/navigation/functions";
@@ -114,7 +116,12 @@ export interface RevisionHistoryProps {
   readonly creation?: RevisionCreation | undefined;
   /** Whether the project is terminal (WF-CYC-0100): the description is then offered to none. */
   readonly closed?: boolean;
+  /** What the account kept of the columns of the history; none, it kept nothing (US-5000). */
+  readonly preferences?: GridPreferences | undefined;
 }
+
+/** The key of the choice of the columns and widths of the history in the account. */
+export const REVISION_HISTORY_GRID = "revision_history";
 
 /** What opening the current revision takes: the offer of the project, and its name. */
 export interface RevisionCreation {
@@ -281,7 +288,7 @@ function HistoryRow({
   return (
     <TableRow>
       <GraphCell {...graph} point={pointOf(revision)} />
-      <TableCell className={CELL}>
+      <ChosenCell column="version" className={CELL}>
         <span className="inline-flex items-center gap-1.5">
           <GitBranch aria-hidden="true" className={ICON} />
           <Link
@@ -298,27 +305,31 @@ function HistoryRow({
             </Badge>
           ) : null}
         </span>
-      </TableCell>
-      <TableCell className={CELL}>
+      </ChosenCell>
+      <ChosenCell column="status" className={CELL}>
         <Badge>{status(revision.status)}</Badge>
-      </TableCell>
-      <TableCell className={CELL}>
+      </ChosenCell>
+      <ChosenCell column="markedAt" className={CELL}>
         {revision.marked_at == null ? t("notMarked") : <LocalTime value={revision.marked_at} />}
-      </TableCell>
-      <TableCell className={`${CELL} tabular-nums`}>{revision.reference_year}</TableCell>
-      <TableCell className={CELL}>{revision.source_version_name ?? t("noSource")}</TableCell>
-      <TableCell className={`${CELL} tabular-nums`}>
+      </ChosenCell>
+      <ChosenCell column="referenceYear" className={`${CELL} tabular-nums`}>
+        {revision.reference_year}
+      </ChosenCell>
+      <ChosenCell column="source" className={CELL}>
+        {revision.source_version_name ?? t("noSource")}
+      </ChosenCell>
+      <ChosenCell column="inflationRate" className={`${CELL} tabular-nums`}>
         {formatPercent(revision.inflation_rate, locale)}
-      </TableCell>
-      <TableCell className={`${CELL} tabular-nums`}>
+      </ChosenCell>
+      <ChosenCell column="winProbability" className={`${CELL} tabular-nums`}>
         {formatPercent(revision.win_probability, locale)}
-      </TableCell>
+      </ChosenCell>
       {withActivity ? (
-        <TableCell className={CELL}>
+        <ChosenCell column="activity" className={CELL}>
           {kept === undefined ? null : t("activityValue", { code: kept.code, label: kept.label })}
-        </TableCell>
+        </ChosenCell>
       ) : null}
-      <TableCell className={`${CELL} whitespace-normal`}>
+      <ChosenCell column="description" className={`${CELL} whitespace-normal`}>
         {revision.description == null ? null : <MarkdownView text={revision.description} />}
         <DescriptionOffer
           revision={revision}
@@ -327,11 +338,11 @@ function HistoryRow({
           offered={permissions.includes("revisions.write")}
           closed={closed}
         />
-      </TableCell>
-      <TableCell className={`${CELL} whitespace-normal`}>
+      </ChosenCell>
+      <ChosenCell column="amendments" className={`${CELL} whitespace-normal`}>
         <Amendments words={words} names={names} />
-      </TableCell>
-      <TableCell className={CELL}>
+      </ChosenCell>
+      <ChosenCell column="consult" className={CELL}>
         <Link
           href={links.opened}
           aria-label={t("openRevision", { name })}
@@ -340,8 +351,8 @@ function HistoryRow({
           <ArrowUpRight aria-hidden="true" className={ICON} />
           {t("open")}
         </Link>
-      </TableCell>
-      <TableCell className={`${CELL} whitespace-normal`}>
+      </ChosenCell>
+      <ChosenCell column="commands" className={`${CELL} whitespace-normal`}>
         {grids.length === 0 ? null : (
           <CompareCommand
             label={t("compare")}
@@ -361,7 +372,7 @@ function HistoryRow({
             names={{ [revision.revision_id]: name }}
           />
         ) : null}
-      </TableCell>
+      </ChosenCell>
     </TableRow>
   );
 }
@@ -375,6 +386,7 @@ export function RevisionHistory({
   permissions,
   creation,
   closed = false,
+  preferences,
 }: RevisionHistoryProps) {
   const t = useTranslations("revisionScreen.history");
   const name = useRevisionName();
@@ -384,6 +396,21 @@ export function RevisionHistory({
   // Neither a column nor a mention while no activity exists and no revision keeps one.
   const withActivity =
     hasActivities || revisions.some(({ status, activity }) => status === "marked" && activity);
+  const columns: ChosenColumn[] = [
+    { key: "course", label: t("course"), width: width + 16, pinned: true },
+    { key: "version", label: t("version"), width: 160, pinned: true },
+    { key: "status", label: t("status"), width: 110 },
+    { key: "markedAt", label: t("markedAt"), width: 160 },
+    { key: "referenceYear", label: t("referenceYear"), width: 120, hidden: true },
+    { key: "source", label: t("source"), width: 120, hidden: true },
+    { key: "inflationRate", label: t("inflationRate"), width: 120, hidden: true },
+    { key: "winProbability", label: t("winProbability"), width: 120, hidden: true },
+    ...(withActivity ? [{ key: "activity", label: t("activity"), width: 160 }] : []),
+    { key: "description", label: t("description"), width: 280 },
+    { key: "amendments", label: t("amendments"), width: 240 },
+    { key: "consult", label: t("consult"), width: 120 },
+    { key: "commands", label: t("commands"), width: 160, pinned: true },
+  ];
   return (
     <ListCard
       title={t("title")}
@@ -405,23 +432,11 @@ export function RevisionHistory({
             }
       }
     >
-      <ListTable
+      <ChosenTable
         label={t("title")}
-        columns={[
-          t("course"),
-          t("version"),
-          t("status"),
-          t("markedAt"),
-          t("referenceYear"),
-          t("source"),
-          t("inflationRate"),
-          t("winProbability"),
-          ...(withActivity ? [t("activity")] : []),
-          t("description"),
-          t("amendments"),
-          t("consult"),
-          t("commands"),
-        ]}
+        gridKey={REVISION_HISTORY_GRID}
+        preferences={preferences}
+        columns={columns}
       >
         {revisions.map((revision, at) => (
           <HistoryRow
@@ -442,7 +457,7 @@ export function RevisionHistory({
             closed={closed}
           />
         ))}
-      </ListTable>
+      </ChosenTable>
     </ListCard>
   );
 }

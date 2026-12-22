@@ -1,0 +1,17 @@
+{
+  "summary": "Un risque déclaré avec une ligne de coût de débours payée trente jours d'avance, un délai de paiement de -30 : refusé, le délai au-dessous de la plus petite valeur admise, 0, le champ désigné sous /first_line avec la borne franchie, comme la création d'une ligne dans la grille le désigne ; rien n'est créé, ni le risque ni son devis propre (WF-RIS-0010, WF-DEV-0020, #6461).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/first_line/estimate_line/payment_delay_days",
+        "code": "VALUE_OUT_OF_RANGE",
+        "params": {
+          "minimum": 0
+        }
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-409a243e5830"
+  }
+}

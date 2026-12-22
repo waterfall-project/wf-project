@@ -126,19 +126,21 @@ def test_a_differential_is_read_as_a_diff_with_the_main_structure(
 
 @pytest.mark.requirement("WF-REV-0100-A")
 @pytest.mark.story("US-3150")
-def test_a_rename_is_other_between_two_revisions_and_never_in_a_differential(
+@pytest.mark.story("US-4920")
+def test_a_rename_is_other_between_two_revisions_as_in_a_differential(
     api: ContractClient, project: Costed
 ) -> None:
-    # ``other`` stays in the changes of ``compareRevisions`` and is never said by the read of a
-    # differential (``NodeChange``; #5761): the task renamed alone in the differential is modified,
-    # its changes empty; renamed so in a revision opened from a marked one, it says ``other``.
+    # ``other`` is said by the read of a differential as by ``compareRevisions`` (``NodeChange``;
+    # US-4920, #6457, which revisits #5761): the task renamed alone in the differential is modified
+    # by ``other``, its base the label of before; renamed so in a revision opened from a marked
+    # one, it says ``other`` too.
     stage = project.stage
     tree = on(project.tree, opened_amendment(api, project))
     tree.changed(node_of(tree, MAKING), label="Réalisation et mise au point")
     read = {(each["task"] or each["estimate_line"])["label"]: each for each in tree.items()}
-    assert read["Réalisation et mise au point"]["difference"] == "modified"
-    assert all("other" not in each["changes"] for each in read.values())
-    assert read["Réalisation et mise au point"]["changes"] == []
+    renamed_alone = read["Réalisation et mise au point"]
+    assert (renamed_alone["difference"], renamed_alone["changes"]) == ("modified", ["other"])
+    assert renamed_alone["base"] == {"task": {"label": MAKING}}
     offer = project.tree.revision
     mark(stage, offer)
     current = Tree(api, stage, opened(api, stage))

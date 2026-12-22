@@ -29,7 +29,11 @@ writes them in one write of the tree, finds what the report says. The lines of t
 file no longer carries are removed, but kept under a started or completed task (``kept``,
 WF-INTF-0100). A provision line of a risk, on the main structure, is its risk's alone (WF-RIS-0010):
 a line of the file that carries its lineage is ignored and named (``provision_lines``), and the line
-the file no longer carries is kept and signalled (``kept``), never removed (US-2580/L2). A cell
+the file no longer carries is kept and signalled (``kept``), never removed (US-2580/L2). An
+estimate exported filtered to what a differential designates (``WorkbookRead.scope``), which the
+opening admits on a differential alone, removes nothing: a line or a task it does not carry is left
+as it is, neither removed nor kept, and the report says the file filtered (``filtered``; US-4950,
+#6766). A cell
 empty reads as nought for a figure — the default of a creation —, as no subproject, and as the label
 left as it is, composed at a creation.
 
@@ -576,7 +580,12 @@ def analyse(
                     continue
             judging = Judging(locking=confirmed is not None)
             plan(session, (line, current), held, (reference, named), (found, judging))
-    found.left = [line.node_id for lineage, line in held.lines.items() if lineage not in taken]
+    # A filtered file leaves alone what it does not carry: it designates part of a differential.
+    found.left = (
+        []
+        if read.scope is not None
+        else [line.node_id for lineage, line in held.lines.items() if lineage not in taken]
+    )
     lineages = {line.node_id: str(lineage) for lineage, line in held.lines.items()}
     found.removed = [
         node
@@ -852,8 +861,11 @@ def report_of(held: Aimed, read: WorkbookRead, found: Analysis) -> Report:
     written = sum(1 for each in found.planned if each.current is None or each.fields)
     read_count = len(set(rows))
     unchanged = read_count - len(rejected_rows) - written - len(found.provisions)
+    # Said of a filtered file alone: the reports of a whole one do not carry it (US-4950).
+    filtered = {} if read.scope is None else {"filtered": True}
     return {
         "format_version": str(FORMAT_VERSION),
+        **filtered,
         "read_count": read_count,
         "unchanged_count": unchanged,
         "rejected": rejected,

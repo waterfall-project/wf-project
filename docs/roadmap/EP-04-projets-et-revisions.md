@@ -1208,6 +1208,9 @@ quel que soit le chemin, **afin que** l'histoire du projet soit sûre.
 - `WF-REV-0020-A` — « Le marquage d'une révision sous un nom de version déjà employé dans le projet
   est refusé. » : 409, `ALREADY_EXISTS` sur `/version_name`, `conflicting_object_id` ; l'unicité
   par projet est une contrainte de la base sur les révisions marquées ;
+- écart : `WF-REV-0020-A` — « Une révision marquée sur un projet en Chiffrage conserve cet état
+  après le passage du projet à En cours. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le
+  réalise (US-5190) ;
 - `WF-DAT-0020-A` — « Une mise à jour ou une suppression exécutée directement en base sur une
   tâche, une ligne de devis ou une valeur de référentiel d'une révision marquée est rejetée par la
   base. » : un déclencheur sur chaque table révisionnée — `cost_structure` ici, chaque EPIC

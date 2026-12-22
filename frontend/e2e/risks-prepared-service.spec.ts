@@ -54,7 +54,7 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     await page.keyboard.press("Enter");
     await idle();
     await expect(line.getByRole("gridcell").nth(at.reference)).toHaveAccessibleName(
-      /^Calculé 1\s600,00\s€$/,
+      /^Calculé 1\s600,00\s€ Base : 800,00\s€$/,
       { timeout: WORKING },
     );
     await abandonOwnTask(page, grid, "Revue de conception");
@@ -95,8 +95,8 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     const detail = page.getByRole("dialog", { name: "Chute de la grue", exact: true });
     await detail.getByRole("button", { name: "Réexaminer" }).click();
     await page
-      .getByRole("region", { name: "Mise à jour du devis propre" })
-      .getByRole("button", { name: "Mettre à jour le devis propre" })
+      .getByRole("region", { name: "Mise à jour du chiffrage du risque" })
+      .getByRole("button", { name: "Mettre à jour le chiffrage du risque" })
       .click();
     const review = page.getByRole("dialog", { name: /Réexaminer/ });
     await expect(review).toContainText(/gravité recalculée est de/, { timeout: WORKING });

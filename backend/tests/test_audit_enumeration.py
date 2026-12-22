@@ -20,6 +20,7 @@ from urllib.parse import urlencode
 import pytest
 from audit_writers import contract_actions
 from fastapi.testclient import TestClient
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene, create, person
 from projects_support import scene as make_scene
 from support import ContractClient, nowhere
@@ -244,11 +245,11 @@ def test_each_action_the_service_does_is_inscribed_dated_attributed_and_names_it
     put_contributors(api, stage, project_id, [*alone, (newcomer, MANAGER)], 3)
     put_contributors(api, stage, project_id, alone, 4)
     revisions = f"{base}/revisions"
-    marked = done(api.post(revisions, headers=headers, json={}), 201)
+    marked = opened_revision(api, revisions, headers)
     sent = {"version_name": "Offre v1.0", "lock_version": marked["lock_version"]}
     done(api.post(f"{revisions}/{marked['revision_id']}/mark", headers=headers, json=sent), 202)
     assert worker.step()
-    opened = done(api.post(revisions, headers=headers, json={}), 201)
+    opened = opened_revision(api, revisions, headers)
     path = f"{revisions}/{opened['revision_id']}?lock_version={opened['lock_version']}"
     assert api.delete(path, headers=headers).status_code == 204
     held = done(api.get(base, headers=headers), 200)["lock_version"]

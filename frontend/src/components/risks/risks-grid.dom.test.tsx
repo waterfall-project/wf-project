@@ -233,7 +233,7 @@ describe("the grid of the risks", () => {
     expect([...refusal.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
       "Valeur calculée",
       `Gravité ne se saisit pas${NBSP}: Waterfall calcule cette valeur.`,
-      "La gravité d’un risque est l’écart de son devis propre et de sa base.",
+      "La gravité d’un risque est l’écart entre son chiffrage et le projet.",
     ]);
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent.keyboard("{Escape}");
@@ -271,7 +271,7 @@ describe("the grid of the risks", () => {
     await userEvent.keyboard("9");
     expect(screen.getByRole("dialog", { name: "Valeur calculée" })).toHaveTextContent(
       "Coût à la survenance ne se saisit pas : Waterfall calcule cette valeur." +
-        "Le coût à la survenance d’un risque est le total de son devis propre quand il a été déclaré survenu.",
+        "Le coût à la survenance d’un risque est le total de son chiffrage quand il a été déclaré survenu.",
     );
     await userEvent.keyboard("{Escape}");
     await userEvent.dblClick(cell("Retard de livraison des armoires", PROVISION));

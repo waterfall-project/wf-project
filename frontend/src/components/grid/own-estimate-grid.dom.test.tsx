@@ -132,8 +132,8 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     render(tree(1));
     await enterRole();
     expect(
-      await screen.findByRole("region", { name: "Mise à jour du devis propre" }),
-    ).toHaveTextContent("garde une valeur contre le projet");
+      await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" }),
+    ).toHaveTextContent("Le projet a changé depuis que vous avez préparé le risque");
     await waitFor(() => {
       expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     });
@@ -162,7 +162,7 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     expect(await screen.findByText(/a été mis à jour\./)).toBeVisible();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
     // No refusal of the service for the own estimate being out of date.
-    expect(screen.queryByText(/devis propre à jour de la structure principale/)).toBeNull();
+    expect(screen.queryByText(/chiffrage du risque à jour du projet/)).toBeNull();
   });
 
   it("writes nothing and says it once when the node is gone after the update [US-3140] [WF-RIS-0070-A]", async () => {
@@ -215,8 +215,13 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     server.client = client;
     render(tree(5));
     await enterRole();
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    expect(prompt).toHaveTextContent("confirmez-la, puis saisissez de nouveau");
+    const prompt = await screen.findByRole("region", {
+      name: "Mise à jour du chiffrage du risque",
+    });
+    expect(prompt).toHaveTextContent("Lisez le compte rendu, puis confirmez-la");
+    // The entry is kept, said without the identifier of the role it chose [US-4980].
+    expect(prompt).toHaveTextContent("Votre saisie est gardée");
+    expect(prompt).toHaveTextContent(/Rôle de ressource de « Raccordement des borniers »/);
     expect(screen.queryByText(/est à jour/)).toBeNull();
     expect(screen.queryByText(/a été mis à jour/)).toBeNull();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);

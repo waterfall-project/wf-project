@@ -35,6 +35,7 @@ from estimate_support import (
 )
 from estimate_support import insert_line as insert_line_row
 from nodes_support import Tree, mark, opened, refusal
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene, person
 from projects_support import scene as make_scene
 from sqlalchemy import select, update
@@ -170,9 +171,7 @@ def facets(tree: Tree) -> dict[str, dict[str, Any]]:
 
 def open_next(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the next revision, as the manager does; give it."""
-    answer = api.post(base(stage), headers=stage.manager.headers, json={})
-    assert answer.status_code == 201, answer.text
-    return answer.json()
+    return opened_revision(api, base(stage), stage.manager.headers)
 
 
 def set_project(api: ContractClient, stage: Scene, **values: str) -> None:

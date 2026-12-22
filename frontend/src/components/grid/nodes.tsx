@@ -398,9 +398,48 @@ const SCHEDULE = [
   "finish_overdue",
 ] as const;
 
+/** The dates of a task a write may reschedule, as its base names them. */
+const BASE_DATES = ["start", "finish"] as const;
+
+/**
+ * The base of a row a write rescheduled on a branch: the dates the server answered in place of
+ * those of the base read, the other values of the base kept (`NodeSchedule.base`, #6985); none for
+ * a task the write left added or unchanged, which no base has.
+ */
+function rescheduledBase(
+  read: Compared["base"],
+  given: components["schemas"]["NodeScheduleBase"] | null,
+): Compared["base"] {
+  if (given === null) {
+    return null;
+  }
+  const task: components["schemas"]["ComparedTaskFacet"] = { ...read?.task };
+  delete task.start;
+  delete task.finish;
+  Object.assign(task, pick(given.task ?? {}, BASE_DATES));
+  const base: components["schemas"]["ComparedNodeBase"] = { ...read };
+  delete base.task;
+  return Object.keys(task).length === 0 ? base : { ...base, task };
+}
+
+/**
+ * The mark of a row a write rescheduled, and its base: on a branch, the difference the server
+ * answered and the dates of the base in place of those read (`NodeSchedule`); on the main
+ * structure, which gives none, the row as it was.
+ */
+function rescheduledMark<Row extends Compared & { readonly difference?: Node["difference"] }>(
+  row: Row,
+  { difference, base }: NodeSchedule,
+): Row {
+  return difference === null || difference === undefined
+    ? row
+    : { ...row, difference, base: rescheduledBase(row.base, base ?? null) };
+}
+
 /**
  * A row a write rescheduled: the fields of its schedule the grid reads, as the server answered
- * them, the others as they were — a grid that shows no date takes nothing of it.
+ * them, the others as they were — a grid that shows no date takes nothing of it —, and, on a
+ * branch, its mark and the dates of its base.
  */
 function rescheduled<
   N extends NodeField,
@@ -412,7 +451,9 @@ function rescheduled<
     return row;
   }
   const read = SCHEDULE.filter((field) => field in task);
-  return read.length === 0 ? row : { ...row, task: { ...task, ...pick(schedule, read) } };
+  return read.length === 0
+    ? row
+    : rescheduledMark({ ...row, task: { ...task, ...pick(schedule, read) } }, schedule);
 }
 
 /**

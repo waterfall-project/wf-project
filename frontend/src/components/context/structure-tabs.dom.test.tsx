@@ -103,7 +103,7 @@ function tab(name: string | RegExp) {
 
 /** The button beside the tabs, named by the amendment or the own estimate read. */
 function choiceOf(kind: "avenant" | "devis de risque", read: string) {
-  const verb = kind === "avenant" ? "Changer d’avenant" : "Changer de devis de risque";
+  const verb = kind === "avenant" ? "Changer d’avenant" : "Changer de chiffrage du risque";
   return within(region()).getByRole("button", { name: `${verb}, «${NB}${read}${NB}» lu` });
 }
 
@@ -125,7 +125,7 @@ describe("the tabs of what the grid reads", () => {
     expect(tabs().map((one) => one.getAttribute("aria-label"))).toEqual([
       "Projet",
       "Avenants 1, 1 avenant",
-      "Risques 3, 3 devis de risque",
+      "Risques 3, 3 chiffrages de risques",
     ]);
     // The address of the same screen, the rest of the query kept: the main structure by default,
     // the first amendment, the first own estimate.
@@ -156,7 +156,7 @@ describe("the tabs of what the grid reads", () => {
     banner(choices("structures_next_revision", "01926f3a-7c00-7000-8000-000000000210"));
     expect(tabs().map((one) => one.getAttribute("aria-label"))).toEqual([
       "Projet",
-      "Risques 1, 1 devis de risque",
+      "Risques 1, 1 chiffrage du risque",
     ]);
   });
 
@@ -270,8 +270,8 @@ describe("the tabs of what the grid reads", () => {
 
 describe("the choice beside the tabs", () => {
   it("names the differential read beside the active tab, which says its kind [WF-IHM-0020-A]", async () => {
-    // Sur un avenant ou sur le devis propre d'un risque, l'onglet actif dit sa nature et le
-    // sélecteur voisin nomme le différentiel ou le devis propre lu.
+    // Sur un avenant ou sur le chiffrage du risque d'un risque, l'onglet actif dit sa nature et le
+    // sélecteur voisin nomme le différentiel ou le chiffrage du risque lu.
     banner(choices("structures", AMENDMENT), `structure=${AMENDMENT}`);
     expect(tab(/^Avenants/)).toHaveAttribute("aria-selected", "true");
     expect(choiceOf("avenant", "Avenant 2 — reprise des essais")).toHaveTextContent(

@@ -32,6 +32,7 @@ import {
   type GridConfig,
   labelColumn,
   ROW_NUMBER_KEY,
+  shownDifference,
 } from "./columns";
 import { ComputedCell } from "./computed-cell";
 import { cellContent } from "./dense-grid-cell";
@@ -52,14 +53,22 @@ function shownContent<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   column: GridColumn<Row, Sort, Totals> | undefined,
   row: Row,
-  { pending, marks }: { readonly pending: string | undefined; readonly marks: boolean },
+  {
+    pending,
+    marks,
+    table,
+  }: {
+    readonly pending: string | undefined;
+    readonly marks: boolean;
+    readonly table: GridTable<Row>;
+  },
   [locale, currency]: readonly [Locale, string | undefined],
 ): ReactNode {
   if (pending !== undefined) {
     return pending;
   }
   if (marks) {
-    return <DiffMark difference={config.difference?.(row)} />;
+    return <DiffMark difference={shownDifference(config, row, table.getVisibleLeafColumns())} />;
   }
   const content = cellContent(config, column, row, locale, currency);
   const base = column?.base?.(row);
@@ -126,7 +135,7 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
     pinning.className !== "",
   );
   const marks = position.column === DIFF_MARK_KEY;
-  const content = shownContent(config, column, row, { pending: state.pending, marks }, [
+  const content = shownContent(config, column, row, { pending: state.pending, marks, table }, [
     locale,
     currency,
   ]);
@@ -224,7 +233,9 @@ export function BodyRow<Row extends RowData, Sort extends string, Totals>({
         BODY_ROW,
         "h-7",
         className,
-        differenceTint(shared.config.difference?.(row.original)),
+        differenceTint(
+          shownDifference(shared.config, row.original, shared.table.getVisibleLeafColumns()),
+        ),
         // After the tint of a difference, which the same variant would otherwise mask.
         active ? ROW_SHADE : null,
       )}

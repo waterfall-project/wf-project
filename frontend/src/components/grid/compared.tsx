@@ -28,6 +28,7 @@ import {
   type ColumnLabel,
   type GridColumn,
   type GridConfig,
+  labelColumn,
 } from "./columns";
 import { type GridNode, nodeDifference } from "./nodes";
 import { PredecessorLinks } from "./planning-cells";
@@ -216,16 +217,16 @@ function filled<Value>(
 }
 
 /**
- * What the base of a node held of the field of a column; none when it does not hold the field: the
- * cell does not differ.
+ * What a base held of the field of a column, for a task or for a line; none when it does not hold
+ * the field: the cell does not differ.
  */
-function heldOf(spec: BaseField, row: GridNode): BaseHeld | undefined {
-  const { base } = row;
-  if (base === null || base === undefined) {
-    return undefined;
-  }
-  const task = row.kind === "task" ? base.task : undefined;
-  const line = row.kind === "task" ? undefined : base.estimate_line;
+function heldIn(
+  spec: BaseField,
+  kind: "task" | "line",
+  base: components["schemas"]["ComparedNodeBase"],
+): BaseHeld | undefined {
+  const task = kind === "task" ? base.task : undefined;
+  const line = kind === "line" ? base.estimate_line : undefined;
   switch (spec.shown) {
     case "predecessors":
       return filled(carried(base, "predecessors"), (value) => ({ shown: spec.shown, value }));
@@ -245,6 +246,18 @@ function heldOf(spec: BaseField, row: GridNode): BaseHeld | undefined {
     case "progress":
       return filled(carried(task, spec.task), (value) => ({ shown: spec.shown, value }));
   }
+}
+
+/**
+ * What the base of a node held of the field of a column; none when it does not hold the field: the
+ * cell does not differ.
+ */
+function heldOf(spec: BaseField, row: GridNode): BaseHeld | undefined {
+  const { base } = row;
+  if (base === null || base === undefined) {
+    return undefined;
+  }
+  return heldIn(spec, row.kind === "task" ? "task" : "line", base);
 }
 
 /**
@@ -372,6 +385,54 @@ function baseOf(spec: BaseField, format: CellFormat): (row: GridNode) => ReactNo
   };
 }
 
+/** The format a column of a line shows its figures in, for the fields a report keeps. */
+const KEPT_FORMATS: Readonly<Record<string, CellFormat>> = {
+  quantity: "decimal",
+  hours: "decimal",
+  payment_delay_days: "decimal",
+  previous_quantity: "decimal",
+  previous_hours: "decimal",
+  unit_disbursement: "money",
+  base_amount: "money",
+  budgeted_amount: "money",
+  reestimated_amount: "money",
+  previous_unit_disbursement: "money",
+  previous_reestimated_amount: "money",
+  started_on: "date",
+  completed_on: "date",
+};
+
+/**
+ * One value of a field a report of an update keeps (`ImportKeptValues`), as the column of that
+ * field shows it in the grid: the value of the branch or the value of the project. Nothing for a
+ * field no column shows (`parent`), which the report then names alone.
+ */
+export function KeptValue({
+  field,
+  target,
+  values,
+  empty = null,
+}: {
+  /** The field the difference names, by the key of its column. */
+  readonly field: string;
+  /** What the difference is about: a task or a link, which the task carries, or a line. */
+  readonly target: "task" | "estimate_line" | "link";
+  readonly values: components["schemas"]["ComparedNodeBase"];
+  /** What stands for a value the base does not hold, or that no column shows; nothing if none. */
+  readonly empty?: ReactNode;
+}) {
+  const spec = Object.hasOwn(BASE_FIELDS, field) ? BASE_FIELDS[field] : undefined;
+  const held =
+    spec === undefined
+      ? undefined
+      : heldIn(spec, target === "estimate_line" ? "line" : "task", values);
+  return held === undefined ? (
+    <>{empty}</>
+  ) : (
+    <BaseValue held={held} format={KEPT_FORMATS[field] ?? "text"} />
+  );
+}
+
 /**
  * What the differences of a node held of a field, as the contract types it, and how it is shown.
  */
@@ -483,6 +544,39 @@ function deltaColumn<Row extends GridNode, Sort extends string, Totals>(
 }
 
 /**
+ * The fields of the base a column shows besides the value of its cell, by the key of the column:
+ * the Gantt draws the dates, the duration and the links of a task (US-0530).
+ */
+const DRAWN_FIELDS: Readonly<Record<string, readonly BaseField[]>> = {
+  gantt: [
+    BASE_FIELDS.start,
+    BASE_FIELDS.finish,
+    BASE_FIELDS.duration,
+    BASE_FIELDS.predecessors,
+  ].filter((spec) => spec !== undefined),
+};
+
+/** Whether the base of a node holds the parent it had: a node moved, under another summary. */
+function moved(row: GridNode): boolean {
+  const { base } = row;
+  return base !== null && base !== undefined && Object.hasOwn(base, "parent_id");
+}
+
+/**
+ * Whether the base of a node holds a value a column shows, which differs: the value of its cell,
+ * the values it draws, or, for the column of the label, which carries the tree, the place of the
+ * node in it (`parent_id`). None for a column that shows nothing of the base.
+ */
+function differsOf(key: string, labelled: boolean): ((row: GridNode) => boolean) | undefined {
+  const own = BASE_FIELDS[key];
+  const specs = [...(own === undefined ? [] : [own]), ...(DRAWN_FIELDS[key] ?? [])];
+  if (specs.length === 0 && !labelled) {
+    return undefined;
+  }
+  return (row) => specs.some((spec) => heldOf(spec, row) !== undefined) || (labelled && moved(row));
+}
+
+/**
  * A grid of a structure with what a comparison adds: its rows marked by the difference the server
  * says each bears, its cells that differ marked with the value of the base, its columns of
  * difference. `comparing` says whether it reads one.
@@ -491,9 +585,15 @@ export function comparedGrid<Row extends GridNode, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   comparing: boolean,
 ): GridConfig<Row, Sort, Totals> {
+  const label = labelColumn(config)?.key;
   const columns = config.columns.flatMap((column) => {
     const spec = BASE_FIELDS[column.key];
-    const marked = spec === undefined ? column : { ...column, base: baseOf(spec, column.format) };
+    const differs = differsOf(column.key, column.key === label);
+    const marked = {
+      ...column,
+      ...(spec === undefined ? {} : { base: baseOf(spec, column.format) }),
+      ...(differs === undefined ? {} : { differs }),
+    };
     const delta = DELTAS.find((each) => each.column === column.key);
     return delta === undefined ? [marked] : [marked, deltaColumn(column, delta)];
   });
@@ -508,13 +608,22 @@ export function comparedGrid<Row extends GridNode, Sort extends string, Totals>(
 /**
  * A grid of a structure, with the column of the marks of a difference where the structure read is a
  * differential or the grid reads a comparison (`GridConfig.difference`), and the marks and the
- * columns of a comparison (`comparedGrid`), offered while it reads one (`comparing`).
+ * columns of a comparison (`comparedGrid`), offered while it reads one (`comparing`). A branch — a
+ * differential, the own estimate of a risk — gives the base of each node it reads or writes
+ * (`Node.base`): its cells that differ are marked as those of a comparison, and a row is marked
+ * modified only where a column the grid shows differs (`GridConfig.shownMarks`, WF-REV-0110,
+ * WF-RIS-0030).
  */
 export function withDifference<Row extends GridNode, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   differential: boolean | undefined,
   comparing = false,
 ): GridConfig<Row, Sort, Totals> {
-  const marked = differential === true ? { ...config, difference: nodeDifference } : config;
+  // A branch marks a row modified only where a column it shows differs; a comparison of two
+  // revisions marks it as the server does.
+  const marked =
+    differential === true
+      ? { ...config, difference: nodeDifference, shownMarks: !comparing }
+      : config;
   return comparedGrid(marked, comparing);
 }

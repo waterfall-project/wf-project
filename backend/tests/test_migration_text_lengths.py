@@ -18,6 +18,7 @@ import sqlalchemy as sa
 from costs_support import insert_cost_line, write_import
 from estimate_support import Bearer, insert_line, write_reference
 from installed_reference import install
+from migrations_support import install_before_0077, without_branches
 from planning_support import insert_task
 from project_rows import insert_project, insert_revision, insert_structure, risk_row
 from sqlalchemy import func, insert, select, text, update
@@ -97,7 +98,7 @@ def seed(engine: Engine) -> UUID:
 def at_0072(engine: Engine) -> None:
     """Bring a database to 0072 and write what the migration reads."""
     upgrade(engine, "0072")
-    install(engine)
+    install_before_0077(engine)
     seed(engine)
 
 
@@ -121,9 +122,7 @@ def test_the_checks_are_validated_on_the_rows_that_exist_at_the_bound_and_the_de
     # [US-4470] BRC-08, CTB-05: texts of the longest length the contract says — counted in
     # characters, not in bytes — are kept by the migration, which validates every check, on the
     # tables and on each partition of the project; the descent drops them and the version goes back.
-    upgrade(empty_engine, "0072")
-    install(empty_engine)
-    seed(empty_engine)
+    at_0072(empty_engine)
     with empty_engine.begin() as connection:
         for table, column, longest in CHECKS.values():
             connection.execute(write(table, column, longest))
@@ -198,6 +197,7 @@ def test_the_migration_goes_through_on_a_database_the_witness_is_loaded_on(
     # [US-4470] the witness — twelve projects, their risks, their lines of cost, their
     # descriptions —, loaded by its command, holds every check: they are dropped, then posed and
     # validated on its rows again.
+    without_branches(owner)
     downgrade(owner, "0072")
     assert posed(owner) == {}
     upgrade(owner)

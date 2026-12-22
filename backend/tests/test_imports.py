@@ -38,6 +38,7 @@ from imports_trial import (
     upload,
     withdraw,
 )
+from opening_support import opened_revision
 from projects_support import READING, Scene, contribute, person, put_in_state
 from projects_support import scene as make_scene
 from sqlalchemy import delete, event, insert, inspect, select, update
@@ -227,11 +228,9 @@ def test_between_the_analysis_and_the_confirmation_no_data_of_the_project_change
 ) -> None:
     # « Entre l'analyse et la confirmation, aucune donnée du projet n'a changé. » : the analysis
     # reads the file and the structure, and writes the report alone.
-    revision = api.post(
-        f"{PROJECTS}/{stage.project['project_id']}/revisions",
-        headers=stage.manager.headers,
-        json={},
-    ).json()
+    revision = opened_revision(
+        api, f"{PROJECTS}/{stage.project['project_id']}/revisions", stage.manager.headers
+    )
     project = api.get(f"{PROJECTS}/{stage.project['project_id']}", headers=stage.manager.headers)
     before = (nodes(database), project_rows(database), project.json()["lock_version"])
     found = opened(api, stage, *ROWS)
@@ -766,13 +765,9 @@ def test_an_import_goes_with_the_revision_abandoned_it_was_analysed_in(
 
 def open_revision(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project as its manager does."""
-    response = api.post(
-        f"{PROJECTS}/{stage.project['project_id']}/revisions",
-        headers=stage.manager.headers,
-        json={},
+    return opened_revision(
+        api, f"{PROJECTS}/{stage.project['project_id']}/revisions", stage.manager.headers
     )
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 @pytest.mark.requirement("WF-ARC-0100-A")

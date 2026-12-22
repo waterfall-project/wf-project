@@ -16,11 +16,14 @@
  *   the field no longer accepted, nothing is written, and the refusal is told once, by the grid, as
  *   the service tells it (`notFound`, `notAccepted`). The report keeps a value against the project,
  *   it is presented to confirm, with the severity and the provision it recomputes; it refuses, the
- *   report says what is to correct in the own estimate; the entry is withheld in each case, and the
- *   user enters it anew. Entries made while the report is read share the one reading and the one
- *   update, then are written one after the other, each from the counter the one before answered; an
- *   entry made before the last of them is answered joins them, from those counters too, not from
- *   the grid's, which may not have taken them yet.
+ *   report says what is to correct in the own estimate; the entry is withheld in each case, and
+ *   kept (US-4980): once the update is confirmed, it is written again on the line read anew when
+ *   the report does not name its lineage, and is not when it does — the screen then says the
+ *   value that was entered, for the user to enter it again —; a refused update never writes it.
+ *   Entries made while the report is read share the one reading and the one update, then are
+ *   written one after the other, each from the counter the one before answered; an entry made
+ *   before the last of them is answered joins them, from those counters too, not from the grid's,
+ *   which may not have taken them yet.
  *
  * The gestures of structure — an insertion, an indentation, a move, a deletion — and the
  * sub-project of lines are passed as an `Entry` too, and replayed likewise: a gesture is written
@@ -71,10 +74,11 @@ import {
 } from "react";
 
 import { readNodeCounters } from "@/api/actions/nodes";
-import { recomposeStructure, rebaseStructure } from "@/api/actions/revisions";
+import { readPageAnew, recomposeStructure, rebaseStructure } from "@/api/actions/revisions";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
+import { useFieldName } from "@/components/exchanges/report-tables";
 import { DoneNotice } from "@/components/notices/done-notice";
 import { Button } from "@/components/ui/button";
 
@@ -98,6 +102,8 @@ import {
   upToDateAlready,
 } from "./own-estimate-settle";
 import { type RebaseNature, type Report, ReportBody } from "./rebase-report";
+import { namedLineages } from "./rebase-signals";
+import { StructureWritesProvider } from "./structure-writes";
 
 /** The own estimate of a risk, or the amendment, and where it is. */
 export interface OwnEstimate {
@@ -120,6 +126,17 @@ interface Rewritten {
 interface Replay {
   readonly settled: Updated;
   pending: number;
+}
+
+/** What came of the entries written again: the answers, and the entries each is about. */
+interface Replayed {
+  readonly written: number;
+  /** Not written again: the report names their line. */
+  readonly apart: readonly Entry<NodesWritten>[];
+  /** Written again and not done: refused, or the write rejected. */
+  readonly unwritten: readonly Entry<NodesWritten>[];
+  /** The first refusal, told as the service tells it. */
+  readonly refused: Outcome<unknown> | undefined;
 }
 
 /** The own estimate, whether it is in arrears and whether it waits for its recomposition. */
@@ -179,6 +196,42 @@ function refusedAsLate(outcome: Outcome<unknown>): boolean {
   );
 }
 
+/** What the user entered, line by line, under what is said of it; nothing when none was kept. */
+function Lines({
+  said,
+  lines = [],
+}: {
+  readonly said?: string;
+  readonly lines?: readonly string[] | undefined;
+}) {
+  return lines.length === 0 ? null : (
+    <div>
+      {said === undefined ? null : <p>{said}</p>}
+      <ul className="list-inside list-disc">
+        {lines.map((line, index) => (
+          <li key={`${String(index)}-${line}`}>{line}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** What the prompt says of the entries kept: written again once confirmed, or never written. */
+function HeldLines({
+  nature,
+  refused,
+  lines,
+}: {
+  readonly nature: RebaseNature;
+  readonly refused: boolean;
+  readonly lines: readonly string[];
+}) {
+  const own = useTranslations("ownEstimateEntry");
+  const amendment = useTranslations("amendmentUpdate");
+  const t = nature === "risk" ? own : amendment;
+  return <Lines said={t(refused ? "lost" : "held")} lines={lines} />;
+}
+
 /** Guard the entries of an own estimate in arrears, and recompose one that is pruned. */
 export function OwnEstimateEntry({
   estimate,
@@ -196,7 +249,57 @@ export function OwnEstimateEntry({
   const [prompt, setPrompt] = useState<Prompt>();
   const [failed, setFailed] = useState<Outcome<unknown>>();
   const [working, setWorking] = useState<"recomposing" | "updating">();
-  const [done, setDone] = useState<{ readonly title: string }>();
+  const [done, setDone] = useState<{
+    readonly title: string;
+    readonly lines?: readonly string[];
+  }>();
+  // The entries the report presented to confirm withheld, kept to be written again once confirmed
+  // (US-4980): in a ref for the guard, which reads them at the time of the confirmation, and in a
+  // state for the prompt, which says what was entered.
+  const kept = useRef<readonly Entry<NodesWritten>[]>([]);
+  const [keptLines, setKeptLines] = useState<readonly string[]>([]);
+  const fieldName = useFieldName();
+  const lexicon = useTranslations();
+  /** A value entered, in the words of the screen: a mode and a yes or no are not said as coded. */
+  const valueText = useCallback(
+    (field: string, value: string): string => {
+      if (field === "scheduling_mode" && (value === "automatic" || value === "manual")) {
+        return lexicon(`enums.SchedulingMode.${value}`);
+      }
+      if (value === "true" || value === "false") {
+        return t(value === "true" ? "yes" : "no");
+      }
+      return value;
+    },
+    [lexicon, t],
+  );
+  /**
+   * What an entry says of itself, line by line, for the screen to tell what was entered. An entry
+   * that says nothing of itself — a gesture of structure, a block pasted — is not kept, and so
+   * not told (`holdEntry`).
+   */
+  const enteredLines = useCallback(
+    (entries: readonly Entry<NodesWritten>[]): string[] =>
+      entries.flatMap(({ entered }) =>
+        (entered?.values ?? []).map(({ field, value }) => {
+          const named = {
+            field: fieldName(entered?.facet ?? "task", field) ?? t("enteredAnyField"),
+            label: entered?.label ?? label,
+          };
+          return value === undefined || value === ""
+            ? t("enteredNoValue", named)
+            : t("entered", { ...named, value: valueText(field, value) });
+        }),
+      ),
+    [t, fieldName, label, valueText],
+  );
+  const keep = useCallback(
+    (entries: readonly Entry<NodesWritten>[]) => {
+      kept.current = entries;
+      setKeptLines(enteredLines(entries));
+    },
+    [enteredLines],
+  );
   const [busy, setBusy] = useState(false);
   // What the structure lists now, read by the guard at the time of the entry — a write held by the
   // grid before the page was read anew must not see the state of the page before (défaut n° 2):
@@ -417,6 +520,23 @@ export function OwnEstimateEntry({
     [holdBack, write],
   );
 
+  /**
+   * Keep an entry the report withholds; one into the same fields of the same nodes replaces it. A
+   * cell entered says what it entered (`entered`): a gesture of structure or a block pasted does
+   * not, and is no entry to keep — the grid tells it withheld, and it is made again.
+   */
+  const holdEntry = useCallback(
+    (entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>) => {
+      if (typeof entry === "function" || entry.entered === undefined || !alive.current) {
+        return;
+      }
+      const same = (one: Entry<NodesWritten>) =>
+        one.nodes.join() === entry.nodes.join() && one.fields.join() === entry.fields.join();
+      keep([...kept.current.filter((one) => !same(one)), entry]);
+    },
+    [keep],
+  );
+
   /** The entry into an own estimate, which waits for its update when it is in arrears. */
   const guardOwn = useCallback(
     async (
@@ -451,6 +571,9 @@ export function OwnEstimateEntry({
       }
       if (settled.kind === "presented") {
         // The report is presented to confirm or to correct, beside the grid: nothing is updated.
+        // The entry is kept, to be written again once the update is confirmed (US-4980) — one that
+        // goes into the same fields of the same nodes replaces the one kept before it.
+        holdEntry(entry);
         return withheld();
       }
       if (typeof entry === "function") {
@@ -463,14 +586,34 @@ export function OwnEstimateEntry({
       }
       return write(entry, settled);
     },
-    [settleOnce, write, holdBack, t, label],
+    [settleOnce, write, holdBack, holdEntry, t, label],
   );
 
+  // The writes of the structure the service accepted: what shows the amount of the amendment
+  // (US-4940) reads it anew when the count moves.
+  const [written, setWritten] = useState(0);
+  const countWrite = useCallback(() => {
+    if (alive.current) {
+      setWritten((count) => count + 1);
+    }
+  }, []);
   const guard = useCallback(
     (
       entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>,
-    ): Promise<Outcome<NodesWritten>> => behindUpdate(entry) ?? guardOwn(entry),
-    [behindUpdate, guardOwn],
+    ): Promise<Outcome<NodesWritten>> => {
+      const outcome = behindUpdate(entry) ?? guardOwn(entry);
+      // A write that fails is the caller's to tell: only the count ignores it.
+      void outcome.then(
+        (answer) => {
+          if (answer.kind === "done") {
+            countWrite();
+          }
+        },
+        () => undefined,
+      );
+      return outcome;
+    },
+    [behindUpdate, guardOwn, countWrite],
   ) as EntryGuard;
 
   const opened = useRef(false);
@@ -527,6 +670,105 @@ export function OwnEstimateEntry({
     })();
   }, [update, runAhead, amendment, label]);
 
+  /**
+   * Write again the entries kept, on the lines read anew: those the report does not name by their
+   * lineage, one after the other; the others are apart, and said (US-4980).
+   */
+  const writeAgain = async (
+    entries: readonly Entry<NodesWritten>[],
+    report: Report,
+    settled: Updated,
+  ): Promise<Replayed> => {
+    const fresh = await reread(settled);
+    if (!("nodes" in fresh)) {
+      // The nodes are not read: nothing is written, and what was entered is said, with the refusal.
+      return { written: 0, apart: [], unwritten: entries, refused: fresh };
+    }
+    const named = namedLineages(report);
+    const replayable = (entry: Entry<NodesWritten>): boolean =>
+      entry.nodes.length > 0 &&
+      entry.nodes.every((id) => {
+        const lineage = fresh.nodes.get(id)?.lineage_id;
+        return lineage !== undefined && !named.has(lineage);
+      });
+    const again = entries.filter(replayable);
+    // A write that rejects is one the service may have done: said unreachable, like any other.
+    const outcomes = await Promise.all(
+      again.map((entry) =>
+        write(entry, settled).catch((): Outcome<NodesWritten> => ({
+          kind: "unreachable",
+          sent: true,
+        })),
+      ),
+    );
+    return {
+      written: outcomes.filter((outcome) => outcome.kind === "done").length,
+      apart: entries.filter((entry) => !replayable(entry)),
+      unwritten: again.filter((_, index) => outcomes[index]?.kind !== "done"),
+      refused: outcomes.find((outcome) => outcome.kind !== "done"),
+    };
+  };
+
+  /** Say what the replay did: what was written again, what was not, and with which refusal. */
+  const tellReplay = (confirmed: string, { written, apart, unwritten, refused }: Replayed) => {
+    if (refused !== undefined) {
+      setFailed(refused);
+    }
+    if (apart.length === 0 && unwritten.length === 0) {
+      setDone({ title: t("replayed", { count: written, label }) });
+      return;
+    }
+    const parts = [
+      written > 0 ? t("writtenPart", { count: written }) : undefined,
+      apart.length > 0 ? t("apartPart", { count: apart.length }) : undefined,
+      unwritten.length > 0 ? t("notWrittenPart", { count: unwritten.length }) : undefined,
+    ].filter((part) => part !== undefined);
+    setDone({
+      title: [confirmed, ...parts].join(" "),
+      lines: enteredLines([...apart, ...unwritten]),
+    });
+  };
+
+  /**
+   * Once the update is confirmed, write again the entries kept and say what came of them: written
+   * again, apart — the report names their line —, or not written, with what was entered (US-4980).
+   */
+  const replayKept = async (report: Report, settled: Updated) => {
+    const entries = kept.current;
+    keep([]);
+    const confirmed =
+      nature === "risk" ? own("confirmed", { label }) : amendment("confirmed", { label });
+    if (entries.length === 0) {
+      setDone({ title: confirmed });
+      return;
+    }
+    // The replay is under way from now: an entry made while the nodes are read anew joins it.
+    if (replay.current?.settled !== settled) {
+      replay.current = { settled, pending: 0 };
+    }
+    const replaying = replay.current;
+    replaying.pending += 1;
+    let replayed: Replayed;
+    try {
+      replayed = await writeAgain(entries, report, settled);
+      if (replayed.written > 0) {
+        // What the service accepted is counted, as any write of the structure: the amount of the
+        // amendment is read anew, and the page, its counters (`guardOwn`, #4879).
+        if (alive.current) {
+          setWritten((count) => count + replayed.written);
+        }
+        await readPageAnew().catch(() => undefined);
+      }
+    } catch {
+      replayed = { written: 0, apart: [], unwritten: entries, refused: { kind: "unreachable" } };
+    } finally {
+      replaying.pending -= 1;
+    }
+    if (alive.current) {
+      tellReplay(confirmed, replayed);
+    }
+  };
+
   const confirm = () => {
     if (prompt === undefined || busy) {
       return;
@@ -544,8 +786,9 @@ export function OwnEstimateEntry({
       if (outcome.kind === "done") {
         live.current.updated = true;
         setPrompt(undefined);
-        setDone({
-          title: nature === "risk" ? own("done", { label }) : amendment("confirmed", { label }),
+        void replayKept(report, {
+          kind: "updated",
+          structureLockVersion: outcome.data.lock_version,
         });
       } else {
         setPrompt({ report, outcome });
@@ -557,66 +800,80 @@ export function OwnEstimateEntry({
   return (
     <EntryGuardProvider value={guard}>
       <StructureUpdateProvider value={nature === "amendment" ? updateFirst : undefined}>
-        {head}
-        {working === undefined ? null : (
-          <p role="status">
-            {working === "recomposing" ? own("recomposing", { label }) : t("updating", { label })}
-          </p>
-        )}
-        {failed === undefined ? null : (
-          <OutcomeNotice
-            outcome={failed}
-            names={names}
-            subject={label}
-            onClear={() => {
-              setFailed(undefined);
-            }}
-          />
-        )}
-        {prompt === undefined ? null : (
-          <section
-            aria-label={t("title")}
-            className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
-          >
-            <h2 className="text-sm font-semibold">{t("title")}</h2>
-            <p>{t(prompt.report.refusals.length === 0 ? "keeps" : "refused", { label })}</p>
-            <ReportBody report={prompt.report} nature={nature} />
-            {prompt.outcome === undefined ? null : (
-              <OutcomeNotice
-                outcome={prompt.outcome}
-                names={names}
-                subject={label}
-                onClear={() => {
-                  setPrompt({ report: prompt.report, outcome: undefined });
-                }}
+        <StructureWritesProvider count={written} onWrite={countWrite}>
+          {head}
+          {working === undefined ? null : (
+            <p role="status">
+              {working === "recomposing" ? own("recomposing", { label }) : t("updating", { label })}
+            </p>
+          )}
+          {failed === undefined ? null : (
+            <OutcomeNotice
+              outcome={failed}
+              names={names}
+              subject={label}
+              onClear={() => {
+                setFailed(undefined);
+              }}
+            />
+          )}
+          {prompt === undefined ? null : (
+            <section
+              aria-label={t("title")}
+              className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
+            >
+              <h2 className="text-sm font-semibold">{t("title")}</h2>
+              <p>{t(prompt.report.refusals.length === 0 ? "keeps" : "refused", { label })}</p>
+              <ReportBody
+                report={prompt.report}
+                nature={nature}
+                where={{ projectId, revisionId, structureId }}
               />
-            )}
-            <div className="flex gap-2">
-              {prompt.report.refusals.length === 0 ? (
+              <HeldLines
+                nature={nature}
+                refused={prompt.report.refusals.length > 0}
+                lines={keptLines}
+              />
+              {prompt.outcome === undefined ? null : (
+                <OutcomeNotice
+                  outcome={prompt.outcome}
+                  names={names}
+                  subject={label}
+                  onClear={() => {
+                    setPrompt({ report: prompt.report, outcome: undefined });
+                  }}
+                />
+              )}
+              <div className="flex gap-2">
+                {prompt.report.refusals.length === 0 ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    aria-disabled={busy ? true : undefined}
+                    onClick={confirm}
+                  >
+                    {t("confirm")}
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
+                  variant="outline"
                   size="sm"
-                  aria-disabled={busy ? true : undefined}
-                  onClick={confirm}
+                  onClick={() => {
+                    keep([]);
+                    setPrompt(undefined);
+                  }}
                 >
-                  {t("confirm")}
+                  {t("close")}
                 </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setPrompt(undefined);
-                }}
-              >
-                {t("close")}
-              </Button>
-            </div>
-          </section>
-        )}
-        <DoneNotice title={done?.title} of={done} subject={label} />
-        {children}
+              </div>
+            </section>
+          )}
+          <DoneNotice title={done?.title} of={done} subject={label}>
+            <Lines lines={done?.lines} />
+          </DoneNotice>
+          {children}
+        </StructureWritesProvider>
       </StructureUpdateProvider>
     </EntryGuardProvider>
   );

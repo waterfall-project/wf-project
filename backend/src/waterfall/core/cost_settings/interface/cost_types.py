@@ -231,6 +231,17 @@ def cost_type_labels(session: Session, type_ids: Collection[UUID]) -> dict[UUID,
     return dict(rows.all())
 
 
+def cost_type_codes(session: Session, type_ids: Collection[UUID]) -> dict[UUID, str]:
+    """Give the code of each nature given, deactivated ones too; an unknown one is left out.
+
+    What orders the ventilation of the amount of a differential (EP-45, US-4940).
+    """
+    if not type_ids:
+        return {}
+    rows = session.execute(select(CostType.id, CostType.code).where(CostType.id.in_(type_ids)))
+    return dict(rows.all())
+
+
 def present_cost_types(session: Session, type_ids: Collection[UUID]) -> frozenset[UUID]:
     """Give, of the identifiers given, those a nature bears: the witness looks for its own."""
     return frozenset(session.scalars(select(CostType.id).where(CostType.id.in_(type_ids))))

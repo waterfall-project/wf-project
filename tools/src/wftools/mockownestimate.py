@@ -48,7 +48,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from typing import TYPE_CHECKING, cast
 
-from wftools import mockamendment, mockcore, mockdiff, mockrebase, mocktext
+from wftools import mockamendment, mockcore, mockdiff, mockhistory, mockrebase, mocktext
 from wftools.mockcorrelations import correlation
 from wftools.mockids import OWN_ESTIMATE_NODES, identifier, universe
 from wftools.mocknonworking import CREATED_LABEL, CREATED_MANUAL
@@ -65,7 +65,7 @@ from wftools.mockwitness import (
     lineage_id,
     rewritten,
 )
-from wftools.mockwitnessrisks import REWORK
+from wftools.mockwitnessrisks import AUTOMATION_ENGINEER, REGISTER, REWORK
 from wftools.mockwrites import LABOUR_HOURS, RENAMED
 
 if TYPE_CHECKING:
@@ -257,7 +257,8 @@ def _designations() -> set[str]:
     """
     found: set[str] = set()
     for node in marked():
-        changes = set(cast("list[str]", node["changes"]))
+        # What a value no change names makes `other` (#6457) designates nothing more than before.
+        changes = set(cast("list[str]", node["changes"])) - {mockdiff.OTHER}
         task = cast("JsonObject | None", node.get("task"))
         if task is not None and task["is_summary"]:
             changes -= SUMMARISED
@@ -323,7 +324,7 @@ def pruned_nodes() -> list[JsonObject]:
         node["position"] = ranks[node["parent_id"]]
         node["row_number"] = rows_of[cast("str", node["node_id"])]
         if node["node_id"] not in designations:
-            node["difference"], node["changes"] = mockdiff.UNCHANGED, []
+            node["difference"], node["changes"], node["base"] = mockdiff.UNCHANGED, [], None
         if "predecessors" in node:
             node["predecessors"] = mockcore.in_plan_order(
                 [
@@ -366,6 +367,12 @@ def _labour_rate() -> Decimal:
     return amount / row.hours
 
 
+def _own_labour_hours() -> Decimal:
+    """Return the hours of the connection of the terminal blocks the own estimate designates."""
+    [line] = [row for row in rows(own_estimate()) if row.number == N.LABOUR]
+    return line.hours
+
+
 def updated_severity() -> Decimal:
     """Return the severity the update records on the project of today, after the writes declared.
 
@@ -405,7 +412,10 @@ def report() -> JsonObject:
             ["hours"],
         ),
         difference("removed", "estimate_line", N.BLOCKS, labels[N.BLOCKS], []),
-        difference("kept", "estimate_line", N.LABOUR, labels[N.LABOUR], ["hours"]),
+        {
+            **difference("kept", "estimate_line", N.LABOUR, labels[N.LABOUR], ["hours"]),
+            "values": mockrebase.kept_hours(_own_labour_hours(), LABOUR_HOURS),
+        },
     ]
     return {
         "main_structure_lock_version": main,
@@ -576,6 +586,50 @@ def next_structures() -> list[JsonObject]:
     ]
 
 
+LATE_RISK_STRUCTURE = 206
+
+
+def late_structures() -> list[JsonObject]:
+    """Return the structures of the current revision before its marking, one own estimate late.
+
+    The own estimate of 753, the structure 206, is whole and out of date, as the main structure
+    re-estimated after it left it: its entry and its planning wait for its update, which is offered
+    — the state ``structures`` shows of it before the marking prunes it against its base
+    (US-4890). The other structures are those of ``structures``.
+    """
+    waiting: list[JsonValue] = ["own_estimate_up_to_date"]
+    commands: list[JsonValue] = [
+        {"command": name, "is_available": False, "missing_conditions": waiting}
+        for name in ("edit_planning", "edit_estimate")
+    ]
+    commands.append({"command": "rebase", "is_available": True, "missing_conditions": []})
+    return [
+        {**each, "is_pruned": False, "available_commands": commands}
+        if each["structure_id"] == universe(LATE_RISK_STRUCTURE)
+        else each
+        for each in cast("list[JsonObject]", fixture("structures"))
+    ]
+
+
+def late_risks() -> JsonObject:
+    """Return the register before the marking of the revision, the risk 753 still identified.
+
+    The register of the witness, as ``structures_own_estimate_late`` stands before the marking: the
+    automation engineer not yet dismissed, so that its own estimate, the structure 206, is the one
+    that ``late_structures`` shows out of date — a risk dismissed has none to update (US-4890). Its
+    reviews are those of the witness without the last, its provision the one its severity gives at
+    its probability.
+    """
+    identified = replace(AUTOMATION_ENGINEER, reviews=AUTOMATION_ENGINEER.reviews[:-1])
+    register = tuple(identified if risk is AUTOMATION_ENGINEER else risk for risk in REGISTER)
+    budget = mockhistory.reference_budget(mockhistory.reference_rows())
+    return {
+        "items": [mockhistory.risk_item(risk, budget) for risk in register],
+        "totals": mockhistory.totals(mockhistory.reference_rows(), register),
+        "meta": {"limit": mocktext.PAGE, "offset": 0, "total": len(register)},
+    }
+
+
 def start_read_only() -> JsonObject:
     """Return what updateCostStructure answers to a planning start sent on an own estimate."""
     return {
@@ -731,6 +785,25 @@ def examples() -> dict[str, JsonObject]:
             f"(recompose) est offerte : c'est la commande que l'écran lance à l'ouverture de la "
             f"grille (WF-RIS-0030, WF-RIS-0070, #4585).",
             cast("list[JsonValue]", next_structures()),
+        ),
+        "structures_own_estimate_late.json": mocktext.example(
+            f"Les structures de la révision courante {MARKED_REVISION} avant son marquage, après "
+            f"une réestimation de la structure principale : comme structures, sauf le devis "
+            f"propre de l'indisponibilité de l'automaticien, structure {LATE_RISK_STRUCTURE}, "
+            f"entier (is_pruned faux) et en retard (is_up_to_date faux). Sa saisie et son "
+            f"planning manquent de own_estimate_up_to_date, sa mise à jour (rebase) est offerte "
+            f"et l'écran la lance avant toute saisie : l'état que le marquage élague ensuite "
+            f"contre sa base (US-4890, WF-RIS-0070, WF-RIS-0030).",
+            cast("list[JsonValue]", late_structures()),
+        ),
+        "risks_own_estimate_late.json": mocktext.example(
+            f"Le registre des risques de la révision courante {MARKED_REVISION} avant son "
+            f"marquage, celui de structures_own_estimate_late : comme risks, sauf "
+            f"l'indisponibilité de l'automaticien, risque 753, pas encore écartée (state "
+            f"identified), dont le devis propre, structure {LATE_RISK_STRUCTURE}, est celui qui "
+            f"y est en retard ; sa provision est celle que sa gravité donne à sa probabilité "
+            f"(US-4890, WF-RIS-0010, WF-RIS-0030).",
+            late_risks(),
         ),
         "structure_update_own_start_read_only.json": mocktext.example(
             f"La date de début envoyée sur le devis propre de « {LABEL} », structure {STRUCTURE} : "

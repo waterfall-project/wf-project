@@ -169,6 +169,9 @@ def risk_differential(project: Costed, label: str = LABEL) -> RiskDifferential:
     with project.stage.owner.begin() as connection:
         connection.execute(insert(Risk).values(**risk))
         counter = _main_counter(connection, project)
+        base = base_row(project_id, revision_id)
+        base_id = base["id"]
+        assert isinstance(base_id, UUID)
         own = structure_row(
             project_id,
             revision_id,
@@ -176,14 +179,12 @@ def risk_differential(project: Costed, label: str = LABEL) -> RiskDifferential:
             risk_id=risk_id,
             label=label,
             main_lock_version=counter,
+            base_id=base_id,
         )
         structure_id = own["id"]
         assert isinstance(structure_id, UUID)
-        base = base_row(project_id, revision_id, structure_id)
-        base_id = base["id"]
-        assert isinstance(base_id, UUID)
+        connection.execute(insert(CostStructure).values(**base | {"main_lock_version": counter}))
         connection.execute(insert(CostStructure).values(**own))
-        connection.execute(insert(CostStructure).values(**base))
         _copied(connection, project, base_id)
         nodes = _copied(connection, project, structure_id)
         _designate(connection, project, nodes)

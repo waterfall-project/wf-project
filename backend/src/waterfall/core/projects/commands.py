@@ -112,10 +112,12 @@ def state_conditions(
     if command == "lose" and state != "pricing":
         missing.append(PROJECT_IN_PRICING)
     # A task of the background that writes in the current revision, or freezes it, suspends what
-    # would move the project or its work breakdown (EP-04, "Le worker").
+    # would move the project or its work breakdown (EP-04, "Le worker"), and the opening of a
+    # revision, which its request refuses then (``createRevision``; the opening's own task, EP-45).
     if (
         command
         in {
+            "create_revision",
             "update_work_breakdown",
             "complete",
             "lose",

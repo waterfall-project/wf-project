@@ -83,7 +83,7 @@ test("reads the risks of a revision: the register and its totals, the detail of 
   await expect(page).toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
   const detail = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await expect(detail).toContainText("Contrôle du câblage en atelier avant expédition");
-  await expect(detail).toContainText("Présente dans la structure principale");
+  await expect(detail).toContainText("Présente dans le projet");
   await expect(
     detail.getByRole("table", { name: "Historique des réexamens" }).getByRole("row"),
   ).toHaveCount(5);

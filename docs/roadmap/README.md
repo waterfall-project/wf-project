@@ -24,7 +24,7 @@ that will be read again in five years.
 **The epics cover the whole horizon; the stories are detailed only one epic ahead.**
 Detailing today the stories of the last slice would cost the price of rewriting them:
 what the first increment teaches changes the cutting of the next. What is fixed for the
-whole horizon is the 227 requirements — not their cutting into work.
+whole horizon is the 230 requirements — not their cutting into work.
 
 ## Layout
 
@@ -192,8 +192,10 @@ closes. Four rules, which each slice follows:
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Ergonomics and supervision improvements, from the manual trials of December | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activities and hourly rates by activity | livré | EP-35 |
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | livré | EP-42, EP-43 |
-| [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | en cours | EP-30, EP-42, EP-38, EP-44 |
+| [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | livré | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | prêt | EP-44, EP-45 |
+| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | prêt | EP-39 |
+| [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections found while writing the user manual | en cours | EP-45 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and

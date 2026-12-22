@@ -38,6 +38,8 @@ path = [
     "tools/e2e-durations.json",
     "tools/e2e-service-durations.json",
     "docs/measures/*.json",
+    # The reports of a measure kept by its subject, before and after the lots it measures (US-4870).
+    "docs/measures/*/*.json",
     # The dashboards of the operator, JSON, which carry no comment (US-2880, US-4430).
     "deploy/compose/grafana-dashboard-*.json",
     # The file of the external locations that declares none, JSON, which carries no comment (#4655).

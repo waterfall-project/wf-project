@@ -7,11 +7,14 @@ clock or a language — the headers are the French ones of the annex, fixed (WF-
 design follows the prototype of the specification (annex B): « Présentation »,
 « Devis », a tab of lines per package, per lot outside its packages and for the tasks outside any
 lot, « Tâches » and « Paramètres ». A text typed is written as a text — never
-as a formula, never as a link — and only the formulas written here are formulas.
+as a formula, never as a link — and only the formulas written here are formulas. An estimate
+exported filtered to what a differential designates (``Estimate.scope``) is the same workbook, its
+presentation carrying the mention of scope and what the differential removes (``scope``; US-4950).
 """
 
 import re
 from dataclasses import dataclass, replace
+from decimal import Decimal
 from importlib.resources import files
 from io import BytesIO
 from typing import TYPE_CHECKING, Any
@@ -38,6 +41,8 @@ from waterfall.core.estimate.excel.model import (
 )
 from waterfall.core.estimate.excel.names import list_entry, sheet_name
 from waterfall.core.estimate.excel.role_tab import write_role_tab
+from waterfall.core.estimate.excel.scope import SCOPE_LABEL, scope_rows
+from waterfall.core.estimate.excel.scope import mention as mention_of
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -746,15 +751,24 @@ def _write_summary(sheet: Worksheet, ctx: _Context) -> _Summary:
     return _Summary(total, columns, totals, tab_rows)
 
 
-def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, mention: str) -> None:
-    """Write « Présentation »: format and version first (A1-B2), then the project, the breakdown."""
+def _write_head(sheet: Worksheet, ctx: _Context) -> int:
+    """Write the head of « Présentation »: format, version, scope, project; give the next row.
+
+    The format and its version in A1-B2, read at the import; the mention of scope of a filtered
+    export under them, in the row a whole workbook leaves empty (US-4950); the logo, the project,
+    its activity, then what identifies the estimate and, filtered, what its differential removes
+    and its amount.
+    """
     estimate, fmt = ctx.estimate, ctx.fmt
-    total_row, columns, totals = summary.total_row, summary.columns, summary.totals
     sheet.write("A1", "Format")
     sheet.write("B1", FORMAT_NAME)
     sheet.write("A2", "Version")
     sheet.write_number("B2", FORMAT_VERSION, fmt["left"])
     sheet.write_comment("A1", "Format et version, lus à l’import (annexe B) : ne pas modifier.")
+    if estimate.scope is not None:
+        sheet.write("A3", SCOPE_LABEL, fmt["bold"])
+        sheet.write("B3", mention_of(estimate.scope), fmt["left"])
+        sheet.write_comment("A3", "Lu à l’import : un fichier filtré ne retire rien.")
     logo = BytesIO(files(PACKAGE).joinpath(*LOGO).read_bytes())
     sheet.insert_image(
         "D1",
@@ -782,11 +796,22 @@ def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, ment
         ("Année de référence", estimate.reference_year),
         ("Devise", estimate.currency),
         ("Exporté le", estimate.exported_at.strftime(INSTANT_FORMAT)),
+        *scope_rows(estimate),
     ]
     for offset, (key, value) in enumerate(infos):
         sheet.write(5 + offset, 0, key, fmt["bold"])
-        sheet.write(5 + offset, 1, value, fmt["left"])
-    base = 6 + len(infos)
+        if isinstance(value, Decimal):
+            sheet.write_number(5 + offset, 1, float(value), fmt["money"])
+        else:
+            sheet.write(5 + offset, 1, value, fmt["left"])
+    return 6 + len(infos)
+
+
+def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, mention: str) -> None:
+    """Write « Présentation »: format and version first (A1-B2), then the project, the breakdown."""
+    fmt = ctx.fmt
+    total_row, columns, totals = summary.total_row, summary.columns, summary.totals
+    base = _write_head(sheet, ctx)
     sheet.write(
         base,
         0,

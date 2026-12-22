@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import Bearer, LineReference, insert_line
 from nodes_support import mark
+from opening_support import opened_revision
 from planning_support import insert_task, main_structure
 from project_rows import base_row, structure_row
 from projects_support import PROJECTS, Scene
@@ -54,9 +55,7 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 
 def new_revision(api: ContractClient, stage: Scene, project_id: str) -> dict[str, str]:
     """Open the current revision of a project, as its manager does."""
-    answer = api.post(f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={})
-    assert answer.status_code == 201, answer.text
-    return answer.json()
+    return opened_revision(api, f"{PROJECTS}/{project_id}/revisions", stage.manager.headers)
 
 
 def new_category(stage: Scene, code: str) -> UUID:
@@ -73,10 +72,12 @@ def employ(stage: Scene, revision_id: UUID, category: UUID, *, in_base: bool = F
         role = connection.scalars(select(ResourceRole.id).where(ResourceRole.code == "ING")).one()
         project_id, structure_id = main_structure(connection, revision_id)
         if in_base:
-            differential = structure_row(project_id, revision_id, kind="amendment", label="Avenant")
-            connection.execute(insert(CostStructure).values(**differential))
-            base = base_row(project_id, revision_id, differential["id"])
+            base = base_row(project_id, revision_id)
+            differential = structure_row(
+                project_id, revision_id, kind="amendment", label="Avenant", base_id=base["id"]
+            )
             connection.execute(insert(CostStructure).values(**base))
+            connection.execute(insert(CostStructure).values(**differential))
             structure_id = base["id"]
         assert isinstance(structure_id, UUID)
         task = insert_task(connection, project_id, revision_id, structure_id, rank=next(RANKS))

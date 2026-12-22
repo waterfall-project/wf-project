@@ -26,7 +26,7 @@ from waterfall.core.planning.rescheduling import replayed
 from waterfall.core.planning.tables import Node, Task
 from waterfall.core.resource_settings.interface import CalendarChange, IdleProject
 from waterfall.core.resource_settings.tables import Calendar, ResourceRole
-from waterfall.core.revisions.interface import differential_base
+from waterfall.core.revisions.interface import branch_base
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import UnprocessableError
 
@@ -64,7 +64,7 @@ def project(api: ContractClient, stage: Scene, costs: Costing) -> Costed:
 def base_of(project: Costed, differential: str) -> UUID:
     """Give the base of a differential."""
     with project.stage.database.transaction() as session:
-        base = differential_base(session, project.project_id, UUID(differential))
+        base = branch_base(session, project.project_id, UUID(differential))
     assert base is not None
     return base
 
@@ -170,3 +170,35 @@ def test_the_redating_of_the_base_names_the_task_of_the_differential_of_the_same
     deleted(amendment, "Études revues", project.stage.manager)
     assert refused() == {"task": {"node_id": None, "label": STUDY}}
     assert str(held) != studies["node_id"]
+
+
+@pytest.mark.story("US-4880")
+def test_the_redating_of_a_shared_base_names_the_task_in_a_branch_that_holds_it(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4880] « un refus qui nommait la tâche d'un différentiel à partir de sa base nomme encore
+    # une tâche que l'utilisateur peut ouvrir, quand plusieurs branches partagent la base » : the
+    # first differential, by identifier, no longer holds the studies; the refusal names them as
+    # the second, born of the same state, holds them, by its node.
+    database = project.stage.database
+    first = opened_amendment(api, project, "Avenant 1")
+    second = opened_amendment(api, project, "Avenant 2")
+    base = base_of(project, first)
+    assert base_of(project, second) == base
+    assert UUID(first) < UUID(second)
+    deleted(on(project.tree, first), STUDY, project.stage.manager)
+    held = node_labelled(on(project.tree, second), STUDY)
+    with database.transaction() as session:
+        session.execute(
+            update(Task)
+            .where(
+                Task.project_id == project.project_id,
+                Task.structure_id == base,
+                Task.label == STUDY,
+            )
+            .values(duration_value=BEYOND, duration_unit="d")
+        )
+    with pytest.raises(UnprocessableError) as caught, database.transaction() as session:
+        replayed(session, project.project_id, base, utc_now())
+    assert caught.value.code == "PROJECT_HORIZON_EXCEEDED"
+    assert dict(caught.value.params) == {"task": {"node_id": held["node_id"], "label": STUDY}}

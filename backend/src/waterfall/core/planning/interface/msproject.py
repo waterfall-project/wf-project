@@ -84,9 +84,11 @@ class MsProjectFormat:
         """Keep the refusal of a head that is not a planning of MS Project; ``None`` for one."""
         return None if recognised(head) else _unreadable()
 
-    def judge_header(self, session: Session, parsed: UnprocessableError | None) -> None:
+    def judge_header(
+        self, session: Session, parsed: UnprocessableError | None, target: ImportTarget
+    ) -> None:
         """Refuse the head of a file that is not a planning of MS Project, as it was parsed."""
-        del session
+        del session, target
         if parsed is not None:
             raise parsed
 

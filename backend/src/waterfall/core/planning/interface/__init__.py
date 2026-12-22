@@ -569,6 +569,12 @@ from waterfall.core.planning.interface.structures import (
 from waterfall.core.planning.interface.structures import (
     reschedule as reschedule,
 )
+
+# ``structures`` (US-4880/L2): the bases an amendment and an own estimate share, split before a
+# change of the reference replays them (#6737).
+from waterfall.core.planning.interface.structures import (
+    split_shared_bases as split_shared_bases,
+)
 from waterfall.core.planning.interface.structures import (
     structure_state as structure_state,
 )

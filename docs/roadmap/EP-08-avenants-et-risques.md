@@ -821,11 +821,17 @@ toucher à la principale, en préparer plusieurs à la fois, et abandonner celle
   spécification 1.0.7 (#3372) : le refus dans la structure principale se lit dans WF-RAE-0040 ;
 - `WF-DEV-0050-A` — « La grille de devis ne propose la saisie ni de la durée ni des prédécesseurs
   d'une tâche. » : tenu par EP-07, non touché ici ;
-- `WF-DEV-0050-A` — « Sur un projet En cours, la grille de devis de la structure principale ne
-  propose aucune saisie ni aucune commande d'écriture ; celle d'une structure différentielle les
-  propose. » : sur un projet En cours, `edit_estimate` de la structure principale est indisponible
-  (`project_before_in_progress`, tenu par EP-07) et celui d'un différentiel est disponible : ses
-  écritures aboutissent ; l'écran est d'US-2640 ;
+- écart : `WF-DEV-0050-A` — « Sur un projet En cours, la structure principale ne se lit plus en mode
+  devis ; une structure différentielle s'y lit et s'y modifie. » : réécrit par la spécification
+  1.0.16 (#6412), à la place de la lecture seule de la grille de devis de la structure principale
+  d'un projet En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180).
+- écart : `WF-DEV-0050-A` — « Le délai de paiement n'est pas présenté tant que l'utilisateur n'a pas
+  affiché sa colonne ; affichée, elle se saisit. » : ajouté par la spécification 1.0.16 (#6411) ;
+  EP-46 le réalise (US-5180).
+- écart : `WF-DEV-0050-A` — « Une ligne de quantité 3 et de charge 10 heures présente une charge de
+  10 heures ; le total des heures de la grille, comme celui d'une récapitulative qui la porte, en
+  compte 30, comme le plan de charge. » : ajouté par la spécification 1.0.16 (#7091) ; EP-48 le
+  réalise (US-5350) ;
 - `WF-INTF-0100-A` — « On importe un fichier qui comporte des lignes de main-d'œuvre et des lignes
   hors main-d'œuvre. » : tenu par EP-07, non touché ici ;
 - `WF-INTF-0100-A` — « Chaque ligne se retrouve sous la tâche désignée, avec sa quantité, ses heures
@@ -859,8 +865,16 @@ toucher à la principale, en préparer plusieurs à la fois, et abandonner celle
 - écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
   heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
   EP-35 le réalise (US-4040) ;
-- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la
-  condition. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950) ;
+- écart : `WF-INTF-0100-A` — « Le même fichier importé sur la structure principale est refusé et
+  nomme la condition. » : réécrit par la spécification 1.0.16 (#6766), à la place du refus de
+  tout devis exporté filtré, de la spécification 1.0.15 ; EP-45 l'a réalisé (US-4950) ;
+- écart : `WF-INTF-0100-A` — « Un devis exporté filtré, dont une charge est portée de 130 à 150
+  heures et auquel une ligne sans identifiant est ajoutée, réimporté sur son différentiel, met à
+  jour la première et crée la seconde ; les tâches et les lignes absentes du fichier sont
+  inchangées. » : ajouté par la spécification 1.0.16 (#6766) ; EP-45 l'a réalisé (US-4950) ;
+- écart : `WF-INTF-0100-A` — « Importé sur un autre différentiel de la même révision, il met à jour
+  les lignes de même lignée, laisse les autres inchangées, et le compte rendu nomme le différentiel
+  d'où il vient. » : ajouté par la spécification 1.0.16 (#6766) ; EP-45 l'a réalisé (US-4950) ;
 - propre à l'US : `createCostStructure`, sous la commande `create_structure` de la révision, ouvre
   un différentiel, copie de la structure principale, date de début de planning comprise : à sa
   création chacun de ses nœuds est celui de la principale, par sa lignée, et se lit `unchanged`
@@ -991,6 +1005,9 @@ ni ce qui a été réestimé, ni ce qui a été fait.
   par EP-04, non touché ici ;
 - `WF-ADM-0100-A` — « Aucun écran ne permet de créer une permission. » : tenu par EP-03, non touché
   ici ;
+- écart : `WF-ADM-0100-A` — « Un rôle qui ne dispose que de la consultation du reste à engager
+  consulte le devis d'un projet, et ne le modifie pas. » : ajouté par la spécification 1.0.16
+  (#6412) ; EP-46 le réalise (US-5210) ;
 - `WF-REV-0080-A` — « La comparaison d'une révision obtenue par fusion d'un différentiel avec la
   révision marquée qui la précède, de même année de référence, lorsqu'aucune autre modification n'a
   été faite entre les deux, restitue exactement les tâches et les montants budgétés de ce
@@ -1310,6 +1327,9 @@ survenait, **afin que** sa gravité soit un chiffrage et non une affirmation.
   structure principale laisse identiques les tâches, les lignes et le compteur du devis propre ; le
   même fichier appliqué sur le devis propre (`structure_id`) laisse identiques ceux de la principale
   ;
+- écart : `WF-INTF-0090-A` — « Un devis importé depuis l'onglet « Avenants » de la page de chiffrage
+  s'applique à l'avenant lu, et laisse la structure principale inchangée. » : ajouté par la
+  spécification 1.0.16 (#6412) ; EP-46 le réalise (US-5230) ;
 - propre à l'US : `createRisk` est une saisie de la révision en cours, sous `edit_risks`, que la
   commande `declare_risk` annonce : sans révision en cours, il en crée une au préalable
   (`may_create_revision`), aux taux conservés, projetés (WF-REV-0060) ; il crée le risque, son
@@ -1416,6 +1436,10 @@ font peser sur le projet se lise là où il se lirait s'ils survenaient.
   (#6466) ; EP-45 le réalise (US-4990) ;
 - écart : `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » :
   ajouté par la spécification 1.0.15 (#6466) ; EP-45 le réalise (US-4990) ;
+- écart : `WF-RIS-0010-A` — « Sur un projet dont toutes les révisions sont marquées, la déclaration
+  d'un risque est refusée et nomme la condition manquante, sans créer de révision ; elle aboutit une
+  fois la révision ouverte. » : ajouté par la spécification 1.0.16 (#7054) ; EP-40 le réalisera, à
+  son cadrage ;
 - `WF-DEV-0010-A` — « Le refus énumère les catégories de coût sans taux horaire pour l'année de
   référence. » : tenu par EP-07, non touché ici ;
 - `WF-DEV-0010-A` — « Le calcul aboutit dès que ces taux sont renseignés. » : tenu par EP-07, non
@@ -1537,6 +1561,26 @@ font peser sur le projet se lise là où il se lirait s'ils survenaient.
   EP-09, non touché ici ;
 - écart : `WF-INTF-0120-A` — « Un onglet renommé dans Excel garde son sous-projet. » : ajouté par la
   spécification 1.0.7 (#3370) ; #3966 l'éprouve ;
+- écart : `WF-INTF-0120-A` — « Un reste à engager exporté, dont une ligne de main-d'œuvre reçoit un
+  autre rôle et une autre désignation, réimporté, met à jour ce rôle et cette désignation ; la ligne
+  garde ses jours restants, son montant est celui de ces jours au taux du rôle indiqué, son montant
+  budgété et sa lignée sont inchangés. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le
+  réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Une ligne hors main-d'œuvre dont le fichier porte une quantité de 3
+  et un débours unitaire de 200 a un reste de 600. » : ajouté par la spécification 1.0.16 (#6770) ;
+  EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Avec huit heures par jour, une ligne de main-d'œuvre dont le fichier
+  porte une quantité de 2 et six jours a un reste de quarante-huit heures, soit vingt-quatre heures
+  par unité. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Le rôle d'une ligne d'une tâche terminée, changé dans le fichier, est
+  rejeté au compte rendu. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise
+  (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Un fichier de version 1 dont une ligne porte trois jours lui donne un
+  reste de vingt-quatre heures, et ne change ni son rôle ni sa désignation. » : ajouté par la
+  spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Une ligne de dix jours dont le fichier porte huit jours et un autre
+  rôle a un reste de huit jours au taux de ce rôle, et le compte rendu présente les deux écarts. » :
+  ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
 - propre à l'US : la ligne de provision est une ligne de la structure principale, de la catégorie que le
   risque désigne, dont le budgété est la provision qu'elle portait dans la référence et le montant est la gravité pondérée par la probabilité,
   au centime ; elle ne s'écrit que par le risque — sa déclaration, `updateRiskProvision`, ses

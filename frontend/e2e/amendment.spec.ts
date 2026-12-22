@@ -39,6 +39,20 @@ test("prepares an amendment from the current revision: a label asked, the differ
   });
 });
 
+test("opens an amendment from the tab « Avenants » of the grid, in the same grid, without the screen of the revisions [US-4960]", async ({
+  page,
+}) => {
+  await openHydrated(page, `${IN_REVISION}/estimate`);
+  const banner = page.getByRole("region", { name: "Contexte de lecture" });
+  await banner.getByRole("button", { name: "Nouvel avenant" }).click();
+  const form = banner.getByRole("form", { name: "Nouvel avenant" });
+  await form.getByRole("textbox", { name: "Libellé de l’avenant" }).fill("Avenant 3");
+  await form.getByRole("button", { name: "Créer l’avenant" }).click();
+  await expect(page).toHaveURL(`${IN_REVISION}/estimate?structure=${CREATED}`, {
+    timeout: WORKING,
+  });
+});
+
 test("adds a task in the grid of the amendment, said and read anew", async ({ page }) => {
   test.slow();
   await openAmendment(page);
@@ -54,6 +68,44 @@ test("adds a task in the grid of the amendment, said and read anew", async ({ pa
   await dialog.getByRole("textbox", { name: "Libellé" }).fill("Essais de réception");
   await dialog.getByRole("button", { name: "Créer" }).click();
   await expect(page.getByText(/créée\./).first()).toBeVisible({ timeout: WORKING });
+});
+
+test("reads the amount of the amendment at the head of its grid, and in the report of its merge, the grid still in view under it [WF-REV-0100-A]", async ({
+  page,
+}) => {
+  test.slow();
+  await openAmendment(page);
+  const amount = page.getByRole("region", { name: "Montant de l’avenant" });
+  await expect(amount).toBeInViewport({ ratio: 1 });
+  await expect(amount).toContainText("+3 180,00");
+  await expect(amount.getByRole("list", { name: "Par nature de coût" })).toContainText(
+    "Main-d'œuvre +3 180,00",
+  );
+  // The amount to update is read against the project of the last update, not today's: the example
+  // lists the amendment up to date, so the mention is not there (`amendment-amount.dom.test.tsx`).
+  await expect(amount).not.toContainText("À actualiser");
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await expect(
+    grid
+      .getByRole("row", { name: /Montage des armoires sur site/ })
+      .getByRole("gridcell")
+      .first(),
+  ).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Contractualiser l’avenant" }).click();
+  const form = page.getByRole("form", { name: "Contractualiser l’avenant" });
+  await expect(form.getByRole("region", { name: "Montant de l’avenant" })).toContainText(
+    "+3 180,00",
+    { timeout: WORKING },
+  );
+});
+
+test("lists the amount of the amendment on the screen of the revisions [WF-REV-0100-A]", async ({
+  page,
+}) => {
+  await openHydrated(page, `/projects/${PROJECT}/revisions?revision_id=${REVISION}`);
+  const panel = page.getByRole("table", { name: "Avenants et chiffrages des risques" });
+  const row = panel.getByRole("row", { name: /Avenant 2/ });
+  await expect(row).toContainText("+3 180,00");
 });
 
 test("contractualises the amendment: the report read with its marks, the version name asked, the merge followed in the shell [WF-REV-0050-A]", async ({

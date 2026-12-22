@@ -13,6 +13,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from opening_support import opened_revision
 from projects_support import MANAGING, PROJECTS, Scene, create, person
 from projects_support import scene as make_scene
 from sqlalchemy import select
@@ -94,9 +95,7 @@ def project_of(api: ContractClient, stage: Scene) -> dict[str, Any]:
 def open_revision(api: ContractClient, stage: Scene, **body: Any) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = api.post(path, headers=stage.manager.headers, json=body)
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, path, stage.manager.headers, body)
 
 
 def leave(api: ContractClient, stage: Scene, **body: Any) -> Any:
@@ -260,7 +259,7 @@ def test_an_exit_marking_the_revision_asks_for_the_permission_to_mark_one(
     )
     project = create(api, chief, label="Sans marquage")
     path = f"{PROJECTS}/{project['project_id']}"
-    assert api.post(f"{path}/revisions", headers=chief.headers, json={}).status_code == 201
+    opened_revision(api, f"{path}/revisions", chief.headers)
     body = {
         "to_state": "abandoned",
         "confirmed": True,

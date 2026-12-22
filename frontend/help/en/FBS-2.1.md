@@ -4,7 +4,7 @@
 
 The value of the portfolio and the list of its projects, over the perimeter you choose. The views of the portfolio consolidate: nothing is entered there. They aggregate all the projects of the perimeter, whether you are a contributor to them or not, and open only those you may consult; another one counts in the totals and appears in the list, without a link.
 
-Under the title, the perimeter the server retained — the states, the number of projects, the period, the organisation node — and the date of calculation, which all the figures of the screen bear. Calculated on the current day, each project contributes through its current revision; on a past date, through its last revision marked before that date, and according to the state it had then.
+Under the title, the perimeter the server retained — the states, the number of projects, the period, the organisation node — and the date of calculation, which all the figures of the screen bear. With no date of calculation entered, the view is calculated on the current day and each project contributes through its current revision; as soon as **Calculated on** is filled, even with today’s date, through its last revision marked by the end of that day, a revision in progress ignored, and according to the state it had then.
 
 From top to bottom:
 
@@ -15,7 +15,7 @@ From top to bottom:
 
 **Portfolio perimeter**, above the view:
 
-- **States retained**: the projects in progress, those in pricing, those completed, each pressed or not. The last state retained is not released: a perimeter keeps at least one.
+- **States retained**: the projects in progress, those in pricing, those completed, each pressed or not. The last state retained is not released: a perimeter keeps at least one. The completed projects enter the list only if **From** or **To** is entered: without a period, none is completed in it.
 - **From** and **To**, the period, and **Calculated on**, the date of calculation, then **Apply**. A period that ends before it starts is refused at its field, the view not read.
 - **Organisation node and its descendants** restricts only the labour lines whose role comes under the node; the other totals do not change.
 

@@ -43,6 +43,7 @@ REFUSED = {
     ("updateReferenceSettings", "/max_weeks_between_reviews"): "reference_settings_out_of_range",
     ("createNode", "/estimate_line/payment_delay_days"): "node_create_out_of_range",
     ("updateEstimateLine", "/payment_delay_days"): "estimate_line_payment_delay_out_of_range",
+    ("createRisk", "/first_line/estimate_line/payment_delay_days"): "risk_first_line_out_of_range",
     ("requestExport", "/depth"): "export_depth_out_of_range",
     ("requestPortfolioExport", "/horizon_months"): "portfolio_export_horizon_out_of_range",
     ("updateMyPreferences", f"/grids/{ANY}/column_widths/{ANY}"): (
@@ -60,6 +61,7 @@ FIRST = {
     "setBackupSchedule": "backup_schedule_unknown_location",
     "createNode": "estimate_line_provision_refused",
     "updateReferenceSettings": "reference_settings_bounds_refused",
+    "createRisk": "risk_provision_refused",
 }
 """The first example of the 422 that the fake back served before the bounds, which stays first."""
 

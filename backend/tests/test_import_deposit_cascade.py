@@ -27,7 +27,7 @@ from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.exchanges.tables import ImportReport
-from waterfall.core.revisions.interface import differential_base
+from waterfall.core.revisions.interface import branch_base
 from waterfall.platform.database import utc_now
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.storage import Bucket
@@ -245,7 +245,7 @@ def test_the_deposit_of_an_import_aimed_at_the_base_of_a_differential_goes_expir
     aimed = opened_amendment(api, project)
     upload_id = employed(api, project, worker, aimed)
     with database.transaction() as session:
-        base = differential_base(session, project.project_id, UUID(aimed))
+        base = branch_base(session, project.project_id, UUID(aimed))
         assert base is not None
         session.execute(update(ImportReport).values(structure_id=base))
     removed_differential(api, project, aimed)

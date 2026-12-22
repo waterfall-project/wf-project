@@ -536,6 +536,13 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
   US-3450.
 - #7170 — la barre latérale ouverte par Ctrl+B en écran étroit rend le focus à son bouton, et
   non à l'élément d'où l'on vient : un lot ajouté, US-4810d #7180, sonnet, ≈ 40, après US-4810c.
+- #7172 — avec les motifs, la pastille de la légende d'un graphique en barres ne laisse pas
+  reconnaître le motif de chaque rôle en niveaux de gris, vu sur un banc hors de l'application : un
+  lot ajouté, US-4850c #7188, sonnet, ≈ 80, après US-4850b ; il établit d'abord le défaut sur
+  l'écran réel et dans l'export, et s'arrête sans code s'il n'y paraît pas.
+- #6098 — le collage en mode « Insérer », instabilité de la file vue une quatrième fois (premier
+  passage de #7176) : un lot ajouté par le pilote, US-3410b #7183, sonnet, ≈ 35, qui reprend le
+  correctif d'`epic/EP-39` (US-5010e, PR #7026).
 
 ## Conception
 

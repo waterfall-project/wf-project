@@ -18,7 +18,7 @@
 
 Le lotissement reprend le bon de commande : il se saisit au [lotissement du projet](../FBS-4.2.1.md), et sa saisie est facultative. Sans elle, il vaut un lot et un poste qui portent le libellé du projet, sans livrable.
 
-Dans la structure principale encore vide, **Engendrer le planning** en tire le squelette : une récapitulative par lot, une par poste sous celle de son lot, toutes deux rattachées à ce qu’elles représentent ; une tâche feuille d’un jour par livrable, en mode automatique ; un jalon de fin par poste, qui suit ses livrables, et un par lot, qui suit les jalons de ses postes. La commande est indisponible dès que la structure porte une tâche ; le planning se complète ensuite à la main.
+Dans le projet encore vide, **Engendrer le planning** en tire le squelette : une récapitulative par lot, une par poste sous celle de son lot, toutes deux rattachées à ce qu’elles représentent ; une tâche feuille d’un jour par livrable, en mode automatique ; un jalon de fin par poste, qui suit ses livrables, et un par lot, qui suit les jalons de ses postes. La commande est indisponible dès que la structure porte une tâche ; le planning se complète ensuite à la main.
 
 Une tâche se rattache aussi à la main, depuis la [grille de planning](../FBS-4.3.2.md). Le filtre **Lot ou poste** du [planning](../FBS-4.3.md), du [devis](../FBS-4.4.md) et du [reste à engager](../FBS-4.5.md) retient alors la tâche qui porte le lot ou le poste, avec ses subordonnées et ses ancêtres, et le devis se totalise par lot.
 
