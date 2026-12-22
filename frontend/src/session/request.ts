@@ -78,7 +78,9 @@ async function leadToSignIn(): Promise<never> {
  * failure, not the 307. Its `SessionLost` waits for the state of the session, whose redirect it
  * gives instead. The render says so where it reads, and the client of the API does not: an action
  * keeps the `SessionLost` it says itself, as the sign-out does, whose silent sign-in it arms
- * (#689). A page below the layout needs it not: Next serves the layout's redirect before it.
+ * (#689). One narrow case stays as it was before (#7142): a token refreshed between the
+ * installation's read and the account's makes `/me` answer "open", and the `SessionLost` of the
+ * installation is rethrown (a 500); no code covers it.
  */
 export async function ledBySession<T>(read: Promise<T>): Promise<T> {
   try {

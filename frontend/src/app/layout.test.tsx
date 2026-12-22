@@ -366,12 +366,28 @@ describe("RootLayout", () => {
   });
 
   it("leads a session lost to the sign-in page by the redirect of the session, not the error of the installation read beside it, which fails first (#7063) [WF-SEC-0020-A]", async () => {
-    // Every read finds the session its cookie names gone: the installation's fails at once, the
-    // account's is redirected after reading the screen asked for.
+    // Every read finds the session its cookie names gone. The first read is the session's (the
+    // layout starts it first): its token waits until the installation's read, the second, has
+    // failed — so the layout meets the error of the installation first, as it did on the platform
+    // of service, whatever the scheduler does.
+    let installationFailed: () => void = () => undefined;
+    const waited = new Promise<void>((resolve) => {
+      installationFailed = resolve;
+    });
+    let reads = 0;
     server.client = Object.assign(
       createApiClient({
         address: "http://api.invalid",
-        bearer: () => Promise.reject(new SessionLost()),
+        bearer: async () => {
+          reads += 1;
+          if (reads === 1) {
+            await waited;
+          } else {
+            // After the rejection has reached the layout, which then waits for the session.
+            setTimeout(installationFailed, 0);
+          }
+          throw new SessionLost();
+        },
       }),
       { calls: [] },
     );
