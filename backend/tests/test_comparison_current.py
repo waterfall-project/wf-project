@@ -281,7 +281,10 @@ def test_a_finish_pushed_back_five_days_is_modified_and_brought_back_is_no_longe
     assert (pushed["difference"], pushed["changes"][0]) == ("modified", "dates")
     assert pushed["task"]["finish"]["date"] == later.isoformat()
     assert pushed["base"]["task"]["finish"] == finish
-    finishing(scheduling_mode=task["scheduling_mode"], duration=task["duration"])
+    # The leaf is a milestone of the witness: the date moved it whole, its duration still nought
+    # (US-5340), and the automatic mode alone brings it back.
+    assert pushed["task"]["duration"] == task["duration"] == {"value": "0", "unit": "d"}
+    finishing(scheduling_mode=task["scheduling_mode"])
     assert (mounting()["difference"], mounting()["base"]) == ("unchanged", None)
 
 
