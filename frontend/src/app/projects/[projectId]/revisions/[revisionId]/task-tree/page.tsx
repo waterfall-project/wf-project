@@ -33,7 +33,7 @@ import { TaskTree } from "@/components/tree/task-tree";
 import { TaskTreeExport, type TaskTreeExportProps } from "@/components/tree/task-tree-export";
 import { buttonVariants } from "@/components/ui/button";
 import { type PageSearchParams, searchQuery } from "@/navigation/context";
-import { requestSession } from "@/session/request";
+import { readAtOf, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
 import { gridAddress, readGridScreen } from "../grid-screen";
@@ -93,6 +93,7 @@ function Depths({
 function TaskTreeScreen({
   project,
   colors,
+  readAt,
   nodes,
   levels,
   depth,
@@ -102,6 +103,8 @@ function TaskTreeScreen({
   readonly project: string;
   /** The colours the account keeps for the tree of the project. */
   readonly colors: Readonly<Record<string, string>> | undefined;
+  /** When they were read. */
+  readonly readAt: number | undefined;
   readonly nodes: readonly TreeNode[];
   readonly levels: number;
   readonly depth: number;
@@ -127,6 +130,7 @@ function TaskTreeScreen({
           projectId={exporting.projectId}
           nodes={nodes}
           colors={colors}
+          readAt={readAt}
         />
       </GridCard>
       {levels === 0 ? (
@@ -166,6 +170,7 @@ export default async function TaskTreePage({
       <TaskTreeScreen
         project={screen.reading.project.label}
         colors={session?.display_preferences?.task_trees?.[revision.projectId]?.colors}
+        readAt={readAtOf(session)}
         nodes={hangTree(screen.nodes.items)}
         levels={levels}
         depth={depth}

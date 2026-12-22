@@ -247,11 +247,6 @@ _OCCURRED_LINES = (
 
 PENDING: tuple[Pending, ...] = (
     Pending("WF-CRE-0020-A#8ccc97711b47", f"the reimport imputes the lines, {_SQL}", _L2),
-    Pending(
-        "WF-IND-0090-A#b198d7334a38",
-        "the mark of a forecast date overdue is not drawn yet: EP-44 draws it (US-4690)",
-        _L2,
-    ),
     Pending("WF-INTF-0110-A#bd469ac28825", "attend EP-45 (US-4950)", _L2),
     Pending("WF-PLA-0170-A#f074a9bf18fa", _MERGE, _L2),
     Pending(
@@ -346,7 +341,6 @@ removes them as it gives each its test.
 FROZEN_PENDING: frozenset[str] = frozenset(
     {
         "WF-CRE-0020-A#8ccc97711b47",
-        "WF-IND-0090-A#b198d7334a38",
         "WF-INTF-0110-A#bd469ac28825",
         "WF-PLA-0170-A#f074a9bf18fa",
         "WF-PRJ-0090-A#16d1304bee60",

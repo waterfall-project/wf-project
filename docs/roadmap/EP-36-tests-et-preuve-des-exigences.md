@@ -1770,7 +1770,7 @@ contre le service. EP-45 est dans `main` depuis le 2026-12-21 (#7086).
 
 ## US-4820 — La frise suit une relecture de la page, et le nuage des risques tient ses marges d'un seul lieu
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — défauts mineurs des graphiques, reportés par l'auteur
 - **opérations** : aucune en propre
 - **issue** : #6376

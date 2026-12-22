@@ -5,7 +5,8 @@
 Without a base, from their fixtures under ``fixtures/indicators``: the earned value of a task from
 the day of its completion (WF-IND-0030) and the schedule index of a project completed on time
 (WF-IND-0080), by the series the curves draw; the points of a milestone of the time/time diagram,
-review by review (``milestone_points``, WF-IND-0090); the curve of the reference budget, its step
+review by review, and the mark of its forecast date overdue (``milestone_points``,
+WF-IND-0090); the curve of the reference budget, its step
 at an amendment merged and its amounts shifted by their payment delay (``cost_curve_document``,
 WF-IND-0100). The lines are those the reading of a revision gives, each on a task of a week of
 forty hours.
@@ -106,8 +107,8 @@ def test_a_project_whose_tasks_are_all_completed_at_the_finish_of_the_reference_
     assert schedule_index(earned, planned).value == Decimal(cast("str", data["schedule_index"]))
 
 
-def _milestone(data: Example, name: str) -> list[tuple[str, str]]:
-    """Draw the milestone of the fixture as reviewed by the reviews named, not completed."""
+def _milestone_drawn(data: Example, name: str) -> tuple[list[Figures], dict[str, object]]:
+    """Draw the milestone of the fixture, not completed: give its reviews named and the drawing."""
     reviews = cast("list[Figures]", cast("dict[str, object]", data[name])["reviews"])
     lineage, finish = uuid4(), _day(data["finish"])
     task = IndicatorTask(
@@ -130,7 +131,13 @@ def _milestone(data: Example, name: str) -> list[tuple[str, str]]:
         revision: {lineage: _day(each["forecast_date"])}
         for (revision, _), each in zip(kept, reviews, strict=True)
     }
-    points = cast("list[Figures]", milestone_points(task, kept, forecasts)["points"])
+    return reviews, milestone_points(task, kept, forecasts)
+
+
+def _milestone(data: Example, name: str) -> list[tuple[str, str]]:
+    """Give the points of a milestone each review of which marks its forecast, not overdue."""
+    reviews, milestone = _milestone_drawn(data, name)
+    points = cast("list[Figures]", milestone["points"])
     # Only the marked reviews give points, each at its marking: none of the current day.
     drawn = [(each["marked_at"], each["forecast_date"]) for each in points]
     assert drawn == [(each["marked_at"], each["forecast_date"]) for each in reviews]
@@ -147,6 +154,28 @@ def test_a_milestone_forecast_on_30_june_by_three_successive_reviews_draws_a_hor
     drawn = _milestone(data, "horizontal")
     assert {forecast for _, forecast in drawn} == {data["finish"]}
     assert len({marked for marked, _ in drawn}) == len(drawn)
+
+
+@pytest.mark.requirement("WF-IND-0090-A")
+def test_a_milestone_still_forecast_on_30_june_by_the_review_of_august_is_marked_overdue(
+    example: Callable[[str], Example],
+) -> None:
+    # « Un jalon prévu au 30 juin par une révision marquée en mai, non terminé, que la révision
+    # marquée en août prévoit toujours au 30 juin, porte au 30 juin, sur la diagonale, un repère de
+    # date prévue dépassée, distinct du point de terminaison. »
+    data = example("WF-IND-0090-A#b198d7334a38")
+    reviews, milestone = _milestone_drawn(data, "overdue")
+    finish = cast("str", data["finish"])
+    of_may, of_august = cast("list[Figures]", milestone["points"])
+    assert of_may == {"kind": "marking", **reviews[0]}
+    # On the diagonal: the instant of the point is the day forecast, not the marking of August.
+    assert of_august == {
+        "kind": "overdue",
+        "marked_at": f"{finish}T00:00:00Z",
+        "forecast_date": finish,
+    }
+    # Not the point of completion: the milestone is not completed, and no point ends it.
+    assert milestone["completed_on"] is None
 
 
 def _months(text: str) -> int:
