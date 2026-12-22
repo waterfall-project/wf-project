@@ -84,8 +84,8 @@ const renderMark = cache(() => ({}));
  * the screen of failure, not the 307 of the layout. The order depends on the timing: the platform
  * of service, whose reads answer in other times than a fake back, served the 500 every time
  * (`Promise.all` of the root layout, the installation). A read that fails so, in a render, waits
- * for the session of the request, whose state redirects. An action and a route handler, which render
- * nothing — `cache` holds nothing there —, keep the `SessionLost` they say themselves.
+ * for the session of the request, whose state redirects. An action and a route handler, which
+ * render nothing — `cache` holds nothing there —, keep the `SessionLost` they say themselves.
  */
 export async function leadLostSessionOfRender(): Promise<void> {
   if (renderMark() === renderMark()) {
