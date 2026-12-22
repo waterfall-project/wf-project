@@ -452,7 +452,7 @@ describe("the modification of the contributors of a project", () => {
     expect(within(await modify()).getAllByRole("combobox")).toHaveLength(5);
   });
 
-  it("keeps its command waiting while a write of the dialog closed is under way, then opens on the counter the answer brings (#661, #734)", async () => {
+  it("keeps its command waiting while a write of the dialog closed is under way, then opens on the counter the answer brings (#661, #734) [US-4810]", async () => {
     const { timing, release } = held();
     const client = serve({}, timing);
     render(list());
@@ -471,9 +471,9 @@ describe("the modification of the contributors of a project", () => {
     expect(command).toHaveFocus();
     expect(command).toHaveAttribute("aria-disabled", "true");
     expect(command).toHaveAttribute("aria-busy", "true");
-    expect(command).toHaveAccessibleDescription(
-      `${CATALOGUES.fr.reference.form.writing} ${CATALOGUES.fr.commands.project.manage_contributors.help}`,
-    );
+    // The focus given back opens no tooltip (US-4810): the condition alone describes the command.
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(command).toHaveAccessibleDescription(CATALOGUES.fr.reference.form.writing);
     await userEvent.click(command);
     expect(screen.queryByRole("dialog")).toBeNull();
     release();
