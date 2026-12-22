@@ -223,7 +223,8 @@ def unexplained(tally: Tally, *, n_serves: bool = False) -> Tally:
     and 2023 sessions lost in the passages of 2026-12-21. The sign-in page itself, without a
     digest, does not say Redis came back. One that says the cache unavailable after the last session
     lost, or a cache out of reach longer than Redis was back, is not explained. ``n_serves`` says
-    pods of N served in the passage: a session lost answered 500 is then one of those (#7211).
+    pods of N served in the passage: a session lost answered 500 is then one of those (#7211), and
+    counts with the sessions lost that the caches unavailable must not outnumber.
     """
     # The order of the tally is the order in which requests ended, on THREADS threads: a request
     # that said the cache unavailable may end just after a session lost another thread saw, the two
@@ -242,16 +243,17 @@ def unexplained(tally: Tally, *, n_serves: bool = False) -> Tally:
         for place, failure in enumerate(tally.failed)
         if place not in restarted and not signed_out(failure, n_serves=n_serves)
     ]
-    if n_serves:
+    admitted = sum(1 for failure in tally.failed if n_serves and lost_500(failure))
+    if admitted:
         print(
-            f"  pods of N served in this passage: a session lost answered 500, digest "
-            f"{SESSION_LOST}, is admitted, the pod that answered not being known ({SHOWN})",
+            f"  pods of N served in this passage: {admitted} sessions lost answered 500, digest "
+            f"{SESSION_LOST}, are admitted, the pod that answered not being known ({SHOWN})",
             flush=True,
         )
     signed = sum(1 for failure in tally.failed if signed_out(failure, n_serves=n_serves))
     print(
         f"  {signed} requests no longer named the first administrator, {len(screens)} of them on "
-        f"the redirection of a session lost, and {len(restarted)} of {len(before)} that said the "
+        f"a session lost, and {len(restarted)} of {len(before)} that said the "
         f"cache unavailable before Redis came back were admitted, Redis made anew ({SHOWN})",
         flush=True,
     )

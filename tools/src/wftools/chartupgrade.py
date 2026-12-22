@@ -567,10 +567,15 @@ class Upgrade:
                 said.append(self.witness())
 
     def n_serves(self, *listings: Mapping[str, tuple[str, frozenset[str]]]) -> bool:
-        """Say whether a pod of the listings runs only images of N, whose front may lack #7063."""
+        """Say whether a pod of the listings serves the front of N, which may lack #7063.
+
+        A pod that runs the front of N, and only images of N: one that mixes them with those of
+        the branch is not a pod of N.
+        """
         of = self.version
         n = designations(self.images_n, of.tag, former=of.former)
-        return any(images and images <= n for pods in listings for _, images in pods.values())
+        front = designations({"front": self.images_n["front"]}, of.tag, former=of.former)
+        return any(front <= images <= n for pods in listings for _, images in pods.values())
 
     def under_load(
         self, browser: Browser, passage: Callable[[], None], what: str

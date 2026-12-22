@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
 
 import pytest
-from test_chartupgrade import OF_N, Cluster, a_pod, upgrade_on
+from test_chartupgrade import OF_BRANCH, OF_N, Cluster, a_pod, front, upgrade_on
 
 from wftools import REPOSITORY, chartconsole, chartload, charttrial, chartupgrade, upgradeknown
 from wftools.chartload import ANSWERED, LED_TO_SIGN_IN, SIGNED_OUT, Tally
@@ -298,7 +298,7 @@ def test_the_requests_redis_made_anew_explains_are_counted_and_removed(
     kept = upgradeknown.unexplained(tally)
     assert (kept.sent, kept.failed) == (60, [UNREACHABLE, CACHE])
     assert (
-        "4 requests no longer named the first administrator, 3 of them on the redirection of a "
+        "4 requests no longer named the first administrator, 3 of them on a "
         "session lost, and 2 of 2 that said the cache unavailable before Redis came back were "
         "admitted"
     ) in capsys.readouterr().out
@@ -347,6 +347,16 @@ def test_the_trial_admits_the_500_of_a_session_lost_while_pods_of_n_serve(
     assert signed.again == [charttrial.ADMIN] * 3
 
 
+@dataclass
+class BranchOnly(RedisCluster):
+    """A cluster that serves the branch before and after the passage, never N."""
+
+    passed: bool = False
+
+    def renewed(self) -> list[dict[str, Any]]:
+        return [a_redis("after" if self.passed else "before")]
+
+
 @pytest.mark.requirement("WF-EXP-0030-A")
 @pytest.mark.story("US-5170")
 def test_the_500_of_a_session_lost_is_refused_when_only_pods_of_the_branch_serve(
@@ -357,14 +367,62 @@ def test_the_500_of_a_session_lost_is_refused_when_only_pods_of_the_branch_serve
         yield Tally(sent=chartload.LEAST, failed=[LOST_500, SIGNED])
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
+    cluster = BranchOnly(digests=OF_BRANCH)
 
-    def only_the_branch(*_: object) -> bool:
-        return False
+    def passage() -> None:
+        cluster.passed = True
 
-    monkeypatch.setattr(chartupgrade.Upgrade, "n_serves", only_the_branch)
+    upgrade = known_upgrade(cluster, tmp_path, (REDIS,))
     with pytest.raises(ProductionError, match=r"1 of 50 requests failed .*WATERFALL_SESSION_LOST"):
-        known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+        upgrade.under_load(Browser(unsent), passage, "the passage")
     assert signed.again == []
+
+
+def test_pods_of_n_serve_when_one_runs_the_front_of_n(tmp_path: Path) -> None:
+    upgrade = upgrade_on(Cluster(), tmp_path)
+    n, branch = front(OF_N), front(OF_BRANCH)
+    assert upgrade.n_serves({"a": ("t", branch)}, {"b": ("t", n)})
+    assert upgrade.n_serves({"a": ("t", n)})
+
+
+def test_pods_of_the_branch_alone_or_none_do_not_serve_n(tmp_path: Path) -> None:
+    upgrade = upgrade_on(Cluster(), tmp_path)
+    assert not upgrade.n_serves({"a": ("t", front(OF_BRANCH))})
+    assert not upgrade.n_serves({}, {})
+    assert not upgrade.n_serves()
+
+
+def test_a_pod_of_mixed_images_does_not_serve_n(tmp_path: Path) -> None:
+    upgrade = upgrade_on(Cluster(), tmp_path)
+    mixed = front(OF_N) | front(OF_BRANCH)
+    assert not upgrade.n_serves({"a": ("t", mixed)})
+
+
+def test_a_pod_of_n_that_is_not_the_front_does_not_serve_n(tmp_path: Path) -> None:
+    upgrade = upgrade_on(Cluster(), tmp_path)
+    api = chartupgrade.designations({"waterfall": OF_N["waterfall"]})
+    assert not upgrade.n_serves({"a": ("t", api)})
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.story("US-5170")
+def test_the_500_of_a_session_lost_counts_with_the_sessions_lost_against_the_caches(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    tally = Tally(sent=60, failed=[CACHE, CACHE, CACHE, LOST_500, LOST_500])
+    kept = upgradeknown.unexplained(tally, n_serves=True)
+    # 3 caches are not fewer than 2 sessions lost: none is admitted.
+    assert kept.failed == [CACHE, CACHE, CACHE]
+    said = capsys.readouterr().out
+    assert "2 sessions lost answered 500" in said
+    assert "and 0 of 3 that said the cache" in said
+
+
+def test_nothing_is_said_of_pods_of_n_when_no_500_was_admitted(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    upgradeknown.unexplained(Tally(sent=60, failed=[LOST, SIGNED]), n_serves=True)
+    assert "pods of N served" not in capsys.readouterr().out
 
 
 def test_the_entry_of_the_repository_names_the_0_4_0_and_redis() -> None:
