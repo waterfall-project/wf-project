@@ -566,29 +566,19 @@ message = '''ghcr\.io[^\n]*(?:dial tcp[^\n]*(?:i/o timeout|connection (?:refused
 frequency = "4 passages : 2 le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679) ; le 2026-12-01 (46736969123, file d'`epic/EP-30`, pr-5468, production / trial), la connexion tombée au téléchargement d'une couche de `grafana/grafana`"
 cause = "établie : le registre ghcr.io est injoignable depuis le runner, au pull du miroir comme au push des images du projet (`publish` d'`images.yml`), `dial tcp … i/o timeout` au bout de 60 s ; `make e2e-service` ne finit pas de tirer `node:26-alpine`. Depuis US-3270b, la commande est rejouée quatre fois (`wftools.retried`) : l'échec qui reste est celui d'un registre injoignable pendant tous les essais"
 
-# ghcr.io répond « not found » à la résolution d'une référence du miroir qu'un job voisin du même
-# passage vient de tirer (#5471) : un 404 transitoire, que `wftools.retried` rejoue (`NOT_FOUND`, le
-# motif ci-dessous mot pour mot) ; ce qui reste est l'échec d'après tous les essais.
+# ghcr.io répond « not found » à la résolution d'une référence du miroir : au pull, qu'un job voisin
+# du même passage vient de tirer (#5471, « failed to resolve reference » de Docker), ou à la
+# construction d'une image (#7197, « failed to resolve source metadata for » de BuildKit).
+# `wftools.retried` rejoue les deux formes (`NOT_FOUND`, le motif ci-dessous mot pour mot ; la
+# seconde depuis US-4830e) ; ce qui reste est l'échec d'après tous les essais.
 [[known]]
 class = "infrastructure"
 family = "ghcr.io, une référence du miroir répondue « not found »"
 issue = "#5471"
-message = '''failed to resolve reference "ghcr\.io/waterfall-project/mirror/[^"\n]*": [^\n]*not found'''
-runs = [46743346733, 47062353256]
-frequency = "2 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée) ; le 2026-12-03 (47062353256, file d'`epic/EP-34`, pr-5595, service / paths (4/4), `service-up`, image `redis:8-alpine` que les jobs du front et du back ont tirée)"
-cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b ; l'entrée reconnaît l'échec au dernier essai"
-
-# Le même « not found » du miroir, à la construction d'une image : BuildKit l'écrit autrement, et
-# `wftools.retried` ne le rejoue pas (#7197).
-[[known]]
-class = "infrastructure"
-family = "ghcr.io, une référence du miroir répondue « not found » à la construction d'une image"
-issue = "#7197"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-message = '''failed to resolve source metadata for ghcr\.io/waterfall-project/mirror/[^\n]*not found'''
-runs = [51129132163]
-frequency = "1 passage : le 2026-12-22 (51129132163, job 157896367544, file d'`epic/EP-36`, pr-7193, service / paths (2/5), `make check-service` à `service-up`, image `python:3.14-slim-trixie` de la construction de `worker` ; les quatre autres morceaux ont réussi)"
-cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, comme dans #5471 ; le motif `NOT_FOUND` de `wftools.retried` attend la forme de Docker au pull et ne reconnaît pas celle de BuildKit"
+message = '''failed to resolve (?:reference "ghcr\.io/waterfall-project/mirror/[^"\n]*":|source metadata for ghcr\.io/waterfall-project/mirror/[^ \n]*:) [^\n]*not found'''
+runs = [46743346733, 47062353256, 51129132163]
+frequency = "3 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée) ; le 2026-12-03 (47062353256, file d'`epic/EP-34`, pr-5595, service / paths (4/4), `service-up`, image `redis:8-alpine` que les jobs du front et du back ont tirée) ; le 2026-12-22 (51129132163, job 157896367544, file d'`epic/EP-36`, pr-7193, service / paths (2/5), `make check-service` à `service-up`, image `python:3.14-slim-trixie` à la construction de `worker`, les quatre autres morceaux ayant réussi)"
+cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b au pull et depuis US-4830e à la construction ; l'entrée reconnaît l'échec au dernier essai"
 
 # La connexion coupée pendant la copie d'une couche (#7125) : le message ne nomme pas le registre.
 # Depuis US-4830d, une commande passée par `wftools.retried` qu'elle coupe est jouée quatre fois en
