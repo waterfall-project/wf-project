@@ -1,0 +1,7 @@
+{
+  "summary": "Un risque dont le devis propre totalisait 200 survient à ce coût : la révision suivante, qui ne reprend pas ce devis, garde sa gravité de 200 (WF-RIS-0010).",
+  "examples": ["WF-RIS-0010-A#69846466edd4"],
+  "probability": "0.30",
+  "own_estimate": "200.00",
+  "severity": "200.00"
+}

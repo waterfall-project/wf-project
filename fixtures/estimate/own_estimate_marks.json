@@ -1,0 +1,7 @@
+{
+  "summary": "Le devis propre d'un risque lu en regard de la structure principale : la tâche Recette ajoutée après l'Étude, la ligne de câblage portée de 100 à 130 heures et la tâche Réalisation abandonnée se présentent ajoutée, modifiée et retirée (WF-RIS-0030).",
+  "examples": ["WF-RIS-0030-A#e3d0deb23d6b"],
+  "main_structure": {"tasks": ["Étude", "Réalisation"], "line": {"task": "Étude", "label": "Câblage", "hours": "100"}},
+  "own_estimate": {"tasks": ["Étude", "Recette"], "line": {"task": "Étude", "label": "Câblage", "hours": "130"}},
+  "read": [["Étude", "modified"], ["Câblage", "modified"], ["Réalisation", "removed"], ["Recette", "added"]]
+}

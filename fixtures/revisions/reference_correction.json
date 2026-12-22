@@ -1,0 +1,7 @@
+{
+  "summary": "Les offres v2 puis v3 sont marquées, puis v2 est désignée par erreur : la désignation de v3 est acceptée tant que le projet n'a reçu aucun coût réel, et refusée dès qu'il en a reçu un (WF-REV-0040).",
+  "examples": ["WF-REV-0040-A#33816107e968"],
+  "v2": {"marked_at": "2026-12-01T09:00:00Z", "designated_at": "2026-12-02T09:00:00Z"},
+  "v3": {"marked_at": "2026-12-01T18:00:00Z"},
+  "missing_after_an_actual_cost": ["reference_correctable"]
+}

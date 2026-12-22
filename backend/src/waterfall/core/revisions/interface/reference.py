@@ -95,10 +95,10 @@ def reference_correctable(session: Session, project_id: UUID) -> bool:
     instant of a marking, each taken under its own locks. An actual cost closes it too, for good: a
     line of cost imputed to the project or to one of its subprojects, excluded from the scope
     tracked or not (WF-REV-0040-A; US-4070). The import of the actual costs locks the project, as
-    the designation does, so that the two never cross.
+    the designation does, so that the two never cross. ``correctable`` judges what is read here.
     """
     if project_has_actual_costs(session, project_id):
-        return False
+        return correctable(None, None, has_actual_costs=True)
     designated_at = session.scalar(
         select(func.max(AuditEntry.occurred_at)).where(
             AuditEntry.action == "reference_designate",
@@ -106,17 +106,28 @@ def reference_correctable(session: Session, project_id: UUID) -> bool:
         )
     )
     if designated_at is None:
-        return True
-    later = session.scalar(
-        select(Revision.id)
-        .where(
-            Revision.project_id == project_id,
-            Revision.status == "marked",
-            Revision.marked_at >= designated_at,
+        return correctable(None, None, has_actual_costs=False)
+    last_marked_at = session.scalar(
+        select(func.max(Revision.marked_at)).where(
+            Revision.project_id == project_id, Revision.status == "marked"
         )
-        .limit(1)
     )
-    return later is None
+    return correctable(designated_at, last_marked_at, has_actual_costs=False)
+
+
+def correctable(
+    designated_at: datetime | None, last_marked_at: datetime | None, *, has_actual_costs: bool
+) -> bool:
+    """Judge whether a reference is still correctable, from what the project holds (WF-REV-0040).
+
+    Pure: ``designated_at`` the moment of the last designation, none without one, and
+    ``last_marked_at`` that of the last marking, none without one: a revision marked at the very
+    moment of the designation closes it, as one marked after does. The numeric example of
+    WF-REV-0040 replays it (US-4730).
+    """
+    if has_actual_costs:
+        return False
+    return designated_at is None or last_marked_at is None or last_marked_at < designated_at
 
 
 def reference_history(session: Session, project_id: UUID) -> list[tuple[UUID, datetime]]:
