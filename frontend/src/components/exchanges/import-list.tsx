@@ -7,9 +7,9 @@
  * the local time of the workstation —, sorted and filtered as the address asks (WF-IHM-0130,
  * US-4620), the way through the others under it. The list says that it is empty when no import was
  * ever opened, or none of the nature the address names, and not when a filter retains none; a page
- * past its end says that it holds none, and leads back to the first (#6204). Filters
- * the API refuses (422) are said in place of the grid, kept to be changed. A section named by its
- * label, as a server component has no identifier to give.
+ * past its end says that it holds none, and leads back to the first (#6204). Filters the API
+ * refuses (422) are said in place of the grid, kept to be changed. A section named by its label, as
+ * a server component has no identifier to give.
  */
 import { History } from "lucide-react";
 import Link from "next/link";
@@ -73,6 +73,26 @@ export function PurgedImport({ listed = false }: { readonly listed?: boolean }) 
   );
 }
 
+/** What stands for the grid without a row: an empty list, or a page past the end of one. */
+function NoImport({
+  total,
+  ofKind,
+  start,
+}: Required<Pick<ImportListProps, "total" | "ofKind" | "start">>) {
+  const t = useTranslations("exchanges.list");
+  if (total === 0) {
+    return <p className="text-sm text-muted-foreground">{t(ofKind ? "noneOfKind" : "none")}</p>;
+  }
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t("noneOnPage")}{" "}
+      <Link href={firstPageOf(start)} className="underline underline-offset-2">
+        {t("firstPage")}
+      </Link>
+    </p>
+  );
+}
+
 /** Render the imports of the project, each leading to its report. */
 export function ImportList({
   imports,
@@ -98,17 +118,8 @@ export function ImportList({
         <p className="text-sm text-destructive">{t("refused")}</p>
       </>
     );
-  } else if (total > 0 && imports.length === 0 && !narrowed) {
-    shown = (
-      <p className="text-sm text-muted-foreground">
-        {t("noneOnPage")}{" "}
-        <Link href={firstPageOf(start)} className="underline underline-offset-2">
-          {t("firstPage")}
-        </Link>
-      </p>
-    );
-  } else if (total === 0 && !narrowed) {
-    shown = <p className="text-sm text-muted-foreground">{t(ofKind ? "noneOfKind" : "none")}</p>;
+  } else if (imports.length === 0 && !narrowed) {
+    shown = <NoImport total={total} ofKind={ofKind} start={start} />;
   } else {
     shown = (
       <>
