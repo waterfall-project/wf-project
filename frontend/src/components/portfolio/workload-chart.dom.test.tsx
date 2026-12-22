@@ -7,7 +7,12 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
-import type { ChartOption, ChartPalette, ChartProps } from "@/components/chart/chart";
+import {
+  type ChartOption,
+  type ChartPalette,
+  type ChartProps,
+  presented,
+} from "@/components/chart/chart";
 import { ChartPatternsProvider } from "@/components/chart/patterns";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { formatDecimal } from "@/i18n/format";
@@ -363,6 +368,24 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     // Where the capacity is drawn as a line, the chart keeps its own margin.
     aggregated();
     expect((drawn().option?.grid as { top: number }).top).toBe(48);
+  });
+
+  it("keeps that band under a legend of the patterns wrapped on two lines and more [US-4330] [WF-IHM-0070-A]", () => {
+    const roles = WORKLOAD.roles.map((role, rank) => ({
+      ...role,
+      label: `Ingénieur mécanicien ${rank.toString()}`,
+    }));
+    const patterned = { ...PALETTE, patterns: true };
+    const topOf = (workload: Workload) => {
+      aggregated(workload, true);
+      const option = charts.props.at(-1)?.option(patterned) ?? {};
+      // A width under which each name takes a line of its own.
+      return (presented(option, patterned, 240).grid as { top: number }).top;
+    };
+    expect(roles.length).toBeGreaterThanOrEqual(2);
+    const near = topOf({ ...WORKLOAD, roles });
+    expect(near).toBeGreaterThan(48 + 24);
+    expect(topOf({ ...LIGHT, roles })).toBe(near + 24);
   });
 
   it.each([

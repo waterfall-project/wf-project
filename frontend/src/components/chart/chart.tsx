@@ -115,7 +115,13 @@ export type ChartOption = ComposeOption<
   | TitleComponentOption
   | TooltipComponentOption
   | AriaComponentOption
->;
+> & {
+  /**
+   * The pixels of the margin above the plot that are a band of its own under the legend, kept when
+   * the legend of the patterns moves the plot (`plotUnderLegend`); ECharts does not read it.
+   */
+  readonly plotBand?: number;
+};
 
 /** The colours and the font of a chart, as the document shows the tokens of the charter. */
 export interface ChartPalette {
@@ -403,14 +409,14 @@ export function Probes() {
  * would no longer see what the API gave. What the option says of its legend overrides the look.
  */
 function inertLegend(
-  legend: ChartOption["legend"],
+  { legend, series }: ChartOption,
   palette: ChartPalette,
 ): Pick<ChartOption, "legend"> {
   if (legend === undefined) {
     return {};
   }
   const inert = (each: LegendComponentOption) => ({
-    ...legendLook(palette),
+    ...legendLook(palette, series),
     ...each,
     selectedMode: false,
   });
@@ -454,7 +460,7 @@ export function presented(option: ChartOption, palette: ChartPalette, width = 0)
   return {
     ...option,
     ...plotUnderLegend(option, palette, width),
-    ...inertLegend(option.legend, palette),
+    ...inertLegend(option, palette),
     ...cardTooltip(option.tooltip, palette),
   };
 }

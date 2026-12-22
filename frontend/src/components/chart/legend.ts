@@ -51,27 +51,49 @@ export function measureIn(font: string, size: number): Measure {
 const DECAL_DASHES = [5, 5];
 
 /**
- * The height of the mark of a series in a legend with the patterns, in pixels: two periods of the
- * taller texture of the first two turns of the symbols (`BAR_TEXTURES`), the period of a texture
- * being its dashes and gaps in height. A smaller mark shows only shards of its pattern (#7172).
+ * The period of a texture in height, in pixels, the height of the tile ECharts repeats it in: its
+ * dashes and gaps, once for each row of dashes across when `dashArrayX` lists several.
  */
-const PATTERN_MARK_HEIGHT =
-  2 *
-  Math.max(
-    ...BAR_TEXTURES.slice(0, 2).map(({ dashArrayY = DECAL_DASHES }) =>
-      dashArrayY.reduce((sum, length) => sum + length, 0),
-    ),
-  );
+function periodOf({
+  dashArrayX,
+  dashArrayY = DECAL_DASHES,
+}: (typeof BAR_TEXTURES)[number]): number {
+  const rows = dashArrayX?.some((row) => Array.isArray(row)) === true ? dashArrayX.length : 1;
+  return rows * dashArrayY.reduce((sum, length) => sum + length, 0);
+}
 
 /**
- * The measures of a legend with the patterns, in pixels: the width of a mark, the gap ECharts
+ * The height of the mark of a series in a legend with the patterns, in pixels: two periods of the
+ * tallest texture of the bars (`BAR_TEXTURES`). A smaller mark shows only shards of its pattern
+ * (#7172).
+ */
+const PATTERN_MARK_HEIGHT = 2 * Math.max(...BAR_TEXTURES.map(periodOf));
+
+/**
+ * The height of the mark of a curve in a legend with the patterns, in pixels: ECharts draws its
+ * symbol 80 % of it, over its line. A taller one would hide the line, whose stroke, dashed or
+ * dotted, tells apart two curves of one symbol and one colour.
+ */
+const CURVE_MARK_HEIGHT = 14;
+
+/** The height of the marks of a legend with the patterns, by the series of its chart. */
+function markHeightOf(series: ChartOption["series"]): number {
+  const textured = [series ?? []].flat().some(({ type }) => type === "bar");
+  return textured ? PATTERN_MARK_HEIGHT : CURVE_MARK_HEIGHT;
+}
+
+/**
+ * The measures of a legend with the patterns, in pixels: the width of a mark, what the outline of
+ * a bar adds on each side of its mark (ECharts draws it 2 pixels wide, half of it outside; the mark
+ * of a curve has less of it, and is given the same room), the gap ECharts
  * leaves between a mark and its name, that between two entries, across and down, the padding it
  * gives a legend, the size of its letters, the room kept under it, where an axis writes its top
- * value — what a plot 48 pixels down leaves under one line of marks —, and the room an axis of
+ * value, and the room an axis of
  * values that bears a name, written above its top value, takes besides.
  */
 const PATTERN_LEGEND = {
   markWidth: 22,
+  outline: 1,
   textGap: 5,
   itemGap: 16,
   padding: 5,
@@ -83,11 +105,14 @@ const PATTERN_LEGEND = {
 /**
  * How a legend looks: at the top left, its names in the colour of the text; an entry a dot of the
  * colour of its series — or, with the patterns, the mark the series is drawn with, a bar with its
- * pattern, a curve with its symbol, large enough to be told apart.
+ * pattern, a curve with its symbol, large enough to be told apart, tall for the pattern of a bar.
  */
-export function legendLook(palette: ChartPalette): LegendComponentOption {
+export function legendLook(
+  palette: ChartPalette,
+  series: ChartOption["series"],
+): LegendComponentOption {
   const entry = palette.patterns
-    ? { itemWidth: PATTERN_LEGEND.markWidth, itemHeight: PATTERN_MARK_HEIGHT }
+    ? { itemWidth: PATTERN_LEGEND.markWidth, itemHeight: markHeightOf(series) }
     : { icon: "circle", itemWidth: 10, itemHeight: 10 };
   return { left: 0, itemGap: PATTERN_LEGEND.itemGap, textStyle: { color: palette.text }, ...entry };
 }
@@ -98,13 +123,14 @@ function legendLines(
   font: string,
   widest: number,
 ): number {
-  const { markWidth, textGap, itemGap, textSize } = PATTERN_LEGEND;
+  const { markWidth, outline, textGap, itemGap, textSize } = PATTERN_LEGEND;
   const measure = measureIn(font, textSize);
   let lines = 1;
   let x = 0;
   for (const entry of entries) {
     const name = typeof entry === "string" ? entry : (entry.name ?? "");
-    const item = markWidth + textGap + measure(name);
+    // The name starts after the mark: the outline widens an entry on its left only.
+    const item = outline + markWidth + textGap + measure(name);
     if (x > 0 && x + item > widest) {
       lines += 1;
       x = 0;
@@ -115,13 +141,14 @@ function legendLines(
 }
 
 /**
- * The plot of an option with the patterns, moved down under its legend: the marks are taller, and
+ * The plot of an option with the patterns, moved down under its legend: the marks are larger, and
  * the legend takes as many lines as its names need in the width of the drawing, which a margin
- * written once cannot foresee. The margin the option gives stays when it is enough; a legend with
- * marks of its own size keeps the margin its chart computed.
+ * written once cannot foresee. The margin the option gives stays when it is enough, and the band it
+ * keeps for itself under the legend (`plotBand`) is kept under its last line; a legend with marks
+ * of its own size keeps the margin its chart computed.
  */
 export function plotUnderLegend(
-  { legend, grid, yAxis }: ChartOption,
+  { legend, grid, yAxis, series, plotBand = 0 }: ChartOption,
   palette: ChartPalette,
   width: number,
 ): Pick<ChartOption, "grid"> {
@@ -137,9 +164,11 @@ export function plotUnderLegend(
   ) {
     return {};
   }
-  const { itemGap, padding, room, nameRoom } = PATTERN_LEGEND;
+  const { outline, itemGap, padding, room, nameRoom } = PATTERN_LEGEND;
   const named = [yAxis ?? []].flat().some((axis) => "name" in axis);
   const lines = legendLines(legend.data ?? [], palette.font, width - 2 * padding);
-  const foot = 2 * padding + lines * PATTERN_MARK_HEIGHT + (lines - 1) * itemGap;
-  return { grid: { ...grid, top: Math.max(grid.top, foot + room + (named ? nameRoom : 0)) } };
+  const line = markHeightOf(series) + 2 * outline;
+  const foot = 2 * padding + lines * line + (lines - 1) * itemGap;
+  const under = foot + room + (named ? nameRoom : 0) + plotBand;
+  return { grid: { ...grid, top: Math.max(grid.top, under) } };
 }

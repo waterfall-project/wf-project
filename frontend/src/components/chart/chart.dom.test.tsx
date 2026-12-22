@@ -417,14 +417,19 @@ describe("the presentation common to the charts (#3097)", () => {
   });
 
   it("shows in its legend the mark each series is drawn with when the account asks for the patterns [WF-IHM-0070-A]", () => {
-    const option = presented({ legend: { data: ["Rôle"] } }, { ...palette, patterns: true });
+    const patterned = { ...palette, patterns: true };
+    const legendOf = (series: ReturnType<typeof bars> | ReturnType<typeof curve>) =>
+      presented({ legend: { data: ["Rôle"] }, series: [series] }, patterned).legend;
+    const barred = legendOf(bars(patterned, 0));
     // No dot of its own: ECharts draws the bar with its pattern, the curve with its symbol.
-    expect(option.legend).not.toHaveProperty("icon");
-    expect(option.legend).toMatchObject({ left: 0, itemWidth: 22, itemHeight: 22 });
+    expect(barred).not.toHaveProperty("icon");
+    expect(barred).toMatchObject({ left: 0, itemWidth: 22, itemHeight: 28 });
+    // A curve has no texture to show: a taller mark would hide its line, and its stroke.
+    expect(legendOf(curve(patterned, 0, []))).toMatchObject({ itemWidth: 22, itemHeight: 14 });
   });
 
-  it("gives its legend marks two periods tall at least of the patterns of eight series, as ECharts draws them, and a dot without the patterns [WF-IHM-0070-A]", async () => {
-    const names = Array.from({ length: 8 }, (_, rank) => `Rôle ${rank.toString()}`);
+  it("gives its legend marks two periods tall at least of the patterns of twelve series, as ECharts draws them, and a dot without the patterns [WF-IHM-0070-A]", async () => {
+    const names = Array.from({ length: 12 }, (_, rank) => `Rôle ${rank.toString()}`);
     const barred = (palette: ChartPalette): ChartOption => ({
       legend: { data: names },
       xAxis: { type: "category", data: ["a"] },
@@ -434,13 +439,13 @@ describe("the presentation common to the charts (#3097)", () => {
     render(
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
         <ChartPatternsProvider patterns>
-          <Chart title="Charge" description="Huit barres." option={barred}>
+          <Chart title="Charge" description="Douze barres." option={barred}>
             <p>1</p>
           </Chart>
         </ChartPatternsProvider>
       </NextIntlClientProvider>,
     );
-    const image = screen.getByRole("img", { name: "Huit barres." });
+    const image = screen.getByRole("img", { name: "Douze barres." });
     await waitFor(() => {
       expect(image.querySelector("pattern")).not.toBeNull();
     });
@@ -451,6 +456,8 @@ describe("the presentation common to the charts (#3097)", () => {
     const [legend] = (getInstanceByDom(image)?.getOption().legend ?? []) as {
       itemHeight: number;
     }[];
+    // The chequerboard of the third turn has two rows of dashes: its tile is the tallest.
+    expect(Math.max(...periods)).toBe(14);
     expect(Math.min(...periods)).toBeGreaterThan(0);
     expect(legend?.itemHeight).toBeGreaterThanOrEqual(2 * Math.max(...periods));
     expect(presented({ legend: { data: names } }, palette).legend).toMatchObject({
@@ -459,41 +466,37 @@ describe("the presentation common to the charts (#3097)", () => {
     });
   });
 
-  /** An option of eight roles, its plot a given room down, and what `presented` makes of it. */
+  /** An option of eight roles, its plot a given room down, as `presented` places it. */
   function plotted(width: number, patterns: boolean, top = 48, itemHeight?: number) {
     const data = Array.from({ length: 8 }, (_, rank) => `Rôle n° ${rank.toString()} x`);
     const option = presented(
       {
         legend: { data, ...(itemHeight === undefined ? {} : { itemHeight }) },
         grid: { left: 56, top },
+        series: [{ ...bars(palette, 0), data: [] }],
       },
       { ...palette, patterns },
       width,
     );
-    const legend = option.legend as { itemHeight: number; itemGap: number };
-    const grid = option.grid as { left: number; top: number };
-    // Where a legend of so many lines ends: its padding, its lines and the gaps between them.
-    const foot = (lines: number) => 10 + lines * legend.itemHeight + (lines - 1) * legend.itemGap;
-    return { grid, foot };
+    return option.grid as { left: number; top: number };
   }
 
-  it("moves the plot under the legend of the patterns, by the lines its names take in the width [WF-IHM-0070-A]", () => {
-    // A single line stays above the plot the chart places; the canvas of the test paints no
-    // text, so the names are measured by the number of their letters.
-    expect(plotted(1200, true).grid).toEqual({ left: 56, top: 48 });
-    const two = plotted(600, true);
-    expect(two.grid.top).toBeGreaterThan(two.foot(2));
-    expect(two.grid.top).toBeLessThan(two.foot(3));
-    const four = plotted(320, true);
-    expect(four.grid.top).toBeGreaterThan(four.foot(4));
+  it("moves the plot under the legend of the patterns, further down as the width narrows [WF-IHM-0070-A]", () => {
+    // The canvas of the test paints no text: the names are measured by the number of their
+    // letters. What ECharts lays out is compared in `legend.dom.test.ts`.
+    const [one, two, four] = [1200, 600, 320].map((width) => plotted(width, true).top);
+    expect(one).toBeGreaterThan(48);
+    expect(two).toBeGreaterThan(one ?? 0);
+    expect(four).toBeGreaterThan(two ?? 0);
+    expect(plotted(1200, true).left).toBe(56);
     // A plot already further down than its legend ends, stays.
-    expect(plotted(600, true, 200).grid.top).toBe(200);
+    expect(plotted(600, true, 200).top).toBe(200);
   });
 
   it("leaves the plot where the chart places it without the patterns, without a width, or under marks of the chart's own size [WF-IHM-0070-A]", () => {
-    expect(plotted(320, false).grid.top).toBe(48);
-    expect(plotted(0, true).grid.top).toBe(48);
-    expect(plotted(320, true, 48, 14).grid.top).toBe(48);
+    expect(plotted(320, false).top).toBe(48);
+    expect(plotted(0, true).top).toBe(48);
+    expect(plotted(320, true, 48, 14).top).toBe(48);
   });
 
   it("keeps room besides for the name of an axis of values, written above its top value [WF-IHM-0070-A]", () => {
@@ -510,8 +513,7 @@ describe("the presentation common to the charts (#3097)", () => {
       );
       return (option.grid as { top: number }).top;
     };
-    expect(topOf()).toBe(48);
-    expect(topOf("EUR")).toBeGreaterThan(48);
+    expect(topOf("EUR")).toBeGreaterThan(topOf());
   });
 
   it("moves the plot again when a resize wraps the legend of the patterns [WF-IHM-0070-A]", async () => {
@@ -554,12 +556,12 @@ describe("the presentation common to the charts (#3097)", () => {
       expect(setOption).toHaveBeenCalled();
     });
     const top = () => (setOption.mock.lastCall?.[0] as { grid: { top: number } }).grid.top;
-    expect(top()).toBe(48);
+    const wide = top();
     size.width = 240;
     observers.forEach((notify) => {
       notify();
     });
-    expect(top()).toBeGreaterThan(48);
+    expect(top()).toBeGreaterThan(wide);
     vi.unstubAllGlobals();
   });
 
@@ -583,13 +585,13 @@ describe("the presentation common to the charts (#3097)", () => {
     await waitFor(() => {
       expect(image.querySelector("svg")).not.toBeNull();
     });
-    // The legend is the bar itself, 22 by 22, not a dot, and the decal of the series is among the
+    // The legend is the bar itself, 22 by 28, not a dot, and the decal of the series is among the
     // patterns of the drawing: the bar and its entry are told apart without their colour.
     const [legend] = (getInstanceByDom(image)?.getOption().legend ?? []) as {
       itemWidth: number;
       itemHeight: number;
     }[];
-    expect(legend).toMatchObject({ itemWidth: 22, itemHeight: 22 });
+    expect(legend).toMatchObject({ itemWidth: 22, itemHeight: 28 });
     expect(image.querySelectorAll("pattern").length).toBeGreaterThanOrEqual(1);
   });
 
@@ -876,8 +878,8 @@ describe("the size of an exported image [US-4640]", () => {
       // The legend starts under the head: what is left is the room of the plot under it.
       return grid.top - legend.top;
     };
-    expect(drawnAt(1280)).toBe(48);
-    expect(drawnAt(240)).toBeGreaterThan(48);
+    expect(drawnAt(1280)).toBe(56);
+    expect(drawnAt(240)).toBeGreaterThan(56);
   });
 
   it("gives the height of an image once its head is measured [US-4640]", () => {
