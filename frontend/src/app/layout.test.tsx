@@ -366,20 +366,46 @@ describe("RootLayout", () => {
   });
 
   it("leads a session lost to the sign-in page by the redirect of the session, not the error of the installation read beside it, which fails first (#7063) [WF-SEC-0020-A]", async () => {
-    // Every read finds the session its cookie names gone: the installation's fails at once, the
-    // account's is redirected after reading the screen asked for.
-    server.client = Object.assign(
-      createApiClient({
-        address: "http://api.invalid",
-        bearer: () => Promise.reject(new SessionLost()),
-      }),
-      { calls: [] },
-    );
+    // Every read finds the session its cookie names gone. The first read is meant to be the
+    // session's (the layout starts it first): its token waits until the installation's read, the
+    // second, has failed — so the layout meets the error of the installation first, as it did on
+    // the platform of service. The bearer does not know which route it serves, so the order is
+    // held by two things: the client records the route of each call as it is made, and the test
+    // fails unless the session's was the first — a layout that read the installation first would
+    // not be proving the correction.
+    let installationFailed: () => void = () => undefined;
+    const waited = new Promise<void>((resolve) => {
+      installationFailed = resolve;
+    });
+    let reads = 0;
+    const made: string[] = [];
+    const lost = createApiClient({
+      address: "http://api.invalid",
+      bearer: async () => {
+        reads += 1;
+        if (reads === 1) {
+          await waited;
+        } else {
+          // After the rejection has reached the layout, which then waits for the session.
+          setTimeout(installationFailed, 0);
+        }
+        throw new SessionLost();
+      },
+    });
+    const get = lost.GET.bind(lost) as (path: string, ...rest: unknown[]) => unknown;
+    server.client = Object.assign(lost, {
+      calls: [],
+      GET: (path: string, ...rest: unknown[]) => {
+        made.push(path);
+        return get(path, ...rest);
+      },
+    });
     server.acceptLanguage = "fr";
     const error: unknown = await RootLayout({ children: <p>page</p> }).then(
       () => undefined,
       (thrown: unknown) => thrown,
     );
+    expect(made.slice(0, 2)).toEqual(["/me", "/installation"]);
     expect(error).not.toBeInstanceOf(SessionLost);
     expect((error as { digest?: unknown } | undefined)?.digest).toBe(
       "NEXT_REDIRECT;replace;/login?next=%2F;307;",
