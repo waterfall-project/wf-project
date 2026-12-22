@@ -31,10 +31,10 @@ const HEIGHT = 288;
 const MONTH = (rank: number) => Date.UTC(2026, rank, 1);
 
 /**
- * A chart of five roles, a band of its own under its legend, drawn at a width: what it hands to
- * ECharts, the height it gives its drawing, and a resize of its width.
+ * A chart of five roles, in bars or in curves, a band of its own under its legend, drawn at a
+ * width: what it hands to ECharts, the height it gives its drawing, and a resize of its width.
  */
-async function drawnAt(width: number, patterns: boolean) {
+async function drawnAt(width: number, patterns: boolean, type: "bar" | "line" = "bar") {
   const size = { width };
   const setOption = vi.fn();
   const chart = {
@@ -72,7 +72,7 @@ async function drawnAt(width: number, patterns: boolean) {
     xAxis: { type: "time", min: MONTH(0), max: MONTH(40) },
     series: roles.map((name, rank) => ({
       name,
-      ...bars(palette, rank),
+      ...(type === "bar" ? bars(palette, rank) : { type }),
       data: [
         [MONTH(0), "1"],
         [MONTH(1), "1"],
@@ -158,19 +158,22 @@ describe("the room of the legend in the drawing of a chart", () => {
     expect([...frames.keys()]).toEqual([]);
   });
 
-  it("makes its drawing taller without the patterns too, by what a legend of dots takes beyond its margin, and draws again as it widens (#7200) [WF-CMP-0010-A]", async () => {
-    const without = HEIGHT - (48 + 24) - 32;
-    const chart = await drawnAt(294, false);
-    const narrow = chart.laid();
-    expect(narrow.added).toBeGreaterThan(0);
-    expect(narrow.top).toBe(48 + 24 + narrow.added);
-    expect(narrow.plot).toBe(without);
-    // Wide, the legend takes one line, which the margin of the chart holds.
-    chart.resize(1200);
-    await waitFor(() => {
-      expect(chart.laid()).toEqual({ added: 0, top: 72, plot: without });
-    });
-  });
+  it.each(["bar", "line"] as const)(
+    "makes its drawing taller without the patterns too, by what a legend of dots takes beyond its margin, and draws again as it widens, series: %s (#7200) [WF-CMP-0010-A]",
+    async (type) => {
+      const without = HEIGHT - (48 + 24) - 32;
+      const chart = await drawnAt(294, false, type);
+      const narrow = chart.laid();
+      expect(narrow.added).toBeGreaterThan(0);
+      expect(narrow.top).toBe(48 + 24 + narrow.added);
+      expect(narrow.plot).toBe(without);
+      // Wide, the legend takes one line, which the margin of the chart holds.
+      chart.resize(1200);
+      await waitFor(() => {
+        expect(chart.laid()).toEqual({ added: 0, top: 72, plot: without });
+      });
+    },
+  );
 
   it.each([false, true])(
     "leaves out the outline of its thin bars, and draws them with it again once wide, patterns: %s (#7202) [WF-CMP-0010-A]",

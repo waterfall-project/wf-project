@@ -323,7 +323,7 @@ describe("the presentation common to the charts (#3097)", () => {
     return "decal" in itemStyle ? itemStyle.decal : undefined;
   };
 
-  it("bears on the bars the pattern of their rank, in the colour of the page, when the account asks for it: a circle, a triangle, a square, then a hatching, not a diamond that a few pixels make a circle (#7199) [WF-IHM-0070-A] [WF-CMP-0010-A]", () => {
+  it("bears on the bars the pattern of their rank, in the colour of the page, when the account asks for it: a circle, a triangle, a square, then a hatching, not a diamond that a few pixels make a circle (#7199) [WF-IHM-0070-A]", () => {
     // Wide enough to be told apart: each symbol 80 % of its cell of 6 pixels, 3 apart.
     const apart = { symbolSize: 0.8, dashArrayX: [6, 3], dashArrayY: [6, 4], color: "background" };
     expect([0, 1, 2, 3].map(decalOf)).toEqual([
