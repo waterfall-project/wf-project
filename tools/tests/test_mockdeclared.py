@@ -190,12 +190,11 @@ def test_a_marking_under_a_version_name_already_borne_is_refused() -> None:
 @pytest.mark.parametrize(
     ("operation", "name", "pointer", "code"),
     [
-        pytest.param(
+        (
             "setPredecessors",
             "predecessors_duplicate",
             "/predecessors/1/predecessor_node_id",
             "DUPLICATE_PREDECESSOR",
-            marks=pytest.mark.requirement("WF-PLA-0030-A"),
         ),
         (
             "setNodeTracking",

@@ -5,7 +5,9 @@
 Usage: ``python -m wftools.coverage [--release]``.
 
 A Python test cites a requirement with the marker ``@pytest.mark.requirement("WF-…-A")``, on
-the test, its class, or the module (``pytestmark``); a TypeScript test — Vitest or
+the test, its class, the module (``pytestmark``), or a case of its ``parametrize``
+(``pytest.param(…, marks=…)``) — on the tests of a module and of the classes Pytest collects,
+``Test*``; a TypeScript test — Vitest or
 Playwright — cites it between brackets in its title: ``it("… [WF-QUA-0050-A]", …)``, or in the
 title of a ``describe`` that holds it. The citations are read from the test files themselves,
 without running them: removing a test makes its requirement uncovered at once, and a failing test
@@ -14,10 +16,16 @@ is the tests' own business. A citation in a comment is no citation.
 A citation the report cannot read fails it, naming the file and the line, and is never resolved nor
 guessed (US-3450): a mark ``requirement`` or ``story`` one argument of which is not a string
 written out — a constant, an f-string, a concatenation, a starred or a named argument —, such a mark
-with no argument, or not called, which cites nothing, and a title of a TypeScript test that holds
-between brackets the identifier of a requirement without its revision letter. The marks are
-recognised under the names the file gives them (``from pytest import mark as m``,
-``req = pytest.mark.requirement``); the values are never resolved.
+with no argument, or not called, which cites nothing; such a mark that no test receives where the
+report reads it — kept in a name (``Q = pytest.mark.requirement("…")``, then ``@Q`` or
+``pytestmark = [Q]``), or called under another name (``req = pytest.mark.requirement``, then
+``@req("…")``) — a list of cases is written in the ``parametrize`` itself or in a name of the
+module, not in a class, a function or by ``+=`` —; a title of a TypeScript test that holds
+between brackets the identifier of a
+requirement without its revision letter, or an identifier beside anything else
+(``[US-3160, WF-RIS-0040-A]``). The marks are recognised under the names the file gives them
+(``from pytest import mark as m``, ``req = pytest.mark.requirement``); the values are never
+resolved.
 
 A test that carries a criterion of a story, not of a requirement, cites the story: ``[US-2160]`` in
 the title of a TypeScript test, ``@pytest.mark.story("US-2160")`` in Python (US-2440). The report
@@ -72,11 +80,14 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
 from wftools import REPOSITORY, paths, projection, records, roadmap, titles
 from wftools.marks import MARK, STORY
 from wftools.records import ACCEPTANCE, Record
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 FRONT_FAMILIES = frozenset({"front", "end-to-end"})
 """The families of ``tools/paths.toml`` whose tests run the front, against a fake back.
@@ -86,6 +97,10 @@ FRONT_FAMILIES = frozenset({"front", "end-to-end"})
 
 _TITLE_CITATION = re.compile(r"\[(WF-[A-Z]+-\d{4}-[A-Z]|US-\d{4})\]")
 _TITLE_WITHOUT_REVISION = re.compile(r"\[[^\[\]]*?\b(WF-[A-Z]+-\d{4})(?!\d|-[A-Z]\b)")
+_BRACKET = re.compile(r"\[([^\[\]]*)(\]?)")
+"""What a bracket holds up to the next one, and whether it closes there."""
+_CITED = re.compile(r"\b(?:WF-[A-Z]+-\d{4}-[A-Z]|US-\d{4}[a-z]?)\b")
+"""An identifier in a title: a requirement, a story, or a lot added to a story (``US-3900b``)."""
 _STORY_IDENTIFIER = re.compile(r"US-\d{4}")
 _CITING = ("requirement", STORY)
 """The marks of Pytest that cite: a requirement, a story."""
@@ -124,34 +139,41 @@ def python_citations(path: str, source: str, kind: str) -> list[Citation]:
     """Return the requirements the tests of a Python file of this family cite, test by test.
 
     A citing mark with an argument that is not a string written out, or with none, fails, wherever
-    it stands in the file: in a ``pytest.param``, or in a constant a decorator names, it would be
-    lost.
+    it stands in the file; so does one that no test receives where the report reads it, which would
+    be lost. The mark of a case of a ``parametrize`` is cited by its test, once.
     """
     tree = ast.parse(source)
-    _refuse_unreadable_marks(path, tree)
+    calls = _citing_calls(path, tree)
     module = _marks_of(tree.body)
     names = _assigned(tree)
+    pytest_names = _pytest_names(tree, "param")
+    received: set[ast.expr] = set()
     found: list[Citation] = []
 
     def cite(test: str, marks: list[ast.expr]) -> None:
         executed = not _unexecuted(marks, names)
+        cases = _marks_of_cases(marks, names, *pytest_names)
+        received.update(marks, cases)
         # The mark, not the shape of the string, says what is cited: a story under `requirement`,
         # or a requirement under `story`, is no coverage and fails the report as unknown.
         for name in _CITING:
-            for identifier in _marked(path, marks, name):
+            cited = _marked(path, marks, name)
+            of_cases = dict.fromkeys(_marked(path, cases, name))
+            for identifier in [*cited, *(i for i in of_cases if i not in cited)]:
                 is_story_shaped = _STORY_IDENTIFIER.fullmatch(identifier) is not None
                 misplaced = is_story_shaped != (name == STORY)
                 found.append(Citation(identifier, test, kind, executed, misplaced))
 
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef):
-            held = module + node.decorator_list + _marks_of(node.body)
-            for member in node.body:
-                if _is_test(member):
-                    marks = held + member.decorator_list
-                    cite(f"{path}::{node.name}::{member.name}", marks)
-        elif _is_test(node):
-            cite(f"{path}::{node.name}", module + node.decorator_list)
+    def read(body: list[ast.stmt], prefix: str, held: list[ast.expr]) -> None:
+        for node in body:
+            if _is_test_class(node):
+                marks = held + node.decorator_list + _marks_of(node.body)
+                read(node.body, f"{prefix}::{node.name}", marks)
+            elif _is_test(node):
+                cite(f"{prefix}::{node.name}", held + node.decorator_list)
+
+    read(tree.body, path, module)
+    _refuse_unreceived(path, calls, received)
     return found
 
 
@@ -159,7 +181,8 @@ def typescript_citations(path: str, source: str, kind: str) -> list[Citation]:
     """Return the requirements the titles of a TypeScript test file of this family cite.
 
     Each citation is placed at its line; it runs as the test, or the group, whose title holds it.
-    An identifier of a requirement between brackets without its revision letter fails.
+    An identifier of a requirement between brackets without its revision letter fails, and so does
+    a bracket that holds an identifier beside anything else.
     """
     found: list[Citation] = []
     for title, runs in titles.declarations(source, jsx=path.endswith(".tsx"), path=path):
@@ -168,11 +191,29 @@ def typescript_citations(path: str, source: str, kind: str) -> list[Citation]:
                 line = source.count("\n", 0, start + bare.start(1)) + 1
                 reason = f"the title cites {bare.group(1)} without its revision letter"
                 raise UnreadableCitationError(path, line, reason)
+            _refuse_shared_bracket(path, source, start, text)
         for string in title.strings:
             for match in _TITLE_CITATION.finditer(string.text):
                 line = source.count("\n", 0, string.start + match.start()) + 1
                 found.append(Citation(match.group(1), f"{path}:{line}", kind, runs))
     return found
+
+
+def _refuse_shared_bracket(path: str, source: str, start: int, text: str) -> None:
+    """Fail on a bracket of a title that cites beside anything else: the report reads none of it.
+
+    One identifier alone is accepted, a lot added to a story (``[US-3900b]``) as the others, though
+    it is not counted; a bracket that cites nothing (``[#2916]``) is none of the report's business.
+    """
+    for bracket in _BRACKET.finditer(text):
+        held, closed = bracket.groups()
+        cited = _CITED.search(held)
+        if cited is None or (closed and cited.group() == held):
+            continue
+        line = source.count("\n", 0, start + bracket.start(1) + cited.start()) + 1
+        shown = " ".join(bracket.group().split())
+        reason = f"the title cites {cited.group()} beside something else in {shown}: "
+        raise UnreadableCitationError(path, line, reason + "give each identifier its own bracket")
 
 
 def _whole_literals(source: str, strings: tuple[titles.Token, ...]) -> list[tuple[int, str]]:
@@ -198,6 +239,11 @@ def _is_test(node: ast.stmt) -> TypeGuard[_Test]:
     return isinstance(node, _Test) and node.name.startswith("test")
 
 
+def _is_test_class(node: ast.stmt) -> TypeGuard[ast.ClassDef]:
+    """Tell a class Pytest collects, by the default of ``python_classes``, which no project sets."""
+    return isinstance(node, ast.ClassDef) and node.name.startswith("Test")
+
+
 def _marks_of(body: list[ast.stmt]) -> list[ast.expr]:
     """Return the marks a ``pytestmark`` in this module or class body gives, alone or in a list."""
     for node in body:
@@ -205,7 +251,7 @@ def _marks_of(body: list[ast.stmt]) -> list[ast.expr]:
         if value is not None and any(
             isinstance(target, ast.Name) and target.id == "pytestmark" for target in targets
         ):
-            return list(value.elts) if isinstance(value, ast.List | ast.Tuple) else [value]
+            return _listed(value)
     return []
 
 
@@ -230,39 +276,83 @@ def _assigned(tree: ast.Module) -> dict[str, ast.expr]:
     }
 
 
+def _calls_within(expressions: list[ast.expr], names: dict[str, ast.expr]) -> Iterator[ast.Call]:
+    """Give every call in these expressions, and in the module-level names they read.
+
+    A list of cases built apart is thus followed. A name from another module is not seen.
+    """
+    seen: set[str] = set()
+    pending = list(expressions)
+    while pending:
+        for node in ast.walk(pending.pop()):
+            if isinstance(node, ast.Call):
+                yield node
+            elif isinstance(node, ast.Name) and node.id in names and node.id not in seen:
+                seen.add(node.id)
+                pending.append(names[node.id])
+
+
 def _unexecuted(expressions: list[ast.expr], names: dict[str, ast.expr]) -> bool:
     """Tell whether any call of the mark ``unexecuted`` is in these decorators or marks.
 
     The mark counts whatever its argument is: ``@pytest.mark.unexecuted(REASON)`` skips as well as
     one with a string, the plugin taking any string at run time. It is looked for in the whole
     expression, which finds ``pytest.param(…, marks=pytest.mark.unexecuted(…))`` in a
-    ``parametrize`` (a test with a case that may skip may not run), and in the module-level names
-    the expression reads, a list of cases built apart. A name from another module is not seen.
+    ``parametrize``: a test with a case that may skip may not run.
     """
-    seen: set[str] = set()
-    pending = list(expressions)
-    while pending:
-        for node in ast.walk(pending.pop()):
-            if isinstance(node, ast.Call) and _named(node.func, MARK):
-                return True
-            if isinstance(node, ast.Name) and node.id in names and node.id not in seen:
-                seen.add(node.id)
-                pending.append(names[node.id])
-    return False
+    return any(_named(call.func, MARK) for call in _calls_within(expressions, names))
+
+
+def _marks_of_cases(
+    expressions: list[ast.expr], names: dict[str, ast.expr], modules: set[str], params: set[str]
+) -> list[ast.expr]:
+    """Return the marks, alone or in a list, that each ``pytest.param`` of a ``parametrize`` gives.
+
+    ``modules`` and ``params`` are the names of pytest, and of its ``param``, in the file. A
+    ``pytest.param`` in the arguments of another decorator gives no case to the test.
+    """
+    cases = [
+        argument
+        for call in _calls_within(expressions, names)
+        if _is_parametrize(call.func, names)
+        for argument in [*call.args, *(keyword.value for keyword in call.keywords)]
+    ]
+    return [
+        mark
+        for call in _calls_within(cases, names)
+        if _is_of_pytest(call.func, "param", modules, params)
+        for keyword in call.keywords
+        if keyword.arg == "marks"
+        for mark in _listed(keyword.value)
+    ]
+
+
+def _is_parametrize(function: ast.expr, names: dict[str, ast.expr]) -> bool:
+    """Tell ``pytest.mark.parametrize``, or the name of the module it is given to."""
+    if isinstance(function, ast.Name) and function.id in names:
+        function = names[function.id]
+    return _named(function, "parametrize")
+
+
+def _listed(value: ast.expr) -> list[ast.expr]:
+    """Return the elements of a list or a tuple written out, or the expression alone."""
+    return list(value.elts) if isinstance(value, ast.List | ast.Tuple) else [value]
 
 
 def _named(function: ast.expr, name: str) -> bool:
     return isinstance(function, ast.Attribute) and function.attr == name
 
 
-def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
-    """Fail on a citing mark, under any name the file gives it, that the report cannot read.
+def _citing_calls(path: str, tree: ast.Module) -> list[ast.Call]:
+    """Return the calls of the citing marks, under any name the file gives them.
+
+    A mark the report cannot read, or that cites nothing, fails.
 
     Only the names of pytest and of its marks are followed, from the imports and the assignments of
     the file: the ``mark`` of another object is none. A mark assigned to a name, to be called later,
     is no citation yet; a ``pytestmark`` is one.
     """
-    modules, holders = _pytest_names(tree)
+    modules, holders = _pytest_names(tree, "mark")
     aliases: set[str] = set()
     allowed: set[ast.expr] = set()
     bound: set[ast.expr] = set()
@@ -279,7 +369,7 @@ def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
             return node.id in aliases and isinstance(node.ctx, ast.Load) and node not in hidden
         if not (isinstance(node, ast.Attribute) and node.attr in _CITING):
             return False
-        return _is_mark(node.value, modules, holders)
+        return _is_of_pytest(node.value, "mark", modules, holders)
 
     for node in ast.walk(tree):
         if not isinstance(node, ast.stmt):
@@ -288,7 +378,7 @@ def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
         names = {target.id for target in targets if isinstance(target, ast.Name)}
         if value is None or len(names) != len(targets) or "pytestmark" in names:
             continue
-        if _is_mark(value, modules, holders) and _named(value, "mark"):
+        if _is_of_pytest(value, "mark", modules, holders) and _named(value, "mark"):
             holders |= names
         elif is_citing(value):
             aliases |= names
@@ -297,17 +387,39 @@ def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
             continue
         bound.update(targets)
     hidden |= _shadowed(tree, bound)
+    calls: list[ast.Call] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and is_citing(node.func):
             allowed.add(node.func)
             if not _identifiers(path, node):
                 _refuse_empty(path, node)
+            calls.append(node)
         elif isinstance(node, ast.expr) and is_citing(node) and node not in allowed:
             _refuse_empty(path, node)
+    return calls
 
 
-def _pytest_names(tree: ast.Module) -> tuple[set[str], set[str]]:
-    """Return the names the imports of a file give to pytest, and to its ``mark``."""
+def _refuse_unreceived(path: str, calls: list[ast.Call], received: set[ast.expr]) -> None:
+    """Fail on a citing mark that is none of those the tests of the file receive.
+
+    One called under a name of its own (``@req("…")``) is not read either, even on a test.
+    """
+    for call in calls:
+        if isinstance(call.func, ast.Name):
+            reason = "cites under another name: write pytest.mark.requirement or pytest.mark.story"
+        elif call not in received:
+            reason = (
+                "is received by no test the report reads: write it on the test, on its class, in "
+                "pytestmark, or in the marks of a pytest.param written in its parametrize or in a "
+                "name of the module"
+            )
+        else:
+            continue
+        raise UnreadableCitationError(path, call.lineno, f"{ast.unparse(call)} {reason}")
+
+
+def _pytest_names(tree: ast.Module, name: str) -> tuple[set[str], set[str]]:
+    """Return the names the imports of a file give to pytest, and to this name of it."""
     imports = [node for node in ast.walk(tree) if isinstance(node, ast.Import | ast.ImportFrom)]
     modules = {"pytest"} | {
         alias.asname
@@ -316,21 +428,21 @@ def _pytest_names(tree: ast.Module) -> tuple[set[str], set[str]]:
         for alias in node.names
         if alias.name == "pytest" and alias.asname
     }
-    marks = {
+    given = {
         alias.asname or alias.name
         for node in imports
         if isinstance(node, ast.ImportFrom) and node.module == "pytest"
         for alias in node.names
-        if alias.name == "mark"
+        if alias.name == name
     }
-    return modules, marks
+    return modules, given
 
 
-def _is_mark(node: ast.expr, modules: set[str], marks: set[str]) -> bool:
-    """Tell ``pytest.mark``, or the name it is given."""
+def _is_of_pytest(node: ast.expr, name: str, modules: set[str], given: set[str]) -> bool:
+    """Tell ``pytest.mark``, or another name of pytest, or the one the file gives it."""
     if isinstance(node, ast.Name):
-        return node.id in marks
-    if not (isinstance(node, ast.Attribute) and node.attr == "mark"):
+        return node.id in given
+    if not (isinstance(node, ast.Attribute) and node.attr == name):
         return False
     return isinstance(node.value, ast.Name) and node.value.id in modules
 

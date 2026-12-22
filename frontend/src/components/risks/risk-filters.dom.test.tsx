@@ -264,7 +264,7 @@ describe("the filters of the register on its columns", () => {
     });
   });
 
-  it("filters on a trend, by the address, and asks it of the server under the name of the contract [US-3160, WF-RIS-0040-A]", async () => {
+  it("filters on a trend, by the address, and asks it of the server under the name of the contract [US-3160] [WF-RIS-0040-A]", async () => {
     page.search = "states=identified";
     renderFilters();
     await pick("Filtrer par tendance", "En hausse");
@@ -332,7 +332,7 @@ describe("the filters of the register on its columns", () => {
     expect(screen.queryByRole("link", { name: /Non réexaminés/ })).toBeNull();
   });
 
-  it("presents the shortcut as a filter, outlined and marked by its circle, never filled as a creation is [US-3800, #3546]", () => {
+  it("presents the shortcut as a filter, outlined and marked by its circle, never filled as a creation is [US-3800] [#3546]", () => {
     const { unmount } = renderFilters([], "2026-02-01");
     const idle = screen.getByRole("link", { name: "Non réexaminés depuis le dernier marquage" });
     expect(idle).toHaveClass("border-input", "bg-background");

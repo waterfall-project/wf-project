@@ -134,7 +134,7 @@ describe("the grid a screen stacks under its cards", () => {
     expect(renderGrid(true).style.maxHeight).toBe("");
   });
 
-  it("is measured again as the panel of the filters opens or closes above it and as their chips appear or go [WF-IHM-0100-A, #2916]", async () => {
+  it("is measured again as the panel of the filters opens or closes above it and as their chips appear or go [#2916]", async () => {
     const grid = (chips: readonly FilterChip[]) => (
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <DenseGrid

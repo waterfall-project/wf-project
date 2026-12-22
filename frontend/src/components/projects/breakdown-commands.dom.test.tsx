@@ -663,7 +663,7 @@ describe("the work breakdown edited in its grid", () => {
     },
   );
 
-  it("creates a work package from a filled button in the header of its card, and keeps the bar of the grid for the commands on a row [US-3800, #3546]", () => {
+  it("creates a work package from a filled button in the header of its card, and keeps the bar of the grid for the commands on a row [US-3800] [#3546]", () => {
     serve();
     const { container } = render(list());
     const card = screen.getByRole("region", { name: "Lotissement" });
@@ -682,7 +682,7 @@ describe("the work breakdown edited in its grid", () => {
     expectCommandRule(container);
   });
 
-  it("presents the commands of the bar on a row unavailable while no row is active, and says to select one [US-3800, #3546]", async () => {
+  it("presents the commands of the bar on a row unavailable while no row is active, and says to select one [US-3800] [#3546]", async () => {
     serve();
     render(list());
     // The header row of the grid is active: no element to act on.

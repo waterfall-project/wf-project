@@ -4890,7 +4890,10 @@ indice de révision compris (WF-QUA-0010).
 
 - **Python** : le marqueur `@pytest.mark.requirement("WF-ARC-0010-A")`, sur le test, sur sa
   classe, ou sur le module (`pytestmark = pytest.mark.requirement(...)`) quand tout le
-  fichier porte la même exigence. Le marqueur est déclaré : une faute de frappe dans son nom
+  fichier porte la même exigence, ou sur un cas de son `parametrize`
+  (`pytest.param(…, marks=pytest.mark.requirement(...))`, seul ou dans une liste), que le relevé
+  compte une fois pour le test. Une classe ne reçoit la marque que si Pytest la collecte (`Test*`),
+  imbriquée ou non. Le marqueur est déclaré : une faute de frappe dans son nom
   fait échouer Pytest.
 - **TypeScript** — Vitest ou Playwright : l'identifiant entre crochets dans le titre,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
@@ -4905,8 +4908,20 @@ Une citation que le relevé ne sait pas lire est refusée, jamais résolue ni de
 - une marque `requirement` ou `story` qui ne cite rien : sans argument, ou sans appel
   (`@pytest.mark.requirement`), sous son nom comme sous celui que le fichier lui donne
   (`req = pytest.mark.requirement`) ;
+- une marque `requirement` ou `story` qu'aucun test ne reçoit là où le relevé la lit : rangée dans un
+  nom (`Q = pytest.mark.requirement("…")`, puis `@Q` ou `pytestmark = [Q]`), posée sur une fonction
+  qui n'est pas un test ou sur une méthode d'une classe que Pytest ne collecte pas, mise dans un
+  `pytest.param` hors d'un `parametrize`, ou appelée sous un autre nom (`@req("…")`). Une liste de
+  cas s'écrit dans le `parametrize` lui-même, ou dans un nom du module : rangée dans une classe ou
+  une fonction, ou complétée par `+=`, elle est refusée. De même la marque d'un test écrit dans une
+  classe de base que Pytest ne collecte pas, même si une classe `Test*` en hérite : elle se pose sur
+  un test d'une classe `Test*` ou du module ;
 - un titre de test TypeScript qui porte entre crochets un identifiant d'exigence sans son indice de
-  révision, seul (`[WF-REV-0090]`) ou parmi d'autres (`[US-4220, WF-REV-0090]`).
+  révision, seul (`[WF-REV-0090]`) ou parmi d'autres (`[US-4220, WF-REV-0090]`) ;
+- un titre de test TypeScript dont un crochet porte un identifiant d'exigence ou d'US et autre chose,
+  quel que soit le séparateur (`[US-3160, WF-RIS-0040-A]`, `[US-3800, #3546]`) : chacun prend son
+  crochet, `[US-3160] [WF-RIS-0040-A]`. Un lot ajouté à une US (`[US-3900b]`), un numéro d'issue
+  (`[#2916]`) ou de défaut (`[défaut n° 20]`), seuls dans le leur, sont acceptés, sans être comptés.
 
 Un test cite l'exigence dont il éprouve le Vérif, pas celle dont il parle. Un test qui ne
 couvre aucune exigence — un outil, un détail de réalisation — n'en cite aucune.
