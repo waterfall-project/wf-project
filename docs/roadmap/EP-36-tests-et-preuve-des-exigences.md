@@ -543,6 +543,20 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
 - #6098 — le collage en mode « Insérer », instabilité de la file vue une quatrième fois (premier
   passage de #7176) : un lot ajouté par le pilote, US-3410b #7183, sonnet, ≈ 35, qui reprend le
   correctif d'`epic/EP-39` (US-5010e, PR #7026).
+- #7177 — des citations voisines de celles qu'a jugées US-3450b, qui n'éprouvent pas ce qu'elles
+  citent, et #7178 — une exigence entre parenthèses dans un titre du front, ni comptée ni refusée :
+  un lot ajouté, US-3450c #7190, opus, ≈ 120, après US-3450b ; la parenthèse est dite mention,
+  jamais citation, et `make requirements` ne la refuse pas.
+- #7182, #7185 — la barre latérale en écran étroit perd le focus quand l'élément d'où l'on vient ne
+  peut plus le recevoir, ou quand elle est rouverte avant l'arrivée de la page suivie : rattachés à
+  US-4810d #7180, porté à ≈ 60 ; #7184 (un lien qui ne change que la requête, lecture du code
+  seulement) : sans suite.
+- #7179 — « figure dans la matrice » de WF-RIS-0040-A : la matrice est la table des décomptes, le
+  nuage place l'opportunité à part ; la précision va à la prochaine version de la spécification
+  (libellé `specification`), sans code.
+- #7186 — le commentaire du choix du mode « Insérer » de `paste.spec.ts` est reformulé à la reprise
+  de `main` par `epic/EP-36` qui suit EP-39 ; le clic refait jusqu'à cocher est laissé, #6098 rouvert
+  s'il revient.
 
 ## Conception
 
