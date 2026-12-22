@@ -1,0 +1,9 @@
+{
+  "summary": "La mise à jour du devis propre d'un risque : une ligne de 100 heures que le devis propre porte à 130 et que le projet a réestimée à 110 garde 130, et le compte rendu la nomme, avec les deux valeurs (WF-RIS-0070).",
+  "examples": ["WF-RIS-0070-A#812c8f07b789"],
+  "line": "Câblage",
+  "base_hours": "100",
+  "own_hours": "130",
+  "main_hours": "110",
+  "kept": {"change": "kept", "label": "Câblage", "fields": ["hours"], "branch": "130", "project": "110"}
+}

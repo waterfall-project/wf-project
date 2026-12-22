@@ -230,9 +230,8 @@ class Pending:
     lot: str
 
 
-# The lots that give the examples left their test: L3 the update, the merge and the occurrence; L4
-# the rates, the activity, the capacity, the probability and the severity.
-_L3 = "US-4730/L3"
+# The lot that gives the examples of the core left their test: the rates, the activity, the
+# capacity, the probability and the severity.
 _L4 = "US-4730/L4"
 # The examples of EP-45 whose rule is delivered and that no test of the harness replays yet
 # (#7163, decision of the author of 2026-12-22).
@@ -242,8 +241,6 @@ _EP45_REVISIONS = "livré par EP-45 (US-4890 / US-4940), attend son test du harn
 _US_5240 = "attend EP-46 (US-5240)"
 _IN_SQL = "in SQL alone"
 _SQL = f"computed {_IN_SQL}"
-_MERGE = f"the merge of a differential writes its lines, {_SQL} (core/revisions)"
-_OCCURRENCE = f"the occurrence of a risk writes its lines into the main structure, {_SQL}"
 _OWN_ESTIMATE = (
     f"the severity of an own estimate is the gap of its totals and its base's, {_SQL} "
     "(estimate.severities, own_estimate_gap)"
@@ -264,7 +261,6 @@ PENDING: tuple[Pending, ...] = (
     Pending("WF-INTF-0120-A#0acc6d0fed79", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#0c67e94dfea3", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#2cc539057c1a", _US_5240, "US-5240"),
-    Pending("WF-PLA-0170-A#f074a9bf18fa", _MERGE, _L3),
     Pending(
         "WF-PRJ-0090-A#16d1304bee60",
         "the estimate and the indicators of a project, which no probability enters, are read "
@@ -277,7 +273,6 @@ PENDING: tuple[Pending, ...] = (
         f"the own estimate of a risk and an amendment are priced {_IN_SQL}",
         _L4,
     ),
-    Pending("WF-RAE-0010-A#ad832f038c00", _MERGE, _L3),
     Pending(
         "WF-REF-0100-A#91525288dcb7",
         f"the hours a month of a role are {_SQL} (resource_settings, _monthly_hours)",
@@ -285,8 +280,6 @@ PENDING: tuple[Pending, ...] = (
     ),
     Pending("WF-REF-0210-A#496c02d9857b", _ACTIVITY_RATE, _L4),
     Pending("WF-REF-0210-A#7eb317379cc7", _ACTIVITY_RATE, _L4),
-    Pending("WF-REV-0050-A#1779578395bf", _MERGE, _L3),
-    Pending("WF-REV-0050-A#96932a83414d", _MERGE, _L3),
     Pending("WF-REV-0100-A#36fafebe6e72", _EP45_REVISIONS, _DELIVERED),
     Pending("WF-REV-0100-A#3d1b134491e4", _EP45_REVISIONS, _DELIVERED),
     Pending("WF-REV-0100-A#67dd85188af3", _EP45_REVISIONS, _DELIVERED),
@@ -306,20 +299,6 @@ PENDING: tuple[Pending, ...] = (
         _DELIVERED,
     ),
     Pending("WF-RIS-0050-A#805fb12808c2", _OWN_ESTIMATE, _L4),
-    Pending(
-        "WF-RIS-0050-A#f3002ed87630",
-        f"the reserve and the reference budget after an amendment are written by the merge, {_SQL}",
-        _L3,
-    ),
-    Pending("WF-RIS-0060-A#1640209a578f", _OCCURRENCE, _L3),
-    Pending("WF-RIS-0060-A#474d7bce167a", _OCCURRENCE, _L3),
-    Pending("WF-RIS-0060-A#700192196e52", _OCCURRENCE, _L3),
-    Pending("WF-RIS-0060-A#9bb09779ea42", _OCCURRENCE, _L3),
-    Pending(
-        "WF-RIS-0070-A#812c8f07b789",
-        f"the update of an own estimate is written {_IN_SQL} (core/risks)",
-        _L3,
-    ),
     Pending("WF-RIS-0080-A#3a9a16157bae", _OWN_ESTIMATE, _L4),
     Pending("WF-RIS-0080-A#a89181f35d17", _OWN_ESTIMATE, _L4),
     Pending("WF-RIS-0080-A#b9862643d55d", _OWN_ESTIMATE, _L4),
@@ -330,7 +309,8 @@ PENDING: tuple[Pending, ...] = (
 
 Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
 may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine whose rule was pure
-or parted from the session; US-4730/L3 and US-4730/L4 take out theirs, each as it gives the test.
+or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence;
+US-4730/L4 takes out its own as it gives the test.
 The entries "livré par EP-45" are rules EP-45 delivered, which US-4730c gives their test; those
 "attend EP-46" and "attend EP-48" are not delivered yet, and each of these EPICs takes out its own.
 """
@@ -343,16 +323,12 @@ FROZEN_PENDING: frozenset[str] = frozenset(
         "WF-INTF-0120-A#0acc6d0fed79",
         "WF-INTF-0120-A#0c67e94dfea3",
         "WF-INTF-0120-A#2cc539057c1a",
-        "WF-PLA-0170-A#f074a9bf18fa",
         "WF-PRJ-0090-A#16d1304bee60",
         "WF-PRJ-0100-A#2d53b9a4f262",
         "WF-PRJ-0100-A#965a4dbdbbcf",
-        "WF-RAE-0010-A#ad832f038c00",
         "WF-REF-0100-A#91525288dcb7",
         "WF-REF-0210-A#496c02d9857b",
         "WF-REF-0210-A#7eb317379cc7",
-        "WF-REV-0050-A#1779578395bf",
-        "WF-REV-0050-A#96932a83414d",
         "WF-REV-0100-A#36fafebe6e72",
         "WF-REV-0100-A#3d1b134491e4",
         "WF-REV-0100-A#67dd85188af3",
@@ -360,12 +336,6 @@ FROZEN_PENDING: frozenset[str] = frozenset(
         "WF-RIS-0010-A#777af2ed0c32",
         "WF-RIS-0030-A#16c960903e70",
         "WF-RIS-0050-A#805fb12808c2",
-        "WF-RIS-0050-A#f3002ed87630",
-        "WF-RIS-0060-A#1640209a578f",
-        "WF-RIS-0060-A#474d7bce167a",
-        "WF-RIS-0060-A#700192196e52",
-        "WF-RIS-0060-A#9bb09779ea42",
-        "WF-RIS-0070-A#812c8f07b789",
         "WF-RIS-0080-A#3a9a16157bae",
         "WF-RIS-0080-A#a89181f35d17",
         "WF-RIS-0080-A#b9862643d55d",

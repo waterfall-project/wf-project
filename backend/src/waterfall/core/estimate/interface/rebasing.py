@@ -59,7 +59,7 @@ from waterfall.core.resource_settings.interface import role_calendars
 from waterfall.core.revisions.interface import RebasePart
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    from collections.abc import Collection, Iterator, Mapping, Sequence
 
     from sqlalchemy.orm import Session
 
@@ -78,7 +78,7 @@ COUPLED = frozenset({"resource_role", "hours", "unit_disbursement"})
 
 
 @dataclass(frozen=True, slots=True)
-class _Line:
+class Line:
     """A line of a structure: its lineage, its node, the lineage of its task, its columns."""
 
     lineage: UUID
@@ -91,7 +91,7 @@ class _Line:
         return self.task if name == PARENT else getattr(self.row, _COLUMN[name])
 
 
-def _fields(old: _Line, new: _Line) -> frozenset[str]:
+def _fields(old: Line, new: Line) -> frozenset[str]:
     """Name the fields that differ between two states of a line, by lineage."""
     return frozenset(name for name in FIELDS if old.value(name) != new.value(name))
 
@@ -114,7 +114,7 @@ def _difference(change: str, named: tuple[UUID, str], fields: list[str]) -> Json
     }
 
 
-def _read(rebasing: StructureRebasing, where: RebasedLines) -> tuple[dict[UUID, _Line], ...]:
+def _read(rebasing: StructureRebasing, where: RebasedLines) -> tuple[dict[UUID, Line], ...]:
     """Read the lines of the base, the differential and the main structure, by lineage.
 
     The provision lines left out: a base and a differential hold none.
@@ -124,7 +124,7 @@ def _read(rebasing: StructureRebasing, where: RebasedLines) -> tuple[dict[UUID, 
     rows = {row.node_id: row for row in line_rows(rebasing.session, rebasing.project_id, nodes)}
     return tuple(
         {
-            each.lineage_id: _Line(
+            each.lineage_id: Line(
                 each.lineage_id, each.node_id, each.task_lineage_id, rows[each.node_id]
             )
             for each in side
@@ -135,7 +135,7 @@ def _read(rebasing: StructureRebasing, where: RebasedLines) -> tuple[dict[UUID, 
 
 
 @dataclass(slots=True)
-class _Update:
+class Update:
     """What the estimate finds of an update, as it goes: its differences, the roles it leaves.
 
     ``roles`` the roles of the lines each task the update leaves bears once updated, by lineage.
@@ -151,10 +151,10 @@ class _Update:
     roles: dict[UUID, set[UUID]] = field(default_factory=dict[UUID, set[UUID]])
     placed: dict[UUID, UUID | None] = field(default_factory=dict[UUID, UUID | None])
     by_main: set[UUID] = field(default_factory=set[UUID])
-    updates: dict[UUID, tuple[frozenset[str], _Line]] = field(
-        default_factory=dict[UUID, tuple[frozenset[str], _Line]]
+    updates: dict[UUID, tuple[frozenset[str], Line]] = field(
+        default_factory=dict[UUID, tuple[frozenset[str], Line]]
     )
-    created: dict[UUID, tuple[_Line, UUID]] = field(default_factory=dict[UUID, tuple[_Line, UUID]])
+    created: dict[UUID, tuple[Line, UUID]] = field(default_factory=dict[UUID, tuple[Line, UUID]])
 
     def placed_under(self, task: UUID, *, held: bool = True) -> UUID | None:
         """Give the task a line goes under once updated: its own, or where its own goes.
@@ -200,7 +200,7 @@ class _Update:
         if self.leave(line, task, role) is not None:
             self.differences.append(_difference("kept", line, _ordered(fields)))
 
-    def both(self, own: _Line, old: _Line, new: _Line) -> None:
+    def both(self, own: Line, old: Line, new: Line) -> None:
         """Carry what the main structure changes of a line, keep what the differential changes.
 
         A task the differential moves the line to and that leaves keeps its parent, named (rule 3).
@@ -250,16 +250,17 @@ class _Update:
             self.differences.append(found)
 
 
-def _found(
-    where: RebasedLines, lines: tuple[dict[UUID, _Line], ...], labels: Mapping[UUID, LineLabels]
-) -> _Update:
+def found_lines(
+    where: RebasedLines, lines: tuple[dict[UUID, Line], ...], labels: Mapping[UUID, LineLabels]
+) -> Update:
     """Find what the update carries and keeps of the lines, in the order of the differential.
 
     Then the lines the main structure adds, in its order. ``labels`` those of the lines of the
-    differential and of the main structure, which a kept difference says its values with.
+    differential and of the main structure, which a kept difference says its values with. Pure: the
+    numeric examples of the update replay it (US-4730).
     """
     base, own, main = lines
-    found = _Update(where, labels)
+    found = Update(where, labels)
     for lineage, line in own.items():
         named = (lineage, line.row.label)
         role = line.row.resource_role_id
@@ -292,7 +293,7 @@ def _found(
 
 def _refusals(
     rebasing: StructureRebasing,
-    found: _Update,
+    found: Update,
     calendars: dict[UUID, UUID],
 ) -> Iterator[Json]:
     """Refuse each task the update leaves whose roles' calendars share no hour in the week.
@@ -335,9 +336,16 @@ def _copied(taken: EstimateLine, node_id: UUID, rebasing: StructureRebasing) -> 
     return EstimateLine(**columns)
 
 
-def _write(
-    rebasing: StructureRebasing, found: _Update, lines: tuple[dict[UUID, _Line], ...]
-) -> None:
+def carry_fields(row: EstimateLine, source: EstimateLine, names: Collection[str]) -> None:
+    """Take on a line of the differential the columns named, as the main structure's line has them.
+
+    Pure but for ``row``, which it changes: a numeric example of WF-REV-0050 replays it (US-4730).
+    """
+    for name in names:
+        setattr(row, _COLUMN[name], getattr(source, _COLUMN[name]))
+
+
+def _write(rebasing: StructureRebasing, found: Update, lines: tuple[dict[UUID, Line], ...]) -> None:
     """Write what the update finds of the lines: their nodes by the planning, then their facets.
 
     A column carried is taken of the main structure's line, the counter of the line advancing; a
@@ -356,8 +364,7 @@ def _write(
     held = {each.node_id: each for each in rows_of(session, project_id, changed)}
     for lineage, (names, new) in found.updates.items():
         row, source = held[own[lineage].node_id], taken[new.node_id]
-        for name in names:
-            setattr(row, _COLUMN[name], getattr(source, _COLUMN[name]))
+        carry_fields(row, source, names)
         row.lock_version += 1
         row.updated_at, row.updated_by = act.at, act.author
     for lineage, (line, _) in found.created.items():
@@ -374,7 +381,7 @@ def rebase_lines(rebasing: StructureRebasing) -> RebasePart:
     where = rebased_lines(rebasing)
     lines = _read(rebasing, where)
     rows = [each.row for side in lines[1:] for each in side.values()]
-    found = _found(where, lines, line_labels(rebasing.session, rebasing.project_id, rows))
+    found = found_lines(where, lines, line_labels(rebasing.session, rebasing.project_id, rows))
     if rebasing.applying:
         _write(rebasing, found, lines)
     calendars = role_calendars(
@@ -420,7 +427,7 @@ def line_gap(
     rows = {row.node_id: row for row in line_rows(session, project_id, nodes)}
     base, structure = (
         {
-            each.lineage_id: _Line(
+            each.lineage_id: Line(
                 each.lineage_id, each.node_id, each.task_lineage_id, rows[each.node_id]
             )
             for each in side
