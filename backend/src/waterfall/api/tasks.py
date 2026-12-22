@@ -24,10 +24,12 @@ router = APIRouter(tags=["tasks"])
 
 
 # Where a task that succeeded gives its result, by its kind: the backup it took, the report of the
-# reading of the accounts, and the file of an export, which ``getBackgroundTaskResult`` downloads
-# until it is downloaded to the end or expires (WF-DAT-0120).
+# reading of the accounts, the revision an opening opened, which ``getRevision`` reads (US-4910/L2),
+# and the file of an export, which ``getBackgroundTaskResult`` downloads until it is downloaded to
+# the end or expires (WF-DAT-0120).
 BACKUPS = "/api/v1/backups"
 IDENTITY_SYNC_REPORT = "/api/v1/identity-syncs/latest"
+PROJECTS = "/api/v1/projects"
 TASKS = "/api/v1/tasks"
 
 
@@ -37,6 +39,8 @@ def result_url(row: BackgroundTask) -> str | None:
         return None
     if row.kind == "backup" and row.result is not None:
         return f"{BACKUPS}/{row.result['backup_id']}"
+    if row.kind == "revision_open" and row.result is not None:
+        return f"{PROJECTS}/{row.result['project_id']}/revisions/{row.result['revision_id']}"
     if row.kind == "export":
         return f"{TASKS}/{row.id}/result" if has_file(row.result) else None
     return IDENTITY_SYNC_REPORT if row.kind == "identity_sync" else None

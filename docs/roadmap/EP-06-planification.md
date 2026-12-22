@@ -1257,6 +1257,13 @@ comme dans MS Project, **afin de** lire un planning juste sans le dater à la ma
 - écart : `WF-PLA-0020-A` — « Un prédécesseur lié fin à début à une récapitulative, dont une
   subordonnée manuelle est datée avant sa fin, est signalé avec cette subordonnée. » : ajouté par la
   spécification 1.0.7 (#3368) ; #3984 l'éprouve ;
+- écart : `WF-PLA-0020-A` — « La date de début ou de fin saisie sur un jalon en mode manuel place le
+  jalon à cette date, au début de la journée travaillée, et il reste un jalon ; son successeur lié
+  fin à début commence le même jour. » : ajouté par la spécification 1.0.16 (#7090) ; EP-48 le
+  réalise (US-5340) ;
+- écart : `WF-PLA-0020-A` — « Un début et une fin différents envoyés ensemble pour un jalon sont
+  refusés, en nommant la règle, et rien n'est écrit. » : ajouté par la spécification 1.0.16
+  (#7090) ; EP-48 le réalise (US-5340) ;
 - `WF-PLA-0030-A` — « Les quatre types et un décalage négatif sont importés, saisis et exportés
   sans perte. » : saisis par `setPredecessors`, conservés avec leur type, leur valeur et leur
   unité ; importés et exportés, par US-1430 ;
@@ -1521,6 +1528,9 @@ s'importent de la même façon.
   visée (`structure_id`) est seule écrite ; une seconde structure ne se pose pas autour du service
   (`cost_structure.kind` n'admet que `main`), et les devis propres sont d'EP-08, qui clôt (cadrage
   d'EP-07, décision de l'auteur du 2026-11-07) ;
+- écart : `WF-INTF-0090-A` — « Un devis importé depuis l'onglet « Avenants » de la page de chiffrage
+  s'applique à l'avenant lu, et laisse la structure principale inchangée. » : ajouté par la
+  spécification 1.0.16 (#6412) ; EP-46 le réalise (US-5230) ;
 - `WF-ARC-0110-A` — « Aucune réponse de l'API ne contient de phrase destinée à l'utilisateur. »
 - `WF-ARC-0110-A` — « Un import fait par un utilisateur en français, relu par un utilisateur en
   anglais, présente son compte rendu en anglais. » : le compte rendu est conservé en codes et

@@ -77,7 +77,7 @@ def base_id(project: Costed, structure_id: str) -> UUID:
     """Read the identifier of the base of a differential, around the service."""
     with project.stage.database.transaction() as session:
         found = session.scalar(
-            select(CostStructure.id).where(CostStructure.differential_id == UUID(structure_id))
+            select(CostStructure.base_id).where(CostStructure.id == UUID(structure_id))
         )
     assert found is not None
     return found
@@ -401,8 +401,8 @@ def test_the_key_of_the_cache_of_the_indicators_does_not_count_the_base(
     api: ContractClient, project: Costed
 ) -> None:
     # « l'empreinte ne compte pas la base » : the stamps of the nodes and of the lines are the same
-    # with the base and once it is deleted around the service — its nodes, its tasks and its lines
-    # would change the counts.
+    # with the base and once its content is deleted around the service — its nodes, its tasks and
+    # its lines would change the counts. The structure stays: a differential names its base (EP-45).
     stage = project.stage
     structure_id = opened_amendment(api, project)
     on(project.tree, structure_id).made("Essais")
@@ -421,7 +421,6 @@ def test_the_key_of_the_cache_of_the_indicators_does_not_count_the_base(
         connection.execute(delete(EstimateLine).where(EstimateLine.node_id.in_(nodes)))
         connection.execute(delete(Task).where(Task.node_id.in_(nodes)))
         connection.execute(delete(Node).where(Node.structure_id == base))
-        connection.execute(delete(CostStructure).where(CostStructure.id == base))
     assert stamps() == with_base
 
 

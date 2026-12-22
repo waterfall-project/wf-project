@@ -6,7 +6,7 @@ The cost settings of the installation, outside any project, which each project u
 
 From top to bottom, each part under its title:
 
-- [the cost types and categories](FBS-3.1.1.md): two tables, the **Cost types** then the **Cost categories**;
+- [the cost types and categories](FBS-3.1.1.md): three tables, the **Cost types**, the **Cost categories** then the **Activities**;
 - the [hourly rates](FBS-3.1.2.md): a row per labour category, a column per year.
 
 Each table is sorted, searched, filtered and paged by the server, and keeps its own height. The lists show only the active objects by default; the “State” filter also shows the deactivated ones: nothing is deleted in the reference data, an object is deactivated and can be reactivated. A deactivated object is no longer offered for entry, and stays readable wherever it is used.
@@ -36,6 +36,6 @@ Nothing is computed here: each table shows the objects as the server holds them,
 
 ## See also
 
-- [The cost types and categories](FBS-3.1.1.md), [the hourly rates](FBS-3.1.2.md), [the actual cost extraction mapping](FBS-3.1.3.md);
+- [The cost types and categories](FBS-3.1.1.md), [the hourly rates](FBS-3.1.2.md), [the actual cost extraction mapping](FBS-3.5.md);
 - [the resource settings](FBS-3.2.md), where each resource role is attached to a labour category;
 - [the portfolio cost structure](FBS-2.4.md), which breaks the amounts down by cost type.

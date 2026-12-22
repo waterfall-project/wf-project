@@ -1,0 +1,8 @@
+{
+  "summary": "Le devis de l'avenant 2 « reprise des essais » exporté filtré à ce qu'il change, sa présentation portant la mention de périmètre qui nomme l'avenant, ouvert pour un import sur la structure principale de la révision courante : il en supprimerait toutes les lignes absentes du fichier ; refusé à la lecture de l'en-tête, avant toute analyse, la condition nommée par le code ; rien n'est mis en file. Le même fichier s'importe sur un différentiel, sans rien retirer (import_filtered_analysed ; WF-INTF-0100, #6460, #6766).",
+  "value": {
+    "code": "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL",
+    "status": 422,
+    "correlation_id": "01926f3a-7c00-7000-8000-787eb070f1ee"
+  }
+}

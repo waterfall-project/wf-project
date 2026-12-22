@@ -648,6 +648,10 @@ ErrorCode:
     # (`PastePreview.source`, `PasteRejection`, WF-IHM-0180; #5587).
     - PASTE_SOURCE_UNKNOWN
     - FILE_FORMAT_UNREADABLE
+    # An estimate exported filtered to what a differential designates, opened for an import on
+    # another structure than a differential, where its absent lines would be removed: refused at
+    # the opening, before any analysis (422 of `openImport`, WF-INTF-0100; #6460, #6766).
+    - FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL
     # A role or calendar entry that would leave a task without any working hour
     # in the week; also a reason for rejecting a pasted or imported line (WF-PLA-0010).
     - TASK_WITHOUT_WORKING_HOURS
@@ -1288,7 +1292,14 @@ BackgroundTaskRef:
         (`declareRiskOccurrence`); `export` produces an export file, read through
         `getBackgroundTaskResult` (`requestExport`); the image of the task tree is not drawn
         beyond one hundred million pixels, the task then failing with
-        `TASK_TREE_IMAGE_TOO_LARGE` (WF-PLA-0120).
+        `TASK_TREE_IMAGE_TOO_LARGE` (WF-PLA-0120); `revision_open` opens the current revision
+        of a project, a copy of its last marked one, its progress one step for each table copied,
+        and fails without creating anything with the code of what refuses the opening — the
+        refusals of `createRevision`, judged again, or the dating of the copy (`createRevision`,
+        WF-REV-0010, WF-ARC-0090; EP-45, #6456). The copy is dated with the duration units and
+        the calendars of the opening (WF-PLA-0160); the two codes of its refusal are those of
+        `problem`, never of a 422 of `createRevision` (WF-PLA-0150, WF-PLA-0010; #2505,
+        #4413, #4669).
       enum:
         - import_analysis
         - import_apply
@@ -1299,6 +1310,7 @@ BackgroundTaskRef:
         - backup
         - restore
         - identity_sync
+        - revision_open
     status: { $ref: '#/BackgroundTaskStatus' }
     progress:
       type: integer
@@ -1331,6 +1343,8 @@ BackgroundTaskRef:
         Where to read the result, when the task produces one: a path under `/api/v1`, like
         the examples; null otherwise. That of an account reading
         (`identity_sync`) designates the latest report, which is not necessarily that of the
-        task: a reading completed since has replaced it. That of an export (`export`) is null once
+        task: a reading completed since has replaced it. That of an opening (`revision_open`)
+        designates the revision it opened, which `getRevision` reads, as it stands when it is
+        read. That of an export (`export`) is null once
         the file is deleted, after its first complete download or at the end of
         twenty-four hours (`getBackgroundTaskResult`, WF-DAT-0120).

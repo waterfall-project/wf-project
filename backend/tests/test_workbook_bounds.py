@@ -291,13 +291,14 @@ def test_the_prototypes_of_the_specification_pass_the_bounds() -> None:
 
 @pytest.mark.story("US-3190")
 def test_the_readers_materialise_the_tabs_their_format_reads_alone() -> None:
-    # The first tab of an estimate is read in its header; « Devis » and « Paramètres » are not
-    # read, nor « Paramètres » of a remaining to commit.
+    # The first tab of an estimate is read in its header, with the row of the mention of scope of
+    # a filtered export (US-4950); « Devis » and « Paramètres » are not read, nor « Paramètres »
+    # of a remaining to commit.
     prototype = (PROTOTYPES / "devis-prototype.xlsx").read_bytes()
     sheets = dict(estimate_reader.load_sheets(prototype))
     assert "Devis" not in sheets
     assert "Paramètres" not in sheets
-    assert (len(sheets["Présentation"]), "Tâches" in sheets) == (2, True)
+    assert (len(sheets["Présentation"]), "Tâches" in sheets) == (3, True)
     rae = (PROTOTYPES / "rae-prototype.xlsx").read_bytes()
     read = dict(
         remaining_reader.load_sheets(

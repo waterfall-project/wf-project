@@ -28,7 +28,12 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol, cast, runtime_checkabl
 from uuid import UUID
 
 from waterfall.core.projects.interface import current_day
-from waterfall.core.revisions.interface import MAIN, list_cost_structures, read_revision
+from waterfall.core.revisions.interface import (
+    MAIN,
+    list_cost_structures,
+    read_revision,
+    structure_facts,
+)
 from waterfall.platform.database import frozen_reading, utc_now
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -108,6 +113,10 @@ TASK_SUCCEEDED = "task_succeeded"
 # The key of the payload that names the project: not ``project_id``, which makes the project wait
 # for the task (``project_task_pending``) — an export reads, and blocks no write.
 PROJECT = "project"
+# The kind whose export may be filtered to what a differential designates, and the key of the
+# payload that says it, written for a filtered export alone (``ExportRequest.filtered``, US-4950).
+FILTERED_KIND: ExportKind = "estimate"
+FILTERED = "filtered"
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,7 +165,8 @@ class ExportOrder:
     ``depth`` is the level an image of the task tree keeps (null, the whole depth), and the account
     names the language of a header; ``review_date`` is the one of a remaining to commit (EP-09);
     ``reading`` the parameters of the reading a monthly breakdown table exports, as asked, none for
-    another kind (US-4270).
+    another kind (US-4270); ``filtered`` an estimate of a differential exported filtered to what
+    it designates (US-4950).
     """
 
     project_id: UUID
@@ -166,6 +176,7 @@ class ExportOrder:
     depth: int | None
     review_date: date | None
     reading: ExportReading | None = None
+    filtered: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -264,6 +275,7 @@ class ExportAsked:
     depth: int | None
     review_date: date | None
     reading: ExportReading | None = None
+    filtered: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,8 +339,11 @@ def request_export(
     date of a remaining to commit is the day of the request unless it is named. A kind without a
     command of a revision — the portfolio's — is refused at ``/kind``, a monthly breakdown table of
     the project without its reading at ``/reading`` (422), before anything is read. What the
-    reading itself refuses, the task does, when it runs (US-4270). Nothing is written but the task,
-    which makes no project wait.
+    reading itself refuses, the task does, when it runs (US-4270). An export filtered is refused at
+    ``/filtered`` (422) for another kind than the estimate, before anything is read, and once the
+    structure is found, for one that is no differential not merged — the main structure, the own
+    estimate of a risk —, which designates nothing against a base (WF-INTF-0110; US-4950). Nothing
+    is written but the task, which makes no project wait.
     """
     if asked.kind not in EXPORT_COMMANDS:
         raise UnprocessableError(
@@ -338,6 +353,8 @@ def request_export(
         raise UnprocessableError(
             VALIDATION_FAILED, fields=(FieldError("/reading", VALIDATION_FAILED),)
         )
+    if asked.filtered and asked.kind != FILTERED_KIND:
+        raise _not_filtered()
     revision = read_revision(session, project_id, asked.revision_id, viewer)
     structures = list_cost_structures(session, project_id, asked.revision_id, viewer)
     if asked.structure_id is None:
@@ -349,6 +366,10 @@ def request_export(
     if not named:
         raise NotFoundError(NOT_FOUND)
     structure_id = named[0]
+    if asked.filtered:
+        facts = structure_facts(session, project_id, structure_id, lock=False)
+        if not facts.is_differential or facts.is_merged:
+            raise _not_filtered()
     if EXPORT_COMMANDS[asked.kind] not in {each.command for each in revision.commands}:
         missing = EXPORT_PERMISSIONS[asked.kind]
         raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": missing})
@@ -366,7 +387,17 @@ def request_export(
     if asked.kind in READ_KINDS and asked.reading is not None:
         # Kept for the kinds that read it alone, another ignoring it: its payload is as it was.
         payload["reading"] = asked.reading.written()
+    if asked.filtered:
+        # Written for a filtered export alone: the payload of a whole one is as it was.
+        payload[FILTERED] = True
     return submit(session, queue, "export", viewer.user_id, payload)
+
+
+def _not_filtered() -> UnprocessableError:
+    """Give the refusal of an export asked filtered that cannot be (422 ``/filtered``)."""
+    return UnprocessableError(
+        VALIDATION_FAILED, fields=(FieldError("/filtered", VALIDATION_FAILED),)
+    )
 
 
 def request_portfolio_export(
@@ -403,6 +434,7 @@ def _project_order(task: Task, requested_by: UUID) -> ExportOrder:
         depth=payload["depth"],
         review_date=None if review_date is None else date.fromisoformat(review_date),
         reading=ExportReading.kept(payload.get("reading")),
+        filtered=bool(payload.get(FILTERED, False)),
     )
 
 

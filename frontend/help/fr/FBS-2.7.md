@@ -5,8 +5,8 @@
 Les signaux qui disent qu’un projet en cours du périmètre n’est plus tenu. Sous le titre, le périmètre retenu et la date de calcul. Une table, **Signaux de santé du pilotage**, donne pour chaque signal son projet, ce qu’il signale et sa zone :
 
 - **Revue périodique en retard** : la dernière révision marquée du projet est plus ancienne que le délai maximal entre deux revues que fixe le référentiel ; le signal dit depuis combien de semaines.
-- **Risques non réexaminés** : des risques identifiés n’ont pas été réexaminés depuis la dernière révision marquée.
-- **Aucun coût réel depuis la dernière revue** : aucun coût réel n’a été importé depuis la dernière révision marquée.
+- **Risques non réexaminés** : des risques identifiés de la dernière révision marquée n’ont pas été réexaminés dans l’intervalle de cette revue : depuis la révision marquée précédente ou, pour la première revue, depuis le passage du projet à En cours.
+- **Aucun coût réel depuis la dernière revue** : aucun coût réel n’a été importé dans ce même intervalle, jusqu’à la dernière révision marquée. Un projet sans revue marquée depuis son passage à En cours ne porte aucun de ces deux signaux.
 - **Jalon contractuel dépassé** : un jalon inscrit au suivi temps/temps a passé sa date de référence sans être terminé ; le signal nomme le jalon et sa date.
 
 Sans signal, l’écran dit que le pilotage des projets du périmètre est tenu.

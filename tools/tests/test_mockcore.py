@@ -376,7 +376,8 @@ _RENAMED = {
         for identifier in (universe(WIRING), mockcore.lineage(WIRING))
     ),
     *(
-        ("paste_applied_amendment.json", identifier)
+        (name, identifier)
+        for name in ("paste_applied_amendment.json", "estimate_line_hours_amendment.json")
         for number in mockamendmentwrites.paste_targets()
         for identifier in (mockamendment.own_id(number), mockcore.lineage(number))
     ),
@@ -395,7 +396,8 @@ _RENAMED = {
 the wiring of the cabinets (``wftools.mockwrites``), as the update of the amendment 2 carries it
 (``wftools.mockrebase``, ``wftools.mockforms``), renamed again by the redo of its renaming
 undone (``wftools.mockundoable``, #2564), the three rows the block pasted on the
-amendment 2 relabels (``wftools.mockamendmentwrites``, #1277), and the trials on site the block
+amendment 2 relabels (``wftools.mockamendmentwrites``, #1277), and the entry that follows it on
+one of them (``wftools.mockamendmentredated``), and the trials on site the block
 that skips the line withdrawn relabels (#1278); and the own estimate of the risk 752 as the
 reference 101 froze it, whose nodes the occurrence merged as nodes of the core (#1788)."""
 

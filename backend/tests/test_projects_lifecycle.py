@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
+from opening_support import opened_revision
 from projects_support import MANAGING, PROJECTS, Scene, contribute, create, person, put_in_state
 from projects_support import scene as make_scene
 from sqlalchemy import insert, select, update
@@ -121,9 +122,7 @@ def next_of(api: ContractClient, stage: Scene) -> dict[str, Any]:
 
 def open_revision(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
-    response = api.post(path_of(stage, "revisions"), headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, path_of(stage, "revisions"), stage.manager.headers)
 
 
 def pend_marking(api: ContractClient, stage: Scene) -> None:
@@ -739,7 +738,7 @@ def test_an_exit_abandoning_the_revision_asks_for_the_permission_to_abandon_one(
     )
     project = create(api, chief, label="Sans abandon")
     path = f"{PROJECTS}/{project['project_id']}"
-    assert api.post(f"{path}/revisions", headers=chief.headers, json={}).status_code == 201
+    opened_revision(api, f"{path}/revisions", chief.headers)
     body = {
         "to_state": "abandoned",
         "confirmed": True,
@@ -760,9 +759,9 @@ def test_an_exit_whose_revision_is_not_found_without_the_counter_moving_stays_a_
     # is a 404, not the 412 of an exit that lost the race: the counter of the project is the one
     # read, nothing moved it.
     other = create(api, stage.manager, label="Autre projet")
-    foreign = api.post(
-        f"{PROJECTS}/{other['project_id']}/revisions", headers=stage.manager.headers, json={}
-    ).json()
+    foreign = opened_revision(
+        api, f"{PROJECTS}/{other['project_id']}/revisions", stage.manager.headers
+    )
     put_in_state(
         stage.owner,
         stage.project["project_id"],

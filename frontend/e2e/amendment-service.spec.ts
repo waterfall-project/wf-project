@@ -3,7 +3,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { contractualise, prepare } from "./amendment-flow";
-import { structureButton, structureTabs } from "./banner";
+import { banner, structureButton, structureTab } from "./banner";
 import { WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
@@ -43,11 +43,14 @@ test("opens the amendment « Préparer un avenant » creates, names it in the ba
     const form = page.getByRole("form", { name: "Abandonner l’avenant" });
     await form.getByRole("button", { name: /Confirmer l’abandon/ }).click();
     await expect(page).not.toHaveURL(/structure=/, { timeout: WORKING });
-    // The grid reads the main structure, the only one left: the banner offers no tab, the revision
-    // having neither an amendment nor a risk (US-4200). No count of tasks is asserted: it is what
-    // `seedPlanning` wrote, not what this proves.
+    // The grid reads the main structure, the only one left: its tab is the one selected, and the
+    // toggle « Avenants » (US-4960b) counts none, the revision having no amendment left. No count
+    // of tasks is asserted: it is what `seedPlanning` wrote, not what this proves.
     await expect(page.getByText(/Structure principale/).first()).toBeVisible({ timeout: WORKING });
-    await expect(structureTabs(page)).toHaveCount(0);
+    await expect(structureTab(page, "Projet")).toHaveAttribute("aria-selected", "true");
+    await expect(
+      banner(page).getByRole("button", { name: "Avenants 0, 0 avenant" }),
+    ).toHaveAttribute("aria-expanded", "false");
     await expect(named(page, "Avenant service")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Abandonner l’avenant" })).toHaveCount(0);
   } finally {

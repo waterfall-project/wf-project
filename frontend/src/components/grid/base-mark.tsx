@@ -7,8 +7,8 @@
  * over the cell or the cell has the focus of the keyboard, and, for a reader of the screen, in the
  * content of the cell itself, after its value — the sign and that text carry the class that
  * excludes them from a selection (`select-none`), so that the browser's copy of a cell leaves them
- * out. The grid compares nothing: it marks the cell the server names (`ComparedNodeRead.base`) and
- * shows the value the server gives (WF-ARC-0020).
+ * out. The grid compares nothing: it marks the cell the server names (`ComparedNodeRead.base`, and
+ * `Node.base` on a branch, US-4920) and shows the value the server gives (WF-ARC-0020).
  *
  * The cell is the target of the pointer and of the keyboard, not the mark: the mark follows the
  * cell it is in, by its events. Its tooltip, a Radix root, mounts while it is shown alone: a

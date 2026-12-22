@@ -4,7 +4,7 @@
 
 La troisième carte des [indicateurs projets](FBS-4.8.md), avec sa date de calcul : quelle part du travail promis est faite, indépendamment de ce qu’elle a coûté.
 
-- **Avancement physique** : la [valeur acquise](notions/valeur-acquise.md) rapportée au [budget de référence](notions/budget-de-reference.md), en pourcentage.
+- **Avancement physique** : la [valeur acquise](notions/valeur-acquise.md) rapportée au [budget de référence](notions/budget-de-reference.md), en pourcentage. Non calculable sans budget de référence.
 - Les grandeurs dont il se déduit : **Valeur acquise** et **Budget de référence**.
 
 La valeur acquise s’obtient tâche par tâche, à la terminaison, jamais par un pourcentage saisi : l’avancement physique progresse par paliers, et sa finesse est celle du découpage du planning. Une tâche démarrée à 90 % de son temps ne compte pas encore. C’est une conséquence assumée de la méthode, non un défaut de calcul.

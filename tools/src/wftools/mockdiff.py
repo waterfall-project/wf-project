@@ -50,33 +50,6 @@ COMPARED_ALWAYS = (*ALWAYS, "base", "deltas")
 """What a comparison renders of each node whatever `fields` names: the base and the deltas too,
 each reduced to the fields read (``read_with_fields``)."""
 
-_TASK_CHANGES = (
-    ("dates", ("start", "finish")),
-    ("duration", ("duration",)),
-    ("progress", ("progress",)),
-)
-_LINE_CHANGES = (
-    ("budgeted_amount", ("budgeted_amount",)),
-    ("reestimated_amount", ("reestimated_amount",)),
-    ("payment_delay_days", ("payment_delay_days",)),
-    ("subproject", ("subproject_id",)),
-    ("cost_category", ("cost_category_id",)),
-)
-
-
-def changes(row: mockcore.Row, was: mockcore.Row) -> list[JsonValue]:
-    """Return what changed of a node from one structure to the other, in the order of the enum."""
-    facet = cast("dict[str, JsonValue]", row.node[row.kind])
-    old = cast("dict[str, JsonValue]", was.node[was.kind])
-    kinds = _TASK_CHANGES if row.kind == mockcore.TASK else _LINE_CHANGES
-    found: list[JsonValue] = [
-        name for name, keys in kinds if any(facet.get(key) != old.get(key) for key in keys)
-    ]
-    if row.parent != was.parent:
-        found.append("parent")
-    return found
-
-
 NOT_COMPARED = frozenset(
     {
         "node_id",
@@ -330,9 +303,10 @@ def marked(
     """Return the nodes of a structure read against its base, marked, in the order of the plan.
 
     Each node as the structure read renders it, or as the base did for a node removed, with its
-    place in the tree rendered, its difference and its changes; a node removed is read only.
-    ``compared``, a revision read against a revision (``compareRevisions``): each node judged on
-    every value it carries, and with its base and its deltas, null but for a node modified.
+    place in the tree rendered, its difference, its changes and the values its base carried, null
+    but for a node modified (`Node.base`, #6457); a node removed is read only. Each node judged on
+    every value it carries, a branch as a comparison (#6457). ``compared``, a revision read
+    against a revision (``compareRevisions``): with its deltas too, which a branch does not serve.
     """
     was = {row.number: row for row in before}
     now = {row.number: row for row in after}
@@ -366,12 +340,10 @@ def marked(
             marks[number] = REMOVED
         else:
             differs = differing(now[number], was[number], ids, same)
-            own[number] = (
-                named(now[number].kind, differs) if compared else changes(now[number], was[number])
-            )
+            # A branch is judged as a comparison is, on every value: what no change names is
+            # ``other`` (``NodeChange``, #6457, which revisits #5794).
+            own[number] = named(now[number].kind, differs)
             below = any(marks[child] != UNCHANGED for child in children.get(number, []))
-            # A node read as a differential that differs by values no change names is modified
-            # all the same, its changes empty (``NodeDifference``, #5794).
             marks[number] = (
                 MODIFIED if own[number] or differs or below or number in left else UNCHANGED
             )
@@ -393,12 +365,14 @@ def marked(
             node["editable_fields"] = []
         node["difference"] = marks[number]
         node["changes"] = own.get(number, [])
+        node["base"] = None
         if compared:
-            node["base"], node["deltas"] = None, None
-            if marks[number] == MODIFIED:
-                node["base"], node["deltas"] = base_and_deltas(
-                    now[number], was[number], ids, same, rendered
-                )
+            node["deltas"] = None
+        if marks[number] == MODIFIED:
+            base, deltas = base_and_deltas(now[number], was[number], ids, same, rendered)
+            node["base"] = base
+            if compared:
+                node["deltas"] = deltas
         nodes.append(node)
     return nodes
 

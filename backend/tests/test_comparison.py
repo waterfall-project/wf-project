@@ -27,6 +27,7 @@ from estimate_support import YEAR, Costing, Lines, costing, task_in
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from nodes_support import Tree, faults, opened, refusal, set_progress
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene, create, designate
 from projects_support import scene as make_scene
 from sqlalchemy import delete, select, update
@@ -593,7 +594,7 @@ def test_between_two_reference_years_only_the_re_estimated_amounts_differ_by_the
             .where(Project.id == UUID(stage.project["project_id"]))
             .values(inflation_rate=Decimal("0.03"))
         )
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     amendment = opened(api, stage)
     assert amendment["reference_year"] == YEAR + 1
     following = Tree(api, stage, amendment)
@@ -637,7 +638,7 @@ def test_between_two_reference_years_a_disbursement_line_differs_by_its_projecte
             .where(Project.id == UUID(stage.project["project_id"]))
             .values(inflation_rate=Decimal("0.03"))
         )
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     amendment = opened(api, stage)
     assert amendment["reference_year"] == YEAR + 1
     following = Tree(api, stage, amendment)
@@ -987,10 +988,9 @@ def test_a_current_base_is_refused_and_a_revision_of_another_project_is_not_foun
     )
     assert comparison(api, stage, (offer, current)).status_code == 200
     other = create(api, stage.manager, label="Extension")
-    answer = api.post(
-        f"{PROJECTS}/{other['project_id']}/revisions", headers=stage.manager.headers, json={}
+    answer = opened_revision(
+        api, f"{PROJECTS}/{other['project_id']}/revisions", stage.manager.headers
     )
-    assert answer.status_code == 201, answer.text
-    foreign = answer.json()
+    foreign = answer
     for pair in ((offer, foreign), (foreign, offer), (offer, {"revision_id": str(uuid4())})):
         assert refusal(comparison(api, stage, pair))[:2] == (404, "NOT_FOUND")

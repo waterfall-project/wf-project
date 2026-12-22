@@ -47,6 +47,7 @@ from waterfall.worker.identity_sync import IdentitySync
 from waterfall.worker.marking import mark
 from waterfall.worker.merge import merge
 from waterfall.worker.occurrence import occur
+from waterfall.worker.opening import open_revision
 from waterfall.worker.partition_reserve import ReserveTask
 from waterfall.worker.purge import PurgeTask
 from waterfall.worker.runner import Timing, Worker
@@ -85,7 +86,8 @@ def handlers(
 ) -> dict[str, TaskHandler]:
     """Give what the worker runs, by kind of task: a backup, its copy, the reading of the accounts.
 
-    The marking is the first task of the trade (US-0970); the merge of a differential (US-2560/L2)
+    The marking is the first task of the trade (US-0970), the opening of a revision its twin
+    (US-4910/L2); the merge of a differential (US-2560/L2)
     and the occurrence of a risk (US-2620/L2) are EP-08's; the analysis and the application of an
     import and an export are the exchanges' (EP-06). The reading of the accounts counts in
     ``metrics`` the directories it could not read (#917). The purge is the task of what expired,
@@ -99,6 +101,7 @@ def handlers(
         "backup_copy": CopyTask.of(settings),
         "identity_sync": IdentitySync.of(settings, metrics),
         "revision_mark": mark,
+        "revision_open": open_revision,
         "structure_merge": merge,
         "risk_occurrence": occur,
         "import_analysis": imports.analyse,

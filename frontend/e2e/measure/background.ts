@@ -16,7 +16,8 @@
  * imports its eighteen thousand lines beside the eighteen thousand of the first, the third beside
  * thirty-six thousand, and the report says it as it is — each pass is a project that has received
  * more costs, as a project does. A marking freezes the revision it marks: the passes after the
- * first open the current revision again (`createRevision`, outside the measure), and mark it.
+ * first open the current revision again (`createRevision`, a task of the worker since EP-45, waited
+ * for outside the measure), and mark it.
  */
 import { type APIRequestContext, expect } from "@playwright/test";
 
@@ -214,7 +215,8 @@ export async function importCosts(
  */
 export async function markRevision(api: Caller, project: string, version: string, pass: number) {
   if (pass > 0) {
-    await api.post<Schemas["Revision"]>(`/projects/${project}/revisions`, {});
+    // The opening is a task of the worker (EP-45): waited for until it has succeeded, unmeasured.
+    await ended(api, await api.post<TaskRead>(`/projects/${project}/revisions`, {}));
   }
   const { current_revision_id: current } = await api.get<Schemas["Project"]>(
     `/projects/${project}`,

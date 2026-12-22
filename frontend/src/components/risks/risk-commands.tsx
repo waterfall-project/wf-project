@@ -31,7 +31,7 @@
 
 import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import type { components } from "@/api/generated/schema";
@@ -41,11 +41,13 @@ import { useReadOnReturn } from "@/components/grid/return-reading";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { useSaid } from "@/components/notices/said";
 import { Reactivations } from "@/components/reference/reactivation";
+import { useCurrency } from "@/currency/context";
+import { compareDecimals, formatMoney } from "@/i18n/format";
 
 import { estimateOf } from "./own-estimate-first";
 import type { ProvisionOptions } from "./provision-choices";
 import { OpensForm, Status, useRiskDialog } from "./risk-dialog";
-import { RiskForm } from "./risk-form";
+import { type DeclaredLine, RiskForm } from "./risk-form";
 import { DeclareOccurrence, DeleteRisk } from "./risk-lifecycle";
 import { ReviewRisk } from "./risk-review";
 
@@ -80,6 +82,29 @@ export function IdentifyRisk({
   const dialog = useRiskDialog();
   const [said, say] = useSaid();
   const { open, current, shown } = dialog;
+  const locale = useLocale();
+  const currency = useCurrency();
+  // What is said of a risk declared: with a cost line, its severity and its provision, as the
+  // service computed them, and why the severity is not the amount entered when it differs
+  // (WF-RIS-0080-A: the amount reestimated, inflation included, in the year of the task).
+  const declared = (risk: Risk, line: DeclaredLine | undefined): string => {
+    if (line === undefined) {
+      return t("identified", { name: risk.label });
+    }
+    const amount = (value: string) => formatMoney(value, locale, currency);
+    const entered = line.disbursement;
+    return t(
+      entered === undefined || compareDecimals(entered, risk.severity) === 0
+        ? "identifiedWithLine"
+        : "identifiedReestimated",
+      {
+        name: risk.label,
+        severity: amount(risk.severity),
+        provision: amount(risk.provision_amount),
+        entered: entered === undefined ? "" : amount(entered),
+      },
+    );
+  };
   return (
     <Reactivations reads={[]}>
       <div className="flex flex-wrap items-start gap-2">
@@ -102,8 +127,8 @@ export function IdentifyRisk({
           provisionOpen
           unmet={undefined}
           options={options ?? NO_OPTIONS}
-          onDone={(risk) => {
-            say(t("identified", { name: risk.label }), { object: risk.label });
+          onDone={(risk, line) => {
+            say(declared(risk, line), { object: risk.label });
             // Closed, and left for the estimate of the risk, if it is still the opening the answer
             // was sent from and the screen is still shown, never a later opening.
             if (current.current !== open) {

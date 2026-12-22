@@ -5,6 +5,7 @@
     "main_structure_lock_version": 10,
     "amendment_lock_version": 5,
     "creates_current_revision": false,
+    "amount": {"total":"3180.00","by_cost_type":[{"cost_type_id":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"3180.00"}]},
     "differences": [
       {"change":"added","target":"task","lineage_id":null,"label":"Essais sur site","predecessor_label":null,"fields":[]},
       {"change":"added","target":"task","lineage_id":null,"label":"Reprise des essais de câblage","predecessor_label":null,"fields":[]},

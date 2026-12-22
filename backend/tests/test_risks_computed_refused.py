@@ -108,6 +108,26 @@ def test_a_severity_and_a_provision_amount_are_refused_at_the_change_of_the_prov
 
 
 @pytest.mark.requirement("WF-IHM-0030-A")
+def test_a_computed_field_and_a_fault_of_the_first_line_are_named_together(
+    risks: Risks, project: Costed
+) -> None:
+    # One 422 designates each field refused, the severity beside the cost line of the declaration:
+    # an amount of the line at ``createRisk``, the line itself at ``updateRisk``.
+    risk = risks.declared()
+    before = written(project)
+    line = {"estimate_line": {"budgeted_amount": "200.00"}}
+    answer = risks.declare(severity=ENTERED["severity"], first_line=line)
+    assert faults(answer) == [
+        SEVERITY,
+        ("/first_line/estimate_line/budgeted_amount", "FIELD_NOT_ACCEPTED", {}),
+    ]
+    answer = risks.update(risk, severity=ENTERED["severity"], first_line=line)
+    assert faults(answer) == [SEVERITY, ("/first_line", "FIELD_NOT_ACCEPTED", {})]
+    assert risks.risk(risk) == risk
+    assert written(project) == before
+
+
+@pytest.mark.requirement("WF-IHM-0030-A")
 def test_what_the_refusal_names_is_what_the_risk_says_in_its_state(
     risks: Risks, project: Costed, stage: Scene
 ) -> None:

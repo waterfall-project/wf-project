@@ -308,7 +308,7 @@ export function OwnEstimateStep({
           </Link>
         </p>
       ) : null}
-      <ReportBody report={report} nature="risk" />
+      <ReportBody report={report} nature="risk" where={{ projectId, revisionId, structureId }} />
       {phase.outcome === undefined ? null : (
         <OutcomeNotice
           outcome={phase.outcome}

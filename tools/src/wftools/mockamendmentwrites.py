@@ -28,7 +28,7 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 
-from wftools import mockamendment, mockcore, mocktext
+from wftools import mockamendment, mockcore, mockdiff, mocktext
 from wftools.mockgestures import added, money_said, network_task, tasks_said
 from wftools.mockids import universe
 from wftools.mockstructure import labels
@@ -44,7 +44,7 @@ from wftools.mockwitness import (
     N,
     Task,
 )
-from wftools.mockwrites import amended, known, node_columns, totals_said, written
+from wftools.mockwrites import BLOCKS, amended, known, node_columns, removed, totals_said, written
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -78,7 +78,7 @@ def amendment_write(
     version with two contents (#421).
     """
     version = cast("int", mockamendment.structure("amendment")["lock_version"]) + 1
-    before = reading()
+    before, after = reading(), reading(roots)
     if following is not None:
         previous, numbers = following
         before = copy.deepcopy(reading(previous))
@@ -87,12 +87,54 @@ def amendment_write(
             if node["node_id"] in ids:
                 node["lock_version"] += 1
         version += 1
-    return written(
-        before,
-        reading(roots),
-        [mockamendment.own_id(number) for number in writes],
-        structure_version=version,
+    return judged(
+        written(
+            before,
+            after,
+            [mockamendment.own_id(number) for number in writes],
+            structure_version=version,
+        ),
+        after,
     )
+
+
+SCHEDULE_DATES = ("start", "finish")
+"""The dates the base of a task re-dated gives (`NodeScheduleBase`, #6985)."""
+
+
+def judged(answer: JsonObject, after: JsonObject) -> JsonObject:
+    """Return what a write on a branch answers, each node judged on its own values alone (#6458).
+
+    The nodes written and their ancestors carry their difference and their base as the read of the
+    branch renders them, but for a task modified by its content alone, which no value of its own
+    marks: the answer of a write says it unchanged, the next read judging it (`NodesWritten`). Each
+    task re-dated carries the same difference, as the differential the write leaves (``after``)
+    marks it, and of its base the dates alone that differ (`NodeSchedule`, #6985).
+    """
+
+    def own(node: Node) -> Node:
+        if node["difference"] == mockdiff.MODIFIED and not node["base"]:
+            return {**node, "difference": mockdiff.UNCHANGED, "changes": [], "base": None}
+        return node
+
+    marks = {node["node_id"]: own(node) for node in cast("list[Node]", after["items"])}
+
+    def dated(schedule: Node) -> Node:
+        node = marks[schedule["node_id"]]
+        base = cast("Node | None", node["base"])
+        if base is None:
+            return {**schedule, "difference": node["difference"], "base": None}
+        task = cast("Node", base.get("task") or {})
+        dates = {key: task[key] for key in SCHEDULE_DATES if key in task}
+        given: Node = {"task": dates} if dates else {}
+        return {**schedule, "difference": node["difference"], "base": given}
+
+    return {
+        **answer,
+        "nodes": [own(node) for node in cast("list[Node]", answer["nodes"])],
+        "ancestors": [own(node) for node in cast("list[Node]", answer["ancestors"])],
+        "rescheduled": [dated(each) for each in cast("list[Node]", answer["rescheduled"])],
+    }
 
 
 # --- The lines created and moved ---------------------------------------------------------------
@@ -274,6 +316,24 @@ def nodes_reordered() -> JsonObject:
     """
     roots, sent, order, shifted = reordered_lines()
     return amendment_write(roots, [number for number in order if number in {*sent, *shifted}])
+
+
+def node_deleted_amendment() -> JsonObject:
+    """Return what deleteNode answers to a line of the base deleted on the amendment.
+
+    The line the branch deletes is a line its base carries: it is gone from the differential and
+    comes back, at the place it had, as the base's node it removes — `removed` and read-only —,
+    where a main structure returns nothing (`NodesWritten`, #6458).
+    """
+    node_id = mockamendment.own_id(BLOCKS)
+    roots = amended(mockamendment.amendment(), line=removed(BLOCKS))
+    version = cast("int", mockamendment.structure("amendment")["lock_version"]) + 1
+    after = reading(roots)
+    answer = judged(
+        written(reading(), after, [], deleted=[node_id], structure_version=version), after
+    )
+    items = cast("list[Node]", reading(roots)["items"])
+    return {**answer, "nodes": [node for node in items if node["node_id"] == node_id]}
 
 
 STALE_CORRELATION = universe(1194)
@@ -542,13 +602,10 @@ def paste_applied_amendment_skipping() -> JsonObject:
     return _applied(SKIPPING_BLOCK, SKIPPING_TARGET, mockamendment.amendment(), None)
 
 
-def _applied(
-    block: Block,
-    target: int,
-    roots: tuple[Task, ...],
-    following: tuple[Iterable[Task], Sequence[int]] | None,
-) -> JsonObject:
-    """Return what applyPaste answers to a block on the amendment from ``target``, on ``roots``."""
+def block_pasted(
+    block: Block, target: int, roots: tuple[Task, ...]
+) -> tuple[tuple[Task, ...], list[int]]:
+    """Return the description a block pasted from ``target`` leaves, and the nodes it writes."""
     if paste_plan_amendment(block, target)["rejected"]:
         message = "the block pasted on the amendment is refused in part"
         raise ValueError(message)
@@ -571,7 +628,18 @@ def _applied(
             quantity=Decimal(quantity),
         )
 
-    answer = amendment_write(amended(roots, task, line), targets, following=following)
+    return amended(roots, task, line), targets
+
+
+def _applied(
+    block: Block,
+    target: int,
+    roots: tuple[Task, ...],
+    following: tuple[Iterable[Task], Sequence[int]] | None,
+) -> JsonObject:
+    """Return what applyPaste answers to a block on the amendment from ``target``, on ``roots``."""
+    pasted, targets = block_pasted(block, target, roots)
+    answer = amendment_write(pasted, targets, following=following)
     return {**answer, "rejected": []}
 
 
@@ -672,9 +740,27 @@ def examples() -> dict[str, JsonObject]:
             f"(#1187, #1188).",
             nodes_move_mixed(),
         ),
+        "node_deleted_amendment.json": _deleted_example(on),
         **_labelled_examples(open_),
         **edit_examples(),
     }
+
+
+def _deleted_example(on: str) -> JsonObject:
+    """Return the example of the line of the base deleted on the amendment (#6458)."""
+    deleted = node_deleted_amendment()
+    [gone] = _nodes(deleted)
+    rows = {row.number: row for row in mockamendment.rows()}
+    return mocktext.example(
+        f"{on}, la ligne de débours « {rows[BLOCKS].label} » de la structure principale supprimée "
+        f"de l'avenant : elle revient dans nodes à la place qu'elle avait, {gone['difference']} "
+        f"et en lecture seule (editable_fields vide), comme la lecture du différentiel la rend, "
+        f"où la structure principale n'en rendrait rien ; ses ancêtres, "
+        f"{tasks_said(deleted, 'ancestors')}, recalculés sans elle, {totals_said(deleted)}, et "
+        f"le compteur du différentiel passé à {deleted['structure_lock_version']} (WF-REV-0050, "
+        f"WF-REV-0080, #6458).",
+        deleted,
+    )
 
 
 def _labelled_examples(open_: str) -> dict[str, JsonObject]:

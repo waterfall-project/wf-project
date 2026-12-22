@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * « Avenants et devis propres des risques » (US-4230, WF-REV-0110, WF-REV-0050, WF-RIS-0070), above
+ * « Avenants et chiffrages des risques » (US-4230, WF-REV-0110, WF-REV-0050, WF-RIS-0070), above
  * the history on the screen of the revisions: for the current revision, a line per amendment not
  * merged and per own estimate of a risk identified, each with its label, its nature, a link to its
- * grid, its state — up to date, or out of date, and since when when the service keeps the date,
+ * grid, for an amendment its amount, in total and by cost type, signed, as the structure lists it
+ * and said to be read against the project of its last update when it is out of date (US-4940), its
+ * state — up to date, or out of date, and since when when the service keeps the date,
  * without a date when it does not (#6097) —, what that state prevents, and its commands: « Mettre
  * à jour » as the structure lists it, available or naming what it lacks, absent when not listed;
- * the recomposition of an own estimate reduced to what it designates. No panel without a current
+ * no command for a risk estimate to prepare, which its grid prepares. No panel without a current
  * revision, nor when nothing depends on the project. The panel says nothing of branches, merges or
  * bases.
  *
@@ -26,9 +28,9 @@ import { CELL, ListCard, ListTable } from "@/components/projects/project-tables"
 import { TableCell, TableRow } from "@/components/ui/table";
 import { structureHref } from "@/components/context/structure";
 
+import { AmendmentAmount } from "./amendment-amount";
 import type { DependentRow } from "./dependents";
 import { RebaseStructureCommand } from "./rebase-structure-command";
-import { RecomposeStructureCommand } from "./recompose-structure-command";
 
 /** Where the grid of a structure is read: the planning of the revision, on that structure. */
 function gridOf(projectId: string, revisionId: string, row: DependentRow): string {
@@ -78,7 +80,7 @@ export function DependentsPanel({
     <ListCard title={t("title")} icon={Network} empty={undefined}>
       <ListTable
         label={t("title")}
-        columns={[t("label"), t("kind"), t("state"), t("blocks"), t("commands")]}
+        columns={[t("label"), t("kind"), t("amount"), t("state"), t("blocks"), t("commands")]}
       >
         {rows.map((row) => (
           <TableRow key={row.structureId}>
@@ -88,6 +90,13 @@ export function DependentsPanel({
               </Link>
             </TableCell>
             <TableCell className={CELL}>{t(`kinds.${row.nature}`)}</TableCell>
+            <TableCell className={CELL}>
+              <AmendmentAmount
+                amount={row.amount}
+                outOfDate={row.state === "outOfDate"}
+                layout="line"
+              />
+            </TableCell>
             <TableCell className={CELL}>
               <State row={row} />
             </TableCell>
@@ -106,15 +115,6 @@ export function DependentsPanel({
                     nature: row.nature,
                   }}
                   names={{ [row.structureId]: row.label }}
-                />
-              )}
-              {row.recompose === undefined ? null : (
-                <RecomposeStructureCommand
-                  offer={row.recompose}
-                  projectId={projectId}
-                  revisionId={revisionId}
-                  structureId={row.structureId}
-                  label={row.label}
                 />
               )}
             </TableCell>

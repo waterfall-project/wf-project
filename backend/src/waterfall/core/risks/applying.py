@@ -52,8 +52,8 @@ from waterfall.core.projects.interface import (
 )
 from waterfall.core.revisions.interface import (
     aimed_structure,
+    branch_base,
     consume_own_estimate,
-    differential_base,
     merge_parts,
     open_revision_by_task,
     own_estimate_lacks,
@@ -167,7 +167,7 @@ def _locked(
     if pending is None:
         raise NotFoundError(NOT_FOUND)
     structure_facts(session, project_id, pending.structure_id, lock=True)
-    base = differential_base(session, project_id, pending.structure_id)
+    base = branch_base(session, project_id, pending.structure_id)
     if base is not None:
         # Between the own estimate and the main structure, the order of every write of the tree
         # (``locking_order``): the pruning that ends the occurrence locks the base there.

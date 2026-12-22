@@ -31,8 +31,9 @@ from waterfall.api.authentication import ServicesOf, Transaction
 from waterfall.api.contract.models import BackgroundTaskRef, StructureMerge, StructureMergeReport
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.projects import viewer_of
-from waterfall.api.revisions import CONSULT, REVISION
+from waterfall.api.revisions import CONSULT, REVISION, amount_body
 from waterfall.api.tasks import task_ref
+from waterfall.core.estimate.interface import amendment_amounts
 from waterfall.core.revisions.interface import MergeRequest, merge_report, submit_merge
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -57,11 +58,18 @@ def get_merge_report(
     act = Act(actor.user_id, utc_now())
     report = merge_report(session, (project_id, revision_id, structure_id), viewer_of(actor), act)
     found = report.found
+    amount = None
+    if not found.refusals:
+        amount = amendment_amounts(session, project_id, revision_id, [structure_id]).get(
+            structure_id
+        )
     return StructureMergeReport.model_validate(
         {
             "main_structure_lock_version": report.main_structure_lock_version,
             "amendment_lock_version": report.amendment_lock_version,
             "creates_current_revision": report.creates_current_revision,
+            # The amount of the differential, the one its structure gives; null when it is refused.
+            "amount": None if found.refusals else amount_body(amount),
             "differences": list(found.differences),
             "completed_tasks": list(found.completed_tasks),
             "refusals": list(found.refusals),

@@ -260,6 +260,7 @@ comptes ne donne jamais, par un appel direct, le rôle d'administrateur (#1732, 
 - écart : `WF-ADM-0100-A` — « Un rôle disposant de la modification du chiffrage mais non du marquage permet de modifier un devis et refuse de marquer la révision ; un rôle disposant du marquage mais non de la fusion refuse de fusionner un différentiel. » : EP-04 et EP-08.
 - écart : `WF-ADM-0100-A` — « Un utilisateur sans la permission de créer un projet n’en crée pas. » : EP-04.
 - écart : `WF-ADM-0100-A` — « Aucun écran ne permet de créer une permission. » : constaté par EP-03 (US-0380), inchangé.
+- écart : `WF-ADM-0100-A` — « Un rôle qui ne dispose que de la consultation du reste à engager consulte le devis d'un projet, et ne le modifie pas. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le réalise (US-5210).
 - propre à l'US : un porteur de `users.write` sans `access_roles.write` crée un compte, puis se
   voit refuser `setUserAccessRoles` sur ce compte par 403 `PERMISSION_MISSING` : la gestion des
   comptes (FBS-1.1) ne donne pas celle des rôles (FBS-1.2, WF-ADM-0090, WF-ADM-0100).

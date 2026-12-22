@@ -37,6 +37,7 @@ from installations import (
     sha256,
     written_task,
 )
+from opening_support import opened_revision
 from project_rows import AT, MARKED, insert_project, insert_revision
 from projects_support import PROJECTS, Scene, create, person
 from projects_support import scene as make_scene
@@ -263,10 +264,9 @@ def open_and_mark(
 ) -> None:
     """Open the current revision of a project, then mark it under a name by the worker."""
     path = f"{PROJECTS}/{project_id}/revisions"
-    opened = api.post(path, headers=who.headers, json={})
-    assert opened.status_code == 201, opened.text
-    sent = {"version_name": name, "lock_version": opened.json()["lock_version"]}
-    asked = api.post(f"{path}/{opened.json()['revision_id']}/mark", headers=who.headers, json=sent)
+    opened = opened_revision(api, path, who.headers)
+    sent = {"version_name": name, "lock_version": opened["lock_version"]}
+    asked = api.post(f"{path}/{opened['revision_id']}/mark", headers=who.headers, json=sent)
     assert asked.status_code == 202, asked.text
     assert marking.step()
 
@@ -310,8 +310,7 @@ def test_a_backup_then_a_restoration_give_back_the_projects_the_revisions_and_th
     first, manager = stage.project["project_id"], stage.manager
     second = create(api, manager, label="Second projet")["project_id"]
     open_and_mark(api, manager, first, marking, "v1.0")
-    opened = api.post(f"{PROJECTS}/{first}/revisions", headers=manager.headers, json={})
-    assert opened.status_code == 201, opened.text
+    opened_revision(api, f"{PROJECTS}/{first}/revisions", manager.headers)
     held = carried(api, stage.reader, owner)
     assert len(held[0]) == 2
     assert sorted(held[1].values()) == ["draft:None", "marked:v1.0"]

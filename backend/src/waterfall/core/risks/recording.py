@@ -35,7 +35,7 @@ from waterfall.core.history.interface import ObjectState, RecordedChange, UndoSt
 from waterfall.core.planning.interface import bearing_of, structure_nodes
 from waterfall.core.revisions.interface import (
     aimed_structure,
-    differential_base,
+    branch_base,
     own_estimate_state,
     structure_facts,
 )
@@ -133,7 +133,7 @@ def risk_state(
     own = evaluation.structure_id
     facts = structure_facts(session, project_id, own, lock=False)
     nodes = structure_nodes(session, project_id, own) if whole else ()
-    base = differential_base(session, project_id, own) if whole else None
+    base = branch_base(session, project_id, own) if whole else None
     based = () if base is None else structure_nodes(session, project_id, base)
     columns = ("label", "description", "mitigation_notes", "created_at", "created_by")
     kept = (

@@ -18,9 +18,10 @@ estimate's between them — a line moves from the task that leaves before that t
 2. ``write_lines``: the nodes of the lines, which the estimate writes the facets of — a line the
    main structure adds enters under its task, after the sibling that precedes it there; one that
    leaves goes first;
-3. ``finish``: the tasks that leave are deleted, the base is replaced by a copy of the main
-   structure, the differential is up to date, and the engine is replayed once on it, which prices
-   its lines again.
+3. ``finish``: the tasks that leave are deleted, the differential names the base of the main
+   structure as it is — shared, never written for it, the base it left released with its last
+   branch (EP-45) —, is up to date, and the engine is replayed once on it, which prices its lines
+   again.
 
 Nothing of the main structure is written. The update enters no entry of the history, nor the
 journal.
@@ -38,7 +39,12 @@ from waterfall.core.planning.shaping import PARKED, deleted, stamp
 from waterfall.core.planning.tables import Node, Task, TaskLink
 from waterfall.core.planning.tree import LINE, TASK, read_conflicts, read_links, read_tree
 from waterfall.core.planning.writing import Place
-from waterfall.core.revisions.interface import RevisionCopy, rebased_structure
+from waterfall.core.revisions.interface import (
+    RevisionCopy,
+    base_branches,
+    rebased_structure,
+    release_base,
+)
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
@@ -373,12 +379,14 @@ def write_lines(
 
 
 def finish(rebasing: StructureRebasing, plan: RebasePlan) -> None:
-    """Delete the tasks that leave, replace the base, make the differential up to date, replay it.
+    """Delete the tasks that leave, name the base of today, make the differential up to date.
 
-    The base becomes a copy of the main structure as it is, which the differential is read against
-    from now on; the differential bears the counter of the main structure, and is up to date. The
-    engine is replayed once on the differential, which writes its dates and prices its lines again,
-    all of them: a line may stand under another task, on other dates.
+    The differential names the base of the main structure as it is, which it is read against from
+    now on — another branch's of the same state, or one born, a copy of the main structure —, and
+    bears the counter of the main structure: it is up to date. The base it named is not written: it
+    goes if it was its last branch (EP-45). The engine is replayed once on the differential, which
+    writes its dates and prices its lines again, all of them: a line may stand under another task,
+    on other dates.
     """
     session, project_id = rebasing.session, rebasing.project_id
     tree = read_tree(session, project_id, rebasing.structure_id)
@@ -386,21 +394,23 @@ def finish(rebasing: StructureRebasing, plan: RebasePlan) -> None:
     if leaving:
         below = [line for each in leaving for line in tree.lines(each)]
         deleted(session, project_id, tree, [*leaving, *below])
-    base = Place(project_id, rebasing.revision_id, rebasing.base_id)
-    delete_structure_nodes(session, base)
-    main, target = rebasing.main_structure_id, rebasing.base_id
-    copy = RevisionCopy(
-        session,
-        project_id,
-        rebasing.revision_id,
-        rebasing.revision_id,
-        rebasing.act.at,
-        rebasing.act.author,
-        {main: target},
-        within_revision=True,
-    )
-    copy_structure_nodes(copy)
-    rebased_structure(rebasing)
+    base = rebased_structure(rebasing)
+    if base.born:
+        copy = RevisionCopy(
+            session,
+            project_id,
+            rebasing.revision_id,
+            rebasing.revision_id,
+            rebasing.act.at,
+            rebasing.act.author,
+            {rebasing.main_structure_id: base.base_id},
+            within_revision=True,
+        )
+        copy_structure_nodes(copy)
+    left = rebasing.base_id
+    if base.base_id != left and not base_branches(session, project_id, left):
+        delete_structure_nodes(session, Place(project_id, rebasing.revision_id, left))
+        release_base(session, project_id, left)
     repriced = tuple(plan.nodes[each] for each in plan.order)
     # The links in conflict as the differential held them, read before the update wrote its links:
     # one the update deletes moves the tasks it named that stay (``kept``).

@@ -472,9 +472,13 @@ service-purge: ## Deposit the purge of what expired on the service platform, sta
 # changes nothing of the next. It never fails on a duration and the chain does not run it. RUNS
 # identical runs of the whole read, the cell entered and the revision opened (5; the profile and the
 # waves of reads make one pass), ONLY=<part> one of read, profile, parallel, write, revision, kept,
-# current, indicators, merge, occurrence, reference (several by repeating: ONLY="read write"), JSON=<file> the
-# report also written as JSON. A lot that corrects the back measures before and after it in one pass: ONLY and RUNS the
-# same, two commands in one.
+# current, indicators, merge, occurrence, reference, branches (several by repeating: ONLY="read write"), JSON=<file>
+# the report also written as JSON. A lot that corrects the back measures before and after it in one pass: ONLY and RUNS
+# the same, two commands in one. The part branches (US-4870, EP-45) reads PRJ-001 and the project of twenty risks
+# `waterfall-api load-branches` writes beside the witness, loaded after it only when ONLY names branches: the measure of
+# a version, without ONLY, reads the witness alone, as before, the part branches last and its second project said
+# missing; it connects as the owner of the tables too (WATERFALL_POSTGRES_PASSWORD), for the plans of the openings it
+# decomposes: `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45.
 .PHONY: measure-core measure-core-run measure-fresh-witness measure-secrets
 # The secrets of service-up, asked before the workstation is taken: the Compose file refuses to
 # render without them and names the one missing (the same check as lint-compose).
@@ -482,13 +486,14 @@ $(call slot-export,measure-secrets,$(SLOT_SERVICE))
 measure-secrets:
 	@$(COMPOSE_SERVICE) --profile install --profile witness config --quiet
 
-measure-core: measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference", JSON=<file>
+measure-core: measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4), the branches carried by PRJ-001 and by a project of twenty risks, read without an objective (US-4870); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches", JSON=<file>
 	@$(exclusive) $(MAKE) --no-print-directory measure-core-run
 
 $(call slot-export,measure-core-run,$(SLOT_SERVICE))
 measure-core-run: measure-fresh-witness
+	@$(if $(filter branches,$(ONLY)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches)
 	@cd $(BACK) && PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
-		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON)))
+		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) --commit "$$(git rev-parse HEAD)"
 
 # The measure of the workbooks (US-3190/L2b, EP-33, "Les bornes des classeurs"): backend/measure/workbooks.py,
 # on workbooks it engenders alone (tests/workbook_bombs.py, the writers of the exports, the support of the

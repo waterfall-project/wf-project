@@ -37,6 +37,7 @@ from amendments_support import (
 )
 from estimate_support import Costing, costing
 from nodes_support import Tree, mark
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from rebases_support import confirmation
@@ -44,6 +45,7 @@ from risks_support import STUDY, Costed, Risks, costed, declared
 from sqlalchemy import delete, select, update
 
 from waterfall.core.planning.tables import Node
+from waterfall.core.revisions.interface import branch_base
 from waterfall.core.revisions.tables import CostStructure
 
 if TYPE_CHECKING:
@@ -77,7 +79,9 @@ def base_of(project: Costed, structure_id: str) -> CostStructure | None:
     """Read the base of a differential, around the service."""
     with project.stage.database.transaction() as session:
         found = session.scalars(
-            select(CostStructure).where(CostStructure.differential_id == UUID(structure_id))
+            select(CostStructure).where(
+                CostStructure.id == branch_base(session, project.project_id, UUID(structure_id))
+            )
         ).first()
         if found is not None:
             session.expunge(found)
@@ -202,8 +206,9 @@ def test_a_revision_that_bears_a_base_lists_its_commands_and_its_indicators_as_w
     api: ContractClient, project: Costed
 ) -> None:
     # « une révision qui porte une base liste generate_skeleton et ses autres commandes comme sans
-    # elle, et ses indicateurs sont les mêmes » : the base deleted around the service, the
-    # differential left, nothing the revision says changes.
+    # elle, et ses indicateurs sont les mêmes » : the nodes of the base deleted around the service,
+    # the differential left, nothing the revision says changes; the row of the base stays, which a
+    # differential always names (EP-45).
     risks = Risks(api, project)
     structure_id = opened_amendment(api, project)
     on(project.tree, structure_id).made("Essais")
@@ -217,7 +222,6 @@ def test_a_revision_that_bears_a_base_lists_its_commands_and_its_indicators_as_w
     assert base is not None
     with project.stage.owner.begin() as connection:
         connection.execute(delete(Node).where(Node.structure_id == base.id))
-        connection.execute(delete(CostStructure).where(CostStructure.id == base.id))
     assert said() == with_base
     skeleton = revision_commands(api, project)["generate_skeleton"]
     assert skeleton == (False, ["main_structure_without_tasks"])
@@ -367,11 +371,10 @@ def test_a_revision_created_takes_up_each_differential_with_its_base_and_its_sta
     fresh = opened_amendment(api, project, "Avenant à jour")
     sources = {each: base_of(project, each) for each in (late, fresh)}
     mark(stage, project.tree.revision)
-    created = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    created = opened_revision(
+        api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers
     )
-    assert created.status_code == 201, created.text
-    new_id = created.json()["revision_id"]
+    new_id = created["revision_id"]
     path = structures_path(project).replace(str(project.revision_id), new_id)
     taken = {
         each["label"]: each
@@ -387,7 +390,8 @@ def test_a_revision_created_takes_up_each_differential_with_its_base_and_its_sta
             assert base is not None
             copy = session.scalars(
                 select(CostStructure).where(
-                    CostStructure.differential_id == UUID(taken[label]["structure_id"])
+                    CostStructure.id
+                    == branch_base(session, project.project_id, UUID(taken[label]["structure_id"]))
                 )
             ).one()
             assert (copy.kind, copy.lineage_id, str(copy.revision_id)) == (
@@ -396,7 +400,7 @@ def test_a_revision_created_takes_up_each_differential_with_its_base_and_its_sta
                 new_id,
             )
             assert shape_of(session, base.id) == shape_of(session, copy.id)
-    copied = Tree(api, stage, created.json())
+    copied = Tree(api, stage, created)
     assert {
         each["difference"] for each in on(copied, taken["Avenant à jour"]["structure_id"]).items()
     } == {"unchanged"}
@@ -415,11 +419,10 @@ def test_a_differential_taken_up_by_the_next_revision_and_updated_presents_what_
     on(project.tree, structure_id).made(OWN_ADDED)
     project.tree.made(MAIN_ADDED)
     mark(stage, project.tree.revision)
-    created = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    created = opened_revision(
+        api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers
     )
-    assert created.status_code == 201, created.text
-    new_id = created.json()["revision_id"]
+    new_id = created["revision_id"]
     path = structures_path(project).replace(str(project.revision_id), new_id)
     taken = next(
         each
@@ -427,7 +430,7 @@ def test_a_differential_taken_up_by_the_next_revision_and_updated_presents_what_
         if each["kind"] == "amendment"
     )
     assert taken["is_up_to_date"] is False
-    own = on(Tree(api, stage, created.json()), taken["structure_id"])
+    own = on(Tree(api, stage, created), taken["structure_id"])
     rebase = f"{path}/{taken['structure_id']}/rebase"
     report = api.get(rebase, headers=stage.manager.headers)
     assert report.status_code == 200, report.text

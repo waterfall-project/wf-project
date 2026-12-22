@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends
 
 from waterfall.api.authentication import Transaction
 from waterfall.api.evaluation import RequiresProject
-from waterfall.api.nodes import CHANGE, CONSULT, Writing, written_of
+from waterfall.api.nodes import CHANGE, CONSULT, Writing, written_in
 from waterfall.core.planning.interface import Place, generate_skeleton
 from waterfall.core.revisions.interface import aimed_structure
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
@@ -38,4 +38,4 @@ def post_skeleton(
     if structure_id is None:
         raise NotFoundError(NOT_FOUND)
     place = Place(project_id, revision_id, structure_id)
-    return written_of(generate_skeleton(session, place, writer))
+    return written_in(session, place, generate_skeleton(session, place, writer))

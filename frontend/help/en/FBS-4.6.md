@@ -2,17 +2,17 @@
 
 ## What the screen shows
 
-The register of the risks of the project, as the revision read holds them: their probability, their severity, their provision, the cost at occurrence of a risk occurred, their state. A risk is an uncertain event that would affect the cost or the schedule; its consequences are costed in an estimate of its own, and its provision — its severity weighted by its probability — is filed, as long as it is identified, on a task of the main structure. Occurred, it is no longer a risk but a fact: its own estimate joins the main structure.
+The register of the risks of the project, as the revision read holds them: their probability, their severity, their provision, the cost at occurrence of a risk occurred, their state. A risk is an uncertain event that would affect the cost or the schedule; its consequences are costed in an estimate dedicated to it, and its provision — its severity weighted by its probability — is filed, as long as it is identified, on a task of the project. Occurred, it is no longer a risk but a fact: its risk estimate joins the project.
 
 From top to bottom: the [provisions of the risks retained](FBS-4.6.2.md) and the risk coverage; the filter by state; the risk matrix, always drawn: the page scrolls to reach the bottom of the register; the [risk register](FBS-4.6.1.md); and, when a risk is chosen, its detail beside the register — its description, its mitigation actions, its provision line with its category and its subproject, the history of its reviews.
 
-The own estimate of a risk is prepared on the project, in the grids of the planning and of the estimate: what it designates is shown there as added, modified or removed, as on an amendment, and the screen names the own estimate it reads. A pruned own estimate is recomposed when it opens; an own estimate out of date on the project says so, and its update — which carries over what the main structure has received since — is made before an entry, a review or an occurrence, without asking when the report signals nothing, to confirm when it keeps a value, to correct when it is refused. A negative severity is an **opportunity**: the register presents it with the mention “Opportunity” and a zero provision, the count of the matrix places it at the lowest level of severity, and the bubble chart in its band of the opportunities, under the matrix.
+The estimate of a risk is prepared on the project, in the grids of the planning and of the estimate: what the risk changes is shown there as added, modified or removed, as on an amendment, and the screen names the risk estimate it reads. A risk estimate to prepare is prepared when it opens, under “Preparing the risk…”; a risk estimate out of date on the project says so, and its update — which carries over what the project has received since — is made before an entry, a review or an occurrence, without asking when the report signals nothing, to confirm when the report says a value that you changed and the project changed too — each value is said by its two values, yours, which is kept, and the project’s, and the entry waiting is replayed after the confirmation if the report does not touch its line —, to correct when it is refused, each motive leading to the task in question in the grid. The report puts in order what the project has received, what the risk estimate keeps against it and what prevents the update; an empty packet is not shown. A negative severity is an **opportunity**: the register presents it with the mention “Opportunity” and a zero provision, the count of the matrix places it at the lowest level of severity, and the bubble chart in its band of the opportunities, under the matrix.
 
 ## Its commands
 
 At the top of the screen:
 
-- **Identify a risk** opens the form of declaration: label, description, mitigation actions, probability in percent, and, when there is a choice, the category of the provision, the subproject and the task that bears the provision — failing that, the first task of the first level; that task now only names where the provision weighs: its work package and its dates, the occurrence places nothing on it. The risk created, its own estimate opens in the estimate grid. Unavailable without “at least one task” in the main structure, without “an active category of provision for risks”, on a closed project or during a background process.
+- **Identify a risk** opens the form of declaration: label, description, mitigation actions, probability in percent, and, when there is a choice, the category of the provision, the subproject and the task that bears the provision — failing that, the first task of the first level; that task now only names where the provision weighs: its work package and its dates, the occurrence places nothing on it. The risk created, its risk estimate opens in the estimate grid. Unavailable without “at least one task” in the project, without “an active category of provision for risks”, on a closed project or during a background process.
 
 Above the register:
 
@@ -23,16 +23,16 @@ Above the register:
 In the detail of a risk:
 
 - **Modify** opens the form of the risk: label, description, mitigation actions and provision, without the probability, which only the review changes; the category, the subproject and the task of the provision change only as long as the risk is identified.
-- **Review** confirms or changes the probability and the state — identified or dismissed. Before an out-of-date own estimate, it first opens the step of the update, then the form, where the severity is recomputed; dismissing the risk asks none. The review is dated of the day; confirming it without changing anything produces one, which is added to the history.
-- **Delete the risk**, once confirmed, with its own estimate and its provision line. Unavailable for a risk a marked revision cites (“risk cited by no marked revision”): it is then dismissed by a review.
-- **Declare occurred**, once confirmed: its own estimate is merged into the main structure of the current revision, with a zero budgeted amount, and its provision line is removed; the risk keeps its cost at occurrence, the total of its own estimate at that instant. The merge is handed to the background processing. The declaration is final: an occurred risk lists all its commands unavailable.
+- **Review** confirms or changes the probability and the state — identified or dismissed. Before an out-of-date risk estimate, it first opens the step of the update, then the form, where the severity is recomputed; dismissing the risk asks none. The review is dated of the day; confirming it without changing anything produces one, which is added to the history.
+- **Delete the risk**, once confirmed, with its risk estimate and its provision line. Unavailable for a risk a marked revision cites (“risk cited by no marked revision”): it is then dismissed by a review.
+- **Declare occurred**, once confirmed: its risk estimate is merged into the project of the current revision, with a zero budgeted amount, and its provision line is removed; the risk keeps its cost at occurrence, its severity at that instant. The merge is handed to the background processing. The declaration is final: an occurred risk lists all its commands unavailable.
 - **Close the detail of the risk**.
 
 These entries are made only on the current revision, where it lists “Edit the risks” for you.
 
 ## Its columns and computed values
 
-The severity, the provision and the cost at occurrence are calculated by the server: the severity is the total of the own estimate of the risk; the provision of an identified risk, its severity weighted by its probability, that of a risk occurred or dismissed, the provision it bore in the reference revision; the cost at occurrence, the total of the own estimate when the risk was declared occurred. They are not entered: a computed cell names the rules its value depends on. The footer of the register bears the grand total of the provisions.
+The severity, the provision and the cost at occurrence are calculated by the server: the severity is the net gap the risk estimate makes to the project, provision lines excluded — the lines it adds, the gap of those it modifies, less those of the tasks it abandons, and what the slipping of the tasks downstream changes to their amount; the provision of an identified risk, its severity weighted by its probability, that of a risk occurred or dismissed, the provision it bore in the reference revision; the cost at occurrence, the severity of the risk when it was declared occurred. They are not entered: a computed cell names the rules its value depends on. The footer of the register bears the grand total of the provisions.
 
 Σ marks a value computed by the server, in the header of a computed column and in its cells; a tooltip says so on hover. In the column “Matrix cell”, an icon tells the zone of the risk: a ticked circle for nominal, a triangle for watch, an octagon for alert; its tooltip names it.
 
@@ -47,5 +47,5 @@ The severity, the provision and the cost at occurrence are calculated by the ser
 ## See also
 
 - [The risk register](FBS-4.6.1.md) and [the provisions of the risks retained](FBS-4.6.2.md);
-- [the estimate](FBS-4.4.md), where the own estimate of a risk is costed, and [the remaining to commit](FBS-4.5.md), with the risk coverage;
+- [the estimate](FBS-4.4.md), where the estimate of a risk is costed, and [the remaining to commit](FBS-4.5.md), with the risk coverage;
 - the notions: [the provision and the reserve](notions/provision-et-reserve.md), [the reference budget](notions/budget-de-reference.md), [the revisions](notions/revisions.md).

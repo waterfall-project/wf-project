@@ -441,7 +441,7 @@ describe("the note of an amendment in arrears (US-2640)", () => {
         "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
       };
       render(await tree({ ...shown, nodes: "nodes_amendment" }, `structure=${LATE}`));
-      expect(screen.getByRole("note")).toHaveTextContent(/L’avenant .* est à actualiser/);
+      expect(screen.getByRole("note")).toHaveTextContent(/l’avenant .* il est à actualiser/);
     },
   );
 

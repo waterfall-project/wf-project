@@ -17,7 +17,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { banner } from "./banner";
 import { LOADED, MARKING, WORKING } from "./bounds";
-import { columnsOf } from "./columns";
+import { columnsOf, hideColumns, showColumns } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { SECOND_TASK_DAYS, seedPlanning } from "./planning-seed";
@@ -44,8 +44,13 @@ test("the history of the revisions of a project, each attribute of a revision in
   // Chacun de ces attributs est présent dans l’historique des révisions — the reference character
   // is the badge of the version, which the test of the page proves on the reference.
   const history = main.getByRole("table", { name: "Historique des révisions" });
+  // The year of reference is hidden by default (US-5000): the menu « Colonnes » shows it. A header
+  // of a column that widens also names its handle: the name begins with the column.
+  await showColumns(page, ["Année de référence"]);
   for (const column of ["Version", "État", "Marquée le", "Année de référence", "Description"]) {
-    await expect(history.getByRole("columnheader", { name: column, exact: true })).toBeVisible();
+    await expect(
+      history.getByRole("columnheader", { name: new RegExp(`^${column}\\b`) }),
+    ).toBeVisible();
   }
   const current = history.getByRole("row").nth(1);
   await expect(current).toContainText("Révision en cours");
@@ -53,15 +58,15 @@ test("the history of the revisions of a project, each attribute of a revision in
   await expect(current).toContainText("Non marquée");
   // The cell of the column « Année de référence » itself: the text of a row runs its cells
   // together.
-  const yearColumn = (await history.getByRole("columnheader").allTextContents()).indexOf(
-    "Année de référence",
-  );
+  const heads = await history.getByRole("columnheader").allTextContents();
+  const yearColumn = heads.findIndex((head) => head.startsWith("Année de référence"));
   await expect(current.getByRole("cell").nth(yearColumn)).toHaveText(CURRENT_YEAR);
   // Three revisions, the current one and the two marked, on both sides.
   await expect(history.getByRole("row")).toHaveCount(4);
   await expect(
     current.getByRole("link", { name: "Ouvrir la révision «\u00a0Révision en cours\u00a0»" }),
   ).toBeVisible();
+  await hideColumns(page, ["Année de référence"]);
 });
 
 test("the description of the current revision is written in the editor of Markdown, where the history shows it, and the form closes once saved [US-4610] [WF-REV-0090-A]", async ({
@@ -133,7 +138,7 @@ test("the panel of what depends on the project stands above the history, each li
 }) => {
   await openHydrated(page, `/projects/${PROJECT}/revisions?revision_id=${REVISION}`);
   const main = page.getByRole("main");
-  const panel = main.getByRole("table", { name: "Avenants et devis propres des risques" });
+  const panel = main.getByRole("table", { name: "Avenants et chiffrages des risques" });
   await expect(panel).toBeVisible();
   const amendment = panel.getByRole("row").filter({ hasText: "Avenant 2 — reprise des essais" });
   await expect(amendment.getByRole("link")).toBeVisible();
@@ -512,7 +517,8 @@ test("a finish pushed from the planning is read modified, with the date of the b
     .getByRole("button", { name: "Ouvrir une révision en cours" })
     .click();
   await main.getByRole("button", { name: "Ouvrir la révision" }).click();
-  await expect(page).not.toHaveURL(opened, { timeout: WORKING });
+  // The opening is a task of the worker (EP-45): the screen leads to the revision once it ends.
+  await expect(page).not.toHaveURL(opened, { timeout: MARKING });
   const current = new URL(page.url()).searchParams.get("revision_id");
   expect(current, "the revision opened is named by the address").not.toBeNull();
 

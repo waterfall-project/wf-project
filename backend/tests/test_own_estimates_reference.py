@@ -17,10 +17,11 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from amendments_support import opened_amendment
+from amendments_support import on, opened_amendment
 from estimate_support import YEAR, Costing, Lines, add_role, costing
 from installed_reference import holding
 from nodes_support import mark
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from rebases_support import rebase_path
@@ -36,10 +37,17 @@ from risks_support import Costed, costed, recomposed_all
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
-from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
+from waterfall.core.cost_settings.interface import (
+    CostCategoryDraft,
+    RateKey,
+    create_cost_category,
+    set_hourly_rate,
+)
+from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.estimate.keeping import reprice_revision
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.tables import Node
+from waterfall.core.planning.tables import Node, Task
+from waterfall.core.revisions.interface.shared import NEVER_BORNE
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -234,11 +242,11 @@ def dated_at(project: Costed, structure_id: str | UUID) -> tuple[datetime | None
 def base_of(project: Costed, structure_id: str) -> UUID:
     """Give the identifier of the base of a differential, an own estimate or an amendment."""
     with project.stage.owner.connect() as connection:
-        return connection.execute(
-            select(CostStructure.id).where(
-                CostStructure.differential_id == UUID(structure_id), CostStructure.kind == "base"
-            )
+        found = connection.execute(
+            select(CostStructure.base_id).where(CostStructure.id == UUID(structure_id))
         ).scalar_one()
+    assert found is not None
+    return found
 
 
 def set_inflation(api: ContractClient, project: Costed, rate: str) -> None:
@@ -406,19 +414,24 @@ def test_a_consumed_own_estimate_is_priced_again_by_the_inflation_the_other_wait
 
 @pytest.mark.requirement("WF-PRJ-0040-A")
 @pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-4880")
 def test_the_base_of_an_own_estimate_is_not_replayed_the_base_of_an_amendment_is(
     api: ContractClient, project: Costed, realm: TestRealm
 ) -> None:
-    # The units of duration moved replay the main structure, an amendment and its base, and leave
-    # an own estimate and its base as they were: the instant of their dates and their counter.
+    # [US-4880] The units of duration moved replay the main structure, an amendment and its base,
+    # and leave an own estimate and its base as they were: the instant of their dates and their
+    # counter. Born of one state, the two share a base, which the change splits (#6737): the own
+    # estimate keeps it, at a counter the main structure never bears, and the amendment names a
+    # copy, replayed with it.
     risk = declared(api, project, "Grue indisponible")
     risk.risks.costed_in(risk.risk, "200.00")
     amendment = opened_amendment(api, project)
+    shared = base_of(project, risk.structure_id)
+    assert base_of(project, amendment) == shared
     held = {
         "own": risk.structure_id,
-        "own base": str(base_of(project, risk.structure_id)),
+        "own base": str(shared),
         "amendment": amendment,
-        "amendment base": str(base_of(project, amendment)),
         "main": str(project.structure_id),
     }
     before = {name: dated_at(project, each) for name, each in held.items()}
@@ -426,8 +439,184 @@ def test_the_base_of_an_own_estimate_is_not_replayed_the_base_of_an_amendment_is
     units(api, changing, "4")
     after = {name: dated_at(project, each) for name, each in held.items()}
     assert {name for name in held if after[name] == before[name]} == {"own", "own base"}
-    replayed = {after[name][0] for name in ("main", "amendment", "amendment base")}
-    assert replayed == {after["main"][0]}
+    assert base_of(project, risk.structure_id) == shared
+    assert counter_of(project, shared) == NEVER_BORNE
+    copy = base_of(project, amendment)
+    assert copy != shared
+    replayed = {after[name][0] for name in ("main", "amendment")}
+    assert replayed == {after["main"][0]} == {dated_at(project, copy)[0]}
+
+
+def counter_of(project: Costed, structure_id: UUID) -> int | None:
+    """Read the counter of the main structure a structure retains, or bears for a base."""
+    with project.stage.owner.connect() as connection:
+        return connection.execute(
+            select(CostStructure.main_lock_version).where(CostStructure.id == structure_id)
+        ).scalar_one()
+
+
+def base_amounts(project: Costed, base: UUID) -> dict[str, str]:
+    """Read the re-estimated amounts of the lines of a base, by their label."""
+    with project.stage.owner.connect() as connection:
+        rows = connection.execute(
+            select(EstimateLine.label, EstimateLine.reestimated_amount)
+            .join(
+                Node,
+                (Node.project_id == EstimateLine.project_id) & (Node.id == EstimateLine.node_id),
+            )
+            .where(Node.structure_id == base)
+        ).all()
+    return {label: str(amount) for label, amount in rows}
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.story("US-4880")
+def test_a_base_an_amendment_and_an_own_estimate_share_is_split_by_a_rate_and_the_units(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # [US-4880] An amendment and the own estimate of a risk born of one state share a base, which
+    # bears ten hours of labour at 65.00. The rate of the year raised to 75.00 prices the main
+    # structure, the amendment and its base again: the grid of the amendment presents nothing
+    # modified, its line at 750.00 as its base's; the own estimate keeps its copy, at 650.00, out
+    # of date (#6737, #5083). The units of duration moved after it redate the amendment with the
+    # copy it names, and leave the own estimate's base as it was.
+    task = project.tree.made("Montage")
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(project.tree).made(task, **labour, hours="10")
+    risk = declared(api, project, "Renfort")
+    amendment = opened_amendment(api, project)
+    shared = base_of(project, risk.structure_id)
+    assert base_of(project, amendment) == shared
+    assert base_amounts(project, shared)["Monteurs"] == "650.00"
+    changing = holding(project.stage.database, realm, "cost_settings.read", "cost_settings.write")
+    url = f"{RATES}/{costs.labour}/hourly-rates/{YEAR}"
+    raised = api.put(url, headers=changing, json={"amount": "75.00", "lock_version": 1})
+    assert raised.status_code == 200, raised.text
+    copy = base_of(project, amendment)
+    assert copy != shared
+    assert base_of(project, risk.structure_id) == shared
+    assert counter_of(project, shared) == NEVER_BORNE
+    assert counter_of(project, copy) != NEVER_BORNE
+    assert base_amounts(project, shared)["Monteurs"] == "650.00"
+    assert base_amounts(project, copy)["Monteurs"] == "750.00"
+    assert amount_of(risk, "Monteurs") == "650.00"
+    assert own_state(api, project, risk)[1] is False
+    grid = on(project.tree, amendment).items()
+    assert {each["difference"] for each in grid} == {"unchanged"}
+    amounts = {
+        each["estimate_line"]["label"]: each["estimate_line"]["reestimated_amount"]
+        for each in grid
+        if each["kind"] == "estimate_line"
+    }
+    assert amounts["Monteurs"] == "750.00"
+    kept = dated_at(project, shared)
+    units(api, settings_writer(project, realm), "4")
+    assert base_of(project, amendment) == copy
+    assert dated_at(project, shared) == kept
+    assert dated_at(project, copy)[0] == dated_at(project, amendment)[0]
+    assert {each["difference"] for each in on(project.tree, amendment).items()} == {"unchanged"}
+
+
+def finishes(project: Costed, structure_id: str | UUID) -> dict[str, tuple[Any, Any]]:
+    """Read the finish of each task of a structure, by its label, around the service."""
+    with project.stage.owner.connect() as connection:
+        rows = connection.execute(
+            select(Task.label, Task.finish_date, Task.finish_hours)
+            .join(Node, (Node.project_id == Task.project_id) & (Node.id == Task.node_id))
+            .where(Node.structure_id == UUID(str(structure_id)))
+        ).all()
+    return {row.label: (row.finish_date, row.finish_hours) for row in rows}
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.story("US-4880")
+def test_a_named_calendar_changed_redates_the_copy_of_a_shared_base_and_not_the_base_kept(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # [US-4880] (#6769) An amendment and the own estimate of a risk born of one state share a base,
+    # which bears a task of sixteen hours with ten hours of labour of the role. The calendar of the
+    # role halved redates the main structure: the base is split before it is replayed, the copy
+    # the amendment names redated with it — the finish of the task moved, its instant the
+    # amendment's —; the base the own estimate keeps holds its dates and its instant (#5083).
+    task = project.tree.made("Montage", task={"duration": {"value": "16", "unit": "h"}})
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(project.tree).made(task, **labour, hours="10")
+    risk = declared(api, project, "Renfort")
+    amendment = opened_amendment(api, project)
+    shared = base_of(project, risk.structure_id)
+    assert base_of(project, amendment) == shared
+    before = finishes(project, shared)
+    kept = dated_at(project, shared)
+    changing = settings_writer(project, realm)
+    halved(api, changing, calendar_of(api, changing, role=costs.role))
+    copy = base_of(project, amendment)
+    assert copy != shared
+    assert base_of(project, risk.structure_id) == shared
+    assert counter_of(project, shared) == NEVER_BORNE
+    assert finishes(project, shared) == before
+    assert dated_at(project, shared) == kept
+    redated = finishes(project, copy)
+    assert redated["Montage"] != before["Montage"]
+    assert redated["Montage"] == finishes(project, amendment)["Montage"]
+    assert dated_at(project, copy)[0] == dated_at(project, amendment)[0]
+    assert {each["difference"] for each in on(project.tree, amendment).items()} == {"unchanged"}
+
+
+def other_labour(project: Costed, costs: Costing) -> tuple[UUID, UUID]:
+    """Give a role of a second category of labour, of the nature of the first, rated 70.00; it."""
+    act = Act(None, utc_now())
+    with project.stage.database.transaction() as session:
+        nature = session.scalars(
+            select(CostCategory.cost_type_id).where(CostCategory.id == costs.labour)
+        ).one()
+        draft = CostCategoryDraft("TEC-001", "Techniciens", "641002", nature)
+        category = create_cost_category(session, draft, act).cost_category_id
+        set_hourly_rate(session, RateKey(category, YEAR), Decimal("70.00"), None, act)
+    return add_role(project.stage.database, "TEC", (8, 8, 8, 8, 8, 0, 0), category), category
+
+
+def amendment_amounts(project: Costed, amendment: str) -> dict[str, str]:
+    """Read the re-estimated amounts of the lines of an amendment, by their label."""
+    return {
+        each["estimate_line"]["label"]: each["estimate_line"]["reestimated_amount"]
+        for each in on(project.tree, amendment).items()
+        if each["kind"] == "estimate_line"
+    }
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.story("US-4880")
+def test_a_rate_no_line_of_a_shared_base_employs_leaves_the_base_shared(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # [US-4880] The base an amendment and an own estimate share bears ten hours of the first
+    # category of labour; the amendment adds ten hours of a second, at 70.00. Its rate raised to
+    # 80.00 prices the line of the amendment, and leaves the base as it is: nothing of it is
+    # priced, so it is not split, the amendment and the own estimate naming it still, and the own
+    # estimate stays up to date (#6737).
+    task = project.tree.made("Montage")
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(project.tree).made(task, **labour, hours="10")
+    risk = declared(api, project, "Renfort")
+    amendment = opened_amendment(api, project)
+    shared = base_of(project, risk.structure_id)
+    assert base_of(project, amendment) == shared
+    role, category = other_labour(project, costs)
+    branch = on(project.tree, amendment)
+    wiring = {"label": "Techniciens", "quantity": "1", "resource_role_id": str(role)}
+    Lines(branch).made(branch.made("Câblage"), **wiring, hours="10")
+    assert amendment_amounts(project, amendment)["Techniciens"] == "700.00"
+    counter, amounts = counter_of(project, shared), base_amounts(project, shared)
+    changing = holding(project.stage.database, realm, "cost_settings.read", "cost_settings.write")
+    url = f"{RATES}/{category}/hourly-rates/{YEAR}"
+    raised = api.put(url, headers=changing, json={"amount": "80.00", "lock_version": 1})
+    assert raised.status_code == 200, raised.text
+    assert amendment_amounts(project, amendment)["Techniciens"] == "800.00"
+    assert base_of(project, amendment) == shared
+    assert base_of(project, risk.structure_id) == shared
+    assert counter_of(project, shared) == counter
+    assert base_amounts(project, shared) == amounts
+    assert own_state(api, project, risk)[1] is True
 
 
 # --- The guard of the tasks left without an hour -------------------------------------------------
@@ -585,7 +774,7 @@ def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once
     assert figures(risk) == ("650.00", "195.00")
     mark(project.stage, {"revision_id": str(project.revision_id)})
     later = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: later)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: later)
     monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: later)
     with project.stage.database.transaction() as session:
         set_hourly_rate(
@@ -593,9 +782,8 @@ def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once
         )
     base = f"{PROJECTS}/{project.project_id}/revisions"
     headers = project.stage.manager.headers
-    opened = api.post(base, headers=headers, json={"apply_rate_update": False})
-    assert opened.status_code == 201, opened.text
-    revision = opened.json()
+    opened = opened_revision(api, base, headers, {"apply_rate_update": False})
+    revision = opened
     # The own estimate the marking pruned has no base to read a severity against: recomposed, as
     # the screen does when it opens its grid, it is whole again, and the acceptance prices it.
     recomposed_all(api, project, revision["revision_id"])
@@ -639,11 +827,10 @@ def test_the_recomposition_of_a_pruned_own_estimate_projects_its_disbursements_a
     assert figures(risk) == ("200.00", "60.00")
     mark(project.stage, {"revision_id": str(project.revision_id)})
     later = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: later)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: later)
     base = f"{PROJECTS}/{project.project_id}/revisions"
-    opened = api.post(base, headers=project.stage.manager.headers, json={})
-    assert opened.status_code == 201, opened.text
-    revision = opened.json()["revision_id"]
+    opened = opened_revision(api, base, project.stage.manager.headers)
+    revision = opened["revision_id"]
     sent: list[str] = []
 
     def heard(*arguments: Any) -> None:

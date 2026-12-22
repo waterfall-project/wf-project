@@ -20,20 +20,21 @@ of US-1550/L1 (``excel/writer.py``) turns it into the workbook. ``sheet_name`` i
 US-1550/L1 (``excel/names.py``).
 """
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from waterfall.core.estimate import applying, exporting, importing
 from waterfall.core.estimate.excel.names import sheet_name as named_sheet
 from waterfall.core.estimate.excel.reader import check_workbook, read_workbook
 from waterfall.core.estimate.excel.writer import write_workbook
-from waterfall.core.exchanges.interface import LARGEST_FILE, ExportedFile, kept_refusal
+from waterfall.core.exchanges.interface import LARGEST_FILE, ExportedFile, kept
 from waterfall.core.projects.interface import (
     BEFORE_IN_PROGRESS,
     PROJECT_BEFORE_IN_PROGRESS,
     project_facts,
 )
 from waterfall.core.revisions.interface import structure_facts
-from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
+from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError, UnprocessableError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -47,7 +48,6 @@ if TYPE_CHECKING:
         ImportTarget,
     )
     from waterfall.platform.audit import Act
-    from waterfall.platform.errors import UnprocessableError
 
 # The bytes of a file the header is read in: the whole file, at most what a deposit holds. A
 # workbook is a zip, whose directory is at its end: no head of bytes holds the header. The opening
@@ -57,6 +57,19 @@ if TYPE_CHECKING:
 HEADER_LENGTH = LARGEST_FILE
 # The states of a project whose main structure an estimate is imported in (WF-INTF-0100; C-358).
 MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+# The refusal of an estimate exported filtered opened on a structure that is no differential, whose
+# lines absent from the file it would remove (WF-INTF-0100; #6460, #6766).
+FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL = "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL"
+
+
+@dataclass(frozen=True, slots=True)
+class EstimateHead:
+    """What the opening reads of a workbook of an estimate: the mention of scope of a filtered one.
+
+    ``scope`` none for a whole workbook (US-4950).
+    """
+
+    scope: str | None
 
 
 class EstimateFormat:
@@ -71,22 +84,43 @@ class EstimateFormat:
     reading = "estimate.read"
     permission = "estimate.write"
 
-    def parse_header(self, head: bytes) -> UnprocessableError | None:
+    def parse_header(self, head: bytes) -> UnprocessableError | EstimateHead:
         """Keep, before any lock, the refusal of a file that is not the workbook of an estimate.
 
         A workbook of an unknown version is refused too (422 ``FILE_FORMAT_UNREADABLE``,
         ``expected_format`` and ``expected_version``; WF-INTF-0070), and so is one whose tab of
         lines lacks « ID ligne », « Quantité », « Heures » or « Débours unitaire »
-        (``missing_columns``, each by its ``header`` and its ``sheet``; US-3200); ``None`` for one
-        it reads.
+        (``missing_columns``, each by its ``header`` and its ``sheet``; US-3200); for one it reads,
+        its mention of scope, that of an export filtered (US-4950).
         """
-        return kept_refusal(check_workbook, head)
+        try:
+            return EstimateHead(check_workbook(head))
+        except UnprocessableError as refusal:
+            return kept(refusal)
 
-    def judge_header(self, session: Session, parsed: UnprocessableError | None) -> None:
-        """Refuse a file that is not the workbook of an estimate of a known version (422)."""
-        del session
-        if parsed is not None:
+    def judge_header(
+        self, session: Session, parsed: UnprocessableError | EstimateHead, target: ImportTarget
+    ) -> None:
+        """Refuse a file that is not the workbook of an estimate of a known version (422).
+
+        Then an estimate exported filtered aimed at a structure that is no differential — the main
+        structure, the own estimate of a risk —, whose lines absent from the file the import would
+        remove (422 ``FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL``, without a parameter; WF-INTF-0100,
+        #6766). On any differential it is analysed without removing anything, its own or another
+        of the revision: the lineages decide (#6814).
+        """
+        if isinstance(parsed, UnprocessableError):
             raise parsed
+        if parsed.scope is None:
+            return
+        structure_id = target.structure_id
+        if (
+            structure_id is None
+            or not structure_facts(
+                session, target.project_id, structure_id, lock=False
+            ).is_differential
+        ):
+            raise UnprocessableError(FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL)
 
     def judge(self, session: Session, target: ImportTarget) -> None:
         """Refuse an estimate imported on the main structure of a project In progress (409).

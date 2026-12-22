@@ -14,7 +14,7 @@ Registered by the application from US-2550/L1; served by US-2570/L1.
 
 from collections.abc import Iterable
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -22,15 +22,16 @@ from sqlalchemy.orm import Session
 
 from waterfall.api.actors import actor_ref
 from waterfall.api.authentication import Transaction
-from waterfall.api.contract.models import Risk, RiskUpdate, RiskWrite
+from waterfall.api.contract.models import EstimateLineWrite, Risk, RiskUpdate, RiskWrite
 from waterfall.api.evaluation import Acting, RequiresProject
-from waterfall.api.nodes import FIELD_NOT_ACCEPTED, Sent, Writing
+from waterfall.api.nodes import FIELD_NOT_ACCEPTED, Sent, Writing, line_entry, unknown_fields
 from waterfall.api.projects import viewer_of
 from waterfall.api.wire import money_of, text_of
 from waterfall.core.planning.interface import Writer
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.risks.interface import (
     OMITTED,
+    FirstLine,
     RiskEntry,
     RiskIdentityChange,
     RiskView,
@@ -71,44 +72,43 @@ def _computed(view: RiskView) -> list[dict[str, str | list[str]]]:
     return computed_in(view.state)
 
 
-def refuse_computed(sent: dict[str, object], state: str) -> None:
-    """Refuse a body that carries the severity or the provision, each naming what it depends on.
+def computed_faults(sent: dict[str, object], state: str) -> list[FieldError]:
+    """Name the severity and the provision a body carries, each with what it depends on.
 
     Neither is ever entered (WF-IHM-0030): the refusal is judged with the shape of the body, before
     any state of the project, and nothing is written. ``depends_on`` is what ``computed_fields``
     says of the field in the state of the risk.
     """
-    faults = [
+    return [
         FieldError(f"/{each['field']}", FIELD_NOT_ACCEPTED, {"depends_on": each["dependencies"]})
         for each in computed_in(state)
         if each["field"] in ("severity", "provision_amount") and each["field"] in sent
     ]
+
+
+def computed_faults_of(
+    session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer, sent: dict[str, object]
+) -> list[FieldError]:
+    """Name the severity and the provision a body of a risk already declared carries.
+
+    The risk is read, as its state tells what each depends on, only when the body carries one.
+    """
+    if "severity" not in sent and "provision_amount" not in sent:
+        return []
+    return computed_faults(sent, read_risk(session, project_id, risk_id, None, viewer).state)
+
+
+def refuse(faults: list[FieldError]) -> None:
+    """Refuse a body with all its faulty fields at once (422), when it has any."""
     if faults:
         raise UnprocessableError(VALIDATION_FAILED, fields=tuple(faults))
-
-
-def computed_asked(sent: Sent) -> None:
-    """Refuse, before the body, a risk declared with its severity or its provision."""
-    refuse_computed(sent, "identified")
 
 
 def computed_asked_of(
     project_id: UUID, risk_id: UUID, sent: Sent, actor: Acting, session: Transaction
 ) -> None:
     """Refuse, before the body, the severity and the provision of a risk already declared."""
-    refuse_computed_of(session, project_id, risk_id, viewer_of(actor), sent)
-
-
-def refuse_computed_of(
-    session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer, sent: dict[str, object]
-) -> None:
-    """Refuse the severity and the provision a body of a risk already declared carries.
-
-    The risk is read, as its state tells what each depends on, only when the body carries one.
-    """
-    if "severity" in sent or "provision_amount" in sent:
-        view = read_risk(session, project_id, risk_id, None, viewer)
-        refuse_computed(sent, view.state)
+    refuse(computed_faults_of(session, project_id, risk_id, viewer_of(actor), sent))
 
 
 def authors_of(session: Session, views: Iterable[RiskView]) -> dict[UUID, Author]:
@@ -193,10 +193,55 @@ def id_of(value: object) -> UUID | None:
     return root if isinstance(root, UUID) else None
 
 
+def declaration_asked(sent: Sent) -> None:
+    """Refuse, before the body, the fields a declaration does not accept, all named together (422).
+
+    The severity and the provision (WF-IHM-0030), then a field of the cost line that its schema
+    does not know: the line is a line of the grid, refused as the creation of one refuses it,
+    under ``/first_line/estimate_line`` (#6461).
+    """
+    held: object = sent.get("first_line")
+    facet: object = (
+        cast("dict[str, Any]", held).get("estimate_line") if isinstance(held, dict) else None
+    )
+    unknown = unknown_fields(facet, EstimateLineWrite, "/first_line/estimate_line")
+    refuse(computed_faults(sent, "identified") + unknown)
+
+
+def change_asked(
+    project_id: UUID, risk_id: UUID, sent: Sent, actor: Acting, session: Transaction
+) -> None:
+    """Refuse, before the body, the fields a change of identity does not accept, all named (422).
+
+    The severity and the provision (WF-IHM-0030), then the cost line of a declaration, which is
+    the declaration's alone (#6461).
+    """
+    faults = computed_faults_of(session, project_id, risk_id, viewer_of(actor), sent)
+    if "first_line" in sent:
+        faults.append(FieldError("/first_line", FIELD_NOT_ACCEPTED))
+    refuse(faults)
+
+
+def first_line_of(body: RiskWrite) -> FirstLine | None:
+    """Read the cost line a declaration carries: its facet as a grid sends it, its task."""
+    line = body.first_line
+    if line is None:
+        return None
+    return FirstLine(
+        estimate_line=line_entry(
+            line.estimate_line, frozenset(line.estimate_line.model_fields_set), None
+        ),
+        task_node_id=id_of(line.task_node_id),
+    )
+
+
 @router.post(
     "/projects/{project_id}/risks",
     operation_id="createRisk",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(computed_asked)],
+    dependencies=[
+        Depends(RequiresProject(CONSULT, CHANGE)),
+        Depends(declaration_asked),
+    ],
     status_code=201,
     response_model=Risk,
     response_model_exclude_unset=True,
@@ -217,6 +262,7 @@ def post_risk(
         provision_cost_category_id=id_of(body.provision_cost_category_id),
         provision_subproject_id=id_of(body.provision_subproject_id),
         provision_task_id=id_of(body.provision_task_id),
+        first_line=first_line_of(body),
     )
     view = create_risk(session, project_id, entry, writer, viewer_of(actor))
     return described(session, view)
@@ -244,7 +290,10 @@ def get_risk(
 @router.patch(
     "/projects/{project_id}/risks/{risk_id}",
     operation_id="updateRisk",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(computed_asked_of)],
+    dependencies=[
+        Depends(RequiresProject(CONSULT, CHANGE)),
+        Depends(change_asked),
+    ],
     response_model=Risk,
     response_model_exclude_unset=True,
 )

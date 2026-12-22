@@ -286,6 +286,9 @@ beforeEach(() => {
   server.client = undefined;
 });
 
+const UPDATE_TITLE = "Mise à jour du chiffrage du risque";
+const CONFIRM_UPDATE = "Confirmer la mise à jour du chiffrage du risque";
+
 describe("the first entry into an own estimate in arrears", () => {
   it("lets the entry go, and reads nothing, on an own estimate up to date [US-3140] [WF-RIS-0070-A]", async () => {
     const client = serve({});
@@ -327,7 +330,7 @@ describe("the first entry into an own estimate in arrears", () => {
     // Said updated, not withheld: no refusal reached the grid, and no entering again is asked.
     expect(screen.getByText(/a été mis à jour\./)).toBeVisible();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
     // Updated once: the next entry goes as it is, and reads nothing more.
     await userEvent.click(screen.getByRole("button", { name: "Saisir la quantité" }));
     await waitFor(() => {
@@ -547,21 +550,21 @@ describe("the first entry into an own estimate in arrears", () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    expect(prompt).toHaveTextContent("garde une valeur contre le projet");
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    expect(prompt).toHaveTextContent("Le projet a changé depuis que vous avez préparé le risque");
     const recomputed = within(prompt).getByRole("list", {
       name: "Gravité et provision recalculées",
     });
     expect(recomputed).toHaveTextContent("1 249 880,00");
     expect(recomputed).toHaveTextContent("499 952,00");
     expect(within(prompt).getByRole("list", { name: "Écarts par changement" })).toHaveTextContent(
-      "gardée par le devis propre",
+      "gardée par le chiffrage du risque",
     );
     expect(write).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     expect(screen.getByRole("status", { name: "Réponse" })).toHaveTextContent("conflict");
     // Withheld for a confirmation, and nowhere said up to date: nothing was updated.
-    expect(prompt).toHaveTextContent("confirmez-la, puis saisissez de nouveau");
+    expect(prompt).toHaveTextContent("Lisez le compte rendu, puis confirmez-la");
     expect(screen.queryByText(/est à jour/)).toBeNull();
     expect(screen.queryByText(/a été mis à jour/)).toBeNull();
     await expectAccessible(prompt);
@@ -574,10 +577,8 @@ describe("the first entry into an own estimate in arrears", () => {
     });
     entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    await userEvent.click(
-      within(prompt).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
-    );
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
     const read = example("structure_rebase_report_risk") as Report;
     await waitFor(() => {
       expect(client.calls.find((call) => call.route === REBASE)?.body).toEqual({
@@ -586,20 +587,18 @@ describe("the first entry into an own estimate in arrears", () => {
         structure_lock_version: read.structure_lock_version,
       });
     });
-    expect(await screen.findByText(/est à jour\. Saisissez de nouveau/)).toBeVisible();
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(await screen.findByText(/est à jour\.$/)).toBeVisible();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
   });
 
   it("says what is to correct in the own estimate when the report refuses, offers no confirmation and withholds the entry [US-3140] [WF-RIS-0070-A]", async () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk_refused" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    expect(prompt).toHaveTextContent("est refusée : corrigez le devis propre");
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    expect(prompt).toHaveTextContent("est refusée. Corrigez le chiffrage du risque");
     expect(within(prompt).getByRole("alert")).toHaveTextContent("motif refuse la mise à jour");
-    expect(
-      within(prompt).queryByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
-    ).toBeNull();
+    expect(within(prompt).queryByRole("button", { name: CONFIRM_UPDATE })).toBeNull();
     expect(write).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     await expectAccessible(prompt);
@@ -622,7 +621,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     expect(client.calls[0]?.path).toBe(
       `/projects/${PROJECT}/revisions/${REVISION}/structures/${PRUNED}/recompose`,
     );
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
     // Once, though the effect may run twice.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(client.calls).toHaveLength(1);
@@ -646,9 +645,9 @@ describe("the opening of an own estimate a marking pruned", () => {
       expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT, REBASE]);
     });
     await waitFor(() => {
-      expect(screen.queryByText(/Mise à jour du devis propre « /)).toBeNull();
+      expect(screen.queryByText(/Mise à jour du chiffrage du risque « /)).toBeNull();
     });
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
     expect(write).toHaveBeenCalledTimes(1);
     expect(client.calls).toHaveLength(3);
@@ -666,7 +665,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     entry({ structureId: PRUNED, late: false, recompose: true });
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE]);
-    expect(screen.queryByText(/Recomposition du devis propre/)).toBeNull();
+    expect(screen.queryByText(/Préparation du risque/)).toBeNull();
   });
 
   it("presents at the opening what the update keeps after a recomposition that leaves the own estimate in arrears [US-3140] [WF-RIS-0070-A]", async () => {
@@ -675,8 +674,8 @@ describe("the opening of an own estimate a marking pruned", () => {
       [REPORT]: "structure_rebase_report_risk",
     });
     const write = entry({ structureId: PRUNED, late: false, recompose: true });
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    expect(prompt).toHaveTextContent("garde une valeur contre le projet");
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    expect(prompt).toHaveTextContent("Le projet a changé depuis que vous avez préparé le risque");
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT]);
     expect(write).not.toHaveBeenCalled();
   });
@@ -725,7 +724,7 @@ describe("the opening of an amendment in arrears", () => {
     entry(AMENDMENT_PAGE);
     expect(
       await screen.findByText(
-        `L’avenant « ${AMENDMENT_LABEL} » était à actualiser : il a été mis à jour d’office, sans rien changer de ce qu’il désigne, et la grille présente ce que le projet a reçu.`,
+        `L’avenant « ${AMENDMENT_LABEL} » était à actualiser : il a été mis à jour d’office, sans rien changer de ce que vous y avez saisi, et la grille présente ce que le projet a reçu.`,
       ),
     ).toBeVisible();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE]);
@@ -846,7 +845,7 @@ describe("the opening of an amendment in arrears", () => {
     const client = serve({ [REPORT]: "structure_rebase_report", [REBASE]: "structure_rebased" });
     const write = entry(AMENDMENT_PAGE);
     const prompt = await screen.findByRole("region", { name: "Mise à jour de l’avenant" });
-    expect(prompt).toHaveTextContent("garde une valeur contre le projet");
+    expect(prompt).toHaveTextContent("Le projet a changé depuis que vous avez préparé l’avenant");
     expect(prompt).toHaveTextContent(
       "n’est pas appliquée d’office, et l’avenant reste à actualiser",
     );
@@ -855,7 +854,7 @@ describe("the opening of an amendment in arrears", () => {
     );
     // The report names the value kept; the severity of a risk is no part of it.
     const kept = within(prompt).getByRole("row", { name: /Mise en service sur site/ });
-    expect(kept).toHaveTextContent("Conservé");
+    expect(kept).toHaveTextContent(/120.*96/);
     expect(
       within(prompt).queryByRole("list", { name: "Gravité et provision recalculées" }),
     ).toBeNull();
@@ -884,7 +883,7 @@ describe("the opening of an amendment in arrears", () => {
     const client = serve({ [REPORT]: "structure_rebase_report_refused" });
     const write = entry(AMENDMENT_PAGE);
     const prompt = await screen.findByRole("region", { name: "Mise à jour de l’avenant" });
-    expect(prompt).toHaveTextContent("est refusée : l’avenant reste à actualiser");
+    expect(prompt).toHaveTextContent("est refusée, et l’avenant reste à actualiser");
     expect(within(prompt).getByRole("alert")).toHaveTextContent("motif refuse la mise à jour");
     expect(
       within(prompt).queryByRole("button", { name: "Confirmer la mise à jour de l’avenant" }),

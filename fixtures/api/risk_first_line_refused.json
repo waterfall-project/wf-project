@@ -1,0 +1,14 @@
+{
+  "summary": "Un risque déclaré avec une ligne de coût dont la catégorie est PRV-001 « Provisions pour risques », du type provision pour risques : la ligne déclarée avec le risque suit les règles de la création d'une ligne dans la grille, et seule la déclaration crée la ligne de provision ; refusé sur ce champ, sous /first_line ; rien n'est créé, ni le risque ni son devis propre (WF-RIS-0010, WF-DEV-0020, #6461).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/first_line/estimate_line/cost_category_id",
+        "code": "PROVISION_CATEGORY_RESERVED"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-0f6338bd5110"
+  }
+}

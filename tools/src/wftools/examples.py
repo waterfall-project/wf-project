@@ -26,9 +26,10 @@ Each example of the listing is a test case of the core (WF-QUA-0020): a test of 
 (``OUT_OF_HARNESS``), with its reason and the EPIC that proves it otherwise, because it is no
 calculation of the core — exploitation, observability, front. An example neither cited nor
 declared fails the check, and so does one both cited and declared (US-4730). An example of the
-core that only the base computes today waits for its test in ``PENDING``, which names the lot
-that gives it, and which only shrinks: no key ``FROZEN_PENDING`` does not hold, none cited by a
-test, none out of the harness.
+core that has no test of the harness yet — only the base computes it, or its EPIC has not
+delivered it — waits for one in ``PENDING``, which names the lot or the story that gives it, and
+which only shrinks: no key ``FROZEN_PENDING`` does not hold, none cited by a test, none out of the
+harness.
 """
 
 import argparse
@@ -217,10 +218,11 @@ An example that is a calculation of the core never enters it: it receives its te
 
 @dataclass(frozen=True, slots=True)
 class Pending:
-    """An example of the core waiting for its test of the harness: why, and the lot that gives it.
+    """An example of the core waiting for its test of the harness: why, and who gives it.
 
-    No exemption: the example is a calculation of the core, which only the base computes today; the
-    lot named extracts it pure and gives it its test, then takes it out of the list (US-4730).
+    No exemption: the example is a calculation of the core, which only the base computes today, or
+    which its EPIC has yet to deliver; the lot or the story named gives it its test, extracting the
+    rule pure if need be, then takes it out of the list (US-4730).
     """
 
     key: str
@@ -232,9 +234,12 @@ class Pending:
 # the rates, the activity, the capacity, the probability and the severity.
 _L3 = "US-4730/L3"
 _L4 = "US-4730/L4"
-# The taking back of main into epic/EP-36, which brings the tests of EP-45 (#7101).
-_MAIN = "US-4730b"
-_EP45_REVISIONS = "attend EP-45 (US-4890 / US-4940)"
+# The examples of EP-45 whose rule is delivered and that no test of the harness replays yet
+# (#7163, decision of the author of 2026-12-22).
+_DELIVERED = "US-4730c"
+_EP45_REVISIONS = "livré par EP-45 (US-4890 / US-4940), attend son test du harnais"
+# The examples of a later EPIC, each naming its story, which takes it out of the list.
+_US_5240 = "attend EP-46 (US-5240)"
 _IN_SQL = "in SQL alone"
 _SQL = f"computed {_IN_SQL}"
 _MERGE = f"the merge of a differential writes its lines, {_SQL} (core/revisions)"
@@ -249,7 +254,16 @@ _ACTIVITY_RATE = (
 )
 
 PENDING: tuple[Pending, ...] = (
-    Pending("WF-INTF-0110-A#bd469ac28825", "attend EP-45 (US-4950)", _MAIN),
+    Pending("WF-DEV-0050-A#f73bfc1507bd", "attend EP-48 (US-5350)", "US-5350"),
+    Pending("WF-DEV-0110-A#d1020d3e1e20", "attend EP-46 (US-5250)", "US-5250"),
+    Pending(
+        "WF-INTF-0100-A#f5dac2104252",
+        "livré par EP-45 (US-4950), attend son test du harnais",
+        _DELIVERED,
+    ),
+    Pending("WF-INTF-0120-A#0acc6d0fed79", _US_5240, "US-5240"),
+    Pending("WF-INTF-0120-A#0c67e94dfea3", _US_5240, "US-5240"),
+    Pending("WF-INTF-0120-A#2cc539057c1a", _US_5240, "US-5240"),
     Pending("WF-PLA-0170-A#f074a9bf18fa", _MERGE, _L3),
     Pending(
         "WF-PRJ-0090-A#16d1304bee60",
@@ -273,12 +287,24 @@ PENDING: tuple[Pending, ...] = (
     Pending("WF-REF-0210-A#7eb317379cc7", _ACTIVITY_RATE, _L4),
     Pending("WF-REV-0050-A#1779578395bf", _MERGE, _L3),
     Pending("WF-REV-0050-A#96932a83414d", _MERGE, _L3),
-    Pending("WF-REV-0100-A#36fafebe6e72", _EP45_REVISIONS, _MAIN),
-    Pending("WF-REV-0100-A#3d1b134491e4", _EP45_REVISIONS, _MAIN),
-    Pending("WF-REV-0100-A#67dd85188af3", _EP45_REVISIONS, _MAIN),
-    Pending("WF-REV-0110-A#5fd32f978e68", "attend EP-45 (US-4880)", _MAIN),
-    Pending("WF-RIS-0010-A#777af2ed0c32", "attend EP-45 (US-4990)", _MAIN),
-    Pending("WF-RIS-0030-A#16c960903e70", "attend EP-45 (US-4920)", _MAIN),
+    Pending("WF-REV-0100-A#36fafebe6e72", _EP45_REVISIONS, _DELIVERED),
+    Pending("WF-REV-0100-A#3d1b134491e4", _EP45_REVISIONS, _DELIVERED),
+    Pending("WF-REV-0100-A#67dd85188af3", _EP45_REVISIONS, _DELIVERED),
+    Pending(
+        "WF-REV-0110-A#5fd32f978e68",
+        "livré par EP-45 (US-4880), attend son test du harnais",
+        _DELIVERED,
+    ),
+    Pending(
+        "WF-RIS-0010-A#777af2ed0c32",
+        "livré par EP-45 (US-4990), attend son test du harnais",
+        _DELIVERED,
+    ),
+    Pending(
+        "WF-RIS-0030-A#16c960903e70",
+        "livré par EP-45 (US-4920), attend son test du harnais",
+        _DELIVERED,
+    ),
     Pending("WF-RIS-0050-A#805fb12808c2", _OWN_ESTIMATE, _L4),
     Pending(
         "WF-RIS-0050-A#f3002ed87630",
@@ -300,18 +326,23 @@ PENDING: tuple[Pending, ...] = (
     Pending("WF-RIS-0080-A#bf900fdf50f0", _OWN_ESTIMATE, _L4),
     Pending("WF-RIS-0080-A#f6d9bb91f45c", _OWN_ESTIMATE, _L4),
 )
-"""The examples of the core that wait for their test, each naming the lot that gives it (US-4730).
+"""The examples of the core that wait for their test, each naming who gives it (US-4730).
 
 Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
 may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine whose rule was pure
 or parted from the session; US-4730/L3 and US-4730/L4 take out theirs, each as it gives the test.
-The entries "attend EP-45" are the examples of EP-45 the code of which is not there yet: they leave
-with the taking back of main that brings their tests (US-4730b).
+The entries "livré par EP-45" are rules EP-45 delivered, which US-4730c gives their test; those
+"attend EP-46" and "attend EP-48" are not delivered yet, and each of these EPICs takes out its own.
 """
 
 FROZEN_PENDING: frozenset[str] = frozenset(
     {
-        "WF-INTF-0110-A#bd469ac28825",
+        "WF-DEV-0050-A#f73bfc1507bd",
+        "WF-DEV-0110-A#d1020d3e1e20",
+        "WF-INTF-0100-A#f5dac2104252",
+        "WF-INTF-0120-A#0acc6d0fed79",
+        "WF-INTF-0120-A#0c67e94dfea3",
+        "WF-INTF-0120-A#2cc539057c1a",
         "WF-PLA-0170-A#f074a9bf18fa",
         "WF-PRJ-0090-A#16d1304bee60",
         "WF-PRJ-0100-A#2d53b9a4f262",
@@ -342,9 +373,10 @@ FROZEN_PENDING: frozenset[str] = frozenset(
         "WF-RIS-0080-A#f6d9bb91f45c",
     }
 )
-"""The keys the pending list held when US-4730/L1 froze it: it never grows beyond them.
+"""The keys the pending list may hold: those US-4730/L1 froze, and those a decision of the author
+added since, with the specification or an EPIC that reached main (2026-12-19, 2026-12-22).
 
-Never added to: an example of the core without its test receives it, it does not wait here.
+Nothing else adds one: an example of the core without its test receives it, it does not wait here.
 """
 
 
@@ -442,8 +474,8 @@ def _pending_problems(
         tests = cited_by.get(each.key, [])
         if each.key not in frozen:
             problems.append(
-                f"{each.key}: pending, but not in the list US-4730/L1 froze: an example of the "
-                "core receives its test, the list never grows"
+                f"{each.key}: pending, but not in the frozen list (FROZEN_PENDING): an example of "
+                "the core receives its test, only a decision of the author adds to that list"
             )
         if each.key not in keys:
             problems.append(f"{each.key}: pending, but no sentence of the document any more")

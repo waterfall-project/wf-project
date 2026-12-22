@@ -25,6 +25,7 @@ STARTED_BY = {
     "import_analysis": ("openImport", "setImportDurationRule"),
     "import_apply": ("applyImport",),
     "revision_mark": ("markRevision", "exitProject"),
+    "revision_open": ("createRevision",),
     "export": ("requestExport", "requestPortfolioExport"),
     "backup": ("startBackup",),
     "identity_sync": ("startIdentitySync",),
@@ -34,8 +35,9 @@ STARTED_BY = {
 # analysed again), and the exit of a project that carries no revision to mark (nothing is marked).
 ANSWERING_WITHOUT_STARTING = {"setImportDurationRule", "exitProject"}
 # The operations that answer 202 and are not in the list above, with why: their treatment is not
-# one of those this file closes (WF-ARC-0090 names the imports, the marking, the exports, the
-# backups, the reading of the accounts and the restoration), and the files of their own EPIC try it.
+# one of those this file closes (WF-ARC-0090 names the imports, the marking, the opening, the
+# exports, the backups, the reading of the accounts and the restoration), and the files of their own
+# EPIC try it.
 STARTING_ELSEWHERE = {
     "mergeCostStructure": "structure_merge",
     "declareRiskOccurrence": "risk_occurrence",
@@ -105,9 +107,10 @@ def test_an_operation_that_starts_a_long_treatment_answers_202_and_the_reference
     contract: OpenAPI, name: str
 ) -> None:
     # « Aucun de ces traitements n'est joignable par un endpoint qui répondrait après l'avoir
-    # exécuté. » : analysis and application of an import, marking, export, backup, reading of the
-    # accounts, restoration. The answer that starts the treatment is the 202 of the reference of
-    # the task, whose ``kind`` the contract lists; any other success starts nothing.
+    # exécuté. » : analysis and application of an import, marking, opening of a revision, export,
+    # backup, reading of the accounts, restoration. The answer that starts the treatment is the 202
+    # of the reference of the task, whose ``kind`` the contract lists; any other success starts
+    # nothing.
     successes = successes_of(operations_of(contract)[name].node)
     assert "202" in successes
     assert carries_a_task(successes["202"])
