@@ -19,7 +19,8 @@
  * sort, a search or a filter of its own under way (`readingOf`) —, the link leads to its first
  * page, the place of a row in the list shown meaning nothing in the other; a sort or a page of
  * another list of the screen leaves it as it is (#294). A link followed that leaves with its page,
- * at an end of the list, gives its focus to the list (`keepFocusOnLeave`, #7121).
+ * at an end of the list, gives its focus to the named section of the list, or else to the title of
+ * the screen (`keepFocusOnLeave`, #7121).
  *
  * A flat table of which the account chooses the size of the pages (`PagedList.size`) offers it
  * first — « Lignes par page » (`page-size.tsx`) —, as long as it holds more rows than the smallest

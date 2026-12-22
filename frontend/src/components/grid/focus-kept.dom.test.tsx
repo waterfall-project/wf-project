@@ -113,6 +113,18 @@ describe("the link to another page that leaves with its page", () => {
     expect(screen.getByRole("button", { name: "Autre" })).toHaveFocus();
   });
 
+  it("leaves the focus on the document when nothing held it, the link removed [US-4810]", async () => {
+    const { rerender } = render(pages(50));
+    const link = next();
+    expect(document.body).toHaveFocus();
+    await act(async () => {
+      rerender(pages(100));
+      await Promise.resolve();
+    });
+    expect(link).not.toBeInTheDocument();
+    expect(document.body).toHaveFocus();
+  });
+
   it("gives the focus to the list of the imports when the way back to its first page leaves with the page past the end [US-4810]", async () => {
     const imports = (items: ImportListProps["imports"]) =>
       inFrench(<ImportList imports={items} total={2} current={undefined} start={PATHNAME} />);
