@@ -161,7 +161,7 @@ export function ConfirmedCommand<T>({
         command?.focus();
       }
     };
-  }, [shown]);
+  }, [shown, button]);
   const close = () => {
     setOpen(false);
     button.current?.focus();
