@@ -208,6 +208,11 @@ export function Sidebar({ className, children, ...props }: ComponentProps<"div">
           data-slot="sidebar"
           data-mobile="true"
           className="w-72 bg-sidebar p-0 text-sidebar-foreground"
+          // No trigger of Radix opens this sheet: the focus goes back to the button of the bar.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            document.querySelector<HTMLElement>("[data-sidebar=trigger]")?.focus();
+          }}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{t("label")}</SheetTitle>
