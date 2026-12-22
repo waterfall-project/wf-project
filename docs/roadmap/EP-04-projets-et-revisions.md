@@ -1249,8 +1249,8 @@ quel que soit le chemin, **afin que** l'histoire du projet soit sûre.
   (`BackgroundTask.problem`), et un nouveau `markRevision` la relance ;
 - écart : `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran
   utilisable et présente son avancement. » : les objets sont d'EP-06 et d'EP-07 ; ici, le marquage
-  répond 202 avec sa tâche, que l'écran suit ; EP-09, qui clôt, la porte en écart et dit ce qui la
-  prouve ;
+  répond 202 avec sa tâche, que l'écran suit ; EP-09, qui clôt, la porte en écart ; le parcours au
+  volume reste à prouver (EP-40, #4446) ;
 - écart : `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de
   son aboutissement. » : les imports sont d'EP-06 à EP-09, qui clôt ;
 - `WF-ADM-0060-A` — « Une révision marquée par un compte depuis désactivé affiche toujours son

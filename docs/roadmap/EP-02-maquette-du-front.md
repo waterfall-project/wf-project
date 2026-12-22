@@ -101,7 +101,8 @@ d'accueil) se réalise et se clôt en EP-04 (cadrage d'EP-03) ; WF-IHM-0100 (l'a
 EP-14 avec son US, US-0200, comme WF-CMP-0010 (les navigateurs) avec US-0290 — voir « Reporté vers
 EP-14 ». Huit exigences ne font que commencer, et leurs US
 disent quelle phrase attend quoi : WF-IHM-0060 (le tri effectif des tables et les réglages par compte —
-EP-03, le devis ordonné — EP-07), WF-IHM-0080 (le marquage de dix mille objets, sur le marquage réel — EP-04),
+EP-03, le devis ordonné — EP-07), WF-IHM-0080 (le marquage de dix mille objets, sur le marquage
+réel — en écart à EP-09, qui clôt ; le parcours au volume à EP-40, #4446),
 WF-IHM-0110 (l'annulation qui restitue — EP-06), WF-IHM-0130 (des totaux que le filtre
 restreint, calculés par un serveur réel — EP-11), WF-ADM-0040 et WF-INTF-0160 (la
 conservation des préférences et de la langue dans le compte — EP-03 ; deux utilisateurs
@@ -1073,8 +1074,9 @@ pendant qu'un marquage ou un import se fait.
 
 - `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable
   et présente son avancement. » — ici, l'écran utilisable et l'avancement présenté, sur le
-  faux back ; le volume de dix mille objets se constate sur le marquage réel, en EP-04
-  (décision de l'utilisateur, 2026-09-29).
+  faux back ; le volume de dix mille objets se constate sur le marquage réel
+  (décision de l'utilisateur, 2026-09-29) : EP-09, qui clôt, le porte en écart, et le parcours au
+  volume est reporté à EP-40 (#4446).
 - `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de son
   aboutissement. »
 - `WF-IHM-0080-A` — « L'échec d'un traitement de fond est signalé avec son motif, et le même
