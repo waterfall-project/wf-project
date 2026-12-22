@@ -102,8 +102,8 @@ export function serverClient(
  * lost, leads the screen being rendered to the sign-in page by a redirect, as its layout does, and
  * not by the error of its own read (`leadLostSessionOfRender`, #7063): the layout reads the
  * installation, without the session, beside the account, and its own error may reach Next first.
- * The read of the account itself, `readsSession`, is the one that tells the layout, which would wait
- * for itself.
+ * The read of the account itself, `readsSession`, is the one that tells the layout, which would
+ * wait for itself.
  */
 async function bearerOf(optional: boolean, readsSession: boolean): Promise<string | undefined> {
   try {
