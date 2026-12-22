@@ -735,7 +735,7 @@ describe("the work breakdown edited in its grid", () => {
     expect(shown()).toEqual([PACKAGE, ITEM, "1 poste"]);
   });
 
-  it("keeps its commands waiting while a write of the dialog closed is under way, then opens on the counter the answer brings (#661, #734)", async () => {
+  it("keeps its commands waiting while a write of the dialog closed is under way, then opens on the counter the answer brings (#661, #734) [US-4810]", async () => {
     const { timing, release } = held();
     const client = serve({}, timing);
     render(list());
@@ -751,9 +751,9 @@ describe("the work breakdown edited in its grid", () => {
     expect(create).toHaveFocus();
     expect(create).toHaveAttribute("aria-disabled", "true");
     expect(create).toHaveAttribute("aria-busy", "true");
-    expect(create).toHaveAccessibleDescription(
-      `${CATALOGUES.fr.reference.form.writing} ${CATALOGUES.fr.commands.breakdownWorkPackage.help}`,
-    );
+    // The focus given back opens no tooltip (US-4810): the condition alone describes the command.
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(create).toHaveAccessibleDescription(CATALOGUES.fr.reference.form.writing);
     await userEvent.click(create);
     expect(screen.queryByRole("dialog")).toBeNull();
     release();

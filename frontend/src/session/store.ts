@@ -301,7 +301,18 @@ export async function takeSignOut(ticket: string, session: string): Promise<bool
   return taken === 1;
 }
 
-/** Open a session for as long as Keycloak keeps it, in seconds, filed under its account. */
+/**
+ * Open a session for as long as Keycloak keeps it, in seconds, filed under its account.
+ *
+ * It may be written although this fails (#6135). Past `COMMAND_TIMEOUT_MS` the caller is told
+ * Redis out of reach (`StoreUnreachable`), but once a part of the transaction is sent the client
+ * still writes the rest, `EXEC` included, for Redis not to stay within `MULTI`; only a transaction
+ * no part of which was sent is dropped whole. The session is then an orphan: the caller sets no
+ * cookie after a failure, its identifier, drawn at random, is given to no one, and nothing reads
+ * it. It counts among the open sessions until it ends: it is never renewed, so it expires with its
+ * `lifetime`, or before, closed with the account, whose index the same transaction files it in
+ * (`forgetAccount`).
+ */
 export async function openSession(id: string, session: FrontSession, lifetime: number) {
   const account = `${ACCOUNT}${session.subject}`;
   await reaching((client) =>

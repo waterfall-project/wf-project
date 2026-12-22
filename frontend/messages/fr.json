@@ -5086,6 +5086,8 @@
       "title": "Imports du projet",
       "none": "Aucun import n’a encore été ouvert sur ce projet.",
       "noneOfKind": "Aucun import de ce type de fichier sur ce projet.",
+      "noneOnPage": "Aucun import sur cette page.",
+      "firstPage": "Revenir à la première page",
       "everyStatus": "Tous les états",
       "period": "Date d’ouverture",
       "from": "Ouverts depuis le",

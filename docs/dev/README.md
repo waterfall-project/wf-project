@@ -3002,15 +3002,17 @@ once — in a menu, after the same rest, so that Escape pressed at once closes t
 which `MenuCommand` sets); it closes by Escape without moving the focus — in a menu, the first
 Escape closes the tooltip, the second the menu —, and stays open as long as the pointer passes over
 it, even in a modal menu, which takes the pointer away from the rest of the page
-(`pointer-events-auto` of `TooltipContent`). Open, it also describes the control
-(`aria-describedby`) by its help sentence: it never carries alone what has to be known, the name
-remaining that of the control and the condition its description. The control is a single element,
-which receives the attributes and the events of the tooltip: it does not itself set
-`aria-keyshortcuts`, nor `aria-disabled`, nor `aria-describedby`, which `CommandTooltip` sets; it
-does nothing, pressed unavailable. The tooltips share a single `TooltipProvider`, at the root of
-the shell (`shell.tsx`): one closed, the next one the pointer reaches opens without waiting; each
-says its delay (`delayDuration` of `Tooltip`), and a tooltip rendered outside the shell, in the
-test of a component, brings its own.
+(`pointer-events-auto` of `TooltipContent`). The focus a surface of `ui/` gives back as it closes —
+menu, popover, dialog, sheet — does not open it, even given back by the caller in its
+`onCloseAutoFocus`: the surface tells it (`focus-return.ts`), the caller has nothing to do. Open, it
+also describes the control (`aria-describedby`) by its help sentence: it never carries alone what
+has to be known, the name remaining that of the control and the condition its description. The
+control is a single element, which receives the attributes and the events of the tooltip: it does
+not itself set `aria-keyshortcuts`, nor `aria-disabled`, nor `aria-describedby`, which
+`CommandTooltip` sets; it does nothing, pressed unavailable. The tooltips share a single
+`TooltipProvider`, at the root of the shell (`shell.tsx`): one closed, the next one the pointer
+reaches opens without waiting; each says its delay (`delayDuration` of `Tooltip`), and a tooltip
+rendered outside the shell, in the test of a component, brings its own.
 
 _Check_: `src/components/button-title-guard.test.ts` (`make test-front`) reads each component with
 TypeScript's parser and refuses a `title=` on a button — `<button>`, `Button`, `CellCommand`,
