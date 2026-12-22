@@ -10,18 +10,25 @@
  * while the worker is stopped, then Redis emptied, is run once the worker is back: its queue is
  * built again from the table of the tasks, and the revision is marked.
  *
- * Both empty a component every path beside reads (Redis, the worker): they play alone, last
+ * The user signs out, too, from a screen loaded before Redis was emptied: the action that signs
+ * her out is not led to the sign-in page as a screen is, it arms the silent sign-in that closes
+ * her sessions at the realm (#689, #7063).
+ *
+ * All empty a component every path beside reads (Redis, the worker): they play alone, last
  * (`@platform-wide`).
  */
 import { type Browser, expect, type Page, type PlaywrightWorkerArgs, test } from "@playwright/test";
 
 import { MARKING, WORKING } from "../bounds";
+import { openMenu } from "../hydration";
 import { createOwnProject, openRevision, type OwnProject } from "../own-project";
 import { emptyCache, START_ALL_AGAIN_TIMEOUT, startAllAgain, whileStopped } from "./components";
 import { heldToTheContract } from "./contract";
 import {
   accountAdministrator,
+  accountButton,
   type Administrator,
+  expectSignInPage,
   giveIdentifiers,
   localAccount,
   type LocalPerson,
@@ -124,6 +131,42 @@ test(
       // Her project is on her home, and the platform serves it as it did.
       await page.goto("/");
       await expect(page.getByRole("main").getByText(own.label)).toBeVisible({ timeout: WORKING });
+    } finally {
+      await page.context().close();
+    }
+  },
+);
+
+test(
+  "after Redis is emptied the user signs out from a screen already loaded: the sign-out, an " +
+    "action, is not led to the sign-in page as a screen is, it reaches the realm by the silent " +
+    "sign-in it arms, and her sessions are closed there [WF-SEC-0020-A]",
+  { tag: "@platform-wide" },
+  async ({ browser, playwright }) => {
+    test.setTimeout(240_000);
+    const person = await projectManager(browser, playwright);
+    const page = await workstation(browser);
+    try {
+      await page.goto(`/login?next=${encodeURIComponent("/")}`);
+      await giveIdentifiers(page, person);
+      await projectWithARevision(page);
+
+      // The screen stays as it was loaded; its cookie now names a session that is gone.
+      emptyCache();
+
+      // The silent sign-in by the ticket the action armed (#689): `/login` takes it, and the realm
+      // is asked without a prompt. Its answer closes the sessions of the account there, and the
+      // sign-in page that follows asks for the identifiers anew.
+      const silent = page.waitForRequest(
+        (request) =>
+          request.url().startsWith(REALM) &&
+          new URL(request.url()).searchParams.get("prompt") === "none",
+        { timeout: WORKING },
+      );
+      await openMenu(accountButton(page, person), page.getByRole("menu"));
+      await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
+      await silent;
+      await expectSignInPage(page);
     } finally {
       await page.context().close();
     }

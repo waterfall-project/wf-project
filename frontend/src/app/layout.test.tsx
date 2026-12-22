@@ -11,6 +11,7 @@ import { SIDEBAR_COOKIE } from "@/components/ui/sidebar-state";
 import { useCurrency } from "@/currency/context";
 import { useInstallationTimeZone } from "@/installation/time-zone";
 import { LAST_CONTEXT_COOKIE } from "@/navigation/context";
+import { SessionLost } from "@/session/tokens";
 import {
   type FakeAnswers,
   type FakeClient,
@@ -362,6 +363,27 @@ describe("RootLayout", () => {
     request("fr", { "GET /installation": UNAVAILABLE });
     const html = renderToStaticMarkup(await RootLayout({ children: <Zone /> }));
     expect(/zone:([^<]*)/.exec(html)?.[1]).toBe("UTC");
+  });
+
+  it("leads a session lost to the sign-in page by the redirect of the session, not the error of the installation read beside it, which fails first (#7063) [WF-SEC-0020-A]", async () => {
+    // Every read finds the session its cookie names gone: the installation's fails at once, the
+    // account's is redirected after reading the screen asked for.
+    server.client = Object.assign(
+      createApiClient({
+        address: "http://api.invalid",
+        bearer: () => Promise.reject(new SessionLost()),
+      }),
+      { calls: [] },
+    );
+    server.acceptLanguage = "fr";
+    const error: unknown = await RootLayout({ children: <p>page</p> }).then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    expect(error).not.toBeInstanceOf(SessionLost);
+    expect((error as { digest?: unknown } | undefined)?.digest).toBe(
+      "NEXT_REDIRECT;replace;/login?next=%2F;307;",
+    );
   });
 
   it("titles the document with the product, from the catalogue", async () => {

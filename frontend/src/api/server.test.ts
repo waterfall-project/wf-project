@@ -18,24 +18,7 @@ import {
 
 // A request that leaves without a token: whether it leaves at all, and with which token, is the
 // session's to say, which src/session/tokens.test.ts tries, against Redis.
-const session = vi.hoisted(() => ({
-  lost: false,
-  led: 0,
-  SessionLost: class SessionLost extends Error {},
-}));
-
-vi.mock("@/session/tokens", () => ({
-  SessionLost: session.SessionLost,
-  requestBearer: () =>
-    session.lost ? Promise.reject(new session.SessionLost()) : Promise.resolve(undefined),
-}));
-
-vi.mock("@/session/request", () => ({
-  leadLostSessionOfRender: () => {
-    session.led += 1;
-    return Promise.resolve();
-  },
-}));
+vi.mock("@/session/tokens", () => ({ requestBearer: () => Promise.resolve(undefined) }));
 
 /** Stub the platform's fetch, which the server client uses: the addresses it is asked for. */
 function stubFetch(authorizations: (string | null)[] = []): string[] {
@@ -49,8 +32,6 @@ function stubFetch(authorizations: (string | null)[] = []): string[] {
 }
 
 beforeEach(() => {
-  session.lost = false;
-  session.led = 0;
   vi.stubEnv("WATERFALL_AUTH", undefined);
   vi.stubEnv("WATERFALL_E2E", undefined);
   vi.stubEnv("WATERFALL_DEMO", undefined);
@@ -63,34 +44,6 @@ afterEach(() => {
 });
 
 describe("serverClient", () => {
-  it("has a read that needs the session, which finds it lost, lead its screen to the sign-in page, as its layout does (#7063) [WF-SEC-0020-A]", async () => {
-    session.lost = true;
-    vi.stubEnv("WATERFALL_API_ADDRESS", "http://mock:4010");
-    stubFetch();
-    await expect(serverClient().GET("/health")).rejects.toBeInstanceOf(session.SessionLost);
-    expect(session.led).toBe(1);
-  });
-
-  it("has the read of the shell, the installation, lead it as well, whose layout reads it beside the account (#7063) [WF-SEC-0020-A]", async () => {
-    session.lost = true;
-    vi.stubEnv("WATERFALL_API_ADDRESS", "http://mock:4010");
-    stubFetch();
-    await expect(serverClient({ session: "optional" }).GET("/health")).rejects.toBeInstanceOf(
-      session.SessionLost,
-    );
-    expect(session.led).toBe(1);
-  });
-
-  it("leaves the read of the account itself, which tells the layout, to say the session lost itself (#7063) [WF-SEC-0020-A]", async () => {
-    session.lost = true;
-    vi.stubEnv("WATERFALL_API_ADDRESS", "http://mock:4010");
-    stubFetch();
-    await expect(
-      serverClient({ session: "optional", readsSession: true }).GET("/health"),
-    ).rejects.toBeInstanceOf(session.SessionLost);
-    expect(session.led).toBe(0);
-  });
-
   it("calls the fake back of make mock when no address is configured", async () => {
     vi.stubEnv("WATERFALL_API_ADDRESS", undefined);
     const urls = stubFetch();

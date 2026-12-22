@@ -106,13 +106,28 @@ function againstARelease(): void {
   }
 }
 
+/** One worker, one front, unless a test says otherwise. */
+const WORKERS = "1";
+
 beforeEach(() => {
   for (const variable of VARIABLES) {
     vi.stubEnv(variable, undefined);
   }
-  // One worker, one front, unless a test says otherwise.
-  vi.stubEnv("E2E_WORKERS", "1");
+  vi.stubEnv("E2E_WORKERS", WORKERS);
 });
+
+/**
+ * The environment of the shell as the tests see it once `beforeEach` has cleared it: `VARIABLES`
+ * unset, one worker. A listing in `beforeAll`, which runs before it, starts from this one, not
+ * from what the shell exports — `CI`, `E2E_WORKERS`, `E2E_PART` (#7113).
+ */
+function clearedEnvironment(): NodeJS.ProcessEnv {
+  const environment = { ...process.env };
+  for (const variable of VARIABLES) {
+    delete environment[variable];
+  }
+  return { ...environment, E2E_WORKERS: WORKERS };
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -600,7 +615,7 @@ function listing(environment: NodeJS.ProcessEnv, ...config: string[]): Listing {
 /** The environment under which the part `release` is configured, as `make e2e-release` sets it. */
 function releaseEnvironment(): NodeJS.ProcessEnv {
   return {
-    ...process.env,
+    ...clearedEnvironment(),
     ...RELEASE,
     E2E_PART: "release",
     E2E_SERVICE_STARTED: "2026-11-29T00:00:00.000000000Z",
@@ -615,7 +630,7 @@ function listingAll(root: string, folder: string): Listing {
     config,
     `export default { testDir: ${JSON.stringify(root)}, testMatch: /\\.spec\\.ts$/ };\n`,
   );
-  return listing(process.env, "-c", config);
+  return listing(clearedEnvironment(), "-c", config);
 }
 
 /** The tests the part `release` plays, by file under `e2e/`, as its projects filter them. */
@@ -733,6 +748,20 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
       .filter(([, titles]) => titles.length > 0);
     return Object.fromEntries(cited.sort(([one], [other]) => one.localeCompare(other)));
   }
+
+  it.each([
+    ["E2E_WORKERS", "4"],
+    ["CI", "1"],
+    ["E2E_PART", "service"],
+  ])(
+    "lists the paths alike whatever the shell exports, %s=%s among them (#7113)",
+    (variable, value) => {
+      vi.stubEnv(variable, value);
+      expect(clearedEnvironment()[variable]).toBe(variable === "E2E_WORKERS" ? WORKERS : undefined);
+      expect(releasePlays()).toEqual(releasedPaths);
+    },
+    20_000,
+  );
 
   it("has no path of a version among those it leaves out, which no run would then play", () => {
     const left = Object.values(versionPaths(everyPath))

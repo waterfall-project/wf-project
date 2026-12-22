@@ -71,25 +71,23 @@ async function leadToSignIn(): Promise<never> {
 }
 
 /**
- * What the render of a screen holds once per request, and an action or a route does not: `cache`
- * gives the same value to every caller of one render, and a new one outside it.
+ * A read the root layout makes beside the session's, led by it when the session is lost (#7063).
+ * The layout reads the account, the installation and the rest at once (`Promise.all`), and the
+ * first to fail is what Next serves: the installation fails with `SessionLost` as the account's
+ * read is redirected, and it came first on the platform of service — the 500 of the screen of
+ * failure, not the 307. Its `SessionLost` waits for the state of the session, whose redirect it
+ * gives instead. The render says so where it reads, and the client of the API does not: an action
+ * keeps the `SessionLost` it says itself, as the sign-out does, whose silent sign-in it arms
+ * (#689). A page below the layout needs it not: Next serves the layout's redirect before it.
  */
-const renderMark = cache(() => ({}));
-
-/**
- * Lead to the sign-in page the read of a screen that finds its session lost, as the layout does
- * (#7063). The layout reads the API for the account, the installation and the rest at once, and the
- * page beside it: the read that is not the account's fails with `SessionLost` as the account's own
- * is redirected, and its error may reach Next first — the screen is then served with the 500 of
- * the screen of failure, not the 307 of the layout. The order depends on the timing: the platform
- * of service, whose reads answer in other times than a fake back, served the 500 every time
- * (`Promise.all` of the root layout, the installation). A read that fails so, in a render, waits
- * for the session of the request, whose state redirects. An action and a route handler, which
- * render nothing — `cache` holds nothing there —, keep the `SessionLost` they say themselves.
- */
-export async function leadLostSessionOfRender(): Promise<void> {
-  if (renderMark() === renderMark()) {
-    await requestSessionState();
+export async function ledBySession<T>(read: Promise<T>): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (error instanceof SessionLost) {
+      await requestSessionState();
+    }
+    throw error;
   }
 }
 
@@ -97,9 +95,7 @@ export async function leadLostSessionOfRender(): Promise<void> {
 export const requestSessionState = cache(async (): Promise<SessionState> => {
   let answer;
   try {
-    answer = await reach(() =>
-      serverClient({ session: "optional", readsSession: true }).GET("/me"),
-    );
+    answer = await reach(() => serverClient({ session: "optional" }).GET("/me"));
   } catch (error) {
     if (error instanceof SessionLost) {
       return await leadToSignIn();
