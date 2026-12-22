@@ -25,6 +25,14 @@ const PALETTE: ChartPalette = {
 /** The room kept between the foot of a legend and the plot, where the top value is written. */
 const ROOM = 16;
 
+/**
+ * What the module keeps at most beyond what ECharts draws, for each line of a legend, in pixels:
+ * it counts the whole mark of a curve and an outline on both its sides, 16 pixels, where ECharts
+ * lays out its symbol, 80 % of the mark, 11.2. A line counted and not drawn adds a whole line and
+ * a gap, 32 pixels at least, which this bound refuses at every width.
+ */
+const SPARE_PER_LINE = 5;
+
 /** Eight roles whose legend ECharts wrapped, at 771 px, on a line the module did not count. */
 const ROLES = [
   "Chargé d'études",
@@ -42,19 +50,31 @@ interface Laid {
   getModel(): { getComponent(type: "legend"): unknown };
   getViewOfComponentModel(model: unknown): {
     group: { y: number; getBoundingRect(): { y: number; height: number } };
+    getContentGroup(): { children(): { y: number }[] };
   };
 }
 
-/** Where ECharts ends the legend of an option of this width, and where the plot starts. */
+/**
+ * Where ECharts ends the legend of an option of this width, on how many lines it lays it, and where
+ * the plot starts.
+ */
 function laidOut(option: ChartOption, width: number) {
   const chart = init(null, null, { renderer: "svg", ssr: true, width, height: 400 });
   const shown = presented(option, PALETTE, width);
   chart.setOption({ ...shown, animation: false });
   const laid = chart as unknown as Laid;
-  const { group } = laid.getViewOfComponentModel(laid.getModel().getComponent("legend"));
+  const view = laid.getViewOfComponentModel(laid.getModel().getComponent("legend"));
+  const { group } = view;
+  const lines = new Set(
+    view
+      .getContentGroup()
+      .children()
+      .map(({ y }) => y),
+  ).size;
   const box = group.getBoundingRect();
   chart.dispose();
-  return { foot: group.y + box.y + box.height, top: (shown.grid as { top: number }).top };
+  const foot = group.y + box.y + box.height;
+  return { foot, lines, top: (shown.grid as { top: number }).top };
 }
 
 /** An option of one series a name, drawn by `drawn`, its legend and its plot as a chart's. */
@@ -64,7 +84,8 @@ function option(drawn: typeof bars | typeof curve): ChartOption {
     legend: { top: 0, data: ROLES },
     xAxis: { type: "category", data: ["a"] },
     yAxis: { type: "value" },
-    grid: { top: 48 },
+    // No margin of its own: the one read is the one computed under the legend.
+    grid: { top: 0 },
     series: ROLES.map((name, rank) => ({
       name,
       ...(drawn === bars ? bars(PALETTE, rank) : curve(PALETTE, rank, [["a", "1"]])),
@@ -91,12 +112,13 @@ describe("the plot under the legend of the patterns, as ECharts lays it out", ()
     "keeps the legend of %s above the plot at every width, 771 px among them [WF-IHM-0070-A]",
     (_, drawn) => {
       const shown = option(drawn);
-      const covered = widths.filter((width) => {
-        const { foot, top } = laidOut(shown, width);
-        return foot + ROOM > top;
+      const gaps = widths.map((width) => {
+        const { foot, top, lines } = laidOut(shown, width);
+        return { width, gap: top - foot, lines };
       });
       expect(widths).toContain(771);
-      expect(covered).toEqual([]);
+      expect(gaps.filter(({ gap }) => gap < ROOM)).toEqual([]);
+      expect(gaps.filter(({ gap, lines }) => gap > ROOM + lines * SPARE_PER_LINE)).toEqual([]);
     },
   );
 });

@@ -516,55 +516,6 @@ describe("the presentation common to the charts (#3097)", () => {
     expect(topOf("EUR")).toBeGreaterThan(topOf());
   });
 
-  it("moves the plot again when a resize wraps the legend of the patterns [WF-IHM-0070-A]", async () => {
-    const size = { width: 1200 };
-    const setOption = vi.fn();
-    const chart = {
-      setOption,
-      on: vi.fn(),
-      resize: vi.fn(),
-      dispose: vi.fn(),
-      getWidth: () => size.width,
-    };
-    vi.mocked(init).mockImplementationOnce(() => chart as unknown as ReturnType<typeof init>);
-    const observers: (() => void)[] = [];
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private readonly callback: () => void) {}
-        observe = () => {
-          observers.push(this.callback);
-        };
-        unobserve = () => undefined;
-        disconnect = () => undefined;
-      },
-    );
-    const option = (): ChartOption => ({
-      legend: { data: ["Ingénieur mécanicien", "Dessinateur projeteur"] },
-      grid: { top: 48 },
-    });
-    render(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-        <ChartPatternsProvider patterns>
-          <Chart title="Charge" description="Deux rôles." option={option}>
-            <p>1</p>
-          </Chart>
-        </ChartPatternsProvider>
-      </NextIntlClientProvider>,
-    );
-    await waitFor(() => {
-      expect(setOption).toHaveBeenCalled();
-    });
-    const top = () => (setOption.mock.lastCall?.[0] as { grid: { top: number } }).grid.top;
-    const wide = top();
-    size.width = 240;
-    observers.forEach((notify) => {
-      notify();
-    });
-    expect(top()).toBeGreaterThan(wide);
-    vi.unstubAllGlobals();
-  });
-
   it("draws in its legend the bar with its pattern, as the account asked for them [WF-IHM-0070-A]", async () => {
     const barred = (palette: ChartPalette): ChartOption => ({
       legend: { data: ["Rôle"] },

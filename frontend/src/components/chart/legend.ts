@@ -172,3 +172,17 @@ export function plotUnderLegend(
   const under = foot + room + (named ? nameRoom : 0) + plotBand;
   return { grid: { ...grid, top: Math.max(grid.top, under) } };
 }
+
+/** The margin above the plot of an option, when it says it in pixels. */
+function marginOf({ grid }: ChartOption): number {
+  return grid === undefined || Array.isArray(grid) || typeof grid.top !== "number" ? 0 : grid.top;
+}
+
+/**
+ * What the legend of the patterns adds to the margin an option declares, once presented
+ * (`plotUnderLegend`): the screen makes its drawing that much taller, so that the plot keeps the
+ * height it has without the patterns, however many lines the legend takes (WF-CMP-0010).
+ */
+export function legendRoom(declared: ChartOption, shown: ChartOption): number {
+  return marginOf(shown) - marginOf(declared);
+}

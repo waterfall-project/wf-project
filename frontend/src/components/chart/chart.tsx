@@ -75,7 +75,14 @@ import { scrollingList } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 import { formatTimestamp } from "@/i18n/format";
 
-import { BAR_TEXTURES, legendLook, type Measure, measureIn, plotUnderLegend } from "./legend";
+import {
+  BAR_TEXTURES,
+  legendLook,
+  legendRoom,
+  type Measure,
+  measureIn,
+  plotUnderLegend,
+} from "./legend";
 import { useChartPatterns } from "./patterns";
 import { monthTicks } from "./ticks";
 
@@ -790,6 +797,21 @@ function laidOut(
       : next;
 }
 
+/** The property of the drawing of a chart that its height adds to its own, for its legend. */
+const LEGEND_ROOM = "--legend-room";
+
+/**
+ * Make a drawing taller by the room its legend takes (`legendRoom`), and have its chart take the
+ * new size. The room depends on the width of the drawing, never on its height.
+ */
+function makeRoom(element: HTMLElement, chart: ReturnType<typeof init>, room: number): void {
+  const asked = room > 0 ? `${String(room)}px` : "";
+  if (element.style.getPropertyValue(LEGEND_ROOM) !== asked) {
+    element.style.setProperty(LEGEND_ROOM, asked);
+    chart.resize();
+  }
+}
+
 /** Render a chart: a figure, its caption, its drawing named by a sentence, its values. */
 export function Chart({
   title,
@@ -831,9 +853,12 @@ export function Chart({
     };
     const draw = () => {
       const palette = readPalette(tokens, patterns);
+      const declared = option(palette);
+      const shown = presented(declared, palette, patterns ? chart.getWidth() : 0);
+      makeRoom(element, chart, legendRoom(declared, shown));
       chart.setOption(
         {
-          ...presented(option(palette), palette, patterns ? chart.getWidth() : 0),
+          ...shown,
           // The charter has no animation: a chart is drawn at once, in its final state.
           animation: false,
           aria: { enabled: true, label: { description } },
@@ -853,17 +878,22 @@ export function Chart({
     scheme.addEventListener("change", draw);
     const theme = new MutationObserver(draw);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    let frame = 0;
     const size = new ResizeObserver(() => {
       chart.resize();
-      // With the patterns, another width may wrap the legend on other lines: the plot follows.
+      // With the patterns, another width may wrap the legend on other lines: the plot and the
+      // height of the drawing follow. In the next frame: a size changed while its observers are
+      // told of it is an error of the browser.
       if (patterns) {
-        draw();
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(draw);
       } else {
         place();
       }
     });
     size.observe(element);
     return () => {
+      cancelAnimationFrame(frame);
       size.disconnect();
       theme.disconnect();
       scheme.removeEventListener("change", draw);
@@ -910,7 +940,12 @@ export function Chart({
         <Probes />
       </span>
       <div className="relative">
-        <div ref={drawing} role="img" aria-label={description} className="h-72 w-full" />
+        <div
+          ref={drawing}
+          role="img"
+          aria-label={description}
+          className="h-[calc(var(--spacing)*72+var(--legend-room,0px))] w-full"
+        />
         {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
         {placed.length > 0 ? (
           <div role="group" aria-label={t("marks")}>
