@@ -332,6 +332,27 @@ describe("the presentation common to the charts (#3097)", () => {
     );
   });
 
+  it("tells twelve series of bars apart by their pattern, each turn of the symbols in another texture, then starts again [WF-IHM-0070-A]", () => {
+    const patterned = { ...palette, patterns: true };
+    const decalOf = (rank: number) => {
+      const { itemStyle } = bars(patterned, rank);
+      return "decal" in itemStyle ? itemStyle.decal : undefined;
+    };
+    const ranks = Array.from({ length: 12 }, (_, rank) => rank);
+    expect(new Set(ranks.map((rank) => JSON.stringify(decalOf(rank)))).size).toBe(12);
+    // The symbols keep their order in each turn: the texture alone parts the fifth from the first.
+    expect(ranks.map((rank) => decalOf(rank)?.symbol)).toEqual(
+      ranks.map((rank) => ["circle", "triangle", "rect", "diamond"][rank % 4]),
+    );
+    expect(decalOf(4)).toMatchObject({ dashArrayX: [6, 0], dashArrayY: [6, 5] });
+    expect(decalOf(8)).toMatchObject({ dashArrayY: [7, 0] });
+    expect(decalOf(12)).toEqual(decalOf(0));
+    // Without the preference, plain at every rank.
+    for (const rank of ranks) {
+      expect(bars(palette, rank).itemStyle).not.toHaveProperty("decal");
+    }
+  });
+
   it("reads its values across the plot, by a grid of light dashes, on an axis without line nor tick, and draws no vertical line", () => {
     const values = valueAxis(palette, (value) => `${value.toString()} h`);
     expect(values).toMatchObject({

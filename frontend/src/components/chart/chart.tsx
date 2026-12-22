@@ -24,10 +24,11 @@
  * tooltip and the table give the values a tall month crushes.
  *
  * The series are told apart without their colour when the account asks for it (`useChartPatterns`,
- * WF-IHM-0070): the bars then bear the pattern of the symbol of their rank, the points of a curve
- * the symbol of its rank, and the legend shows them; the exported image follows the preference of
- * who exports, as it draws the same option. Without it, the tooltip and the table of the values
- * name each series, and a curve is named at its end whatever the preference (`curve`).
+ * WF-IHM-0070): the bars then bear the pattern of the symbol of their rank, its texture changing
+ * once the symbols are taken (`bars`), the points of a curve the symbol of its rank, and the legend
+ * shows them; the exported image follows the preference of who exports, as it draws the same
+ * option. Without it, the tooltip and the table of the values name each series, and a curve is
+ * named at its end whatever the preference (`curve`).
  *
  * A chart may be exported as a PNG image (WF-IHM-0130): drawn anew by an instance out of the
  * screen, on a canvas — an SVG is no PNG —, at a size of its own, with its title and the
@@ -168,6 +169,28 @@ const SERIES_SYMBOLS = ["circle", "triangle", "rect", "diamond"] as const;
  */
 const SERIES_STROKES = ["solid", "dashed", "dotted"] as const;
 
+/**
+ * How the symbols of the bars are laid out, turn after turn, once the four have all been taken:
+ * small dots apart, then symbols that touch in bands, then a chequerboard of large ones. Another
+ * layout, not a rotation: turned, a circle is the same, and a square passes for a diamond.
+ */
+const BAR_TEXTURES: readonly {
+  readonly symbolSize: number;
+  readonly dashArrayX?: (number | number[])[];
+  readonly dashArrayY?: number[];
+}[] = [
+  { symbolSize: 0.6 },
+  { symbolSize: 0.8, dashArrayX: [6, 0], dashArrayY: [6, 5] },
+  {
+    symbolSize: 0.8,
+    dashArrayX: [
+      [7, 7],
+      [0, 7, 7, 0],
+    ],
+    dashArrayY: [7, 0],
+  },
+];
+
 /** How much a series fades while another is under the pointer: it stays readable. */
 export const FADED = 0.3;
 
@@ -227,14 +250,17 @@ export function curve(palette: ChartPalette, rank: number, points: CurvePoints) 
  * `barMaxWidth` —, in the plain colour of its rank, each part rounded and parted from its
  * neighbours by a thread of the colour of the page; under the pointer, the series stands out and
  * the others fade. When the account asks for the patterns, the bars bear the pattern of the symbol
- * of their rank, drawn in the colour of the page, which the legend shows too.
+ * of their rank, drawn in the colour of the page, which the legend shows too. Each turn of the four
+ * symbols takes another texture (`BAR_TEXTURES`): the bars of twelve series are told apart in
+ * grey, after which the patterns start again. Without the preference, the bars are plain at every
+ * rank.
  */
 export function bars(palette: ChartPalette, rank: number) {
   const pattern = palette.patterns
     ? {
         decal: {
           symbol: SERIES_SYMBOLS[rank % SERIES_SYMBOLS.length] ?? "circle",
-          symbolSize: 0.6,
+          ...BAR_TEXTURES[Math.floor(rank / SERIES_SYMBOLS.length) % BAR_TEXTURES.length],
           color: palette.background,
         },
       }

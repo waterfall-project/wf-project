@@ -1002,7 +1002,8 @@ otherwise; the link from the remaining to commit to this plan is an icon alone (
 `title`), the title of the screen and the totals of its grid fitting in the 1280-point window only
 at that price (`remaining.spec.ts`); a curve without a plotted point has no name on the drawing,
 its table names it; a series of bars (`bars`) bears the pattern of the symbol of its rank, which the
-legend shows, when the account asks for it; `timeAxis` graduates a time axis at the first of each month that
+legend shows, when the account asks for it — its texture changes at each turn of the four symbols,
+and the patterns start again after twelve series —; `timeAxis` graduates a time axis at the first of each month that
 `monthTicks` draws from the instants it shows — every two, three, six months or every year over a
 long range, the year alone then, or every two, five, ten years, on the years that are multiples of
 the step (#415) —, written in the language of the workstation, in its time zone or in UTC for an
