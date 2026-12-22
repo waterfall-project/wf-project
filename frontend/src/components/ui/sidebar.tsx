@@ -150,10 +150,11 @@ function focusTrigger() {
 }
 
 /**
- * Where the focus goes back to as the sheet closes: what had it as the sheet opened, or, that gone,
- * the button of the bar. A link followed closes the sheet before its page arrives: the element,
- * given the focus back, may go with the page left, and the button takes the focus the document got.
- * Closed any other way, the sheet forgets the element once it has given it the focus.
+ * Where the focus goes back to as the sheet closes: what had it as the sheet opened, or, that gone
+ * or unable to take it (disabled, hidden), the button of the bar. A link followed closes the sheet
+ * before its page arrives: the element, given the focus back, may go with the page left, and the
+ * button takes the focus the document got. A sheet opened again meanwhile still awaits that page;
+ * with no page awaited, the closed sheet forgets the element once it has given it the focus.
  */
 function useReturnFocus() {
   const left = useRef<Left | null>(null);
@@ -177,7 +178,7 @@ function useReturnFocus() {
     const active = document.activeElement;
     left.current =
       active instanceof HTMLElement && active !== document.body
-        ? { element: active, awaited: false, given: false }
+        ? { element: active, awaited: left.current?.awaited ?? false, given: false }
         : null;
   }, []);
   /** A link of the sheet is followed: a page is awaited. */
@@ -196,6 +197,11 @@ function useReturnFocus() {
       return;
     }
     from.element.focus();
+    if (document.activeElement !== from.element) {
+      left.current = null;
+      focusTrigger();
+      return;
+    }
     from.given = true;
     if (!from.awaited) {
       left.current = null;

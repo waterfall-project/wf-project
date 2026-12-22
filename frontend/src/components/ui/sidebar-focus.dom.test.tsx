@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /*
- * The side bar on a narrow screen (US-4810, #7119, #7170): a sheet no trigger of Radix opens,
- * which gives the focus back, as it closes, to what had it as it opened, or else to the button of
- * the bar — which also takes it once the page of a link followed removes that element.
+ * The side bar on a narrow screen (US-4810, #7119, #7170, #7182, #7185): a sheet no trigger of
+ * Radix opens, which gives the focus back, as it closes, to what had it as it opened, or else, that
+ * gone or unable to take it, to the button of the bar — which also takes it once the page of a link
+ * followed removes that element, the sheet opened again before its arrival included.
  */
 import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -135,6 +136,17 @@ describe("the side bar on a narrow screen", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("gives the focus to its button when the field can no longer take it [US-4810]", async () => {
+    const trigger = renderNarrow();
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Champ" });
+    await userEvent.click(field);
+    await open("{Control>}b{/Control}");
+    field.disabled = true;
+    await close("{Escape}");
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("gives the focus to its button when nothing had it [US-4810]", async () => {
     const trigger = renderNarrow();
     expect(document.body).toHaveFocus();
@@ -150,6 +162,15 @@ describe("the side bar on a narrow screen", () => {
     expect(trigger).toHaveFocus();
     // A focus given back, not an arrival of the keyboard: no tooltip over the page.
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("still awaits the page of the link followed, opened again before it arrives [US-4810]", async () => {
+    const trigger = renderNarrow();
+    await followLinkFromField();
+    await open("{Control>}b{/Control}");
+    await close("{Escape}");
+    navigate("/autre", { keepsField: false });
+    expect(trigger).toHaveFocus();
   });
 
   it("leaves the focus taken elsewhere before the page arrives [US-4810]", async () => {
