@@ -53,7 +53,7 @@ describe("the names of the curves that end on the floor of the plot [US-4850]", 
     expect(moves(shown?.getOption())).toEqual([-24, -8]);
   });
 
-  it("holds them there in the exported image too [WF-IHM-0130-A]", () => {
+  it("holds them there in the exported image too [US-4850]", () => {
     const setOption = vi.fn();
     const chart = {
       setOption,

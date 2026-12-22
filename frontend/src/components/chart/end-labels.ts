@@ -15,22 +15,31 @@ export const END_LABEL_HEIGHT = 16;
 
 /**
  * The centres of names apart from one another, in the order given: moved down from the highest, as
- * ECharts moves them, then, below the floor of the plot, held above it.
+ * ECharts moves them, then, below the floor of the plot, held above it. Names too many to stand a
+ * line apart between the ceiling and the floor are tightened evenly, as ECharts squeezes them:
+ * they overlap, but none leaves the plot.
  */
-export function placedAbove(centres: readonly number[], floor: number): number[] {
+export function placedAbove(
+  centres: readonly number[],
+  floor: number,
+  ceiling = END_LABEL_HEIGHT / 2,
+): number[] {
+  const bottom = floor - END_LABEL_HEIGHT / 2;
+  const gaps = Math.max(centres.length - 1, 1);
+  const pitch = Math.min(END_LABEL_HEIGHT, (bottom - ceiling) / gaps);
   const order = centres
     .map((_, rank) => rank)
     .sort((a, b) => (centres[a] ?? 0) - (centres[b] ?? 0));
   const placed = [...centres];
-  let next = -Infinity;
+  let next = ceiling;
   for (const rank of order) {
     placed[rank] = Math.max(centres[rank] ?? 0, next);
-    next = placed[rank] + END_LABEL_HEIGHT;
+    next = placed[rank] + pitch;
   }
-  let last = floor - END_LABEL_HEIGHT / 2;
+  let last = bottom;
   for (const rank of order.reverse()) {
     placed[rank] = Math.min(placed[rank] ?? 0, last);
-    last = placed[rank] - END_LABEL_HEIGHT;
+    last = placed[rank] - pitch;
   }
   return placed;
 }
@@ -87,7 +96,9 @@ export function boundedEndLabels(
   if (!passes(centres, floor)) {
     return option;
   }
-  const placed = placedAbove(centres, floor);
+  // A name at the top of the plot stands on its edge: none is placed higher.
+  const ceiling = typeof grid.top === "number" ? grid.top : undefined;
+  const placed = placedAbove(centres, floor, ceiling);
   const moved = new Map(
     ends.map((end, rank) => [end.index, (placed[rank] ?? end.centre) - end.centre]),
   );

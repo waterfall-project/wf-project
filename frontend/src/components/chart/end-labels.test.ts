@@ -43,6 +43,23 @@ describe("the names at the end of the curves [US-4850]", () => {
     expect(placedAbove([300, 300, 100], 300)).toEqual([300 - 24, 300 - 8, 100]);
   });
 
+  it.each([20, 30])(
+    "tightens %i names that do not fit under the floor, all of them inside the plot",
+    (count) => {
+      // The floor is at 300 and the top of the plot at 80: 14 names fit apart, no more.
+      const heights = Array.from({ length: count }, (_, rank) => 300 - rank);
+      const moved = layouts(bounded(option(...heights))) as { dy: number }[];
+      const centres = heights.map((height, rank) => height + (moved[rank]?.dy ?? 0));
+      expect(Math.min(...centres)).toBeGreaterThanOrEqual(80 - 1e-9);
+      expect(Math.max(...centres)).toBeLessThanOrEqual(300 - END_LABEL_HEIGHT / 2);
+      // Evenly tightened, in the order of their curves: none on another.
+      const apart = [...centres]
+        .reverse()
+        .map((centre, rank, all) => centre - (all[rank - 1] ?? 0));
+      expect(Math.min(...apart.slice(1))).toBeCloseTo((300 - 8 - 80) / (count - 1));
+    },
+  );
+
   it("leaves the names to ECharts when none would pass the floor", () => {
     const high = option(100, 100, 300 - END_LABEL_HEIGHT);
     expect(bounded(high)).toBe(high);

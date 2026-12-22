@@ -74,6 +74,24 @@ function useScopeName() {
   );
 }
 
+/** The most characters of a version name a mark writes on the drawing, the ellipsis included. */
+const MARK_NAME_LENGTH = 12;
+
+/**
+ * A version name as a mark writes it: cut short, so that the text written up its line from the foot
+ * of the plot stays under the names of the thresholds (#7203). The table of the marks names it
+ * whole.
+ */
+function shortName(name: string): string {
+  const letters = Array.from(name);
+  return letters.length > MARK_NAME_LENGTH
+    ? `${letters
+        .slice(0, MARK_NAME_LENGTH - 1)
+        .join("")
+        .trimEnd()}…`
+    : name;
+}
+
 /** The evolution of one index, its marks and its thresholds, for the scope read. */
 export interface IndexChartProps {
   readonly kind: IndexKind;
@@ -197,7 +215,7 @@ function IndexEvolution({
                     // the start of the axis is written over the ticks of the ordinate (#7203).
                     label: { color: palette.mark, position: "insideStartBottom" as const },
                     data: marks.map((mark) => {
-                      const text = `${mark.version_name ?? ""} ${day.format(new Date(mark.at))}`;
+                      const text = `${shortName(mark.version_name ?? "")} ${day.format(new Date(mark.at))}`;
                       return {
                         xAxis: mark.at,
                         name: text,
