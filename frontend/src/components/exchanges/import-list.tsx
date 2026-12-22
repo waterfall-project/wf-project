@@ -6,11 +6,13 @@
  * its file, a link to its report, its kind, the status where it stopped and when it was opened, in
  * the local time of the workstation —, sorted and filtered as the address asks (WF-IHM-0130,
  * US-4620), the way through the others under it. The list says that it is empty when no import was
- * ever opened, or none of the nature the address names, and not when a filter retains none. Filters
+ * ever opened, or none of the nature the address names, and not when a filter retains none; a page
+ * past its end says that it holds none, and leads back to the first (#6204). Filters
  * the API refuses (422) are said in place of the grid, kept to be changed. A section named by its
  * label, as a server component has no identifier to give.
  */
 import { History } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -18,7 +20,7 @@ import type { GridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
 import { SectionCard } from "@/components/shell/section-card";
 
-import type { ImportListFilters, ImportSortColumn } from "./import-address";
+import { firstPageOf, type ImportListFilters, type ImportSortColumn } from "./import-address";
 import { ImportGrid } from "./import-grid";
 import type { Import } from "./import-columns";
 
@@ -96,7 +98,16 @@ export function ImportList({
         <p className="text-sm text-destructive">{t("refused")}</p>
       </>
     );
-  } else if ((total === 0 || imports.length === 0) && !narrowed) {
+  } else if (total > 0 && imports.length === 0 && !narrowed) {
+    shown = (
+      <p className="text-sm text-muted-foreground">
+        {t("noneOnPage")}{" "}
+        <Link href={firstPageOf(start)} className="underline underline-offset-2">
+          {t("firstPage")}
+        </Link>
+      </p>
+    );
+  } else if (total === 0 && !narrowed) {
     shown = <p className="text-sm text-muted-foreground">{t(ofKind ? "noneOfKind" : "none")}</p>;
   } else {
     shown = (

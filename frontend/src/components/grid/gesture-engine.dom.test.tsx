@@ -81,6 +81,8 @@ interface Options {
   readonly confirming?: boolean;
   /** What the adapter says of the refusal of a stale write: a reading gone stale, or not. */
   readonly stale?: boolean;
+  /** The refusals the screen tells itself, which the grid does not tell again. */
+  readonly toldAbove?: (outcome: Outcome<unknown>) => boolean;
   /** The gestures may open a dialog, which the button of the bar says. */
   readonly opens?: boolean;
   /** A dialog of the adapter's own is open. */
@@ -120,6 +122,7 @@ function typedLevels(
       : {
           stale: (outcome: Outcome<unknown>) => options.stale === true && outcome.kind === "stale",
         }),
+    ...(options.toldAbove === undefined ? {} : { toldAbove: options.toldAbove }),
     ...(options.asking === undefined ? {} : { asking: options.asking }),
     look: (gesture) => ({
       name: NAMES[gesture],
@@ -473,6 +476,48 @@ describe("the engine of the gestures", () => {
     await waitFor(() => {
       expect(router.refresh).toHaveBeenCalledOnce();
     });
+  });
+
+  it("keeps a refusal told before a write held back that the screen tells itself, until a gesture is done [US-4810]", async () => {
+    const held: Outcome<WorkBreakdown> = { ...STALE };
+    const write = vi
+      .fn<Write>()
+      .mockResolvedValueOnce(STALE)
+      .mockResolvedValueOnce(held)
+      .mockImplementation(done);
+    show(write, SECOND_ITEM, { toldAbove: (outcome) => outcome === held });
+    const down = screen.getByRole("button", { name: "Descendre" });
+    await userEvent.click(down);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Refusé sur « Poste 1.2 » :");
+    expect(router.refresh).not.toHaveBeenCalled();
+    // Held back: the grid reads anew, says nothing of it, and takes nothing back.
+    await userEvent.click(down);
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("Refusé sur « Poste 1.2 » :");
+    expect(given.commands?.refused?.row).toBe(SECOND_ITEM);
+    // Done: the refusal is over.
+    await userEvent.click(down);
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+    expect(write).toHaveBeenCalledTimes(3);
+    expect(given.commands?.refused).toBeUndefined();
+  });
+
+  it("tells nothing of a write held back that the screen tells itself, no refusal told before [US-4810]", async () => {
+    show(
+      vi.fn(() => Promise.resolve(STALE)),
+      SECOND_ITEM,
+      { toldAbove: () => true },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Descendre" }));
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("does not read the grid anew after a refusal its adapter does not say stale [US-3700]", async () => {

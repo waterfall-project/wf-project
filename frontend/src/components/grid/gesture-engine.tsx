@@ -573,7 +573,8 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   };
   /**
    * Tell the refusal of a write, marking the empty row for a write typed there — unless the screen
-   * told it already (`toldAbove`) —, and say whether the grid is read anew for it: a reading gone
+   * told it already (`toldAbove`), a refusal the grid told before then staying, until a gesture is
+   * done or the user clears it —, and say whether the grid is read anew for it: a reading gone
    * stale, or a refusal the screen told.
    */
   const tellRefusal = <Answer,>(
@@ -581,13 +582,11 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     write: GestureWrite<Row, Answer, After>,
     typed: boolean,
   ): boolean => {
-    const above = adapter.toldAbove?.(outcome) === true;
-    setTold(
-      above
-        ? undefined
-        : { target, refusal: { outcome, row: write.row(), subject: write.label }, typed },
-    );
-    return above || adapter.stale?.(outcome) === true;
+    if (adapter.toldAbove?.(outcome) === true) {
+      return true;
+    }
+    setTold({ target, refusal: { outcome, row: write.row(), subject: write.label }, typed });
+    return adapter.stale?.(outcome) === true;
   };
   /**
    * Send a write, and take its answer: the grid read anew when done, the refusal told otherwise —

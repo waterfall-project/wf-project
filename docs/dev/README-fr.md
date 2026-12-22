@@ -3018,15 +3018,17 @@ aussitôt — dans un menu, après le même repos, pour qu'Échap pressé aussit
 que `MenuCommand` pose) ; elle se ferme par Échap sans déplacer le focus — dans un menu, le premier
 Échap ferme l'infobulle, le second le menu —, et reste ouverte tant que le pointeur passe dessus,
 même dans un menu modal, qui ôte le pointeur au reste de la page (`pointer-events-auto` de
-`TooltipContent`). Ouverte, elle décrit en outre le contrôle (`aria-describedby`) par sa phrase
-d'aide : elle ne porte jamais seule ce qu'il faut savoir, le nom restant celui du contrôle et la
-condition sa description. Le contrôle est un seul élément, qui reçoit les attributs et les
-événements de l'infobulle : il ne pose lui-même ni `aria-keyshortcuts`, ni `aria-disabled`, ni
-`aria-describedby`, que `CommandTooltip` pose ; il ne fait rien, pressé indisponible. Les infobulles
-partagent un seul `TooltipProvider`, à la racine de la coquille (`shell.tsx`) : l'une fermée, la
-suivante que le pointeur atteint s'ouvre sans attendre ; chacune dit son délai (`delayDuration` de
-`Tooltip`), et une infobulle rendue hors de la coquille, dans le test d'un composant, apporte le
-sien.
+`TooltipContent`). Le focus qu'une surface de `ui/` rend en se fermant — menu, popover, dialogue,
+panneau — ne l'ouvre pas, même rendu par l'appelant dans son `onCloseAutoFocus` : la surface
+l'annonce (`focus-return.ts`), l'appelant n'a rien à faire. Ouverte, elle décrit en outre le
+contrôle (`aria-describedby`) par sa phrase d'aide : elle ne porte jamais seule ce qu'il faut
+savoir, le nom restant celui du contrôle et la condition sa description. Le contrôle est un seul
+élément, qui reçoit les attributs et les événements de l'infobulle : il ne pose lui-même ni
+`aria-keyshortcuts`, ni `aria-disabled`, ni `aria-describedby`, que `CommandTooltip` pose ; il ne
+fait rien, pressé indisponible. Les infobulles partagent un seul `TooltipProvider`, à la racine de
+la coquille (`shell.tsx`) : l'une fermée, la suivante que le pointeur atteint s'ouvre sans attendre
+; chacune dit son délai (`delayDuration` de `Tooltip`), et une infobulle rendue hors de la coquille,
+dans le test d'un composant, apporte le sien.
 
 _Contrôle_ : `src/components/button-title-guard.test.ts` (`make test-front`) lit chaque composant
 par l'analyseur de TypeScript et refuse un `title=` sur un bouton — `<button>`, `Button`,

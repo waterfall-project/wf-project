@@ -13,6 +13,7 @@
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
+import { givingFocusBack } from "./focus-return";
 import { cn } from "./utils";
 
 /** A sheet: open or closed, and its content. */
@@ -33,12 +34,14 @@ const SIDES = {
 export function SheetContent({
   className,
   side = "left",
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof SheetPrimitive.Content> & { readonly side?: keyof typeof SIDES }) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        onCloseAutoFocus={givingFocusBack(onCloseAutoFocus)}
         className={cn(
           "fixed inset-y-0 z-50 flex h-full flex-col bg-background",
           SIDES[side],

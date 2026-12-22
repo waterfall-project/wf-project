@@ -25,16 +25,45 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => new URLSearchParams("as_of=2026-05-31&kind=estimate&offset=10"),
 }));
 
+/** The list of the imports, none on the page shown, in French. */
+function emptyPage(total: number, ofKind: boolean, start: string) {
+  return render(
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <ImportList imports={[]} total={total} current={undefined} start={start} ofKind={ofKind} />
+    </NextIntlClientProvider>,
+  );
+}
+
+const { none, noneOfKind, noneOnPage, firstPage } = CATALOGUES.fr.exchanges.list;
+
 describe("the list of the imports of a nature", () => {
-  it("says the usual empty list, not « none of the 0 », for a page past the end [US-4260]", () => {
-    render(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-        <ImportList imports={[]} total={7} current={undefined} start={PATHNAME} />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByText(CATALOGUES.fr.exchanges.list.none)).toBeVisible();
-    expect(screen.queryByText(/Aucun des 0/)).toBeNull();
+  it.each([
+    ["of a nature", true, "as_of=2026-05-31&kind=estimate"],
+    ["of every nature", false, "as_of=2026-05-31"],
+  ])(
+    "says a page past the end holds none, not that none was opened, and leads to the first page, the rest of the address kept: %s [US-4260] [US-4810]",
+    (_, ofKind, kept) => {
+      emptyPage(7, ofKind, `${PATHNAME}?${kept}&offset=10`);
+      expect(screen.queryByRole("table")).toBeNull();
+      expect(screen.getByText(noneOnPage)).toBeVisible();
+      expect(screen.queryByText(none)).toBeNull();
+      expect(screen.queryByText(noneOfKind)).toBeNull();
+      expect(screen.queryByText(/Aucun des 0/)).toBeNull();
+      expect(screen.getByRole("link", { name: firstPage })).toHaveAttribute(
+        "href",
+        `${PATHNAME}?${kept}`,
+      );
+    },
+  );
+
+  it.each([
+    ["of a nature", true, noneOfKind],
+    ["of every nature", false, none],
+  ])("says an empty list by its own text, with no way back: %s [US-4810]", (_, ofKind, text) => {
+    emptyPage(0, ofKind, PATHNAME);
+    expect(screen.getByText(text)).toBeVisible();
+    expect(screen.queryByText(noneOnPage)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 

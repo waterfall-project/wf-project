@@ -15,6 +15,7 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
 import { buttonVariants } from "./button";
+import { givingFocusBack } from "./focus-return";
 import { cn } from "./utils";
 
 /** An alert dialog: open or closed, and its content. */
@@ -30,6 +31,7 @@ export function AlertDialog(props: ComponentProps<typeof AlertDialogPrimitive.Ro
  */
 export function AlertDialogContent({
   className,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof AlertDialogPrimitive.Content>) {
   return (
@@ -37,6 +39,7 @@ export function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         aria-modal="true"
+        onCloseAutoFocus={givingFocusBack(onCloseAutoFocus)}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-lg -translate-1/2 gap-4 rounded-lg border bg-background p-6 shadow-md outline-hidden",
           className,

@@ -1727,7 +1727,7 @@ la conception dit lesquelles chacune touche.
 
 ## US-4810 — Quatre défauts mineurs du front : un refus gardé, une fin d'historique dite, le focus rendu sans info-bulle, la session orpheline
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — défauts mineurs du front, reportés par l'auteur
 - **opérations** : aucune en propre
 - **issue** : #6373
