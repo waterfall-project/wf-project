@@ -866,6 +866,7 @@ paths = [
     "fixtures/api/org_nodes_reader.json",
     "fixtures/api/resource_roles_reader.json",
     "fixtures/api/resource_roles_bounded.json",
+    "fixtures/api/resource_roles_reference.json",
     "fixtures/api/calendars_reader.json",
     "fixtures/api/cost_types_reader.json",
     "fixtures/api/org_node_reactivated.json",

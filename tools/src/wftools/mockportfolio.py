@@ -39,6 +39,7 @@ from wftools.mockwitness import (
     AMENDMENT_MERGED,
     CABLE_FITTER,
     ELECTRICAL_ENGINEERING,
+    ENGINEER,
     TODAY,
     by_identifier,
     fixture,
@@ -613,13 +614,6 @@ _REMAINING_LABOR_SHARE, _REMAINING_NON_LABOR_SHARE = Decimal("0.5"), Decimal("0.
 labour its share and the non-labour the rest, the reference budget being without the provision
 lines (WF-IND-0020, G-15); the remaining to commit the provision too, the rest of its parts."""
 
-ENGINEER, TECHNICIAN = universe(451), universe(452)
-"""The roles of the universe the labour of the generated projects parts between: the electrical
-engineer and the commissioning technician. The cable fitter, active, works on the witness alone,
-which gives him the wiring since EP-02/L27, from September 2027: the aggregated workload shows him
-without load on its horizon, at his capacity, and the cost structure counts his labour in his own
-node of organisation (G-10)."""
-
 
 def cable_fitter_labour() -> Decimal:
     """Return the budgeted labour of the cable fitter: that of the lines of the witness he bears."""
@@ -634,15 +628,6 @@ def cable_fitter_labour() -> Decimal:
     )
 
 
-def role_shares(project_id: JsonValue) -> dict[str, Decimal]:
-    """Part the labour of a generated project between the roles, by a share drawn for it.
-
-    The electrical engineer from 55 to 80 %, the commissioning technician the rest.
-    """
-    engineer = Decimal(draw(f"roles/{project_id}/engineer", 55, 80)) / 100
-    return {ENGINEER: engineer, TECHNICIAN: 1 - engineer}
-
-
 def portfolio_cost_structure(rows: list[JsonObject]) -> JsonObject:
     """Return the answer of getPortfolioCostStructure over the projects in progress (WF-PTF-0080).
 
@@ -650,9 +635,9 @@ def portfolio_cost_structure(rows: list[JsonObject]) -> JsonObject:
     reference budget (WF-IND-0020); the remaining to commit between the three natures of the
     universe, the provisions taking what is left; the parts sum to their totals. The labour parts
     between the nodes of organisation of the roles that bear it: the cable fitter's, that of the
-    witness, in the cabling workshop, the rest in the node of the two roles of the generated
-    projects. No project of the list is completed, and the request adds no offer: the period is
-    the default.
+    witness, in the cabling workshop, the rest in the node of the engineer of the witness, which is
+    that of the two roles of the generated projects (``mockroles``). No project of the list is
+    completed, and the request adds no offer: the period is the default.
     """
     sums = _progressing(rows)
     budget = sum((each.budget for each in sums), Decimal(0))
