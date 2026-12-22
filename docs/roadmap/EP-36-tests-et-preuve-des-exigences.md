@@ -523,6 +523,13 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
   `epic/EP-36` qui suit EP-39 garde la version d'EP-36 du parcours (lecture de `result_url`) et
   retire `BACKUP_INSTANT_GRAIN` de `frontend/e2e/bounds.ts` ;
 - #7111, #7120 (vus une fois, en local) et #7117 (horloges entre répliques) : sans suite.
+- #7157 — `branch-marks.spec.ts`, venu d'EP-45, garde une copie de l'ancienne `reachByKeyboard` :
+  un lot ajouté, US-4760c #7165, sonnet, ≈ 50, après US-4730b ;
+- #7155 — au-delà de quatre rôles, les barres du plan de charge reprennent la couleur et le motif
+  du premier (Vérif de `WF-IHM-0070-A`) : un lot ajouté, US-4850b #7166, sonnet, ≈ 80, après
+  US-4850 ;
+- #7153 — `test_migration_simple_invariants`, une contrainte de partition nommée `_key1`, vue une
+  fois en local : surveillé, un lot s'il paraît dans la CI ou la file.
 - #7131 — vingt-deux titres du front qui citent une exigence dans un crochet à plusieurs éléments,
   que `make requirements` ne lit pas, et #7140 — une marque d'exigence posée dans un `pytest.param`
   ou rangée dans un nom, ignorée sans erreur : un lot ajouté, US-3450b #7141, opus, ≈ 230, après
