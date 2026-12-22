@@ -11,6 +11,7 @@ The tests of the TC exemption list of `ruff.toml` (US-1360, a tool of the reposi
 file: each module of `api/` that declares routes has its line, with the three rules, in order.
 """
 
+import ast
 import itertools
 import json
 import subprocess
@@ -144,3 +145,21 @@ def test_the_exemptions_are_sorted() -> None:
     modules = api_exemptions()
     for before, after in itertools.pairwise(modules):
         assert before < after, f"{after}: listed after {before} in ruff.toml, not sorted"
+
+
+@pytest.mark.story("US-4860")
+def test_the_trial_of_grafana_imports_no_other_module_of_test() -> None:
+    # #4638: what it shares with other tests is in a module of its own, a test moved breaks nothing.
+    source = (REPOSITORY / "tools" / "tests" / "test_grafanalive.py").read_text(encoding="utf-8")
+    imported = [
+        name
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        for name in (
+            [alias.name for alias in node.names]
+            if isinstance(node, ast.Import)
+            else [str(node.module)]
+        )
+    ]
+    assert "dashboards" in imported
+    assert not [name for name in imported if name.startswith("test_")]

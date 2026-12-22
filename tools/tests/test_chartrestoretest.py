@@ -12,6 +12,10 @@ is the trial of the chart (``wftools.chartrestoretest``), whose steps are held h
 """
 
 import json
+import runpy
+import selectors
+import socket
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -668,7 +672,7 @@ def test_a_test_that_ends_before_the_probes_does_not_change_what_they_prove() ->
     cluster = Cluster()
     cluster.phase = "Succeeded"
     trial_on(cluster).hold()
-    assert not [said for said in cluster.ran if said.split()[3:4] == ["exec"] and "-c api" in said]
+    assert not [said for said in cluster.ran if " exec " in said and "-c api" in said]
     assert probes_of_the_stand_in(cluster)
     assert any(f"finished_at >= '{SINCE}'" in said for said in cluster.ran)
 
@@ -764,7 +768,6 @@ def test_a_pod_of_the_test_reaches_at_its_first_second_the_postgresql_and_not_th
     assert container["command"][-2:] == [DECOY_ADDRESS, "waterfall-postgres"]
     decoy = next(i for i, said in enumerate(cluster.ran) if f"run {chartrestoretest.DECOY}" in said)
     assert decoy < cluster.ran.index(started)
-    assert sum(f"get pod {FIRST} " in said for said in cluster.ran) == 2
     assert deleted(FIRST) in cluster.ran
     assert deleted(chartrestoretest.DECOY) in cluster.ran
     # The witness: the same pod, under the same labels, without the wait, started just before.
@@ -775,6 +778,124 @@ def test_a_pod_of_the_test_reaches_at_its_first_second_the_postgresql_and_not_th
     assert witnessed["containers"][0]["command"] == container["command"]
     assert decoy < cluster.ran.index(witness) < cluster.ran.index(started)
     assert deleted(WITNESS) in cluster.ran
+
+
+@pytest.mark.story("US-4860")
+def test_the_pod_with_the_wait_is_read_once_it_has_ended_and_not_before() -> None:
+    # #6302: what an unended pod has logged says nothing of what it reaches.
+    class Slow(Cluster):
+        ended = False
+
+        def read(self, command: list[str]) -> tuple[int, str]:
+            said = " ".join(command)
+            if said.endswith(f"logs {FIRST}") and not self.ended:
+                self.ran.append(said)
+                return 0, ""
+            code, output = super().read(command)
+            if f"get pod {FIRST} " in said:
+                self.ended = output == "Succeeded"
+            return code, output
+
+    cluster = Slow()
+    cluster.first_phases = ["Pending", "Running", "Running", "Succeeded"]
+    trial_on(cluster).confined_at_start()
+    assert cluster.ended
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.parametrize(
+    "name", [chartrestoretest.STAND_IN, chartrestoretest.DECOY], ids=["stand-in", "decoy"]
+)
+def test_a_pod_to_probe_without_an_address_fails_the_trial(name: str) -> None:
+    # #6213: a probe of no address reaches nothing, which would pass for closed.
+    class Homeless(Cluster):
+        def read(self, command: list[str]) -> tuple[int, str]:
+            said = " ".join(command)
+            if f"get pod {name} " in said:
+                self.ran.append(said)
+                return 0, ""
+            return super().read(command)
+
+    cluster = Homeless()
+    with pytest.raises(TrialError, match=f"the pod {name} has no address"):
+        trial_on(cluster).hold()
+    assert not probes_of_the_stand_in(cluster)
+
+
+class Listed(Cluster):
+    """A cluster whose pod of the test is listed only after some empty listings."""
+
+    def __init__(self, empty: int, remaining: str) -> None:
+        super().__init__(left=[remaining, ""])
+        self.empty = empty
+
+    def read(self, command: list[str]) -> tuple[int, str]:
+        said = " ".join(command)
+        if "get pods --selector" in said and self.empty:
+            self.empty -= 1
+            self.ran.append(said)
+            return 0, json.dumps({"items": []})
+        return super().read(command)
+
+
+@pytest.mark.story("US-4860")
+def test_a_pod_of_the_test_not_yet_made_is_waited_for_while_its_job_remains() -> None:
+    # #6214: the Job is there, its pod not yet: no failure.
+    cluster = Listed(1, "job.batch/waterfall-restore-test-0193a0b2")
+    time = Time()
+    trial_on(cluster, time).hold()
+    assert time.at >= PAUSE
+    assert probes_of_the_stand_in(cluster)
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.parametrize("phase", ["Running", "Failed"], ids=["never-listed", "failed-then-gone"])
+def test_a_test_gone_before_its_pod_was_seen_fails_the_trial_at_once_saying_so(phase: str) -> None:
+    # #6214: ended, or failed, then deleted by the TTL with its Job: nothing is left to wait for.
+    class Vanishing(Cluster):
+        listed = phase != "Failed"
+
+        def read(self, command: list[str]) -> tuple[int, str]:
+            said = " ".join(command)
+            if "get pods --selector" in said:
+                self.ran.append(said)
+                items = [] if self.listed else [{**POD, "status": {"phase": "Failed"}}]
+                self.listed = True
+                return 0, json.dumps({"items": items})
+            return super().read(command)
+
+    cluster = Vanishing()
+    time = Time()
+    with pytest.raises(TrialError, match="neither the Job of the test nor a pod of it remains"):
+        trial_on(cluster, time).hold()
+    assert time.at < chartrestoretest.TEST_PATIENCE / 100
+    assert deleted(chartrestoretest.DECOY) in cluster.ran
+
+
+@pytest.mark.story("US-4860")
+def test_the_stand_in_listens_on_every_address_and_every_port_of_the_test(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # #6213: the program the stand-in is given, run with sockets that only record.
+    cluster = Cluster()
+    trial_on(cluster).hold()
+    (started,) = [said for said in cluster.ran if f" run {chartrestoretest.STAND_IN} " in said]
+    program = tmp_path / "stand_in.py"
+    program.write_text(started.split(" -- python3 -c ", 1)[1], encoding="utf-8")
+    bound: list[tuple[str, int]] = []
+
+    class Chosen:
+        def register(self, fileobj: object, events: int) -> None:
+            del fileobj, events
+
+        def select(self) -> list[object]:
+            raise StopIteration
+
+    monkeypatch.setattr(socket, "create_server", bound.append)
+    monkeypatch.setattr(selectors, "DefaultSelector", Chosen)
+    with pytest.raises(StopIteration):
+        runpy.run_path(str(program))
+    assert bound == [("0.0.0.0", port) for port in (5432, 8000, 8080, 9000)]
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")

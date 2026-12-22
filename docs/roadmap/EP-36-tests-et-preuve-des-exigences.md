@@ -1892,7 +1892,7 @@ référence »). Aucun exemple actuel n'est touché par #5863.
 
 ## US-4860 — Les essais des outils du chart, des images et de la supervision tiennent ce qu'ils annoncent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outils du dépôt
 - **opérations** : aucune
 - **issue** : #6374

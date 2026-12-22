@@ -259,7 +259,32 @@ OPERATOR_STORAGE = {
 }
 
 
+def check_the_platform_shows_its_storage_without_garage(
+    platform: dict[str, Any], objects: list[dict[str, Any]]
+) -> None:
+    """Hold that the storage panels of the platform are fed where nothing collects Garage (#6180).
+
+    They read what the API of the platform measures of its storage, whoever provides it, not what
+    Garage exposes: Prometheus still collects the API, and no panel asks Garage.
+    """
+    read = {
+        panel["title"]: " ".join(target["expr"] for target in panel["targets"])
+        for panel in platform["panels"]
+        if panel["type"] != "row"
+    }
+    storage = ("Stockage : occupation", "Stockage : volume employé")
+    assert all("waterfall_storage_used_bytes" in read[title] for title in storage)
+    assert not [
+        title for title, asked in read.items() if "garage_" in asked or 'job="storage"' in asked
+    ]
+    scraped = yaml.safe_load(configuration(objects)["prometheus.yml"])["scrape_configs"]
+    jobs = {job["job_name"] for job in scraped}
+    assert "api" in jobs
+    assert "storage" not in jobs
+
+
 @pytest.mark.story("US-4430")
+@pytest.mark.story("US-4860")
 @pytest.mark.parametrize(
     ("values", "absent"),
     [(OPERATOR_POSTGRESQL, "postgresql"), (OPERATOR_REDIS, "redis"), (OPERATOR_STORAGE, "storage")],
@@ -284,7 +309,10 @@ def test_the_dashboard_of_a_component_the_operator_provides_is_not_delivered(
         if mount.get("subPath", "").endswith(".json")
     }
     assert mounted == {f"{name}.json" for name in delivered}
-    assert json.loads(data["platform.json"]) == board("platform")
+    platform = json.loads(data["platform.json"])
+    assert platform == board("platform")
+    if absent == "storage":
+        check_the_platform_shows_its_storage_without_garage(platform, objects)
     # The pod is the same but for them: its checksum follows what it delivers.
     annotation = "checksum/configuration"
     template = named(objects, "Deployment", "grafana")["spec"]["template"]
