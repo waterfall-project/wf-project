@@ -18,7 +18,10 @@
 # pod de Redis est rendu à nouveau (son `pod-template-hash` change) admet : le remplacement de ce pod ;
 # les requêtes qui ne nomment plus l'administrateur, une page qui n'est pas son compte, sans erreur, ou
 # la redirection 307 vers `/login` que le front donne à une session perdue (#7063) — ni un 500, ni un
-# autre statut —, jusqu'à sa reconnexion à la fin du passage ; celles qui disent le cache indisponible
+# autre statut —, sauf le 500 de digest `WATERFALL_SESSION_LOST` d'un front de N qui n'a pas le
+# correctif de #7063 (#7211) : la réponse ne dit pas quel pod l'a donnée, il est admis pour un passage
+# où des pods de N servent (avant ou après lui), jamais quand seuls ceux de la branche servent —,
+# jusqu'à sa reconnexion à la fin du passage ; celles qui disent le cache indisponible
 # (`WATERFALL_COMPONENT_UNAVAILABLE;cache`, sur une page ou répondu 500) pendant le remplacement du
 # pod, pourvu qu'une session perdue suive la dernière d'entre elles dans le passage, et que
 # ces redirections soient plus nombreuses qu'elles — Redis revenu, sans ses sessions, plus longtemps qu'il

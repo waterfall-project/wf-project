@@ -313,6 +313,60 @@ def test_caches_unavailable_as_many_as_the_sessions_lost_are_all_kept(
     assert "and 0 of 2 that said the cache" in capsys.readouterr().out
 
 
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.story("US-5170")
+def test_a_session_lost_answered_500_is_admitted_from_pods_of_n_not_from_the_branch(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The rejection of the queue of 2026-12-22 (#7211): the front of the base, N, lacks the fix of
+    # #7063 and answers a session lost 500.
+    tally = Tally(sent=60, failed=[LOST_500, LOST, SIGNED, LOST_500])
+    assert upgradeknown.unexplained(tally, n_serves=True).failed == []
+    assert "pods of N served in this passage" in capsys.readouterr().out
+    assert upgradeknown.unexplained(tally).failed == [LOST_500, LOST_500]
+    assert upgradeknown.signed_out(LOST_500, n_serves=True)
+    assert not upgradeknown.signed_out(LOST_500)
+    for other in (
+        f"{ANSWERED} 500, digest WATERFALL_API_UNREACHABLE",
+        f"{ANSWERED} 502, digest WATERFALL_SESSION_LOST",
+    ):
+        assert not upgradeknown.signed_out(other, n_serves=True)
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.story("US-5170")
+def test_the_trial_admits_the_500_of_a_session_lost_while_pods_of_n_serve(
+    tmp_path: Path, signed: Signed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        yield Tally(sent=chartload.LEAST, failed=[LOST_500, LOST_500, SIGNED])
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+    known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+    assert signed.again == [charttrial.ADMIN] * 3
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.story("US-5170")
+def test_the_500_of_a_session_lost_is_refused_when_only_pods_of_the_branch_serve(
+    tmp_path: Path, signed: Signed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        yield Tally(sent=chartload.LEAST, failed=[LOST_500, SIGNED])
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+
+    def only_the_branch(*_: object) -> bool:
+        return False
+
+    monkeypatch.setattr(chartupgrade.Upgrade, "n_serves", only_the_branch)
+    with pytest.raises(ProductionError, match=r"1 of 50 requests failed .*WATERFALL_SESSION_LOST"):
+        known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+    assert signed.again == []
+
+
 def test_the_entry_of_the_repository_names_the_0_4_0_and_redis() -> None:
     (entry,) = upgradeknown.read()
     assert (entry.version, entry.component, entry.issue) == ("0.4.0", "redis", "#6682")

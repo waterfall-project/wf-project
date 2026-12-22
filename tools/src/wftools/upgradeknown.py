@@ -18,6 +18,13 @@ renders, differs after the passage from before it — admits:
   with Redis, which is what a user who has to sign in again sees: a page that is not the account,
   without the digest of an error, or the redirection to the sign-in page, 307, which the front
   gives a session lost (#7063);
+- that requests held during a passage where pods of N still serve answered 500, digest
+  ``WATERFALL_SESSION_LOST``: the front of N, a base that lacks the fix of #7063, serves a session
+  lost in 500, not in 307 (the queue's rejection of 2026-12-22, 68 of 3660 requests, #7211). The
+  answer does not say which pod gave it, so the trial admits it for a passage whose pods, before it
+  or after it, include one that runs the images of N — the upgrade, the rollback and the second
+  upgrade all do —, and says so; for a passage where no pod of N serves, only the pods of the
+  branch, whose front redirects, it is not admitted;
 - that requests held while Redis is replaced say the cache unavailable, its pod gone and the next
   not yet reached — the restart itself —, on a page or answered 500, as long as a session
   lost follows the last of them in the passage, and those redirections outnumber them: Redis
@@ -66,6 +73,8 @@ ERROR = f"{ANSWERED} 500,"
 """How a request answered 500 begins, the status the front gives its error screens."""
 LOST = f"{LED_TO_SIGN_IN}: 307 "
 """How a request whose session is lost begins: the front leads it to the sign-in page, 307."""
+SESSION_LOST = "WATERFALL_SESSION_LOST"
+"""The digest of the error a front without the fix of #7063 answers 500 for a session lost."""
 TEMPLATE = "pod-template-hash"
 """The label the Deployment gives each pod, derived from the pod it renders."""
 
@@ -173,22 +182,28 @@ def digest_of(failure: str) -> str | None:
     return digest if said else None
 
 
-def signed_out(failure: str) -> bool:
+def signed_out(failure: str, *, n_serves: bool = False) -> bool:
     """Say whether a failed request is one of a user signed out.
 
     The redirection, 307, to the sign-in page that the front gives a session lost (#7063); or a
     page that is not the account without the digest of an error — the sign-in. A page that says
     an error — the API out of reach — is not one, nor is a 500 that names a session lost: the
     front no longer answers it for a page, only for a streamed screen or an action, which these
-    requests are not.
+    requests are not. Except, ``n_serves``, while pods of N serve: their front, which lacks the fix
+    of #7063, answers it 500 with its digest (#7211).
     """
     page = failure.startswith(SIGNED_OUT) and digest_of(failure) is None
-    return failure.startswith(LOST) or page
+    return failure.startswith(LOST) or page or (n_serves and lost_500(failure))
 
 
-def lost(failure: str) -> bool:
+def lost_500(failure: str) -> bool:
+    """Say whether a failed request is a session lost that the front of N answers 500 (#7211)."""
+    return failure.startswith(ERROR) and digest_of(failure) == SESSION_LOST
+
+
+def lost(failure: str, *, n_serves: bool = False) -> bool:
     """Say whether a failed request is a session lost, Redis back without it."""
-    return failure.startswith(LOST)
+    return failure.startswith(LOST) or (n_serves and lost_500(failure))
 
 
 def restarting(failure: str) -> bool:
@@ -199,7 +214,7 @@ def restarting(failure: str) -> bool:
     return failure.startswith((SIGNED_OUT, ERROR)) and digest_of(failure) == CACHE
 
 
-def unexplained(tally: Tally) -> Tally:
+def unexplained(tally: Tally, *, n_serves: bool = False) -> Tally:
     """Return the tally without the requests Redis made anew explains; say how many there were.
 
     The requests signed out, and those that said the cache unavailable before the last session
@@ -207,13 +222,16 @@ def unexplained(tally: Tally) -> Tally:
     sessions, for longer than it was gone — 15, 123 and 151 caches unavailable against 2087, 976
     and 2023 sessions lost in the passages of 2026-12-21. The sign-in page itself, without a
     digest, does not say Redis came back. One that says the cache unavailable after the last session
-    lost, or a cache out of reach longer than Redis was back, is not explained.
+    lost, or a cache out of reach longer than Redis was back, is not explained. ``n_serves`` says
+    pods of N served in the passage: a session lost answered 500 is then one of those (#7211).
     """
     # The order of the tally is the order in which requests ended, on THREADS threads: a request
     # that said the cache unavailable may end just after a session lost another thread saw, the two
     # held together. The bound is approximate in that, and errs only towards a failure: a cache
     # placed after the last session lost is kept. The count does not depend on the order.
-    screens = [place for place, failure in enumerate(tally.failed) if lost(failure)]
+    screens = [
+        place for place, failure in enumerate(tally.failed) if lost(failure, n_serves=n_serves)
+    ]
     last = screens[-1] if screens else -1
     before = {
         place for place, failure in enumerate(tally.failed) if place < last and restarting(failure)
@@ -222,9 +240,15 @@ def unexplained(tally: Tally) -> Tally:
     kept = [
         failure
         for place, failure in enumerate(tally.failed)
-        if place not in restarted and not signed_out(failure)
+        if place not in restarted and not signed_out(failure, n_serves=n_serves)
     ]
-    signed = sum(1 for failure in tally.failed if signed_out(failure))
+    if n_serves:
+        print(
+            f"  pods of N served in this passage: a session lost answered 500, digest "
+            f"{SESSION_LOST}, is admitted, the pod that answered not being known ({SHOWN})",
+            flush=True,
+        )
+    signed = sum(1 for failure in tally.failed if signed_out(failure, n_serves=n_serves))
     print(
         f"  {signed} requests no longer named the first administrator, {len(screens)} of them on "
         f"the redirection of a session lost, and {len(restarted)} of {len(before)} that said the "
