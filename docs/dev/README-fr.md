@@ -6138,9 +6138,9 @@ Les sockets y sont fermées : un exemple qui passe ne demande ni base, ni servic
 navigateur. Une phrase modifiée dans le document change de clé ; la fixture de l'ancienne
 fait alors échouer la chaîne, et on la réécrit d'après la nouvelle phrase.
 
-_Contrôles_ : `make check-fixtures` — le relevé est à jour, chaque clé citée existe, et les
-exemples qu'aucune fixture ne cite encore sont listés, sans échec : leur nombre décroît avec
-les EPIC de calcul (EP-06 à EP-11).
+_Contrôles_ : `make check-fixtures` — le relevé est à jour, chaque clé citée existe, et chaque
+exemple compte dans une seule classe : testé par le harnais, hors du harnais, en attente de son
+test, ou non couvert, ce qui échoue. Une fixture qui cite un exemple n'en est pas le test.
 
 ## Enveloppe d'erreur et codes d'erreur
 

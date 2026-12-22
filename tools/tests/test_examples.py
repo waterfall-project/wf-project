@@ -174,8 +174,53 @@ def test_a_key_in_a_comment_a_docstring_or_a_message_is_no_designation_of_an_exa
     assert list(examples.harness_citations(harness)) == [key]
     (harness / "test_value.py").write_text(
         f'"""The example {key}."""\n# the sentence of {key}\nmessage = "{key}"\n'
+        f'pytest.raises(ValueError, match="{key}")\n'
     )
     assert examples.harness_citations(harness) == {}
+
+
+@pytest.mark.parametrize(
+    ("source", "designates"),
+    [
+        ('example(key="{key}")', True),
+        ('parametrize(argnames="key", argvalues=["{key}"])', True),
+        # The limits the docstring of ``_passed_keys`` says: the example falls without a test.
+        ('KEY = "{key}"\nexample(KEY)', False),
+        ('parametrize(("key", "rank"), [("{key}", 1)])', False),
+    ],
+)
+def test_a_key_given_by_the_name_of_its_argument_designates_and_a_constant_or_nested_one_does_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str, designates: bool
+) -> None:
+    harness = tmp_path / "backend" / "tests" / "examples"
+    harness.mkdir(parents=True)
+    monkeypatch.setattr(examples, "REPOSITORY", tmp_path)
+    (harness / "test_value.py").write_text(source.replace("{key}", SENTENCE.key) + "\n")
+    assert (SENTENCE.key in examples.harness_citations(harness)) is designates
+
+
+def test_the_tally_puts_each_example_in_one_class_and_adds_up_to_the_listing() -> None:
+    # An example a fixture alone cites has no test: it is not covered, and the sum holds (#6612).
+    found = [Example("WF-PTF-0020-A", f"Une offre à {rate} % pèse.") for rate in range(5)]
+    tested, out, waiting, uncovered, twice = found
+    counted = examples.tally(
+        found,
+        {tested.key: ["test_value.py"], twice.key: ["test_value.py"]},
+        (examples.OutOfHarness(out.key, "front: a reason", "EP-07"),),
+        tuple(
+            examples.Pending(each.key, "computed in SQL alone", "US-4730/L3")
+            for each in (waiting, twice)
+        ),
+    )
+    assert counted == examples.Tally([tested], [out], [waiting, twice], [uncovered])
+
+
+def test_the_tally_printed_adds_up_to_the_number_of_examples(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert examples.main([]) == 0
+    total, *classes = map(int, re.findall(r"\d+", capsys.readouterr().out.splitlines()[0]))
+    assert (len(classes), sum(classes)) == (4, total)
 
 
 def test_an_example_neither_tested_nor_declared_out_of_the_harness_is_a_problem() -> None:
@@ -214,7 +259,7 @@ def test_each_example_out_of_the_harness_is_no_calculation_and_names_the_epic_th
         assert re.fullmatch(r"EP-\d{2}", each.epic), each.key
 
 
-WAITING = examples.Pending(SENTENCE.key, "computed in SQL alone", "US-4730/L2")
+WAITING = examples.Pending(SENTENCE.key, "computed in SQL alone", "US-4730/L3")
 FROZEN = frozenset({SENTENCE.key})
 
 
@@ -246,7 +291,7 @@ def test_a_pending_example_also_out_of_the_harness_is_a_problem() -> None:
 
 
 def test_a_pending_example_gone_from_the_document_or_pending_twice_is_a_problem() -> None:
-    gone = examples.Pending("WF-PTF-0020-A#000000000000", "computed in SQL alone", "US-4730/L2")
+    gone = examples.Pending("WF-PTF-0020-A#000000000000", "computed in SQL alone", "US-4730/L3")
     frozen = FROZEN | {gone.key}
     assert examples.check_tests([SENTENCE], {}, (), (WAITING, WAITING, gone), frozen) == [
         f"{SENTENCE.key}: pending twice",
@@ -254,13 +299,17 @@ def test_a_pending_example_gone_from_the_document_or_pending_twice_is_a_problem(
     ]
 
 
-def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_us_4730_l2() -> None:
-    # The list « en attente » of US-4730/L1: the calculations of the core that L2 extracts pure.
+def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_the_lot_that_tests_it() -> (
+    None
+):
+    # The list « en attente » of US-4730/L1, less what L2 tested: the calculations of the core that
+    # L3 and L4 extract pure, and those of EP-45, which US-4730b takes back with main.
     keys = [each.key for each in examples.PENDING]
     assert set(keys) <= examples.FROZEN_PENDING
     assert len(keys) == len(set(keys))
     for each in examples.PENDING:
-        assert each.lot == "US-4730/L2", each.key
+        awaited = each.reason.startswith("attend EP-45")
+        assert each.lot in ({"US-4730b"} if awaited else {"US-4730/L3", "US-4730/L4"}), each.key
         assert each.reason, each.key
     assert not set(keys) & {each.key for each in examples.OUT_OF_HARNESS}
 
@@ -270,5 +319,5 @@ def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_onl
     # of the frozen list is pinned at the value US-4730/L1 reached (33), plus the seven examples
     # of EP-45 added when main was taken back into epic/EP-36 on 2026-12-19 (decision of the
     # author on #4596): 39; less the mark of a forecast date overdue, given its test by US-4820
-    # (#6608): 38.
-    assert len(examples.FROZEN_PENDING) <= 38
+    # (#6608): 38; less the nine US-4730/L2 gave their test: 29.
+    assert len(examples.FROZEN_PENDING) <= 29
