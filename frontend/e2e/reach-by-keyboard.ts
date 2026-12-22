@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * A cell of a grid reached by the keyboard alone in a journey (WF-IHM-0100): by the arrows, from
- * the cell of another of its row, as a user who has no pointer does.
+ * A cell of a grid reached by the arrows of the keyboard in a journey (WF-IHM-0100): the cell the
+ * path starts from, of the same row, is clicked, and only the way from there to the cell aimed at
+ * is made by the arrows.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
@@ -43,10 +44,11 @@ const OUT_OF_REACH: Readonly<Record<Exclude<Reach, "on-target" | "to-the-left">,
 };
 
 /**
- * Reach a cell of a grid by the arrows of the keyboard alone, from the cell of another: each press
- * moves the focus one cell to the right, until it is on the cell. The place of the focus is
- * compared to that of the cell before each press (#3909): the path fails at once, saying why, when
- * the cell is passed, in another row, or the focus is out of a cell, and not when the wait ends.
+ * Reach a cell of a grid from the cell of another, which is clicked: from there, by the arrows of
+ * the keyboard alone, each press moves the focus one cell to the right, until it is on the cell.
+ * The place of the focus is compared to that of the cell before each press (#3909): the path fails
+ * at once, saying why, when the cell is passed, in another row, or the focus is out of a cell, and
+ * not when the wait ends.
  */
 export async function reachByKeyboard(page: Page, from: Locator, to: Locator): Promise<void> {
   await from.click();
