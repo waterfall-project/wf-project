@@ -209,13 +209,17 @@ def test_the_command_is_the_one_the_document_gives() -> None:
         r"\s+timeout ",
         text,
     )
-    # The simulation is a command of the document, with --dry-run=server and no --force-conflicts.
-    simulation = re.search(
-        r"^ +helm upgrade .*\\\n(?: +[^\n]*--dry-run=server[^\n]*)$", text, re.MULTILINE
-    )
+    # The simulation is the whole sh block of the document: the update's command, which it names the
+    # same, with --dry-run=server in place of --force-conflicts, which would hide the conflicts.
+    simulation = re.search(r"```sh\n( *helm upgrade [^`]*--dry-run=server[^`]*)```", text)
+    update = re.search(r"```sh\n( *helm upgrade [^`]*--force-conflicts[^`]*)\n *kubectl logs", text)
     assert simulation is not None
-    assert "--force-conflicts" not in simulation.group(0)
-    assert "--force-conflicts" in text
+    assert update is not None
+    assert "--force-conflicts" not in simulation.group(1)
+    assert "--dry-run=server" not in update.group(1)
+    assert simulation.group(1).replace(" --dry-run=server", "").strip() == (
+        update.group(1).replace(" --force-conflicts", "").strip()
+    )
     # The simulation is the same command without --force-conflicts, which would hide the conflicts.
     assert "**sans** `--force-conflicts` et avec `--dry-run=server`" in " ".join(text.split())
     assert "kubectl rollout status" in text
