@@ -12,10 +12,10 @@
  * by its label, as a server component has no identifier to give.
  */
 import { History } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { KeptFocusLink } from "@/components/grid/kept-focus-link";
 import type { GridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
 import { SectionCard } from "@/components/shell/section-card";
@@ -89,12 +89,12 @@ function NoImport({
   return (
     <p className="text-sm text-muted-foreground">
       {t("noneOnPage")}{" "}
-      <Link
+      <KeptFocusLink
         href={current === undefined ? first : importHref(first, current)}
         className="underline underline-offset-2"
       >
         {t("firstPage")}
-      </Link>
+      </KeptFocusLink>
     </p>
   );
 }
