@@ -179,7 +179,7 @@ afterEach(() => {
 });
 
 describe("the exits of the lifecycle of a project", () => {
-  it("offers the exits alone, in the order of the server: no command to create or modify, and no loss from a project in progress [WF-CYC-0060]", () => {
+  it("offers the exits alone, in the order of the server: no command to create or modify, and no loss from a project in progress [WF-CYC-0060-A]", () => {
     // Déclarer perdu n'est possible que depuis Chiffrage : un projet en cours n'offre que Terminer
     // et Abandonner.
     open();
@@ -264,8 +264,8 @@ describe("the exits of the lifecycle of a project", () => {
     ]);
   });
 
-  it("lists no exit once the page is read again, the project completed, the new state kept in the history of the messages [WF-CYC-0060]", async () => {
-    // A closed project lists no exit: none will become possible (Vérif de WF-CYC-0060).
+  it("lists no exit once the page is read again, the project completed, the new state kept in the history of the messages", async () => {
+    // A closed project lists no exit: none will become possible (WF-CYC-0060).
     forgetMessages();
     serve({ [EXIT]: "project_completed" });
     const view = open();
@@ -305,7 +305,7 @@ describe("the exits of the lifecycle of a project", () => {
     expect(bare).not.toHaveTextContent("révision");
   });
 
-  it("marks the current revision under the version name given, and follows the task of the marking until the exit applies [WF-CYC-0090-A] [WF-REV-0020] [WF-IHM-0080]", async () => {
+  it("marks the current revision under the version name given, and follows the task of the marking until the exit applies [WF-CYC-0090-A] [WF-IHM-0080-A]", async () => {
     // La sortie qui marque rend 202 et la tâche ; elle s'applique à la réussite de la tâche.
     forgetMessages();
     // The exit answers the task of the contract (202), read running then succeeded.
@@ -348,7 +348,7 @@ describe("the exits of the lifecycle of a project", () => {
     });
   });
 
-  it("applies nothing when the task of the marking fails, and runs the same exit again from the tracker [WF-IHM-0080] [WF-CYC-0090-A]", async () => {
+  it("applies nothing when the task of the marking fails, and runs the same exit again from the tracker [WF-IHM-0080-A] [WF-CYC-0090-A]", async () => {
     const client = serve({
       [EXIT]: [
         { example: "task_exit_mark_queued", status: 202 },
@@ -376,7 +376,7 @@ describe("the exits of the lifecycle of a project", () => {
     expect(exits(client)[1]).toEqual(exits(client)[0]);
   });
 
-  it("applies the exit once the relaunched task of the marking succeeds: the page is read again once at each end, the new state told [WF-IHM-0080] [WF-CYC-0090]", async () => {
+  it("applies the exit once the relaunched task of the marking succeeds: the page is read again once at each end, the new state told [WF-IHM-0080-A] [WF-CYC-0090-A]", async () => {
     // The task fails, then the relaunch (…959) is read succeeded.
     serve({
       [EXIT]: [
@@ -411,7 +411,7 @@ describe("the exits of the lifecycle of a project", () => {
     expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 
-  it("sends the abandon of the current revision, and the exit answers the project at once [WF-CYC-0090-A] [WF-REV-0010]", async () => {
+  it("sends the abandon of the current revision, and the exit answers the project at once [WF-CYC-0090-A]", async () => {
     const client = serve({ [EXIT]: "project_completed" });
     open();
     await confirm("Abandonner le projet");
@@ -429,7 +429,7 @@ describe("the exits of the lifecycle of a project", () => {
     expect(within(tasksRegion()).queryByRole("list")).toBeNull();
   });
 
-  it("says a version name missing at its field, the field focused, and asks nothing of the API [WF-CYC-0090-A] [WF-REV-0020]", async () => {
+  it("says a version name missing at its field, the field focused, and asks nothing of the API [WF-CYC-0090-A] [WF-REV-0020-A]", async () => {
     const client = serve({});
     open();
     await userEvent.click(exit("Terminer le projet"));

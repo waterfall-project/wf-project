@@ -273,7 +273,7 @@ describe("the modification of the contributors of a project", () => {
     });
   });
 
-  it("lets a non-contributor who may write the settings inscribe a project manager when none has an active account [WF-PRJ-0060]", async () => {
+  it("lets a non-contributor who may write the settings inscribe a project manager when none has an active account", async () => {
     // Quand le compte du dernier chef de projet est désactivé, un utilisateur non contributeur,
     // qui porte le paramétrage du projet et « consulter tous les projets », voit la commande
     // `manage_contributors` disponible et y inscrit un chef de projet.

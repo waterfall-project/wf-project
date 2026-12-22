@@ -141,7 +141,7 @@ describe("the button « Exporter » of a monthly breakdown table [US-4270]", () 
     });
   });
 
-  it("is offered to whoever the revision lists the export to, and to no one else [WF-IHM-0090]", () => {
+  it("is offered to whoever the revision lists the export to, and to no one else", () => {
     const revision = structuredClone(example("revision") as Revision);
     const unlisted = {
       ...revision,

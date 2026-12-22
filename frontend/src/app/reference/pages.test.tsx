@@ -712,7 +712,7 @@ describe("the settings of the risks and of the indicators", () => {
     ]);
   });
 
-  it("show neither the matrix nor a cell of it to a session whose role reads none of it, the title and the help alone [WF-REF-0140] [US-3630]", async () => {
+  it("show neither the matrix nor a cell of it to a session whose role reads none of it, the title and the help alone [US-3630]", async () => {
     server.answers = {
       ...server.answers,
       "GET /reference/settings": "reference_settings_without_role",
@@ -739,7 +739,7 @@ describe("the settings of the risks and of the indicators", () => {
     expect(highest).toBe("Probabilité, niveau 4 Vigilance Vigilance Alerte Alerte");
   });
 
-  it("show neither the thresholds nor the delay to a session whose role reads none of them [WF-REF-0140] [US-3630]", async () => {
+  it("show neither the thresholds nor the delay to a session whose role reads none of them [US-3630]", async () => {
     server.answers = {
       ...server.answers,
       "GET /reference/settings": "reference_settings_without_role",

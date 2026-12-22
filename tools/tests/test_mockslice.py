@@ -40,7 +40,6 @@ from wftools.mockwitness import ENGINEER, fixture
 if TYPE_CHECKING:
     from pathlib import Path
 
-REQUIREMENT = "WF-QUA-0040-A"
 GENERATORS = ("mockslice", "mockslicereadings", "mocksliceviews")
 
 
@@ -67,7 +66,7 @@ def _rows() -> dict[str, dict[str, Any]]:
     return {row["code"]: row for row in _readings()["portfolio_projects"]["items"]}
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_slice_counts_ten_projects_of_the_composition_the_story_asks() -> None:
     # Ten projects, besides PRJ-001 and PRJ-002, in small numbers (US-2770, « la tranche compte
     # une dizaine de projets »).
@@ -101,7 +100,7 @@ def test_the_slice_counts_ten_projects_of_the_composition_the_story_asks() -> No
     assert mockslice.R3.project_id in overdue
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_each_project_has_its_tasks_lines_and_transitions_and_the_slice_its_costs_and_risks() -> (
     None
 ):
@@ -118,7 +117,7 @@ def _working_day(day: date) -> bool:
     return day.weekday() < 5
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_dates_of_the_slice_keep_to_the_rules_that_spare_its_readings_any_doubt() -> None:
     installed = datetime.fromisoformat("2025-09-01T09:00:00+00:00")
     for project in SLICE:
@@ -152,7 +151,7 @@ def test_the_dates_of_the_slice_keep_to_the_rules_that_spare_its_readings_any_do
         assert not [day for day in dated if month <= day <= AS_OF], project.code
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_no_milestone_of_the_portfolio_is_dated_from_the_first_to_the_third_of_june() -> None:
     # The curve is exact at 3 June only if nothing is due from the 1st (WF-PTF-0100): the tasks, the
     # imports and the markings of the slice say so above; its projects hold no milestone — a task of
@@ -170,7 +169,7 @@ def test_no_milestone_of_the_portfolio_is_dated_from_the_first_to_the_third_of_j
     assert not [day for day in dated if month <= day <= AS_OF]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_no_instant_of_the_witness_falls_on_another_day_in_the_zone_of_the_installation() -> None:
     # The readings date an instant by its day in universal time, the service by its day in the
     # zone of the installation (WF-DAT-0040): no instant of the projects read lies near midnight,
@@ -200,7 +199,7 @@ def test_an_import_at_the_instant_of_a_marking_is_known_to_it_for_the_cost_and_t
     assert "no_actual_cost_since_last_review" not in codes
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_every_identifier_of_the_slice_is_of_its_family_and_names_one_object() -> None:
     families = {family.what: family for family in mockids.IDENTIFIERS}
     seen: list[str] = []
@@ -222,7 +221,7 @@ def test_every_identifier_of_the_slice_is_of_its_family_and_names_one_object() -
     assert len(seen) == len(set(seen))
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_readings_are_computed_by_the_tools_alone_never_by_the_back() -> None:
     # « par un calcul que le back ne réemploie pas » (US-2770): no module of the generator imports
     # the back, nor names its sources.
@@ -243,7 +242,7 @@ def test_the_readings_are_computed_by_the_tools_alone_never_by_the_back() -> Non
         assert "backend" not in source, name
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_readings_carry_the_figures_computed_by_hand() -> None:
     value = _readings()["portfolio_value"]
     # The order book: PRJ-001's reference budget kept by its reference, and those of the four
@@ -318,7 +317,7 @@ def test_the_workload_of_the_witness_shows_each_of_its_three_zones_us_4440() -> 
     assert all(ratio < threshold for ratio in ratios["watch"])
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_each_total_of_the_readings_is_the_sum_of_its_lines() -> None:
     found = _readings()
     listed = found["portfolio_projects"]
@@ -361,7 +360,7 @@ def _sum_of(items: list[dict[str, Any]], key: str) -> Decimal:
     return sum((Decimal(item[key]) for item in items), Decimal(0))
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_a_marking_after_the_date_of_the_witness_changes_no_reading() -> None:
     # Read at a past date, the portfolio does not change when a revision is marked after it
     # (WF-PTF-0010): the current revision of PRJ-303 marked on 10 June 2026.
@@ -379,7 +378,7 @@ def test_a_marking_after_the_date_of_the_witness_changes_no_reading() -> None:
         assert compute(after) == compute(before)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_make_mock_data_writes_the_slice_and_keeps_it(tmp_path: Path) -> None:
     directory = tmp_path / "witness" / "portfolio"
     written = mocksliceviews.write(directory)
@@ -402,7 +401,7 @@ def _api_fixtures() -> Path:
     return REPOSITORY / "fixtures" / "api"
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_versioned_slice_is_the_one_the_generator_writes() -> None:
     assert mocksliceviews.check(mocksliceviews.SLICE_DIRECTORY) == []
     reading = json.loads(
@@ -606,7 +605,7 @@ def test_no_risk_of_the_slice_occurs_and_a_kept_occurred_risk_is_refused() -> No
         mocksliceviews.risks(Portfolio([found]))
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_projects_of_the_slice_carry_labels_the_witness_generates() -> None:
     # « Aucun libellé de projet réel n'y figure »: each label of the slice is a subject and an
     # object of the generator of the witness at a site of its own (US-2770), and none is the

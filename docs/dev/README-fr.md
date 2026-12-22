@@ -4878,6 +4878,19 @@ indice de révision compris (WF-QUA-0010).
 - **TypeScript** — Vitest ou Playwright : l'identifiant entre crochets dans le titre,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
 
+Une citation que le relevé ne sait pas lire est refusée, jamais résolue ni devinée (US-3450) :
+`make requirements` échoue, en nommant le fichier et la ligne, sur
+
+- une marque `requirement` ou `story` dont un argument n'est pas une chaîne écrite en toutes
+  lettres, au back comme dans les outils : une constante (`requirement(REQUIREMENT)`), une
+  f-string, une concaténation par `+`, un argument étoilé ou nommé. La marque `unexecuted`, dont
+  l'argument est une raison et non une citation, garde ses constantes ;
+- une marque `requirement` ou `story` qui ne cite rien : sans argument, ou sans appel
+  (`@pytest.mark.requirement`), sous son nom comme sous celui que le fichier lui donne
+  (`req = pytest.mark.requirement`) ;
+- un titre de test TypeScript qui porte entre crochets un identifiant d'exigence sans son indice de
+  révision, seul (`[WF-REV-0090]`) ou parmi d'autres (`[US-4220, WF-REV-0090]`).
+
 Un test cite l'exigence dont il éprouve le Vérif, pas celle dont il parle. Un test qui ne
 couvre aucune exigence — un outil, un détail de réalisation — n'en cite aucune.
 

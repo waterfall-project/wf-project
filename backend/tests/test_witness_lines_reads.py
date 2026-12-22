@@ -44,8 +44,6 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 pytestmark = pytest.mark.requirement("WF-QUA-0040-A")
-# The requirement of the amount deltas of the comparison (US-1530): a test of them cites it too.
-COMPARISON_REQUIREMENT = "WF-REV-0080-A"
 
 # The recapitulative "Poste de commande", whose estimate the examples read.
 CORE = "01926f3a-7c00-7000-8000-000000000551"
@@ -452,7 +450,7 @@ def test_the_comparison_of_the_whole_structure_marks_the_nodes_of_the_example(
     ]
 
 
-@pytest.mark.requirement(COMPARISON_REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_amount_deltas_of_the_whole_comparison_are_the_lines_of_the_two_revisions_summed(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:

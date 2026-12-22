@@ -46,7 +46,6 @@ SLICE = WITNESS.parent / "witness" / "portfolio"
 PRJ_001 = UUID("01926f3a-7c00-7000-8000-000000000001")
 PRJ_002 = UUID("01926f3a-7c00-7000-8000-000000000002")
 PROJECT_MANAGER = UUID("01926f3a-7c00-7000-8000-000000000301")
-REQUIREMENT = "WF-QUA-0040-A"
 
 
 def described() -> list[Described]:
@@ -124,7 +123,7 @@ def identifying(database: Database) -> dict[str, list[tuple[object, ...]]]:
         }
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_load_witness_loads_on_a_new_platform_the_slice_beside_prj_001_and_prj_002(
     witness: Database,
 ) -> None:
@@ -148,7 +147,7 @@ def test_load_witness_loads_on_a_new_platform_the_slice_beside_prj_001_and_prj_0
     }
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_slice_is_written_at_the_instants_and_under_the_identifiers_of_its_description(
     witness: Database,
 ) -> None:
@@ -238,7 +237,7 @@ def test_the_slice_is_written_at_the_instants_and_under_the_identifiers_of_its_d
             assert {row.node_id for row in (*each.tasks, *each.lines)} <= nodes, code
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_duration_of_a_manual_task_has_no_calendar_exception_to_count() -> None:
     # WF-REF-0110: a calendar is a label and seven numbers of hours, « ni jours fériés ni temps
     # partiels »; ``_working_days`` counts the days of the week alone. The day the calendar of the
@@ -255,7 +254,7 @@ def test_the_duration_of_a_manual_task_has_no_calendar_exception_to_count() -> N
     }
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_a_second_loading_of_the_slice_finds_it_there_and_writes_nothing(
     witness: Database, service_database_url: str, logs: Logs
 ) -> None:
@@ -273,7 +272,7 @@ def test_a_second_loading_of_the_slice_finds_it_there_and_writes_nothing(
     assert before["project"] == 12
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_a_platform_that_holds_part_of_the_slice_stops_the_command_and_writes_nothing(
     witness: Database, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -293,7 +292,7 @@ def test_a_platform_that_holds_part_of_the_slice_stops_the_command_and_writes_no
     assert counts(witness) == before
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_no_address_and_no_label_of_a_real_project_is_written_by_the_slice(
     witness: Database,
 ) -> None:
