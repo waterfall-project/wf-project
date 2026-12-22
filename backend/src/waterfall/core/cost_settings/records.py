@@ -154,9 +154,14 @@ def already_exists(fields: Collection[FieldError]) -> ConflictError:
     return ConflictError(ALREADY_EXISTS, fields=tuple(fields))
 
 
-def value_taken(pointer: str, holder: UUID) -> FieldError:
-    """Name a field whose value another object holds, and that object."""
-    return FieldError(pointer, ALREADY_EXISTS, {"conflicting_object_id": str(holder)})
+def value_taken(pointer: str, holder: UUID | None) -> FieldError:
+    """Name a field whose value another object holds, and that object.
+
+    ``None``: the unique index refused the value, and its holder has left it since — the field is
+    named all the same, with no object.
+    """
+    params = {} if holder is None else {"conflicting_object_id": str(holder)}
+    return FieldError(pointer, ALREADY_EXISTS, params)
 
 
 def identifier_taken(identifier: UUID) -> ConflictError:

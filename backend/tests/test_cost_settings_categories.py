@@ -30,13 +30,16 @@ from cost_settings_examples import (
     refusal,
     shown,
 )
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from support import wait_for_a_lock
 
+from waterfall.core.cost_settings.interface import cost_categories
 from waterfall.core.cost_settings.records import NATURES_LOCK
 from waterfall.core.cost_settings.tables import CostCategory, CostType
 from waterfall.core.resource_settings.interface import RoleOfCategory
+from waterfall.platform.database import unique_violated
 
 if TYPE_CHECKING:
     from support import ContractClient, PartSessions, ReferenceSessions
@@ -634,3 +637,34 @@ def test_two_simultaneous_creations_of_one_code_leave_one_category_and_one_refus
         ("/accounting_code", "ALREADY_EXISTS", {"conflicting_object_id": holder}),
     ]
     assert codes(api, sessions.reading, "search=TWIN") == ["TWIN"]
+
+
+@pytest.mark.story("US-4800")
+@pytest.mark.parametrize(("column", "prefix"), [("code", ""), ("accounting_code", "6")])
+def test_a_code_its_holder_leaves_after_the_refusal_is_still_refused_in_the_envelope(
+    api: ContractClient,
+    database: Database,
+    sessions: PartSessions,
+    monkeypatch: pytest.MonkeyPatch,
+    column: str,
+    prefix: str,
+) -> None:
+    held = new_category(api, sessions.changing, "GONE", LABOUR)
+    holder = UUID(held["cost_category_id"])
+
+    def left_by_its_holder(error: IntegrityError) -> str | None:
+        with database.transaction() as session:
+            changed = update(CostCategory).where(CostCategory.id == holder)
+            session.execute(changed.values({column: "LEFT"}))
+        return unique_violated(error)
+
+    # The creation that lost the race: its check passed, the index refused its write, and the
+    # holder changed the value before it is read again. Only that value collides.
+    monkeypatch.setattr(cost_categories, "_refuse_taken", lambda *_, **__: None)
+    monkeypatch.setattr(cost_categories, "unique_violated", left_by_its_holder)
+    body = sent("NEW", LABOUR) | {column: f"{prefix}GONE"}
+    response = api.post(CATEGORIES, headers=sessions.changing, json=body)
+
+    assert refusal(response) == (409, "ALREADY_EXISTS", {})
+    assert pointers(response) == [(f"/{column}", "ALREADY_EXISTS", {})]
+    assert codes(api, sessions.reading, "search=NEW") == []
