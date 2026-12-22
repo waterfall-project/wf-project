@@ -40,7 +40,7 @@ que le service rend, et cet EPIC n'en touche que le calcul et le texte d'aide.
 - les filtres de la grille de devis par nature de coût et par sous-projet (#6891) — EP-46, qui
   réécrit cette grille en page des coûts ; le constat y est reporté (même décision) ;
 - la durée d'un jalon rendue saisissable, pour en refaire une tâche — non retenu (même décision) ;
-  un jalon redevient une tâche par ses dates, en mode manuel, ou par l'import ;
+  un jalon ne redevient une tâche que par l'import (décision de l'auteur du 2026-12-22, #7167) ;
 - l'aide en ligne FBS-4.6 corrigée de la même formule que #6896 — la pull request #6897, sur `main`.
 
 ## Exigences réalisées
@@ -117,6 +117,12 @@ Deux constats de la traduction du manuel, ouverts le 2026-12-22, rattachés par 
 
 - #7144, #7145 — deux libellés anglais (« Amendments and risk estimates of risks », « Lot or post ») —
   US-5360.
+
+Deux constats du développement d'US-5340, tranchés par l'auteur le 2026-12-22 :
+
+- #7167 — la phrase « un jalon redevient une tâche par ses dates » corrigée ici ;
+- #7168 — une durée nulle envoyée avec des dates donne une tâche d'un jour : sans suite, l'écran
+  n'envoie pas les deux ensemble.
 
 ## Conception
 
