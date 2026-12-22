@@ -479,4 +479,5 @@ def test_the_stand_in_listens_on_every_address_and_every_port_of_the_test(
     monkeypatch.setattr(selectors, "DefaultSelector", Chosen)
     with pytest.raises(StopIteration):
         runpy.run_path(str(program))
-    assert bound == [("0.0.0.0", port) for port in (5432, 8000, 8080, 9000)]
+    assert [port for _, port in bound] == [5432, 8000, 8080, 9000]
+    assert all(ipaddress.IPv4Address(host).is_unspecified for host, _ in bound)
