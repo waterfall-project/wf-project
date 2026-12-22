@@ -23,7 +23,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict
 
-from waterfall.core.planning.scheduling import DurationUnit, LagUnit
+from waterfall.core.planning.interface import DurationUnit, LagUnit
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

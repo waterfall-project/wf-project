@@ -29,7 +29,8 @@ from waterfall.api.authentication import ServicesOf, Transaction
 from waterfall.api.evaluation import RequiresProject
 from waterfall.api.scopes import scope_of
 from waterfall.core.costs.interface import PROJECT
-from waterfall.core.indicators.interface import IndicatorsReading, project_indicators
+from waterfall.core.indicators import interface as indicators_interface
+from waterfall.core.indicators.interface import IndicatorsReading
 from waterfall.platform.cache import IndicatorsCache
 from waterfall.platform.database import utc_now
 
@@ -73,4 +74,4 @@ def get_project_indicators(
 ) -> dict[str, Any]:
     """Give the indicators of a project on a scope, on the current day."""
     asked = IndicatorsReading(scope_of(scope), utc_now(), revision_id, as_of)
-    return project_indicators(source.session, project_id, asked, source.cache)
+    return indicators_interface.project_indicators(source.session, project_id, asked, source.cache)

@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from waterfall.core.planning.interface import (
+    Duration,
     LinkLoad,
     Place,
     TaskLoad,
@@ -38,7 +39,6 @@ from waterfall.core.planning.interface import (
     load_tasks,
     load_tracking,
 )
-from waterfall.core.planning.scheduling import Duration
 from waterfall.core.revisions.interface import aimed_structure
 from waterfall.platform.logs import get_logger
 from waterfall.witness.filling import Strict, TaskRow, node_identifier

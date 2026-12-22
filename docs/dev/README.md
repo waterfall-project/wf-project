@@ -244,7 +244,16 @@ for the writer that began before it (#2104). Each epic that adds a revised table
 of that form. The locks are taken in a single order: the revision, then its project, never the
 project before the revision.
 A module imports another through `waterfall.core.<module>.interface`, never through its
-tables. The core imports neither the API nor the worker, which do not import each other.
+tables. The API, the worker and the witness follow the same rule: of a module of the core, they
+import its `interface` only — neither the file of an object, even within the `interface` package,
+nor the package of the module —, imports under `TYPE_CHECKING` included (US-3480). A function that bears the
+name of its file (`workload`, `index_history`) is then called through the module, `from
+waterfall.core.estimate import interface as estimate_interface` then
+`estimate_interface.workload(…)`: import-linter reads `from …interface import workload` as an
+import of the file. This contract does not see a file of the core reached through the schema
+(`from waterfall.schema import projects_tables`) or by attribute
+(`estimate_interface.kanban.X`): these two cases are for the review. The core imports neither the
+API nor the worker, which do not import each other.
 
 What is not a business function — settings and secrets, logs, correlation, typed exceptions
 — lives in `waterfall.platform`, below the core: the core, the API and the worker import it,

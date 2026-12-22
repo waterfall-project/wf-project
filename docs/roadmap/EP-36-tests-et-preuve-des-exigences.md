@@ -1300,7 +1300,7 @@ voulu, pour rendre les trois codes du contrat là où le modèle engendré n'en 
 
 ## US-3480 — L'API, le worker et le témoin n'importent un module du noyau que par son interface, et import-linter le tient
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outil du dépôt
 - **opérations** : aucune
 - **issue** : #4618
@@ -1328,6 +1328,12 @@ hors de l'interface dans `main` au recadrage du 2026-12-12 : `api/numbering.py`,
 `api/cost_types.py`, `witness/tasks.py`, `witness/filling.py`. EP-38, en cours, écrit des fichiers
 de `core/planning/scheduling`, non son interface. `waterfall.restore`,
 `waterfall.bootstrap` et les migrations n'importent aujourd'hui aucun fichier privé du noyau.
+À la réalisation : le contrat est de type `forbidden`, imports directs seuls, vers `waterfall.core`
+entier sauf `waterfall.core.*.interface`. Il a relevé six imports de plus que les quatre :
+`witness/reference_check.py` lisait le fichier `scope` de l'interface du portefeuille, et cinq routes
+(`index_history`, `milestone_tracking`, `project_indicators`, `remaining_indicators`, `workload`)
+importaient par son nom une fonction qui porte celui de son fichier, qu'import-linter lit comme le
+fichier : elles l'appellent par le module de l'interface.
 
 **Hors périmètre.** Les imports entre modules du noyau, déjà tenus.
 
