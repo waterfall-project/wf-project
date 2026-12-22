@@ -1001,9 +1001,11 @@ their signals being under the chart; the links to the workload plan open a basis
 otherwise; the link from the remaining to commit to this plan is an icon alone (`aria-label`,
 `title`), the title of the screen and the totals of its grid fitting in the 1280-point window only
 at that price (`remaining.spec.ts`); a curve without a plotted point has no name on the drawing,
-its table names it; a series of bars (`bars`) bears the pattern of the symbol of its rank, which the
-legend shows, when the account asks for it — its texture changes at each turn of the four symbols,
-and the patterns start again after twelve series —; `timeAxis` graduates a time axis at the first of each month that
+its table names it; a series of bars (`bars`) bears the pattern of its rank, which the legend shows,
+when the account asks for it — the symbol of the curve of that rank (circle, triangle, square), a
+few pixels wide at least, and a hatching for the fourth, a diamond of that size not being told from
+a circle (#7199, `BAR_DECALS`); the layout changes at each turn of four, and the patterns start
+again after twelve series —; `timeAxis` graduates a time axis at the first of each month that
 `monthTicks` draws from the instants it shows — every two, three, six months or every year over a
 long range, the year alone then, or every two, five, ten years, on the years that are multiples of
 the step (#415) —, written in the language of the workstation, in its time zone or in UTC for an
@@ -1070,7 +1072,10 @@ of the address, which the server sends to the API: the front neither filters nor
 the month, 28 points at most), each part rounded and parted from its neighbours by a thread of the
 colour of the page; an axis of values without line nor tick, read by a horizontal grid of light
 dashes (`valueAxis`), no vertical line (`timeAxis`); the legend at the top left, a dot of the colour
-of each series; the tooltip a card (the `--card` token, the border and the shadow in the tone of
+of each series, and the plot moves down under the lines of the legend when it wraps, the drawing
+growing as much (`plotUnderLegend`, `legendRoom`, #7200); below 8 points of width, the bars lose
+their thread, which erased them over forty months at 360 points (`thinnedBars`,
+`chart/thin-bars.ts`, #7202); the tooltip a card (the `--card` token, the border and the shadow in the tone of
 `--border`); the series under the pointer stands out, the others fade. `Chart` sets the legend and
 the tooltip (`presented`), on the screen as in the exported image; the axes and the series come
 from the common functions each chart calls. The scale is neither broken nor zoomed: the tooltip and

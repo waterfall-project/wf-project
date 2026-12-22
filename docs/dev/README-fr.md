@@ -1001,8 +1001,10 @@ et de leurs signaux étant sous le graphique ; les liens vers le plan de charge 
 le lien du reste à engager vers ce plan est une icône seule (`aria-label`, `title`), le titre de
 l'écran et les totaux de sa grille ne tenant dans la fenêtre de 1280 points qu'à ce prix
 (`remaining.spec.ts`) ; une courbe sans point tracé n'a pas de nom sur le dessin, son tableau la
-nomme ; une série de barres (`bars`) porte le motif du symbole de son rang, que la légende montre, quand
-le compte le demande — sa texture change à chaque tour des quatre symboles, et les motifs reprennent
+nomme ; une série de barres (`bars`) porte le motif de son rang, que la légende montre, quand le compte le
+demande — le symbole de la courbe de ce rang (cercle, triangle, carré), de quelques pixels au
+moins, et des hachures pour le quatrième, un losange de cette taille ne se distinguant pas d'un
+cercle (#7199, `BAR_DECALS`) ; la disposition change à chaque tour de quatre, les motifs reprenant
 après douze séries — ; `timeAxis` gradue un axe de temps au premier de chaque mois que `monthTicks` tire
 des instants qu'il montre — tous les deux, trois, six mois ou chaque année sur une longue plage,
 l'année seule alors, ou tous les deux, cinq, dix ans, sur les années multiples du pas (#415) —,
@@ -1070,7 +1072,10 @@ l'API : le front ne filtre ni ne décale rien.
 de la place du mois, 28 points au plus), chaque part arrondie et séparée des voisines par un filet
 de la couleur de la page ; axe des valeurs sans trait ni graduation, lu par une grille horizontale
 en tirets clairs (`valueAxis`), aucune ligne verticale (`timeAxis`) ; légende en haut à gauche, une
-pastille de la couleur de chaque série ; infobulle en carte (le jeton `--card`, la bordure et
+pastille de la couleur de chaque série, et le tracé descend sous les lignes de la légende quand elle
+passe à la ligne, le dessin grandissant d'autant (`plotUnderLegend`, `legendRoom`, #7200) ; sous
+8 points de large, les barres perdent leur filet, qui les effaçait sur quarante mois à 360 points
+(`thinnedBars`, `chart/thin-bars.ts`, #7202) ; infobulle en carte (le jeton `--card`, la bordure et
 l'ombre au ton de `--border`) ; la série sous le pointeur ressort, les autres s'estompent. `Chart`
 pose la légende et l'infobulle (`presented`), à l'écran comme dans l'image exportée ; les axes et
 les séries viennent des fonctions communes que chaque graphique appelle. L'échelle ne se rompt ni
