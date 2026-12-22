@@ -654,11 +654,7 @@ def test_a_person_admitted_meanwhile_is_found_and_the_log_says_nothing_of_it(
         (None, NotAdmitted.UNKNOWN_TO_PROVIDER),
         (provider_account(is_federated=False), NotAdmitted.LOCAL_ACCOUNT),
         (provider_account(email=""), NotAdmitted.NO_ADDRESS),
-        pytest.param(
-            provider_account(is_enabled=False),
-            NotAdmitted.DISABLED,
-            marks=pytest.mark.story("US-3570"),
-        ),
+        (provider_account(is_enabled=False), NotAdmitted.DISABLED),
     ],
     ids=["unknown to the provider", "local account", "no address", "disabled by the provider"],
 )

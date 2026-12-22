@@ -4822,7 +4822,9 @@ revision index included (WF-QUA-0010).
 
 - **Python**: the marker `@pytest.mark.requirement("WF-ARC-0010-A")`, on the test, on its
   class, or on the module (`pytestmark = pytest.mark.requirement(...)`) when the whole
-  file carries the same requirement. The marker is declared: a typo in its name
+  file carries the same requirement, or on a case of its `parametrize`
+  (`pytest.param(…, marks=pytest.mark.requirement(...))`, alone or in a list), which the report
+  counts once for the test. The marker is declared: a typo in its name
   makes Pytest fail.
 - **TypeScript** — Vitest or Playwright: the identifier between square brackets in the title,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
@@ -4837,8 +4839,16 @@ A citation the report cannot read is refused, never resolved nor guessed (US-345
 - a mark `requirement` or `story` that cites nothing: with no argument, or not called
   (`@pytest.mark.requirement`), under its name as under the one the file gives it
   (`req = pytest.mark.requirement`);
+- a mark `requirement` or `story` that no test receives where the report reads it: kept in a name
+  (`Q = pytest.mark.requirement("…")`, then `@Q` or `pytestmark = [Q]`), put on a function that is
+  not a test, or called under another name (`@req("…")`);
 - a title of a TypeScript test that holds between brackets the identifier of a requirement without
-  its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`).
+  its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`);
+- a title of a TypeScript test one bracket of which holds the identifier of a requirement or of a
+  story and something else, whatever the separator (`[US-3160, WF-RIS-0040-A]`, `[US-3800, #3546]`):
+  each takes its own bracket, `[US-3160] [WF-RIS-0040-A]`. A lot added to a story (`[US-3900b]`), a
+  number of an issue (`[#2916]`) or of a defect (`[défaut n° 20]`), alone in its bracket, is
+  accepted, and is not counted.
 
 A test cites the requirement whose Vérif it exercises, not the one it talks about. A test that
 covers no requirement — a tool, an implementation detail — cites none.
