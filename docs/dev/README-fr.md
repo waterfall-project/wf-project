@@ -1002,7 +1002,8 @@ le lien du reste à engager vers ce plan est une icône seule (`aria-label`, `ti
 l'écran et les totaux de sa grille ne tenant dans la fenêtre de 1280 points qu'à ce prix
 (`remaining.spec.ts`) ; une courbe sans point tracé n'a pas de nom sur le dessin, son tableau la
 nomme ; une série de barres (`bars`) porte le motif du symbole de son rang, que la légende montre, quand
-le compte le demande ; `timeAxis` gradue un axe de temps au premier de chaque mois que `monthTicks` tire
+le compte le demande — sa texture change à chaque tour des quatre symboles, et les motifs reprennent
+après douze séries — ; `timeAxis` gradue un axe de temps au premier de chaque mois que `monthTicks` tire
 des instants qu'il montre — tous les deux, trois, six mois ou chaque année sur une longue plage,
 l'année seule alors, ou tous les deux, cinq, dix ans, sur les années multiples du pas (#415) —,
 écrits dans la langue du poste, dans son fuseau ou en UTC pour un axe de dates de planning, que

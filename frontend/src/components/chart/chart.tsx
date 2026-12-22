@@ -251,8 +251,9 @@ export function curve(palette: ChartPalette, rank: number, points: CurvePoints) 
  * neighbours by a thread of the colour of the page; under the pointer, the series stands out and
  * the others fade. When the account asks for the patterns, the bars bear the pattern of the symbol
  * of their rank, drawn in the colour of the page, which the legend shows too. Each turn of the four
- * symbols takes another texture (`BAR_TEXTURES`): twelve series are told apart in grey, after which
- * the patterns start again. Without the preference, the bars are plain at every rank.
+ * symbols takes another texture (`BAR_TEXTURES`): the bars of twelve series are told apart in
+ * grey, after which the patterns start again. Without the preference, the bars are plain at every
+ * rank.
  */
 export function bars(palette: ChartPalette, rank: number) {
   const pattern = palette.patterns
