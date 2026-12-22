@@ -235,7 +235,7 @@ Prises par l'auteur le 2026-12-19, chacune avec l'option écartée :
 
 ## US-5340 — Un jalon en mode manuel se place à la date saisie, et reste un jalon
 
-- **statut** : fini
+- **statut** : à faire
 - **exigences** : `WF-PLA-0020-A`
 - **opérations** : `updateTaskFacet`, `listNodes`
 - **issue** : #7093
@@ -308,7 +308,7 @@ total change.
 
 ## US-5360 — Les textes de l'écran disent ce que le serveur calcule, et nomment la qualité de participant comme la spécification
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — quatre textes des catalogues de messages
 - **opérations** : `getPortfolioCostCurve`, `listContributors`, `searchContributorCandidates`, `listRisks`
 - **issue** : #7092
