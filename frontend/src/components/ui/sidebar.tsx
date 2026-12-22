@@ -9,7 +9,8 @@
  * (`sidebar-state.ts`), and Ctrl+B or Cmd+B folds and unfolds it, while a bar is rendered. Folded,
  * it gives the focus of what the rail hides — a function of a block, the logo — to what stays: the
  * block, or the button that folds it. The sheet, closed, gives the focus back to what had it as
- * it opened, or else to the button of the bar.
+ * it opened, or else to the button of the bar — which also takes it if the change of address that
+ * follows removes that element and leaves the focus on the document.
  *
  * Adapted to the rules of the repository: its widths are tokens of the charter, not variables
  * set in a `style`; its texts come from the catalogue; its colours are the `sidebar-*` tokens,
@@ -133,6 +134,68 @@ function useShortcut(toggle: () => void) {
   }, [toggle]);
 }
 
+/** What had the focus as the sheet opened, kept until the sheet and the address are done. */
+interface Left {
+  readonly element: HTMLElement;
+  /** The sheet, closed, gave the focus back to it. */
+  given: boolean;
+  /** The address changed before the sheet gave the focus back. */
+  moved: boolean;
+}
+
+/** Give the focus to the button of the bar. */
+function focusTrigger() {
+  document.querySelector<HTMLElement>("[data-sidebar=trigger]")?.focus();
+}
+
+/**
+ * Where the focus goes back to as the sheet closes: what had it as the sheet opened, or, that gone,
+ * the button of the bar. A link followed closes the sheet before its page arrives: the element,
+ * given the focus back, may go with the page left, and the button takes the focus the document got.
+ */
+function useReturnFocus() {
+  const left = useRef<Left | null>(null);
+  const pathname = usePathname();
+  useEffect(() => {
+    const from = left.current;
+    if (from === null) {
+      return;
+    }
+    if (!from.given) {
+      from.moved = true;
+      return;
+    }
+    left.current = null;
+    if (!from.element.isConnected && document.activeElement === document.body) {
+      focusTrigger();
+    }
+  }, [pathname]);
+  /** Read what has the focus, before the sheet takes it. */
+  const remember = useCallback(() => {
+    const active = document.activeElement;
+    left.current =
+      active instanceof HTMLElement && active !== document.body
+        ? { element: active, given: false, moved: false }
+        : null;
+  }, []);
+  /** Give the focus back, in place of Radix, which knows no trigger of this sheet. */
+  const giveBack = useCallback((event: Event) => {
+    event.preventDefault();
+    const from = left.current;
+    if (from?.element.isConnected !== true) {
+      left.current = null;
+      focusTrigger();
+      return;
+    }
+    from.element.focus();
+    from.given = true;
+    if (from.moved) {
+      left.current = null;
+    }
+  }, []);
+  return { remember, giveBack };
+}
+
 /** How the bar starts: unfolded or folded, as its cookie says. */
 export interface SidebarProviderProps extends ComponentProps<"div"> {
   readonly defaultOpen?: boolean;
@@ -202,8 +265,7 @@ export function Sidebar({ className, children, ...props }: ComponentProps<"div">
   const t = useTranslations("sidebar");
   const { isMobile, state, openMobile, setOpenMobile, toggleSidebar } = useSidebar();
   useShortcut(toggleSidebar);
-  // What had the focus as the sheet opened.
-  const returnTo = useRef<HTMLElement | null>(null);
+  const { remember, giveBack } = useReturnFocus();
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
@@ -212,21 +274,8 @@ export function Sidebar({ className, children, ...props }: ComponentProps<"div">
           data-slot="sidebar"
           data-mobile="true"
           className="w-72 bg-sidebar p-0 text-sidebar-foreground"
-          // No trigger of Radix opens this sheet: the focus goes back to what had it, read before
-          // the sheet takes it, or, that gone, to the button of the bar.
-          onOpenAutoFocus={() => {
-            const active = document.activeElement;
-            returnTo.current =
-              active instanceof HTMLElement && active !== document.body ? active : null;
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            const back =
-              returnTo.current?.isConnected === true
-                ? returnTo.current
-                : document.querySelector<HTMLElement>("[data-sidebar=trigger]");
-            back?.focus();
-          }}
+          onOpenAutoFocus={remember}
+          onCloseAutoFocus={giveBack}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{t("label")}</SheetTitle>

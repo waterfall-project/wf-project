@@ -3,7 +3,7 @@
 /*
  * The side bar on a narrow screen (US-4810, #7119, #7170): a sheet no trigger of Radix opens,
  * which gives the focus back, as it closes, to what had it as it opened, or else to the button of
- * the bar.
+ * the bar — which also takes it once the change of address that follows removes that element.
  */
 import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -14,12 +14,15 @@ import { CATALOGUES } from "@/i18n/catalogues";
 
 import { Sidebar, SidebarProvider, SidebarTrigger } from "./sidebar";
 
+const address = vi.hoisted(() => ({ pathname: "/" }));
+
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  usePathname: () => "/",
+  usePathname: () => address.pathname,
 }));
 
 afterEach(() => {
+  address.pathname = "/";
   vi.restoreAllMocks();
 });
 
@@ -39,8 +42,17 @@ function renderNarrow(): HTMLElement {
       <SidebarProvider>
         <SidebarTrigger />
         {shown ? <input aria-label="Champ" /> : null}
+        <button type="button">Ailleurs</button>
         <Sidebar>
           <button type="button">Dedans</button>
+          <a
+            href="#autre"
+            onClick={(event) => {
+              event.preventDefault();
+            }}
+          >
+            Lien
+          </a>
         </Sidebar>
       </SidebarProvider>
     </NextIntlClientProvider>
@@ -49,11 +61,18 @@ function renderNarrow(): HTMLElement {
   removeField = () => {
     view.rerender(page(false));
   };
+  navigate = (pathname, { keepsField }) => {
+    address.pathname = pathname;
+    view.rerender(page(keepsField));
+  };
   return screen.getByRole("button", { name: CATALOGUES.fr.sidebar.expand });
 }
 
 /** Take the field of the page out of the document. */
 let removeField: () => void;
+
+/** Show the page of another address, which keeps the field or not. */
+let navigate: (pathname: string, page: { keepsField: boolean }) => void;
 
 /** Open the sheet by the keys given, and wait for the focus to be in it. */
 async function open(keys: string) {
@@ -62,11 +81,27 @@ async function open(keys: string) {
   expect(screen.getByRole("button", { name: "Dedans" })).toHaveFocus();
 }
 
-/** Close the sheet by the keys given; Radix gives the focus back in a task of its own. */
-async function close(keys: string) {
-  await userEvent.keyboard(keys);
+/** Wait for the sheet to be closed; Radix gives the focus back in a task of its own. */
+async function closed() {
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(screen.queryByRole("dialog")).toBeNull();
+}
+
+/** Close the sheet by the keys given. */
+async function close(keys: string) {
+  await userEvent.keyboard(keys);
+  await closed();
+}
+
+/** Open the sheet from the field, then follow its link; the field has the focus back. */
+async function followLinkFromField(): Promise<HTMLElement> {
+  const field = screen.getByRole("textbox", { name: "Champ" });
+  await userEvent.click(field);
+  await open("{Control>}b{/Control}");
+  await userEvent.click(screen.getByRole("link", { name: "Lien" }));
+  await closed();
+  expect(field).toHaveFocus();
+  return field;
 }
 
 describe("the side bar on a narrow screen", () => {
@@ -106,5 +141,52 @@ describe("the side bar on a narrow screen", () => {
     await open("{Control>}b{/Control}");
     await close("{Escape}");
     expect(trigger).toHaveFocus();
+  });
+
+  it("gives the focus to its button once the page of the link followed removes the field [US-4810]", async () => {
+    const trigger = renderNarrow();
+    await followLinkFromField();
+    navigate("/autre", { keepsField: false });
+    expect(trigger).toHaveFocus();
+  });
+
+  it("leaves the focus taken elsewhere before the page arrives [US-4810]", async () => {
+    renderNarrow();
+    await followLinkFromField();
+    const elsewhere = screen.getByRole("button", { name: "Ailleurs" });
+    await userEvent.click(elsewhere);
+    navigate("/autre", { keepsField: false });
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it.each([
+    [
+      "the link followed",
+      async () => {
+        const field = await followLinkFromField();
+        navigate("/autre", { keepsField: true });
+        return field;
+      },
+    ],
+    [
+      "an address changed under the open sheet",
+      async () => {
+        const field = screen.getByRole("textbox", { name: "Champ" });
+        await userEvent.click(field);
+        await open("{Control>}b{/Control}");
+        navigate("/autre", { keepsField: true });
+        await closed();
+        return field;
+      },
+    ],
+  ])("moves no focus at a later address, after %s [US-4810]", async (_, leave) => {
+    renderNarrow();
+    const field = await leave();
+    expect(field).toHaveFocus();
+    act(() => {
+      field.blur();
+    });
+    navigate("/plus-loin", { keepsField: false });
+    expect(document.body).toHaveFocus();
   });
 });
