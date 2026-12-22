@@ -330,6 +330,5 @@ def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_onl
     # specification 1.0.16, added by decision of the author on 2026-12-22 (#7101): one of US-4950,
     # which US-4730c tests, four of EP-46 and one of EP-48: 34; less the ten
     # US-4730/L3 gave their test, the update, the merge and the occurrence: 24; less the twelve
-    # US-4730/L4 gave theirs, the rates, the activity, the capacity, the probability and the
-    # severity: 12.
+    # US-4730/L4 gave theirs, from the rates of an activity to the severity of a risk: 12.
     assert len(examples.FROZEN_PENDING) <= 12
