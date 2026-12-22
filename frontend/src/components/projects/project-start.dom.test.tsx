@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
@@ -15,6 +15,8 @@ import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tra
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { atCommit } from "@/test/committed";
+import { rejectingReading } from "@/test/rejecting-reading";
+import { closeTasks, tasksRegion } from "@/test/task-panel";
 import {
   example,
   type FakeAnswers,
@@ -56,6 +58,7 @@ const OPEN = "POST /projects/{project_id}/imports";
 const CREATE = "POST /projects/{project_id}/revisions";
 const SKELETON = "POST /projects/{project_id}/revisions/{revision_id}/skeleton";
 const TASK = "GET /tasks/{task_id}";
+const READ = "GET /projects/{project_id}/revisions/{revision_id}";
 
 /** Serve the fake back, and give it back to read its calls. */
 function serve(answers: FakeAnswers, timing?: FakeTiming): FakeClient {
@@ -653,25 +656,129 @@ describe("« Engendrer le planning » on a project without revision", () => {
     );
   }
 
-  it("opens the revision with the rates kept, generates on the one it is given, and leads to its grid [WF-PRJ-0030-A]", async () => {
+  /** The opening of the revision, as the contract gives it: a task, which ends succeeded. */
+  const OPENING = {
+    [CREATE]: { example: "task_open_queued", status: 202 },
+    [TASK]: ["task_open_running", "task_open_succeeded"],
+    [READ]: "revision_created",
+  } as const;
+
+  /** Let the time of one read of the task go by. */
+  async function tick() {
+    await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("opens the revision with the rates kept, follows the task of the opening, generates on the revision it opened, and leads to its grid [WF-PRJ-0030-A] [US-4910]", async () => {
     const client = serve({
-      [CREATE]: { example: "revision_created", status: 201 },
+      ...OPENING,
       [SKELETON]: { example: "skeleton_generated", status: 201 },
     });
     open(generate());
-    await userEvent.click(screen.getByRole("button", { name: "Engendrer le planning" }));
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    expect(client.calls[0]?.body).toEqual({ apply_rate_update: false });
+    // The task runs: the command waits, and nothing is generated yet.
+    await waitFor(() => {
+      expect(command).toHaveAttribute("aria-busy", "true");
+    });
+    expect(client.calls.map((call) => call.route)).toEqual([CREATE]);
+    await tick();
+    await tick();
     await waitFor(() => {
       expect(router.push).toHaveBeenCalledWith(PLANNING);
     });
-    expect(client.calls.map((call) => call.route)).toEqual([CREATE, SKELETON]);
-    expect(client.calls[0]?.body).toEqual({ apply_rate_update: false });
-    expect(client.calls[1]?.path).toBe(`${START}/revisions/${REVISION}/skeleton`);
+    expect(client.calls.map((call) => call.route)).toEqual([CREATE, TASK, TASK, READ, SKELETON]);
+    expect(client.calls.at(-1)?.path).toBe(`${START}/revisions/${REVISION}/skeleton`);
     expect(router.refresh).toHaveBeenCalled();
+    expect(command).not.toHaveAttribute("aria-busy", "true");
   });
 
-  it("reads the page anew when the generation is refused, the revision staying open, and keeps the focus on the command", async () => {
+  it("tells the failure of the opening with its code, generates nothing, and gives the command back to ask it again [WF-ARC-0090-A] [US-4910]", async () => {
+    const client = serve({
+      [CREATE]: { example: "task_open_queued", status: 202 },
+      [TASK]: "task_open_horizon_exceeded",
+    });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    await waitFor(() => {
+      expect(tasksRegion()).toHaveTextContent(CATALOGUES.fr.errors.PROJECT_HORIZON_EXCEEDED);
+    });
+    closeTasks();
+    expect(client.calls.map((call) => call.route)).not.toContain(SKELETON);
+    expect(router.push).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(command).not.toHaveAttribute("aria-busy", "true");
+    });
+    await userEvent.click(command);
+    await waitFor(() => {
+      expect(client.calls.filter((call) => call.route === CREATE)).toHaveLength(2);
+    });
+  });
+
+  it("gives the command back and says so when the action that reads the revision opened is rejected [WF-ARC-0090-A] [US-4910]", async () => {
+    const client = serve(OPENING);
+    server.client = rejectingReading(client);
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/injoignable/);
+    expect(client.calls.map((call) => call.route)).not.toContain(SKELETON);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(command).not.toHaveAttribute("aria-busy", "true");
+  });
+
+  it("gives the command back and says so when the task succeeded designates no revision [WF-ARC-0090-A] [US-4910]", async () => {
+    const client = serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.generatePlanning.openedNoResult,
+    );
+    expect(client.calls.map((call) => call.route)).not.toContain(SKELETON);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(command).not.toHaveAttribute("aria-busy", "true");
+  });
+
+  it("takes the alert of an opening without result away when the notice is dismissed [WF-ARC-0090-A]", async () => {
+    serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    await userEvent.click(await screen.findByRole("button", { name: "Fermer l’avis" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("takes the alert of an opening without result away when the command is run again [WF-ARC-0090-A]", async () => {
+    serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
+    open(generate());
+    const command = screen.getByRole("button", { name: "Engendrer le planning" });
+    await userEvent.click(command);
+    await tick();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.generatePlanning.openedNoResult,
+    );
+    await userEvent.click(command);
+    expect(screen.queryByText(CATALOGUES.fr.generatePlanning.openedNoResult)).toBeNull();
+  });
+
+  it("reads the page anew when the generation is refused, the revision staying open, tells the refusal, and keeps the focus on the command", async () => {
     serve({
-      [CREATE]: { example: "revision_created", status: 201 },
+      ...OPENING,
       [SKELETON]: {
         problem: {
           ...(example("skeleton_structure_not_empty") as components["schemas"]["Problem"]),
@@ -682,6 +789,8 @@ describe("« Engendrer le planning » on a project without revision", () => {
     open(generate());
     const command = screen.getByRole("button", { name: "Engendrer le planning" });
     await userEvent.click(command);
+    await tick();
+    await tick();
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeVisible();
     });
@@ -710,32 +819,21 @@ describe("« Engendrer le planning » on a project without revision", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("goes on to generate when the screen is left before the opening ends, and neither reads the page anew nor leads anywhere", async () => {
-    const hold = held();
-    const client = serve(
-      {
-        [CREATE]: { example: "revision_created", status: 201 },
-        [SKELETON]: { example: "skeleton_generated", status: 201 },
-      },
-      hold.timing,
-    );
+  it("generates nothing, and leads nowhere, when the screen is left before the opening ends [WF-ARC-0090-A] [US-4910]", async () => {
+    const client = serve({
+      ...OPENING,
+      [SKELETON]: { example: "skeleton_generated", status: 201 },
+    });
     const { unmount } = open(generate());
     await userEvent.click(screen.getByRole("button", { name: "Engendrer le planning" }));
     await waitFor(() => {
       expect(client.calls).toHaveLength(1);
     });
     unmount();
-    hold.release();
-    // What leaves after the screen: the generation on the revision the opening answered, nothing
-    // else.
-    await waitFor(() => {
-      expect(client.calls.map((call) => call.route)).toEqual([CREATE, SKELETON]);
-    });
-    expect(client.calls[1]?.path).toBe(`${START}/revisions/${REVISION}/skeleton`);
-    await act(async () => {
-      await hold.until;
-    });
+    await tick();
+    await tick();
+    // The revision opened lists the generation, offered again on the screen.
+    expect(client.calls.map((call) => call.route)).not.toContain(SKELETON);
     expect(router.push).not.toHaveBeenCalled();
-    expect(router.refresh).not.toHaveBeenCalled();
   });
 });

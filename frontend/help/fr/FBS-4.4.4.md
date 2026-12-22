@@ -12,7 +12,7 @@ Sous l’histogramme, le **Détail par rôle et par tâche** : une grille du rô
 
 ## Ses commandes
 
-En tête du plan, puis **Afficher** :
+En tête du plan, chaque choix s’appliquant dès qu’il est fait :
 
 - **Base** : **Budget de la révision de référence**, **Reste à engager d’une révision marquée** ou **Reste à engager de la révision en cours**. Seules les bases que le projet admet sont offertes : le budget de la référence quand le projet a une révision de référence, le reste d’une révision marquée quand il en a une, la révision en cours toujours — seule, sans l’un ni l’autre.
 - **Révision marquée**, pour la base d’une révision marquée : chacune de celles du projet.
@@ -35,7 +35,7 @@ Le détail ne somme rien : la charge d’un mois d’un rôle est celle de l’h
 
 ## Les gestes au clavier
 
-- `Tab` parcourt le choix de la base, de la révision et du nœud, **Afficher**, puis les commandes du graphique ; `Entrée` sur **Valeurs du graphique** déplie ou replie la table.
+- `Tab` parcourt le choix de la base, de la révision et du nœud, puis les commandes du graphique ; `Entrée` sur **Valeurs du graphique** déplie ou replie la table.
 - La table des valeurs, quand elle dépasse sa boîte, défile aux flèches une fois atteinte.
 - La grille du détail est un seul arrêt de `Tab` : les flèches déplacent la cellule active, `Entrée` sur le libellé d’une tâche suit son lien vers la grille de planning ; `Alt` et `-` plie un rôle, `Alt` et `+` le déplie.
 - `F1` ouvre cette aide.

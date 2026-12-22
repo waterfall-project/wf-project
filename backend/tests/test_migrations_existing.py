@@ -11,7 +11,6 @@ from indicators_support import indicator_row
 from migrations_support import partition_parts
 from project_rows import (
     AT,
-    base_row,
     insert_project,
     insert_revision,
     insert_structure,
@@ -452,7 +451,22 @@ def test_the_descent_of_the_base_of_a_differential_fails_while_a_base_exists(
         connection.execute(
             insert_structure(project, revision, id=differential, kind="amendment", label="Avenant")
         )
-        connection.execute(insert(CostStructure).values(base_row(project, revision, differential)))
+        # The base of 0038 names its differential, a column 0077 removes (EP-45).
+        connection.execute(
+            text(
+                "INSERT INTO cost_structure (project_id, id, revision_id, kind, label, is_merged,"
+                " lineage_id, differential_id, lock_version, created_at, updated_at)"
+                " VALUES (:project, :id, :revision, 'base', 'Base', false, :id, :differential, 1,"
+                " :at, :at)"
+            ),
+            {
+                "project": project,
+                "id": uuid4(),
+                "revision": revision,
+                "differential": differential,
+                "at": AT,
+            },
+        )
     with pytest.raises(DBAPIError, match="kind_known"):
         downgrade(empty_engine, "0037")
     with empty_engine.connect() as connection:

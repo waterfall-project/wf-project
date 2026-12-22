@@ -29,6 +29,28 @@ vi.mock("@/api/server", () => ({
     return client;
   },
 }));
+// The session of the contract, with the preferences of the history a test sets (US-5000).
+const kept = vi.hoisted((): { history: Record<string, unknown> | undefined } => ({
+  history: undefined,
+}));
+vi.mock("@/session/request", async (original) => {
+  const actual = await original<typeof import("@/session/request")>();
+  return {
+    ...actual,
+    requestSession: async () => {
+      const session = await actual.requestSession();
+      return session === undefined || kept.history === undefined
+        ? session
+        : {
+            ...session,
+            display_preferences: {
+              ...session.display_preferences,
+              grids: { ...session.display_preferences?.grids, revision_history: kept.history },
+            },
+          };
+    },
+  };
+});
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
@@ -116,6 +138,7 @@ function links(markup: string): string[] {
 }
 
 beforeEach(() => {
+  kept.history = undefined;
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -137,11 +160,13 @@ describe("the screen of the revisions of a project", () => {
       `/projects/${PROJECT}/revisions/${DRAFT}/structures`,
     );
     expect(callTo("GET /projects/{project_id}/risks")?.query.get("states")).toBe("identified");
-    expect(page.indexOf("Avenants et devis propres des risques")).toBeLessThan(
+    expect(page.indexOf("Avenants et chiffrages des risques")).toBeLessThan(
       page.indexOf("Historique des révisions"),
     );
-    const panel = table(page, "Avenants et devis propres des risques");
-    expect(panel).toContain("Avenant 2 — reprise des essais Avenant À jour");
+    const panel = table(page, "Avenants et chiffrages des risques");
+    expect(panel).toContain(
+      "Avenant 2 — reprise des essais Avenant +3 180,00 Main-d'œuvre +3 180,00 À jour",
+    );
     // The own estimate of the risk dismissed is not a line.
     expect(panel).not.toContain("Indisponibilité de l’automaticien");
   });
@@ -152,8 +177,10 @@ describe("the screen of the revisions of a project", () => {
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
     };
     const page = html(await RevisionsPage(at()));
-    const panel = table(page, "Avenants et devis propres des risques");
-    expect(panel).toContain("Avenant 2 — reprise des essais Avenant À actualiser depuis le");
+    const panel = table(page, "Avenants et chiffrages des risques");
+    expect(panel).toContain(
+      "Avenant 2 — reprise des essais Avenant 0,00 (à actualiser) À actualiser depuis le",
+    );
     expect(panel).toContain("Sa contractualisation commence par sa mise à jour.");
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
   });
@@ -167,9 +194,9 @@ describe("the screen of the revisions of a project", () => {
       },
     };
     const page = html(await RevisionsPage(at()));
-    const panel = table(page, "Avenants et devis propres des risques");
+    const panel = table(page, "Avenants et chiffrages des risques");
     expect(panel).toContain("Avenant 2 — reprise des essais");
-    expect(panel).not.toContain("Devis propre d’un risque");
+    expect(panel).not.toContain("Chiffrage du risque");
     expect(
       callTo("GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase"),
     ).toBeUndefined();
@@ -188,13 +215,16 @@ describe("the screen of the revisions of a project", () => {
   it("says that what an own estimate out of date prevents could not be determined, when its report cannot be read [US-4230]", async () => {
     server.answers = {
       ...server.answers,
-      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
+      "GET /projects/{project_id}/revisions/{revision_id}/structures":
+        "structures_own_estimate_late",
+      // The risk 753, whose own estimate is late, is still identified before the marking.
+      "GET /projects/{project_id}/risks": "risks_own_estimate_late",
       "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
         problem: { code: "INTERNAL_ERROR", status: 500 },
       },
     };
     const markup = html(await RevisionsPage(at()));
-    const panel = table(markup, "Avenants et devis propres des risques");
+    const panel = table(markup, "Avenants et chiffrages des risques");
     expect(panel).toContain("Risque de reprise");
     expect(panel).toContain("Ce qu’il empêche n’a pas pu être déterminé.");
   });
@@ -205,7 +235,7 @@ describe("the screen of the revisions of a project", () => {
       "GET /projects/{project_id}": "project_without_current_revision",
     };
     const page = html(await RevisionsPage(at()));
-    expect(text(page)).not.toContain("Avenants et devis propres des risques");
+    expect(text(page)).not.toContain("Avenants et chiffrages des risques");
     expect(callTo("GET /projects/{project_id}/revisions/{revision_id}/structures")).toBeUndefined();
   });
 
@@ -244,6 +274,25 @@ describe("the screen of the revisions of a project", () => {
     );
   });
 
+  // [US-5000] (WF-IHM-0060-A) The preference kept under `revision_history` reaches the table.
+  it("hands the table the columns and widths the account kept for the history, or the defaults when it kept none [US-5000] [WF-IHM-0060-A]", async () => {
+    const without = html(await RevisionsPage(at()));
+    expect(table(without, "Historique des révisions")).toContain(
+      "Parcours Version État Marquée le",
+    );
+    expect(without).not.toMatch(/<th[^>]*style="[^"]*width:\s*333px/);
+    kept.history = {
+      hidden_columns: ["status"],
+      known_columns: ["status", "markedAt"],
+      column_widths: { markedAt: 333 },
+    };
+    const page = html(await RevisionsPage(at()));
+    const found = table(page, "Historique des révisions");
+    expect(found).not.toContain("Parcours Version État");
+    expect(found).toContain("Parcours Version Marquée le");
+    expect(page).toMatch(/<th[^>]*style="[^"]*width:\s*333px/);
+  });
+
   // Carries the first sentence of the Vérif of WF-REV-0070-A, the list of the revisions marked,
   // accessible from the project, its table and its links to open one; and the first of
   // WF-REV-0090-A, each attribute of a revision present in the history — version name, description,
@@ -255,15 +304,14 @@ describe("the screen of the revisions of a project", () => {
       { limit: "500", offset: "0" },
     );
     expect(table(page, "Historique des révisions")).toBe(
-      "Parcours Version État Marquée le Année de référence Copie de Taux d’inflation " +
-        "Probabilité de gain Description Avenants Consultation Commandes " +
-        "Révision en cours En cours d’élaboration Non marquée 2026 Référence 3 % 100 % " +
+      "Parcours Version État Marquée le Description Avenants Consultation Commandes " +
+        "Révision en cours En cours d’élaboration Non marquée " +
         "Modifier la description Avenant 2 — reprise des essais : repris, créé dans « Référence » Ouvrir " +
-        "Référence Référence Marquée 2026 Offre v1.0 3 % 100 % " +
+        "Référence Référence Marquée " +
         "Avenant 1 — extension du poste : créé et fusionné " +
         "Avenant 2 — reprise des essais : créé Ouvrir " +
         "Désigner comme référence Condition non remplie : référence encore corrigeable. " +
-        "Offre v1.0 Marquée 2025 Aucune 3 % 100 % Offre remise au client avant la commande. Ouvrir " +
+        "Offre v1.0 Marquée Offre remise au client avant la commande. Ouvrir " +
         "Désigner comme référence Condition non remplie : référence encore corrigeable.",
     );
     // Each instant of marking, in the local time of the workstation, which the browser writes.
@@ -524,7 +572,7 @@ describe("the activity a marked revision keeps, in the history [US-4180]", () =>
       [REVISIONS_ROUTE]: "activities/revisions_activity_changed",
     };
     const { found } = await history();
-    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).toContain("Marquée le Activité Description");
     // The marked revision keeps NUC; the revision in progress follows the project's, not said here.
     expect(found).toContain("NUC — Nucléaire");
     expect(found).not.toContain("FER");
@@ -538,7 +586,7 @@ describe("the activity a marked revision keeps, in the history [US-4180]", () =>
       [REVISIONS_ROUTE]: "activities/revisions_marked_without_activity",
     };
     const { found, rows } = await history();
-    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).toContain("Marquée le Activité Description");
     expect(found.match(/NUC — Nucléaire/g)).toHaveLength(1);
     expect(rows.find((row) => row.startsWith("Avant-projet"))).not.toContain("NUC");
     expect(rows.find((row) => row.startsWith("Offre"))).toContain("NUC — Nucléaire");
@@ -548,7 +596,7 @@ describe("the activity a marked revision keeps, in the history [US-4180]", () =>
     // Le témoin ne garde aucune activité sur ses révisions ; le référentiel en porte.
     server.answers = { ...server.answers, [ACTIVITIES_ROUTE]: "activities/activities_declared" };
     const { found } = await history();
-    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).toContain("Marquée le Activité Description");
     expect(found).not.toContain("NUC — Nucléaire");
   });
 

@@ -285,7 +285,7 @@ test("proposes no entry and no command of writing in the estimate of the main st
   page,
 }) => {
   test.slow();
-  // Sur un projet En cours, la grille de devis de la structure principale ne propose aucune saisie
+  // Sur un projet En cours, la grille de devis du projet ne propose aucune saisie
   // : the structure lists the estimate unavailable (`project_before_in_progress`), and the grid is
   // read only whatever the planning lists. The witness of the service is In progress too (PRJ-001,
   // US-1570): the path is played against it as against the fake back.

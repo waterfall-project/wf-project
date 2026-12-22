@@ -60,12 +60,14 @@ from waterfall.core.planning.interface import (
     reschedule,
     revision_line_nodes,
     revision_lines,
+    split_shared_bases,
     structure_line_nodes,
     structures_of,
 )
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import (
     RatesToUpdate,
+    bases_to_split,
     keep_activity,
     kept_activity,
     left_to_update_in,
@@ -223,7 +225,12 @@ def reprice_revision(
     not priced: each that bears a line priced is put out of date, as a re-estimate of the main
     structure does, its severity and its provision unchanged, and its update prices it
     (WF-PRJ-0040, WF-RIS-0070, #5083). The main structure priced puts them all out of date by its
-    counter; one that is not, the line of a category the own estimate alone employs, would not.
+    counter; one that is not, the line of a category the own estimate alone employs, would not. A
+    base an amendment shares with an own estimate is split first, under the locks: the own
+    estimates keep it, the amendments name a copy, which is priced with them (#6737); the copy,
+    born in this transaction, is locked at the next pass; a base not held yet waits for it. Only a
+    base the change prices is split: one that bears no line of the categories named stays shared,
+    as it is, the change leaving it unchanged.
     """
     project_id, revision_id = revision
     held_structures: set[UUID] = set()
@@ -236,6 +243,10 @@ def reprice_revision(
         for structure_id in missing:
             structure_facts(session, project_id, structure_id, lock=True, base=True)
             held_structures.add(structure_id)
+        if not own_estimates:
+            shared = bases_to_split(session, revision) & held_structures
+            priced = _priced(session, project_id, shared, categories)
+            split_shared_bases(session, revision, at, priced)
         # Read under the locks, as the lines: an own estimate a risk declared meanwhile is left too.
         left = {} if own_estimates else left_to_update_in(session, project_id, revision_id)
         nodes = list(revision_lines(session, project_id, revision_id, bases=True, leaving=left))
@@ -266,25 +277,56 @@ def reprice_revision(
 def _bearing(
     session: Session,
     project_id: UUID,
-    left: Mapping[UUID, UUID],
+    left: Mapping[UUID, frozenset[UUID]],
     categories: Collection[UUID] | None,
 ) -> frozenset[UUID]:
     """Give the own estimates whose structure or base bears a line of the categories, or any.
 
-    ``left`` maps each structure a change of the reference leaves to its own estimate
-    (``left_to_update_in``). One statement: the lines of an own estimate whole, as many as the
-    project's, never leave the database (#4912).
+    ``left`` maps each structure a change of the reference leaves to its own estimates, those that
+    share a base all named (``left_to_update_in``). One statement: the lines of an own estimate
+    whole, as many as the project's, never leave the database (#4912).
     """
-    if not left:
+    bearing = _bearing_lines(session, project_id, left, categories)
+    return frozenset(own for each in bearing for own in left[each])
+
+
+def _priced(
+    session: Session,
+    project_id: UUID,
+    bases: frozenset[UUID],
+    categories: Collection[UUID] | None,
+) -> frozenset[UUID]:
+    """Give the bases to split a change of the reference prices: all, or those of its categories.
+
+    A base that bears no line of the categories named is left as it is by the change: split, its
+    copy would be the same, written for nothing (#6737). One statement, for the bases to split
+    alone: none, and nothing is read.
+    """
+    if categories is None or not bases:
+        return bases
+    return _bearing_lines(session, project_id, bases, categories)
+
+
+def _bearing_lines(
+    session: Session,
+    project_id: UUID,
+    structures: Collection[UUID],
+    categories: Collection[UUID] | None,
+) -> frozenset[UUID]:
+    """Give the structures, among those named, that bear a line of the categories, or any.
+
+    One statement: their lines never leave the database (#4912).
+    """
+    if not structures:
         return frozenset()
-    held = structure_line_nodes(project_id, left)
+    held = structure_line_nodes(project_id, structures)
     query = select(held.c.structure_id).distinct()
     if categories is not None:
         query = query.join(EstimateLine, EstimateLine.node_id == held.c.node_id).where(
             EstimateLine.project_id == project_id,
             EstimateLine.cost_category_id.in_(list(categories)),
         )
-    return frozenset(left[each] for each in session.scalars(query))
+    return frozenset(session.scalars(query))
 
 
 def keep_rates(copy: RevisionCopy) -> None:

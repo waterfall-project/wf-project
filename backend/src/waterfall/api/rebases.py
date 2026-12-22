@@ -49,7 +49,7 @@ from waterfall.api.contract.models import StructureRebase, StructureRebaseReport
 from waterfall.api.evaluation import IDENTIFIER, Acting, RequiresProject
 from waterfall.api.nodes import Placed, Writing
 from waterfall.api.projects import viewer_of
-from waterfall.api.revisions import CONSULT, REVISION, structure_body
+from waterfall.api.revisions import CONSULT, REVISION, amounts_of, structure_body
 from waterfall.api.wire import money_of
 from waterfall.core.access_roles.interface import require_project
 from waterfall.core.planning.interface import Place, rebase_differential, recompose_own_estimate
@@ -164,7 +164,8 @@ def post_rebase(
     view = read_cost_structure(
         session, place.project_id, place.revision_id, place.structure_id, viewer_of(actor)
     )
-    return structure_body(view)
+    amount = amounts_of(session, place.project_id, place.revision_id, [view])
+    return structure_body(view, amount.get(view.structure_id))
 
 
 @router.post(
@@ -185,4 +186,5 @@ def post_recompose(
     view = read_cost_structure(
         session, place.project_id, place.revision_id, place.structure_id, viewer_of(actor)
     )
-    return structure_body(view)
+    amount = amounts_of(session, place.project_id, place.revision_id, [view])
+    return structure_body(view, amount.get(view.structure_id))

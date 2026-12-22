@@ -220,7 +220,7 @@ def test_between_two_years_of_reference_the_merge_differs_by_the_rate_of_each_li
             .where(Project.id == project.project_id)
             .values(inflation_rate=Decimal("0.03"))
         )
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     second = following(api, project)
     before = node_of(project.tree, "Ingénierie")["estimate_line"]
     amendment = opened_amendment(api, second)

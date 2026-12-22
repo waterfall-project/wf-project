@@ -344,8 +344,9 @@ def test_a_line_whose_delay_of_payment_alone_changes_is_modified_by_it() -> None
     written = fixture("estimate_line_payment_delay_amendment")
     [line] = written["nodes"]
     assert (line["difference"], line["changes"]) == ("modified", ["payment_delay_days"])
+    # Its ancestors, modified by their content alone, are not judged by the write (#6458).
     assert {(each["difference"], tuple(each["changes"])) for each in written["ancestors"]} == {
-        ("modified", ())
+        ("unchanged", ())
     }
 
 

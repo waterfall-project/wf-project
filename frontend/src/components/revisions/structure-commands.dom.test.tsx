@@ -143,7 +143,7 @@ describe("the abandon of an amendment", () => {
     commands(structure, ["edit_planning", "delete"]);
     const command = screen.getByRole("button", { name: "Abandonner l’avenant" });
     await userEvent.hover(command);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("un différentiel non fusionné");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("non encore contractualisé");
   });
 
   it("is not offered where the structure does not list `delete` available [US-2640]", () => {
@@ -252,11 +252,20 @@ describe("an amendment in arrears", () => {
     expect(counts).toHaveTextContent("2 reportées comme modifications");
     expect(counts).toHaveTextContent("1 retirée par la mise à jour");
     expect(counts).toHaveTextContent("1 gardée par l’avenant");
-    const table = within(form).getByRole("table", { name: /écarts/i });
-    expect(within(table).getByText("Réception provisoire sur site")).toBeVisible();
-    // What the amendment keeps, with the field it keeps.
-    const kept = within(table).getByRole("row", { name: /Mise en service sur site/ });
-    expect(kept).toHaveTextContent("Conservé");
+    const received = within(form).getByRole("region", {
+      name: "Reçu du projet, et qui entre dans l’avenant (4)",
+    });
+    expect(within(received).getByText("Réception provisoire sur site")).toBeVisible();
+    // What the amendment keeps, with the field it keeps, by its two values [US-4980].
+    const keeps = within(form).getByRole("region", {
+      name: "Gardé par l’avenant contre le projet (1)",
+    });
+    expect(keeps).toHaveTextContent(
+      "Vous avez changé cette valeur, le projet aussi : la vôtre est gardée.",
+    );
+    const kept = within(keeps).getByRole("row", { name: /Mise en service sur site/ });
+    expect(kept).toHaveTextContent("120");
+    expect(kept).toHaveTextContent("96");
     expect(within(form).queryByRole("alert")).toBeNull();
     await expectAccessible(form);
 
@@ -351,7 +360,7 @@ describe("the contractualisation of an amendment in arrears", () => {
     await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
     const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
     expect(await within(form).findByRole("alert")).toHaveTextContent(
-      "La contractualisation n’aboutit pas : la mise à jour de l’avenant « Avenant 2 — reprise des essais » garde une valeur contre le projet",
+      "La contractualisation n’aboutit pas : le projet a changé depuis que vous avez préparé l’avenant « Avenant 2 — reprise des essais », et la mise à jour garde des valeurs que vous avez changées et que le projet a changées aussi",
     );
     expect(within(form).getByRole("list", { name: "Écarts par changement" })).toHaveTextContent(
       "1 gardée par l’avenant",
@@ -439,14 +448,18 @@ function ownEstimate(name: string, id: string): CostStructure {
 
 describe("the own estimate of a risk in arrears", () => {
   it("is named, says it is late and offers its update, without the merge or the abandon of an amendment [US-3140] [WF-IHM-0020-A]", () => {
-    const late = ownEstimate("structures", "206");
+    // The marking prunes every own estimate, so `structures` lists 206 pruned; the example of the
+    // structures before the marking lists it entire and late, its update offered (US-4890).
+    const late = ownEstimate("structures_own_estimate_late", "206");
     expect(late.kind).toBe("risk");
     expect(late.is_up_to_date).toBe(false);
     commands(late, listedAvailable(late));
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Le devis propre « Indisponibilité de l'automaticien » est à actualiser",
+      "le chiffrage du risque « Indisponibilité de l'automaticien » est à actualiser",
     );
-    expect(screen.getByRole("button", { name: "Mettre à jour le devis propre" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Contractualiser l’avenant" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Abandonner l’avenant" })).toBeNull();
   });
@@ -455,7 +468,9 @@ describe("the own estimate of a risk in arrears", () => {
     const current = ownEstimate("structures", "204");
     commands(current, listedAvailable(current));
     expect(screen.queryByRole("note")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Mettre à jour le devis propre" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    ).toBeNull();
   });
 
   it("presents the report with the severity and the provision it recomputes, and confirms with the counters read [US-3140] [WF-RIS-0070-A]", async () => {
@@ -464,8 +479,10 @@ describe("the own estimate of a risk in arrears", () => {
       [REBASE]: "structure_rebased_risk",
     });
     commands(ownEstimate("structures", "206"), ["rebase"]);
-    await userEvent.click(screen.getByRole("button", { name: "Mettre à jour le devis propre" }));
-    const form = screen.getByRole("form", { name: "Mettre à jour le devis propre" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    );
+    const form = screen.getByRole("form", { name: "Mettre à jour le chiffrage du risque" });
     const recomputed = await within(form).findByRole("list", {
       name: "Gravité et provision recalculées",
     });
@@ -483,6 +500,8 @@ describe("the own estimate of a risk in arrears", () => {
   it("is not offered in a marked revision, where the example lists `rebase` unavailable [US-3140] [WF-REV-0100]", () => {
     const marked = ownEstimate("structures_amendments", "214");
     commands(marked, listedAvailable(marked));
-    expect(screen.queryByRole("button", { name: "Mettre à jour le devis propre" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    ).toBeNull();
   });
 });

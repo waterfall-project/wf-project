@@ -34,6 +34,7 @@ const KINDS: Readonly<Record<TaskKind, true>> = {
   backup: true,
   restore: true,
   identity_sync: true,
+  revision_open: true,
 };
 
 /** What is kept of a task. */

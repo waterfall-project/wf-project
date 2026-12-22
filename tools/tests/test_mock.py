@@ -331,6 +331,35 @@ def test_a_reading_of_the_project_without_its_created_example_fails_loudly() -> 
         mock.derive(created_contract(with_created=False))
 
 
+def task_contract(*, with_opening: bool = True) -> dict[str, object]:
+    """Return a contract that reads a task, the marking of the witness first."""
+    examples = {"succeeded": {"$ref": "#/x/succeeded"}}
+    if with_opening:
+        examples[mock.OPENING_EXAMPLE] = {"$ref": "#/x/open"}
+    read = {
+        "parameters": [{"$ref": mock.TASK_PARAMETER}],
+        "responses": {"200": {"content": {"application/json": {"examples": examples}}}},
+    }
+    return {"servers": [{"url": "/api/v1"}], "paths": {mock.TASK_PATH: {"get": read}}}
+
+
+@pytest.mark.story("US-4910")
+def test_the_task_of_an_opening_is_read_at_its_address_as_it_ends() -> None:
+    # The screen follows the task createRevision answers; Prism answers the marking elsewhere.
+    paths = paths_of(mock.derive(task_contract()))
+    at = f"/api/v1/tasks/{mock.OPENING_TASK}"
+    assert mock.OPENING_TASK == "01926f3a-7c00-7000-8000-000000004002"
+    assert list(examples_of(paths[at])) == [mock.OPENING_EXAMPLE, "succeeded"]
+    assert paths[at]["get"]["parameters"] == []
+    assert list(examples_of(paths["/api/v1/tasks/{task_id}"])) == ["succeeded", "open_succeeded"]
+
+
+@pytest.mark.story("US-4910")
+def test_a_reading_of_a_task_without_the_opening_example_fails_loudly() -> None:
+    with pytest.raises(ValueError, match="has no example 'open_succeeded'"):
+        mock.derive(task_contract(with_opening=False))
+
+
 def test_without_an_amendment_example_the_nodes_keep_their_examples() -> None:
     contract = amendments_contract()
     examples_of(paths_of(contract)[NODES]).pop("amendment")
@@ -441,5 +470,8 @@ def test_the_bundle_of_the_repository_serves_the_amendment_203_the_volume_and_th
         literal = f"/api/v1{path.replace('{project_id}', mock.CREATED_PROJECT)}"
         assert next(iter(examples_of(served[literal]))) == example, path
     opening = cast("dict[str, Any]", served[f"{created}/revisions"]["post"])
-    assert "201" in opening["responses"]
+    assert "202" in opening["responses"]
+    task = f"/api/v1/tasks/{mock.OPENING_TASK}"
+    assert next(iter(examples_of(served[task]))) == mock.OPENING_EXAMPLE
+    assert next(iter(examples_of(served["/api/v1/tasks/{task_id}"]))) == "succeeded"
     assert next(iter(examples_of(served[f"/api/v1{PROJECT}"]))) == "witness"

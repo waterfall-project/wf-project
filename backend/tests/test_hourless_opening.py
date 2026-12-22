@@ -17,6 +17,7 @@ import pytest
 from estimate_support import Costing, Lines, add_role, costing
 from installed_reference import holding
 from nodes_support import Tree, mark, opened, refusal
+from opening_support import opened_revision, opening_failed
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from sqlalchemy import func, select, update
@@ -110,10 +111,18 @@ def revisions(stage: Scene) -> int:
         )
 
 
-def open_revision(api: ContractClient, stage: Scene) -> Any:
-    """Ask to open the current revision of the project, as its manager does; give the answer."""
-    path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    return api.post(path, headers=stage.manager.headers, json={})
+def revisions_path(stage: Scene) -> str:
+    """Give the path of the revisions of the project of the stage."""
+    return f"{PROJECTS}/{stage.project['project_id']}/revisions"
+
+
+def opening_refused(api: ContractClient, stage: Scene) -> tuple[int, str, dict[str, Any]]:
+    """Ask to open the current revision, which its task refuses; give the status, code, params.
+
+    The opening runs in the background (US-4910/L2): its refusal is the problem of its task.
+    """
+    problem = opening_failed(api, revisions_path(stage), stage.manager.headers)
+    return problem["status"], problem["code"], problem.get("params", {})
 
 
 @pytest.mark.requirement("WF-PLA-0010-A")
@@ -135,8 +144,7 @@ def test_the_opening_of_a_revision_refuses_a_task_left_without_an_hour_naming_it
     before = revisions(stage)
     calendar = calendar_of_role(stage.database, second)
     change_week(api, stage, realm, calendar, WEEKEND)
-    refused = open_revision(api, stage)
-    status, code, params = refusal(refused)
+    status, code, params = opening_refused(api, stage)
     assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
     assert params["resource_roles"] == [
         {"resource_role_id": str(first), "code": "AA", "label": "Rôle AA"},
@@ -147,7 +155,7 @@ def test_the_opening_of_a_revision_refuses_a_task_left_without_an_hour_naming_it
     UUID(named["node_id"])
     assert revisions(stage) == before
     change_week(api, stage, realm, calendar, WEEKDAYS)
-    assert open_revision(api, stage).status_code == 201
+    opened_revision(api, revisions_path(stage), stage.manager.headers)
     assert revisions(stage) == before + 1
 
 
@@ -159,7 +167,7 @@ def test_the_opening_names_no_role_for_a_task_without_a_line_on_a_default_calend
     tree.made("Études")
     mark(stage, tree.revision)
     set_week(stage.database, default_calendar_id(stage.database), (0,) * 7)
-    status, code, params = refusal(open_revision(api, stage))
+    status, code, params = opening_refused(api, stage)
     assert (status, code) == (422, "TASK_WITHOUT_WORKING_HOURS")
     assert params["resource_roles"] == []
     [named] = params["tasks"]

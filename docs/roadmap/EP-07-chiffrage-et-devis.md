@@ -1345,6 +1345,9 @@ ne réécrive une offre remise.
   (US-1550), par 409 `revision_draft` ;
 - `WF-REV-0020-A` — « Le marquage d'une révision sous un nom de version déjà employé dans le projet
   est refusé. » : constaté par EP-04 ;
+- écart : `WF-REV-0020-A` — « Une révision marquée sur un projet en Chiffrage conserve cet état
+  après le passage du projet à En cours. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le
+  réalise (US-5190) ;
 - `WF-REV-0070-A` — « La liste des révisions marquées est accessible depuis le projet, et
   l’ouverture de l’une d’elles affiche son planning, son devis et ses montants tels qu’ils étaient
   au marquage. » : `listNodes` d'une révision marquée chiffre ses lignes sur ses images et son
@@ -1788,8 +1791,16 @@ connaissent et de revenir sans écart.
 - écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
   heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
   EP-35 le réalise (US-4040) ;
-- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la
-  condition. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950) ;
+- écart : `WF-INTF-0100-A` — « Le même fichier importé sur la structure principale est refusé et
+  nomme la condition. » : réécrit par la spécification 1.0.16 (#6766), à la place du refus de
+  tout devis exporté filtré, de la spécification 1.0.15 ; EP-45 l'a réalisé (US-4950) ;
+- écart : `WF-INTF-0100-A` — « Un devis exporté filtré, dont une charge est portée de 130 à 150
+  heures et auquel une ligne sans identifiant est ajoutée, réimporté sur son différentiel, met à
+  jour la première et crée la seconde ; les tâches et les lignes absentes du fichier sont
+  inchangées. » : ajouté par la spécification 1.0.16 (#6766) ; EP-45 l'a réalisé (US-4950) ;
+- écart : `WF-INTF-0100-A` — « Importé sur un autre différentiel de la même révision, il met à jour
+  les lignes de même lignée, laisse les autres inchangées, et le compte rendu nomme le différentiel
+  d'où il vient. » : ajouté par la spécification 1.0.16 (#6766) ; EP-45 l'a réalisé (US-4950) ;
 - `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision
   en cours. »
 - `WF-INTF-0110-A` — « Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes
@@ -1833,6 +1844,9 @@ connaissent et de revenir sans écart.
   même fichier sur ce devis propre laisse la structure principale inchangée. » : les devis propres
   sont d'EP-08, qui clôt (une seconde structure ne se pose pas : `cost_structure.kind` n'admet que
   `main`) ;
+- écart : `WF-INTF-0090-A` — « Un devis importé depuis l'onglet « Avenants » de la page de chiffrage
+  s'applique à l'avenant lu, et laisse la structure principale inchangée. » : ajouté par la
+  spécification 1.0.16 (#6412) ; EP-46 le réalise (US-5230) ;
 - `WF-INTF-0040-A` — « Un fichier XML produit par MS Project 2013 est importé sans erreur. »
 - `WF-INTF-0040-A` — « Après import, les tâches et leurs liaisons de prédécesseur — type FD, DD, FF
   ou DF, et décalage — sont identiques à celles du fichier source ; une tâche en mode manuel du
@@ -1979,11 +1993,17 @@ annulation, tri, filtres, indicateurs —, **afin de** chiffrer mon projet sans 
   spécification 1.0.7 (#3372) : le refus dans la structure principale se lit dans WF-RAE-0040 ;
 - `WF-DEV-0050-A` — « La grille de devis ne propose la saisie ni de la durée ni des prédécesseurs
   d’une tâche. » : constaté par EP-15, rejoué contre le service ;
-- écart : `WF-DEV-0050-A` — « Sur un projet En cours, la grille de devis de la structure principale
-  ne propose aucune saisie ni aucune commande d’écriture ; celle d’une structure différentielle les
-  propose. » : la lecture seule suit `edit_estimate` de la structure principale, que le service
-  rend indisponible dès En cours (`project_before_in_progress`), sur PRJ-001 ; la structure
-  différentielle est d'EP-08, qui clôt ;
+- écart : `WF-DEV-0050-A` — « Sur un projet En cours, la structure principale ne se lit plus en mode
+  devis ; une structure différentielle s'y lit et s'y modifie. » : réécrit par la spécification
+  1.0.16 (#6412), à la place de la lecture seule de la grille de devis de la structure principale
+  d'un projet En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180).
+- écart : `WF-DEV-0050-A` — « Le délai de paiement n'est pas présenté tant que l'utilisateur n'a pas
+  affiché sa colonne ; affichée, elle se saisit. » : ajouté par la spécification 1.0.16 (#6411) ;
+  EP-46 le réalise (US-5180).
+- écart : `WF-DEV-0050-A` — « Une ligne de quantité 3 et de charge 10 heures présente une charge de
+  10 heures ; le total des heures de la grille, comme celui d'une récapitulative qui la porte, en
+  compte 30, comme le plan de charge. » : ajouté par la spécification 1.0.16 (#7091) ; EP-48 le
+  réalise (US-5350) ;
 - `WF-IHM-0060-A` — « Chaque colonne d’une table plate se trie dans les deux sens. » : constaté par
   EP-02 et EP-05 ;
 - `WF-IHM-0060-A` — « Dans la grille de planning, aucun en-tête de colonne ne propose de tri ; dans

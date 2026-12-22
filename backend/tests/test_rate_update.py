@@ -25,6 +25,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import YEAR, Costing, Lines, add_role, costing, rate_row
 from nodes_support import Tree, faults, mark, opened, refusal
+from opening_support import opened_revision, opening_failed
 from projects_support import PROJECTS, Scene, create
 from projects_support import scene as make_scene
 from sqlalchemy import insert, select, update
@@ -135,7 +136,7 @@ def offer(api: ContractClient, stage: Scene, costs: Costing) -> Offer:
 @pytest.fixture
 def next_year(monkeypatch: pytest.MonkeyPatch) -> datetime:
     """Set the clock of the service that opens a revision and updates its rates to the next year."""
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: LATER)
     return LATER
 
@@ -147,9 +148,7 @@ def base(stage: Scene) -> str:
 
 def open_next(api: ContractClient, stage: Scene, **body: Any) -> dict[str, Any]:
     """Open the next revision, as the manager does; give it."""
-    answer = api.post(base(stage), headers=stage.manager.headers, json=body)
-    assert answer.status_code == 201, answer.text
-    return answer.json()
+    return opened_revision(api, base(stage), stage.manager.headers, body)
 
 
 def proposal(api: ContractClient, stage: Scene, revision: dict[str, Any]) -> dict[str, Any]:
@@ -623,10 +622,14 @@ def test_an_opening_whose_rates_projected_carry_a_line_past_its_column_is_refuse
             .where(Project.id == UUID(stage.project["project_id"]))
             .values(inflation_rate=Decimal("0.03"))
         )
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    refused = api.post(base(stage), headers=stage.manager.headers, json={})
-    assert refusal(refused) == (422, "VALIDATION_FAILED", {})
-    assert refused.json().get("fields", []) == []
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    problem = opening_failed(api, base(stage), stage.manager.headers)
+    assert (problem["status"], problem["code"], problem.get("params", {})) == (
+        422,
+        "VALIDATION_FAILED",
+        {},
+    )
+    assert problem.get("fields", []) == []
     listed = api.get(base(stage), headers=stage.manager.headers).json()
     assert [each["status"] for each in listed["items"]] == ["marked"]
 
@@ -652,7 +655,7 @@ def test_an_update_whose_rate_carries_a_line_past_its_column_is_refused_at_the_c
             .values(inflation_rate=Decimal("0.03"))
         )
     rate_next_year(stage.database, costs.labour, "75.00")
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: LATER)
     current = open_next(api, stage)
     projected = amounts(stage, current)[costs.labour]

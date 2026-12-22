@@ -13,9 +13,9 @@
 # connects to (make e2e-service E2E_IMAGE=…, wftools.e2eimage): a job container would not see the
 # ports Docker publishes on the runner. No package of Ubuntu is installed (#2913).
 #
-# Four parts, each on a runner and a platform of its own (make check-service SHARD=i/4, US-1910): the
-# first three share the projects `service` and `shared`, spread by the seconds their units took
-# (tools/e2e-service-durations.json); the fourth plays `shared-serial`, `realm` and `restoration`,
+# Five parts, each on a runner and a platform of its own (make check-service SHARD=i/5, US-1910,
+# US-4840): the first four share the projects `service` and `shared`, spread by the seconds their units
+# took (tools/e2e-service-durations.json); the fifth plays `shared-serial`, `realm` and `restoration`,
 # which play one at a time after the others, alone on its platform. Whole on one runner, the job was
 # the critical path of the full tier: 22 minutes in 43500472946, 5.5 of them before the first path
 # (images, platform, installation, witness) and 16.5 of paths, 1839 s of tests of `service` and
@@ -67,7 +67,7 @@ env:
 
 jobs:
   paths:
-    # Shown as service / paths (i/4), which tools/queue-known.toml recognizes as service / paths.
+    # Shown as service / paths (i/5), which tools/queue-known.toml recognizes as service / paths.
     name: paths (${{ matrix.part }})
     runs-on: ubuntu-26.04
     # Every part runs to its end: one failing does not cancel the others, whose results say whether
@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/4", "2/4", "3/4", "4/4"]
+        part: ["1/5", "2/5", "3/5", "4/5", "5/5"]
     # The images of the platform, Keycloak's built with its extension, then the paths: about as
     # long as keycloak.yml with the browser and the front on top. Measured by `playwright test`, which
     # varies from one runner to another: 11.2 to 18.6 minutes, 14.6 in the median, in eight runs of
@@ -90,11 +90,17 @@ jobs:
     # (600 s in backups.spec.ts, no retry) in the fourth part: cancelled by GitHub before Playwright
     # ends, the job would skip its steps `if: failure()`, the logs of the platform among them. Not
     # for a path stuck.
+    # Five parts since US-4840 (#6487), on durations measured again (run 49865790269): in three
+    # shares, one part was cancelled at 25 minutes three times without a failure (48626332752,
+    # 49855126895, the second one in 1513 s: 655 s before the first path, 809 s of paths on 3
+    # workers, where the same part took 1017 s on a fast runner). The 655 s are the platform (about
+    # 200 s) and the witness loaded (284 to 452 s), which every part pays. In four shares each
+    # holds 966 s of units instead of 1288, so a slow runner (1.5 times) ends near 23 minutes.
     # In the merge queue, though, the setup alone (the platform and the witness loaded) takes 16
-    # to 18 minutes, and parts were cancelled at 25 without a failing test (#6487; #6792, run
-    # 50426226064: setup 16 minutes, 93 paths passed, cancelled at 25 min 17 s): 35 leaves the
-    # paths their time there. The final value is for US-4840 (EP-36) to settle once it reaches
-    # main.
+    # to 18 minutes, and parts were cancelled at 25 without a failing test (#6487: three runs of
+    # the sync PR #6651; #6792, run 50426226064: setup 16 minutes, 93 paths passed, cancelled at
+    # 25 min 17 s): 35 leaves the paths their time there. The final value is for US-4840 (EP-36)
+    # to settle once it reaches main.
     timeout-minutes: 35
     # The work image of the paths is read from the registry, where it may be private.
     permissions:

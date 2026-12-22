@@ -218,6 +218,7 @@ def post_export(
         depth=None if body.depth is None else body.depth.root,
         review_date=None if body.review_date is None else body.review_date.root,
         reading=reading_of(body),
+        filtered=bool(body.filtered),
     )
     viewer = Viewer(actor.user_id, actor.permissions)
     task_id = request_export(session, services.queue, project_id, asked, viewer)

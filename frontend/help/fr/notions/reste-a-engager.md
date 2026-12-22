@@ -14,7 +14,7 @@
 
 ## Dans Waterfall
 
-Tant que le projet est en chiffrage, le devis se saisit au [devis](../FBS-4.4.md). Dès qu’il est En cours, la grille du [reste à engager](../FBS-4.5.md) devient le devis actualisé : celui de la structure principale se lit seulement, et c’est au reste à engager que la dépense restante se réestime, de la date de la revue à la fin du projet. Une tâche ou une ligne pour du travail qui n’avait pas été chiffré s’y ajoute : c’est une ligne non anticipée.
+Tant que le projet est en chiffrage, le devis se saisit au [devis](../FBS-4.4.md). Dès qu’il est En cours, la grille du [reste à engager](../FBS-4.5.md) devient le devis actualisé : celui du projet se lit seulement, et c’est au reste à engager que la dépense restante se réestime, de la date de la revue à la fin du projet. Une tâche ou une ligne pour du travail qui n’avait pas été chiffré s’y ajoute : c’est une ligne non anticipée.
 
 Le reste à engager d’une tâche terminée est nul ; celui d’une tâche démarrée, ou réestimée, est le montant réestimé de ses lignes ; celui d’une tâche non démarrée que personne n’a réestimée se calcule depuis les grandeurs de la référence, sur son année de consommation courante. S’y ajoutent les provisions des risques identifiés. La réestimation se saisit sur les grandeurs — la charge, ou la quantité et le débours —, et le montant suit ; un reste nul sur toutes les lignes d’une tâche la termine, à une date demandée à la validation.
 

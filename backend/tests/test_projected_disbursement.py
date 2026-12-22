@@ -22,7 +22,8 @@ from uuid import UUID
 import pytest
 from amendments_support import node_labelled, on, opened_amendment
 from estimate_support import YEAR, Costing, Lines, costing, task_in
-from nodes_support import Tree, mark, opened, refusal
+from nodes_support import Tree, mark, opened
+from opening_support import opened_revision, opening_failed
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, review_marked
@@ -119,10 +120,8 @@ def open_at(
     api: ContractClient, stage: Scene, monkeypatch: pytest.MonkeyPatch, at: datetime
 ) -> dict[str, Any]:
     """Open the next revision at an instant of the clock of the service, as the manager does."""
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: at)
-    answer = api.post(base(stage), headers=stage.manager.headers, json={})
-    assert answer.status_code == 201, answer.text
-    return answer.json()
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: at)
+    return opened_revision(api, base(stage), stage.manager.headers)
 
 
 def figures(stage: Scene, revision_id: object) -> dict[tuple[str, str], dict[str, Decimal | None]]:
@@ -302,10 +301,14 @@ def test_an_opening_whose_disbursement_projected_crosses_its_column_is_refused_a
     tree = Tree(api, stage, revision)
     Lines(tree).made(tree.made("Achats"), **disbursed(costs, "0.0001", "999999999999.99"))
     mark(stage, revision)
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    refused = api.post(base(stage), headers=stage.manager.headers, json={})
-    assert refusal(refused) == (422, "VALIDATION_FAILED", {})
-    assert refused.json().get("fields", []) == []
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    problem = opening_failed(api, base(stage), stage.manager.headers)
+    assert (problem["status"], problem["code"], problem.get("params", {})) == (
+        422,
+        "VALIDATION_FAILED",
+        {},
+    )
+    assert problem.get("fields", []) == []
     listed = api.get(base(stage), headers=stage.manager.headers).json()
     assert [each["status"] for each in listed["items"]] == ["marked"]
 

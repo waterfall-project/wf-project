@@ -15,7 +15,7 @@ The actual cost is not broken down by cost type: the ERP does not provide it, an
 **Portfolio perimeter**, above the view:
 
 - **States retained**: the projects in progress, those in pricing, those completed; the last state retained is not released.
-- **Calculated on**, the date of calculation, then **Apply**. This view takes no period.
+- **From** and **To**, the period, and **Calculated on**, the date of calculation, then **Apply**.
 - **Organisation node and its descendants** restricts only the labour lines whose role comes under the node.
 
 The tables are read only: they are neither sorted nor filtered.

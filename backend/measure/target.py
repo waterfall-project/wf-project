@@ -40,7 +40,7 @@ PROJECT_CODE = "PRJ-001"
 """The project of the witness the measure reads: the one of the volumes of §4.6.2."""
 
 _ROLE = "waterfall_service"
-_HOST = "127.0.0.1"
+HOST = "127.0.0.1"
 _DEFAULT_PORT = 5432
 _REDIS_PORT = 6379
 _CACHE_TTL = 600
@@ -77,16 +77,25 @@ def address_from_environment() -> str:
     if not password:
         message = "WATERFALL_SERVICE_DATABASE_PASSWORD is not set: the guide, 'Commandes'"
         raise MeasureError(message)
+    url = URL.create(
+        "postgresql",
+        username=_ROLE,
+        password=password,
+        host=HOST,
+        port=port_from_environment(),
+        database="waterfall",
+    )
+    return url.render_as_string(hide_password=False)
+
+
+def port_from_environment() -> int:
+    """Give the port of the database of the platform of the slot (``WATERFALL_POSTGRES_PORT``)."""
     raw_port = os.environ.get("WATERFALL_POSTGRES_PORT", str(_DEFAULT_PORT))
     try:
-        port = int(raw_port)
+        return int(raw_port)
     except ValueError:
         message = f"WATERFALL_POSTGRES_PORT is not a port number: {raw_port!r}"
         raise MeasureError(message) from None
-    url = URL.create(
-        "postgresql", username=_ROLE, password=password, host=_HOST, port=port, database="waterfall"
-    )
-    return url.render_as_string(hide_password=False)
 
 
 def cache_from_environment() -> IndicatorsCache:
@@ -106,7 +115,7 @@ def cache_from_environment() -> IndicatorsCache:
         message = f"WATERFALL_REDIS_PORT is not a port number: {raw_port!r}"
         raise MeasureError(message) from None
     client = Redis(
-        host=_HOST,
+        host=HOST,
         port=port,
         password=password,
         socket_timeout=_CACHE_TIMEOUT,
@@ -121,8 +130,11 @@ def database_of(address: str) -> Database:
     return Database(create_database_engine(address))
 
 
-def locate(database: Database) -> Target:
-    """Read from the database the structure of the current revision of the project measured."""
+def locate(database: Database, code: str = PROJECT_CODE) -> Target:
+    """Read from the database the structure of the current revision of the project measured.
+
+    PRJ-001 unless another ``code`` is named: the project of twenty risks, for the branches.
+    """
     with database.transaction() as session:
         # The one place a viewer is made out of nothing: before the manager is known, the project
         # is listed by one that sees them all (the interface of the projects takes no other way):
@@ -131,14 +143,14 @@ def locate(database: Database) -> Target:
         found = list_projects(
             session,
             everything,
-            ProjectFilters(search=PROJECT_CODE, states=_ALL_STATES),
+            ProjectFilters(search=code, states=_ALL_STATES),
             ProjectSort(),
             _PAGE,
         )
-        project = next((each for each in found.projects if each.code == PROJECT_CODE), None)
+        project = next((each for each in found.projects if each.code == code), None)
         if project is None or project.current_revision_id is None:
             message = (
-                f"{PROJECT_CODE} has no current revision: start the platform and load the "
+                f"{code} has no current revision: start the platform and load the "
                 "witness (make service-up, make service-install, make service-witness)"
             )
             raise MeasureError(message)
@@ -150,7 +162,7 @@ def locate(database: Database) -> Target:
             ContributorSort(),
         ).items
         if not managers:
-            message = f"{PROJECT_CODE} has no project manager"
+            message = f"{code} has no project manager"
             raise MeasureError(message)
         manager = managers[0].user_id
         structure = next(
@@ -164,7 +176,7 @@ def locate(database: Database) -> Target:
             None,
         )
         if structure is None:
-            message = f"{PROJECT_CODE} has no main structure in its current revision"
+            message = f"{code} has no main structure in its current revision"
             raise MeasureError(message)
         lock_version = read_revision(
             session, project_id, revision_id, Viewer(manager, ())

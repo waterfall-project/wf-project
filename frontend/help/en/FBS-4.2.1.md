@@ -15,13 +15,14 @@ The commands of entry follow **Enter the work breakdown**, which the project off
 - **New work package**, in the bar of the grid, adds a work package at the end;
 - **Add an order item** on a work package, **Add a deliverable** on an order item, in the menu of a cell or in the bar, for the row of the active cell;
 - **Rename** changes the label of the element; each work package, order item and deliverable bears a label;
+- **Move up** and **Move down**, in the menu of a cell or by `Alt+Shift` and the up and down arrows, move the element by a rank among its siblings; the handle of the row drags it before or after a sibling, or under another element of the level above — an order item under another work package, a deliverable under another order item —, never changing its level. An order item dragged under another work package asks for confirmation (**Place under**): its task keeps its attachment only if it is in the sub-tree of the task of the new work package;
 - **Delete**, once confirmed, removes the element with what it contains. The tasks of the current revision that bear a deleted work package or order item remain, and lose their attachment; the marked revisions keep it.
 
 The work breakdown is saved whole, at each gesture, from its last reading whole: entered under a filter, it starts from the whole reading the screen makes beside it. A refusal that aims at the label entered is said at its field; a refusal that aims at another element names it, by its kind and its label; if the work breakdown has changed since its reading, the refusal offers to read the page again. During a write, the commands wait for its answer.
 
 Above the grid, for all: **Filter by kind** keeps the work packages, the order items or the deliverables, **Every kind** lifts the filter; the search field keeps the elements whose label contains the text entered; **Columns**; **Tree** folds and unfolds.
 
-Under the grid, **Generate the planning**, offered as long as the main structure of the current revision has no task (“main structure without any task”) and to whoever may modify the planning. A project without a revision first opens its current revision, then generates. Generated, the screen leads to the [planning grid](FBS-4.3.2.md).
+Under the grid, **Generate the planning**, offered as long as the project of the current revision has no task (“project without any task”) and to whoever may modify the planning. A project without a revision first opens its current revision, then generates. Generated, the screen leads to the [planning grid](FBS-4.3.2.md).
 
 ## Its columns and computed values
 

@@ -21,5 +21,5 @@ The reference budget is read in the column “Budgeted amount” of the [remaini
 ## See also
 
 - [The revisions](revisions.md), [the planned value](valeur-planifiee.md), [the earned value](valeur-acquise.md), [the indices](indices.md);
-- [the provision and the reserve](provision-et-reserve.md), [the amendment and the differential](avenant-et-differentiel.md);
+- [the provision and the reserve](provision-et-reserve.md), [the amendment](avenant-et-differentiel.md);
 - [the remaining to commit](../FBS-4.5.md), [revision management](../FBS-4.1.md).

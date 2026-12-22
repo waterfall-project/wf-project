@@ -22,7 +22,7 @@ import pytest
 from estimate_support import YEAR, Costing, Lines, add_role, costing, give_a_line, task_in
 from nodes_support import Tree, faults, mark, opened, refusal, set_progress
 from planning_support import insert_link, insert_task
-from project_rows import delete_structure, structure_row
+from project_rows import amendment_rows, delete_structure
 from projects_support import PROJECTS, Scene, person
 from projects_support import scene as make_scene
 from sqlalchemy import func, insert, select, update
@@ -490,11 +490,12 @@ def test_the_lines_a_refusal_names_come_main_structure_first_then_by_structure_l
     task = tree.made("Câblage")
     written = lines.made(task, **material(costs, label="Borniers", subproject_id=named))
     project_id, revision_id = UUID(stage.project["project_id"]), UUID(tree.revision["revision_id"])
-    row = structure_row(project_id, revision_id, kind="amendment", label="Alpha")
+    base, row = amendment_rows(project_id, revision_id, "Alpha")
     structure_id = row["id"]
     assert isinstance(structure_id, UUID)
     try:
         with owner.begin() as connection:
+            connection.execute(insert(CostStructure).values(**base))
             connection.execute(insert(CostStructure).values(**row))
             bearer = insert_task(connection, project_id, revision_id, structure_id)
             node_id = give_a_line(connection, bearer)

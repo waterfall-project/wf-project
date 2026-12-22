@@ -817,6 +817,9 @@ sur l'écran des coûts, auquel il n'a pas trait.
   EP-04, comme le dit US-1050 ;
 - `WF-ADM-0100-A` — « Aucun écran ne permet de créer une permission. » : les permissions nouvelles
   arrivent par une migration, comme le reste du catalogue ;
+- écart : `WF-ADM-0100-A` — « Un rôle qui ne dispose que de la consultation du reste à engager
+  consulte le devis d'un projet, et ne le modifie pas. » : ajouté par la spécification 1.0.16
+  (#6412) ; EP-46 le réalise (US-5210) ;
 - propre à l'US : l'écran porte une carte « Installation » : le nom de l'entreprise, modifiable par
   qui détient la permission de modifier la fonction, et, en lecture seule, la devise, la langue par
   défaut et le fuseau horaire fixés à l'amorçage (#3088, décision de l'auteur du 2026-11-13) ; le

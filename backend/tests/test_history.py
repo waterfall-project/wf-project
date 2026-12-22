@@ -19,6 +19,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from opening_support import opened_revision
 from project_rows import insert_revision, insert_structure, projects_with_partitions
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -560,9 +561,7 @@ def scene(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 def opened(api: ContractClient, scene: Scene) -> dict[str, Any]:
     """Open the current revision of the project of the scene, as its manager does."""
     path = f"{PROJECTS}/{scene.project['project_id']}/revisions"
-    response = api.post(path, headers=scene.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, path, scene.manager.headers)
 
 
 def kept_in(scene: Scene, revision: dict[str, Any]) -> tuple[int, int]:

@@ -32,6 +32,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import YEAR, Costing, Lines
 from nodes_support import Tree, opened
+from opening_support import opened_revision
 from planning_support import insert_task, node_row
 from project_rows import AT, STAMP, base_row, risk_row, structure_row
 from projects_support import PROJECTS
@@ -454,14 +455,13 @@ def differential(costed: Costed, label: str = "Avenant 1") -> UUID:
     is ``amendments_support``'s.
     """
     project_id, revision_id = costed.project_id, costed.revision_id
-    row = structure_row(project_id, revision_id, kind="amendment", label=label)
+    base = base_row(project_id, revision_id)
+    row = structure_row(project_id, revision_id, kind="amendment", label=label, base_id=base["id"])
     structure_id = row["id"]
     assert isinstance(structure_id, UUID)
     with costed.stage.owner.begin() as connection:
+        connection.execute(insert(CostStructure).values(**base))
         connection.execute(insert(CostStructure).values(**row))
-        connection.execute(
-            insert(CostStructure).values(**base_row(project_id, revision_id, structure_id))
-        )
     return structure_id
 
 
@@ -546,9 +546,8 @@ class Risks:
         does when it opens their grids: for a parcours that writes them, reviews their risks or
         lets them occur after a marking.
         """
-        answer = self.api.post(f"{self.base}/revisions", headers=self.headers, json={})
-        assert answer.status_code == 201, answer.text
-        opened = answer.json()
+        answer = opened_revision(self.api, f"{self.base}/revisions", self.headers)
+        opened = answer
         if whole:
             recomposed_all(self.api, self.project, opened["revision_id"])
         return opened

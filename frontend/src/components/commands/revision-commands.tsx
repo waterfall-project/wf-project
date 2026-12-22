@@ -3,8 +3,9 @@
 /**
  * The commands of the cycle of the revisions that the screen of the revisions wires beside the
  * marking (US-0490): the opening of the current revision, which the project lists
- * (`create_revision`), which asks no description (written at the marking, US-4220), and which
- * leads to the revision created; the abandon of the current revision,
+ * (`create_revision`), which asks no description (written at the marking, US-4220), a background
+ * task the tracker of the shell follows (`revision_open`, EP-45), and which leads to the revision
+ * opened once it has succeeded; the abandon of the current revision,
  * which the revision lists (`abandon`), with a confirmation that says the project returns to its
  * last marked revision and that nothing undoes it (WF-IHM-0110); the designation of a marked
  * revision as the reference, which the revision lists (`designate_reference`), with a confirmation
@@ -16,23 +17,29 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import {
   abandonRevision,
   createRevision,
   designateReferenceRevision,
   prepareAmendment,
+  readOpenedRevision,
 } from "@/api/actions/revisions";
+import type { BackgroundTask, Outcome } from "@/api/problem";
+import { structureHref } from "@/components/context/structure";
 import type { PrincipalVariant } from "@/components/shell/section-card";
+import { Following } from "@/components/tasks/following";
+import { useRunningTask, useTaskRunning } from "@/components/tasks/task-tracker";
+import { type EndLine, taskAim } from "@/components/tasks/tracking";
 import { Input } from "@/components/ui/input";
 
 import { ConfirmedCommand } from "./confirmed-command";
 import { commandIcon, PROJECT_COMMAND_ICONS, REVISION_COMMAND_ICONS } from "./icons";
 import type { CommandOffer } from "./offer";
-import type { ObjectNames } from "./outcome-notice";
+import { type ObjectNames, OutcomeNotice, SentenceNotice } from "./outcome-notice";
 
 /** A revision a command is about: where it is, and how the screen names it. */
 export interface RevisionSubject {
@@ -53,9 +60,16 @@ function revisionsPath(projectId: string, revisionId?: string): string {
 }
 
 /**
- * Offer the opening of the current revision, as the project lists it; opened, the screen leads to
- * the revision created. The rate update the API proposes stays a proposal, applied from the
- * revision.
+ * Offer the opening of the current revision, as the project lists it. The API hands the opening to
+ * the worker (`revision_open`, EP-45): the task goes to the tracker of the shell, which follows it,
+ * runs it again if it fails, and tells its failure with its motive; the command waits while it runs
+ * — mounted anew, the one of the project it finds running (`useRunningTask`, #3404) —, and is given
+ * back at its end. Succeeded, the revision its result designates is read (`readOpenedRevision`),
+ * and the screen leads to it; a screen left meanwhile leads nowhere. A command found running at
+ * mount (a task followed before a reload) only waits: it mounts no `Following`, so it leads to
+ * nothing at the end of the task — the shell reads the screen anew, and the revision is listed.
+ * A reading that fails, or a result that designates nothing, gives the command back and is told.
+ * The rate update the API proposes stays a proposal, applied from the revision.
  */
 export function CreateRevisionCommand({
   offer,
@@ -72,23 +86,98 @@ export function CreateRevisionCommand({
   const t = useTranslations("revisionCommands");
   const helps = useTranslations("commands");
   const router = useRouter();
+  const aim = taskAim("revision_open", projectId);
+  const [opening, setOpening] = useState<BackgroundTask>();
+  const found = useRunningTask(aim);
+  const running = useTaskRunning(opening?.task_id ?? found);
+  // The revision opened, read before the screen leads to it, and its refusal told here.
+  const [reading, setReading] = useState(false);
+  const [read, setRead] = useState<Outcome<unknown>>();
+  // A task succeeded that designates no revision: the lack is told, not a service out of reach.
+  const [noResult, setNoResult] = useState(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  const onOpened = useCallback(
+    (line: EndLine) => {
+      const { result_url: result } = line.task;
+      // A succeeded task that designates nothing leads nowhere, and says so.
+      if (result == null) {
+        setNoResult(true);
+        return;
+      }
+      setReading(true);
+      // The action may be rejected (network, server of Next, a result of no form): the command is
+      // given back and the failure told, as for a server that does not answer.
+      void readOpenedRevision(result)
+        .catch((): Outcome<{ revision_id: string }> => ({ kind: "unreachable" }))
+        .then((revision) => {
+          if (!here.current) {
+            return;
+          }
+          setReading(false);
+          if (revision.kind === "done") {
+            router.push(revisionsPath(projectId, revision.data.revision_id));
+          } else {
+            setRead(revision);
+          }
+        });
+    },
+    [projectId, router],
+  );
+  const open = () => createRevision(projectId, { apply_rate_update: false });
   return (
-    <ConfirmedCommand
-      offer={offer}
-      variant={variant}
-      label={t("create")}
-      help={helps("project.create_revision.help")}
-      icon={commandIcon(PROJECT_COMMAND_ICONS.create_revision)}
-      statement={t("createStatement")}
-      submit={t("createSubmit")}
-      names={names}
-      subject={names[projectId]}
-      run={() => createRevision(projectId, { apply_rate_update: false })}
-      done={() => t("createDone")}
-      onDone={(revision) => {
-        router.push(revisionsPath(projectId, revision.revision_id));
-      }}
-    />
+    <>
+      <ConfirmedCommand
+        offer={offer}
+        variant={variant}
+        label={t("create")}
+        help={helps("project.create_revision.help")}
+        icon={commandIcon(PROJECT_COMMAND_ICONS.create_revision)}
+        statement={t("createStatement")}
+        submit={t("createSubmit")}
+        names={names}
+        subject={names[projectId]}
+        run={open}
+        running={running || reading}
+        done={() => t("createQueued")}
+        onDone={(task) => {
+          setRead(undefined);
+          setNoResult(false);
+          setOpening(task);
+        }}
+      />
+      {opening === undefined ? null : (
+        <Following
+          key={opening.task_id}
+          task={opening}
+          subject={names[projectId]}
+          command={open}
+          aim={aim}
+          onSucceeded={onOpened}
+        />
+      )}
+      {noResult ? (
+        <SentenceNotice
+          sentence={t("openedNoResult")}
+          onClear={() => {
+            setNoResult(false);
+          }}
+        />
+      ) : null}
+      <OutcomeNotice
+        outcome={read}
+        names={names}
+        subject={names[projectId]}
+        onClear={() => {
+          setRead(undefined);
+        }}
+      />
+    </>
   );
 }
 
@@ -177,23 +266,34 @@ export function PrepareAmendmentCommand({
   offer,
   revision,
   names,
+  grid,
 }: {
   readonly offer: CommandOffer;
   readonly revision: RevisionSubject;
   readonly names: ObjectNames;
+  /**
+   * The path of the grid the command is offered from (US-4960): « Nouvel avenant », which opens the
+   * amendment in that same grid; without it, « Préparer un avenant » of the screen of the
+   * revisions, which opens it in the planning.
+   */
+  readonly grid?: string | undefined;
 }) {
   const t = useTranslations("revisionCommands.amendment");
   const helps = useTranslations("commands");
   const router = useRouter();
   const field = useId();
+  const address = useSearchParams();
   const [label, setLabel] = useState("");
+  const here = grid !== undefined;
   return (
     <ConfirmedCommand
       offer={offer}
-      label={t("label")}
+      label={here ? t("newLabel") : t("label")}
       help={helps("revision.create_structure.help")}
       icon={commandIcon(REVISION_COMMAND_ICONS.create_structure)}
-      statement={t("statement")}
+      // On a grid the banner has no room for a name: the icon alone, named and described (US-4960).
+      iconOnly={here}
+      statement={here ? t("statementHere") : t("statement")}
       submit={t("submit")}
       ready={label.trim() !== ""}
       names={names}
@@ -202,8 +302,14 @@ export function PrepareAmendmentCommand({
       done={(structure) => t("done", { label: structure.label })}
       onDone={(structure) => {
         setLabel("");
+        // On a grid, its filters and its sub-project stay: the amendment opens in the same reading.
         router.push(
-          `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning?structure=${structure.structure_id}`,
+          here
+            ? structureHref(grid, new URLSearchParams(address), {
+                structure_id: structure.structure_id,
+                kind: "amendment",
+              })
+            : `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning?structure=${structure.structure_id}`,
         );
       }}
     >

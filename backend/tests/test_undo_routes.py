@@ -27,6 +27,7 @@ from nodes_support import (
     signed_in,
     work_breakdown,
 )
+from opening_support import opened_revision
 from project_rows import STAMP
 from projects_support import PROJECTS, put_in_state
 from projects_support import scene as make_scene
@@ -440,11 +441,10 @@ def elsewhere(api: ContractClient, stage: Scene, *, marked: bool) -> str:
     """Give the revision of another project, opened and marked or not, addressed under this one."""
     other = api.post(PROJECTS, headers=stage.manager.headers, json={"label": "Autre"}).json()
     path = f"{PROJECTS}/{other['project_id']}/revisions"
-    revision = api.post(path, headers=stage.manager.headers, json={})
-    assert revision.status_code == 201, revision.text
+    revision = opened_revision(api, path, stage.manager.headers)
     if marked:
-        mark(stage, revision.json())
-    return f"{PROJECTS}/{stage.project['project_id']}/revisions/{revision.json()['revision_id']}"
+        mark(stage, revision)
+    return f"{PROJECTS}/{stage.project['project_id']}/revisions/{revision['revision_id']}"
 
 
 @pytest.mark.requirement("WF-ADM-0110-A")

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type APIRequestContext, type Browser, expect, type Page } from "@playwright/test";
 
-import { WORKING } from "./bounds";
-import type { components } from "../src/api/generated/schema";
+import { MARKING, WORKING } from "./bounds";
 import { compile } from "./compile";
 import { openHydrated } from "./hydration";
+import { openRevisionByTheApi } from "./in-progress";
 import { inService, test } from "./mode";
 import { createOwnProject, type OwnProject } from "./own-project";
 import { API, frontToken, type LocalPerson } from "./service/realm";
@@ -20,11 +20,10 @@ import { API, frontToken, type LocalPerson } from "./service/realm";
 // but one: there the encart cannot be reached, and the journeys that need a service that
 // remembers — create, work breakdown, generate, planning; create, drop a file, report, planning —
 // wait for it (#1350). The project created today is served at its own address, with no revision:
-// its encart is reached, and its generation played to the planning. The rest is proved on the
-// examples of the contract by the tests of the components (`project-start.dom.test.tsx`) and of the
-// pages (`page.test.tsx`, `screens.test.tsx`).
-type Schemas = components["schemas"];
-
+// its encart is reached, and its generation played to the planning, the opening of its revision
+// followed as a task (`task_open_queued`, then its task read at its address,
+// `task_open_succeeded`). The rest is proved on the examples of the contract by the tests of the
+// components (`project-start.dom.test.tsx`) and of the pages (`page.test.tsx`, `screens.test.tsx`).
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 
 // What the fake back does not replay: it keeps nothing of the work breakdown it is given.
@@ -55,16 +54,10 @@ async function generateByTheApi(
 ): Promise<void> {
   const headers = { Authorization: `Bearer ${await frontToken(browser, creator)}` };
   const project = own.path.split("/").at(-1) ?? "";
-  const opened = await calls.post(`${API}/projects/${project}/revisions`, {
+  const revision = await openRevisionByTheApi(calls, headers, project);
+  const generated = await calls.post(`${API}/projects/${project}/revisions/${revision}/skeleton`, {
     headers,
-    data: { apply_rate_update: false },
   });
-  expect(opened.status(), "POST revisions").toBe(201);
-  const revision = (await opened.json()) as Schemas["Revision"];
-  const generated = await calls.post(
-    `${API}/projects/${project}/revisions/${revision.revision_id}/skeleton`,
-    { headers },
-  );
   expect(generated.status(), "POST skeleton").toBe(201);
 }
 
@@ -111,7 +104,7 @@ test("offers « Engendrer le planning » on the work breakdown reached from the 
   const generate = section.getByRole("button", { name: "Engendrer le planning" });
   await expect(generate).toHaveAttribute("aria-disabled", "true");
   await expect(generate).toHaveAccessibleDescription(
-    /Condition non remplie\s: .*structure principale sans aucune tâche/,
+    /Condition non remplie\s: .*projet sans aucune tâche/,
   );
 
   // Pressed, from the keyboard as from the pointer, it asks nothing and leads nowhere.
@@ -180,7 +173,9 @@ test("starts the planning of the project created from its encart: the work break
     .getByRole("button", { name: "Engendrer le planning" });
   await expect(generate).not.toHaveAttribute("aria-disabled", "true", { timeout: WORKING });
   await generate.click();
-  await expect(page).toHaveURL(planning, { timeout: WORKING });
+  // The opening of the revision is a task of the worker (EP-45), which the tracker follows before
+  // the skeleton is generated on the revision it opened: the room a task is given to be taken.
+  await expect(page).toHaveURL(planning, { timeout: MARKING });
 });
 
 test("enters the work breakdown of a project created on the screen of its start, kept by the service and read anew @shared [WF-PRJ-0020-A]", async ({

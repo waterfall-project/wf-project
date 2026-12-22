@@ -24,6 +24,7 @@ from sqlalchemy import select, update
 from support import WITNESS
 from test_inert_writes import listened, trees_read, unkept
 
+from waterfall.api import nodes as node_routes
 from waterfall.core.planning.tables import Node, TaskLink
 from waterfall.core.projects.commands import Running, commands_of
 from waterfall.core.revisions.tables import CostStructure
@@ -623,3 +624,34 @@ def test_the_project_names_the_background_task_before_the_tasks_of_the_revision_
     assert "generate_skeleton" not in dict(
         commands_of(held, "contributor", "pricing", UUID(int=1), running=idle)
     )
+
+
+@pytest.mark.story("US-4920")
+def test_the_skeleton_is_answered_as_every_write_of_the_grid_numbered_as_it_is_read(
+    tree: Tree, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The route writes on the main structure only, so no branch can carry a mark through it.
+
+    The spy on ``branch_written`` therefore guards the alignment of the route on ``written_in``
+    (#6987): a route answering by ``written_of`` would not call it. On the main structure the
+    nodes are numbered as the read that follows numbers them, and carry no mark.
+    """
+    calls: list[object] = []
+    numbered = node_routes.branch_written
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        calls.append(args)
+        return numbered(*args, **kwargs)
+
+    monkeypatch.setattr(node_routes, "branch_written", counted)
+    lotted(tree, ("Lot", [("Poste", ["Plan", "Note"])]))
+    written = generated(tree)
+    assert len(calls) == 1
+    read = {each["node_id"]: each for each in tree.items()}
+    placed = ("row_number", "level", "position")
+    for node in written["nodes"]:
+        assert {key: node[key] for key in placed} == {
+            key: read[node["node_id"]][key] for key in placed
+        }
+        assert node.get("difference") is None
+        assert node.get("base") is None

@@ -55,7 +55,7 @@ from sqlalchemy import select, update
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import Place, load_merge
 from waterfall.core.planning.tables import Node
-from waterfall.core.revisions.interface import differential_base
+from waterfall.core.revisions.interface import branch_base
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.risks.tables import RiskReferenceShare
 from waterfall.platform.audit import Act
@@ -257,7 +257,7 @@ def test_of_two_differentials_the_second_merged_once_updated_keeps_what_the_firs
     merged(api, project, worker, first, name="Avenant 1")
     assert structure_row(project, first).is_merged is True
     with project.stage.database.transaction() as session:
-        assert differential_base(session, project.project_id, UUID(first)) is not None
+        assert branch_base(session, project.project_id, UUID(first)) is not None
     assert set(tasks_of(project, second)) == {STUDY, MAKING, "Recette"}
     later = following(api, project)
     held = copy_of(project, second, later.revision_id)

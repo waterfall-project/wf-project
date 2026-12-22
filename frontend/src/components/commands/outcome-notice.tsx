@@ -290,6 +290,31 @@ function Dismiss({ onClear, told }: { readonly onClear: () => void; readonly tol
 }
 
 /**
+ * Tell a sentence of the screen's own, which no outcome carries — a task succeeded that designates
+ * nothing to open —, in the alert of the notices and dismissed as they are.
+ */
+export function SentenceNotice({
+  sentence,
+  onClear,
+}: {
+  readonly sentence: string;
+  readonly onClear: () => void;
+}) {
+  const sentenceId = useSentenceId(undefined);
+  return (
+    <div className={ALERT}>
+      <div role="alert" className="space-y-1">
+        <p id={sentenceId} className={SENTENCE}>
+          <CircleAlert aria-hidden="true" className={ICON} />
+          {sentence}
+        </p>
+        <Dismiss onClear={onClear} told={sentenceId} />
+      </div>
+    </div>
+  );
+}
+
+/**
  * The lines and the projects a refusal names beyond those its sentence holds (`LINES_IN_SENTENCE`),
  * each listed under it by its name — a line by its number and its label, a project by its label and
  * its code —, in a list that scrolls past a few, reached by the keyboard and described by the

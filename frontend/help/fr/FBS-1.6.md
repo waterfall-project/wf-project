@@ -6,7 +6,7 @@ L’installation de la plateforme, hors de tout projet, dans une carte **Install
 
 - **Nom de l’entreprise**, que portent les fichiers exportés : un devis exporté après une modification le porte à son nouveau nom ;
 - **Devise**, la devise unique de l’installation, dans laquelle s’expriment tous les montants ;
-- **Langue par défaut**, celle de l’interface tant qu’un compte n’en a pas choisi une ;
+- **Langue par défaut**, celle de l’interface quand ni le compte ni son navigateur n’en demande une que l’interface offre ;
 - **Fuseau horaire**, celui où s’entend le jour courant.
 
 La devise, la langue par défaut et le fuseau horaire sont fixés à l’installation : aucun écran ne les modifie.

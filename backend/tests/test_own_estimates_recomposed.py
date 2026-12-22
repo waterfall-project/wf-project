@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from amendments_support import commands_of, contributor_with, listed, on
+from amendments_support import commands_of, contributor_with, listed, on, opened_amendment
 from estimate_support import Costing, costing
 from history_support import counter, link
 from nodes_support import Tree, entries, mark, refusal
@@ -31,7 +31,8 @@ from risks_support import MAKING, STUDY, Costed, Risks, costed, recompose, recom
 from sqlalchemy import func, select
 from test_own_estimates_whole import ADDED, HOURS, WIRING, designated, labelled, outside_provisions
 
-from waterfall.core.revisions.interface import differential_base, own_estimate_state
+from waterfall.core.planning.tables import Node
+from waterfall.core.revisions.interface import branch_base, own_estimate_state
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import AuditEntry
 
@@ -83,7 +84,7 @@ def _state(project: Costed, structure_id: object) -> OwnEstimateState:
 def _base(project: Costed, structure_id: object) -> UUID | None:
     """Read the base of an own estimate, none while pruned."""
     with project.stage.database.transaction() as session:
-        return differential_base(session, project.project_id, UUID(str(structure_id)))
+        return branch_base(session, project.project_id, UUID(str(structure_id)))
 
 
 def _journal(project: Costed) -> int:
@@ -315,3 +316,60 @@ def test_the_recomposition_rebuilds_the_order_of_the_siblings_on_the_ranks_of_th
 def _tasks(read: dict[str, Any]) -> list[str]:
     """Give the labels of the tasks read, in their order."""
     return [label for label, each in read.items() if each["task"]]
+
+
+@pytest.mark.story("US-4880")
+@pytest.mark.requirement("WF-RIS-0030-A")
+def test_a_recomposition_names_the_base_the_revision_holds_of_its_state_and_copies_none(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4880] The recomposition names the base of the state of the main structure the revision
+    # holds, or creates it (``base_born``): a differential taken up with the own estimate holds one
+    # of the same state, which the recomposition finds, its nodes left as they are and no base
+    # written for the own estimate.
+    own = _prepared(api, project)
+    amendment = opened_amendment(api, project)
+    main, copy = _next(api, project, own)
+    revision = UUID(main.revision["revision_id"])
+    with project.stage.database.transaction() as session:
+        taken = session.scalar(
+            select(CostStructure.id).where(
+                CostStructure.revision_id == revision, CostStructure.kind == "amendment"
+            )
+        )
+        assert taken is not None
+        base = branch_base(session, project.project_id, taken)
+        held = sorted(
+            session.execute(
+                select(Node.lineage_id, Node.kind).where(Node.structure_id == base)
+            ).all()
+        )
+        bases = list(
+            session.scalars(
+                select(CostStructure.id).where(
+                    CostStructure.revision_id == revision, CostStructure.kind == "base"
+                )
+            )
+        )
+    assert amendment
+    assert base is not None
+    assert bases == [base]
+    assert _base(project, copy) is None
+    recomposed(api, project, (main.revision["revision_id"], copy))
+    assert _base(project, copy) == base
+    with project.stage.database.transaction() as session:
+        assert list(
+            session.scalars(
+                select(CostStructure.id).where(
+                    CostStructure.revision_id == revision, CostStructure.kind == "base"
+                )
+            )
+        ) == [base]
+        assert (
+            sorted(
+                session.execute(
+                    select(Node.lineage_id, Node.kind).where(Node.structure_id == base)
+                ).all()
+            )
+            == held
+        )

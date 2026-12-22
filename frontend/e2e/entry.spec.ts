@@ -122,6 +122,9 @@ const LINE = 7;
 const AMENDMENT_LINE = LINE;
 const SUMMARY = 5;
 
+/** The body of the reading of the amount: `["<project>","<revision>","<structure>"]`. */
+const BARE_IDENTIFIERS = /^\["[0-9a-f-]{36}","[0-9a-f-]{36}","[0-9a-f-]{36}"\]$/;
+
 /** Press keys, one after the other. */
 async function press(page: Page, ...keys: readonly string[]): Promise<void> {
   for (const key of keys) {
@@ -138,11 +141,22 @@ test("enters a whole line of the estimate without the mouse — label, role, qua
   page,
 }) => {
   const { grid, at } = await tabIntoGrid(page, AMENDMENT_SCREEN);
-  // Each cell validated leaves by a server action of its own; the one that renders the cards anew
-  // after the writes (`readIndicatorCards`, US-3920) is not a write.
+  // Each cell validated leaves by a server action of its own; the two that read after the writes —
+  // the cards rendered anew (`readIndicatorCards`, US-3920, whose body is `{"kind":"estimate",…}`)
+  // and the amount of the amendment (`readAmendmentAmount`, US-4940) — are not writes. The
+  // operation of the amount, `GET /projects/{project_id}/revisions/{revision_id}/structures`, is
+  // called by the server of Next, which the browser does not see: the page receives a POST to its
+  // own address, whose only mark is the opaque identifier of the action (`next-action`, which the
+  // build assigns and a test cannot know). Neither the path nor the method tells the reading
+  // from a write, so the body does: the three identifiers of the amendment alone (project,
+  // revision, structure), as UUIDs. Known limit of the filter: `recomposeStructure` sends the same
+  // bare body, so it would pass for a reading too; no journey of this file recomposes.
   const writes: string[] = [];
   page.on("request", (request) => {
-    if (isServerAction(request) && request.postData()?.includes('"kind":"estimate"') !== true) {
+    const body = request.postData() ?? "";
+    const readsCards = body.includes('"kind":"estimate"');
+    const readsAmount = BARE_IDENTIFIERS.test(body);
+    if (isServerAction(request) && !readsCards && !readsAmount) {
       writes.push(request.url());
     }
   });

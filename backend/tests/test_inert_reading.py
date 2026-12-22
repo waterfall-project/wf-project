@@ -28,7 +28,7 @@ from uuid import UUID, uuid4
 import pytest
 from nodes_support import Tree, opened, work_breakdown
 from planning_support import insert_task
-from project_rows import AT, STAMP, delete_structure, structure_row
+from project_rows import AT, STAMP, amendment_rows, delete_structure
 from projects_support import scene as make_scene
 from sqlalchemy import event, func, insert, select, update
 from sqlalchemy.exc import OperationalError
@@ -245,11 +245,12 @@ def test_the_withdrawal_of_an_element_holds_a_structure_its_tasks_did_not_bear_i
     _, item = work_breakdown(stage)
     task = tree.made("Câblage", task={"order_item_id": str(item)})
     project_id, revision_id = UUID(stage.project["project_id"]), UUID(tree.revision["revision_id"])
-    row = structure_row(project_id, revision_id, kind="amendment", label="Alpha")
+    base, row = amendment_rows(project_id, revision_id, "Alpha")
     second = row["id"]
     assert isinstance(second, UUID)
     try:
         with owner.begin() as connection:
+            connection.execute(insert(CostStructure).values(**base))
             connection.execute(insert(CostStructure).values(**row))
         before = _counter(stage, second)
         assert before is not None
@@ -395,20 +396,20 @@ def test_a_massive_withdrawal_locks_each_structure_once_whatever_the_number_of_e
     # elements removed (``hold_work_breakdown_items``), not again for each (``_held``): about 800
     # statements for 200 elements and 3 structures. Three structures and six order items, each
     # borne by a task of the second: each structure is locked once, and each withdrawal sends the
-    # same few statements, none of which locks a structure.
+    # same few statements, none of which locks a structure. The two differentials name a base each,
+    # which a differential always does (EP-45): five structures locked once.
     stage = make_scene(api, owner, database, realm)
     tree = Tree(api, stage, opened(api, stage))
     package, _ = work_breakdown(stage)
     project_id, revision_id = UUID(stage.project["project_id"]), UUID(tree.revision["revision_id"])
     items = [uuid4() for _ in range(6)]
-    rows = [
-        structure_row(project_id, revision_id, kind="amendment", label=label)
-        for label in ("Alpha", "Bêta")
-    ]
+    written = [amendment_rows(project_id, revision_id, label) for label in ("Alpha", "Bêta")]
+    rows = [row for _, row in written]
     bearing = rows[0]["id"]
     assert isinstance(bearing, UUID)
     try:
         with owner.begin() as connection:
+            connection.execute(insert(CostStructure), [base for base, _ in written])
             connection.execute(insert(CostStructure), rows)
             for rank, item in enumerate(items, start=1):
                 connection.execute(
@@ -446,6 +447,6 @@ def test_a_massive_withdrawal_locks_each_structure_once_whatever_the_number_of_e
             assert isinstance(structure_id, UUID)
             delete_structure(owner, structure_id)
     assert left == 0
-    assert sum(1 for text in held if _STRUCTURE_LOCKED.search(text)) == 3
+    assert sum(1 for text in held if _STRUCTURE_LOCKED.search(text)) == 5
     assert not any(_STRUCTURE_LOCKED.search(text) for each in withdrawals for text in each)
     assert max(len(each) for each in withdrawals) <= WITHDRAWAL_STATEMENTS, withdrawals

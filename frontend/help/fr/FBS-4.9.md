@@ -2,7 +2,7 @@
 
 ## Ce que montre l’écran
 
-Où en est le projet dans son cycle de vie, et ce qui le fera avancer. Un projet a six états, et aucun autre : **Créé**, **Chiffrage**, **En cours**, **Terminé**, **Perdu** et **Abandonné**. Les passages à Chiffrage et à En cours suivent des faits : la première révision créée mène à Chiffrage ; une révision de référence désignée et un code projet renseigné, dans un ordre ou dans l’autre, mènent à En cours. Ils ne se commandent jamais. Les trois états terminaux sont irréversibles : le projet et toutes ses données — plannings, devis, restes à engager, coûts réels — y passent en lecture seule, et restent entièrement consultables et exportables.
+Où en est le projet dans son cycle de vie, et ce qui le fera avancer. Un projet a six états, et aucun autre : **Créé**, **Chiffrage**, **En cours**, **Terminé**, **Perdu** et **Abandonné**. Les passages à Chiffrage et à En cours suivent des faits : la première révision créée mène à Chiffrage ; une révision de référence désignée et un code projet renseigné, dans un ordre ou dans l’autre, mènent à En cours — la référence se choisissant parmi les révisions marquées, les conditions restantes nomment aussi, tant qu’aucune révision marquée n’en porte, une « révision portant au moins une tâche et une ligne de devis ». Ils ne se commandent jamais. Les trois états terminaux sont irréversibles : le projet et toutes ses données — plannings, devis, restes à engager, coûts réels — y passent en lecture seule, et restent entièrement consultables et exportables.
 
 Sous le titre, l’état du projet. Puis, de haut en bas :
 

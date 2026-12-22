@@ -65,7 +65,7 @@ DESCRIPTION = (
 )
 """The description written: a title, a list and a link, as WF-REV-0090 shows it formatted."""
 
-UPDATED_FROM, UPDATED_AT = "revision_created", NOW
+UPDATED_FROM, UPDATED_AT = "revision_created", "2026-06-03T14:05:04Z"
 """The revision whose description is written, as its opening returned it, and when."""
 
 AMOUNT_BOUNDS = ("50000.00", "20000.00")

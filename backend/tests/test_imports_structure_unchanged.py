@@ -375,7 +375,7 @@ def test_a_copy_priced_again_at_its_opening_lets_the_import_apply(
     import_id = analysed(api, stage, worker, REWORKED)["import_id"]
     with pytest.MonkeyPatch.context() as clock:
         clock.setattr(
-            "waterfall.api.revisions.utc_now", lambda: datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
+            "waterfall.worker.opening.utc_now", lambda: datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
         )
         copy = Tree(api, stage, opened(api, stage))
     # The redated copy of a source that holds a node stands at 2, its lines priced in the replay.

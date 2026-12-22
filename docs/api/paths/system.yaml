@@ -294,6 +294,9 @@
               exit_mark_relaunched: { $ref: ../../../fixtures/api/task_exit_mark_relaunched.json }
               exit_mark_relaunched_succeeded: { $ref: ../../../fixtures/api/task_exit_mark_relaunched_succeeded.json }
               identity_sync_succeeded: { $ref: ../../../fixtures/api/identity_sync_succeeded.json }
+              open_running: { $ref: ../../../fixtures/api/task_open_running.json }
+              open_succeeded: { $ref: ../../../fixtures/api/task_open_succeeded.json }
+              open_horizon_exceeded: { $ref: ../../../fixtures/api/task_open_horizon_exceeded.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }

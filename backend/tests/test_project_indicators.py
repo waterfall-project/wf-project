@@ -31,6 +31,7 @@ from day_indicators_support import (
 from estimate_support import Lines
 from indicators_support import COMPLETED_ON, TODAY, clock_setter, marked, thresholds, under_way
 from nodes_support import Tree, faults, opened, refusal
+from opening_support import opened_revision
 from planning_support import DAY
 from projects_support import PROJECTS, Scene, create
 from projects_support import scene as make_scene
@@ -192,11 +193,10 @@ def test_a_revision_that_is_not_one_of_the_project_is_refused_as_not_found(
     # another project's, never an error outside the envelope; the dates and the marked revisions
     # of the project wait for US-1670/L2.
     elsewhere = create(api, stage.manager, label="Extension de la ligne d'essais")
-    opened_there = api.post(
-        f"{PROJECTS}/{elsewhere['project_id']}/revisions", headers=stage.manager.headers, json={}
+    opened_there = opened_revision(
+        api, f"{PROJECTS}/{elsewhere['project_id']}/revisions", stage.manager.headers
     )
-    assert opened_there.status_code == 201, opened_there.text
-    for revision_id in (uuid4(), opened_there.json()["revision_id"]):
+    for revision_id in (uuid4(), opened_there["revision_id"]):
         answer = indicators_answer(api, stage, f"?revision_id={revision_id}")
         assert answer.status_code == 404, answer.text
     own = project.tree.revision["revision_id"]

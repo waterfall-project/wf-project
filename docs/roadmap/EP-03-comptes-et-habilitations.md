@@ -1347,6 +1347,14 @@ j'entre déjà dans les autres outils de l'entreprise.
   les identifiants, mais ne ferme pas les postes du même compte reconnectés depuis la
   fermeture, dont la connexion suit `sessions_closed_at`. Ce cas suppose une fermeture que
   Keycloak a manquée ; l'auteur accepte l'écart (#931).
+- écart : `WF-SEC-0020-A` — « Un client du contrat, douze heures après la connexion de la personne,
+  doit lui redemander de se connecter. » : ajouté par la spécification 1.0.16 (#6017) ; EP-47 le
+  réalise (US-5280).
+- écart : `WF-SEC-0020-A` — « Aucun client ne reçoit de jeton qui survive à ces délais. » : ajouté
+  par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280).
+- écart : `WF-SEC-0020-A` — « Une personne connectée par le front et par un autre client retire son
+  accord à ce client : il est refusé à sa requête suivante, et sa session du front continue. » :
+  ajouté par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280).
 - propre à l'US — **retour à l'écran visé** : la session expirée ramène à la page de
   connexion du fournisseur d'identité, puis, reconnecté, à l'écran visé avec son adresse
   entière, paramètres compris, et cela pour un compte local, un compte de l'annuaire comme
@@ -1548,12 +1556,18 @@ droits selon son organisation, et non selon celle que le logiciel imagine.
   la fusion en EP-08, qui clôt l'exigence.
 - écart : `WF-ADM-0100-A` — « Un utilisateur sans la permission de créer un projet n’en crée pas. » : la création d'un projet arrive en EP-04.
 - `WF-ADM-0100-A` — « Aucun écran ne permet de créer une permission. »
+- écart : `WF-ADM-0100-A` — « Un rôle qui ne dispose que de la consultation du reste à engager
+  consulte le devis d'un projet, et ne le modifie pas. » : ajouté par la spécification 1.0.16
+  (#6412) ; EP-46 le réalise (US-5210).
 - `WF-ADM-0120-A` — « La désactivation du dernier compte administrateur est refusée, de même que le retrait de son rôle. »
 - `WF-ADM-0120-A` — « Elle est acceptée dès qu’un second compte actif, qui s’est déjà connecté, porte ces permissions. »
 - `WF-ADM-0120-A` — « La modification d’un rôle qui retirerait l’une de ces permissions au dernier compte qui les porte est refusée. » : refusée par US-0380/L1b (#740, #749) ;
 - écart : `WF-ADM-0120-A` — « Un administrateur qui a donné son rôle à un compte qui ne s’est jamais
   connecté ne peut pas désactiver le sien. » : ajouté par la spécification 1.0.7 (#3357) ; #3987
   l'éprouve.
+- écart : `WF-ADM-0120-A` — « La désactivation du dernier compte administrateur d'une personne est
+  refusée, même lorsqu'un compte technique actif porte ces permissions. » : ajouté par la
+  spécification 1.0.16 (#6014) ; EP-47 le réalise (US-5300).
 - écart : `WF-INTF-0030-A` — « Un utilisateur porteur du rôle prédéfini « administrateur » crée un compte, lui affecte un rôle d’habilitation (FBS-1.1, FBS-1.2), ouvre l’écran d’état du système (FBS-1.3), ouvre le journal d’audit et y applique un filtre (FBS-1.5), et déclenche une sauvegarde (FBS-1.4). » : la création d'un compte et l'affectation d'un
   rôle sont ici, le journal d'audit (US-0410) et le déclenchement d'une sauvegarde (US-0440) ;
   l'écran d'état arrive en EP-13, qui clôt l'exigence.
@@ -1693,6 +1707,7 @@ relit.
 - écart : `WF-SEC-0030-A` — « Le journal d'un projet terminé depuis cinq ans est toujours consultable. » : la consultation du journal est ici ; les projets
   et leur terminaison arrivent en EP-04, et la conservation se constate en EP-13, qui clôt
   l'exigence.
+- écart : `WF-SEC-0030-A` — « Une même action faite par le front et par un autre client, sous le même compte, donne deux inscriptions que leur client distingue. » : ajouté par la spécification 1.0.16 (#6018) ; EP-47 le réalise (US-5310).
 - écart : `WF-ADM-0190-A` — « Après le marquage d’une révision par un utilisateur, le journal filtré sur cet utilisateur et sur l’action de marquage présente une inscription datée du jour, qui nomme le projet et la révision. » : le marquage arrive en EP-04 ; constaté ici, filtré sur
   l'auteur et sur l'action, pour l'attribution d'un rôle.
 - `WF-ADM-0190-A` — « Filtré sur un mois sans aucune action, il ne présente rien. »

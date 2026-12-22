@@ -19,6 +19,7 @@ import pytest
 import yaml
 from estimate_support import Costing, costing
 from nodes_support import Tree, faults, opened
+from opening_support import opened_revision
 from paste_support import block
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -128,9 +129,7 @@ def test_the_description_of_a_revision_is_kept_at_ten_thousand_characters_and_re
         422,
         beyond("description", DESCRIPTION_LENGTH),
     )
-    opened_revision = api.post(base, headers=headers, json={"description": longest})
-    assert opened_revision.status_code == 201, opened_revision.text
-    revision = opened_revision.json()
+    revision = opened_revision(api, base, headers, {"description": longest})
     path = f"{base}/{revision['revision_id']}"
     sent = {"lock_version": revision["lock_version"], "description": longest + "x"}
     changed = api.patch(path, headers=headers, json=sent)

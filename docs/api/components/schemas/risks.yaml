@@ -381,6 +381,45 @@ RiskWrite:
         structure — a line, a task of another structure, an unknown identifier — is refused with
         422, `UNKNOWN_TASK`. It is then changed through `updateRiskProvision`, like the category.
         Null or absent, the first top-level task carries the line.
+    first_line:
+      anyOf: [{ $ref: '#/RiskFirstLine' }, { type: 'null' }]
+      description: >-
+        A cost line declared with the risk, optional, at the creation alone — `updateRisk` does
+        not take it (`RiskUpdate`): the first line added to its own estimate, written in the
+        same operation as the declaration, so that the severity and the provision are recorded
+        with the risk (WF-RIS-0010, WF-RIS-0080; #6416, #6461). A line refused is refused by the
+        rules of the creation of a line in the grid, under `/first_line/…`, and nothing is
+        created: neither the risk, nor its own estimate. Null or absent, the declaration is that
+        of a risk without a line: an own estimate that changes nothing, a zero severity.
+
+RiskFirstLine:
+  type: object
+  required: [estimate_line]
+  description: >-
+    The cost line declared with a risk (`RiskWrite.first_line`): its estimate facet, as a line
+    created in a grid sends it — the category, then a disbursement, or hours and a role —, and
+    the task that carries it, named by its node in the main structure of the current revision
+    and found by its lineage in the own estimate. The line is an ordinary line of the own
+    estimate, presented `added` under its task, which is modified, moved and deleted there like
+    any other (WF-RIS-0010, WF-RIS-0030; #6461).
+  properties:
+    task_node_id:
+      anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
+      description: >-
+        The task that carries the line, by its node in the main structure of the current
+        revision. Null or absent, the task that carries the provision (`provision_task_id`),
+        failing that the first top-level task. A node that is not a task of that structure is
+        refused with 422, `fields` designating `/first_line/task_node_id` with `UNKNOWN_TASK`.
+    estimate_line:
+      allOf: [{ $ref: revisions.yaml#/EstimateLineWrite }]
+      description: >-
+        The facet of the line, as `createNode` receives it, under the same rules and the same
+        refusals — an inactive category, a figure out of its bounds (`EstimateLineWrite`), each
+        designated under `/first_line/estimate_line/…` — as a line entered is; a role without a
+        rate is refused as `createNode` refuses it, `HOURLY_RATE_MISSING` without `fields`,
+        `params.missing_rates` naming the labour categories; a category of the provision-for-risks
+        type is refused with `PROVISION_CATEGORY_RESERVED`: the provision line is the
+        declaration's own.
 
 RiskUpdate:
   type: object
@@ -392,7 +431,9 @@ RiskUpdate:
     `reviewRisk` writes and which the history shows (WF-RIS-0010, WF-RIS-0040; author's
     decision of 2026-10-28, H-04) —, nor the category, the subproject and the task of the
     provision, held by the revision, which `updateRiskProvision` writes
-    (`RiskProvisionUpdate`; H-02, #1782).
+    (`RiskProvisionUpdate`; H-02, #1782). Nor does it accept the first
+    cost line (`RiskWrite.first_line`), which only the declaration of a risk writes: a body that
+    carries it is refused (#6461).
   properties:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
