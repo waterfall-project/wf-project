@@ -122,11 +122,11 @@ beforeEach(() => {
  * from what the shell exports — `CI`, `E2E_WORKERS`, `E2E_PART` (#7113).
  */
 function clearedEnvironment(): NodeJS.ProcessEnv {
-  const environment = { ...process.env };
-  for (const variable of VARIABLES) {
-    delete environment[variable];
+  const environment: NodeJS.ProcessEnv = { ...process.env, E2E_WORKERS: WORKERS };
+  for (const variable of VARIABLES.filter((name) => name !== "E2E_WORKERS")) {
+    environment[variable] = undefined;
   }
-  return { ...environment, E2E_WORKERS: WORKERS };
+  return environment;
 }
 
 afterEach(() => {
