@@ -4832,6 +4832,9 @@ A citation the report cannot read is refused, never resolved nor guessed (US-345
   in the tools: a constant (`requirement(REQUIREMENT)`), an f-string, a concatenation by `+`, a
   starred or a named argument. The mark `unexecuted`, whose argument is a reason and not a
   citation, keeps its constants;
+- a mark `requirement` or `story` that cites nothing: with no argument, or not called
+  (`@pytest.mark.requirement`), under its name as under the one the file gives it
+  (`req = pytest.mark.requirement`);
 - a title of a TypeScript test that holds between brackets the identifier of a requirement without
   its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`).
 

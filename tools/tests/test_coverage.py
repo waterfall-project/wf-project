@@ -681,6 +681,85 @@ def test_a_mark_that_cites_otherwise_than_by_a_string_written_out_fails_the_read
 
 
 @pytest.mark.story("US-3450")
+@pytest.mark.parametrize(
+    "marked",
+    [
+        "from pytest import mark as m\n\nQ = m.requirement(CITED)\n",
+        "from pytest import mark as m\n\nCASE = pytest.param(1, marks=m.requirement(CITED))\n",
+        "m = pytest.mark\n\nQ = m.story(CITED)\n",
+        "req = pytest.mark.requirement\n\n@req(CITED)\ndef test_a(): ...\n",
+        "req = pytest.mark.requirement\nagain = req\nQ = again(CITED)\n",
+    ],
+)
+def test_a_mark_under_another_name_that_cites_by_a_constant_fails_the_reading(marked: str) -> None:
+    source = 'import pytest\nCITED = "WF-QUA-0010-A"\n' + marked
+    line = next(n for n, text in enumerate(source.splitlines(), 1) if "(CITED)" in text)
+    with pytest.raises(
+        coverage.UnreadableCitationError, match=rf"^backend/tests/t\.py:{line}: .*written out"
+    ):
+        coverage.python_citations("backend/tests/t.py", source, "back")
+
+
+@pytest.mark.story("US-3450")
+@pytest.mark.parametrize(
+    "marked",
+    [
+        "@pytest.mark.requirement()\ndef test_a(): ...\n",
+        "@pytest.mark.story()\ndef test_a(): ...\n",
+        "@pytest.mark.requirement\ndef test_a(): ...\n",
+        "@pytest.mark.story\nclass TestA: ...\n",
+        "pytestmark = pytest.mark.requirement\n",
+        "pytestmark = [pytest.mark.story]\n",
+        "CASE = pytest.param(1, marks=pytest.mark.requirement)\n",
+        "req = pytest.mark.requirement\n@req\ndef test_a(): ...\n",
+        "req = pytest.mark.requirement\n@req()\ndef test_a(): ...\n",
+    ],
+)
+def test_a_citing_mark_that_cites_nothing_fails_the_reading(marked: str) -> None:
+    source = "import pytest\n" + marked
+    line = 3 if marked.startswith("req") else 2
+    with pytest.raises(
+        coverage.UnreadableCitationError, match=rf"^backend/tests/t\.py:{line}: .*cites nothing"
+    ):
+        coverage.python_citations("backend/tests/t.py", source, "back")
+
+
+@pytest.mark.story("US-3450")
+def test_an_alias_called_with_a_string_and_a_name_that_is_no_mark_are_not_refused() -> None:
+    source = """
+import pytest
+
+req = pytest.mark.requirement
+CASE = pytest.param(1, marks=req("WF-QUA-0010-A"))
+
+
+def test_a(plan) -> None:
+    assert plan.requirement
+    plan.story()
+"""
+    assert coverage.python_citations("tools/tests/t.py", source, "tools") == []
+
+
+@pytest.mark.story("US-3450")
+@pytest.mark.parametrize(
+    ("title", "line"),
+    [
+        ("`walks [${story}, WF-REV-0090]`", 3),
+        ("`walks [${story}, WF-REV-0090, ${other}]`", 3),
+        ("`walks [${rows[0]}, WF-REV-0090]`", 3),
+        ("`walks [${`of ${story}`},\n  WF-REV-0090]`", 4),
+    ],
+)
+def test_a_bracket_that_opens_before_a_substitution_is_read_whole(title: str, line: int) -> None:
+    source = f'import {{ it }} from "vitest";\n\nit({title}, () => {{}});\n'
+    with pytest.raises(
+        coverage.UnreadableCitationError,
+        match=rf"^frontend/src/a\.test\.ts:{line}: .*WF-REV-0090 without its revision letter$",
+    ):
+        coverage.typescript_citations("frontend/src/a.test.ts", source, "front")
+
+
+@pytest.mark.story("US-3450")
 def test_a_reason_by_a_constant_and_a_method_named_as_a_mark_are_not_refused() -> None:
     source = """
 import pytest

@@ -13,9 +13,11 @@ is the tests' own business. A citation in a comment is no citation.
 
 A citation the report cannot read fails it, naming the file and the line, and is never resolved nor
 guessed (US-3450): a mark ``requirement`` or ``story`` one argument of which is not a string
-written out — a constant, an f-string, a concatenation, a starred or a named argument —, and a
-title of a TypeScript test that holds between brackets the identifier of a requirement without its
-revision letter.
+written out — a constant, an f-string, a concatenation, a starred or a named argument —, such a mark
+with no argument, or not called, which cites nothing, and a title of a TypeScript test that holds
+between brackets the identifier of a requirement without its revision letter. The marks are
+recognised under the names the file gives them (``from pytest import mark as m``,
+``req = pytest.mark.requirement``); the values are never resolved.
 
 A test that carries a criterion of a story, not of a requirement, cites the story: ``[US-2160]`` in
 the title of a TypeScript test, ``@pytest.mark.story("US-2160")`` in Python (US-2440). The report
@@ -121,13 +123,12 @@ class Citation:
 def python_citations(path: str, source: str, kind: str) -> list[Citation]:
     """Return the requirements the tests of a Python file of this family cite, test by test.
 
-    A citing mark with an argument that is not a string written out fails, wherever it stands in
-    the file: in a ``pytest.param``, or in a constant a decorator names, it would be lost.
+    A citing mark with an argument that is not a string written out, or with none, fails, wherever
+    it stands in the file: in a ``pytest.param``, or in a constant a decorator names, it would be
+    lost.
     """
     tree = ast.parse(source)
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and _is_citing_mark(node.func):
-            _identifiers(path, node)
+    _refuse_unreadable_marks(path, tree)
     module = _marks_of(tree.body)
     names = _assigned(tree)
     found: list[Citation] = []
@@ -162,15 +163,35 @@ def typescript_citations(path: str, source: str, kind: str) -> list[Citation]:
     """
     found: list[Citation] = []
     for title, runs in titles.declarations(source, jsx=path.endswith(".tsx"), path=path):
-        for string in title.strings:
-            if bare := _TITLE_WITHOUT_REVISION.search(string.text):
-                line = source.count("\n", 0, string.start + bare.start(1)) + 1
+        for start, text in _whole_literals(source, title.strings):
+            if bare := _TITLE_WITHOUT_REVISION.search(text):
+                line = source.count("\n", 0, start + bare.start(1)) + 1
                 reason = f"the title cites {bare.group(1)} without its revision letter"
                 raise UnreadableCitationError(path, line, reason)
+        for string in title.strings:
             for match in _TITLE_CITATION.finditer(string.text):
                 line = source.count("\n", 0, string.start + match.start()) + 1
                 found.append(Citation(match.group(1), f"{path}:{line}", kind, runs))
     return found
+
+
+def _whole_literals(source: str, strings: tuple[titles.Token, ...]) -> list[tuple[int, str]]:
+    """Return each literal of a title whole, with where it starts.
+
+    A bracket of a template may open before a substitution and close after it: its texts are read
+    together, the substitutions blanked, each character at its place so that the lines hold.
+    """
+    literals: dict[int, list[titles.Token]] = defaultdict(list)
+    for string in strings:
+        literals[string.start if string.template is None else string.template].append(string)
+    whole: list[tuple[int, str]] = []
+    for start, texts in literals.items():
+        last = texts[-1]
+        read = [c if c == "\n" else " " for c in source[start : last.start + len(last.text)]]
+        for text in texts:
+            read[text.start - start : text.start - start + len(text.text)] = text.text
+        whole.append((start, "".join(read)))
+    return whole
 
 
 def _is_test(node: ast.stmt) -> TypeGuard[_Test]:
@@ -234,12 +255,55 @@ def _named(function: ast.expr, name: str) -> bool:
     return isinstance(function, ast.Attribute) and function.attr == name
 
 
-def _is_citing_mark(function: ast.expr) -> bool:
-    """Tell ``pytest.mark.requirement`` or ``mark.story`` from a method of the same name."""
-    if not (isinstance(function, ast.Attribute) and function.attr in _CITING):
-        return False
-    holder = function.value
-    return _named(holder, "mark") or (isinstance(holder, ast.Name) and holder.id == "mark")
+def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
+    """Fail on a citing mark, under any name the file gives it, that the report cannot read.
+
+    Only the names of the marks are followed, from the imports and the assignments of the file. A
+    mark assigned to a name, to be called later, is no citation yet; a ``pytestmark`` is one.
+    """
+    holders = {"mark"} | {
+        alias.asname
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module == "pytest"
+        for alias in node.names
+        if alias.name == "mark" and alias.asname
+    }
+    aliases: set[str] = set()
+    allowed: set[ast.expr] = set()
+
+    def is_citing(node: ast.AST) -> bool:
+        """Tell ``pytest.mark.requirement`` or its alias from a method of the same name."""
+        if isinstance(node, ast.Name):
+            return node.id in aliases and isinstance(node.ctx, ast.Load)
+        if not (isinstance(node, ast.Attribute) and node.attr in _CITING):
+            return False
+        holder = node.value
+        return _named(holder, "mark") or (isinstance(holder, ast.Name) and holder.id in holders)
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.stmt):
+            continue
+        targets, value = _assignment(node)
+        names = {target.id for target in targets if isinstance(target, ast.Name)}
+        if value is None or len(names) != len(targets) or "pytestmark" in names:
+            continue
+        if _named(value, "mark"):
+            holders |= names
+        elif is_citing(value):
+            aliases |= names
+            allowed.add(value)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and is_citing(node.func):
+            allowed.add(node.func)
+            if not _identifiers(path, node):
+                _refuse_empty(path, node)
+        elif isinstance(node, ast.expr) and is_citing(node) and node not in allowed:
+            _refuse_empty(path, node)
+
+
+def _refuse_empty(path: str, mark: ast.expr) -> None:
+    reason = f"{ast.unparse(mark)} cites nothing: write the identifier itself in the mark"
+    raise UnreadableCitationError(path, mark.lineno, reason)
 
 
 def _marked(path: str, expressions: list[ast.expr], mark: str) -> list[str]:
