@@ -18,7 +18,8 @@
  * last asked (`usePendingLink`): when that address reads the list otherwise than the one shown — a
  * sort, a search or a filter of its own under way (`readingOf`) —, the link leads to its first
  * page, the place of a row in the list shown meaning nothing in the other; a sort or a page of
- * another list of the screen leaves it as it is (#294).
+ * another list of the screen leaves it as it is (#294). A link followed that leaves with its page,
+ * at an end of the list, gives its focus to the list (`keepFocusOnLeave`, #7121).
  *
  * A flat table of which the account chooses the size of the pages (`PagedList.size`) offers it
  * first — « Lignes par page » (`page-size.tsx`) —, as long as it holds more rows than the smallest
@@ -46,6 +47,7 @@ import { cn } from "@/components/ui/utils";
 import { type ListPage, type PagedList, pageOffsets, readingOf } from "@/navigation/pages";
 
 import { filterHref } from "./filters";
+import { keepFocusOnLeave } from "./focus-kept";
 import { PageSizeChoice } from "./page-size";
 import { usePendingLink } from "./pending-address";
 import { PAGE_SIZES } from "./query";
@@ -120,7 +122,14 @@ function PageLink({
   });
   const Link = direction === "previous" ? PaginationPrevious : PaginationNext;
   return (
-    <Link href={href} onClick={onClick} scroll={false} aria-label={name} className={TURN}>
+    <Link
+      ref={keepFocusOnLeave}
+      href={href}
+      onClick={onClick}
+      scroll={false}
+      aria-label={name}
+      className={TURN}
+    >
       {text}
     </Link>
   );
