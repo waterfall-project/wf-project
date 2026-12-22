@@ -557,6 +557,19 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
 - #7186 — le commentaire du choix du mode « Insérer » de `paste.spec.ts` est reformulé à la reprise
   de `main` par `epic/EP-36` qui suit EP-39 ; le clic refait jusqu'à cocher est laissé, #6098 rouvert
   s'il revient.
+- #7150 — `reference-costs.spec.ts:610`, le dialogue d'une nature non ouvert en 15 s, vu une fois
+  en local : surveillé, un lot qui établit la cause s'il paraît dans la CI ou la file.
+- #7197 — un « not found » du miroir ghcr.io écrit par BuildKit, que `wftools.retried` ne rejoue
+  pas (file, troisième occurrence de la famille de #5471) : un lot ajouté, US-4830e #7206, sonnet,
+  ≈ 40.
+- #7198 — le critère #3909 d'US-3380 nomme ici `e2e/reach-by-keyboard.ts`.
+- #7199, #7200, #7202 — en niveaux de gris, le rond et le losange d'un même tour ; sans les
+  motifs, une légende sur plusieurs lignes qui recouvre le tracé ; à 360 points, les barres d'un
+  plan de charge de quarante mois effacées par leur bordure : un lot ajouté, US-4850d #7207,
+  sonnet, ≈ 150, après US-4850c.
+- #7201, #7203 — une capacité très au-dessus des barres du portefeuille ni tracée ni nommée ; des
+  libellés des courbes d'indicateurs sur les axes : un lot ajouté, US-4850e #7208, sonnet, ≈ 100,
+  après US-4850d.
 
 ## Conception
 
@@ -983,8 +996,8 @@ dise qu'une chose a été éprouvée (#4445, #3909 ; FTE-08 et FTE-09 de #4448).
   forme pour ce qu'un geste ouvre (FTE-08, c) : un test « ce qu'un geste ouvre » compare le nombre
   de déclencheurs qu'il a joués à celui que son écran doit offrir, épinglé par écran, et échoue
   quand il en trouve moins — zéro compris ; un écran qui n'en a aucun le déclare.
-- propre à l'US (#3909) : `reachByKeyboard`, dans `e2e/revisions.spec.ts`, compare la position du
-  focus — rangée et colonne — à celle de la cible, et échoue dès qu'elle est dépassée ou que le
+- propre à l'US (#3909) : `reachByKeyboard`, dans `e2e/reach-by-keyboard.ts` (qu'emploient
+  `revisions.spec.ts` et `branch-marks.spec.ts`), compare la position du focus — rangée et colonne — à celle de la cible, et échoue dès qu'elle est dépassée ou que le
   focus sort d'une cellule, au lieu d'attendre la borne de `toPass`.
 - propre à l'US (FTE-09, le portefeuille) : le parcours de la matrice des risques du portefeuille
   ne lit plus `path[fill-opacity='0.85']`, un détail du rendu d'ECharts : il compte les risques par
