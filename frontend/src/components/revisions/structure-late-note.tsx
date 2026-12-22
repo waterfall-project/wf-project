@@ -6,10 +6,14 @@
  * it stands (`is_up_to_date` false), as the structure lists it — the front deduces none of it. The
  * note names the structure and says what the update waits for: the merge for an amendment, the
  * first entry for an own estimate, which is updated then, without a question when the update
- * signals nothing. It carries no command: the gestures of the structure stay at the planning
- * (`structure-commands.tsx`), where the note is shown with them; the estimate shows the note alone.
+ * signals nothing. It carries no command: the gestures of the structure are those of
+ * `structure-commands.tsx`, which shows the note with them on the planning and on the estimate.
  * The remaining to commit does not mount it: it reads the main structure alone (WF-RAE-0040), never
  * a differential.
+ *
+ * The note says since when it is so (`out_of_date_since`, US-4230, US-4980) — the count of what the
+ * project changed since is the report's, said once the report is read —, in the words of the
+ * lexicon (US-4970): the project has changed since the amendment, or the risk, was prepared.
  *
  * A pruned own estimate is never said late: it has no base, and its grid recomposes it before
  * anything (`own-estimate-entry.tsx`). A server component: it reads nothing.
@@ -17,6 +21,7 @@
 import { useTranslations } from "next-intl";
 
 import type { ListedStructure } from "@/components/context/structure";
+import { LocalTime } from "@/components/local-time";
 
 /**
  * Whether the structure is an amendment or a whole own estimate, not merged, in arrears of the main
@@ -44,9 +49,11 @@ export function StructureLateNote({
     return null;
   }
   const t = structure.kind === "risk" ? own : amendment;
+  const since = structure.out_of_date_since;
   return (
     <p role="note" className="basis-full">
       {t("note", { label: structure.label })}
+      {since === null ? null : <> {t.rich("since", { time: () => <LocalTime value={since} /> })}</>}
     </p>
   );
 }

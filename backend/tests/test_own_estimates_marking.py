@@ -8,8 +8,8 @@ the own estimate of each risk identified — recomposed if it is pruned and out 
 without a confirmation when its update signals nothing —, and fail, ``OWN_ESTIMATES_OUT_OF_DATE``,
 naming the risks whose update keeps a value or is refused, nothing written. The whole own estimate
 of a dismissed risk is updated as a matter of course; that of an occurred risk does not count; one
-pruned and up to date is not touched. The merge writes no own estimate: the revision it marks keeps
-them whole and out of date.
+pruned and up to date is not touched. The merge writes no own estimate: the revision it marks prunes
+them, out of date, against their base, which they keep (US-4890).
 
 On the project costed at 1 000 (``risks_support.costed``): ``Étude`` with its line ``Plans`` of 600,
 ``Réalisation`` with ``Fabrication`` of 400. Every answer is checked against the contract
@@ -44,6 +44,7 @@ from risk_own_estimate_support import (
     Declared,
     declared,
     designating,
+    figures,
     reestimated,
 )
 from risk_own_estimate_support import rebased as updated
@@ -53,7 +54,7 @@ from test_consumption_year import far
 from test_consumption_year_redating import changing, sixteen_hours_a_day
 
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.revisions.interface import own_estimate_state
+from waterfall.core.revisions.interface import branch_base, own_estimate_state
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.worker.marking import mark as mark_task
 from waterfall.worker.merge import merge
@@ -186,6 +187,12 @@ def tasks_of(project: Costed, structure_id: object) -> set[str]:
     return held_tasks(project, UUID(str(structure_id)))
 
 
+def base_of(project: Costed, structure_id: object) -> UUID | None:
+    """Read the base a branch names, through the interface of the revisions."""
+    with project.stage.database.transaction() as session:
+        return branch_base(session, project.project_id, UUID(str(structure_id)))
+
+
 # --- The marking ---------------------------------------------------------------------------------
 
 
@@ -257,18 +264,22 @@ def test_the_whole_own_estimate_of_a_dismissed_risk_is_updated_as_a_matter_of_co
     assert (state.pruned_revision_id, state.up_to_date) == (project.revision_id, True)
 
 
-def test_a_dismissed_risk_whose_update_is_refused_keeps_its_own_estimate_whole_out_of_date(
+@pytest.mark.story("US-4890")
+def test_a_dismissed_risk_whose_update_is_refused_has_its_own_estimate_pruned_against_its_base(
     api: ContractClient, project: Costed, worker: Worker
 ) -> None:
-    # « le devis propre d'un risque écarté dont la mise à jour d'office est refusée » reste entier,
-    # en retard (EP-30, « Ce que la conception décide ») : the marking is not stopped by it.
+    # « le devis propre d'un risque écarté dont la mise à jour d'office est refusée » ne bloque pas
+    # le marquage ; [US-4890] il n'est pas davantage repris entier : out of date, pruned against
+    # its base, which it keeps — the link it adds, its two tasks.
     risk = looping(api, project, "Écarté")
     risk.risks.reviewed(risk.read(), state="dismissed")
     looped(project)
     task = marked(api, project, worker)
     assert task["status"] == "succeeded", task
     state = state_of(project, risk.structure_id)
-    assert (state.whole, state.up_to_date) == (True, False)
+    assert (state.pruned, state.pruned_revision_id, state.up_to_date) == (True, None, False)
+    assert base_of(project, risk.structure_id) is not None
+    assert tasks_of(project, risk.structure_id) == {STUDY, MAKING}
 
 
 def test_the_own_estimate_of_an_occurred_risk_does_not_count(
@@ -388,23 +399,28 @@ def amended(api: ContractClient, project: Costed) -> str:
 
 
 @pytest.mark.story("US-3090")
-def test_the_merge_updates_the_own_estimates_out_of_date_then_marks_them_whole_out_of_date(
+@pytest.mark.story("US-4890")
+def test_the_merge_updates_the_own_estimates_out_of_date_then_prunes_them_against_their_base(
     api: ContractClient, project: Costed, worker: Worker
 ) -> None:
     # « La contractualisation d'un avenant met à jour de même les devis propres en retard » : the
-    # own estimate holds ``Recette`` once the task ran, and the revision the merge marks keeps it
-    # whole, out of date, the merge having written ``Avenant`` in the main structure, which the
-    # own estimate does not hold — [US-3090] the severity it freezes is the project's before the
-    # amendment.
+    # task carries ``Recette`` into the own estimate's base, and the revision the merge marks
+    # prunes it, out of date, the merge having written ``Avenant`` in the main structure, against
+    # that base, which it keeps — [US-3090] the severity it freezes is the project's before the
+    # amendment, [US-4890] its base the project's before the amendment too.
     risk = designating(api, project)
     amendment = amended(api, project)
     task = merged(api, project, worker, amendment)
     assert task["status"] == "succeeded", task
-    held = tasks_of(project, risk.structure_id)
+    assert tasks_of(project, risk.structure_id) == {STUDY}
+    state = state_of(project, risk.structure_id)
+    assert (state.pruned, state.pruned_revision_id, state.up_to_date) == (True, None, False)
+    base = base_of(project, risk.structure_id)
+    assert base is not None
+    held = tasks_of(project, base)
     assert RECETTE in held
     assert "Avenant" not in held
-    state = state_of(project, risk.structure_id)
-    assert (state.whole, state.up_to_date) == (True, False)
+    assert figures(risk) == ("100.00", "30.00")
     assert structure_row(project, amendment).is_merged is True
 
 
@@ -474,9 +490,12 @@ def test_without_a_current_revision_the_merge_goes_through_an_own_estimate_prune
         )
     assert copy is not None
     state = state_of(project, copy)
-    # Recomposed and updated before the merge, then left whole and out of date by its write.
-    assert (state.whole, state.up_to_date) == (True, False)
-    assert "Avenant" not in tasks_of(project, copy)
+    # Recomposed and updated before the merge, then out of date by its write, and pruned against
+    # its base by the marking of the merge (US-4890).
+    assert (state.pruned, state.pruned_revision_id, state.up_to_date) == (True, None, False)
+    base = base_of(project, copy)
+    assert base is not None
+    assert "Avenant" not in tasks_of(project, base)
 
 
 # --- The occurrence, judged again under its locks ------------------------------------------------

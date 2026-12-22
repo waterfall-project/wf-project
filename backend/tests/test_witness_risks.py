@@ -300,6 +300,7 @@ def test_the_labels_of_the_risks_and_of_the_amendments_are_those_of_the_witness(
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
 def test_the_register_the_risk_and_the_matrix_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -328,7 +329,9 @@ def test_the_reviews_and_the_coverage_read_are_the_examples(
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
 @pytest.mark.story("US-4230")
+@pytest.mark.story("US-4940")
 def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -346,8 +349,66 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
             assert item == expected[identifier], identifier
 
 
+@pytest.mark.story("US-4880")
+def test_each_branch_of_the_witness_names_a_base_of_its_revision_one_by_state(
+    witness: Database,
+) -> None:
+    # [US-4880] An amendment or a whole own estimate names its base, of its revision; the branches
+    # born of one state share it — a revision holds one base by counter of its main structure —,
+    # and no base is left that none names. A pruned own estimate names what it is exact against:
+    # the marked revision, or its base, never both (US-4890).
+    with witness.transaction() as session:
+        rows = session.scalars(select(CostStructure).where(CostStructure.project_id == PRJ_001))
+        held = {row.id: row for row in rows}
+    bases = {each for each, row in held.items() if row.kind == "base"}
+    named = {row.base_id for row in held.values() if row.base_id is not None}
+    assert named
+    assert named == bases
+    counters = [
+        (held[each].revision_id, held[each].main_lock_version)
+        for each in bases
+        if held[each].main_lock_version != 0
+    ]
+    assert len(counters) == len(set(counters))
+    for row in held.values():
+        if row.base_id is not None:
+            assert row.kind in {"amendment", "risk"}
+            assert held[row.base_id].revision_id == row.revision_id
+        if row.pruned:
+            assert row.kind == "risk"
+            assert (row.base_id is None) != (row.pruned_revision_id is None)
+
+
+@pytest.mark.story("US-4890")
+def test_the_merge_of_the_amendment_1_prunes_the_three_own_estimates_against_one_base(
+    witness: Database,
+) -> None:
+    # [US-4890] The merge of the amendment 1 leaves the three own estimates of the 101 out of date:
+    # its marking prunes each against the base they share, the project before the amendment, which
+    # the amendment 2 names too; the 102 takes them up pruned against the copy of that base — 753,
+    # dismissed, still so —, and holds no whole own estimate but the one the loader recomposed and
+    # updated before its review, as the screen does: 751.
+    with witness.transaction() as session:
+        rows = session.scalars(select(CostStructure).where(CostStructure.project_id == PRJ_001))
+        held = {row.id: row for row in rows}
+    in_101 = [OWN_101[REWORK], OWN_101[DELAY], UUID(f"{UNIVERSE}216")]
+    bases = {held[each].base_id for each in in_101}
+    assert len(bases) == 1
+    assert None not in bases
+    for each in in_101:
+        assert (held[each].pruned, held[each].pruned_revision_id) == (True, None)
+    assert held[AMENDMENT_2_IN_101].base_id in bases
+    automation = held[OWN_102[AUTOMATION]]
+    assert (automation.pruned, automation.pruned_revision_id) == (True, None)
+    assert automation.base_id is not None
+    assert held[automation.base_id].revision_id == REVISION_102
+    assert not held[OWN_102[REWORK]].pruned
+
+
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
+@pytest.mark.story("US-4940")
 def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -369,7 +430,7 @@ def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
 # figures the 101 gives the 102, which the examples do not; the instant the engine dated the
 # structure follows the writes of the loading, and the service names the default calendar the
 # examples leave out, as for the tasks of the main structure (``test_witness_tasks``).
-OWN_ESTIMATE_APART = {
+_READ_APART = {
     "/meta/scheduled_at",
     "/items[]/task/calendar_id",
     "/items[]/task/budgeted_amount",
@@ -381,6 +442,13 @@ OWN_ESTIMATE_APART = {
     "/items[]/estimate_line/previous_reestimated_amount",
     "/items[]/estimate_line/previous_unit_disbursement",
     "/totals/budgeted_amount",
+}
+# The same values its base carried, which the read of a branch gives (``Node.base``; US-4920,
+# #6457): read on the base as on the own estimate, they differ from the examples alike.
+OWN_ESTIMATE_APART = _READ_APART | {
+    each.replace("/items[]/", "/items[]/base/", 1)
+    for each in _READ_APART
+    if each.startswith(("/items[]/task/", "/items[]/estimate_line/"))
 }
 
 
@@ -430,18 +498,23 @@ def _lineage(number: int) -> str:
 # - to decide: the inscriptions of a task to a timeline, by its lineage, which the service reads
 #   on an own estimate as on any differential, and the example does not (#5785: the contract does
 #   not say a task of a differential reads none).
-# The read of a differential no longer says ``other`` (``NodeChange``; #5761), and the fake back
+# The service reads a branch with its base and ``other`` (``NodeChange``; US-4920, #6457, which
+# revisits #5761), as the example does: both are compared. The fake back
 # places the task the own estimate adds after those the updates carried there from the main
 # structure, the reception and the delay of 752 merged by its occurrence, as the update does
 # (#5761): their changes, their places and their rows are compared. The commissioning, which the
-# own estimate makes follow the rework, and the installation above it, differ by values no change
-# names: both are modified, their changes empty, in the service and in the example (#5794), and
-# their predecessors are ranged by row in both (#5786).
+# own estimate makes follow the rework, says ``other``, its base its predecessors of before, and
+# the installation above it is modified by its content alone, its changes and its base empty, in
+# the service and in the example; their predecessors are ranged by row in both (#5786).
 OWN_ESTIMATE_DECLARED = {
     _lineage(626): {"/node_id"},
     _lineage(621): {"/task/finish_overdue", "/task/tracking"},
     _lineage(652): {"/lock_version"},
-    _lineage(653): {"/lock_version", "/estimate_line/previous_hours"},
+    _lineage(653): {
+        "/lock_version",
+        "/estimate_line/previous_hours",
+        "/base/estimate_line/previous_hours",
+    },
     _lineage(665): {"/lock_version", "/task/tracking"},
     _lineage(678): {"/lock_version"},
     _lineage(679): {"/lock_version"},
@@ -470,6 +543,7 @@ OWN_ESTIMATES: dict[str, tuple[UUID, UUID, tuple[set[str], dict[str, set[str]]],
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
 @pytest.mark.parametrize("name", list(OWN_ESTIMATES))
 def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     api: ContractClient, witness: Database, realm: TestRealm, name: str

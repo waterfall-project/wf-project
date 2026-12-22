@@ -16,6 +16,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from psycopg.errors import LockNotAvailable
@@ -90,9 +91,8 @@ def test_a_marking_that_waited_for_the_project_is_dated_after_the_write_it_waite
     api: ContractClient, stage: Scene, database: Database
 ) -> None:
     project_id = UUID(stage.project["project_id"])
-    opened = api.post(f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={})
-    assert opened.status_code == 201, opened.text
-    revision_id = UUID(opened.json()["revision_id"])
+    opened = opened_revision(api, f"{PROJECTS}/{project_id}/revisions", stage.manager.headers)
+    revision_id = UUID(opened["revision_id"])
     payload = {
         "project_id": str(project_id),
         "revision_id": str(revision_id),
@@ -126,9 +126,8 @@ def test_the_witness_marks_under_the_lock_of_the_revision_then_of_its_project(
     # project: while it waits for the project another transaction holds, the revision is locked
     # already — a third cannot take it.
     project_id = UUID(stage.project["project_id"])
-    opened = api.post(f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={})
-    assert opened.status_code == 201, opened.text
-    revision_id = UUID(opened.json()["revision_id"])
+    opened = opened_revision(api, f"{PROJECTS}/{project_id}/revisions", stage.manager.headers)
+    revision_id = UUID(opened["revision_id"])
 
     def run() -> None:
         with logging_context(correlation_id="witness-marking"), database.transaction() as session:
@@ -172,7 +171,7 @@ def test_a_chief_demoted_before_the_worker_runs_fails_the_exit_that_marks_and_wr
 ) -> None:
     project_path = f"{PROJECTS}/{stage.project['project_id']}"
     headers = stage.manager.headers
-    assert api.post(f"{project_path}/revisions", headers=headers, json={}).status_code == 201
+    opened_revision(api, f"{project_path}/revisions", headers)
     counter = api.get(f"{project_path}/contributors", headers=headers).json()["lock_version"]
     asked = api.post(
         f"{project_path}/exit",

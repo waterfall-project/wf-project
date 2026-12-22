@@ -32,6 +32,7 @@ from nodes_support import (
     signed_in,
 )
 from nodes_support import work_breakdown as breakdown
+from opening_support import opened_revision
 from paste_support import apply
 from planning_support import DAY
 from projects_support import create, designate
@@ -487,7 +488,7 @@ def test_rows_copied_from_another_project_are_refused_and_nothing_is_kept(
     study = tree.made("Étude")
     other = create(api, stage.manager, label="Autre projet")
     path = f"/api/v1/projects/{other['project_id']}/revisions"
-    revision = api.post(path, headers=stage.manager.headers, json={}).json()
+    revision = opened_revision(api, path, stage.manager.headers)
     structures = api.get(
         f"{path}/{revision['revision_id']}/structures", headers=stage.manager.headers
     ).json()

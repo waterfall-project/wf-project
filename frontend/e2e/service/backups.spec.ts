@@ -38,7 +38,7 @@ import type { components } from "../../src/api/generated/schema";
 import { compileAnswered } from "../compile";
 import { downloaded } from "../download";
 import { untilHydrated } from "../hydration";
-import { markRevision } from "../in-progress";
+import { markRevision, openRevisionByTheApi } from "../in-progress";
 import { heldToTheContract } from "./contract";
 import {
   accountAdministrator,
@@ -89,12 +89,17 @@ function projectManagerAt(request: APIRequestContext, token: string) {
     projectWithRevision: async (label: string) => {
       const created: Schemas["ProjectCreate"] = { label };
       const project = await asked<Schemas["Project"]>("POST", "/projects", 201, created);
-      const opened: Schemas["RevisionCreate"] = { apply_rate_update: false };
+      // The opening is a task of the worker (EP-45): followed to its success, then its revision
+      // read.
+      const opened = await openRevisionByTheApi(
+        request,
+        { Authorization: `Bearer ${token}` },
+        project.project_id,
+      );
       const revision = await asked<Schemas["Revision"]>(
-        "POST",
-        `/projects/${project.project_id}/revisions`,
-        201,
-        opened,
+        "GET",
+        `/projects/${project.project_id}/revisions/${opened}`,
+        200,
       );
       return { project: project.project_id, revision };
     },

@@ -15,13 +15,14 @@ Les commandes de saisie suivent **Saisir le lotissement**, que le projet offre �
 - **Nouveau lot**, dans la barre de la grille, ajoute un lot à la fin ;
 - **Ajouter un poste** sur un lot, **Ajouter un livrable** sur un poste, dans le menu d’une cellule ou dans la barre, pour la ligne de la cellule active ;
 - **Renommer** change le libellé de l’élément ; chaque lot, poste et livrable porte un libellé ;
+- **Monter** et **Descendre**, dans le menu d’une cellule ou par `Alt+Maj` et les flèches haut et bas, déplacent l’élément d’un rang parmi ses frères ; la poignée de la ligne le glisse avant ou après un frère, ou sous un autre élément du niveau supérieur — un poste sous un autre lot, un livrable sous un autre poste —, sans jamais changer son niveau. Un poste glissé sous un autre lot demande confirmation (**Placer sous**) : sa tâche ne garde son rattachement que si elle est dans le sous-arbre de la tâche du nouveau lot ;
 - **Supprimer**, après confirmation, retire l’élément avec ce qu’il contient. Les tâches de la révision en cours qui portent un lot ou un poste supprimé restent, et perdent leur rattachement ; les révisions marquées le gardent.
 
 Le lotissement s’enregistre entier, à chaque geste, depuis sa dernière lecture entière : saisi sous un filtre, il part de la lecture entière que l’écran fait à côté. Un refus qui vise le libellé saisi se dit à son champ ; un refus qui vise un autre élément le nomme, par sa nature et son libellé ; si le lotissement a changé depuis sa lecture, le refus offre de relire la page. Pendant une écriture, les commandes attendent sa réponse.
 
 Au-dessus de la grille, pour tous : **Filtrer par nature** retient les lots, les postes ou les livrables, **Toutes les natures** lève le filtre ; le champ de recherche retient les éléments dont le libellé contient le texte saisi ; **Colonnes** ; **Arbre** plie et déplie.
 
-Sous la grille, **Engendrer le planning**, offert tant que la structure principale de la révision en cours n’a aucune tâche (« structure principale sans aucune tâche ») et à qui peut modifier le planning. Un projet sans révision ouvre d’abord sa révision en cours, puis engendre. Engendré, l’écran mène à la [grille de planning](FBS-4.3.2.md).
+Sous la grille, **Engendrer le planning**, offert tant que le projet de la révision en cours n’a aucune tâche (« projet sans aucune tâche ») et à qui peut modifier le planning. Un projet sans révision ouvre d’abord sa révision en cours, puis engendre. Engendré, l’écran mène à la [grille de planning](FBS-4.3.2.md).
 
 ## Ses colonnes et ses valeurs calculées
 

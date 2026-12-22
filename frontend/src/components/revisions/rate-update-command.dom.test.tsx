@@ -106,7 +106,7 @@ describe("the rate update, a command of the current revision (US-2370)", () => {
     expect(client.calls).toEqual([]);
   });
 
-  it("presents what changes category by category, then applies the categories retained [WF-REV-0060-A]", async () => {
+  it("presents what changes category by category, then applies the categories retained [WF-REV-0060-A] [US-4910]", async () => {
     const client = serve({
       [PROPOSAL]: { example: "rate_update", status: 200 },
       [RATES]: { example: "rate_update_applied", status: 200 },

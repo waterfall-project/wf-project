@@ -37,6 +37,7 @@ from wftools.mockamendment import LABEL, own_id
 from wftools.mockids import universe
 from wftools.mocknonworking import CREATED_LABEL, CREATED_MANUAL
 from wftools.mockrefusals import stale, state_refused
+from wftools.mockstructure import decimal
 from wftools.mockwitness import N, lineage_id
 from wftools.mockwrites import LABOUR_HOURS, RENAMED
 
@@ -84,6 +85,18 @@ def difference(change: str, target: str, number: int, label: str, fields: list[s
     }
 
 
+def kept_hours(branch: Decimal, project: Decimal) -> JsonObject:
+    """Return the two values of the hours of a line a `kept` difference names (#6462).
+
+    The hours the branch keeps, and those the main structure carries and the update does not write
+    into the branch, each in the shape of a node (`ImportKeptValues`).
+    """
+    return {
+        "branch": {"estimate_line": {"hours": decimal(branch)}},
+        "project": {"estimate_line": {"hours": decimal(project)}},
+    }
+
+
 def counters() -> tuple[int, int]:
     """Return the counters the report reads: the main structure after its writes, the amendment."""
     main = cast("int", mockamendment.structure("main")["lock_version"])
@@ -99,9 +112,16 @@ def report() -> JsonObject:
         difference("updated", "task", N.WIRING, RENAMED, ["label"]),
         difference("updated", "estimate_line", N.LABOUR, labels[N.LABOUR], ["hours"]),
         difference("removed", "estimate_line", N.BLOCKS, labels[N.BLOCKS], []),
-        difference(
-            "kept", "estimate_line", N.COMMISSIONING_LINE, labels[N.COMMISSIONING_LINE], ["hours"]
-        ),
+        {
+            **difference(
+                "kept",
+                "estimate_line",
+                N.COMMISSIONING_LINE,
+                labels[N.COMMISSIONING_LINE],
+                ["hours"],
+            ),
+            "values": kept_hours(mockamendment.COMMISSIONING_HOURS, COMMISSIONING_REESTIMATED),
+        },
     ]
     return {
         "main_structure_lock_version": main,

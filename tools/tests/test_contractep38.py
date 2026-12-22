@@ -77,8 +77,9 @@ def test_the_version_1_6_0_and_each_modification_have_their_entry() -> None:
     # A minor version (decision of the author at the framing of EP-38): neither 1.5.0 kept nor
     # 2.0.0, the entry says why; the later lots of US-4460 add under the same version. The current
     # version is no longer 1.6.0: the contracts of EP-44 (US-4630/L3) and of EP-39 (US-5070) each
-    # raised it to 1.7.0, which the reprise of EP-44 in EP-39 gathers under 1.8.0 (US-5070b), and
-    # the test of the contract of EP-39 holds it.
+    # raised it to 1.7.0, which the reprise of EP-44 in EP-39 gathers under 1.8.0 (US-5070b); the
+    # contract of EP-45 took main to 1.8.0 as well (US-4910/L1), and the reprise of EP-45 in EP-39
+    # gathers both under 1.9.0, which the test of the contract of EP-39 holds.
     version = _decision("La version 1.6.0 : le contrat d'EP-38")
     assert "`1.5.0` à `1.6.0`" in version
     assert "`1.5.0` inchangée" in version
@@ -176,12 +177,24 @@ def test_the_descriptions_say_what_is_served() -> None:
     assert "every deactivated role that the lines of the revision employ" in _flat(
         roles["description"]
     )
-    # #4669: the node null of a task of a base its differential no longer holds, three times.
+    # #4669: the node null of a task of a base its differential no longer holds, said twice.
     common = _flat(_component("common.yaml", "Problem")["properties"]["params"]["description"])
     assert "a task of a base that its differential no longer holds" in common
-    for operation, status in (("createRevision", "422"), ("updateCostStructure", "422")):
-        said = _said(operation, status)
-        assert "a task of a base that its differential no longer holds" in said, operation
+    said = _said("updateCostStructure", "422")
+    assert "a task of a base that its differential no longer holds" in said
+    # The task of the opening of a revision only points to `problem` for the dating of its copy
+    # (EP-45, US-4910/L2, #7016): the params are said once, above.
+    task = _component("common.yaml", "BackgroundTaskRef")["properties"]["kind"]["description"]
+    assert (
+        "the two codes of its refusal are those of `problem`, never of a 422 of `createRevision`"
+        in _flat(task)
+    )
+    assert "PROJECT_HORIZON_EXCEEDED" not in task
+    assert "TASK_WITHOUT_WORKING_HOURS" not in task
+    assert "PROJECT_HORIZON_EXCEEDED" in common
+    assert (
+        "`resource_roles` for any refusal that would leave a task without a working hour" in common
+    )
     # #5839: a recomputation advances the counter of the structure, of no node.
     lock = _flat(_component("common.yaml", "LockVersion")["description"])
     assert "does not advance the counter of any node" in lock

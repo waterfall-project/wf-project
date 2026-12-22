@@ -36,9 +36,8 @@ of the two structures read, which the confirmation sends back.
 
 ``rebased_structure`` is what the application leaves of the structures themselves, once the nodes
 are written: the differential bears the counter of the main structure, which it is up to date at,
-and its base takes the start (the column as it is, null included) and the dates' instant of the
-main structure it is a copy of; an own estimate takes that start too, as at its birth (EP-30,
-"Tables et migrations").
+and names the base of that counter, shared with the branches up to date (EP-45); an own estimate
+takes the start of the main structure too, as at its birth (EP-30, "Tables et migrations").
 
 ``is_own_estimate`` tells the API which permission guards the update of a structure: that of the
 entry of the risks for an own estimate, that of the opening of a differential otherwise (EP-30).
@@ -58,7 +57,8 @@ from waterfall.core.projects.interface import (
     project_facts,
 )
 from waterfall.core.revisions.commands import RebaseState, rebase_conditions
-from waterfall.core.revisions.interface.bases import differential_base
+from waterfall.core.revisions.interface.base_sharing import BaseState, SharedBase, shared_base
+from waterfall.core.revisions.interface.bases import branch_base
 from waterfall.core.revisions.interface.merging import by_change
 from waterfall.core.revisions.interface.own_estimates import own_estimate_state_of
 from waterfall.core.revisions.interface.shared import RISK, bears_main_counter, refuse
@@ -194,7 +194,7 @@ def rebasing_of(
     missing = rebase_conditions(state)
     if missing:
         raise refuse(missing[0])
-    base_id = differential_base(session, project_id, structure_id)
+    base_id = branch_base(session, project_id, structure_id)
     if base_id is None:
         raise NotFoundError(NOT_FOUND)
     rebasing = StructureRebasing(
@@ -261,36 +261,43 @@ def rebase_report(session: Session, structure: tuple[UUID, UUID, UUID], act: Act
     )
 
 
-def rebased_structure(rebasing: StructureRebasing) -> None:
-    """Make a differential up to date and its base the main structure as it stands.
+def rebased_structure(rebasing: StructureRebasing) -> SharedBase:
+    """Make a differential up to date, naming the base of the main structure as it stands; give it.
 
     To be called under the lock of the three structures, once the nodes are written: the
     differential bears the counter the main structure bears now (``main_lock_version``), and is
-    out of date since no instant any more (``out_of_date_since``, US-4230); its base
-    the start and the instant of the dates of the main structure, whose nodes it copies; an own
-    estimate the start of the main structure too, which it is born with and which it does not
-    enter (EP-30). The counter of the differential advances with the replay of its dates, not here;
-    the main structure is not written. Written by statements: the caller gives up the rows it read.
+    out of date since no instant any more (``out_of_date_since``, US-4230); it names the base of
+    that counter — another branch's already up to date, or one born empty, which the caller fills
+    with the nodes of the main structure (``shared_base``) —, the base it named left as it is, for
+    the caller to release if it was its last branch: no base is written for one branch (EP-45). An
+    own estimate takes the start of the main structure too, which it is born with and which it does
+    not enter (EP-30). The counter of the differential advances with the replay of its dates, not
+    here; the main structure is not written. Written by statements: the caller gives up the rows it
+    read.
     """
     session, project_id = rebasing.session, rebasing.project_id
     main = structure_facts(session, project_id, rebasing.main_structure_id, lock=False)
-    session.execute(
-        update(CostStructure)
-        .where(CostStructure.project_id == project_id, CostStructure.id == rebasing.structure_id)
-        .values(
-            main_lock_version=main.lock_version,
-            out_of_date_since=None,
-            updated_at=rebasing.act.at,
-            updated_by=rebasing.act.author,
-        )
-        .execution_options(synchronize_session=False)
-    )
+    label = structure_facts(session, project_id, rebasing.structure_id, lock=False).label
     # The column as the main structure holds it, null if it is: ``main.planning_start_on`` is
     # derived when the column is null, a value the main structure does not bear.
     start = session.scalar(
         select(CostStructure.planning_start_on).where(
             CostStructure.project_id == project_id, CostStructure.id == rebasing.main_structure_id
         )
+    )
+    state = BaseState(main.lock_version, start, main.scheduled_at)
+    base = shared_base(session, (project_id, rebasing.revision_id), state, (label, rebasing.act))
+    session.execute(
+        update(CostStructure)
+        .where(CostStructure.project_id == project_id, CostStructure.id == rebasing.structure_id)
+        .values(
+            main_lock_version=main.lock_version,
+            out_of_date_since=None,
+            base_id=base.base_id,
+            updated_at=rebasing.act.at,
+            updated_by=rebasing.act.author,
+        )
+        .execution_options(synchronize_session=False)
     )
     # An own estimate starts on the day the main structure does, as its birth writes it
     # (``own_estimate_birth``).
@@ -304,13 +311,8 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
         .values(planning_start_on=main.planning_start_on)
         .execution_options(synchronize_session=False)
     )
-    session.execute(
-        update(CostStructure)
-        .where(CostStructure.project_id == project_id, CostStructure.id == rebasing.base_id)
-        .values(planning_start_on=start, scheduled_at=main.scheduled_at)
-        .execution_options(synchronize_session=False)
-    )
     session.flush()
+    return base
 
 
 def is_own_estimate(

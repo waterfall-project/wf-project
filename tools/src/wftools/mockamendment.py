@@ -36,10 +36,10 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
-from wftools import mockcore, mockdiff, mocktext
+from wftools import mockcore, mockdiff, mockhistory, mocktext
 from wftools.mockcorrelations import correlation
 from wftools.mockids import AMENDMENT_NODES, identifier, universe
-from wftools.mockstructure import described
+from wftools.mockstructure import described, money
 from wftools.mockwitness import (
     COMMISSIONING,
     COMMISSIONING_TECHNICIAN,
@@ -49,6 +49,7 @@ from wftools.mockwitness import (
     Link,
     N,
     Task,
+    by_identifier,
     fixture,
     node_id,
     rewritten,
@@ -169,6 +170,7 @@ def marked(
                 {**link, "predecessor_node_id": own[cast("str", link["predecessor_node_id"])]}
                 for link in cast("list[JsonObject]", node["predecessors"])
             ]
+        node["base"] = _renamed_base(cast("JsonObject | None", node["base"]), own)
         task = cast("JsonObject | None", node.get("task"))
         if task is not None:
             # A copy: the facet is shared by every reading of the structure it was read from.
@@ -185,6 +187,31 @@ def marked(
                 ],
             }
     return nodes
+
+
+def _renamed_base(base: JsonObject | None, own: dict[str, str]) -> JsonObject | None:
+    """Return the values the base carried of a node, the nodes they name renamed in the branch.
+
+    The parent, a predecessor and the bearing task of a line, named by their node in the
+    differential as the node read is (`Node.base`, #6457).
+    """
+    if base is None:
+        return None
+    renamed: JsonObject = dict(base)
+    if renamed.get("parent_id") is not None:
+        renamed["parent_id"] = own[cast("str", renamed["parent_id"])]
+    if "predecessors" in renamed:
+        renamed["predecessors"] = [
+            {**link, "predecessor_node_id": own[cast("str", link["predecessor_node_id"])]}
+            for link in cast("list[JsonObject]", renamed["predecessors"])
+        ]
+    line = cast("JsonObject | None", renamed.get("estimate_line"))
+    if line is not None and line.get("bearing_task_node_id") is not None:
+        renamed["estimate_line"] = {
+            **line,
+            "bearing_task_node_id": own[cast("str", line["bearing_task_node_id"])],
+        }
+    return renamed
 
 
 def rows(roots: Iterable[Task] | None = None) -> list[mockcore.Row]:
@@ -280,6 +307,42 @@ def _link(change: str, task: JsonObject, predecessor: JsonObject) -> JsonObject:
     }
 
 
+def amount(
+    roots: Iterable[Task] | None = None, *, base: Iterable[Task] | None = None
+) -> JsonObject:
+    """Return the amount of the differential: the net gap of its re-estimated amounts to its base.
+
+    `AmendmentAmount` (WF-REV-0100, #6459): each line of the differential counted positively under
+    the cost type of its category, each line of its base negatively under its own, provision
+    lines left out — the gap the severity of a risk is (WF-RIS-0080) —; a cost type whose gap is
+    nil left out, in the order of the codes of the cost types. The differential as described, or
+    as a write leaves it (``roots``), against its base as ``marked`` reads it (``base``).
+    """
+    copied = _copied(described()) if base is None else base
+    before, after = mockcore.opened(mockcore.current(copied)), rows(roots)
+    by: dict[str, Decimal] = {}
+    for lines, sign in ((before, -1), (after, 1)):
+        for row in lines:
+            if row.kind != mockcore.ESTIMATE_LINE or mockhistory.is_provision(row):
+                continue
+            key = mockhistory.nature(row)
+            by[key] = by.get(key, Decimal(0)) + sign * row.amounts.reestimated
+    natures = sorted(by_identifier("cost_types", "cost_type_id"), key=lambda each: each["code"])
+    gaps = [
+        {
+            "cost_type_id": nature["cost_type_id"],
+            "label": nature["label"],
+            "amount": money(by[cast("str", nature["cost_type_id"])]),
+        }
+        for nature in natures
+        if by.get(cast("str", nature["cost_type_id"]), Decimal(0)) != 0
+    ]
+    return {
+        "total": money(sum(by.values(), Decimal(0))),
+        "by_cost_type": cast("list[JsonValue]", gaps),
+    }
+
+
 def structure_merge_report() -> JsonObject:
     """Return what getStructureMergeReport answers of the amendment 2 (WF-REV-0050).
 
@@ -312,6 +375,7 @@ def structure_merge_report() -> JsonObject:
         "main_structure_lock_version": structure("main")["lock_version"],
         "amendment_lock_version": structure("amendment")["lock_version"],
         "creates_current_revision": False,
+        "amount": amount(),
         "differences": differences,
         "completed_tasks": [],
         "refusals": [],

@@ -280,6 +280,8 @@ def test_the_avatar_is_served_for_the_private_cache_alone() -> None:
 def test_the_operations_of_the_settings_of_the_installation_cite_wf_adm_0200() -> None:
     for operation in ("getInstallation", "getReferenceSettings", "updateReferenceSettings"):
         assert "WF-ADM-0200" in _said(operation), operation
-    inventory = (API / "tools" / "inventory.py").read_text(encoding="utf-8")
-    assert '"ADM":' not in inventory
-    assert "| ADM | WF-ADM-0200 |" not in (API / "INVENTORY.md").read_text(encoding="utf-8")
+    # The domain keeps a reason since the specification 1.0.16, for WF-ADM-0210 alone, which EP-47
+    # realizes: WF-ADM-0200 is no longer among the requirements the contract leaves uncited.
+    rows = (API / "INVENTORY.md").read_text(encoding="utf-8").splitlines()
+    uncited = [row for row in rows if row.startswith("| ADM |")]
+    assert not any("WF-ADM-0200" in row for row in uncited)

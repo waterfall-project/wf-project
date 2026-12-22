@@ -279,8 +279,8 @@ describe("the attachment of a task in the grid of the planning", () => {
       name: "task_attach_main_structure_only",
       title: "a task out of the main structure",
       id: POST,
-      said: ["Seule une tâche de la structure principale porte un lot ou un poste."],
-      described: /^Seule une tâche de la structure principale porte un lot ou un poste\.$/,
+      said: ["Seule une tâche du projet porte un lot ou un poste."],
+      described: /^Seule une tâche du projet porte un lot ou un poste\.$/,
     },
     {
       name: "task_attach_outside_work_package",
@@ -372,7 +372,7 @@ describe("the skeleton of the planning", () => {
   });
 
   it("is no longer offered once the main structure bears a task: unavailable with its condition in an empty reading, absent beside tasks [WF-PRJ-0030-A]", async () => {
-    // Elle n'est plus proposée dès que la structure principale comporte une tâche: the revision of
+    // Elle n'est plus proposée dès que le projet comporte une tâche: the revision of
     // the witness lists it unavailable, whatever the reading of the grid; a search that retains
     // nothing is the next test's.
     const client = serve({});
@@ -380,7 +380,7 @@ describe("the skeleton of the planning", () => {
     const command = screen.getByRole("button", { name: "Engendrer le squelette de planning" });
     expect(command).toHaveAttribute("aria-disabled", "true");
     expect(command).toHaveAccessibleDescription(
-      "Condition non remplie\u00a0: structure principale sans aucune tâche.",
+      "Condition non remplie\u00a0: projet sans aucune tâche.",
     );
     await userEvent.click(command);
     expect(client.calls).toEqual([]);
@@ -413,7 +413,7 @@ describe("the skeleton of the planning", () => {
       screen.getByRole("button", { name: "Engendrer le squelette de planning" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "L’état actuel ne permet pas cette opération. Condition non remplie : structure principale sans aucune tâche.",
+      "L’état actuel ne permet pas cette opération. Condition non remplie : projet sans aucune tâche.",
     );
     expect(screen.getByText("Total — aucune tâche")).toBeInTheDocument();
   });

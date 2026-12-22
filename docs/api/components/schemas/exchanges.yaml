@@ -363,6 +363,18 @@ ImportReport:
         The format version carried by the header of an estimate or a remaining to commit (annex B);
         null for an MS Project schedule and an actual cost extraction, which carry none
         (WF-INTF-0070).
+    filtered:
+      type: boolean
+      description: >-
+        True for an estimate exported filtered to what a differential designates, which carries
+        the mention of scope at its presentation (`ExportRequest.filtered`), imported on a
+        differential structure: it imports without removing anything — a line of the file
+        updates the line of the same lineage or creates one, and a task or a line absent from
+        the file is unchanged, never `removed` nor `kept`; a removal is made in the grid. The
+        report says the file filtered and the absent lines kept. On any other structure, such a
+        file is refused at the opening (`FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`), before any
+        analysis. Absent or false, the file is whole: the reports kept before this field do not
+        carry it (WF-INTF-0100, WF-INTF-0080; #6460, #6766).
     read_count:
       type: integer
       minimum: 0
@@ -1091,6 +1103,34 @@ ImportDifference:
           - $ref: revisions.yaml#/NodeColumn
           - $ref: '#/ActualCostColumn'
           - $ref: '#/ImportDifferenceField'
+    values:
+      anyOf: [{ $ref: '#/ImportKeptValues' }, { type: 'null' }]
+      description: >-
+        For a `kept` difference of an update that names fields (`StructureRebaseReport`), the
+        two values of each field kept: that of the branch, which the update keeps, and that of
+        the main structure, which it does not take (`ImportKeptValues`), so that the screen says
+        the conflict by its two values (WF-REV-0110, WF-RIS-0070; #6415, #6462). Null or absent
+        for every other difference, a `kept` that names no field included.
+
+ImportKeptValues:
+  type: object
+  required: [branch, project]
+  description: >-
+    The two values of the fields that a `kept` difference of an update names
+    (`ImportDifference.values`), each side in the shape of a node, as the base of a node is
+    (`ComparedNodeBase`): under the names of the node — `parent_id`, `predecessors`, `task.…`,
+    `estimate_line.…` —, the values of the facet of the column each field names, a label
+    resolved on read with the identifier it follows, and nothing else. A node named by a value —
+    a parent, a predecessor — is named by its node in the branch (#6462).
+  properties:
+    branch:
+      allOf: [{ $ref: revisions.yaml#/ComparedNodeBase }]
+      description: The values the branch carries, which the update keeps.
+    project:
+      allOf: [{ $ref: revisions.yaml#/ComparedNodeBase }]
+      description: >-
+        The values the main structure carries now, which the update does not write into the
+        branch.
 
 ImportDifferenceField:
   type: string
@@ -1253,6 +1293,21 @@ ExportRequest:
         carry a zero remainder (WF-INTF-0130, WF-INTF-0120, `ImportCompletedTask.completed_on`);
         the day of the request by default. Not applicable to another kind, which ignores it.
         Null or absent, the day of the request.
+    filtered:
+      anyOf: [{ type: boolean }, { type: 'null' }]
+      description: >-
+        For the estimate (`estimate`) of a differential structure alone, true to export it
+        filtered to what the differential designates: the tasks and the lines it adds or
+        modifies, under their parent tasks, a line modified with its values in the
+        differential; what it removes is not in the file, whose presentation counts it, with the
+        amount of the differential (`AmendmentAmount`). The format keeps its name and its
+        version: "Présentation" carries, under them, a mention of scope that names the
+        differential, which a whole file does not carry, and the file name takes it up; the
+        import recognises it (`ImportReport.filtered`, `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`).
+        Sent true for another kind, or for the estimate of another structure — the main
+        structure, the own estimate of a risk —, it is refused with 422 `VALIDATION_FAILED`,
+        `fields` designating `/filtered` with `VALIDATION_FAILED`, and nothing is queued. Null,
+        absent or false, the whole export (WF-INTF-0110, WF-INTF-0100; #6400, #6460, #6766).
 
 PortfolioExportRequest:
   type: object

@@ -16,8 +16,9 @@ there, by a decision of 2026-12-08; ``INSTALL.md`` says how to create an account
 The command ``waterfall-api`` starts here: ``load-witness`` loads, ``load-reference`` loads the
 witness then the reference set (``reference_load``, US-2950), ``check-reference`` checks it
 (``reference_check``), ``backup-reference`` keeps it as a backup and ``restore-reference`` restores
-it on a fresh platform (``reference_archive``), anything else is the bootstrap's,
-which passes on to the API what is not its own.
+it on a fresh platform (``reference_archive``), ``load-branches`` loads the witness then the
+project of twenty risks the measure of the branches reads (``branches``, US-4870), anything else is
+the bootstrap's, which passes on to the API what is not its own.
 """
 
 import sys
@@ -38,7 +39,7 @@ from waterfall.platform.identifiers import drawn_in_order
 from waterfall.platform.installation import TIME_ZONE, stored_in
 from waterfall.platform.logs import PLATFORM, configure_logging, get_logger, logging_context
 from waterfall.platform.settings import SettingsError, WitnessSettings, load_witness_settings
-from waterfall.witness import reference_archive, reference_check, reference_load
+from waterfall.witness import branches, reference_archive, reference_check, reference_load
 from waterfall.witness.description import Witness
 from waterfall.witness.loader import load_slices
 
@@ -65,6 +66,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     commands: dict[str, Callable[[list[str]], int]] = {
         reference_load.COMMAND: lambda rest: reference_load.main(rest, lambda: main([COMMAND])),
+        branches.COMMAND: lambda rest: branches.main(rest, lambda: main([COMMAND])),
         reference_check.COMMAND: reference_check.main,
         reference_archive.BACKUP: partial(reference_archive.main, reference_archive.BACKUP),
         reference_archive.RESTORE: partial(reference_archive.main, reference_archive.RESTORE),

@@ -2,7 +2,7 @@
 
 ## What the screen shows
 
-The **Time/time diagram**, under the cards of the [project indicators](FBS-4.8.md): how the planned dates of the milestones have slipped from one review to the next. Each marked revision is a point on the horizontal axis, at its date of marking; the date it planned for each milestone, a point on the vertical axis. No point is placed at the current day: the curve of a milestone does not change from one day to the next unless a review is marked.
+The **Time/time diagram**, at the bottom of the [project indicators](FBS-4.8.md), under the cumulative costs: how the planned dates of the milestones have slipped from one review to the next. Each marked revision is a point on the horizontal axis, at its date of marking; the date it planned for each milestone, a point on the vertical axis. No point is placed at the current day: the curve of a milestone does not change from one day to the next unless a review is marked.
 
 - A milestone whose date does not move draws a horizontal line; a milestone that slips rises, and the slope of its curve is the speed of its slipping.
 - Completed, its curve stops by a point at its date of completion, on the diagonal of the **Equal dates**, and no revision marked afterwards adds a point to it.

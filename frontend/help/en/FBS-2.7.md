@@ -5,8 +5,8 @@
 The signals that say a project in progress of the perimeter is no longer kept in hand. Under the title, the perimeter retained and the date of calculation. A table, **Project control health signals**, gives for each signal its project, what it signals and its zone:
 
 - **Periodic review overdue**: the last marked revision of the project is older than the maximum delay between two reviews that the reference data sets; the signal says for how many weeks.
-- **Risks not reviewed**: identified risks have not been reviewed since the last marked revision.
-- **No actual cost since the last review**: no actual cost has been imported since the last marked revision.
+- **Risks not reviewed**: identified risks of the last marked revision have not been reviewed within the interval of that review: since the previous marked revision or, for the first review, since the project passed to In progress.
+- **No actual cost since the last review**: no actual cost has been imported within that same interval, up to the last marked revision. A project with no review marked since it passed to In progress bears neither of these two signals.
 - **Contractual milestone overdue**: a milestone entered in the time/time tracking has passed its reference date without being completed; the signal names the milestone and its date.
 
 Without a signal, the screen says that the control of the projects of the perimeter is kept in hand.

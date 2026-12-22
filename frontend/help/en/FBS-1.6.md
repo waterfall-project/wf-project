@@ -6,7 +6,7 @@ The installation of the platform, outside any project, in an **Installation** ca
 
 - **Company name**, which the exported files bear: a quote exported after a change bears the new name;
 - **Currency**, the single currency of the installation, in which all the amounts are expressed;
-- **Default language**, that of the interface until an account chooses one;
+- **Default language**, that of the interface when neither the account nor its browser asks for one the interface offers;
 - **Time zone**, the one the current day is understood in.
 
 The currency, the default language and the time zone are fixed at installation: no screen modifies them.

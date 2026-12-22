@@ -31,6 +31,7 @@ import { redoLastUndo, undoLastChange } from "@/api/actions/history";
 import type { Outcome } from "@/api/problem";
 import { useHeldCommand } from "@/components/commands/held";
 import { useReadAnew } from "@/components/commands/outcome-notice";
+import { useCountWrite } from "@/components/revisions/structure-writes";
 
 import type { StructureAccount } from "./structure-version";
 import type { UndoCommand, UndoControl, UndoneCommand } from "./undo-commands";
@@ -105,6 +106,7 @@ export function useUndoRedo(
 ): UndoControl | undefined {
   const held = useHeldCommand();
   const readAnew = useReadingAnew();
+  const countWrite = useCountWrite();
   const [told, setTold] = useState<Told>();
   const [done, setDone] = useState<Done>();
   const structure = scope.structure_id;
@@ -137,6 +139,11 @@ export function useUndoRedo(
           remaining: outcome.data.remaining_depth,
           count: (before?.count ?? 0) + 1,
         }));
+        // A write of the structure like an entry: the screen of an amendment reads its amount anew
+        // (US-4940, #6898), unless the grid left the structure the command was given in.
+        if (account.shows(structure)) {
+          countWrite();
+        }
         // The version the structure moved on to; a write of the structure itself (its start date,
         // its label) moves no node, and the page read anew tells its counter.
         if (outcome.data.written !== null) {

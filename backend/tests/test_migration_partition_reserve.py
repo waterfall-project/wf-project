@@ -161,16 +161,19 @@ def test_a_reserve_of_size_nought_leaves_before_it_takes_any_lock(empty_engine: 
 
 
 @pytest.mark.story("US-5130")
-def test_the_descent_gives_back_the_function_of_0055(empty_engine: Engine) -> None:
-    # [US-5130] The function of 0076 leaves at nought before its lock; that of 0055, which the
-    # descent gives back, does not.
+def test_the_descent_gives_back_the_function_of_0076(empty_engine: Engine) -> None:
+    # [US-5130] The function of 0080 leaves at nought before its lock; that of 0076, which the
+    # descent gives back, does not. Both put the guards by statement on the partitions they make
+    # (0076_guards_by_statement, EP-45): 0080 replaces the function 0076 leaves, not that of 0055.
     definition = text(
         "SELECT pg_get_functiondef(to_regprocedure('reserve_project_partitions(uuid, integer)'))"
     )
-    upgrade(empty_engine, "0076")
+    upgrade(empty_engine, "0080")
     with empty_engine.connect() as connection:
         assert "size = 0" in connection.scalar(definition)
-    downgrade(empty_engine, "0075")
+        assert "_refuse_marked_" in connection.scalar(definition)
+    downgrade(empty_engine, "0079")
     with empty_engine.connect() as connection:
         assert "size = 0" not in connection.scalar(definition)
         assert "pg_advisory_xact_lock" in connection.scalar(definition)
+        assert "_refuse_marked_" in connection.scalar(definition)

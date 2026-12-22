@@ -46,7 +46,7 @@ from waterfall.core.projects.interface import lock_project
 from waterfall.core.revisions.interface import (
     RebaseReport,
     aimed_structure,
-    differential_base,
+    branch_base,
     locking_order,
     rebase_parts,
     rebasing_of,
@@ -87,7 +87,7 @@ def _held(
     main_id = aimed_structure(session, project_id, revision_id, None)
     if main_id is None:
         raise NotFoundError(NOT_FOUND)
-    base_id = differential_base(session, project_id, place.structure_id)
+    base_id = branch_base(session, project_id, place.structure_id)
     for each in locking_order(place.structure_id, base_id, main_id, own=facts.is_own_estimate):
         structure_facts(session, project_id, each, lock=True, base=True)
     asked = (project_id, revision_id, place.structure_id)

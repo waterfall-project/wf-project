@@ -1078,12 +1078,20 @@ tâches démarrées sans attendre un fichier.
   `planned_value` d'EP-07 inchangés ; les grilles, par US-1640 ;
 - `WF-RAE-0040-A` — « Une ligne ajoutée après la référence peut y être portée à un sous-projet. » :
   `updateEstimateLine` écrit `subproject_id` sur une ligne à budgété nul ; la grille, par US-1640 ;
-- écart : `WF-RAE-0040-A` — « Sur un projet qui n’est pas En cours, la grille ne propose aucune
-  saisie. » : réécrit par la spécification 1.0.7 (#3372) ; le contrat ferme déjà toute saisie du
-  reste hors En cours ;
+- écart : `WF-RAE-0040-A` — « Sur un projet Terminé, la grille se lit et ne propose aucune
+  saisie. » : réécrit par la spécification 1.0.16 (#6412), à la place de l'absence de saisie sur un
+  projet qui n'est pas En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180) ;
 - écart : `WF-RAE-0040-A` — « La création d’une ligne sous une tâche terminée, ou le déplacement
   d’une ligne vers elle, est refusé. » : passé de WF-DEV-0050 à WF-RAE-0040 par la spécification
   1.0.7 (#3372) ; tenu par le service (`planning/carrying.py`) ;
+- écart : `WF-RAE-0040-A` — « Une ligne réestimée à dix heures, dont l'utilisateur change le rôle
+  pour un rôle d'un autre taux, garde dix heures, son montant réestimé est celui de ces heures au
+  taux du rôle choisi, et son montant budgété est inchangé ; le changement du rôle d'une ligne d'une
+  tâche terminée est refusé. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le réalise
+  (US-5200) ;
+- écart : `WF-RAE-0040-A` — « Sur un projet En cours dont aucune tâche n'est démarrée, toutes les
+  tâches sont présentées sans que l'utilisateur le demande. » : ajouté par la spécification 1.0.16
+  (#6412) ; EP-46 le réalise (US-5180) ;
 - `WF-RAE-0050-A` — « Après ajout d’une tâche chiffrée en revue périodique, le reste à engager et la
   projection du chef de projet augmentent de son montant ; le budget de référence, la projection au
   budget, la projection au rythme constaté et l’indice de coût sont inchangés. » : le reste à engager
@@ -1639,6 +1647,26 @@ périodique avec l'outil que mes interlocuteurs connaissent.
   réalisé par US-1630/L3 (#2410) ; spécification 1.0.4, #2829 ;
 - écart : `WF-INTF-0120-A` — « Un onglet renommé dans Excel garde son sous-projet. » : ajouté par la
   spécification 1.0.7 (#3370) ; #3966 l'éprouve ;
+- écart : `WF-INTF-0120-A` — « Un reste à engager exporté, dont une ligne de main-d'œuvre reçoit un
+  autre rôle et une autre désignation, réimporté, met à jour ce rôle et cette désignation ; la ligne
+  garde ses jours restants, son montant est celui de ces jours au taux du rôle indiqué, son montant
+  budgété et sa lignée sont inchangés. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le
+  réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Une ligne hors main-d'œuvre dont le fichier porte une quantité de 3
+  et un débours unitaire de 200 a un reste de 600. » : ajouté par la spécification 1.0.16 (#6770) ;
+  EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Avec huit heures par jour, une ligne de main-d'œuvre dont le fichier
+  porte une quantité de 2 et six jours a un reste de quarante-huit heures, soit vingt-quatre heures
+  par unité. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Le rôle d'une ligne d'une tâche terminée, changé dans le fichier, est
+  rejeté au compte rendu. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise
+  (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Un fichier de version 1 dont une ligne porte trois jours lui donne un
+  reste de vingt-quatre heures, et ne change ni son rôle ni sa désignation. » : ajouté par la
+  spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Une ligne de dix jours dont le fichier porte huit jours et un autre
+  rôle a un reste de huit jours au taux de ce rôle, et le compte rendu présente les deux écarts. » :
+  ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
 - `WF-INTF-0130-A` — « Même critère d’aller-retour que WF-INTF-0110. » : un reste à engager
   exporté puis réimporté sans modification dans la révision en cours ne présente ni écart ni rejet,
   `unchanged_count` égal à `read_count`, les lignes relues identiques ; un export de la révision en
@@ -1767,12 +1795,20 @@ leurs gestes —, **afin de** mener ma revue sans faux back.
   identiques ; la valeur planifiée, par US-1580 ;
 - `WF-RAE-0040-A` — « Une ligne ajoutée après la référence peut y être portée à un sous-projet. » :
   le sous-menu « Sous-projet » d'EP-15 (US-0480), contre le service ;
-- écart : `WF-RAE-0040-A` — « Sur un projet qui n’est pas En cours, la grille ne propose aucune
-  saisie. » : réécrit par la spécification 1.0.7 (#3372) ; le contrat ferme déjà toute saisie du
-  reste hors En cours ;
+- écart : `WF-RAE-0040-A` — « Sur un projet Terminé, la grille se lit et ne propose aucune
+  saisie. » : réécrit par la spécification 1.0.16 (#6412), à la place de l'absence de saisie sur un
+  projet qui n'est pas En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180) ;
 - écart : `WF-RAE-0040-A` — « La création d’une ligne sous une tâche terminée, ou le déplacement
   d’une ligne vers elle, est refusé. » : passé de WF-DEV-0050 à WF-RAE-0040 par la spécification
   1.0.7 (#3372) ; tenu par le service (`planning/carrying.py`) ;
+- écart : `WF-RAE-0040-A` — « Une ligne réestimée à dix heures, dont l'utilisateur change le rôle
+  pour un rôle d'un autre taux, garde dix heures, son montant réestimé est celui de ces heures au
+  taux du rôle choisi, et son montant budgété est inchangé ; le changement du rôle d'une ligne d'une
+  tâche terminée est refusé. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le réalise
+  (US-5200) ;
+- écart : `WF-RAE-0040-A` — « Sur un projet En cours dont aucune tâche n'est démarrée, toutes les
+  tâches sont présentées sans que l'utilisateur le demande. » : ajouté par la spécification 1.0.16
+  (#6412) ; EP-46 le réalise (US-5180) ;
 - `WF-RAE-0030-A` — « Une tâche passée à l’état démarré voit ses lignes apparaître dans la grille
   de reste à engager. » : démarrée au Kanban, la tâche a ses lignes dans la grille relue, contre le
   service ;

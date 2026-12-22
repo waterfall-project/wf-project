@@ -660,6 +660,9 @@ que je lisais (#2259, #2269).
 - écart : `WF-SEC-0020-A` — « Une adresse de retour qui ne désigne pas un écran de Waterfall — l'adresse d'un autre site, un chemin qui commence par « // », ou qui contient une barre oblique inverse ou un caractère de contrôle — ramène à l'accueil après la connexion. » : idem.
 - écart : `WF-SEC-0020-A` — « Un visiteur sans session qui ouvre un écran arrive à l'écran de connexion puis, connecté, à cet écran. » : ajouté par la spécification 1.0.5 (#2914) ; réalisé par #2927, que vérifie EP-24 (US-1870).
 - écart : `WF-SEC-0020-A` — « Après une connexion que le fournisseur d'identité refuse, l'écran le dit et offre de recommencer, sans relancer la connexion de lui-même. » : ajouté par la spécification 1.0.5 (#2914) ; réalisé par #2927, que vérifie EP-24 (US-1870).
+- écart : `WF-SEC-0020-A` — « Un client du contrat, douze heures après la connexion de la personne, doit lui redemander de se connecter. » : ajouté par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280).
+- écart : `WF-SEC-0020-A` — « Aucun client ne reçoit de jeton qui survive à ces délais. » : ajouté par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280).
+- écart : `WF-SEC-0020-A` — « Une personne connectée par le front et par un autre client retire son accord à ce client : il est refusé à sa requête suivante, et sa session du front continue. » : ajouté par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280).
 - `WF-ADM-0040-A` — « Un utilisateur modifie ses préférences et ne peut pas modifier celles d’un autre. » : sa forme pour une écriture qui n'aboutit pas : le
   réglage d'une grille ou d'un graphique gardé (`updateMyPreferences`, par `useKeptWriter`) dont
   l'action est rejetée dit l'API injoignable, sans écran de panne ; le reste est constaté par EP-03
@@ -766,6 +769,9 @@ deux réponses contradictoires pour un même compte, ni une erreur interne sans 
 - écart : `WF-ADM-0120-A` — « Un administrateur qui a donné son rôle à un compte qui ne s’est jamais
   connecté ne peut pas désactiver le sien. » : ajouté par la spécification 1.0.7 (#3357) ; #3987
   l'éprouve.
+- écart : `WF-ADM-0120-A` — « La désactivation du dernier compte administrateur d'une personne est
+  refusée, même lorsqu'un compte technique actif porte ces permissions. » : ajouté par la
+  spécification 1.0.16 (#6014) ; EP-47 le réalise (US-5300).
 - propre à l'US : `updateUser`, `anonymizeUser`, `createPasswordSetupLink`, `resendInvitation` et
   `createUser` prennent le verrou de la règle du dernier administrateur avant toute ligne de compte,
   dans l'ordre de la lecture des comptes du fournisseur (`identity_sync`) ; à deux connexions, une
@@ -893,6 +899,7 @@ trois tests d'API citent l'exigence dont ils éprouvent le Vérif (#2845).
   dont le Vérif est une écriture en base ; celui de la désignation (`test_reference_designation.py`)
   garde `WF-DAT-0020-A`, son Vérif disant la désignation (« Conception »).
 - écart : `WF-REV-0020-A` — « Le marquage d'une révision sous un nom de version déjà employé dans le projet est refusé. » : constaté par EP-04, inchangé.
+- écart : `WF-REV-0020-A` — « Une révision marquée sur un projet en Chiffrage conserve cet état après le passage du projet à En cours. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le réalise (US-5190).
 
 **Notes de réalisation.** Les propositions de #2816 et #2832 font foi ; #2845 se tranche test par test
 (décision de l'auteur du 2026-11-11). Le test de #2816 va dans `test_scheduling_examples.py`, à côté

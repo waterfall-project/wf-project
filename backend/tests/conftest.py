@@ -225,8 +225,9 @@ def read_here(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have the opener read a workbook in the process of the test, not in a process apart.
 
     For the tests of the bounds of US-3190, which change the bounds and openpyxl's opening in their
-    own process, where a process apart would not see them (US-5100); the reading apart is tried by
-    ``test_workbook_apart``.
+    own process, where a process apart would not see them (US-5100), and for the numeric examples,
+    whose directory closes the sockets the process apart is spoken to by; the reading apart is
+    tried by ``test_workbook_apart``.
     """
     monkeypatch.setattr(workbook_reading, "READ_APART", False)
 

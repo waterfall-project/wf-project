@@ -20,6 +20,7 @@ import asked_revisions
 import asked_subprojects
 import asked_work_breakdown
 import pytest
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from sqlalchemy import func, select
@@ -84,14 +85,14 @@ def sent_by_the_manager(api: ContractClient, stage: Scene) -> dict[str, Send]:
     path, headers = project_path(stage), stage.manager.headers
     created = api.post(f"{path}/subprojects", headers=headers, json={"code": "A", "label": "A"})
     changed = api.post(f"{path}/subprojects", headers=headers, json={"code": "B", "label": "B"})
-    marked = api.post(f"{path}/revisions", headers=headers, json={}).json()
+    marked = opened_revision(api, f"{path}/revisions", headers)
     with (
         logging_context(correlation_id="marking"),
         Session(stage.owner) as session,
         session.begin(),
     ):
         mark_revision(session, UUID(marked["revision_id"]), "V0", None, Act(None, utc_now()))
-    revision = api.post(f"{path}/revisions", headers=headers, json={}).json()
+    revision = opened_revision(api, f"{path}/revisions", headers)
     version = api.get(path, headers=headers).json()["lock_version"]
     breakdown = api.get(f"{path}/work-breakdown", headers=headers).json()
     return {

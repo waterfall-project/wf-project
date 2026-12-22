@@ -102,7 +102,7 @@ export type StructureTabName = "Projet" | "Avenants" | "Risques";
 /** The kinds the choice beside the tabs names, as its button says them. */
 const CHOICE_VERB = {
   Avenants: "Changer d’avenant",
-  Risques: "Changer de devis de risque",
+  Risques: "Changer de chiffrage du risque",
 } as const;
 
 /** The row of the tabs of what the grid reads, in the banner. */

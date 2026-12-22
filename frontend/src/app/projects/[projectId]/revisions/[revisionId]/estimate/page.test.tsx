@@ -159,7 +159,7 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
   const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
 
   it("hands the grid read only on the main structure of a project in progress, and entered on a project in pricing [WF-DEV-0050-A]", async () => {
-    // Sur un projet En cours, la grille de devis de la structure principale ne propose aucune
+    // Sur un projet En cours, la grille de devis du projet ne propose aucune
     // saisie ni aucune commande d'écriture : the structure lists `edit_estimate` unavailable
     // (`project_before_in_progress`), and the planning available besides, which opens nothing of
     // the estimate. The front reads the structure, it deduces no phase from the project.
@@ -444,10 +444,36 @@ describe("« Écarts seulement » on the grid of the estimate [WF-REV-0100-A]", 
     expect(page).toContain("Differences only");
   });
 
+  it("offers the contractualisation of the amendment on its grid, as the revision lists it, and on no other structure [US-4960] [WF-REV-0050-A]", async () => {
+    const amendment = await estimatePage("me", { structure: AMENDMENT });
+    expect(amendment).toContain("Contractualise the amendment");
+    expect(await estimatePage("me")).not.toContain("Contractualise the amendment");
+  });
+
   it("says the own estimate in arrears late, and opens its grid to entry, the first entry updating it [US-3140] [WF-RIS-0070-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures":
+        "structures_own_estimate_late",
+    };
     const page = await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000206" });
     expect(page).toContain("is out of date");
     expect(grids.estimate.at(-1)?.editable).toBe(true);
+  });
+});
+
+describe("the button « Export » of the grid by the structure it reads [US-4950]", () => {
+  const AMENDMENT = "01926f3a-7c00-7000-8000-000000000203";
+  const RISK = "01926f3a-7c00-7000-8000-000000000204";
+
+  it("has a menu of two entries on an amendment, and the one export on the main structure and a risk", async () => {
+    const amendment = await estimatePage("me", { structure: AMENDMENT });
+    expect(amendment).toContain('aria-haspopup="menu"');
+    expect(amendment).not.toContain("Export: Estimate");
+    for (const search of [{}, { structure: RISK }]) {
+      const page = await estimatePage("me", search);
+      expect(page).toContain("Export: Estimate");
+    }
   });
 });
 

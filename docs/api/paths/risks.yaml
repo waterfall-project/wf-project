@@ -110,6 +110,7 @@
               opportunity: { $ref: ../../../fixtures/api/risks_opportunity.json }
               trend_down: { $ref: ../../../fixtures/api/risks_trend_down.json }
               trend_stable: { $ref: ../../../fixtures/api/risks_trend_stable.json }
+              own_estimate_late: { $ref: ../../../fixtures/api/risks_own_estimate_late.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403':
         description: >-
@@ -160,7 +161,10 @@
       `cost_type_kind`) and the project's subprojects (`listSubprojects`) to offer the choice.
       It is carried by the task of the main structure that the risk designates, optionally, and
       failing that by the first top-level task (`provision_task_id`, WF-RIS-0010, #786): the
-      form reads the tasks of the main structure (`listNodes`). The response names the own
+      form reads the tasks of the main structure (`listNodes`). A cost line may be declared
+      with it (`RiskWrite.first_line`): written as the first line added to the own estimate, in
+      the same operation, it gives the risk its severity and its provision at its declaration
+      (WF-RIS-0010, WF-RIS-0080; #6461). The response names the own
       structure created (`structure_id`), the provision line (`provision_node_id`) and its
       task (`provision_task`).
     parameters:
@@ -229,7 +233,16 @@
           `/probability` outside 0 to 1, `VALUE_OUT_OF_RANGE`, the bound crossed in `params`. Or,
           without `fields`, the task that bears the provision is dated so that the line falls
           in a year out of 2000 to 2100: `params.tasks` names it (project, node and label), as
-          for a line created under it (WF-DAT-0100; US-4050, #5849). Nothing is written.
+          for a line created under it (WF-DAT-0100; US-4050, #5849). A cost line declared with
+          the risk (`first_line`) is refused by the rules of the creation of a line, under
+          `/first_line/…`: `/first_line/task_node_id` that is not a task of the main structure,
+          `UNKNOWN_TASK`; `/first_line/estimate_line/…` as `createNode` designates
+          `/estimate_line/…` — an inactive category, a category of the provision-for-risks type,
+          `PROVISION_CATEGORY_RESERVED`, a figure out of its bounds,
+          `/first_line/estimate_line/payment_delay_days` below 0, `VALUE_OUT_OF_RANGE`, the bound
+          crossed in `params` (WF-RIS-0010; #6461). Or, without `fields`, a line of hours of a
+          role without a rate, `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour
+          categories, as `createNode` refuses it (#6910). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -239,8 +252,11 @@
                 $ref: ../../../fixtures/api/risk_provision_task_refused.json
               probability_out_of_range:
                 $ref: ../../../fixtures/api/risk_probability_out_of_range.json
+              first_line_out_of_range:
+                $ref: ../../../fixtures/api/risk_first_line_out_of_range.json
               category_required: { $ref: ../../../fixtures/api/risk_category_required.json }
               category_inactive: { $ref: ../../../fixtures/api/risk_category_inactive.json }
+              first_line_refused: { $ref: ../../../fixtures/api/risk_first_line_refused.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -299,7 +315,9 @@
       `update` command, under `risks.write`, and not under risk entry in the revision
       (`edit_risks`): `may_create_revision` is never missing for it. The probability is not
       changed here: changing it is a dated review, which only `reviewRisk` writes and which the
-      history shows (`RiskUpdate`, WF-RIS-0010, WF-RIS-0040; H-04). The severity and the
+      history shows (`RiskUpdate`, WF-RIS-0010, WF-RIS-0040; H-04). The first cost line of a risk
+      (`RiskWrite.first_line`) is written at its declaration alone: a body that carries it is
+      refused here (#6461). The severity and the
       provision cannot be entered: they follow the own structure and the probability
       (WF-RIS-0010). The category, the subproject and the task of the provision, held by each
       revision, are changed through `updateRiskProvision` (author's decision of 2026-11-01, H-02,

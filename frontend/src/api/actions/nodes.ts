@@ -336,10 +336,13 @@ export interface NodeCounter {
   readonly node_id: string;
   readonly lock_version: number;
   readonly editable_fields: readonly components["schemas"]["EditableField"][];
+  /** The lineage of the node, which a report of an update names the objects it touches by. */
+  readonly lineage_id: string;
 }
 
 /**
- * Read anew the counter and the editable fields of every node of a structure, nothing else
+ * Read anew the counter, the lineage and the editable fields of every node of a structure, and
+ * nothing else
  * (`listNodes`, `fields`): what an entry held back while the own estimate of a risk was updated
  * is written again from (US-3140) — the update rewrote the counters of the nodes, and perhaps the
  * nodes themselves.
@@ -353,7 +356,7 @@ export async function readNodeCounters(
       {
         params: {
           path: structure,
-          query: { fields: ["node_id", "lock_version", "editable_fields"] },
+          query: { fields: ["node_id", "lock_version", "editable_fields", "lineage_id"] },
         },
       },
     ),
@@ -361,10 +364,11 @@ export async function readNodeCounters(
   return outcome.kind === "done"
     ? {
         kind: "done",
-        data: outcome.data.items.map(({ node_id, lock_version, editable_fields }) => ({
+        data: outcome.data.items.map(({ node_id, lock_version, editable_fields, lineage_id }) => ({
           node_id,
           lock_version,
           editable_fields,
+          lineage_id,
         })),
       }
     : outcome;

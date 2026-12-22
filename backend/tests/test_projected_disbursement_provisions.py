@@ -6,17 +6,18 @@ The project costed at 1 000 in ``YEAR`` (``risks_support.costed``), inflating at
 at 30 % declared through the service, whose own estimate adds a task bearing a line of 200 — of
 material, or of labour, ten hours at the rate of ``YEAR`` —, consumed in ``YEAR``: a severity of
 200, a provision of 60. Its own estimate is out of date at the marking — the main structure moved on
-since, put so around the service —, and the marking leaves it whole, with its base (US-3070/L4). The
-next revision opens the year after, by each way that opens one — the demand, the import of an
-estimate, the entry of a risk, an occurrence, the merge without a current revision —: the
-disbursements of the own estimate and of its base are projected (WF-REV-0060), the rates of labour
-too (US-3070/L6), the gap of their totals moves with them, and the opening records the severity and
-the provision recalculated, the provision line following its severity without being projected
-itself (decision of the author of 2026-12-07 on #5731). Priced again then, the revision is left as
-the opening wrote it: no line, no severity moves. An own estimate up to date at the marking is
-pruned, without a base: opened the year after, it keeps the provision of its source, which its
-recomposition alone recalculates, and a pricing writes nothing on it either. Every answer is
-checked against the contract.
+since, put so around the service —, and the marking prunes it against its base, which it keeps
+(US-4890). The next revision opens the year after, by each way that opens one — the demand, the
+import of an estimate, the entry of a risk, an occurrence, the merge without a current revision —:
+the disbursements of the own estimate and of its base are projected (WF-REV-0060), the rates of
+labour too (US-3070/L6), but the copy changes neither its severity nor its provision, those of its
+last update or entry (WF-RIS-0070, US-4890), which its recomposition and its update alone
+recalculate — as the merge without a current revision does before it marks, the provision line
+following its severity without being projected itself (decision of the author of 2026-12-07 on
+#5731). Priced again then, the revision is left as the opening wrote it: no line, no severity moves.
+An own estimate up to date at the marking is pruned, without a base: opened the year after, it keeps
+the provision of its source too, and a pricing writes nothing on it either. Every answer is checked
+against the contract.
 """
 
 from datetime import UTC, datetime
@@ -33,6 +34,7 @@ from imports_trial import apply, run
 from merges_support import AT_ONCE, merged, project_of
 from nodes_support import mark
 from occurrence_support import Occurring, occurring
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from risks_support import Costed, Risks, costed, material
@@ -74,8 +76,12 @@ RISK = "Grutage"
 # The severity and the provision of the risk once its own estimate is projected a year at 3 %: its
 # line of 200, consumed in ``YEAR``, carries 206.00; weighted at 30 %, 61.80.
 PROJECTED = (Decimal("206.00"), Decimal("61.80"))
-# The same, its line of labour of ten hours at 65.00 priced at the rate projected, 66.95.
-LABOUR = (Decimal("669.50"), Decimal("200.85"))
+# Those of its entry, which the copy keeps: its line of 200, weighted at 30 %; of labour, ten hours
+# at 65.00.
+KEPT = (Decimal("200.00"), Decimal("60.00"))
+# The line of 200 of that own estimate, projected a year at 3 %.
+LINE = Decimal("206.00")
+LABOUR = (Decimal("650.00"), Decimal("195.00"))
 # What a test reads of a line and of an evaluation, to say that a pricing moved nothing.
 FIGURES = ("quantity", "hours", "unit_disbursement", "base_amount", "reestimated_amount")
 
@@ -145,7 +151,7 @@ def own_estimated(risks: Risks, revision_id: object, line: dict[str, Any]) -> di
     """Declare the risk in the current revision, its own estimate adding a task bearing a line.
 
     Then put its own estimate out of date, around the service, as a write of the main structure
-    does: the marking leaves it whole, with its base. Give the risk, read.
+    does: the marking prunes it against its base (US-4890). Give the risk, read.
     """
     risk = risks.declared(label=RISK)
     path = risks.own(risk, revision_id)
@@ -216,14 +222,46 @@ def recorded(session: Session, risk: dict[str, Any], revision_id: UUID) -> tuple
     return row.severity, row.reestimated_amount
 
 
+def own_estimate_lines(stage: Scene, revision_id: UUID) -> list[Decimal]:
+    """Read the disbursement of the lines of material of the own estimates of a revision."""
+    with stage.database.transaction() as session:
+        return [
+            amount
+            for amount in session.scalars(
+                select(EstimateLine.unit_disbursement)
+                .join(
+                    Node,
+                    (Node.project_id == EstimateLine.project_id)
+                    & (Node.id == EstimateLine.node_id),
+                )
+                .where(
+                    Node.revision_id == revision_id,
+                    Node.structure_id.in_(
+                        select(CostStructure.id).where(
+                            CostStructure.revision_id == revision_id, CostStructure.kind == "risk"
+                        )
+                    ),
+                    EstimateLine.label == "Location",
+                )
+            )
+            if amount is not None
+        ]
+
+
 def opened_as_priced(
-    stage: Scene, risk: dict[str, Any], revision_id: UUID, expected: tuple[Decimal, Decimal]
+    stage: Scene,
+    risk: dict[str, Any],
+    revision_id: UUID,
+    expected: tuple[Decimal, Decimal],
+    line: Decimal | None = None,
 ) -> None:
     """Say the revision opened carries the severity and the provision expected, priced again.
 
     The risk read in the revision opened carries them; priced again, every structure, the own
     estimates and their bases included (``reprice_revision``, as the update of an own estimate
-    prices it), the revision moves nothing: no line, no severity. Rolled back.
+    prices it), the revision moves nothing: no line, no severity. Rolled back. With ``line``, the
+    line of material of the own estimate pruned against its base, in the revision opened, bears that
+    disbursement: projected by the copy (WF-REV-0060), though its severity is kept.
     """
     project_id = UUID(stage.project["project_id"])
     with Session(stage.owner) as session:
@@ -237,6 +275,8 @@ def opened_as_priced(
         session.rollback()
     assert {key: (before[key], value) for key, value in after.items() if before[key] != value} == {}
     assert tuple(evaluation) == expected
+    if line is not None:
+        assert own_estimate_lines(stage, revision_id) == [line]
 
 
 # --- Each way that opens the revision -------------------------------------------------------------
@@ -249,19 +289,17 @@ def test_a_revision_asked_the_next_year_records_the_provision_its_pricing_keeps(
     stage = project.stage
     risk = of_material(risks, project.revision_id)
     mark(stage, {"revision_id": str(project.revision_id)})
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
-    )
-    assert answer.status_code == 201, answer.text
-    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), PROJECTED)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    opened_revision(api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers)
+    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)
 def test_an_own_estimate_of_labour_opened_the_next_year_is_priced_as_it_was_opened(
     api: ContractClient, project: Costed, risks: Risks, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Its gap in labour: ten hours at 65.00 in ``YEAR``, at the rate projected the year after.
+    # Its gap in labour: ten hours at 65.00 in ``YEAR``, kept by the copy at the rate it was entered
+    # at, its lines priced at the rate projected the year after.
     stage = project.stage
     line = {
         "label": "Grutier",
@@ -272,11 +310,8 @@ def test_an_own_estimate_of_labour_opened_the_next_year_is_priced_as_it_was_open
     risk = own_estimated(risks, project.revision_id, line)
     assert (risk["severity"], risk["provision_amount"]) == ("650.00", "195.00")
     mark(stage, {"revision_id": str(project.revision_id)})
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
-    )
-    assert answer.status_code == 201, answer.text
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    opened_revision(api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers)
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), LABOUR)
 
 
@@ -322,7 +357,7 @@ def test_an_estimate_imported_the_next_year_opens_the_revision_with_the_provisio
     answer = apply(api, stage, import_id)
     assert answer.status_code == 202, answer.text
     run(worker)
-    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), PROJECTED)
+    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)
@@ -335,7 +370,7 @@ def test_a_risk_declared_the_next_year_opens_the_revision_with_the_provision_kep
     # The writer of a risk is dated by the clock of the writes of the tree (``writer_of``).
     monkeypatch.setattr("waterfall.api.nodes.utc_now", lambda: LATER)
     risks.declared(label="Grève")
-    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), PROJECTED)
+    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)
@@ -364,7 +399,7 @@ def test_an_occurrence_the_next_year_opens_the_revision_with_the_provision_kept(
     answer = api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
     assert answer.status_code == 202, answer.text
     assert worker.step()
-    opened_as_priced(stage, risk, opened_from(stage, ready.revision["revision_id"]), PROJECTED)
+    opened_as_priced(stage, risk, opened_from(stage, ready.revision["revision_id"]), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)
@@ -376,7 +411,8 @@ def test_a_merge_without_a_current_revision_opens_it_with_the_provision_kept(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # The merge of a differential of the last marked revision creates the revision the year after,
-    # merges into it and marks it: what it marks is what a pricing keeps.
+    # recomposes and updates there the own estimate pruned against its base, which projects its
+    # severity, merges into it and marks it: what it marks is what a pricing keeps.
     stage = project.stage
     risk = of_material(risks, project.revision_id)
     amendment = opened_amendment(api, project)
@@ -393,12 +429,11 @@ def test_a_merge_without_a_current_revision_opens_it_with_the_provision_kept(
     with stage.database.transaction() as session:
         assert recorded(session, risk, created) == PROJECTED
     # Marked, it is priced no more: the revision that copies it, the same year, is.
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    answer = opened_revision(
+        api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers
     )
-    assert answer.status_code == 201, answer.text
-    opened_as_priced(stage, risk, UUID(answer.json()["revision_id"]), PROJECTED)
+    opened_as_priced(stage, risk, UUID(answer["revision_id"]), PROJECTED)
 
 
 # --- An own estimate pruned -----------------------------------------------------------------------
@@ -421,11 +456,8 @@ def test_a_pruned_own_estimate_opened_the_next_year_keeps_its_provision_priced_a
     risk = risks.risk(risk)
     assert (risk["severity"], risk["provision_amount"]) == ("200.00", "60.00")
     mark(stage, {"revision_id": str(project.revision_id)})
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
-    )
-    assert answer.status_code == 201, answer.text
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    opened_revision(api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers)
     opened = opened_from(stage, project.revision_id)
     with stage.database.transaction() as session:
         pruned = session.scalars(

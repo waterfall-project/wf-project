@@ -40,6 +40,7 @@ from sqlalchemy import Engine, delete, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from waterfall.api.contract import models
+from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.estimate.tables import (
     COST_TYPE_KINDS,
     RATE_ORIGINS,
@@ -398,11 +399,30 @@ ROW_REFUSED = "a row of a marked revision is never written"
 class Marked:
     """A revision marked around the service, holding a line, a rate and an image of each object.
 
-    ``bare`` is the node of a line written without its facet before the marking.
+    ``bare`` is the node of a line written without its facet before the marking; ``unrated`` a
+    category of the reference the revision keeps no rate of.
     """
 
     parents: Parents
     bare: UUID
+    unrated: UUID
+
+
+def unrated_category(connection: Connection, parents: Parents) -> UUID:
+    """Write a second category of the reference, of the type of the first; give it."""
+    category = uuid4()
+    connection.execute(
+        insert(CostCategory).values(
+            id=category,
+            code="ETU",
+            label="Études",
+            accounting_code="642",
+            cost_type_id=parents.reference.cost_type,
+            is_active=True,
+            **STAMP,
+        )
+    )
+    return category
 
 
 @pytest.fixture
@@ -410,6 +430,7 @@ def marked(owner: Engine, parents: Parents) -> Marked:
     """Fill the revision of the parents, then mark it around the service."""
     bare = uuid4()
     with owner.begin() as connection:
+        unrated = unrated_category(connection, parents)
         for table in TABLES:
             connection.execute(row(table, parents))
         node = node_row(parents.project, parents.revision, parents.structure, id=bare, rank=2)
@@ -417,7 +438,7 @@ def marked(owner: Engine, parents: Parents) -> Marked:
             insert(Node).values({**node, "kind": "estimate_line", "parent_id": parents.task})
         )
         connection.execute(update(Revision).where(Revision.id == parents.revision).values(**MARKED))
-    return Marked(parents, bare)
+    return Marked(parents, bare, unrated)
 
 
 def writes_of(table: type[Base], marked: Marked) -> list[Executable]:
@@ -427,15 +448,17 @@ def writes_of(table: type[Base], marked: Marked) -> list[Executable]:
     if table is EstimateLine:
         added = row(EstimateLine, parents, node_id=marked.bare)
     else:
-        # Another object of the same kind, which the unique key of the revision admits.
-        objects: dict[type[Base], str] = {
-            RevisionRate: "cost_category_id",
-            RevisionRole: "resource_role_id",
-            RevisionCalendar: "calendar_id",
-            RevisionCategory: "cost_category_id",
+        # Another object of the same kind, which the unique key of the revision admits: for a rate,
+        # a category of the reference, which its key names; an image names none. Its guard judges
+        # the statement once written (US-4900): a row another constraint refuses speaks first.
+        objects: dict[type[Base], tuple[str, UUID]] = {
+            RevisionRate: ("cost_category_id", marked.unrated),
+            RevisionRole: ("resource_role_id", uuid4()),
+            RevisionCalendar: ("calendar_id", uuid4()),
+            RevisionCategory: ("cost_category_id", uuid4()),
         }
-        other = objects[table]
-        added = row(table, parents, **{other: uuid4()})
+        other, value = objects[table]
+        added = row(table, parents, **{other: value})
     # A rate changes in its amount, a line and an image in their counter.
     changed = {"amount": Decimal("70.00")} if table is RevisionRate else {"lock_version": 7}
     return [
@@ -538,13 +561,14 @@ def test_the_role_of_the_service_writes_the_estimate_of_a_current_revision_not_o
     assert [count(owner, table) for table in TABLES] == [1] * len(TABLES)
     bare = uuid4()
     with owner.begin() as connection:
+        unrated = unrated_category(connection, parents)
         node = node_row(parents.project, parents.revision, parents.structure, id=bare, rank=2)
         connection.execute(
             insert(Node).values({**node, "kind": "estimate_line", "parent_id": parents.task})
         )
         connection.execute(update(Revision).where(Revision.id == parents.revision).values(**MARKED))
     before = rows_of(owner, parents.project)
-    marked = Marked(parents, bare)
+    marked = Marked(parents, bare, unrated)
     for table in TABLES:
         updating, deleting, adding = writes_of(table, marked)
         refused = [adding] if table in IMAGES else [updating, deleting, adding]

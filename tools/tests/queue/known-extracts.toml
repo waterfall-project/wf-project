@@ -218,6 +218,18 @@ step = "Run make check-service"
 run = 49203707472
 
 [[extract]]
+log = "known/5155-back-cancelled.log"
+job = "back / tests (1/7)"
+step = "Run make check-back-tests"
+run = 50695970950
+
+[[extract]]
+log = "known/6768-trial-port.log"
+job = "production / trial"
+step = "Run make check-production"
+run = 50354504434
+
+[[extract]]
 log = "known/2932-lint-back.log"
 job = "back / check"
 step = "Run make lint-back"

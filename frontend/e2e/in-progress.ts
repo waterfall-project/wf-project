@@ -262,10 +262,35 @@ async function lockOf(
 }
 
 /**
+ * Follow a task of the worker by the API to its end, and expect it succeeded. The wait ends with
+ * the task, whatever its end: a task that failed ends it at once, and its problem is what the path
+ * fails on, not the whole delay given to the worker (#2835).
+ */
+async function succeeded(
+  calls: APIRequestContext,
+  headers: Headers,
+  task: string,
+): Promise<Schemas["BackgroundTaskRef"]> {
+  let ended: Schemas["BackgroundTaskRef"] | undefined;
+  const finished = async (): Promise<boolean> => {
+    const read = await calls.get(`${API}/tasks/${task}`, { headers });
+    expect(read.status(), "GET task").toBe(200);
+    const body = (await read.json()) as Schemas["BackgroundTaskRef"];
+    const over = body.status === "succeeded" || body.status === "failed";
+    ended = over ? body : undefined;
+    return over;
+  };
+  await expect.poll(finished, { timeout: MARKING }).toBe(true);
+  expect(ended?.status, JSON.stringify(ended?.problem)).toBe("succeeded");
+  if (ended === undefined) {
+    throw new Error(`the task ${task} did not end`);
+  }
+  return ended;
+}
+
+/**
  * Mark a revision as the screen does, by the API under the token of its project manager, and follow
- * the task of the worker to its end. The wait ends with the task, whatever its end: a task that
- * failed ends it at once, and its problem is what the path fails on, not the whole delay given to
- * the worker (#2835).
+ * the task of the worker to its end.
  */
 export async function markRevision(
   calls: APIRequestContext,
@@ -287,17 +312,32 @@ export async function markRevision(
   );
   expect(marked.status(), "POST mark").toBe(202);
   const { task_id: task } = (await marked.json()) as Schemas["BackgroundTaskRef"];
-  let ended: Schemas["BackgroundTaskRef"] | undefined;
-  const finished = async (): Promise<boolean> => {
-    const read = await calls.get(`${API}/tasks/${task}`, { headers });
-    expect(read.status(), "GET task").toBe(200);
-    const body = (await read.json()) as Schemas["BackgroundTaskRef"];
-    const over = body.status === "succeeded" || body.status === "failed";
-    ended = over ? body : undefined;
-    return over;
-  };
-  await expect.poll(finished, { timeout: MARKING }).toBe(true);
-  expect(ended?.status, JSON.stringify(ended?.problem)).toBe("succeeded");
+  await succeeded(calls, headers, task);
+}
+
+/**
+ * Open the current revision of a project as the screen does, by the API under the token given: the
+ * opening is a task of the worker (`revision_open`, EP-45), followed to its success, whose result
+ * designates the revision opened. Its identifier is returned.
+ */
+export async function openRevisionByTheApi(
+  calls: APIRequestContext,
+  headers: Headers,
+  project: string,
+): Promise<string> {
+  const opening: Schemas["RevisionCreate"] = { apply_rate_update: false };
+  const opened = await calls.post(`${API}/projects/${project}/revisions`, {
+    headers,
+    data: opening,
+  });
+  expect(opened.status(), "POST revisions").toBe(202);
+  const { task_id: task } = (await opened.json()) as Schemas["BackgroundTaskRef"];
+  const { result_url: result } = await succeeded(calls, headers, task);
+  const revision = result?.split("/").at(-1);
+  if (revision === undefined) {
+    throw new Error(`the opening ${task} designates no revision`);
+  }
+  return revision;
 }
 
 /**
@@ -341,9 +381,7 @@ export async function takeInProgress(
   expect(coded.status(), "PATCH project").toBe(200);
   expect(((await coded.json()) as Schemas["Project"]).state).toBe("in_progress");
 
-  const opened = await calls.post(`${project}/revisions`, { headers, data: {} });
-  expect(opened.status(), "POST revisions").toBe(201);
-  const successor = ((await opened.json()) as Schemas["Revision"]).revision_id;
+  const successor = await openRevisionByTheApi(calls, headers, seeded.ids.project);
   // The main structure is made by the worker as the revision opens.
   await expect(async () => {
     const structures = await calls.get(`${project}/revisions/${successor}/structures`, { headers });

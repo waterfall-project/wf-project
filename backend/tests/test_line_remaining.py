@@ -23,6 +23,7 @@ import pytest
 from estimate_support import YEAR, Costing, Lines, costing, give_a_line
 from history_support import undo
 from nodes_support import Tree, entries, faults, mark, opened, refusal, set_progress, signed_in
+from opening_support import opened_revision
 from planning_support import DAY, insert_task
 from project_rows import base_row, delete_structure, structure_row
 from projects_support import PROJECTS, Scene, contribute, person, put_in_state
@@ -608,17 +609,17 @@ def test_a_line_not_reestimated_counts_its_amount_at_the_rate_of_the_year_its_re
         set_hourly_rate(
             session, RateKey(costs.labour, YEAR + 1), Decimal("70.00"), None, Act(None, utc_now())
         )
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    answer = opened_revision(
+        api,
         f"{PROJECTS}/{stage.project['project_id']}/revisions",
-        headers=stage.manager.headers,
-        json={"apply_rate_update": True},
+        stage.manager.headers,
+        {"apply_rate_update": True},
     )
-    assert answer.status_code == 201, answer.text
-    tree = Tree(api, stage, answer.json())
+    tree = Tree(api, stage, answer)
     line = line_named(tree, "Raccordement")["estimate_line"]
     assert line["base_amount"] == "700.00"
-    total, _ = remaining_of(stage, answer.json())
+    total, _ = remaining_of(stage, answer)
     assert total == Decimal(line["reestimated_amount"])
 
 
@@ -632,15 +633,16 @@ def test_the_last_line_set_to_nought_of_a_completed_task_of_a_differential_compl
     # for no date, and the task, completed already, is neither stamped nor written.
     tree = review.tree
     project_id, revision_id = UUID(stage.project["project_id"]), UUID(tree.revision["revision_id"])
-    row = structure_row(project_id, revision_id, kind="amendment", label="Avenant")
+    base = base_row(project_id, revision_id)
+    row = structure_row(
+        project_id, revision_id, kind="amendment", label="Avenant", base_id=base["id"]
+    )
     structure_id = row["id"]
     assert isinstance(structure_id, UUID)
     try:
         with owner.begin() as connection:
+            connection.execute(insert(CostStructure).values(**base))
             connection.execute(insert(CostStructure).values(**row))
-            connection.execute(
-                insert(CostStructure).values(**base_row(project_id, revision_id, structure_id))
-            )
             bearer = insert_task(
                 connection,
                 project_id,

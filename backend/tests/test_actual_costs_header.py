@@ -171,7 +171,7 @@ def test_the_mapping_is_judged_at_the_opening_after_the_project_and_before_the_h
         ACTUAL_COSTS_FORMAT.judge(session, target)
         with pytest.raises(ConflictError) as incomplete:
             ACTUAL_COSTS_FORMAT.judge_header(
-                session, ACTUAL_COSTS_FORMAT.parse_header(b"no workbook")
+                session, ACTUAL_COSTS_FORMAT.parse_header(b"no workbook"), target
             )
     assert incomplete.value.params == {
         "missing_condition": "actual_cost_mapping_complete",

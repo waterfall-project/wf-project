@@ -17,6 +17,7 @@ provision line again (``register_own_estimate_counted``), as any write of it doe
 ``load_recomposition`` is the same, for the loader of the witness.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from waterfall.core.planning.writing import (
@@ -38,15 +39,22 @@ from waterfall.core.revisions.interface import (
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from uuid import UUID
+
     from sqlalchemy.orm import Session
 
     from waterfall.platform.audit import Act
 
 
-def recompose_own_estimate(session: Session, place: Place, writer: Writer) -> None:
+def recompose_own_estimate(
+    session: Session, place: Place, writer: Writer, nodes: Mapping[UUID, UUID] | None = None
+) -> None:
     """Recompose the own estimate of a risk pruned, in the current revision; or refuse.
 
-    Nothing is written if it is refused (404, 409).
+    Nothing is written if it is refused (404, 409). ``nodes`` the identifier the loader of the
+    witness imposes on each node the copy brings into the structure, by lineage; none for the
+    service.
     """
     project_id, revision_id, structure_id = place.project_id, place.revision_id, place.structure_id
     asked = (project_id, revision_id, structure_id)
@@ -60,6 +68,8 @@ def recompose_own_estimate(session: Session, place: Place, writer: Writer) -> No
         raise NotFoundError(NOT_FOUND)
     structure_facts(session, project_id, structure_id, lock=True)
     composing = open_recomposition(session, asked, writer.act, writer.running)
+    if nodes:
+        composing = replace(composing, imposed=nodes)
     for each in locking_order(structure_id, composing.base_id, main_id, own=True):
         structure_facts(session, project_id, each, lock=True, base=True)
     compose_parts(composing)
@@ -67,6 +77,12 @@ def recompose_own_estimate(session: Session, place: Place, writer: Writer) -> No
     session.expire_all()
 
 
-def load_recomposition(session: Session, place: Place, act: Act) -> None:
-    """Recompose an own estimate of the witness as ``recompose_own_estimate`` does (US-3070/L5)."""
-    recompose_own_estimate(session, place, Writer(act, None))
+def load_recomposition(
+    session: Session, place: Place, act: Act, nodes: Mapping[UUID, UUID] | None = None
+) -> None:
+    """Recompose an own estimate of the witness as ``recompose_own_estimate`` does (US-3070/L5).
+
+    ``nodes`` the identifier the witness imposes on each node the copy brings into the structure,
+    by lineage; the others are drawn (US-4890).
+    """
+    recompose_own_estimate(session, place, Writer(act, None), nodes)

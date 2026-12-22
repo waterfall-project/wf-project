@@ -4,9 +4,9 @@
 
 Le devis d’une révision : les tâches de la structure lue et les lignes de devis qu’elles portent, chacune rattachée à une catégorie de coût. C’est la vue de la structure de coûts du côté de l’argent ; le planning en est la vue du côté du temps, sur le même arbre.
 
-Au-dessus de la grille, les [indicateurs du devis](FBS-4.4.1.md) — son total, ses provisions, ses écarts, ses ventilations —, avec leur date de calcul ; et, quand il en manque, les taux horaires dont le calcul a besoin. Le bandeau dit le contexte de lecture et, par ses onglets **Projet**, **Avenants** et **Risques**, ce que la grille lit — le projet, un différentiel d’avenant ou le devis propre d’un risque, que le bouton voisin nomme —, et offre d’en changer.
+Au-dessus de la grille, les [indicateurs du devis](FBS-4.4.1.md) — son total, ses provisions, ses écarts, ses ventilations —, avec leur date de calcul ; et, quand il en manque, les taux horaires dont le calcul a besoin. Le bandeau dit le contexte de lecture et, par ses onglets **Projet**, **Avenants** et **Risques**, ce que la grille lit — le projet, un avenant ou le chiffrage d’un risque, que le bouton voisin nomme —, et offre d’en changer.
 
-Le devis se saisit tant que le projet est en chiffrage : sur la structure principale d’un projet En cours, il se lit seulement, et la dépense restante se réestime au [reste à engager](FBS-4.5.md). Le différentiel d’un avenant et le devis propre d’un risque se saisissent encore. Un avenant à actualiser — la structure principale a reçu des écritures depuis son ouverture — le dit par une note au-dessus de la grille ; ses gestes (mettre à jour l’avenant, le contractualiser, l’abandonner) restent au [planning](FBS-4.3.md). Une ligne chiffre à l’année de référence de la révision ; le serveur la projette sur son année de consommation, que le planning donne, au taux d’inflation du projet.
+Le devis se saisit tant que le projet est en chiffrage : sur le projet d’un projet En cours, il se lit seulement, et la dépense restante se réestime au [reste à engager](FBS-4.5.md). L’avenant et le chiffrage d’un risque se saisissent encore. Un avenant à actualiser — le projet a reçu des écritures depuis son ouverture — le dit par une note au-dessus de la grille ; ses gestes (mettre à jour l’avenant, le contractualiser, l’abandonner) restent au [planning](FBS-4.3.md). Une ligne chiffre à l’année de référence de la révision ; le serveur la projette sur son année de consommation, que le planning donne, au taux d’inflation du projet.
 
 ## Ses commandes
 
@@ -14,7 +14,8 @@ En tête de l’écran :
 
 - **Charge** mène au plan de charge, la répartition mensuelle des charges de la révision, par rôle ;
 - **Dépenses** mène à la projection de dépenses, la dépense de la révision, par mois et par nature de coût ;
-- **Importer / Exporter** mène à l’écran où un devis s’importe d’un fichier, quand le projet offre cet import.
+- **Importer / Exporter** mène à l’écran où un devis s’importe d’un fichier, quand le projet offre cet import ;
+- **Exporter** demande le fichier « Devis » de la grille, qui se télécharge de lui-même une fois prêt. Sur la grille d’un avenant, le menu offre deux entrées : **Devis — tout le projet avec l’avenant** et **Devis — ce que l’avenant change**, qui ne reprend que les tâches et les lignes que l’avenant ajoute, modifie ou retire, sous leurs tâches parentes. Le fichier ne reprend que ce que l’avenant change ; l’écran d’import ne l’accepte pas encore.
 
 Au-dessus de la grille :
 
@@ -24,7 +25,7 @@ Au-dessus de la grille :
 - **Annuler** (`Ctrl+Z`) et **Rétablir** (`Ctrl+Maj+Z`), là où la structure se saisit. Chaque saisie, chaque geste de structure et chaque collage est une entrée de l’historique que le serveur conserve : un collage s’annule d’un coup. Annuler une saisie qu’un autre contributeur a reprise depuis est refusé, en nommant l’objet en conflit.
 - **Renseigner les taux horaires**, dans l’avis des taux manquants, mène au référentiel des coûts pour qui peut le modifier ; **Voir les taux horaires** pour qui le lit.
 
-Dans le menu d’une cellule (clic droit, `Maj+F10` ou la touche Menu) : les gestes de structure — dont **Insérer une ligne** (`Ctrl+Inser`) —, le pliage, **Annuler** et **Rétablir**, et le sous-menu **Sous-projet**, qui porte la ligne, ou la sélection, à un sous-projet. Leur détail est dans l’aide de la [grille de devis](FBS-4.4.2.md).
+Dans le menu d’une cellule (clic droit, `Maj+F10` ou la touche Menu) : les gestes de structure — dont **Insérer une ligne** (`Inser`), et ceux des tâches rangés dans le sous-menu **Structure des tâches** —, le pliage, **Annuler** et **Rétablir**, et le sous-menu **Sous-projet**, qui porte la ligne, ou la sélection, à un sous-projet. Leur détail est dans l’aide de la [grille de devis](FBS-4.4.2.md).
 
 La grille ne se saisit, et ne prend un collage, que là où la structure lue liste « Modifier le devis » disponible pour vous. Créer, déplacer ou supprimer une tâche écrit aussi le planning : ces gestes demandent en outre « Modifier le planning ».
 

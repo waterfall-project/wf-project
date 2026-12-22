@@ -10,9 +10,14 @@ false as soon as the size is read as 0, before the advisory lock of the partitio
 table lock: with 0 the count of the reserve is never below the size, so the answer is the same, and
 nothing is taken. A negative or null size is still refused.
 
+The function replaced is the one ``0076`` (``0076_guards_by_statement``, EP-45) leaves, which puts
+the guards by statement on each partition it makes; the exit at nought comes before its lock, the
+rest unchanged. The migration was written on ``0075`` as ``0076``, and renumbered ``0080`` when
+``main``, which had its own ``0076`` to ``0079``, was taken back into ``epic/EP-39``.
+
 The function is replaced in place (``CREATE OR REPLACE``): its owner, its ``SECURITY DEFINER``, its
 search path and the rights of the role of the service stay. The descent gives back the function of
-``0055``, read from its module.
+``0076``, read from its module.
 """
 
 import importlib
@@ -23,13 +28,12 @@ from alembic import op
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-revision: str = "0076"
-down_revision: str | None = "0075"
+revision: str = "0080"
+down_revision: str | None = "0079"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-START = "CREATE FUNCTION reserve_project_partitions("
-END = "REVOKE ALL ON FUNCTION reserve_project_partitions"
+START = "CREATE OR REPLACE FUNCTION reserve_project_partitions("
 LOCK = "    -- PARTITIONS_LOCK (core/revisions/interface/revisions.py)"
 EXIT = """    IF size = 0 THEN
         -- The reserve is inhibited: no set is made whole, and no lock is taken (#5056).
@@ -38,30 +42,22 @@ EXIT = """    IF size = 0 THEN
 """
 
 
-def _function_of_0055() -> str:
-    """Give the text of ``reserve_project_partitions`` as ``0055`` creates it."""
-    module = importlib.import_module("waterfall.migrations.versions.0055_project_partition_reserve")
-    functions: str = module.FUNCTIONS
-    return functions[functions.index(START) : functions.index(END)]
+def _function_of_0076() -> str:
+    """Give the text of ``reserve_project_partitions`` as ``0076`` replaces it, guards included."""
+    module = importlib.import_module("waterfall.migrations.versions.0076_guards_by_statement")
+    functions: str = module.partition_functions(guarded=True)
+    return functions[functions.index(START) :]
 
 
 def upgrade() -> None:
     """Replace the function by the one that leaves at size nought, before any lock."""
-    former = _function_of_0055()
+    former = _function_of_0076()
     if LOCK not in former:
-        message = "the function of 0055 is not the one this migration replaces"
+        message = "the function of 0076 is not the one this migration replaces"
         raise RuntimeError(message)
-    op.execute(
-        former.replace(START, "CREATE OR REPLACE FUNCTION reserve_project_partitions(", 1).replace(
-            LOCK, EXIT + LOCK, 1
-        )
-    )
+    op.execute(former.replace(LOCK, EXIT + LOCK, 1))
 
 
 def downgrade() -> None:
-    """Give back the function of ``0055``."""
-    op.execute(
-        _function_of_0055().replace(
-            START, "CREATE OR REPLACE FUNCTION reserve_project_partitions(", 1
-        )
-    )
+    """Give back the function of ``0076``."""
+    op.execute(_function_of_0076())

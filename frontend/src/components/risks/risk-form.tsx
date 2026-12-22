@@ -32,6 +32,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRef } from "react";
 
 import { type RiskIdentity, type RiskProvision, writeRisk } from "@/api/actions/risks";
 import type { components } from "@/api/generated/schema";
@@ -47,6 +48,7 @@ import {
 import { percentRatio } from "@/i18n/format";
 
 import { categoryChoices, type ProvisionChoice, type ProvisionOptions } from "./provision-choices";
+import { lineBody, lineFields, type LineTexts } from "./risk-line";
 
 /** A risk, as the contract gives it. */
 type Risk = components["schemas"]["Risk"];
@@ -60,6 +62,12 @@ const PROBABILITY: ReadonlySet<string> = new Set(["/probability"]);
 /** An optional text as the contract writes it: none when left empty. */
 function orNull(value: string | undefined): string | null {
   return value === undefined || value === "" ? null : value;
+}
+
+/** The cost line a declaration carried (US-4990). */
+export interface DeclaredLine {
+  /** The disbursement entered, as the contract writes it; none for a line of hours. */
+  readonly disbursement: string | undefined;
 }
 
 /** What the form of a risk is given. */
@@ -77,8 +85,11 @@ export interface RiskFormProps {
    */
   readonly unmet: string | undefined;
   readonly options: ProvisionOptions;
-  /** The answer of the server, the dialog open or closed. */
-  readonly onDone: (answer: Risk) => void;
+  /**
+   * The answer of the server, the dialog open or closed, with the cost line the declaration
+   * carried: whether there was one, and its disbursement as typed, to say a severity that differs.
+   */
+  readonly onDone: (answer: Risk, line?: DeclaredLine) => void;
   /** Told that the write leaves, then that it is answered (`ReferenceForm.onWriting`). */
   readonly onWriting?: ((writing: boolean) => void) | undefined;
   readonly onClose: () => void;
@@ -314,6 +325,19 @@ export function RiskForm({
       : risk.provision_cost_category_is_active
         ? risk.provision_cost_category_label
         : detail("provisionLine.notAdmitted", { choice: risk.provision_cost_category_label });
+  const lineTexts: LineTexts = {
+    category: t("line.category"),
+    categoryNote: t("line.categoryNote"),
+    noLine: t("line.noLine"),
+    disbursement: t("line.disbursement"),
+    role: t("line.role"),
+    noRole: t("line.noRole"),
+    hours: t("line.hours"),
+    task: t("line.task"),
+    taskNote: t("line.taskNote"),
+    provisionTask: t("line.provisionTask"),
+  };
+  const declared = useRef<DeclaredLine | undefined>(undefined);
   const none: Asked = { categories: undefined, subprojects: undefined, tasks: undefined };
   const choices = provisionOpen ? askedOf(risk, options, heldLabel) : none;
   const provision =
@@ -338,6 +362,8 @@ export function RiskForm({
         ]
       : []),
     ...provision,
+    // The cost line, at the declaration alone: `RiskUpdate` does not take it (US-4990).
+    ...(risk === undefined ? lineFields(options.line, options.tasks, lineTexts) : []),
   ];
   const ask = (values: Draft): Promise<Outcome<Risk>> => {
     const { label = "", description, mitigation_notes: mitigation, probability = "0" } = values;
@@ -349,9 +375,19 @@ export function RiskForm({
     const provision = provisionBody(choices, values);
     // The probability in the declaration alone: `RiskUpdate` does not take it (H-04).
     if (risk === undefined) {
+      const line = lineBody(values);
+      declared.current =
+        line === undefined
+          ? undefined
+          : { disbursement: line.estimate_line.unit_disbursement ?? undefined };
       return writeRisk(projectId, {
         id: undefined,
-        body: { ...identity, ...provision, probability: percentRatio(probability) },
+        body: {
+          ...identity,
+          ...provision,
+          probability: percentRatio(probability),
+          ...(line === undefined ? {} : { first_line: line }),
+        },
       });
     }
     const modified = { id: risk.risk_id, lockVersion: risk.lock_version };
@@ -378,7 +414,9 @@ export function RiskForm({
           ? ANOTHER_OBJECT
           : inPercent(answer, PROBABILITY)
       }
-      onDone={onDone}
+      onDone={(answer) => {
+        onDone(answer, declared.current);
+      }}
       onWriting={onWriting}
       onClose={onClose}
       onClosed={onClosed}

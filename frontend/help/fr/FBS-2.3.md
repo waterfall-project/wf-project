@@ -14,7 +14,7 @@ La performance des projets en cours du périmètre, en valeur acquise. Sous le t
 **Périmètre du portefeuille**, au-dessus de la vue :
 
 - **États retenus** : les projets en cours, ceux en chiffrage, ceux terminés ; le dernier état retenu ne se relâche pas. La performance ne porte que sur les projets en cours.
-- **Du** et **Au**, la période, et **Calculé au**, la date de calcul, puis **Appliquer**. Une période qui finit avant de commencer est refusée à son champ, la vue non lue.
+- **Du** et **Au**, la période, et **Calculé au**, la date de calcul, puis **Appliquer**. Une période qui finit avant de commencer, ou qui dépasse cinq ans, est refusée à son champ, la vue non lue.
 - **Nœud d’organisation et ses descendants**.
 
 Le graphique :

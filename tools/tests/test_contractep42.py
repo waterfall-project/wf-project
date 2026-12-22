@@ -128,7 +128,8 @@ def test_each_modification_has_its_entry_under_1_4_0_then_1_5_0() -> None:
     # 1.4.0, one past the 1.3.0 of the reprise of EP-31 in EP-35: the design of EP-42 said 1.2.0,
     # written against a base that was still at 1.1.0 (#5930). The contract of EP-43 took main to
     # 1.4.0 as well (#5801): the reprise of EP-43 in EP-42 gathers both under 1.5.0 (#5982). The
-    # current version is held by the test of the contract of EP-39 (1.8.0, US-5070b).
+    # current version is held by the test of the contract of EP-39 (1.9.0, the reprise of EP-45 in
+    # EP-39).
     assert "`1.3.0` à `1.4.0`" in _decision("La version 1.4.0 : le contrat d'EP-42")
     assert "`1.5.0`" in _decision("La version 1.5.0 : la reprise d'EP-43 dans EP-42")
     for title, issue in (
@@ -174,7 +175,9 @@ def test_only_an_out_of_date_structure_of_the_examples_bears_a_date() -> None:
             if each["out_of_date_since"] is not None:
                 dated += 1
                 assert each["is_up_to_date"] is False, name
-    assert dated == len((213, 214, 215, 216, 206))
+    # `structures_amendments` (213 to 216), `structures` (206), `structures_own_estimate_late`
+    # (206).
+    assert dated == len((213, 214, 215, 216, 206, 206))
 
 
 @pytest.mark.story("US-4250")
@@ -241,7 +244,11 @@ def test_the_three_monthly_breakdowns_are_kinds_of_export() -> None:
     request = _component("schemas/exchanges.yaml", "ExportRequest")
     assert request["required"] == ["kind", "revision_id"]
     assert "reading" in request["properties"]
-    assert _bodies("requestExport") == ["export_spending_detail", "export_workload_detail"]
+    assert _bodies("requestExport") == [
+        "export_spending_detail",
+        "export_workload_detail",
+        "export_estimate_filtered",
+    ]
     assert "`/reading`" in _answer("requestExport", "422")
     assert "`/kind`" in _answer("requestExport", "422")
     assert "`estimate.read` for the estimate and the two monthly breakdown tables" in _answer(

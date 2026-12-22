@@ -17,9 +17,29 @@
       "sentence": "Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33 heures, dont le montant est celui de 7,33 heures."
     },
     {
+      "key": "WF-INTF-0100-A#f5dac2104252",
+      "requirement": "WF-INTF-0100-A",
+      "sentence": "Un devis exporté filtré, dont une charge est portée de 130 à 150 heures et auquel une ligne sans identifiant est ajoutée, réimporté sur son différentiel, met à jour la première et crée la seconde ; les tâches et les lignes absentes du fichier sont inchangées."
+    },
+    {
       "key": "WF-INTF-0110-A#bd469ac28825",
       "requirement": "WF-INTF-0110-A",
       "sentence": "Le devis d'un différentiel qui ajoute une ligne sous une tâche existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel."
+    },
+    {
+      "key": "WF-INTF-0120-A#0acc6d0fed79",
+      "requirement": "WF-INTF-0120-A",
+      "sentence": "Une ligne hors main-d'œuvre dont le fichier porte une quantité de 3 et un débours unitaire de 200 a un reste de 600."
+    },
+    {
+      "key": "WF-INTF-0120-A#0c67e94dfea3",
+      "requirement": "WF-INTF-0120-A",
+      "sentence": "Avec huit heures par jour, une ligne de main-d'œuvre dont le fichier porte une quantité de 2 et six jours a un reste de quarante-huit heures, soit vingt-quatre heures par unité."
+    },
+    {
+      "key": "WF-INTF-0120-A#2cc539057c1a",
+      "requirement": "WF-INTF-0120-A",
+      "sentence": "Un fichier de version 1 dont une ligne porte trois jours lui donne un reste de vingt-quatre heures, et ne change ni son rôle ni sa désignation."
     },
     {
       "key": "WF-INTF-0180-A#ade0abdb1ba2",
@@ -302,6 +322,11 @@
       "sentence": "La saisie d'une charge de 80 heures sur une ligne de quantité 1 budgétée à 100 heures, consommée dans l'année de référence, donne un montant réestimé de 80 fois le taux et laisse le montant budgété inchangé."
     },
     {
+      "key": "WF-DEV-0110-A#d1020d3e1e20",
+      "requirement": "WF-DEV-0110-A",
+      "sentence": "Depuis un différentiel qui ajoute une ligne de 100 heures à un rôle, le plan de charge présente pour ce rôle 100 heures de plus que depuis l'onglet « Projet »."
+    },
+    {
       "key": "WF-DEV-0060-A#89b7fa39b765",
       "requirement": "WF-DEV-0060-A",
       "sentence": "Sur un planning importé dont aucune tâche n'est rattachée à un lot, les totaux par lot sont absents plutôt que nuls ; après rattachement d'une récapitulative au lot 1, son total apparaît, et il vaut celui de son sous-arbre ; après rattachement d'une feuille à un lot, le total de ce lot est le montant des lignes de cette feuille."
@@ -310,6 +335,11 @@
       "key": "WF-DEV-0050-A#52fb4a7cb73b",
       "requirement": "WF-DEV-0050-A",
       "sentence": "La grille de devis ne présente pas le montant budgété ; une ligne dont la tâche se place deux ans après l'année de référence, avec une inflation de 2 %, affiche un montant réestimé supérieur de 4,04 % à son montant aux taux de l'année de référence."
+    },
+    {
+      "key": "WF-DEV-0050-A#f73bfc1507bd",
+      "requirement": "WF-DEV-0050-A",
+      "sentence": "Une ligne de quantité 3 et de charge 10 heures présente une charge de 10 heures ; le total des heures de la grille, comme celui d'une récapitulative qui la porte, en compte 30, comme le plan de charge."
     },
     {
       "key": "WF-DEV-0030-A#e6c446928b5b",

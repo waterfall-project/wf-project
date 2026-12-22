@@ -541,6 +541,8 @@ def bring_back(
         )
     )
     reported = _provisions_moved(tree, restoration.changed)
+    # Read before the deletion, which takes them out of the tree (``deleted_lineages``, US-4920).
+    lineages = frozenset(tree.nodes[each].lineage_id for each in removed)
     _park(tree, restoration.changed, removed)
     session.flush()
     if removed:
@@ -567,7 +569,7 @@ def bring_back(
         lines_reported(session, project_id, place.revision_id, reported)
     ids = tuple(state.object_id for state in restoring.restored)
     restoring.keep_present(taken(session, project_id, ids))
-    return redated.written(ids, former)
+    return replace(redated.written(ids, former), deleted_lineages=lineages)
 
 
 def _provisions_moved(tree: Tree, changed: tuple[ObjectState, ...]) -> tuple[UUID, ...]:

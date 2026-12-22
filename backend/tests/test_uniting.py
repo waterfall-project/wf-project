@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from waterfall.core.estimate.interface import PlacedNode, UnitedNode
-from waterfall.core.estimate.uniting import changes_of, named_alone, unite
+from waterfall.core.estimate.uniting import changes_of, unite
 from waterfall.core.planning.interface import UnitConstants
 
 REQUIREMENT = "WF-REV-0080-A"
@@ -224,11 +224,11 @@ def test_each_value_is_named_by_the_change_it_makes_other_last() -> None:
 
 
 @pytest.mark.requirement(REQUIREMENT)
-@pytest.mark.story("US-3150")
-def test_the_read_of_a_differential_never_says_other() -> None:
-    # ``listNodes`` of a differential keeps the values of ``NodeChange`` but ``other`` (EP-27;
-    # #5761): a line whose hours and re-estimate differ says its re-estimate alone; a task renamed
-    # alone stays modified, its changes empty, as a summary modified by its content.
+@pytest.mark.story("US-4920")
+def test_a_rename_and_hours_are_other_with_the_values_of_the_base() -> None:
+    # The read of a branch is the comparison of two revisions (US-4920, #6457, which revisits
+    # #5761): a line whose hours and re-estimate differ says its re-estimate and ``other``, the
+    # base giving both; a task renamed alone says ``other``, the base its label of before.
     base = [task("a-1", "t"), line("a-2", "l", "a-1", hours="12.5", reestimated_amount="1000.00")]
     compared = [
         task("b-1", "t", label="Reprise"),
@@ -236,8 +236,8 @@ def test_the_read_of_a_differential_never_says_other() -> None:
     ]
     union = unite(base, compared, CONSTANTS)
     found = {union.nodes[each].lineage_id: union.placed(each) for each in union.order}
-    assert (found["t"].changes, found["l"].changes) == (("other",), ("reestimated_amount", "other"))
-    named_alone(union)
-    read = {union.nodes[each].lineage_id: union.placed(each) for each in union.order}
-    assert (read["t"].difference, read["t"].changes) == ("modified", ())
-    assert (read["l"].difference, read["l"].changes) == ("modified", ("reestimated_amount",))
+    assert (found["t"].changes, found["t"].base) == (("other",), {"task.label": "Câblage"})
+    assert (found["l"].changes, found["l"].base) == (
+        ("reestimated_amount", "other"),
+        {"estimate_line.reestimated_amount": "1000.00", "estimate_line.hours": "12.5"},
+    )

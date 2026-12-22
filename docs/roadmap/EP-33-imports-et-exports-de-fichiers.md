@@ -741,6 +741,26 @@ mises à jour ordinaires (#4421).
 - écart : `WF-INTF-0120-A` — « Un fichier qui recopie une ligne avec sa lignée voit les deux lignes rejetées, et la ligne existante inchangée. » : constaté par EP-09, inchangé.
 - écart : `WF-INTF-0120-A` — « Un fichier sans date de revue applique les lignes qui ne terminent aucune tâche et rejette celles qui en termineraient une. » : idem.
 - écart : `WF-INTF-0120-A` — « Un onglet renommé dans Excel garde son sous-projet. » : US-3270.
+- écart : `WF-INTF-0120-A` — « Un reste à engager exporté, dont une ligne de main-d'œuvre reçoit un
+  autre rôle et une autre désignation, réimporté, met à jour ce rôle et cette désignation ; la ligne
+  garde ses jours restants, son montant est celui de ces jours au taux du rôle indiqué, son montant
+  budgété et sa lignée sont inchangés. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le
+  réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Une ligne hors main-d'œuvre dont le fichier porte une quantité de 3
+  et un débours unitaire de 200 a un reste de 600. » : ajouté par la spécification 1.0.16 (#6770) ;
+  EP-46 le réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Avec huit heures par jour, une ligne de main-d'œuvre dont le fichier
+  porte une quantité de 2 et six jours a un reste de quarante-huit heures, soit vingt-quatre heures
+  par unité. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Le rôle d'une ligne d'une tâche terminée, changé dans le fichier, est
+  rejeté au compte rendu. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise
+  (US-5240).
+- écart : `WF-INTF-0120-A` — « Un fichier de version 1 dont une ligne porte trois jours lui donne un
+  reste de vingt-quatre heures, et ne change ni son rôle ni sa désignation. » : ajouté par la
+  spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Une ligne de dix jours dont le fichier porte huit jours et un autre
+  rôle a un reste de huit jours au taux de ce rôle, et le compte rendu présente les deux écarts. » :
+  ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240).
 
 **Notes de réalisation.** Décision de l'auteur du 2026-11-21 : le fichier est refusé à l'ouverture.
 Écarté : rejeter au compte rendu chaque ligne de l'onglet, qui rend des milliers de rejets pour une
@@ -847,8 +867,16 @@ de rejeux du moteur (#4422).
 - écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
   heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
   EP-35 le réalise (US-4040).
-- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la
-  condition. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950).
+- écart : `WF-INTF-0100-A` — « Le même fichier importé sur la structure principale est refusé et
+  nomme la condition. » : réécrit par la spécification 1.0.16 (#6766), à la place du refus de
+  tout devis exporté filtré, de la spécification 1.0.15 ; EP-45 l'a réalisé (US-4950).
+- écart : `WF-INTF-0100-A` — « Un devis exporté filtré, dont une charge est portée de 130 à 150
+  heures et auquel une ligne sans identifiant est ajoutée, réimporté sur son différentiel, met à
+  jour la première et crée la seconde ; les tâches et les lignes absentes du fichier sont
+  inchangées. » : ajouté par la spécification 1.0.16 (#6766) ; EP-45 l'a réalisé (US-4950).
+- écart : `WF-INTF-0100-A` — « Importé sur un autre différentiel de la même révision, il met à jour
+  les lignes de même lignée, laisse les autres inchangées, et le compte rendu nomme le différentiel
+  d'où il vient. » : ajouté par la spécification 1.0.16 (#6766) ; EP-45 l'a réalisé (US-4950).
 
 **Notes de réalisation.** La proposition de #4422 fait foi : les lignes retirées entrent dans
 l'écriture de `write_lines`, un seul rejeu. Décision de l'auteur du 2026-11-21 : corriger sans mesure
@@ -891,6 +919,26 @@ une tâche qui a encore du reste, et de ne pas découvrir l'arrondi dans la gril
   dont la mise à zéro terminerait leur tâche selon la règle ci-dessus.
 - écart : `WF-INTF-0120-A` — « Une cellule de reste effacée sur une ligne connue la met à zéro. » : constaté par EP-09 ; US-3200 en écarte la colonne absente.
 - écart : `WF-INTF-0120-A` — « Un onglet renommé dans Excel garde son sous-projet. » : US-3270.
+- écart : `WF-INTF-0120-A` — « Un reste à engager exporté, dont une ligne de main-d'œuvre reçoit un
+  autre rôle et une autre désignation, réimporté, met à jour ce rôle et cette désignation ; la ligne
+  garde ses jours restants, son montant est celui de ces jours au taux du rôle indiqué, son montant
+  budgété et sa lignée sont inchangés. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le
+  réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Une ligne hors main-d'œuvre dont le fichier porte une quantité de 3
+  et un débours unitaire de 200 a un reste de 600. » : ajouté par la spécification 1.0.16 (#6770) ;
+  EP-46 le réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Avec huit heures par jour, une ligne de main-d'œuvre dont le fichier
+  porte une quantité de 2 et six jours a un reste de quarante-huit heures, soit vingt-quatre heures
+  par unité. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Le rôle d'une ligne d'une tâche terminée, changé dans le fichier, est
+  rejeté au compte rendu. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise
+  (US-5240).
+- écart : `WF-INTF-0120-A` — « Un fichier de version 1 dont une ligne porte trois jours lui donne un
+  reste de vingt-quatre heures, et ne change ni son rôle ni sa désignation. » : ajouté par la
+  spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240).
+- écart : `WF-INTF-0120-A` — « Une ligne de dix jours dont le fichier porte huit jours et un autre
+  rôle a un reste de huit jours au taux de ce rôle, et le compte rendu présente les deux écarts. » :
+  ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240).
 
 **Notes de réalisation.** #3978, confronté au livré le 2026-11-21 (`epic/EP-08`,
 `core/estimate/remaining/analysing.py`, `_close`) : le service suit déjà la règle de la 1.0.7 — une

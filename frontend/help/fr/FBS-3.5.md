@@ -2,7 +2,7 @@
 
 ## Ce que montre l’écran
 
-L’écran des paramètres de coûts réels porte la correspondance de l’extraction des coûts réels, sa seule section. Elle dit comment Waterfall lit l’extraction des coûts réels de l’ERP, pour toute l’installation. L’ERP nomme ses colonnes à sa façon : pour chacune des cinq colonnes que l’import lit — **Sous-projet** (l’élément d’OTP), **N° de pièce**, **Poste**, **Date de pièce**, **Montant** —, la liste des intitulés qui la désignent dans l’extraction ; puis les **Colonnes conservées**, celles de l’extraction que Waterfall garde à titre d’information et restitue à la consultation des lignes importées.
+L’écran des paramètres de coûts réels porte la correspondance de l’extraction des coûts réels, sa seule section. Elle dit comment Waterfall lit l’extraction des coûts réels de l’ERP, pour toute l’installation. L’ERP nomme ses colonnes à sa façon : pour chacune des cinq colonnes que l’import lit — **Élément d’OTP**, **N° de pièce**, **Poste de la pièce**, **Date de pièce**, **Montant** —, la liste des intitulés qui la désignent dans l’extraction ; puis les **Colonnes conservées**, celles de l’extraction que Waterfall garde à titre d’information et restitue à la consultation des lignes importées.
 
 Le poste est facultatif, les quatre autres colonnes sont exigées. Au-dessus des listes, une barre dit les colonnes exigées qui n’ont pas d’intitulé, ou que la correspondance est complète. Elle est vide à l’installation, et se règle avant l’import des coûts réels, qui lit cette correspondance.
 

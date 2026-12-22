@@ -40,6 +40,7 @@ from imports_trial import (
     trial_file,
     withdraw,
 )
+from opening_support import opened_revision
 from planning_support import give_a_task
 from projects_support import Scene, put_in_state
 from projects_support import scene as make_scene
@@ -68,6 +69,7 @@ if TYPE_CHECKING:
     from realm import TestRealm
     from sqlalchemy import Engine
 
+    from waterfall.core.exchanges.interface import ImportTarget
     from waterfall.platform.database import Database
     from waterfall.platform.keycloak import Keycloak
     from waterfall.platform.queue import TaskQueue
@@ -133,13 +135,9 @@ def task_of(database: Database, import_id: str) -> BackgroundTask:
 
 def open_revision(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project as its manager does."""
-    response = api.post(
-        f"{PROJECTS}/{stage.project['project_id']}/revisions",
-        headers=stage.manager.headers,
-        json={},
+    return opened_revision(
+        api, f"{PROJECTS}/{stage.project['project_id']}/revisions", stage.manager.headers
     )
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 def marked(api: ContractClient, stage: Scene, worker: Worker, database: Database) -> UUID:
@@ -569,9 +567,9 @@ def test_the_head_is_parsed_before_the_opening_takes_the_lock_of_the_project_the
             assert release.wait(20)
             return super().parse_header(head)
 
-        def judge_header(self, session: Session, parsed: Any) -> None:
+        def judge_header(self, session: Session, parsed: Any, target: ImportTarget) -> None:
             judged_locked.append(_project_locked(database, project_id))
-            super().judge_header(session, parsed)
+            super().judge_header(session, parsed, target)
 
     stand_in(monkeypatch, "remaining", Slow())
     upload_id = deposited(api, stage.manager, trial_file(*ROWS))
