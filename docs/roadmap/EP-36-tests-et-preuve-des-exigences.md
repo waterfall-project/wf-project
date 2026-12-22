@@ -534,6 +534,8 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
   que `make requirements` ne lit pas, et #7140 — une marque d'exigence posée dans un `pytest.param`
   ou rangée dans un nom, ignorée sans erreur : un lot ajouté, US-3450b #7141, opus, ≈ 230, après
   US-3450.
+- #7170 — la barre latérale ouverte par Ctrl+B en écran étroit rend le focus à son bouton, et
+  non à l'élément d'où l'on vient : un lot ajouté, US-4810d #7180, sonnet, ≈ 40, après US-4810c.
 
 ## Conception
 
