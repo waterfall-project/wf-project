@@ -6003,9 +6003,9 @@ The sockets are closed there: an example that passes needs neither database, nor
 browser. A sentence modified in the document changes key; the fixture of the old one
 then makes the chain fail, and it is rewritten from the new sentence.
 
-_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and the
-examples that no fixture cites yet are listed, without failure: their number decreases with
-the computation epics (EP-06 to EP-11).
+_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and each
+example counts in one class alone: tested by the harness, out of the harness, waiting for its
+test, or not covered, which fails. A fixture that cites an example is not its test.
 
 ## Error envelope and error codes
 

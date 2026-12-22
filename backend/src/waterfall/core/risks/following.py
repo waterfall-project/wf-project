@@ -156,6 +156,39 @@ def follow_provision_lines(
     advance_risks(session, project_id, [each.risk_id for each in named])
 
 
+def evaluation_copied(
+    row: RiskEvaluation, copy: RevisionCopy, structure_id: UUID, line_id: UUID | None
+) -> RiskEvaluation:
+    """Give the evaluation of a risk as the revision opened takes it up, not written.
+
+    Pure: ``structure_id`` the copy of its own estimate — empty for a risk occurred, whose own
+    estimate is not taken up —, ``line_id`` the copy of its provision line, none without one. What
+    the source holds of the risk is kept, the severity and the cost at occurrence included. The
+    numeric examples of WF-RIS-0010 replay it (US-4730).
+    """
+    return RiskEvaluation(
+        project_id=copy.project_id,
+        risk_id=row.risk_id,
+        revision_id=copy.target,
+        probability=row.probability,
+        state=row.state,
+        structure_id=structure_id,
+        provision_node_id=line_id,
+        provision_cost_category_id=row.provision_cost_category_id,
+        provision_subproject_id=row.provision_subproject_id,
+        provision_task_lineage_id=row.provision_task_lineage_id,
+        occurrence_cost=row.occurrence_cost,
+        severity=row.severity,
+        occurrence_frozen_cost=row.occurrence_frozen_cost,
+        occurrence_earned_value=row.occurrence_earned_value,
+        occurrence_tasks=row.occurrence_tasks,
+        created_at=copy.at,
+        created_by=copy.author,
+        updated_at=copy.at,
+        updated_by=copy.author,
+    )
+
+
 def copy_evaluations(copy: RevisionCopy) -> None:
     """Take up the evaluations of the source in the revision opened, under their copies' names.
 
@@ -191,29 +224,8 @@ def copy_evaluations(copy: RevisionCopy) -> None:
             provisions[ids[row.provision_node_id]] = label
     for row, _ in rows:
         line = row.provision_node_id
-        session.add(
-            RiskEvaluation(
-                project_id=copy.project_id,
-                risk_id=row.risk_id,
-                revision_id=copy.target,
-                probability=row.probability,
-                state=row.state,
-                structure_id=structures[row.structure_id],
-                provision_node_id=None if line is None else ids[line],
-                provision_cost_category_id=row.provision_cost_category_id,
-                provision_subproject_id=row.provision_subproject_id,
-                provision_task_lineage_id=row.provision_task_lineage_id,
-                occurrence_cost=row.occurrence_cost,
-                severity=row.severity,
-                occurrence_frozen_cost=row.occurrence_frozen_cost,
-                occurrence_earned_value=row.occurrence_earned_value,
-                occurrence_tasks=row.occurrence_tasks,
-                created_at=copy.at,
-                created_by=copy.author,
-                updated_at=copy.at,
-                updated_by=copy.author,
-            )
-        )
+        line_id = None if line is None else ids[line]
+        session.add(evaluation_copied(row, copy, structures[row.structure_id], line_id))
     session.flush()
     rename_own_estimates(session, copy.project_id, estimates)
     rename_provisions(session, copy.project_id, provisions)

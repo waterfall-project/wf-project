@@ -349,6 +349,15 @@ def _apply(
     session.flush()
 
 
+def frozen_share(cost: Decimal, added: Decimal) -> Decimal:
+    """Give the share of a cost at occurrence that the lines the occurrence added do not hold.
+
+    Pure, signed: ``added`` the re-estimated amount of those lines once merged. What the risk costs
+    today is this share and those lines (``occurred_costs``; EP-30, "La survenance").
+    """
+    return cost - added
+
+
 def _frozen(
     session: Session,
     held: tuple[Risk, RiskEvaluation, UUID],
@@ -368,7 +377,7 @@ def _frozen(
     risk, evaluation, main = held
     added = traced_lines(session, risk.project_id, main, risk.id)
     merged = reestimated_sum(session, risk.project_id, added)
-    evaluation.occurrence_frozen_cost = cost - merged
+    evaluation.occurrence_frozen_cost = frozen_share(cost, merged)
     if judged.completed_tasks or judged.reopened_tasks:
         evaluation.occurrence_earned_value = judged.earned_value
         evaluation.occurrence_tasks = {
