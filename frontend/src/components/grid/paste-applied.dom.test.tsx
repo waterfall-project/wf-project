@@ -171,7 +171,7 @@ describe("a paste applied", () => {
     expect(within(refusals()).getByText("Mise en service")).toBeVisible();
   });
 
-  it("counts once the row the preview refuses and the confirmation refuses again, on a partial plan [WF-IHM-0050-A, #5708]", async () => {
+  it("counts once the row the preview refuses and the confirmation refuses again, on a partial plan [WF-IHM-0050-A] [#5708]", async () => {
     // The plan refuses the second row (`paste_plan_unknown_category`: two rows accepted) and the
     // confirmation judges it again, refused once more (`paste_applied_rejudged`): the rows written
     // are the two the plan accepted, not those less a refusal that was never among them.

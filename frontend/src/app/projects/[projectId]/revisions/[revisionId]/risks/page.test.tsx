@@ -449,7 +449,7 @@ describe("the screen of the risks", () => {
     expect(grids.risks[0]?.risks.totals).toEqual(answer.totals);
   });
 
-  it("asks the server the trends and the sort by the trend the address names, under the names of the contract [US-3160, WF-RIS-0040-A]", async () => {
+  it("asks the server the trends and the sort by the trend the address names, under the names of the contract [US-3160] [WF-RIS-0040-A]", async () => {
     await risksAt({ trends: "up,unknown,new", sort_by: "trend", sort_order: "desc" });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,

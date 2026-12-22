@@ -565,7 +565,7 @@ describe("the modification of the contributors of a project", () => {
     );
   });
 
-  it("writes the list read with the participant added, which the project terminal accepts [US-3580, WF-CYC-0100-A]", async () => {
+  it("writes the list read with the participant added, which the project terminal accepts [US-3580] [WF-CYC-0100-A]", async () => {
     const client = serve();
     render(list(AVAILABLE, WHOLE, WHOLE, true));
     const form = await modify();
@@ -966,7 +966,7 @@ describe("the modification of the contributors of a project", () => {
       ).toBeInTheDocument();
     });
 
-    it("keeps the proposals of the server above the search, and offers a participant alone on a terminal project [US-3590, US-3580]", async () => {
+    it("keeps the proposals of the server above the search, and offers a participant alone on a terminal project [US-3590] [US-3580]", async () => {
       serve({ [SEARCH]: "contributor_candidates" });
       render(list(AVAILABLE, WHOLE, WHOLE, true));
       const form = await modify();

@@ -40,7 +40,7 @@ const EXPECTED = {
 
 describe("the report of the update of a structure", () => {
   it.each(["fr", "en"] as const)(
-    "counts the link the update removes among what is removed, and ranges it with it, in %s [US-4550, US-4460]",
+    "counts the link the update removes among what is removed, and ranges it with it, in %s [US-4550] [US-4460]",
     (locale) => {
       const report = withLinkRemoved();
       render(
@@ -61,7 +61,7 @@ describe("the report of the update of a structure", () => {
 
   // A removed link asks the user no question, like a removed task: a report that signals nothing is
   // applied without one, so only what is kept, or a refusal, is a signal.
-  it("signals nothing for a link removed: only what is kept, or a refusal, is a signal [US-4550, US-4460]", () => {
+  it("signals nothing for a link removed: only what is kept, or a refusal, is a signal [US-4550] [US-4460]", () => {
     const base = withLinkRemoved();
     const removedOnly: Report = {
       ...base,

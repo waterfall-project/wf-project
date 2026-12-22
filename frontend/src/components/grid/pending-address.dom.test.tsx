@@ -356,7 +356,7 @@ describe("the navigations held while a write of the screen answers (FGR-04)", ()
     },
   );
 
-  it("leaves the next navigation held when the one before threw as it left, and forgets the hold [US-3900b, #5594]", async () => {
+  it("leaves the next navigation held when the one before threw as it left, and forgets the hold [US-3900b] [#5594]", async () => {
     // `router.push` can throw (an address Next refuses): the navigation held fails, the one asked
     // after it is judged alone, and the hold is cleared, so that the next click goes at once.
     const answer = written();
@@ -388,7 +388,7 @@ describe("the navigations held while a write of the screen answers (FGR-04)", ()
     }
   });
 
-  it("keeps an entry typed after a navigation under way, while the next is held behind a write [US-3900b, #5594]", async () => {
+  it("keeps an entry typed after a navigation under way, while the next is held behind a write [US-3900b] [#5594]", async () => {
     // A search that left (a navigation under way, none held), then a write begins and a sort is
     // held: the sort goes into the streak of the search, so the entry typed once the search was
     // sent survives the arrival of the address the sort brings.
