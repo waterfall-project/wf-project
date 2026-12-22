@@ -138,11 +138,13 @@ export const SHORTCUTS = {
     name: "names.insertTask",
     screens: ["planning"],
   },
+  // Holds on no screen: the one grid where Insert inserts a task, the planning, offers no line
+  // (#6895), so the panel lists it nowhere.
   insertLine: {
     keys: "Control+Insert",
     group: "structure",
     name: "names.insertLine",
-    screens: ["planning"],
+    screens: [],
   },
   insertLineFirst: {
     keys: "Insert",

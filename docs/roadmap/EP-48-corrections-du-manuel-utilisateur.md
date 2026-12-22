@@ -113,6 +113,11 @@ par l'auteur le même jour :
 - #6890 — rattaché à EP-45, corrigé par US-4990 (#6450) ;
 - #6891 — reporté → EP-46.
 
+Deux constats de la traduction du manuel, ouverts le 2026-12-22, rattachés par l'auteur le même jour :
+
+- #7144, #7145 — deux libellés anglais (« Amendments and risk estimates of risks », « Lot or post ») —
+  US-5360.
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
@@ -308,7 +313,7 @@ total change.
 
 ## US-5360 — Les textes de l'écran disent ce que le serveur calcule, et nomment la qualité de participant comme la spécification
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — quatre textes des catalogues de messages
 - **opérations** : `getPortfolioCostCurve`, `listContributors`, `searchContributorCandidates`, `listRisks`
 - **issue** : #7092
@@ -324,6 +329,11 @@ qui sont réellement là, **afin de** ne pas chercher un chiffre ou une commande
 - propre à l'US (#6894) : l'aide de l'écran des contributeurs, et tout autre texte qui nomme cette qualité « Contributeur », suit, dans les deux langues.
 - propre à l'US (#6895) : la liste des raccourcis du planning n'annonce plus Ctrl+Inser, « Insérer une ligne de coût », que sa grille n'offre pas ; les grilles de devis et de reste à engager l'annoncent toujours.
 - propre à l'US (#6896) : l'infobulle de la colonne « Gravité » du registre des risques dit l'écart net que le chiffrage du risque fait au projet, lignes de provision exclues, calculé par le serveur ; celle de « Coût à la survenance », la gravité du risque quand il a été déclaré survenu, que ni les réestimations ni la terminaison de ses tâches ne changent ; en français et en anglais, dans le vocabulaire d'EP-45 (« chiffrage »).
+
+**Notes de réalisation.** Deux libellés anglais ajoutés (décision de l'auteur du 2026-12-22) :
+`revisionScreen.dependents.title` devient « Amendments and risk estimates » (#7144) ;
+`columns.planning.attachment.help` devient « Work package or order item of the work breakdown the
+task belongs to. » (#7145).
 
 **Hors périmètre.** L'aide FBS-4.6, corrigée par #6897. Le renommage de la valeur `contributor` du
 contrat.
