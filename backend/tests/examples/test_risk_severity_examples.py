@@ -9,27 +9,36 @@ given by category of cost, one line in each: the lines of one category are summe
 (``test_risk_severity.py``) holds on the base, its two lines in one category.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 from uuid import UUID, uuid4
 
 import pytest
 
-from waterfall.core.estimate.costing import basis_from, priced
+from waterfall.core.estimate.costing import Basis, basis_from, priced
 from waterfall.core.estimate.indicating import Row, total_amount
+from waterfall.core.estimate.provisioning import ProvisionEntry, provision_line
 from waterfall.core.estimate.severities import severity_of
-from waterfall.core.planning.interface import BearingTask, WorkInstant
+from waterfall.core.planning.interface import BearingTask, FacetCreation, WorkInstant
 from waterfall.core.projects.interface import ProjectFacts
 from waterfall.core.risks.commands import IDENTIFIED
 from waterfall.core.risks.reading import provision_of, recorded_severity
 from waterfall.core.risks.tables import RiskEvaluation
+from waterfall.platform.audit import Act
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from sqlalchemy.orm import Session
+
+    from waterfall.core.estimate.tables import EstimateLine
+
 Example = dict[str, object]
+AT = datetime(2026, 3, 2, 9, tzinfo=UTC)
 WEEK = (Decimal(8),) * 5 + (Decimal(0),) * 2
+# ``provision_line`` reads no session: none is given.
+NO_SESSION = cast("Session", None)
 CATEGORIES = {name: uuid4() for name in ("Études", "Matériel", "Transport", "Montage", "Câbles")}
 
 
@@ -103,15 +112,30 @@ def test_a_line_of_1000_pushed_into_the_next_year_at_3_percent_counts_30(
     assert severity_of(own, base, base.keys()) == Decimal(cast("str", case["severity"]))
 
 
+def _provision_line(amount: Decimal) -> EstimateLine:
+    """Give the provision line of a risk declared on a task of a week, at this amount."""
+    revision = uuid4()
+    start, finish = WorkInstant(date(2026, 3, 2)), WorkInstant(date(2026, 3, 6), Decimal(8))
+    bearer = BearingTask(
+        uuid4(), revision, "Étude", start, finish, WEEK, "not_started", is_main=True
+    )
+    entry = ProvisionEntry("Retard", uuid4(), None, amount)
+    creation = FacetCreation(NO_SESSION, uuid4(), revision, uuid4(), bearer, entry, Act(None, AT))
+    basis = Basis(revision, 2026, Decimal(0), has_reference=False, activity_id=None)
+    return provision_line(creation, entry, basis)
+
+
 @pytest.mark.requirement("WF-RIS-0080-A")
 def test_an_own_estimate_that_only_abandons_a_task_of_100_bears_no_provision_and_changes_no_total(
     example: Callable[[str], Example],
 ) -> None:
     # « Un devis propre qui n'abandonne qu'une tâche de 100 donne une gravité de -100 : le registre
     # présente le risque comme une opportunité, sa provision est nulle, et le total du devis est
-    # celui du projet sans lui. » That the register gives the severity signed is held on the base,
-    # by ``test_an_own_estimate_that_only_abandons_a_task_of_100_is_an_opportunity_of_minus_100``
-    # (``test_risk_severity.py``).
+    # celui du projet sans lui. » That the register gives the severity signed, and that the total of
+    # the project is unchanged once its lines are written, are held on the base, by
+    # ``test_an_own_estimate_that_only_abandons_a_task_of_100_is_an_opportunity_of_minus_100``
+    # (``test_risk_severity.py``). Here the total counts the provision line the production gives
+    # (``provision_line``), not written.
     case = cast("Example", example("WF-RIS-0080-A#bf900fdf50f0")["abandoned"])
     severity = _severity(case)
     assert severity == Decimal(cast("str", case["severity"]))
@@ -121,7 +145,8 @@ def test_an_own_estimate_that_only_abandons_a_task_of_100_bears_no_provision_and
         Row(uuid4(), category, None, amount, is_labour=False)
         for category, amount in _totals(case, "base").items()
     ]
-    borne = Row(uuid4(), uuid4(), None, provision, is_labour=False)
+    line = _provision_line(provision)
+    borne = Row(line.node_id, line.cost_category_id, None, line.reestimated_amount, is_labour=False)
     expected = Decimal(cast("str", case["estimate"]))
     assert total_amount([*lines, borne], {}).value == total_amount(lines, {}).value == expected
 

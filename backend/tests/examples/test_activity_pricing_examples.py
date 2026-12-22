@@ -157,6 +157,10 @@ def test_no_calculation_of_a_project_reads_its_probability_of_winning() -> None:
     # under which the cache keeps what a project contributes to the portfolio, whose weight is the
     # probability (WF-PRJ-0090): a probability changed must miss the entry kept. It is a key, no
     # figure.
+    # The limits of the guard, which looks for one string in five modules: it sees neither another
+    # module of the core, nor an indirect read (``ProjectFacts`` unpacked by position, ``astuple``
+    # or ``asdict``, a name composed for ``getattr``), nor a function outside these modules that
+    # would weigh a figure itself.
     sources = {name: sorted((CORE / name).rglob("*.py")) for name in CALCULATING}
     assert all(sources.values()), "a module of the core has moved: the guard reads nothing of it"
     named = [
