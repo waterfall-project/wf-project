@@ -23,3 +23,40 @@ export function beginning(text: string, rest = ""): RegExp {
  * colon.
  */
 export const FOLLOWING = beginning(catalogue.tasks.toggle, String.raw`\s:`);
+
+/**
+ * The button of the tracker with exactly one task followed: the text of the plural of the
+ * catalogue for one (`one { : # tâche suivie}`), with its number.
+ */
+const [TOGGLE_START = ""] = catalogue.tasks.toggle.split("{", 1);
+const TOGGLE_ONE = /\{count, plural,.*?\bone \{([^}]*)\}/.exec(catalogue.tasks.toggle)?.[1];
+if (TOGGLE_ONE === undefined) {
+  throw new Error("No `one {…}` in the plural of the toggle of the tracker in the catalogue");
+}
+export const FOLLOWING_ONE = beginning(`${TOGGLE_START}${TOGGLE_ONE.replace("#", "1")}`);
+
+/** The name of the panel of the tasks and messages, the dialog the tracker opens. */
+export const PANEL = catalogue.tasks.panel;
+
+/** What the tracker calls the marking of a revision, before the name of its version. */
+export const MARKING_TASK = catalogue.enums.BackgroundTaskRef.kind.revision_mark;
+
+/** What the tracker calls the application of an import, before the name of its file. */
+export const APPLYING_TASK = catalogue.enums.BackgroundTaskRef.kind.import_apply;
+
+/** The button that applies an import, on the report of its reading. */
+export const APPLY_IMPORT = catalogue.exchanges.report.apply;
+
+/** The button of the tracker, whatever it counts: its name begins with that of the panel. */
+export const TRACKER = beginning(catalogue.tasks.panel);
+
+/**
+ * A statement of the tracker about a task, as a pattern: a text of the
+ * catalogue with its `{task}` told (`started`, `succeeded`), the white space of the text of the
+ * browser taken for any. Not anchored: the caller says where it begins and ends.
+ */
+export function statement(template: string, task: string): RegExp {
+  const text = template.replace("{task}", () => task);
+  const escaped = text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+  return new RegExp(escaped.replaceAll(/[\s\u00a0\u202f]+/g, String.raw`\s`));
+}

@@ -4,6 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
+import { PANEL, TRACKER } from "./names";
 
 // The journey of an amendment (US-0510), against the fake back, which keeps nothing: it serves the
 // first example of each operation whatever was sent. The amendment is prepared from the current
@@ -78,8 +79,8 @@ test("contractualises the amendment: the report read with its marks, the version
   // The merge is followed in « Tâches de fond ». The fake back reads any task by its first example,
   // under another identifier than the queued merge's: the end of the merge, and the reference it
   // tells, are proven by `amendment.dom.test.tsx`, which reads the examples of the merge.
-  await page.getByRole("button", { name: /^Tâches et messages/ }).click();
-  const tasks = page.getByRole("dialog", { name: "Tâches et messages" });
+  await page.getByRole("button", { name: TRACKER }).click();
+  const tasks = page.getByRole("dialog", { name: PANEL });
   await expect(tasks.getByRole("region", { name: "Tâches de fond" })).toBeVisible({
     timeout: WORKING,
   });

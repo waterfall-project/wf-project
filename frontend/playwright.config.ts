@@ -591,6 +591,7 @@ function releaseProjects(): Project[] {
         REFERENCE_PATHS,
         FAKE_BACK_ALONE,
         BACKS_UP_THE_PLATFORM,
+        UNIT_TESTS,
       ],
       grep: VERSION_PATHS,
       grepInvert: [REALM_WIDE, PLATFORM_WIDE, SERIAL],

@@ -16,10 +16,11 @@ renders, differs after the passage from before it — admits:
 - that the pod of Redis is replaced;
 - that requests held during the passage no longer name the first administrator, their session lost
   with Redis, which is what a user who has to sign in again sees: a page that is not the account,
-  without the digest of an error, or the screen of a session lost, which the front answers 500;
+  without the digest of an error, or the redirection to the sign-in page, 307, which the front
+  gives a session lost (#7063);
 - that requests held while Redis is replaced say the cache unavailable, its pod gone and the next
-  not yet reached — the restart itself —, on a page or answered 500, as long as a screen of a
-  session lost follows the last of them in the passage, and those screens outnumber them: Redis
+  not yet reached — the restart itself —, on a page or answered 500, as long as a session
+  lost follows the last of them in the passage, and those redirections outnumber them: Redis
   came back, lost its sessions, and stayed back longer than it was gone. A cache that stays out of
   reach to the end of the passage, or most of it, is not admitted. Any other failure — another
   status, another error, a request that does not end — still fails the trial;
@@ -39,7 +40,7 @@ from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
 from wftools import REPOSITORY, chartload
-from wftools.chartload import ANSWERED, SIGNED_OUT, Tally
+from wftools.chartload import ANSWERED, LED_TO_SIGN_IN, SIGNED_OUT, Tally
 from wftools.production import check_signed_in
 
 if TYPE_CHECKING:
@@ -59,12 +60,12 @@ PUBLISHED = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 FINDING = re.compile(r"#\d+")
 DIGEST = ", digest "
 """How a failed request names the digest of the error its page streamed (``chartload``)."""
-LOST = "WATERFALL_SESSION_LOST"
-"""The digest of the page of the front whose session is lost: the user is to sign in again."""
 CACHE = "WATERFALL_COMPONENT_UNAVAILABLE;cache"
 """The digest of the page of the front that cannot reach Redis, its sessions out of reach."""
 ERROR = f"{ANSWERED} 500,"
 """How a request answered 500 begins, the status the front gives its error screens."""
+LOST = f"{LED_TO_SIGN_IN}: 307 "
+"""How a request whose session is lost begins: the front leads it to the sign-in page, 307."""
 TEMPLATE = "pod-template-hash"
 """The label the Deployment gives each pod, derived from the pod it renders."""
 
@@ -173,28 +174,27 @@ def digest_of(failure: str) -> str | None:
 
 
 def signed_out(failure: str) -> bool:
-    """Say whether a failed request is one of a user signed out: on a page, not the account.
+    """Say whether a failed request is one of a user signed out.
 
-    A page that is not the account without the digest of an error — the sign-in —, or the screen
-    of a session lost, on a page or answered 500, the status the front gives it. A page that says
-    another error — the API out of reach — is not one, nor another status, whatever its digest: a
-    proxy that answers 502 or 503 is not the front saying a session lost.
+    The redirection, 307, to the sign-in page that the front gives a session lost (#7063); or a
+    page that is not the account without the digest of an error — the sign-in. A page that says
+    an error — the API out of reach — is not one, nor is a 500 that names a session lost: the
+    front no longer answers it for a page, only for a streamed screen or an action, which these
+    requests are not.
     """
-    digest = digest_of(failure)
-    if failure.startswith(SIGNED_OUT):
-        return digest in {None, LOST}
-    return failure.startswith(ERROR) and digest == LOST
+    page = failure.startswith(SIGNED_OUT) and digest_of(failure) is None
+    return failure.startswith(LOST) or page
 
 
 def lost(failure: str) -> bool:
-    """Say whether a failed request is the screen of a session lost, Redis back without it."""
-    return signed_out(failure) and digest_of(failure) == LOST
+    """Say whether a failed request is a session lost, Redis back without it."""
+    return failure.startswith(LOST)
 
 
 def restarting(failure: str) -> bool:
     """Say whether a failed request is a page of the front that says the cache unavailable.
 
-    On a page, or answered 500 as the screen of a session lost is; not another status.
+    On a page, or answered 500, the status the front gives an error screen; not another status.
     """
     return failure.startswith((SIGNED_OUT, ERROR)) and digest_of(failure) == CACHE
 
@@ -202,12 +202,12 @@ def restarting(failure: str) -> bool:
 def unexplained(tally: Tally) -> Tally:
     """Return the tally without the requests Redis made anew explains; say how many there were.
 
-    The requests signed out, and those that said the cache unavailable before the last screen of a
-    session lost, as long as those screens outnumber them: Redis replaced, then back without its
+    The requests signed out, and those that said the cache unavailable before the last session
+    lost, as long as those redirections outnumber them: Redis replaced, then back without its
     sessions, for longer than it was gone — 15, 123 and 151 caches unavailable against 2087, 976
-    and 2023 sessions lost in the passages of 2026-12-21. The sign-in page, without a digest, does
-    not say Redis came back. One that says the cache unavailable after the last session lost, or a
-    cache out of reach longer than Redis was back, is not explained.
+    and 2023 sessions lost in the passages of 2026-12-21. The sign-in page itself, without a
+    digest, does not say Redis came back. One that says the cache unavailable after the last session
+    lost, or a cache out of reach longer than Redis was back, is not explained.
     """
     # The order of the tally is the order in which requests ended, on THREADS threads: a request
     # that said the cache unavailable may end just after a session lost another thread saw, the two
@@ -227,8 +227,8 @@ def unexplained(tally: Tally) -> Tally:
     signed = sum(1 for failure in tally.failed if signed_out(failure))
     print(
         f"  {signed} requests no longer named the first administrator, {len(screens)} of them on "
-        f"the screen of a session lost, and {len(restarted)} of {len(before)} that said the cache "
-        f"unavailable before Redis came back were admitted, Redis made anew ({SHOWN})",
+        f"the redirection of a session lost, and {len(restarted)} of {len(before)} that said the "
+        f"cache unavailable before Redis came back were admitted, Redis made anew ({SHOWN})",
         flush=True,
     )
     return Tally(sent=tally.sent, failed=kept)
