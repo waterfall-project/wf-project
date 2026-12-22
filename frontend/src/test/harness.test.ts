@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { PlaywrightTestConfig } from "@playwright/test";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The platform of `make dev`, whose servers the end-to-end paths must never play against (#150).
 const COMPOSE = readFileSync(
@@ -712,6 +712,17 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
     ]);
   });
 
+  // Playwright lists the paths once, for the tests that read them: listed inside a test, the first
+  // went over its five seconds on a runner that plays the other tests beside (#7113). Measured on
+  // the poste, 2026-12-22: the two listings and the whole file take 2.4 s; the limit is eight
+  // times that, for a runner several times slower.
+  let everyPath: Listing;
+  let releasedPaths: Listing;
+  beforeAll(() => {
+    everyPath = allPaths();
+    releasedPaths = releasePlays();
+  }, 20_000);
+
   /** The titles of a listing that cite the paths of a version, by file. */
   function versionPaths(found: Listing): Record<string, string[]> {
     const cited = [...found]
@@ -724,7 +735,7 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
   }
 
   it("has no path of a version among those it leaves out, which no run would then play", () => {
-    const left = Object.values(versionPaths(allPaths()))
+    const left = Object.values(versionPaths(everyPath))
       .flat()
       .filter((title) => /@realm-wide|@platform-wide|@serial/.test(title));
     expect(left).toEqual([]);
@@ -778,9 +789,9 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
       "service/project-manager-indicators.spec.ts": 1,
       "witness.spec.ts": 1,
     };
-    expect(counts(versionPaths(allPaths()))).toEqual(all);
+    expect(counts(versionPaths(everyPath))).toEqual(all);
     const { "witness.spec.ts": witness, ...played } = all;
     expect(witness).toBe(1);
-    expect(counts(versionPaths(releasePlays()))).toEqual(played);
+    expect(counts(versionPaths(releasedPaths))).toEqual(played);
   });
 });

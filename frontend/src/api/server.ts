@@ -19,7 +19,7 @@
  */
 import "server-only";
 
-import { requestBearer } from "@/session/tokens";
+import { requestBearer, SessionLost } from "@/session/tokens";
 
 import { type ApiClient, type Connections, createApiClient } from "./client";
 
@@ -89,8 +89,26 @@ export function serverClient(options: { readonly session?: "optional" } = {}): A
   const optional = options.session === "optional";
   return createApiClient({
     ...apiAt(),
-    bearer: isMockAuthentication() ? () => MOCK_TOKEN : () => requestBearer(optional),
+    bearer: isMockAuthentication() ? () => MOCK_TOKEN : () => bearerOf(optional),
   });
+}
+
+/**
+ * The token of the request, or `SessionLost` — which, for a read that needs the session, leads the
+ * screen being rendered to the sign-in page by a redirect, as its layout does, and not by the
+ * error of its own read (`leadLostSessionOfRender`, #7063). The read of the shell, `optional`, is
+ * the one that tells the layout, which would wait for itself.
+ */
+async function bearerOf(optional: boolean): Promise<string | undefined> {
+  try {
+    return await requestBearer(optional);
+  } catch (error) {
+    if (error instanceof SessionLost && !optional) {
+      // Loaded here: the module of the session reads the API with this one.
+      await (await import("@/session/request")).leadLostSessionOfRender();
+    }
+    throw error;
+  }
 }
 
 /**

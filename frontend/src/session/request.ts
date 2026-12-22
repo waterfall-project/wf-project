@@ -70,6 +70,28 @@ async function leadToSignIn(): Promise<never> {
   redirect(loginHref((await headers()).get(SCREEN_HEADER) ?? ""));
 }
 
+/**
+ * What the render of a screen holds once per request, and an action or a route does not: `cache`
+ * gives the same value to every caller of one render, and a new one outside it.
+ */
+const renderMark = cache(() => ({}));
+
+/**
+ * Lead to the sign-in page the read of a screen that finds its session lost, as the layout does
+ * (#7063). The layout and the page of a screen render together, and each reads the API: the page,
+ * whose read fails with `SessionLost` as soon as the layout's own, may have its error reach Next
+ * first, and the screen is then served with the 500 of the screen of failure, not the 307 of the
+ * layout — the order depends on the timing, and the platform of service, whose reads answer in
+ * other times than a fake back, served it every time. A read that fails so, in a render, waits for
+ * the session of the request, whose state redirects. An action and a route handler, which render
+ * nothing — `cache` holds nothing there —, keep the `SessionLost` they say themselves.
+ */
+export async function leadLostSessionOfRender(): Promise<void> {
+  if (renderMark() === renderMark()) {
+    await requestSessionState();
+  }
+}
+
 /** The state of the session of the request, read once per request, however many ask. */
 export const requestSessionState = cache(async (): Promise<SessionState> => {
   let answer;
