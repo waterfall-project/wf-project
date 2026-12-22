@@ -202,6 +202,19 @@ def test_the_command_is_the_one_the_document_gives() -> None:
         r"waterfall-restore anonymize",
         text,
     )
+    # Every command of the stop block is chained to the exec, so a wait at its bound stops it all.
+    assert re.search(
+        r"--replicas=0 && \\\n\s+kubectl patch cronjob .*suspend.*' && \\\n"
+        r"\s+kubectl wait --for=delete pod .*\n.*component in \(api,worker,keycloak\)' && \\\n"
+        r"\s+timeout ",
+        text,
+    )
+    # The simulation is a command of the document, with --dry-run=server and no --force-conflicts.
+    simulation = re.search(
+        r"^ +helm upgrade .*\\\n(?: +[^\n]*--dry-run=server[^\n]*)$", text, re.MULTILINE
+    )
+    assert simulation is not None
+    assert "--force-conflicts" not in simulation.group(0)
     assert "--force-conflicts" in text
     # The simulation is the same command without --force-conflicts, which would hide the conflicts.
     assert "**sans** `--force-conflicts` et avec `--dry-run=server`" in " ".join(text.split())
