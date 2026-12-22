@@ -9,10 +9,19 @@
  * go there — and the tooltip of the button waits for the pointer or for a key (`TooltipTrigger`).
  *
  * Every surface of `ui/` that gives the focus back passes its `onCloseAutoFocus` through
- * `givingFocusBack`; a caller has nothing to tell.
+ * `givingFocusBack`; a caller has nothing to tell. A focus given back once the surface is closed —
+ * what had it gone with its page since (the side bar) — goes through `giveFocusBack`.
  */
 
 let giving = false;
+
+/** Tell the focus given back, until the task ends. */
+function tell() {
+  giving = true;
+  queueMicrotask(() => {
+    giving = false;
+  });
+}
 
 /**
  * The `onCloseAutoFocus` of a surface, which tells the focus given back before the caller's own
@@ -26,12 +35,15 @@ export function givingFocusBack(
   onCloseAutoFocus: ((event: Event) => void) | undefined,
 ): (event: Event) => void {
   return (event) => {
-    giving = true;
-    queueMicrotask(() => {
-      giving = false;
-    });
+    tell();
     onCloseAutoFocus?.(event);
   };
+}
+
+/** Give the focus back to a control at another time than the one a surface closes. */
+export function giveFocusBack(element: HTMLElement | null): void {
+  tell();
+  element?.focus();
 }
 
 /** Whether the focus event being handled is one a surface gives back as it closes. */

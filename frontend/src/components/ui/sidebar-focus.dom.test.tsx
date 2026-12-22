@@ -3,7 +3,7 @@
 /*
  * The side bar on a narrow screen (US-4810, #7119, #7170): a sheet no trigger of Radix opens,
  * which gives the focus back, as it closes, to what had it as it opened, or else to the button of
- * the bar — which also takes it once the change of address that follows removes that element.
+ * the bar — which also takes it once the page of a link followed removes that element.
  */
 import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -148,6 +148,8 @@ describe("the side bar on a narrow screen", () => {
     await followLinkFromField();
     navigate("/autre", { keepsField: false });
     expect(trigger).toHaveFocus();
+    // A focus given back, not an arrival of the keyboard: no tooltip over the page.
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("leaves the focus taken elsewhere before the page arrives [US-4810]", async () => {
@@ -160,6 +162,16 @@ describe("the side bar on a narrow screen", () => {
   });
 
   it.each([
+    [
+      "a return with no link followed",
+      async () => {
+        const field = screen.getByRole("textbox", { name: "Champ" });
+        await userEvent.click(field);
+        await open("{Control>}b{/Control}");
+        await close("{Escape}");
+        return field;
+      },
+    ],
     [
       "the link followed",
       async () => {

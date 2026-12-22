@@ -9,8 +9,8 @@
  * (`sidebar-state.ts`), and Ctrl+B or Cmd+B folds and unfolds it, while a bar is rendered. Folded,
  * it gives the focus of what the rail hides — a function of a block, the logo — to what stays: the
  * block, or the button that folds it. The sheet, closed, gives the focus back to what had it as
- * it opened, or else to the button of the bar — which also takes it if the change of address that
- * follows removes that element and leaves the focus on the document.
+ * it opened, or else to the button of the bar — which also takes it if, a link followed, the change
+ * of address that follows removes that element and leaves the focus on the document.
  *
  * Adapted to the rules of the repository: its widths are tokens of the charter, not variables
  * set in a `style`; its texts come from the catalogue; its colours are the `sidebar-*` tokens,
@@ -43,6 +43,7 @@ import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 
 import { Button } from "./button";
+import { giveFocusBack } from "./focus-return";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "./sheet";
 import { sidebarCookie } from "./sidebar-state";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
@@ -134,24 +135,25 @@ function useShortcut(toggle: () => void) {
   }, [toggle]);
 }
 
-/** What had the focus as the sheet opened, kept until the sheet and the address are done. */
+/** What had the focus as the sheet opened, kept while it may still be needed. */
 interface Left {
   readonly element: HTMLElement;
+  /** A link followed closes the sheet, and the address has not changed since. */
+  awaited: boolean;
   /** The sheet, closed, gave the focus back to it. */
   given: boolean;
-  /** The address changed before the sheet gave the focus back. */
-  moved: boolean;
 }
 
-/** Give the focus to the button of the bar. */
+/** Give the focus back to the button of the bar. */
 function focusTrigger() {
-  document.querySelector<HTMLElement>("[data-sidebar=trigger]")?.focus();
+  giveFocusBack(document.querySelector<HTMLElement>("[data-sidebar=trigger]"));
 }
 
 /**
  * Where the focus goes back to as the sheet closes: what had it as the sheet opened, or, that gone,
  * the button of the bar. A link followed closes the sheet before its page arrives: the element,
  * given the focus back, may go with the page left, and the button takes the focus the document got.
+ * Closed any other way, the sheet forgets the element once it has given it the focus.
  */
 function useReturnFocus() {
   const left = useRef<Left | null>(null);
@@ -162,7 +164,7 @@ function useReturnFocus() {
       return;
     }
     if (!from.given) {
-      from.moved = true;
+      from.awaited = false;
       return;
     }
     left.current = null;
@@ -175,8 +177,14 @@ function useReturnFocus() {
     const active = document.activeElement;
     left.current =
       active instanceof HTMLElement && active !== document.body
-        ? { element: active, given: false, moved: false }
+        ? { element: active, awaited: false, given: false }
         : null;
+  }, []);
+  /** A link of the sheet is followed: a page is awaited. */
+  const follow = useCallback(() => {
+    if (left.current !== null) {
+      left.current.awaited = true;
+    }
   }, []);
   /** Give the focus back, in place of Radix, which knows no trigger of this sheet. */
   const giveBack = useCallback((event: Event) => {
@@ -189,11 +197,11 @@ function useReturnFocus() {
     }
     from.element.focus();
     from.given = true;
-    if (from.moved) {
+    if (!from.awaited) {
       left.current = null;
     }
   }, []);
-  return { remember, giveBack };
+  return { remember, follow, giveBack };
 }
 
 /** How the bar starts: unfolded or folded, as its cookie says. */
@@ -265,7 +273,7 @@ export function Sidebar({ className, children, ...props }: ComponentProps<"div">
   const t = useTranslations("sidebar");
   const { isMobile, state, openMobile, setOpenMobile, toggleSidebar } = useSidebar();
   useShortcut(toggleSidebar);
-  const { remember, giveBack } = useReturnFocus();
+  const { remember, follow, giveBack } = useReturnFocus();
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
@@ -287,6 +295,7 @@ export function Sidebar({ className, children, ...props }: ComponentProps<"div">
             className="flex h-full w-full flex-col"
             onClick={(event) => {
               if (event.target instanceof Element && event.target.closest("a[href]") !== null) {
+                follow();
                 setOpenMobile(false);
               }
             }}
