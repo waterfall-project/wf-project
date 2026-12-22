@@ -67,7 +67,7 @@ async function drawnAt(width: number, patterns: boolean) {
     plotBand: 24,
     series: roles.map((name, rank) => ({ name, ...bars(palette, rank), data: [] })),
   });
-  render(
+  const { unmount } = render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <ChartPatternsProvider patterns={patterns}>
         <Chart title="Charge" description="Cinq rôles." option={option}>
@@ -82,6 +82,8 @@ async function drawnAt(width: number, patterns: boolean) {
   const drawing = screen.getByRole("img", { name: "Cinq rôles." });
   return {
     resizes: chart.resize,
+    drawings: setOption,
+    unmount,
     /** What the drawing adds to its height, the margin above its plot and the height of it. */
     laid: () => {
       const added = Number.parseFloat(drawing.style.getPropertyValue("--legend-room") || "0");
@@ -112,6 +114,29 @@ describe("the room of the legend of the patterns in the drawing of a chart", () 
       expect(chart.laid().added).toBeLessThan(narrow.added);
     });
     expect(chart.laid().plot).toBeGreaterThanOrEqual(without);
+  });
+
+  it("draws again in the frame after a resize, not while its observers are told of it, and cancels the frame still pending as it unmounts [WF-IHM-0070-A]", async () => {
+    const chart = await drawnAt(294, true);
+    const frames = new Map<number, FrameRequestCallback>();
+    let last = 0;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.set(++last, callback);
+      return last;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (frame: number) => {
+      frames.delete(frame);
+    });
+    chart.resize(1200);
+    expect(chart.drawings).toHaveBeenCalledTimes(1);
+    expect([...frames.keys()]).toEqual([1]);
+    frames.get(1)?.(0);
+    frames.delete(1);
+    expect(chart.drawings).toHaveBeenCalledTimes(2);
+    chart.resize(294);
+    expect([...frames.keys()]).toEqual([2]);
+    chart.unmount();
+    expect([...frames.keys()]).toEqual([]);
   });
 
   it("keeps the height of its drawing and its plot without the patterns, at any width [WF-IHM-0070-A]", async () => {
