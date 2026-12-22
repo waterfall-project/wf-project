@@ -12,7 +12,10 @@ of ``setLineRemaining``.
 
 Left out of what the writers do: the remaining of the lines of the tasks completed brought to
 nought (``_zeroed``), the budgeted amount of the provision lines (``_provision_budgeted``), the
-versions and authors of the writes, and the removal of the tasks of ``plan.removed``.
+versions and authors of the writes, the removal of the tasks of ``plan.removed`` and of the lines
+no task bears any more, the reopening of the completed tasks by an occurrence (``reopening``), the
+links, the moves and the ranks of the nodes, and the replay of the engine, of which only the
+pricing of the lines is done.
 """
 
 from dataclasses import dataclass, field
