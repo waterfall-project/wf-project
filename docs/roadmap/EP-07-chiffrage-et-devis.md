@@ -1118,7 +1118,7 @@ sans construire un second arbre.
 - `WF-DAT-0100-A` — « La somme des montants budgétés d’une révision est identique quel que soit
   l’ordre de sommation. » : des `Decimal` à deux décimales, sommés dans deux ordres ;
 - `WF-DAT-0100-A` — « Une tâche planifiée au 30 juin s’affiche au 30 juin sur tout poste client,
-  quel que soit son fuseau. » : constaté par EP-02 et EP-06 ;
+  quel que soit son fuseau. » : constaté par EP-02 ;
 - `WF-DAT-0100-A` — « Un montant de 0,10 additionné dix fois donne exactement 1,00. » : un test
   sans base ;
 - `WF-DAT-0100-A` — « Deux tâches de quatre heures liées fin à début, sur un calendrier de huit

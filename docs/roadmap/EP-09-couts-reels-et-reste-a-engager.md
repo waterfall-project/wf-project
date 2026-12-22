@@ -1450,8 +1450,7 @@ de mon budget sans compter deux fois la même pièce.
   de coût créée par la tâche d'application porte `requested_by` dans `created_by`, et mise à jour
   par un réimport dans `updated_by` ;
 - `WF-DAT-0070-A` — « Une ligne mise à jour par un traitement automatique porte la plateforme
-  comme auteur. » : constaté par EP-03 et EP-05 (la synchronisation des comptes) et par EP-06 (la
-  purge) ; aucune ligne de coût n'est écrite par un traitement automatique ;
+  comme auteur. » : constaté par EP-03 et EP-05 (la synchronisation des comptes) ; aucune ligne de coût n'est écrite par un traitement automatique ;
 - `WF-INTF-0070-A` — « Un fichier conforme à chacun des formats de ANNEXE B: Formats d’échanges
   Excel est accepté. » : le format « Coûts réels », ici ; le devis, constaté par EP-07 ; le reste à
   engager, par US-1630 ;

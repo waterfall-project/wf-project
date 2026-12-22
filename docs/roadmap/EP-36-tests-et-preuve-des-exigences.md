@@ -509,6 +509,20 @@ l'auteur du 2026-12-19).
 `risk-lifecycle.dom.test.tsx`, une ligne de 148 colonnes de `paths/risks.yaml`, le nom d'un test de
 `test_risks_computed_refused.py`), qu'aucun lot ouvert ne touche : un lot ajouté, US-3360c #6922,
 sonnet, sans dépendance, après les lots que débloque US-4740 (décision de l'auteur du 2026-12-19).
+Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
+- #7119, #7121 — le focus rendu à la fermeture de la barre latérale en écran étroit, et quand le
+  lien de page suivi disparaît : un lot ajouté, US-4810c #7136, sonnet, sans attente, « Pas avec »
+  US-4810b ;
+- #7124 — le défaut de #6060 sur les natures de coût : un lot ajouté, US-4800b #7137, sonnet ;
+- #7125 — une copie de couche coupée que `wftools.retried` ne rejoue pas : un lot ajouté,
+  US-4830d #7138, sonnet ;
+- #7109 — le critère #5043 d'US-4760 reformulé ici ; #7126 — les renvois « constaté par EP-nn »
+  d'EP-23, d'EP-07, d'EP-09 et d'EP-33 corrigés ici : aucun test d'EP-06 ne cite les phrases que
+  ces fichiers lui prêtaient ;
+- #7059 — la marge de la sauvegarde n'existe que sur `epic/EP-39` : la reprise de `main` par
+  `epic/EP-36` qui suit EP-39 garde la version d'EP-36 du parcours (lecture de `result_url`) et
+  retire `BACKUP_INSTANT_GRAIN` de `frontend/e2e/bounds.ts` ;
+- #7111, #7120 (vus une fois, en local) et #7117 (horloges entre répliques) : sans suite.
 
 ## Conception
 
@@ -1611,8 +1625,8 @@ laisse rien derrière lui (#4712, #4972, #5011, #5015, #5019, #5043, #5173, #517
   désactivation d'un compte déjà inactif et l'anonymisation d'un compte déjà anonymisé.
 - propre à l'US (#5043) : le parcours des sauvegardes attend, avant de lire sa grille filtrée, un
   état que seule la liste filtrée satisfait — la plateforme étant partagée, au moins `min(n, 10)`
-  liens de téléchargement pour une réponse du service de longueur `n` —, et affirme ce nombre
-  avant sa boucle (#7002).
+  liens de téléchargement pour une réponse du service de longueur `n` —, et exige ce nombre
+  dans son attente (#7002).
 - propre à l'US (#4712) : le parcours du manager forme l'en-tête attendu d'une vue par la règle de
   pluriel du catalogue, et passe sur une vue à un projet.
 - propre à l'US (#5853) : dans `risks-prepared-service.spec.ts`, la charge de la ligne modifiée se
