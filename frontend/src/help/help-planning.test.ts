@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: 2026 waterfall-project
+// SPDX-License-Identifier: AGPL-3.0-only
+/** What the help of the grid of the planning says of the date of a milestone (US-5340). */
+import { describe, expect, it } from "vitest";
+
+import { readHelpPage } from "./read";
+
+describe("the help of the grid of the planning", () => {
+  it.each([
+    [
+      "fr",
+      [
+        "passez-le en mode manuel, puis saisissez sa date, au début ou à la fin",
+        "au début de la journée travaillée, et reste un jalon",
+        "Un jalon n’a qu’une date",
+      ],
+    ],
+    [
+      "en",
+      [
+        "set it to manual mode, then enter its date, at the start or at the finish",
+        "at the beginning of the working day, and remains a milestone",
+        "A milestone has a single date",
+      ],
+    ],
+  ] as const)("tells, in %s, how a milestone is dated [US-5340]", async (locale, rules) => {
+    const page = await readHelpPage({ kind: "screen", code: "FBS-4.3.2" }, locale);
+    expect.assert(page.kind === "written", "the page is written");
+    const text = page.sections.map((section) => section.body).join(" ");
+    for (const rule of rules) {
+      expect(text).toContain(rule);
+    }
+  });
+});

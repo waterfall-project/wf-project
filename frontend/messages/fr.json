@@ -3898,6 +3898,7 @@
     "NODE_NOT_SIBLING": "Le nœud après lequel se placer n’est pas parmi les frères de la nouvelle place : la grille est relue.",
     "MILESTONE_HAS_NO_SUBTASK": "Un jalon ne porte pas de sous-tâches.",
     "MILESTONE_REQUIRED": "Seul un jalon s’inscrit au suivi temps/temps.",
+    "MILESTONE_SINGLE_DATE": "Un jalon n’a qu’une date : son début et sa fin ne peuvent pas différer.",
     "UPLOAD_PURPOSE_MISMATCH": "Ce fichier n’a pas été déposé pour cet usage.",
     "PROVISION_CATEGORY_RESERVED": "Une ligne de provision n’est créée que par la déclaration d’un risque : cette catégorie ne se saisit pas.",
     "PROVISION_CATEGORY_REQUIRED": "La provision d’un risque porte une catégorie de type provision pour risques.",

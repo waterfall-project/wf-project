@@ -240,7 +240,7 @@ Prises par l'auteur le 2026-12-19, chacune avec l'option écartée :
 
 ## US-5340 — Un jalon en mode manuel se place à la date saisie, et reste un jalon
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-PLA-0020-A`
 - **opérations** : `updateTaskFacet`, `listNodes`
 - **issue** : #7093
