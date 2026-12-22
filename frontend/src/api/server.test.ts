@@ -71,13 +71,23 @@ describe("serverClient", () => {
     expect(session.led).toBe(1);
   });
 
-  it("leaves the read of the shell, which tells the layout, to say the session lost itself (#7063) [WF-SEC-0020-A]", async () => {
+  it("has the read of the shell, the installation, lead it as well, whose layout reads it beside the account (#7063) [WF-SEC-0020-A]", async () => {
     session.lost = true;
     vi.stubEnv("WATERFALL_API_ADDRESS", "http://mock:4010");
     stubFetch();
     await expect(serverClient({ session: "optional" }).GET("/health")).rejects.toBeInstanceOf(
       session.SessionLost,
     );
+    expect(session.led).toBe(1);
+  });
+
+  it("leaves the read of the account itself, which tells the layout, to say the session lost itself (#7063) [WF-SEC-0020-A]", async () => {
+    session.lost = true;
+    vi.stubEnv("WATERFALL_API_ADDRESS", "http://mock:4010");
+    stubFetch();
+    await expect(
+      serverClient({ session: "optional", readsSession: true }).GET("/health"),
+    ).rejects.toBeInstanceOf(session.SessionLost);
     expect(session.led).toBe(0);
   });
 

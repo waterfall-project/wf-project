@@ -85,25 +85,31 @@ function apiAt(): { readonly address: string; readonly connections: Connections 
  * answers them (a 401, or the public data), so that the page of a platform out of reach
  * (`/login/unavailable`) is shown, never led to the sign-in page, which would loop (#687).
  */
-export function serverClient(options: { readonly session?: "optional" } = {}): ApiClient {
+export function serverClient(
+  options: { readonly session?: "optional"; readonly readsSession?: true } = {},
+): ApiClient {
   const optional = options.session === "optional";
   return createApiClient({
     ...apiAt(),
-    bearer: isMockAuthentication() ? () => MOCK_TOKEN : () => bearerOf(optional),
+    bearer: isMockAuthentication()
+      ? () => MOCK_TOKEN
+      : () => bearerOf(optional, options.readsSession === true),
   });
 }
 
 /**
- * The token of the request, or `SessionLost` — which, for a read that needs the session, leads the
- * screen being rendered to the sign-in page by a redirect, as its layout does, and not by the
- * error of its own read (`leadLostSessionOfRender`, #7063). The read of the shell, `optional`, is
- * the one that tells the layout, which would wait for itself.
+ * The token of the request, or `SessionLost` — which, for a read of a screen that finds the session
+ * lost, leads the screen being rendered to the sign-in page by a redirect, as its layout does, and
+ * not by the error of its own read (`leadLostSessionOfRender`, #7063): the layout reads the
+ * installation, without the session, beside the account, and its own error may reach Next first.
+ * The read of the account itself, `readsSession`, is the one that tells the layout, which would wait
+ * for itself.
  */
-async function bearerOf(optional: boolean): Promise<string | undefined> {
+async function bearerOf(optional: boolean, readsSession: boolean): Promise<string | undefined> {
   try {
     return await requestBearer(optional);
   } catch (error) {
-    if (error instanceof SessionLost && !optional) {
+    if (error instanceof SessionLost && !readsSession) {
       // Loaded here: the module of the session reads the API with this one.
       await (await import("@/session/request")).leadLostSessionOfRender();
     }

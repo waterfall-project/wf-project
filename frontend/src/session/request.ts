@@ -78,11 +78,12 @@ const renderMark = cache(() => ({}));
 
 /**
  * Lead to the sign-in page the read of a screen that finds its session lost, as the layout does
- * (#7063). The layout and the page of a screen render together, and each reads the API: the page,
- * whose read fails with `SessionLost` as soon as the layout's own, may have its error reach Next
- * first, and the screen is then served with the 500 of the screen of failure, not the 307 of the
- * layout — the order depends on the timing, and the platform of service, whose reads answer in
- * other times than a fake back, served it every time. A read that fails so, in a render, waits for
+ * (#7063). The layout reads the API for the account, the installation and the rest at once, and the
+ * page beside it: the read that is not the account's fails with `SessionLost` as the account's own
+ * is redirected, and its error may reach Next first — the screen is then served with the 500 of
+ * the screen of failure, not the 307 of the layout. The order depends on the timing: the platform
+ * of service, whose reads answer in other times than a fake back, served the 500 every time
+ * (`Promise.all` of the root layout, the installation). A read that fails so, in a render, waits for
  * the session of the request, whose state redirects. An action and a route handler, which render
  * nothing — `cache` holds nothing there —, keep the `SessionLost` they say themselves.
  */
@@ -96,7 +97,9 @@ export async function leadLostSessionOfRender(): Promise<void> {
 export const requestSessionState = cache(async (): Promise<SessionState> => {
   let answer;
   try {
-    answer = await reach(() => serverClient({ session: "optional" }).GET("/me"));
+    answer = await reach(() =>
+      serverClient({ session: "optional", readsSession: true }).GET("/me"),
+    );
   } catch (error) {
     if (error instanceof SessionLost) {
       return await leadToSignIn();
