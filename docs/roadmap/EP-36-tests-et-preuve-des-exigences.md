@@ -523,6 +523,8 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
   `epic/EP-36` qui suit EP-39 garde la version d'EP-36 du parcours (lecture de `result_url`) et
   retire `BACKUP_INSTANT_GRAIN` de `frontend/e2e/bounds.ts` ;
 - #7111, #7120 (vus une fois, en local) et #7117 (horloges entre répliques) : sans suite.
+- #7131 — vingt-deux titres du front qui citent une exigence dans un crochet à plusieurs éléments,
+  que `make requirements` ne lit pas : un lot ajouté, US-3450b #7141, opus, après US-3450.
 
 ## Conception
 
