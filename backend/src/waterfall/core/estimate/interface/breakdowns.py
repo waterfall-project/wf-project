@@ -39,8 +39,8 @@ from waterfall.core.exchanges.interface import (
 )
 from waterfall.core.projects.interface import NOBODY, read_project, subproject_labels
 from waterfall.core.revisions.interface import (
-    read_revision,
     DRAFT,
+    read_revision,
 )
 from waterfall.platform.database import utc_now
 from waterfall.platform.identifiers import read_identifier

@@ -48,8 +48,8 @@ from waterfall.core.estimate.remaining.reviewing import (
 from waterfall.core.estimate.remaining.summing import NOUGHT, LineAmount, remaining_sum
 from waterfall.core.projects.interface import subproject_labels
 from waterfall.core.revisions.interface import (
-    read_revision_for,
     DRAFT,
+    read_revision_for,
 )
 from waterfall.platform.registry import Registry
 

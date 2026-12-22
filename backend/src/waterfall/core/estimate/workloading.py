@@ -49,9 +49,9 @@ from waterfall.core.resource_settings.interface import (
     node_labels,
 )
 from waterfall.core.revisions.interface import (
+    DRAFT,
     read_revision,
     read_revision_for,
-    DRAFT,
 )
 from waterfall.platform.errors import (
     STATE_FORBIDS_OPERATION,

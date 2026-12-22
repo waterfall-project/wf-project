@@ -26,8 +26,8 @@ from waterfall.core.cost_settings.interface import activities_named
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface.shared import found_revision
 from waterfall.core.revisions.tables import (
-    Revision,
     DRAFT,
+    Revision,
 )
 
 if TYPE_CHECKING:

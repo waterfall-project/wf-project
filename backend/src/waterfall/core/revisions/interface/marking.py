@@ -68,8 +68,8 @@ from waterfall.core.revisions.interface.shared import (
 )
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.tables import (
-    Revision,
     DRAFT,
+    Revision,
 )
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now

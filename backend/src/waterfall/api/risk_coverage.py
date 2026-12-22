@@ -27,8 +27,8 @@ from waterfall.core.costs.interface import PROJECT
 from waterfall.core.estimate.interface import CalculationContext, risk_coverage
 from waterfall.core.indicators.interface import risk_coverage_document
 from waterfall.core.revisions.interface import (
-    read_revision_for,
     DRAFT,
+    read_revision_for,
 )
 from waterfall.core.risks.interface import kept_coverage
 from waterfall.platform.database import utc_now

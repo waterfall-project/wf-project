@@ -19,7 +19,6 @@ from access_rows import role
 from cost_settings_examples import caller_id, commands, example, pointers, refusal
 from realm import KEY
 from sqlalchemy import insert, select, update
-from sqlalchemy.exc import IntegrityError
 from support import bearer, raw_account
 
 from waterfall.core.access_roles.tables import UserAccessRole
@@ -31,6 +30,7 @@ from waterfall.platform.database import unique_violated
 
 if TYPE_CHECKING:
     from realm import TestRealm
+    from sqlalchemy.exc import IntegrityError
     from support import ContractClient, PartSessions, ReferenceSessions
 
     from waterfall.platform.database import Database
@@ -243,6 +243,10 @@ def test_two_simultaneous_creations_of_one_code_leave_one_activity_and_one_refus
     assert stored(database) == ["TWIN"]
 
 
+def passed_the_check(*_: object, **__: object) -> None:
+    """Stand for a check of the codes that found them free."""
+
+
 @pytest.mark.story("US-4800")
 def test_a_code_its_holder_leaves_after_the_refusal_is_still_refused_in_the_envelope(
     api: ContractClient,
@@ -259,7 +263,7 @@ def test_a_code_its_holder_leaves_after_the_refusal_is_still_refused_in_the_enve
 
     # The creation that lost the race: its check passed, the index refused its write, and the
     # holder changed its code before it is read again.
-    monkeypatch.setattr(activities, "_refuse_taken", lambda *_, **__: None)
+    monkeypatch.setattr(activities, "_refuse_taken", passed_the_check)
     monkeypatch.setattr(activities, "unique_violated", left_by_its_holder)
     response = api.post(ACTIVITIES, headers=sessions.changing, json={"code": "GONE", "label": "B"})
 

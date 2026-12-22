@@ -19,8 +19,8 @@ from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from waterfall.core.revisions.tables import (
-    Revision,
     DRAFT,
+    Revision,
 )
 
 if TYPE_CHECKING:

@@ -83,10 +83,10 @@ from waterfall.core.revisions.interface.shared import (
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.states import revision_state
 from waterfall.core.revisions.tables import (
+    DRAFT,
     CostStructure,
     OwnEstimateAbandonment,
     Revision,
-    DRAFT,
 )
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
@@ -446,10 +446,9 @@ def copy_structures(copy: RevisionCopy) -> None:
 
     Each is copied under an identifier of its own, the one the witness imposes if it does
     (``RevisionCopy.imposed``, US-2650/L1). Each keeps the date its planning starts on and the
-    instant its dates were computed (#2170): a
-    null date stays null, read by the lineage the copy keeps; a null instant is the creation of the
-    structure copied. The planning then redates, at the opening, those that hold a node, with the
-    reference of the day (``redate_copy``, EP-06).
+    instant its dates were computed (#2170): a null date stays null, read by the lineage the copy
+    keeps; a null instant is the creation of the structure copied. The planning then redates, at the
+    opening, those that hold a node, with the reference of the day (``redate_copy``, EP-06).
     """
     rows = copy.session.scalars(
         select(CostStructure)
@@ -768,10 +767,9 @@ def abandon_structure(
     """Delete the row of a differential and inscribe its abandonment (``structure_abandon``).
 
     To be called under the lock of the structure, once the modules that hold rows of its own
-    (``abandon_differential``: the history, the nodes and their facets, its base's too) have
-    deleted them; its base goes before it, which names it (US-3050). The inscription names the
-    structure by its label of the moment, in its revision, which is current and bears no name yet
-    (WF-SEC-0030).
+    (``abandon_differential``: the history, the nodes and their facets, its base's too) have deleted
+    them; its base goes before it, which names it (US-3050). The inscription names the structure by
+    its label of the moment, in its revision, which is current and bears no name yet (WF-SEC-0030).
     """
     inscribe_structure(session, project_id, structure, act)
     for criterion in (

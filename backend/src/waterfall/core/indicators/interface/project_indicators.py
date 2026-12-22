@@ -49,8 +49,8 @@ from waterfall.core.projects.interface import (
     subproject_labels,
 )
 from waterfall.core.revisions.interface import (
-    read_revision_for,
     DRAFT,
+    read_revision_for,
 )
 from waterfall.platform.errors import (
     STATE_FORBIDS_OPERATION,

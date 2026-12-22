@@ -50,9 +50,9 @@ from waterfall.core.indicators.shaping import Context
 from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.core.projects.interface import current_day
 from waterfall.core.revisions.interface import (
+    DRAFT,
     revision_marked_at,
     revision_project,
-    DRAFT,
 )
 from waterfall.platform.database import among
 from waterfall.platform.identifiers import new_id
