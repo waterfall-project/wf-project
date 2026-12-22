@@ -413,11 +413,14 @@ message = 'returned error: 5\d\d'
 frequency = "1 passage du 2026-11-05 au 2026-11-12"
 cause = "établie : un 503 de GitHub Releases au téléchargement de pandoc ; US-1900/L3 le garde en cache"
 
+# La dernière forme, la connexion coupée pendant la copie d'une couche, ne nomme pas le registre :
+# elle reste ici bornée au passage relu, qui est de Docker Hub, et l'entrée de #7125, plus bas, la
+# reconnaît partout ailleurs (la première entrée qui reconnaît un échec le classe).
 [[known]]
 class = "infrastructure"
 family = "Docker Hub"
 issue = "#6310"
-message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests|failed to copy: read tcp .*connection reset by peer'
+message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests|failed to copy: read tcp [^\n]*connection reset by peer'
 runs = [48865881765]
 frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 1 le 2026-12-11 : l'image de Caddy des tests de `tools / check` (#6310)"
 cause = "établie : le registre de Docker Hub refuse ou interrompt un pull ; US-1900/L2 tire les images d'un miroir. La conception laissait `keycloak / check` à classer : trois de ses cinq échecs sont ce pull, lu au journal"
@@ -575,16 +578,18 @@ runs = [46743346733, 47062353256]
 frequency = "2 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée) ; le 2026-12-03 (47062353256, file d'`epic/EP-34`, pr-5595, service / paths (4/4), `service-up`, image `redis:8-alpine` que les jobs du front et du back ont tirée)"
 cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b ; l'entrée reconnaît l'échec au dernier essai"
 
-# La connexion coupée pendant la copie d'une couche, au pull des images de la plateforme (#7125) : le
-# message ne nomme pas ghcr.io, et `wftools.retried`, qui veut ce nom sur la ligne, ne le rejoue pas.
+# La connexion coupée pendant la copie d'une couche (#7125) : le message ne nomme pas le registre.
+# Depuis US-4830d, une commande passée par `wftools.retried` qu'elle coupe est jouée quatre fois en
+# tout (`CUT`, le motif ci-dessous mot pour mot), et l'entrée reconnaît l'échec au dernier essai ;
+# une commande qui n'y passe pas n'a aucun essai de plus. Sans motif `job`, l'entrée classe la
+# coupure d'où qu'elle vienne.
 [[known]]
 class = "infrastructure"
-family = "ghcr.io, la copie d'une couche coupée"
+family = "la copie d'une couche d'image coupée"
 issue = "#7125"
-job = '^service / paths(?: \(\d+/\d+\))?$'
 message = 'failed to copy: read tcp [^\n]*connection reset by peer'
-frequency = "1 passage, le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`)"
-cause = "hypothèse : le serveur des couches de ghcr.io ferme la connexion en cours de téléchargement ; aucun autre essai n'est fait, `UNREACHABLE` de tools/src/wftools/retried.py ne reconnaissant pas ce message"
+frequency = "1 passage, le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`), alors sans aucun essai de plus"
+cause = "hypothèse : le serveur des couches du registre, ghcr.io dans le passage relevé, ferme la connexion en cours de téléchargement ; depuis US-4830d, une commande passée par `wftools.retried` est jouée quatre fois en tout, et l'entrée reconnaît l'échec au dernier essai ; une commande qui n'y passe pas n'a aucun essai de plus"
 
 # Le pull de l'image de travail des parcours de service, suspendu sans erreur jusqu'au délai du
 # job (#5135) : le job annulé n'a pas de journal, l'étape seule le reconnaît.

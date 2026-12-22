@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""A command of Docker is tried again when ghcr.io does not answer (#4894)."""
+"""A command of Docker is tried again when a registry fails it for a moment (#4894, #7125)."""
 
 import os
 import re
@@ -41,6 +41,15 @@ NOT_FOUND = (
 NOT_FOUND_ELSEWHERE = (
     'failed to resolve reference "docker.io/library/redis:8-alpine": not found\n',
     'failed to resolve reference "ghcr.io/waterfall-project/back:sha-3175c44": not found\n',
+)
+# The message of the run 50947818626 (#7125), which names no registry.
+CUT = (
+    "failed to copy: read tcp 10.0.131.73:33236->185.199.108.154:443: read: "
+    "connection reset by peer\n"
+)
+NOT_CUT = (
+    "read tcp 10.0.0.2:40112->10.0.0.1:5432: read: connection reset by peer\n",
+    "failed to copy: context canceled\nread tcp 10.0.0.2:1->10.0.0.1:2: connection reset by peer\n",
 )
 COMMAND = ["docker", "build", "."]
 
@@ -106,6 +115,45 @@ def test_the_not_found_tried_again_is_the_one_the_queue_recognises() -> None:
         assert re.search(entry["message"], output) is None
 
 
+@pytest.mark.story("US-4830")
+def test_a_connection_reset_while_a_layer_is_copied_is_tried_again() -> None:
+    """The line of #7125 names no registry: the command is played again all the same."""
+    played = Played((1, CUT), (0, ""))
+    assert retried.retried(COMMAND, played.run, played.wait) == 0
+    assert played.runs == 2
+    assert played.waits == [retried.PAUSE]
+
+
+@pytest.mark.story("US-4830")
+@pytest.mark.parametrize("output", NOT_CUT)
+def test_a_reset_outside_the_copy_of_a_layer_is_not_tried_again(output: str) -> None:
+    """Without "failed to copy: read tcp" on the line of the reset, the failure is the command's."""
+    played = Played((1, output))
+    assert retried.retried(COMMAND, played.run, played.wait) == 1
+    assert played.runs == 1
+    assert played.waits == []
+
+
+@pytest.mark.story("US-4830")
+def test_the_cut_tried_again_is_the_one_the_queue_recognises() -> None:
+    """`retried.CUT` is in the entry of #7125; the run of #6310 keeps its own entry."""
+    raw = tomllib.loads(queue.KNOWN.read_text("utf-8"))["known"]
+    entry = next(e for e in raw if e["family"] == "la copie d'une couche d'image coupée")
+    assert entry["message"] == retried.CUT.pattern
+    docker_hub = next(e for e in raw if e["family"] == "Docker Hub")
+    assert docker_hub["message"].endswith(f"|{retried.CUT.pattern}")
+    catalogue = queue.read_catalogue()
+    for run, job, issue in (
+        (50947818626, "service / paths (4/5)", "#7125"),
+        (50947818626, "production / trial", "#7125"),
+        (48865881765, "tools / check", "#6310"),
+    ):
+        failure = queue.Failure(run, job, "a step", message=CUT)
+        found = catalogue.classify(failure)[1]
+        assert found is not None
+        assert found.issue == issue
+
+
 def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixture[str]) -> None:
     """When ghcr.io never answers the command fails with its code, after the pauses that grow."""
     played = Played(*[(1, TIMEOUT)] * retried.ATTEMPTS)
@@ -120,6 +168,7 @@ def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixt
     [
         (TIMEOUT, "ghcr.io did not answer"),
         (NOT_FOUND, 'ghcr.io answered "not found" to a reference of the mirror'),
+        (CUT, "the connection was reset while a layer was copied"),
     ],
 )
 def test_the_message_says_which_failure_was_recognised(
