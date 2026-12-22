@@ -1005,7 +1005,7 @@
     "cashOut": {
       "chartTitle": "Décaissements par mois",
       "exportTitle": "Décaissements du portefeuille par mois",
-      "description": "Lecture en décaissements de la courbe en S du portefeuille : les décaissements passés, sommes des coûts réels des projets par mois de date de pièce décalée, et les décaissements à venir, sommes de leurs projections décalées, mois par mois.",
+      "description": "Lecture en décaissements de la courbe en S du portefeuille : les décaissements passés, sommes des coûts réels des projets par mois de date de pièce, et les décaissements à venir, sommes de leurs projections décalées, mois par mois.",
       "month": "Mois",
       "past": "Décaissé",
       "forecast": "À décaisser",
@@ -1694,7 +1694,7 @@
       "help": "Retire ce contributeur de la liste à enregistrer."
     },
     "contributorInscribe": {
-      "help": "Ajoute ce compte à la liste à enregistrer, comme contributeur."
+      "help": "Ajoute ce compte à la liste à enregistrer, comme participant."
     },
     "breakdownWorkPackage": {
       "help": "Ajoute un lot au lotissement du projet."
@@ -1956,13 +1956,13 @@
         "help": "Probabilité que le risque survienne, en pourcentage."
       },
       "severity": {
-        "help": "Gravité : ce que coûterait le risque s’il survenait, le total de son chiffrage, calculé par le serveur."
+        "help": "Gravité : ce que coûterait le risque s’il survenait, l’écart net que son chiffrage fait au projet, lignes de provision exclues, calculé par le serveur."
       },
       "provisionAmount": {
         "help": "Provision : pour un risque identifié, la gravité pondérée par la probabilité ; pour un risque survenu ou écarté, la provision qu’il portait dans la révision de référence. Calculée par le serveur."
       },
       "occurrenceCost": {
-        "help": "Coût à la survenance d’un risque survenu : le total de son chiffrage quand il a été déclaré survenu, que ni les réestimations ni la terminaison de ses tâches ne changent. Calculé par le serveur."
+        "help": "Coût à la survenance d’un risque survenu : la gravité du risque quand il a été déclaré survenu, que ni les réestimations ni la terminaison de ses tâches ne changent. Calculé par le serveur."
       },
       "occurredReestimatedAmount": {
         "help": "Réestimé d’un risque survenu : la somme des montants réestimés courants des lignes qui en sont issues, en regard du coût à la survenance pour en montrer la dérive. Une information, calculée par le serveur, hors de l’écart de couverture."
@@ -2286,7 +2286,7 @@
         "help": "Nom du compte du contributeur."
       },
       "kind": {
-        "help": "Qualité du contributeur : chef de projet, qui paramètre le projet, ou contributeur."
+        "help": "Qualité du contributeur : chef de projet, qui paramètre le projet, ou participant."
       },
       "account": {
         "help": "État du compte, actif ou désactivé ; un compte désactivé reste inscrit."
@@ -2856,7 +2856,7 @@
       "activeAccounts": "Comptes actifs",
       "inactiveAccounts": "Comptes désactivés",
       "modify": "Modifier les contributeurs",
-      "formHint": "Chaque contributeur est chef de projet ou simple contributeur ; un projet garde au moins un chef de projet. Rien n’est écrit avant l’enregistrement de la liste.",
+      "formHint": "Chaque contributeur est chef de projet ou simple participant ; un projet garde au moins un chef de projet. Rien n’est écrit avant l’enregistrement de la liste.",
       "formHintTerminal": "Le projet est clos : la liste reste telle quelle, et l’on n’y inscrit que des participants. Rien n’est écrit avant l’enregistrement de la liste.",
       "draft": "Contributeurs à enregistrer",
       "kindOf": "Qualité de {name}",
@@ -4460,7 +4460,7 @@
     },
     "ContributorKind": {
       "project_manager": "Chef de projet",
-      "contributor": "Contributeur"
+      "contributor": "Participant"
     },
     "WorkBreakdownKind": {
       "work_package": "Lot",
