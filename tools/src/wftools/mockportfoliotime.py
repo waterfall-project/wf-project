@@ -25,9 +25,10 @@ kernel of EP-10 and EP-11:
   and counts for nothing in the workload and the health (G-05);
 - the labour of a project is the share of its remaining to commit — of its estimate for an offer —
   that the structure of the costs gives the labour (``mockportfolio``), parted between the
-  electrical engineer and the commissioning technician by a share drawn for the project, at the
-  hourly rate of the category of each role for the reference year; the cable fitter works on no
-  project, and shows his capacity alone (decision of 2026-10-08 on #375);
+  two roles of the generated projects by a share drawn for the project (``mockroles``, #6168), at
+  the hourly rate of the category of each role for the reference year; the roles of the witness bear
+  its own hours alone, and the cable fitter, whom it employs past the horizon, shows his capacity
+  alone (decision of 2026-10-08 on #375);
 - with the payment delays, the reference budget and what is left to commit are paid a delay drawn
   for the project, nought to sixty days, after their work, the actual cost as it is dated, as the
   witness does for its subcontracting (WF-IND-0100).
@@ -47,12 +48,12 @@ from wftools import (
     mockhistory,
     mockindicators,
     mockportfolio,
+    mockroles,
     mocktext,
     mocktoday,
-    mockwitness,
 )
 from wftools.mockids import MILESTONES, identifier, universe
-from wftools.mockportfolio import Earned, by_label, earned, portfolio, risky_projects, role_shares
+from wftools.mockportfolio import Earned, by_label, earned, portfolio, risky_projects
 from wftools.mockstructure import (
     CENT,
     LABOUR_RATES,
@@ -63,7 +64,7 @@ from wftools.mockstructure import (
     money,
     share,
 )
-from wftools.mockwitness import AMENDMENT_MERGED, COST_IMPORTS, TODAY, by_identifier, fixture
+from wftools.mockwitness import AMENDMENT_MERGED, COST_IMPORTS, TODAY, fixture
 from wftools.mockwitnessrisks import IDENTIFIED, REGISTER
 
 if TYPE_CHECKING:
@@ -100,15 +101,6 @@ the curve of the examples runs over eighteen months, twelve past and the six of 
 
 _OFFER_PROVISIONS = (2, 8)
 """The share of the estimate of an offer its provision lines bear, in hundredths, drawn for it."""
-
-REFERENCE_CAPACITIES = {
-    mockportfolio.ENGINEER: (Decimal("658666.67"), Decimal(3800)),
-    mockportfolio.TECHNICIAN: (Decimal("485333.33"), Decimal(2800)),
-    mockwitness.CABLE_FITTER: (Decimal("216666.67"), Decimal(1250)),
-}
-"""The monthly hours and headcount of each role the three hundred projects load: those of the
-reference set (WF-QUA-0040), not of the witness, whose roles are sized to its twelve projects
-(US-4440); against those, a million hours a month would all be in alert."""
 
 ORG_NODE = universe(470)
 """The node of organisation the filtered workload retains: the technical direction, whose
@@ -152,8 +144,8 @@ def _share(start: date, finish: date, day: date) -> Decimal:
 def _rates() -> dict[str, Decimal]:
     """Return the hourly rate of each active role, that of its category for the reference year."""
     return {
-        role["resource_role_id"]: LABOUR_RATES[role["cost_category_id"]]
-        for role in fixture("resource_roles")["items"]
+        cast("str", role["resource_role_id"]): LABOUR_RATES[cast("str", role["cost_category_id"])]
+        for role in mockroles.roles()
         if role["is_active"]
     }
 
@@ -162,7 +154,7 @@ def _hours(project_id: JsonValue, labour: Decimal) -> dict[str, Decimal]:
     rates = _rates()
     return {
         role: (labour * share / rates[role]).quantize(CENT)
-        for role, share in role_shares(project_id).items()
+        for role, share in mockroles.role_shares(project_id).items()
     }
 
 
@@ -334,7 +326,8 @@ def portfolio_workload(rows: list[JsonObject], org: str | None = None) -> JsonOb
     """Return the answer of getPortfolioWorkload, the pricing included, today (WF-PTF-0060).
 
     For each active role under the node asked, each month of the horizon: the hours of the witness
-    as its workload reads them, and those of every other project spread over its days after today;
+    as its workload reads them, on its roles, and those of every other project, on theirs
+    (``mockroles``), spread over its days after today;
     the capacity of the role, its monthly hours, all its people counted — the headcount a mere
     information (WF-REF-0100); the load ratio and its zone. The capacity of the scope is the sum
     of those of the roles kept, and each month has the total of their hours, that the chart draws
@@ -348,12 +341,13 @@ def portfolio_workload(rows: list[JsonObject], org: str | None = None) -> JsonOb
     roles: list[JsonValue] = []
     capacities = Decimal(0)
     totals = dict.fromkeys(months, Decimal(0))
-    for role in sorted(by_identifier("resource_roles", "resource_role_id"), key=by_label):
+    for role in mockroles.roles():
         if not role["is_active"] or (kept is not None and role["org_node_id"] not in kept):
             continue
-        identifier_ = role["resource_role_id"]
-        capacity = REFERENCE_CAPACITIES[identifier_][0]
-        capacities += capacity.quantize(CENT)
+        identifier_ = cast("str", role["resource_role_id"])
+        held = cast("JsonObject", role["capacity"])
+        capacity = Decimal(cast("str", held["monthly_hours"]))
+        capacities += capacity
         entries: list[JsonValue] = []
         for end in months:
             hours = witness.get((identifier_, _month(end)), Decimal(0)) + sum(
@@ -372,7 +366,7 @@ def portfolio_workload(rows: list[JsonObject], org: str | None = None) -> JsonOb
             {
                 "resource_role_id": identifier_,
                 "label": role["label"],
-                "capacity_monthly_hours": decimal(capacity.quantize(CENT)),
+                "capacity_monthly_hours": decimal(capacity),
                 "months": entries,
             }
         )
@@ -843,7 +837,10 @@ def _listed(items: list[str]) -> str:
 
 def _roles_said(plan: JsonObject) -> str:
     """Say each role of a workload: its headcount, and the months out of its nominal zone."""
-    headcounts = {role: headcount for role, (_, headcount) in REFERENCE_CAPACITIES.items()}
+    headcounts = {
+        cast("str", role["resource_role_id"]): cast("JsonObject", role["capacity"])["headcount"]
+        for role in mockroles.roles()
+    }
     said: list[str] = []
     for role in cast("list[JsonObject]", plan["roles"]):
         months = cast("list[JsonObject]", role["months"])
@@ -860,7 +857,7 @@ def _roles_said(plan: JsonObject) -> str:
                 "sans charge sur l'horizon — seul le projet témoin l'emploie, au-delà —, sa "
                 "capacité seule, en sous-charge"
             )
-        people = mocktext.count(int(headcounts[cast("str", role["resource_role_id"])]))
+        people = mocktext.count(int(cast("str", headcounts[cast("str", role["resource_role_id"])])))
         said.append(f"{article}{label}, {people} personnes, {state}")
     return " ; ".join(said)
 
@@ -905,10 +902,10 @@ def examples() -> dict[str, JsonObject]:
             f"probabilité de gain ; {_roles_said(plan)}. La capacité d'un rôle est ses heures "
             f"mensuelles, tout son effectif compris, seules comparées à la charge — l'effectif "
             f"n'est qu'une information (WF-REF-0100) — ; chaque mois porte sa zone, que le serveur "
-            f"classe (WF-PTF-0060, WF-IHM-0070). Ces capacités, et ces effectifs, sont ceux du jeu "
-            f"de référence, à la mesure de ses trois cents projets : non ceux que "
-            f"listResourceRoles donne au projet témoin, dimensionnés à ses douze projets "
-            f"(US-4440). La capacité du périmètre, "
+            f"classe (WF-PTF-0060, WF-IHM-0070). Le projet témoin ne charge que ses propres "
+            f"rôles, et les autres projets les deux qui leur sont propres ; tous, et leurs "
+            f"capacités, sont ceux que listResourceRoles donne (resource_roles_reference, "
+            f"#6168). La capacité du périmètre, "
             f"{_hours_said(plan['capacity_monthly_hours'])} heures par mois, est la somme de "
             f"celles des rôles retenus, le monteur câbleur sans charge compris, et chaque mois "
             f"porte le total de ses heures, {_totals_said(plan)} : la droite et le sommet des "
@@ -917,12 +914,12 @@ def examples() -> dict[str, JsonObject]:
         ),
         "portfolio_workload_org_node.json": mocktext.example(
             f"Le même plan de charge agrégé, restreint à la "
-            f"{node} : les trois rôles relèvent de ses descendants, le bureau d'études "
-            f"électricité et l'atelier de câblage, et restent retenus, avec les mêmes charges ; "
+            f"{node} : les {mocktext.count(len(cast('list[JsonValue]', filtered['roles'])))} "
+            f"rôles relèvent de ses descendants, le bureau d'études électricité et l'atelier de "
+            f"câblage, et restent retenus, avec les mêmes charges ; "
             f"l'en-tête de la vue nomme le nœud (WF-PTF-0010, WF-PTF-0060, WF-REF-0070) ; la "
             f"capacité du périmètre, la somme de celles des rôles du nœud, et le total de chaque "
-            f"mois sont donc ceux du plan entier (#1051) ; les capacités sont celles du jeu de "
-            f"référence, non celles que listResourceRoles donne au projet témoin (US-4440).",
+            f"mois sont donc ceux du plan entier (#1051).",
             filtered,
         ),
         "portfolio_workload_horizon_refused.json": mocktext.example(

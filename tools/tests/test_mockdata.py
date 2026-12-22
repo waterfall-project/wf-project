@@ -580,23 +580,30 @@ def test_every_view_of_the_portfolio_is_read_today(volumes: dict[str, Any]) -> N
             assert example["value"]["scope"]["as_of"] == "2026-06-03", name
 
 
-def test_the_roles_of_the_workload_are_those_of_the_universe() -> None:
-    roles = {
-        role["resource_role_id"]: role
-        for role in mockwitness.by_identifier("resource_roles", "resource_role_id")
-    }
-    workload = mockwitness.fixture("portfolio_workload")
+@pytest.mark.story("US-4850")
+@pytest.mark.parametrize(
+    "name", ["portfolio_workload", "portfolio_workload_org_node", "portfolio_workload_completed"]
+)
+def test_the_roles_of_the_workload_are_those_of_the_universe(name: str) -> None:
+    # [US-4850] #6168, #6183: every role of the plan is one the first example of listResourceRoles
+    # gives, the one the fake back serves, under the same identifier, label and capacity.
+    first = first_example("reference.yaml", "listResourceRoles")
+    assert "fixtures/api/resource_roles_reference.json" in first
+    listed = mockwitness.fixture("resource_roles_reference")["items"]
+    roles = {role["resource_role_id"]: role for role in listed}
+    # The roles of the witness among them, untouched.
+    witness = mockwitness.fixture("resource_roles")["items"]
+    assert [roles[role["resource_role_id"]] for role in witness] == witness
+    workload = mockwitness.fixture(name)
     # By label in code points, then identifier (#4507).
     active = sorted((role["label"], key) for key, role in roles.items() if role["is_active"])
     assert [role["resource_role_id"] for role in workload["roles"]] == [key for _, key in active]
     for role in workload["roles"]:
         known = roles[role["resource_role_id"]]
         assert role["label"] == known["label"]
-        # The monthly hours of the role, all its people counted: the headcount is not a factor. The
-        # three hundred projects take those of the reference set, not the witness's (US-4440): the
-        # roles have the ids of the universe above, and the ratio is that of each month's hours.
+        # The monthly hours of the role, all its people counted: the headcount is not a factor.
+        assert role["capacity_monthly_hours"] == known["capacity"]["monthly_hours"]
         capacity = Decimal(role["capacity_monthly_hours"])
-        assert capacity > 0
         assert [month["month"] for month in role["months"]] == workload["months"]
         for month in role["months"]:
             ratio = (Decimal(month["hours"]) / capacity).quantize(Decimal("0.0001"))
