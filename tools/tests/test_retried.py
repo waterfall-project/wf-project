@@ -124,6 +124,7 @@ def test_a_not_found_outside_the_mirror_is_not_tried_again() -> None:
         assert played.waits == []
 
 
+@pytest.mark.story("US-4830")
 def test_a_not_found_of_the_mirror_said_by_buildkit_is_tried_again() -> None:
     """At the build of an image BuildKit words the 404 of the mirror otherwise (#7197)."""
     played = Played((1, BUILT_NOT_FOUND), (0, ""))
