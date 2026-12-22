@@ -19,11 +19,17 @@ import pytest
 
 from waterfall.core.estimate.costing import Basis
 from waterfall.core.estimate.indicating import Row, total_amount
+from waterfall.core.estimate.interface import IndicatorLine, Placement, remaining_of_lines
 from waterfall.core.estimate.provisioning import ProvisionEntry, provision_line
 from waterfall.core.estimate.remaining.comparing import summed_by_subproject
-from waterfall.core.estimate.remaining.summing import LineAmount, remaining_sum
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.interface import BearingTask, FacetCreation, WorkInstant
+from waterfall.core.planning.interface import (
+    BearingTask,
+    FacetCreation,
+    IndicatorTask,
+    WorkInstant,
+    weekly_calendar,
+)
 from waterfall.core.planning.provisioning import first_left, provision_moves
 from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.tree import Tree
@@ -85,6 +91,45 @@ def _provision_borne(amount: Decimal, subproject_id: UUID | None) -> EstimateLin
     return provision_line(creation, entry, basis)
 
 
+def _on_task(line: EstimateLine, task: UUID, *, is_provision: bool) -> IndicatorLine:
+    """Give a line as the indicators read it, on a task of a week."""
+    start, finish = WorkInstant(date(2026, 3, 2)), WorkInstant(date(2026, 3, 6), Decimal(8))
+    held = Placement(weekly_calendar(WEEK), start, finish)
+    amount = line.reestimated_amount
+    return IndicatorLine(
+        line.node_id,
+        task,
+        task,
+        None,
+        line.subproject_id,
+        amount,
+        amount,
+        0,
+        held,
+        is_provision=is_provision,
+    )
+
+
+def _not_started(node_id: UUID) -> IndicatorTask:
+    """Give a task of a week not started, as the indicators read it."""
+    start, finish = WorkInstant(date(2026, 3, 2)), WorkInstant(date(2026, 3, 6), Decimal(8))
+    return IndicatorTask(
+        node_id,
+        node_id,
+        "Étude",
+        None,
+        is_summary=False,
+        is_milestone=False,
+        progress="not_started",
+        started_on=None,
+        completed_on=None,
+        start=start,
+        finish=finish,
+        calendar_hours=WEEK,
+        origin_risk_id=None,
+    )
+
+
 @pytest.mark.requirement("WF-RIS-0010-A")
 def test_a_risk_declared_on_s2_bears_its_provision_in_the_remaining_of_s2_and_out_of_any_without(
     example: Callable[[str], Example],
@@ -105,18 +150,9 @@ def test_a_risk_declared_on_s2_bears_its_provision_in_the_remaining_of_s2_and_ou
     for subproject_id, expected in ((s2, "remaining_designated"), (None, "remaining_without")):
         provision = _provision_borne(amount, subproject_id)
         lines = [project, provision]
-        _, by_line = remaining_sum(
-            (
-                LineAmount(
-                    each.node_id,
-                    each.reestimated_amount,
-                    is_completed=False,
-                    is_provision=each is provision,
-                )
-                for each in lines
-            ),
-            provisions=True,
-        )
+        task = _not_started(uuid4())
+        read = [_on_task(each, task.node_id, is_provision=each is provision) for each in lines]
+        by_line = remaining_of_lines([task], read).by_line
         assert summed_by_subproject(lines, by_line) == {
             str(s2) if key == "S2" else key: Decimal(value)
             for key, value in cast("dict[str, str]", case[expected]).items()
@@ -134,7 +170,10 @@ def test_the_deletion_of_the_task_bearing_a_provision_of_40_leaves_the_estimate_
 ) -> None:
     # « La suppression de la tâche qui porte une provision de 40 laisse le devis inchangé, la
     # provision étant passée sur la tâche parente. » The estimate counts the lines the tree
-    # reaches: a line left under the task deleted would leave it.
+    # reaches: a line left under the task deleted would leave it. That the deletion writes the move
+    # is held on the base, by
+    # ``test_the_deletion_of_the_task_bearing_a_provision_of_40_passes_it_to_the_parent_task``
+    # (``backend/tests/test_risk_provisions.py``).
     data = example("WF-RIS-0010-A#bd03f92aacb4")
     case = cast("dict[str, str]", data["deletion"])
     provision = provision_of(Decimal(cast("str", data["severity"])), Decimal(case["probability"]))
@@ -174,8 +213,9 @@ def test_a_risk_occurred_of_an_own_estimate_of_200_keeps_a_severity_of_200_in_th
     # « Un risque survenu dont le devis propre totalisait 200 présente une gravité de 200 dans la
     # révision suivante, qui ne reprend pas ce devis. » The severity recorded is left at nought: it
     # is the cost at occurrence that is read. That the own estimate is not taken up, its structure
-    # copied empty, is held on the base, by the test of the same sentence of
-    # ``test_risk_occurrence.py``.
+    # copied empty, is held on the base, by
+    # ``test_an_occurred_risk_of_an_own_estimate_of_200_has_a_severity_of_200_in_the_next_revision``
+    # (``test_risk_occurrence.py``).
     data = example("WF-RIS-0010-A#69846466edd4")
     project, source, target, own = (uuid4() for _ in range(4))
     occurred = RiskEvaluation(
