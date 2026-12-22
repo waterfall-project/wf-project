@@ -76,7 +76,7 @@ import { cn } from "@/components/ui/utils";
 import { formatTimestamp } from "@/i18n/format";
 
 import {
-  BAR_TEXTURES,
+  BAR_DECALS,
   legendLook,
   legendRoom,
   type Measure,
@@ -84,6 +84,7 @@ import {
   plotUnderLegend,
 } from "./legend";
 import { useChartPatterns } from "./patterns";
+import { BAR_MAX_WIDTH, BAR_SHARE, thinnedBars } from "./thin-bars";
 import { monthTicks } from "./ticks";
 
 export { monthTicks, planningInstant } from "./ticks";
@@ -240,28 +241,22 @@ export function curve(palette: ChartPalette, rank: number, points: CurvePoints) 
 /**
  * The bars of a series of a rank: slim — half the room of their month, never wider than
  * `barMaxWidth` —, in the plain colour of its rank, each part rounded and parted from its
- * neighbours by a thread of the colour of the page; under the pointer, the series stands out and
- * the others fade. When the account asks for the patterns, the bars bear the pattern of the symbol
- * of their rank, drawn in the colour of the page, which the legend shows too. Each turn of the four
- * symbols takes another texture (`BAR_TEXTURES`): the bars of twelve series are told apart in
- * grey, after which the patterns start again. Without the preference, the bars are plain at every
- * rank.
+ * neighbours by a thread of the colour of the page, which thin bars leave out (`thinnedBars`);
+ * under the pointer, the series stands out and the others fade. When the account asks for the
+ * patterns, the bars bear the pattern of their rank, drawn in the colour of the page, which the
+ * legend shows too: the symbol of the curve of that rank for three ranks in four, a hatching for
+ * the fourth (`BAR_DECALS`), so that the bars of twelve series are told apart in grey, after which
+ * the patterns start again. Without the preference, the bars are plain at every rank.
  */
 export function bars(palette: ChartPalette, rank: number) {
   const pattern = palette.patterns
-    ? {
-        decal: {
-          symbol: SERIES_SYMBOLS[rank % SERIES_SYMBOLS.length] ?? "circle",
-          ...BAR_TEXTURES[Math.floor(rank / SERIES_SYMBOLS.length) % BAR_TEXTURES.length],
-          color: palette.background,
-        },
-      }
+    ? { decal: { ...BAR_DECALS[rank % BAR_DECALS.length], color: palette.background } }
     : {};
   return {
     type: "bar" as const,
     color: palette.series[rank % palette.series.length] ?? palette.mark,
-    barWidth: "50%",
-    barMaxWidth: 28,
+    barWidth: `${String(BAR_SHARE * 100)}%`,
+    barMaxWidth: BAR_MAX_WIDTH,
     itemStyle: {
       borderRadius: BAR_RADIUS,
       borderColor: palette.background,
@@ -459,14 +454,15 @@ function cardTooltip(
 }
 
 /**
- * An option in the presentation common to the charts — its legend and its tooltip, and, with the
- * patterns, the plot under the legend in a drawing of the width given —, the one point both the
- * screen and the exported image draw it through.
+ * An option in the presentation common to the charts — its legend and its tooltip, and, in a
+ * drawing of the width given, the plot under the legend and the outline of its bars left out when
+ * they are thin —, the one point both the screen and the exported image draw it through.
  */
 export function presented(option: ChartOption, palette: ChartPalette, width = 0): ChartOption {
   return {
     ...option,
     ...plotUnderLegend(option, palette, width),
+    ...thinnedBars(option, width),
     ...inertLegend(option, palette),
     ...cardTooltip(option.tooltip, palette),
   };
@@ -646,6 +642,15 @@ function exportHead(image: ChartExport, palette: ChartPalette, width: number) {
       },
     },
   };
+}
+
+/**
+ * Whether the drawing of an option depends on its width: its legend wraps on other lines, unless
+ * the chart sized its marks and its margin itself, and its bars may be thin.
+ */
+function followsWidth({ legend, series }: ChartOption): boolean {
+  const wraps = legend !== undefined && !Array.isArray(legend) && legend.itemHeight === undefined;
+  return wraps || [series ?? []].flat().some((each) => each.type === "bar");
 }
 
 /** Whether an option draws bars or curves, which the presentation common to the charts is for. */
@@ -851,10 +856,12 @@ export function Chart({
     const place = () => {
       setPlaced(laidOut(chart, named.current));
     };
+    let sized = false;
     const draw = () => {
       const palette = readPalette(tokens, patterns);
       const declared = option(palette);
-      const shown = presented(declared, palette, patterns ? chart.getWidth() : 0);
+      sized = followsWidth(declared);
+      const shown = presented(declared, palette, sized ? chart.getWidth() : 0);
       makeRoom(element, chart, legendRoom(declared, shown));
       chart.setOption(
         {
@@ -881,10 +888,10 @@ export function Chart({
     let frame = 0;
     const size = new ResizeObserver(() => {
       chart.resize();
-      // With the patterns, another width may wrap the legend on other lines: the plot and the
-      // height of the drawing follow. In the next frame: a size changed while its observers are
-      // told of it is an error of the browser.
-      if (patterns) {
+      // Another width may wrap the legend on other lines, or thin the bars: the drawing and its
+      // height follow. In the next frame: a size changed while its observers are told of it is an
+      // error of the browser.
+      if (sized) {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(draw);
       } else {

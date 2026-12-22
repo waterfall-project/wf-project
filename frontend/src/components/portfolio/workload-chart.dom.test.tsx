@@ -81,8 +81,11 @@ const NODE_WORKLOAD = example("portfolio_workload_org_node") as Workload;
 /** The capacity of the perimeter of the example, as the screen says it in English. */
 const CAPACITY = `${formatDecimal(WORKLOAD.capacity_monthly_hours, "en")} h per month`;
 
-/** The symbols of the patterns, which the roles take in their order, the fifth the first again. */
-const SYMBOLS = ["circle", "triangle", "rect", "diamond", "circle"];
+/**
+ * The symbols of the patterns, which the roles take in their order: the fourth hatched by a turned
+ * line across the bar (`BAR_DECALS`), the fifth the first symbol again, laid another way.
+ */
+const SYMBOLS = ["circle", "triangle", "rect", "rect", "circle"];
 
 /** The symbols the roles of a workload bear, each that of its rank. */
 function symbolsOf({ roles }: Workload) {

@@ -317,33 +317,43 @@ describe("the presentation common to the charts (#3097)", () => {
     expect(look.itemStyle).not.toHaveProperty("decal");
   });
 
-  it("bears on the bars the pattern of the symbol of their rank, in the colour of the page, when the account asks for it [WF-IHM-0070-A]", () => {
-    const patterned = { ...palette, patterns: true };
-    const decals = [0, 1, 2, 3].map((rank) => {
-      const { itemStyle } = bars(patterned, rank);
-      return "decal" in itemStyle ? itemStyle.decal : undefined;
-    });
-    expect(decals).toEqual(
-      ["circle", "triangle", "rect", "diamond"].map((symbol) => ({
-        symbol,
-        symbolSize: 0.6,
+  /** The decal of the bars of a rank, the patterns asked for. */
+  const decalOf = (rank: number) => {
+    const { itemStyle } = bars({ ...palette, patterns: true }, rank);
+    return "decal" in itemStyle ? itemStyle.decal : undefined;
+  };
+
+  it("bears on the bars the pattern of their rank, in the colour of the page, when the account asks for it: a circle, a triangle, a square, then a hatching, not a diamond that a few pixels make a circle (#7199) [WF-IHM-0070-A]", () => {
+    // Wide enough to be told apart: each symbol 80 % of its cell of 6 pixels, 3 apart.
+    const apart = { symbolSize: 0.8, dashArrayX: [6, 3], dashArrayY: [6, 4], color: "background" };
+    expect([0, 1, 2, 3].map(decalOf)).toEqual([
+      { symbol: "circle", ...apart },
+      { symbol: "triangle", ...apart },
+      { symbol: "rect", ...apart },
+      {
+        symbol: "rect",
+        symbolSize: 1,
+        dashArrayX: [1, 0],
+        dashArrayY: [2, 4],
+        rotation: Math.PI / 4,
         color: "background",
-      })),
-    );
+      },
+    ]);
   });
 
-  it("tells twelve series of bars apart by their pattern, each turn of the symbols in another texture, then starts again [WF-IHM-0070-A]", () => {
-    const patterned = { ...palette, patterns: true };
-    const decalOf = (rank: number) => {
-      const { itemStyle } = bars(patterned, rank);
-      return "decal" in itemStyle ? itemStyle.decal : undefined;
-    };
+  it("tells twelve series of bars apart by their pattern, each turn of the symbols in another layout, then starts again [WF-IHM-0070-A]", () => {
     const ranks = Array.from({ length: 12 }, (_, rank) => rank);
     expect(new Set(ranks.map((rank) => JSON.stringify(decalOf(rank)))).size).toBe(12);
-    // The symbols keep their order in each turn: the texture alone parts the fifth from the first.
+    // The symbols keep their order in each turn: the layout alone parts the fifth from the first.
+    // The fourth of each turn is hatched, one way, then the other, then upright.
     expect(ranks.map((rank) => decalOf(rank)?.symbol)).toEqual(
-      ranks.map((rank) => ["circle", "triangle", "rect", "diamond"][rank % 4]),
+      ranks.map((rank) => ["circle", "triangle", "rect", "rect"][rank % 4]),
     );
+    expect([3, 7, 11].map((rank) => decalOf(rank)?.rotation)).toEqual([
+      Math.PI / 4,
+      -Math.PI / 4,
+      Math.PI / 2,
+    ]);
     expect(decalOf(4)).toMatchObject({ dashArrayX: [6, 0], dashArrayY: [6, 5] });
     expect(decalOf(8)).toMatchObject({ dashArrayY: [7, 0] });
     expect(decalOf(12)).toEqual(decalOf(0));
@@ -493,10 +503,27 @@ describe("the presentation common to the charts (#3097)", () => {
     expect(plotted(600, true, 200).top).toBe(200);
   });
 
-  it("leaves the plot where the chart places it without the patterns, without a width, or under marks of the chart's own size [WF-IHM-0070-A]", () => {
-    expect(plotted(320, false).top).toBe(48);
+  it("leaves the plot where the chart places it without a width, or under marks of the chart's own size [WF-IHM-0070-A]", () => {
     expect(plotted(0, true).top).toBe(48);
     expect(plotted(320, true, 48, 14).top).toBe(48);
+    expect(plotted(320, false, 48, 14).top).toBe(48);
+  });
+
+  it("moves the plot under the legend of the dots too, once it wraps on a second line, and leaves a legend of one line in the margin its chart wrote (#7200) [WF-CMP-0010-A]", () => {
+    // Eight names on one line, then on more and more.
+    expect(plotted(1200, false).top).toBe(48);
+    const [two, four] = [600, 320].map((width) => plotted(width, false).top);
+    expect(two).toBeGreaterThan(48);
+    expect(four).toBeGreaterThan(two ?? 0);
+    // A line of dots takes less than one of the marks of the patterns.
+    expect(four).toBeLessThan(plotted(320, true).top);
+    // One line, under a name of its axis: the margin written for it is not moved.
+    const oneLine = presented(
+      { legend: { data: ["Débours"] }, grid: { top: 48 }, yAxis: { type: "value", name: "EUR" } },
+      palette,
+      1200,
+    );
+    expect((oneLine.grid as { top: number }).top).toBe(48);
   });
 
   it("keeps room besides for the name of an axis of values, written above its top value [WF-IHM-0070-A]", () => {

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The height of the drawing of a chart under the legend of the patterns (`chart.tsx`): what
+ * The height of the drawing of a chart under a legend (`chart.tsx`): what
  * ECharts is handed and what the drawing adds to its height, at a width and after a resize.
  */
 import { render, screen, waitFor } from "@testing-library/react";
@@ -27,11 +27,14 @@ afterEach(() => {
 /** The height of `h-72`, which the drawing of a chart has without a legend of the patterns. */
 const HEIGHT = 288;
 
+/** The first instant of a month from January 2026. */
+const MONTH = (rank: number) => Date.UTC(2026, rank, 1);
+
 /**
- * A chart of five roles, a band of its own under its legend, drawn at a width: what it hands to
- * ECharts, the height it gives its drawing, and a resize of its width.
+ * A chart of five roles, in bars or in curves, a band of its own under its legend, drawn at a
+ * width: what it hands to ECharts, the height it gives its drawing, and a resize of its width.
  */
-async function drawnAt(width: number, patterns: boolean) {
+async function drawnAt(width: number, patterns: boolean, type: "bar" | "line" = "bar") {
   const size = { width };
   const setOption = vi.fn();
   const chart = {
@@ -63,9 +66,18 @@ async function drawnAt(width: number, patterns: boolean) {
   ];
   const option = (palette: ChartPalette): ChartOption => ({
     legend: { data: roles },
-    grid: { top: 48 + 24, bottom: 32 },
+    grid: { left: 56, right: 24, top: 48 + 24, bottom: 32 },
     plotBand: 24,
-    series: roles.map((name, rank) => ({ name, ...bars(palette, rank), data: [] })),
+    // Forty months of axis, two of them drawn: thin bars in a narrow drawing.
+    xAxis: { type: "time", min: MONTH(0), max: MONTH(40) },
+    series: roles.map((name, rank) => ({
+      name,
+      ...(type === "bar" ? bars(palette, rank) : { type }),
+      data: [
+        [MONTH(0), "1"],
+        [MONTH(1), "1"],
+      ],
+    })),
   });
   const { unmount } = render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
@@ -82,6 +94,13 @@ async function drawnAt(width: number, patterns: boolean) {
   const drawing = screen.getByRole("img", { name: "Cinq rôles." });
   return {
     resizes: chart.resize,
+    /** The width of the outline of the bars last handed to ECharts. */
+    outline: () => {
+      const { series } = setOption.mock.lastCall?.[0] as {
+        series: { itemStyle: { borderWidth: number } }[];
+      };
+      return series[0]?.itemStyle.borderWidth;
+    },
     drawings: setOption,
     unmount,
     /** What the drawing adds to its height, the margin above its plot and the height of it. */
@@ -99,7 +118,7 @@ async function drawnAt(width: number, patterns: boolean) {
   };
 }
 
-describe("the room of the legend of the patterns in the drawing of a chart", () => {
+describe("the room of the legend in the drawing of a chart", () => {
   it("makes its drawing taller by what the legend of the patterns takes, so that the plot keeps its height, and gives it back as it widens [WF-IHM-0070-A] [WF-CMP-0010-A]", async () => {
     const without = HEIGHT - (48 + 24) - 32;
     const chart = await drawnAt(294, true);
@@ -139,11 +158,32 @@ describe("the room of the legend of the patterns in the drawing of a chart", () 
     expect([...frames.keys()]).toEqual([]);
   });
 
-  it("keeps the height of its drawing and its plot without the patterns, at any width [WF-IHM-0070-A]", async () => {
-    const chart = await drawnAt(294, false);
-    expect(chart.laid()).toEqual({ added: 0, top: 72, plot: 184 });
-    chart.resize(1200);
-    expect(chart.laid()).toEqual({ added: 0, top: 72, plot: 184 });
-    expect(chart.resizes).toHaveBeenCalledTimes(1);
-  });
+  it.each(["bar", "line"] as const)(
+    "makes its drawing taller without the patterns too, by what a legend of dots takes beyond its margin, and draws again as it widens, series: %s (#7200) [WF-CMP-0010-A]",
+    async (type) => {
+      const without = HEIGHT - (48 + 24) - 32;
+      const chart = await drawnAt(294, false, type);
+      const narrow = chart.laid();
+      expect(narrow.added).toBeGreaterThan(0);
+      expect(narrow.top).toBe(48 + 24 + narrow.added);
+      expect(narrow.plot).toBe(without);
+      // Wide, the legend takes one line, which the margin of the chart holds.
+      chart.resize(1200);
+      await waitFor(() => {
+        expect(chart.laid()).toEqual({ added: 0, top: 72, plot: without });
+      });
+    },
+  );
+
+  it.each([false, true])(
+    "leaves out the outline of its thin bars, and draws them with it again once wide, patterns: %s (#7202) [WF-CMP-0010-A]",
+    async (patterns) => {
+      const chart = await drawnAt(294, patterns);
+      expect(chart.outline()).toBe(0);
+      chart.resize(1200);
+      await waitFor(() => {
+        expect(chart.outline()).toBe(1);
+      });
+    },
+  );
 });
