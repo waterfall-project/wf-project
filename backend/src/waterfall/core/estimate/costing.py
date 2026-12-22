@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface import BearingTask
+    from waterfall.core.projects.interface import ProjectFacts
     from waterfall.core.resource_settings.interface import WeeklyHours
 
 NOUGHT = Decimal(0)
@@ -93,21 +94,31 @@ class Figures:
     calendar_id: UUID | None
 
 
-def basis_of(session: Session, project_id: UUID, revision_id: UUID) -> Basis:
-    """Read what a revision of a project prices its lines on.
+def basis_from(
+    facts: ProjectFacts, revision_id: UUID, year: int, kept_inflation: Decimal | None
+) -> Basis:
+    """Give what a revision prices its lines on, from the facts of its project and its own.
 
-    The inflation rate is the one a marked revision kept at its marking (WF-REV-0030), and the
-    project's for a current revision, which follows it until then (#5788).
+    ``year`` is its year of reference; ``kept_inflation`` the rate a marked revision kept at its
+    marking (WF-REV-0030), ``None`` for a current one, which follows its project's until then
+    (#5788). Neither the structure priced nor the probability of winning enters it: a differential
+    is priced at the activity of its project (WF-PRJ-0100), and the probability weighs in the
+    portfolio alone (WF-PRJ-0090). Pure: the numeric examples replay it.
     """
-    facts = project_facts(session, project_id)
-    kept = inflation_rate_kept(session, revision_id)
     return Basis(
         revision_id,
-        reference_year_of(session, revision_id),
-        facts.inflation_rate if kept is None else kept,
+        year,
+        facts.inflation_rate if kept_inflation is None else kept_inflation,
         facts.reference_revision_id is not None,
         facts.activity_id,
     )
+
+
+def basis_of(session: Session, project_id: UUID, revision_id: UUID) -> Basis:
+    """Read what a revision of a project prices its lines on (``basis_from``)."""
+    facts = project_facts(session, project_id)
+    kept = inflation_rate_kept(session, revision_id)
+    return basis_from(facts, revision_id, reference_year_of(session, revision_id), kept)
 
 
 def rates_of(

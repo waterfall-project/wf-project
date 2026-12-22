@@ -49,7 +49,7 @@ from waterfall.platform.errors import (
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection, Iterable, Sequence
     from datetime import datetime
     from uuid import UUID
 
@@ -72,6 +72,9 @@ LABOUR = "labor"
 FIRST_VERSION = 1
 
 type GridColumn = Literal["code", "label", "is_active", "rate"]
+# A rate of a year as the reference holds it: its category, the activity whose own rate it is, none
+# for the default one, and its amount.
+type RateHeld = tuple[UUID, UUID | None, Decimal]
 
 
 @dataclass(frozen=True, slots=True)
@@ -267,14 +270,34 @@ def _refuse_with_activity(session: Session, activity_id: UUID | None, *faults: F
         raise UnprocessableError(VALIDATION_FAILED, fields=tuple(named))
 
 
+def resolve_rates(rates: Iterable[RateHeld], activity_id: UUID | None) -> dict[UUID, Decimal]:
+    """Give the rate of each category for an activity, from the rates of a year.
+
+    The own rate of the activity, the default rate otherwise, whatever their order (WF-REF-0210);
+    the default rate alone for no activity (WF-REF-0050). The own rate of another activity counts
+    for nothing, and a category with neither is left out. Pure: the numeric examples replay it.
+
+    The grid resolves the same rate in SQL (``_own_first``), as its bounds and its sort read it;
+    ``test_the_rate_resolved_in_python_is_the_one_the_grid_and_the_followers_resolve_in_sql``
+    compares the two.
+    """
+    resolved: dict[UUID, Decimal] = {}
+    for category_id, bearer_id, amount in rates:
+        if bearer_id is None:
+            resolved.setdefault(category_id, amount)
+        elif bearer_id == activity_id:
+            resolved[category_id] = amount
+    return resolved
+
+
 def resolved_rates(
     session: Session, category_ids: Collection[UUID], year: int, *, activity_id: UUID | None
 ) -> dict[UUID, Decimal]:
     """Give the rate of each category named for a year and an activity, in one statement.
 
-    The own rate of the activity, the default rate otherwise (WF-REF-0210); the default rate alone
-    for no activity (WF-REF-0050). A category with neither is left out. The rate every pricing
-    reads from the reference — the rate a revision keeps comes before it (``revision_rate``).
+    The rate ``resolve_rates`` chooses: the own rate of the activity, the default one otherwise. The
+    rate every pricing reads from the reference — the rate a revision keeps comes before it
+    (``revision_rate``).
 
     The projects that follow a rate are told by ``projects.interface.projects.rate_followers``, the
     same rule from the other side: the layers forbid one module to hold both, so that they change
@@ -283,16 +306,15 @@ def resolved_rates(
     if not category_ids:
         return {}
     found = session.execute(
-        select(HourlyRate.cost_category_id, HourlyRate.amount)
-        .ext(distinct_on(HourlyRate.cost_category_id))
+        select(HourlyRate.cost_category_id, HourlyRate.activity_id, HourlyRate.amount)
         .where(
             HourlyRate.cost_category_id.in_(category_ids),
             HourlyRate.year == year,
             _resolving(activity_id),
         )
-        .order_by(HourlyRate.cost_category_id, _own_first())
+        .order_by(HourlyRate.cost_category_id)
     )
-    return dict(found.all())
+    return resolve_rates(found, activity_id)
 
 
 def activities_rated(session: Session, category_id: UUID, year: int) -> frozenset[UUID]:

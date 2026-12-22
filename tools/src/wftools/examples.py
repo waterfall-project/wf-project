@@ -230,25 +230,12 @@ class Pending:
     lot: str
 
 
-# The lot that gives the examples of the core left their test: the rates, the activity, the
-# capacity, the probability and the severity.
-_L4 = "US-4730/L4"
 # The examples of EP-45 whose rule is delivered and that no test of the harness replays yet
 # (#7163, decision of the author of 2026-12-22).
 _DELIVERED = "US-4730c"
 _EP45_REVISIONS = "livré par EP-45 (US-4890 / US-4940), attend son test du harnais"
 # The examples of a later EPIC, each naming its story, which takes it out of the list.
 _US_5240 = "attend EP-46 (US-5240)"
-_IN_SQL = "in SQL alone"
-_SQL = f"computed {_IN_SQL}"
-_OWN_ESTIMATE = (
-    f"the severity of an own estimate is the gap of its totals and its base's, {_SQL} "
-    "(estimate.severities, own_estimate_gap)"
-)
-_ACTIVITY_RATE = (
-    f"the rate an activity resolves, its own else the default one, is chosen {_IN_SQL} "
-    "(cost_settings, resolved_rates)"
-)
 
 PENDING: tuple[Pending, ...] = (
     Pending("WF-DEV-0050-A#f73bfc1507bd", "attend EP-48 (US-5350)", "US-5350"),
@@ -261,25 +248,6 @@ PENDING: tuple[Pending, ...] = (
     Pending("WF-INTF-0120-A#0acc6d0fed79", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#0c67e94dfea3", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#2cc539057c1a", _US_5240, "US-5240"),
-    Pending(
-        "WF-PRJ-0090-A#16d1304bee60",
-        "the estimate and the indicators of a project, which no probability enters, are read "
-        "from the base",
-        _L4,
-    ),
-    Pending("WF-PRJ-0100-A#2d53b9a4f262", _ACTIVITY_RATE, _L4),
-    Pending(
-        "WF-PRJ-0100-A#965a4dbdbbcf",
-        f"the own estimate of a risk and an amendment are priced {_IN_SQL}",
-        _L4,
-    ),
-    Pending(
-        "WF-REF-0100-A#91525288dcb7",
-        f"the hours a month of a role are {_SQL} (resource_settings, _monthly_hours)",
-        _L4,
-    ),
-    Pending("WF-REF-0210-A#496c02d9857b", _ACTIVITY_RATE, _L4),
-    Pending("WF-REF-0210-A#7eb317379cc7", _ACTIVITY_RATE, _L4),
     Pending("WF-REV-0100-A#36fafebe6e72", _EP45_REVISIONS, _DELIVERED),
     Pending("WF-REV-0100-A#3d1b134491e4", _EP45_REVISIONS, _DELIVERED),
     Pending("WF-REV-0100-A#67dd85188af3", _EP45_REVISIONS, _DELIVERED),
@@ -298,19 +266,13 @@ PENDING: tuple[Pending, ...] = (
         "livré par EP-45 (US-4920), attend son test du harnais",
         _DELIVERED,
     ),
-    Pending("WF-RIS-0050-A#805fb12808c2", _OWN_ESTIMATE, _L4),
-    Pending("WF-RIS-0080-A#3a9a16157bae", _OWN_ESTIMATE, _L4),
-    Pending("WF-RIS-0080-A#a89181f35d17", _OWN_ESTIMATE, _L4),
-    Pending("WF-RIS-0080-A#b9862643d55d", _OWN_ESTIMATE, _L4),
-    Pending("WF-RIS-0080-A#bf900fdf50f0", _OWN_ESTIMATE, _L4),
-    Pending("WF-RIS-0080-A#f6d9bb91f45c", _OWN_ESTIMATE, _L4),
 )
 """The examples of the core that wait for their test, each naming who gives it (US-4730).
 
 Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
 may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine whose rule was pure
-or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence;
-US-4730/L4 takes out its own as it gives the test.
+or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence, and
+US-4730/L4 the twelve of the rates, the activity, the capacity, the probability and the severity.
 The entries "livré par EP-45" are rules EP-45 delivered, which US-4730c gives their test; those
 "attend EP-46" and "attend EP-48" are not delivered yet, and each of these EPICs takes out its own.
 """
@@ -323,24 +285,12 @@ FROZEN_PENDING: frozenset[str] = frozenset(
         "WF-INTF-0120-A#0acc6d0fed79",
         "WF-INTF-0120-A#0c67e94dfea3",
         "WF-INTF-0120-A#2cc539057c1a",
-        "WF-PRJ-0090-A#16d1304bee60",
-        "WF-PRJ-0100-A#2d53b9a4f262",
-        "WF-PRJ-0100-A#965a4dbdbbcf",
-        "WF-REF-0100-A#91525288dcb7",
-        "WF-REF-0210-A#496c02d9857b",
-        "WF-REF-0210-A#7eb317379cc7",
         "WF-REV-0100-A#36fafebe6e72",
         "WF-REV-0100-A#3d1b134491e4",
         "WF-REV-0100-A#67dd85188af3",
         "WF-REV-0110-A#5fd32f978e68",
         "WF-RIS-0010-A#777af2ed0c32",
         "WF-RIS-0030-A#16c960903e70",
-        "WF-RIS-0050-A#805fb12808c2",
-        "WF-RIS-0080-A#3a9a16157bae",
-        "WF-RIS-0080-A#a89181f35d17",
-        "WF-RIS-0080-A#b9862643d55d",
-        "WF-RIS-0080-A#bf900fdf50f0",
-        "WF-RIS-0080-A#f6d9bb91f45c",
     }
 )
 """The keys the pending list may hold: those US-4730/L1 froze, and those a decision of the author
