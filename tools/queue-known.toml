@@ -575,6 +575,17 @@ runs = [46743346733, 47062353256]
 frequency = "2 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée) ; le 2026-12-03 (47062353256, file d'`epic/EP-34`, pr-5595, service / paths (4/4), `service-up`, image `redis:8-alpine` que les jobs du front et du back ont tirée)"
 cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b ; l'entrée reconnaît l'échec au dernier essai"
 
+# La connexion coupée pendant la copie d'une couche, au pull des images de la plateforme (#7125) : le
+# message ne nomme pas ghcr.io, et `wftools.retried`, qui veut ce nom sur la ligne, ne le rejoue pas.
+[[known]]
+class = "infrastructure"
+family = "ghcr.io, la copie d'une couche coupée"
+issue = "#7125"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+message = 'failed to copy: read tcp [^\n]*connection reset by peer'
+frequency = "1 passage, le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`)"
+cause = "hypothèse : le serveur des couches de ghcr.io ferme la connexion en cours de téléchargement ; aucun autre essai n'est fait, `UNREACHABLE` de tools/src/wftools/retried.py ne reconnaissant pas ce message"
+
 # Le pull de l'image de travail des parcours de service, suspendu sans erreur jusqu'au délai du
 # job (#5135) : le job annulé n'a pas de journal, l'étape seule le reconnaît.
 [[known]]
