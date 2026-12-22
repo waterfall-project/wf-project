@@ -79,7 +79,6 @@ if TYPE_CHECKING:
 
 # What follows the key of the day of a project for the entry of its contribution.
 CONTRIBUTION = "portfolio"
-# The status the key is read with: the key reads only the instant of the context, never its status.
 # The form of an entry of a contribution: a change of what an entry holds changes it. "2" since
 # US-2680/L2: every kind named, ``null`` for one the project does not give (#4193); "3" since
 # US-2680/L3, which adds ``portfolio_risks``; "4" since US-2720, whose structure of the costs names
@@ -121,6 +120,7 @@ def contribution_key(
     roles, rates = stamps
     facts = project_facts(session, project_id)
     basis = Basis(project_id, revision_id, facts.reference_revision_id)
+    # The key reads only the instant of the context, never its status: any status does.
     context = Context(revision_id, DRAFT, at, PROJECT, is_stored=False)
     key = day_key(session, basis, context, subproject_ids(session, project_id), facts)
     besides = (

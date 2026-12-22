@@ -136,6 +136,7 @@ __all__ = [
     "MANIFEST_HEAD",
     "NO_BACKUP_RUNNING",
     "NO_RESTORE_RUNNING",
+    "PASSED",
     "RESTORE_TEST_PERIOD",
     "BackupColumn",
     "BackupFilters",
