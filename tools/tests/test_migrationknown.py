@@ -18,6 +18,7 @@ from wftools.migrationknown import (
     KNOWN,
     KnownError,
     Outcome,
+    Ran,
     judge,
     judged,
     load,
@@ -167,25 +168,52 @@ def test_a_file_named_is_stale_only_when_none_of_its_tests_fails_as_said() -> No
     assert [said for _, said in judge(settled, entries).stale] == ["tests/test_roles.py passes"]
 
 
-def test_an_intermittent_entry_recognises_its_failure_where_it_lands_and_is_never_stale() -> None:
+@pytest.mark.story("US-5010")
+def test_an_intermittent_entry_recognises_its_failure_in_the_files_it_names_never_stale() -> None:
+    # « L'entrée intermittente de #5141 [...] est bornée aux fichiers de test où elle a été vue »
+    # (#5149): the same message in another file is a new failure.
     entries = load(
         """
 [[known]]
 version = "v0.3.0"
 part = "tests"
 issue = "#5200"
+tests = ["tests/test_users.py"]
 message = 'Exception ignored while calling deallocator'
 intermittent = true
 cause = "hypothèse : une connexion laissée ouverte par un autre test"
 """
     )
+    said = "Exception ignored while calling deallocator"
     landed = [
-        Outcome(
-            "tests/test_users.py::test_x", "failed", "Exception ignored while calling deallocator"
-        )
+        Outcome("tests/test_users.py::test_x", "failed", said),
+        Outcome("tests/test_projects.py::test_y", "failed", said),
     ]
-    assert judge(landed, entries).recognised == {0: 1}
+    verdict = judge(landed, entries)
+    assert verdict.recognised == {0: 1}
+    assert [outcome.test for outcome in verdict.new] == ["tests/test_projects.py::test_y"]
     assert judge([Outcome("tests/test_users.py::test_x", "passed")], entries).passed
+
+
+@pytest.mark.story("US-5010")
+def test_the_list_of_the_known_failures_is_given_to_the_judgement_by_name(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # « judged reçoit de nouveau sa liste en paramètre nommé » (#5149): the list given is read, and
+    # an entry that no longer fails is said to leave it, not the list of the repository.
+    known = tmp_path / "given-known.toml"
+    known.write_text(ENTRIES, encoding="utf-8")
+    report = write(
+        tmp_path / "outcomes.jsonl",
+        [
+            Outcome("tests/test_projects.py::test_create", "failed", SETUP),
+            Outcome("tests/test_roles.py::test_a", "failed", COLUMN),
+            Outcome("tests/test_constraints.py::test_named", "passed"),
+        ],
+    )
+    assert not judged("v0.3.0", Ran("tests", report, 1), known=known)
+    said = capsys.readouterr().out
+    assert "tests/test_constraints.py::test_named passes; its entry leaves given-known.toml" in said
 
 
 def test_the_entries_of_another_version_or_part_are_not_judged() -> None:
@@ -224,6 +252,13 @@ def test_the_entries_of_another_version_or_part_are_not_judged() -> None:
                 'intermittent = "yes"'
             ),
             "true or false",
+        ),
+        (
+            (
+                'version = "v0.3.0"\npart = "tests"\nissue = "#1"\nmessage = "x"\ncause = "c"\n'
+                "intermittent = true"
+            ),
+            "names the tests it was seen in",
         ),
     ],
 )
@@ -265,11 +300,10 @@ def write(path: Path, rows: list[Outcome]) -> Path:
 
 @pytest.mark.requirement("WF-DAT-0140-A")
 def test_a_run_judged_says_each_entry_and_names_each_new_failure_with_its_message(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     known = tmp_path / "known.toml"
     known.write_text(ENTRIES, encoding="utf-8")
-    monkeypatch.setattr(migrationknown, "KNOWN", known)
     report = write(
         tmp_path / "outcomes.jsonl",
         [
@@ -279,7 +313,7 @@ def test_a_run_judged_says_each_entry_and_names_each_new_failure_with_its_messag
             Outcome("tests/test_index.py::test_plan", "failed", "E"),
         ],
     )
-    assert not judged("v0.3.0", "tests", report, 1)
+    assert not judged("v0.3.0", Ran("tests", report, 1), known=known)
     said = capsys.readouterr()
     assert "known, #5090: 1 failure(s) of v0.3.0 (tests)" in said.out
     assert "new failure: tests/test_new.py::test_x\n    E   assert 500 == 200" in said.out
@@ -291,23 +325,20 @@ def test_pytest_that_did_not_run_its_tests_to_their_end_fails_whatever_its_repor
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     report = write(tmp_path / "outcomes.jsonl", [])
-    assert not judged("v0.3.0", "backup", report, 2)
+    assert not judged("v0.3.0", Ran("backup", report, 2))
     assert "did not run the tests of backup to their end (2)" in capsys.readouterr().err
 
 
 def test_a_report_that_is_missing_fails_the_part(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert not judged("v0.3.0", "tests", tmp_path / "absent.jsonl", 0)
+    assert not judged("v0.3.0", Ran("tests", tmp_path / "absent.jsonl", 0))
     assert "absent.jsonl" in capsys.readouterr().err
 
 
-def test_a_run_without_new_failure_nor_stale_entry_holds(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_run_without_new_failure_nor_stale_entry_holds(tmp_path: Path) -> None:
     known = tmp_path / "known.toml"
     known.write_text(ENTRIES, encoding="utf-8")
-    monkeypatch.setattr(migrationknown, "KNOWN", known)
     report = write(
         tmp_path / "outcomes.jsonl",
         [
@@ -315,7 +346,7 @@ def test_a_run_without_new_failure_nor_stale_entry_holds(
             Outcome("tests/test_projects.py::test_rename", "passed"),
         ],
     )
-    assert judged("v0.3.0", "tests", report, 1)
+    assert judged("v0.3.0", Ran("tests", report, 1), known=known)
 
 
 @pytest.mark.requirement("WF-DAT-0140-A")
@@ -323,13 +354,11 @@ def test_a_run_without_new_failure_nor_stale_entry_holds(
 def test_a_part_where_no_test_passed_or_failed_fails_though_nothing_is_new(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
     statuses: list[str],
 ) -> None:
     known = tmp_path / "known.toml"
     known.write_text(ENTRIES, encoding="utf-8")
-    monkeypatch.setattr(migrationknown, "KNOWN", known)
     rows = [Outcome(f"tests/test_x.py::test_{n}", status) for n, status in enumerate(statuses)]
     report = write(tmp_path / "outcomes.jsonl", rows)
-    assert not judged("v0.3.0", "backup", report, 0)
+    assert not judged("v0.3.0", Ran("backup", report, 0), known=known)
     assert "no test of backup passed or failed" in capsys.readouterr().err

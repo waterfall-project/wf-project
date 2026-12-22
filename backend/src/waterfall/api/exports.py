@@ -86,8 +86,18 @@ class DeliveredResponse(ObjectResponse):
     piece was sent changes nothing. The body is whole when the stream came to its end or, with the
     ``length`` known, when that many bytes were sent: the end of the stream is awaited in a thread,
     and a disconnect can cancel that wait before the thread ran. It is an ``ObjectResponse``: the
-    ``chunks`` are closed on every path — whole, cut, or failed — and a failure once the answer
-    began is journaled (#4680).
+    ``chunks`` are closed on every path — whole, cut, or failed — in a thread, so that a storage
+    stream slow to close holds no one but this answer (#4971), and a failure once the answer began
+    is journaled (#4680).
+
+    The choice is one of prudence (#4995): an export is delivered only when no send failed or was
+    cancelled, the final empty one included. A last send, with ``more_body`` false, that fails or
+    is cancelled leaves the export undelivered and asked for again, though every byte of data may
+    have gone: servers differ there (uvicorn swallows such a send, others raise), and ASGI 2.3 and
+    2.4 differ too. A file kept once too often is downloaded twice; one deleted before its last
+    byte was received is lost. A window remains under ASGI 2.3: a disconnect during the send of a
+    large last piece of data counts the send as broken, though the relay may have received the last
+    byte; the export is then asked for again, on the safe side.
     """
 
     def __init__(
@@ -113,34 +123,26 @@ class DeliveredResponse(ObjectResponse):
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Stream the answer; run ``delivered`` if its body went whole to the server, only then."""
-        sent = 0  # the pieces of the body handed to the server
-        size = 0  # their bytes
-        left_after: int | None = None  # the pieces sent when the client left, if it did
+        size = 0  # the bytes of the body handed to the server
         broken = False  # a send failed or was cancelled: the bytes did not leave
 
-        async def watched_receive() -> Message:
-            nonlocal left_after
-            message = await receive()
-            if message["type"] == "http.disconnect" and left_after is None:
-                left_after = sent
-            return message
-
         async def watched_send(message: Message) -> None:
-            nonlocal sent, size, broken
+            nonlocal size, broken
             try:
                 await send(message)
             except BaseException:
                 broken = True
                 raise
             if message["type"] == "http.response.body" and message.get("more_body", False):
-                sent += 1
                 size += len(message.get("body", b""))
 
-        await super().__call__(scope, watched_receive, watched_send)
+        await super().__call__(scope, receive, watched_send)
         # A client gone before the last piece was sent got no whole file, though the server may take
-        # the pieces still (uvicorn drops them): only a disconnect after all of them is harmless.
+        # the pieces still (uvicorn drops them): below ASGI 2.3 the disconnect cancels the stream,
+        # so the pieces after it are not sent and ``size`` falls short of ``length``, or a send is
+        # cancelled and ``broken`` is set. A disconnect read after the last piece changes nothing.
         whole = self.exhausted or (self.length is not None and size >= self.length)
-        if whole and not broken and (left_after is None or left_after >= sent):
+        if whole and not broken:
             await run_in_threadpool(self.delivered)
 
 

@@ -61,6 +61,7 @@ from witness_template import (
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.access_roles.tables import UserAccessRole
+from waterfall.core.exchanges.interface import workbook_reading
 from waterfall.core.users.tables import UserAccount
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.database import Database, create_database_engine, engine_url
@@ -217,6 +218,18 @@ def logging_left_as_found() -> Iterator[None]:
         structlog.configure(**configuration)
     else:
         structlog.reset_defaults()
+
+
+@pytest.fixture
+def read_here(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have the opener read a workbook in the process of the test, not in a process apart.
+
+    For the tests of the bounds of US-3190, which change the bounds and openpyxl's opening in their
+    own process, where a process apart would not see them (US-5100), and for the numeric examples,
+    whose directory closes the sockets the process apart is spoken to by; the reading apart is
+    tried by ``test_workbook_apart``.
+    """
+    monkeypatch.setattr(workbook_reading, "READ_APART", False)
 
 
 @pytest.fixture

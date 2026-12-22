@@ -69,13 +69,17 @@ class TestRealm:
         # What the extension answers instead, as the body of the response, and how long it takes.
         self.version_body: bytes | None = None
         self.version_delay = 0.0
+        # The status the extension refuses the version with (403: the role of the service account
+        # is missing), and the requests of the version it received.
+        self.version_status: HTTPStatus | None = None
+        self.version_reads = 0
         self._stopping = threading.Event()
         self._encryption = new_key()
         realm = self
 
         class Handler(BaseHTTPRequestHandler):
-            def _answer(self, body: bytes) -> None:
-                self.send_response(200)
+            def _answer(self, body: bytes, status: int = 200) -> None:
+                self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -122,12 +126,7 @@ class TestRealm:
                     self._answer(json.dumps([directory]).encode())
                     return
                 if self.path == VERSION_PATH and (realm.version or realm.version_body) is not None:
-                    realm._stopping.wait(realm.version_delay)
-                    self._answer(
-                        realm.version_body
-                        if realm.version_body is not None
-                        else json.dumps({"version": realm.version}).encode()
-                    )
+                    self._answer(*realm.read_version())
                     return
                 if self.path != KEYS_PATH:
                     self.send_error(404)
@@ -151,6 +150,16 @@ class TestRealm:
             target=self._server.serve_forever, kwargs={"poll_interval": POLL_INTERVAL}, daemon=True
         )
         self._thread.start()
+
+    def read_version(self) -> tuple[bytes, HTTPStatus]:
+        """Answer a request of the version: the body the extension sends and its status."""
+        self.version_reads += 1
+        self._stopping.wait(self.version_delay)
+        if self.version_status is not None:
+            return b"", self.version_status
+        if self.version_body is not None:
+            return self.version_body, HTTPStatus.OK
+        return json.dumps({"version": self.version}).encode(), HTTPStatus.OK
 
     @property
     def address(self) -> str:

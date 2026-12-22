@@ -58,3 +58,41 @@ ADD --checksum=sha256:6c1c71d00f82765d8f7488df6d1a94533fd1ad5d47c86da41211b1da10
     https://registry.npmjs.org/@pnpm/exe.linux-x64/-/exe.linux-x64-12.17.0.tgz /tmp/pnpm/exe.tgz
 RUN npm install --global --offline /tmp/pnpm/pnpm.tgz /tmp/pnpm/exe.tgz && rm -r /tmp/pnpm \
     && pnpm --version
+
+# Chrome and Edge, the channels of Chromium the part `browsers` plays (WF-CMP-0010-A, US-0290), from
+# the vendors' packages of a version, checked by their hash, in a layer of their own: the job that
+# plays them installs nothing, so that a failure of Google's or Microsoft's repositories, or of
+# Ubuntu's behind them, stops the build of this image once, never a pull request (#5165). Playwright
+# looks for them where the packages put them, /opt/google/chrome and /opt/microsoft/msedge. The
+# packages are extracted, not installed: their dependencies are Chromium's, which the base image
+# carries, but for four that a headless browser never reads (wget, xdg-utils, libvulkan1, and
+# fonts-liberation, which the base image already carries: Playwright's image installs it), and
+# their scripts only register the browser with the desktop of a workstation, which would need
+# xdg-utils from Ubuntu. The build fails when a library of either binary is missing.
+# These two are not fetched by the mirror (make mirror) as the rest of the chain's sources are: the
+# vendors' repositories are not the registries it holds, and a package pinned by its hash is
+# checked whatever carries it.
+# Nothing raises them: the image is rebuilt when a file of deploy/e2e changes alone, and Dependabot
+# does not read these addresses. WF-CMP-0010-A asks for the last two major versions: the author
+# reads the two versions again at each major version of Chrome and Edge, about every four weeks
+# (guide, "Chaîne", the bullet on Chrome and Edge, which says where). Microsoft's repository keeps
+# its old files; Google's index lists the current version of the stable channel alone, and whether
+# the pool keeps the older files is not established: a hash whose file is gone stops the build,
+# which says so.
+# The line `# published` before each package is the date its version was published (the
+# Last-Modified of the file on the vendor's server): the job `browsers` reads it, with no network,
+# and warns when it is more than eight weeks old (wftools.browserage, #7050). Raise it with the
+# version.
+# published chrome 159.0.8154.112 2026-12-17
+ADD --checksum=sha256:41145cd1d7b45a1e6138cb5dd57af3ceadd500693c011638c9befc8be8cede84 \
+    https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.112-1_amd64.deb /tmp/chrome.deb
+# published edge 159.0.4402.72 2026-12-18
+ADD --checksum=sha256:1cb6ff43d6bb9cb388353a1bc905a04c758bcb22a82aae6e7f1cef5ed8e159ea \
+    https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-stable/microsoft-edge-stable_159.0.4402.72-1_amd64.deb /tmp/edge.deb
+RUN dpkg-deb --extract /tmp/chrome.deb / && dpkg-deb --extract /tmp/edge.deb / \
+    && rm /tmp/chrome.deb /tmp/edge.deb \
+    && for browser in /opt/google/chrome/chrome /opt/microsoft/msedge/msedge; do \
+        libraries=$(ldd "$browser"); \
+        case "$libraries" in *"not found"*) echo "$browser lacks a library: $libraries" >&2; exit 1;; esac; \
+    done \
+    && /opt/google/chrome/chrome --version && /opt/microsoft/msedge/msedge --version

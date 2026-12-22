@@ -1,0 +1,2 @@
+2026-11-05T09:00:00.0000001Z uv: error: no interpreter found for Python 3.14 in managed installations
+2026-11-05T09:00:00.0000002Z ##[error]Process completed with exit code 1.

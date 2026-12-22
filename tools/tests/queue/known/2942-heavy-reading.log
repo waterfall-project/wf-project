@@ -1,0 +1,32 @@
+2026-11-12T09:00:00.0000001Z   1) [chromium] › e2e/revisions.spec.ts:240:5 › opens the revision at its address 
+2026-11-12T09:00:00.0000002Z 
+2026-11-12T09:00:00.0000003Z     Error: Timeout 15000ms exceeded
+2026-11-12T09:00:00.0000004Z 
+2026-11-12T09:00:00.0000005Z         at /__w/wf-project/wf-project/frontend/e2e/revisions.spec.ts:240:10
+2026-11-12T09:00:00.0000006Z 
+2026-11-12T09:00:00.0000007Z   2) [chromium] › e2e/revisions.spec.ts:35:5 › lists the revisions of the project 
+2026-11-12T09:00:00.0000008Z 
+2026-11-12T09:00:00.0000009Z     Error: Timeout 15000ms exceeded
+2026-11-12T09:00:00.0000010Z 
+2026-11-12T09:00:00.0000011Z         at /__w/wf-project/wf-project/frontend/e2e/revisions.spec.ts:35:10
+2026-11-12T09:00:00.0000012Z 
+2026-11-12T09:00:00.0000013Z   3) [chromium] › e2e/structure.spec.ts:333:5 › moves a node under another 
+2026-11-12T09:00:00.0000014Z 
+2026-11-12T09:00:00.0000015Z     Error: Timeout 15000ms exceeded
+2026-11-12T09:00:00.0000016Z 
+2026-11-12T09:00:00.0000017Z         at /__w/wf-project/wf-project/frontend/e2e/structure.spec.ts:333:10
+2026-11-12T09:00:00.0000018Z 
+2026-11-12T09:00:00.0000019Z   4) [chromium] › e2e/workload.spec.ts:110:5 › reads the workload of the project 
+2026-11-12T09:00:00.0000020Z 
+2026-11-12T09:00:00.0000021Z     Error: Timeout 15000ms exceeded
+2026-11-12T09:00:00.0000022Z 
+2026-11-12T09:00:00.0000023Z         at /__w/wf-project/wf-project/frontend/e2e/workload.spec.ts:110:10
+2026-11-12T09:00:00.0000024Z 
+2026-11-12T09:00:00.0000025Z   4 failed
+2026-11-12T09:00:00.0000026Z     [chromium] › e2e/revisions.spec.ts:240:5 › opens the revision at its address
+2026-11-12T09:00:00.0000027Z     [chromium] › e2e/revisions.spec.ts:35:5 › lists the revisions of the project
+2026-11-12T09:00:00.0000028Z     [chromium] › e2e/structure.spec.ts:333:5 › moves a node under another
+2026-11-12T09:00:00.0000029Z     [chromium] › e2e/workload.spec.ts:110:5 › reads the workload of the project
+2026-11-12T09:00:00.0000030Z   4 passed (3.2m)
+2026-11-12T09:00:00.0000031Z make: *** [Makefile:588: e2e-service] Error 1
+2026-11-12T09:00:00.0000032Z ##[error]Process completed with exit code 2.

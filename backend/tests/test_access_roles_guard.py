@@ -18,7 +18,12 @@ from sqlalchemy import select, text, update
 from support import CONTRACT
 
 from waterfall.api.contract.base import NUL_FAULT, nul_path
-from waterfall.api.contract.models import AccessRoleWrite, Description, DisplayPreferences
+from waterfall.api.contract.models import (
+    AccessRoleWrite,
+    Description,
+    DisplayPreferences,
+    PermissionCode,
+)
 from waterfall.core.access_roles.interface import (
     LAST_ADMINISTRATOR,
     Act,
@@ -44,6 +49,7 @@ CORRELATION = "test-access-roles-guard"
 WITNESS = CONTRACT.parents[2] / "fixtures" / "api" / "access_roles.json"
 # The platform writes, as the bootstrap does.
 PLATFORM = Act(None, DAY)
+KNOWN = frozenset(PermissionCode)
 # How long a test waits for a transaction to queue on the lock of the rule.
 QUEUED_WITHIN = 10.0
 
@@ -82,13 +88,14 @@ def test_two_writes_that_each_take_one_of_the_last_two_administrators_do_not_bot
     def withdraw_second() -> None:
         try:
             with logging_context(correlation_id=CORRELATION), database.transaction() as session:
-                update_role(session, second, RoleWrite("Administration", []), 1, PLATFORM)
+                withdrawal = RoleWrite("Administration", [], known=KNOWN)
+                update_role(session, second, withdrawal, 1, PLATFORM)
         except ConflictError as refusal:
             refusals.append(refusal.code)
 
     concurrent = threading.Thread(target=withdraw_second)
     with logging_context(correlation_id=CORRELATION), database.transaction() as session:
-        update_role(session, first, RoleWrite("Direction", []), 1, PLATFORM)
+        update_role(session, first, RoleWrite("Direction", [], known=KNOWN), 1, PLATFORM)
         concurrent.start()
         # Without the lock, the second write would not wait: it would decide on the first not
         # yet committed, and pass too.
@@ -136,7 +143,7 @@ def test_an_installation_without_administrator_is_not_refused_for_having_none(
     # found it, and is not refused for it.
     held = role(database, "Direction", permissions=("users.write",), holders=(holder(database),))
     with logging_context(correlation_id=CORRELATION), database.transaction() as session:
-        changed = update_role(session, held, RoleWrite("Direction", []), 1, PLATFORM)
+        changed = update_role(session, held, RoleWrite("Direction", [], known=KNOWN), 1, PLATFORM)
     assert (changed.permissions, changed.lock_version) == ((), 2)
 
 

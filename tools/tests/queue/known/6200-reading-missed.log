@@ -1,0 +1,12 @@
+2026-12-11T09:00:00.0000001Z =================================== FAILURES ===================================
+2026-12-11T09:00:00.0000002Z _ test_a_reading_missed_is_deposited_once_and_not_once_per_occurrence_missed _
+2026-12-11T09:00:00.0000003Z 
+2026-12-11T09:00:00.0000004Z     def test_a_reading_missed_is_deposited_once_and_not_once_per_occurrence_missed() -> None:
+2026-12-11T09:00:00.0000005Z E       assert not True
+2026-12-11T09:00:00.0000006Z 
+2026-12-11T09:00:00.0000007Z tests/test_identity_sync_planned.py:120: AssertionError
+2026-12-11T09:00:00.0000008Z =========================== short test summary info ============================
+2026-12-11T09:00:00.0000009Z FAILED tests/test_identity_sync_planned.py::test_a_reading_missed_is_deposited_once_and_not_once_per_occurrence_missed - assert not True
+2026-12-11T09:00:00.0000010Z 1 failed, 1241 passed, 2 skipped in 714.88s (0:11:54)
+2026-12-11T09:00:00.0000011Z make: *** [Makefile:588: coverage-back] Error 1
+2026-12-11T09:00:00.0000012Z ##[error]Process completed with exit code 2.

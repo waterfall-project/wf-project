@@ -57,7 +57,9 @@ Garage reads its configuration at its start only, so a passage that changes the 
 Garage or of its proxy — the ``checksum/configuration`` of the pod of the storage — replaces that
 pod, and the trial admits it (the author's decision of 2026-12-09, #5967). The reason is the one of
 the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps none. PostgreSQL and
-Redis have no such exception: their pods are held even if their own checksum changed. The
+Redis have no such exception: their pods are held even if their own checksum changed — but for the
+version that announces it, by an entry of ``tools/upgrade-known.toml`` (``wftools.upgradeknown``,
+US-5110): Redis made anew, its users signed out, then signed in again. The
 supervision is not held so: a version that changes its rules or its dashboards restarts it, by
 design, and no request of a user goes through it.
 
@@ -65,52 +67,53 @@ The cluster is deleted at the end, whatever the outcome; what the pods said is p
 the trial fails.
 """
 
-import io
 import json
 import os
 import re
 import subprocess
 import sys
-import tarfile
 import tempfile
 import threading
-from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from wftools import REPOSITORY, chart, chartauthority, chartload, chartrun, charttrial, kubetools
-from wftools.images import (
-    IMAGES,
-    REGISTRY,
-    UNRENAMED,
-    Holding,
-    declare_unrenamed,
-    package_name,
-    published_reference,
-    registry_answers,
+from wftools import (
+    REPOSITORY,
+    chart,
+    chartauthority,
+    chartconsole,
+    chartload,
+    chartrun,
+    charttrial,
+    kubetools,
+    upgradeknown,
 )
+from wftools.chartversion import (
+    UpgradeError,
+    Version,
+    branch_commit,
+    extract_chart,
+    images_held,
+    version_n,
+)
+from wftools.images import IMAGES, REGISTRY, UNRENAMED, package_name, published_reference
 from wftools.production import Browser, Platform, ProductionError
+from wftools.productiondoor import HIDDEN
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Mapping
+
     from wftools.chartload import Tally
 
 TOOL = "wftools.chartupgrade"
 REQUIREMENTS = ("WF-EXP-0030-A", "WF-DAT-0140-A")
 """What the trial holds, and what it holds nothing of when it is not executed."""
 CLUSTER = "waterfall-upgrade"
-CHART_FILE = "deploy/helm/waterfall/Chart.yaml"
-VALUES_FILE = "deploy/helm/waterfall/values.yaml"
 ADMIN = charttrial.ADMIN
 EXTRACTED = ("deploy/helm", "deploy/compose")
 """What the chart of a commit is read from: its folder, and the files of the Compose it links to."""
-VERSION_TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
-MIGRATIONS = "backend/src/waterfall/migrations/versions"
-"""Where the migrations are: Alembic replays those of N+1 the database of N does not stamp."""
-ANCESTORS = 20
-"""How many first parents of the base are searched for published images: images.yml publishes those
-of each merge, and the merge queue may start before the last one is published."""
 INSTANCES = 2
 """The instances of the API and of the front: one serves while the other is replaced."""
 INSTALLED = 1
@@ -157,234 +160,28 @@ REDIS_METRICS = f"http://{chart.RELEASE}-redis-exporter:9121/metrics"
 """Where it collects the exporter of Redis (#6143)."""
 JOB = "jsonpath={.metadata.uid}|{.status.succeeded}|{.status.completionTime}"
 
-Read = Callable[[list[str]], tuple[int, str]]
-Archive = Callable[[str], bytes]
-
-
-class UpgradeError(Exception):
-    """What the upgrade, the rollback or the second upgrade does not do as it must."""
-
-
-@dataclass(frozen=True, slots=True)
-class Version:
-    """The version N: what it is called, its commit, and the tag of its images."""
-
-    name: str
-    commit: str
-    tag: str
-    passed_over: str = field(default="", compare=False)
-    """Why the nearer commits were passed over, when they were; "" otherwise."""
-
-
-def _git(read: Read, *arguments: str) -> tuple[int, str]:
-    return read(["git", *arguments])
-
-
-def carries_chart(read: Read, commit: str) -> bool:
-    """Tell whether the tree of a commit holds the chart."""
-    code, _ = _git(read, "cat-file", "-e", f"{commit}:{CHART_FILE}")
-    return code == 0
-
-
-def published_version(read: Read, base: str) -> Version | None:
-    """Return the last published version the base reaches whose tree holds the chart, or None."""
-    code, listed = _git(read, "tag", "--list", "v*", "--merged", base)
-    if code != 0:
-        message = f"the tags the base {base} reaches cannot be listed"
-        raise UpgradeError(message)
-    versions = sorted(
-        (
-            (tuple(int(part) for part in found.groups()), name)
-            for name in listed.split()
-            if (found := VERSION_TAG.fullmatch(name))
-        ),
-        reverse=True,
-    )
-    for _, name in versions:
-        code, commit = _git(read, "rev-parse", f"{name}^{{commit}}")
-        if code == 0 and carries_chart(read, commit.strip()):
-            return Version(name, commit.strip(), name.removeprefix("v"))
-    return None
-
-
-def renamed_tree(read: Read, commit: str) -> bool:
-    """Tell whether the chart of a commit names its images as renamed (#5123).
-
-    The chart of a commit designates the images its publication wrote: ``images.names`` is there
-    from the lot that renamed them. A tree that cannot be read is taken for a renamed one.
-    """
-    code, values = _git(read, "show", f"{commit}:{VALUES_FILE}")
-    return code != 0 or any(image.package in values for image in IMAGES)
-
-
-def images_held(read: Read, tag: str) -> Holding:
-    """Tell whether the three images of a tag are here or published.
-
-    The names they are asked under are those their commit was published with: a commit of before
-    the renaming was published under the former ones, which the registry still holds.
-
-    The workstation first, which holds the images it built; then the registry, which says which it
-    lacks. A registry that says neither — it refuses the credentials, it does not answer — is
-    unclear, never taken for an absence.
-    """
-    if not renamed_tree(read, tag):
-        declare_unrenamed(tag)
-    if all(
-        read(
-            ["docker", "image", "inspect", "--format", "{{.Id}}", published_reference(image, tag)]
-        )[0]
-        == 0
-        for image in IMAGES
-    ):
-        return Holding.HELD
-    answers = set(registry_answers(tag, read, published_reference).values())
-    if Holding.UNCLEAR in answers:
-        return Holding.UNCLEAR
-    return Holding.HELD if answers == {Holding.HELD} else Holding.LACKING
-
-
-def migrations_of(read: Read, commit: str) -> dict[str, str]:
-    """Return the migration files of a commit, by name, with the blob each holds."""
-    code, listed = _git(read, "ls-tree", "-r", commit, "--", f"{MIGRATIONS}/")
-    if code != 0:
-        message = f"the migrations of {commit} cannot be listed"
-        raise UpgradeError(message)
-    found: dict[str, str] = {}
-    for line in listed.splitlines():
-        facts, _, path = line.partition("\t")
-        if path.endswith(".py"):
-            found[path.removeprefix(f"{MIGRATIONS}/")] = facts.split()[-1]
-    return found
-
-
-def renumbered(ours: Mapping[str, str], theirs: Mapping[str, str]) -> str:
-    """Say which migrations of N the branch does not hold as they are; "" when it holds all.
-
-    ``ours`` and ``theirs`` are the migration files of N and of the branch, by name, with a blob.
-    Alembic replays the migrations of the branch the database of N does not stamp, by revision: one
-    that N holds under a file the branch lacks or has changed — a renumbering, as a synchronization
-    with ``main`` makes — is taken as applied, and the one that took its number is replayed over it.
-    The history of N must be a prefix of the branch's.
-
-    The criterion is by files, not by the chain of ``down_revision``, on purpose: a file of N that
-    the branch lacks, or holds with another blob, rules N out. It is stricter than needed — a
-    cosmetic touch or a ``git mv`` of a migration of N rules it out as well, which is the safe way —
-    and it does not see a migration of the branch hung on a revision inside N without touching
-    its files (two heads, which the migration tests of the branch catch upstream).
-    """
-    parts: list[str] = []
-    for name in sorted(ours):
-        if theirs.get(name) == ours[name]:
-            continue
-        if name in theirs:
-            parts.append(f"{name} (changed in the branch)")
-            continue
-        number = name.split("_")[0]
-        there = sorted(other for other in theirs if other.split("_")[0] == number)
-        parts.append(f"{name} ({'as ' + ', '.join(there) if there else 'absent'} in the branch)")
-    return "; ".join(parts)
-
-
-def not_a_prefix(commit: str, branch: str, diverging: str) -> str:
-    """Say why the trial does not start from a commit whose migrations the branch does not hold."""
-    return (
-        f"the migrations of {commit[:12]} are not a prefix of those of {branch[:12]}: files "
-        f"renumbered, changed or removed since: {diverging}"
-    )
-
-
-def base_version(
-    read: Read, held: Callable[[str], Holding], base: str, branch: str
-) -> Version | str | None:
-    """Return the base, or its nearest first parent whose images are published; None without chart.
-
-    The search stops at the first commit that has no chart: none before it has one. A commit whose
-    migrations are not a prefix of those of ``branch`` is passed over for an older one, which the
-    version returned says (``passed_over``); a string, the reason, when none is found within
-    ``ANCESTORS`` (the stop above still holds: no commit is taken below it).
-    """
-    code, listed = _git(read, "rev-list", "--first-parent", f"--max-count={ANCESTORS}", base)
-    if code != 0 or not listed.split():
-        message = f"the base {base!r} names no commit here"
-        raise UpgradeError(message)
-    commits = listed.split()
-    if not carries_chart(read, commits[0]):
-        return None
-    theirs = migrations_of(read, branch)
-    skipped: list[str] = []
-    for commit in commits:
-        if not carries_chart(read, commit):
-            break
-        if diverging := renumbered(migrations_of(read, commit), theirs):
-            skipped.append(not_a_prefix(commit, branch, diverging))
-            continue
-        holding = held(commit)
-        if holding is Holding.UNCLEAR:
-            message = f"the registry does not say whether the images of {commit} are published"
-            raise UpgradeError(message)
-        if holding is Holding.HELD:
-            why = f"{skipped[0]}; the trial starts from {commit[:12]}" if skipped else ""
-            return Version(f"the base {commit[:12]}", commit, commit, why)
-    if skipped:
-        return f"{skipped[0]}; none of the {ANCESTORS} first parents of the base is a prefix"
-    message = (
-        f"no image is published for the base {base} nor for any of its {ANCESTORS - 1} "
-        "first parents that carry the chart"
-    )
-    raise UpgradeError(message)
-
-
-def version_n(read: Read, held: Callable[[str], Holding], base: str, branch: str) -> Version | str:
-    """Return the version N to upgrade from, or why the trial is not executed.
-
-    ``branch`` is the commit of the images of N+1: the migrations of N must be a prefix of its own.
-    """
-    if not base:
-        return "no base is given: the trial upgrades from the base of a pull request"
-    published = published_version(read, base)
-    if published is not None:
-        ours, theirs = migrations_of(read, published.commit), migrations_of(read, branch)
-        diverging = renumbered(ours, theirs)
-        return not_a_prefix(published.commit, branch, diverging) if diverging else published
-    found = base_version(read, held, base, branch)
-    if found is None:
-        return f"the base {base} carries no chart, and no published version does"
-    return found
-
-
-def branch_commit(read: Read, tag: str) -> str:
-    """Return the commit the image tag of the branch names: the migrations are read from it."""
-    code, commit = _git(read, "rev-parse", "--verify", f"{tag}^{{commit}}")
-    if code != 0 or not commit.strip():
-        message = f"WATERFALL_IMAGE_TAG names no commit here: {tag!r}"
-        raise UpgradeError(message)
-    return commit.strip()
-
-
-def extract_chart(archive: Archive, commit: str, folder: Path) -> Path:
-    """Write the chart of a commit, and the files of the Compose it links to, under ``folder``."""
-    with tarfile.open(fileobj=io.BytesIO(archive(commit))) as tree:
-        tree.extractall(folder, filter="data")
-    found = folder / "deploy" / "helm" / "waterfall"
-    if not (found / "Chart.yaml").is_file():
-        message = f"the commit {commit} gives no chart"
-        raise UpgradeError(message)
-    return found
-
 
 PLATFORM = frozenset(image.package for image in IMAGES) | frozenset(UNRENAMED.values())
 """The names of the images of the platform, as renamed and as the versions up to 0.3.0 were
 published: those of the mirror, below the registry too, are not."""
 
 
-def designations(digests: Mapping[str, str], tag: str = "") -> frozenset[str]:
+def designations(
+    digests: Mapping[str, str], tag: str = "", *, former: bool = False
+) -> frozenset[str]:
     """Return how the pods of a version name its images below the registry: ``<image>@<digest>``.
 
     ``digests`` is keyed by component; the name of each image is the one the version of ``tag`` was
-    published under (``package_name``), the branch's by default.
+    published under (``package_name``, ``former`` saying a commit was published before the
+    renaming), the branch's by default.
     """
-    packages = {image.name: package_name(image, tag) for image in IMAGES}
+    packages = {image.name: package_name(image, tag, former=former) for image in IMAGES}
     return frozenset(f"{packages[image]}@{digest}" for image, digest in digests.items())
+
+
+def name_of(image: str) -> str:
+    """Return an image below the registry: ``<name>[:<tag>][@<digest>]``, without the registry."""
+    return image.removeprefix(f"{REGISTRY}/")
 
 
 def serving(listing: Mapping[str, Any]) -> dict[str, tuple[str, frozenset[str]]]:
@@ -392,7 +189,9 @@ def serving(listing: Mapping[str, Any]) -> dict[str, tuple[str, frozenset[str]]]
 
     Those of a Deployment alone, which runs and is not ending: a Job comes and goes, and a pod being
     removed after its replacement is ready is no longer served. Its images are named below the
-    registry, as ``designations`` names them.
+    registry, as ``designations`` names them; those of its init containers count too, the chart
+    putting the image of the API there (``_helpers.tpl``): a version that kept an old one would
+    otherwise not be seen (#5075).
     """
     found: dict[str, tuple[str, frozenset[str]]] = {}
     for item in listing["items"]:
@@ -401,11 +200,12 @@ def serving(listing: Mapping[str, Any]) -> dict[str, tuple[str, frozenset[str]]]
         ending = metadata.get("deletionTimestamp") is not None
         if "ReplicaSet" not in owners or ending or item["status"].get("phase") != "Running":
             continue
+        spec = item["spec"]
         images = frozenset(
-            image.removeprefix(f"{REGISTRY}/")
-            for container in item["spec"]["containers"]
+            name_of(image)
+            for container in [*spec.get("initContainers", []), *spec["containers"]]
             if (image := container["image"]).startswith(f"{REGISTRY}/")
-            and image.removeprefix(f"{REGISTRY}/").split("@")[0].split(":")[0] in PLATFORM
+            and name_of(image).split("@")[0].split(":")[0] in PLATFORM
         )
         if images:
             found[metadata["name"]] = (metadata["creationTimestamp"], images)
@@ -418,18 +218,18 @@ def check_serving(
     what: str,
     migrated: str | None = None,
     *,
-    tag: str = "",
+    of: Version | None = None,
 ) -> None:
     """Hold that every pod of the platform runs images of a version, made after ``migrated``.
 
-    ``version`` gives the digest of each image of it, ``what`` its name,
-    ``tag`` the tag of its images. Times are those of kubectl, in UTC, in ISO form, which compare
-    as text.
+    ``version`` gives the digest of each image of it, ``what`` its name, ``of`` the version N when
+    it is that one, whose tag and names say how its images are designated. Times are those of
+    kubectl, in UTC, in ISO form, which compare as text.
     """
     if not pods:
         message = "no pod of the platform's images runs"
         raise UpgradeError(message)
-    expected = designations(version, tag)
+    expected = designations(version, of.tag, former=of.former) if of else designations(version)
     for name, (made, images) in sorted(pods.items()):
         if other := images - expected:
             message = f"the pod {name} runs {', '.join(sorted(other))}, not an image of {what}"
@@ -521,6 +321,8 @@ class Upgrade:
     images_n: Mapping[str, str]
     images: Mapping[str, str]
     """The digests of the images of N, then of N+1, as the cluster holds them."""
+    known: tuple[upgradeknown.Known, ...] = ()
+    """The gaps a version announces, that hold for an upgrade from N (``wftools.upgradeknown``)."""
 
     def output(self, command: list[str], what: str) -> str:
         """Run a command that must succeed and return what it wrote; fail naming what it was for."""
@@ -618,7 +420,7 @@ class Upgrade:
         """Return the pods of the data components as they are now."""
         return Seen(self.data(), self.data_images(), self.storage_configurations())
 
-    def check_data_untouched(self, was: Seen, passage: str) -> Seen:
+    def check_data_untouched(self, was: Seen, passage: str, renewed: frozenset[str]) -> Seen:
         """Hold that the pods of the data components are those there were, none restarted.
 
         A pod whose image the passage changed is an exception: the chart cannot change an image
@@ -628,6 +430,7 @@ class Upgrade:
         author's decision of 2026-12-09, #5967). Nothing else is spared: #4089 protects the
         sessions, which Redis keeps, so Redis and PostgreSQL have no exception, whatever their own
         checksum. The chart itself — its rules, its certificates, its values — restarts none.
+        ``renewed`` are the pods of Redis an entry of ``tools/upgrade-known.toml`` lets it replace.
         Return the pods as they are now, from which the next passage is held.
         """
         now = self.seen()
@@ -639,8 +442,10 @@ class Upgrade:
             for name, checksum in was.configurations.items()
             if now.configurations.get(name) != checksum
         )
-        chartload.check_untouched(was.pods, now.pods, imaged | configured)
-        reasons = [f"{name}, whose image it changed" for name in sorted(imaged)]
+        held = {name: pod for name, pod in was.pods.items() if name not in renewed}
+        chartload.check_untouched(held, now.pods, imaged | configured)
+        reasons = [f"{name}, as {upgradeknown.SHOWN} admits" for name in sorted(renewed)]
+        reasons += [f"{name}, whose image it changed" for name in sorted(imaged - renewed)]
         reasons += [
             f"{name}, whose configuration it changed" for name in sorted(configured - imaged)
         ]
@@ -691,6 +496,19 @@ class Upgrade:
             " and that of Redis reads Redis, redis_up 1",
             flush=True,
         )
+
+    def check_console(self, passage: str) -> None:
+        """Hold that the branch serves no path of the console, as they are and spelt otherwise.
+
+        By a browser of its own, signed in nowhere, as ``wftools.charttrial`` holds it on install.
+        """
+        browser = Browser(self.trial.sender())
+        try:
+            chartconsole.check_console_not_served(browser, self.trial.platform)
+        except ProductionError as error:
+            message = f"after {passage}, {error}"
+            raise UpgradeError(message) from error
+        print(f"  after {passage}, {chartconsole.console_said(chartconsole.SPELT)}", flush=True)
 
     def stamps(self) -> list[str]:
         """Return the writes to the stamp of Alembic since the last read, and clear them."""
@@ -748,13 +566,29 @@ class Upgrade:
             if held.failed and not said:
                 said.append(self.witness())
 
-    def under_load(self, browser: Browser, passage: Callable[[], None], what: str) -> None:
+    def n_serves(self, *listings: Mapping[str, tuple[str, frozenset[str]]]) -> bool:
+        """Say whether a pod of the listings serves the front of N, which may lack #7063.
+
+        A pod that runs the front of N, and only images of N: one that mixes them with those of
+        the branch is not a pod of N.
+        """
+        of = self.version
+        n = designations(self.images_n, of.tag, former=of.former)
+        front = designations({"front": self.images_n["front"]}, of.tag, former=of.former)
+        return any(front <= images <= n for pods in listings for _, images in pods.values())
+
+    def under_load(
+        self, browser: Browser, passage: Callable[[], None], what: str
+    ) -> frozenset[str]:
         """Run a passage under requests of the signed-in administrator, none of which may fail.
 
         What the serving pods said at the first failure of a request is printed, the passage
-        itself failed or not.
+        itself failed or not. Return the pods of Redis an entry lets the passage replace, after
+        which the administrator signed in again (``wftools.upgradeknown``).
         """
         trial = self.trial
+        before = upgradeknown.templates(self.data_listing("list the pods of Redis"))
+        serving_before = self.pods() if self.known else {}
         said: list[str] = []
         try:
             with (
@@ -769,16 +603,26 @@ class Upgrade:
                     file=sys.stderr,
                     flush=True,
                 )
+        after = upgradeknown.templates(self.data_listing("list the pods of Redis"))
+        if renewed := upgradeknown.renewed(self.known, before, after):
+            held = upgradeknown.unexplained(
+                held, n_serves=self.n_serves(serving_before, self.pods())
+            )
         chartload.check_uninterrupted(held)
         print(f"  {held.sent} requests were held through {what}, none failed", flush=True)
+        if renewed:
+            upgradeknown.sign_in_again(browser, trial.platform, ADMIN)
+        return renewed
 
     def hold(self, values: Mapping[str, Any]) -> None:
         """Install N, upgrade to N+1, roll back to N, upgrade again, holding what each must do."""
         n_values = values_of(values, self.images_n)
         self.helm(["install", chart.RELEASE, str(self.chart_n)], n_values, "install the version N")
         print(f"  {self.version.name} is installed, its hooks done", flush=True)
-        browser = self.trial.hold(ADMIN)
-        check_serving(self.pods(), self.images_n, self.version.name, tag=self.version.tag)
+        # N is held on what it promised: a chart older than US-5060 sends all of /auth/ to Keycloak,
+        # whose root leads to its console; the branch is held on every spelling after each upgrade.
+        browser = self.trial.hold(ADMIN, HIDDEN)
+        check_serving(self.pods(), self.images_n, self.version.name, of=self.version)
         if not (data := self.data()):
             message = f"no pod of {', '.join(DATA)} runs"
             raise UpgradeError(message)
@@ -794,12 +638,13 @@ class Upgrade:
                 "upgrade to the branch",
             )
 
-        self.under_load(browser, upgrade, "the upgrade to the branch")
+        renewed = self.under_load(browser, upgrade, "the upgrade to the branch")
         upgraded = self.job()
         check_migrated_anew(installed, upgraded, "the upgrade")
         check_serving(self.pods(), self.images, "the branch", upgraded.completed)
-        seen = self.check_data_untouched(seen, "the upgrade")
+        seen = self.check_data_untouched(seen, "the upgrade", renewed)
         self.check_monitored("the upgrade")
+        self.check_console("the upgrade")
         applied = self.stamps()
         head = self.sql(SCHEMA, "read the schema of N+1")
         print(
@@ -811,18 +656,19 @@ class Upgrade:
         def rollback() -> None:
             self.helm(["rollback", chart.RELEASE, str(INSTALLED)], None, "roll back to N")
 
-        self.under_load(browser, rollback, f"the rollback to {self.version.name}")
-        check_serving(self.pods(), self.images_n, self.version.name, tag=self.version.tag)
-        seen = self.check_data_untouched(seen, "the rollback")
+        renewed = self.under_load(browser, rollback, f"the rollback to {self.version.name}")
+        check_serving(self.pods(), self.images_n, self.version.name, of=self.version)
+        seen = self.check_data_untouched(seen, "the rollback", renewed)
         check_none_stamped(self.stamps(), "the rollback")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the rollback")
         print(f"  {self.version.name} runs again on the schema of the branch, {head}", flush=True)
-        self.under_load(browser, upgrade, "the second upgrade to the branch")
+        renewed = self.under_load(browser, upgrade, "the second upgrade to the branch")
         again = self.job()
         check_migrated_anew(upgraded, again, "the second upgrade")
         check_serving(self.pods(), self.images, "the branch", again.completed)
-        seen = self.check_data_untouched(seen, "the second upgrade")
+        seen = self.check_data_untouched(seen, "the second upgrade", renewed)
         self.check_monitored("the second upgrade")
+        self.check_console("the second upgrade")
         check_none_stamped(self.stamps(), "the second upgrade")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the second upgrade")
         print(
@@ -843,10 +689,10 @@ def values_of(values: Mapping[str, Any], digests: Mapping[str, str]) -> dict[str
     )
 
 
-def pull(run: Callable[[list[str]], int], tag: str) -> None:
+def pull(run: Callable[[list[str]], int], tag: str, *, former: bool = False) -> None:
     """Pull the images of a tag the workstation does not hold."""
     for image in IMAGES:
-        tagged = published_reference(image, tag)
+        tagged = published_reference(image, tag, former=former)
         if run(["docker", "image", "inspect", "--format", "{{.Id}}", tagged]) == 0:
             continue
         if code := run(["docker", "pull", "--quiet", tagged]):
@@ -862,7 +708,10 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
     try:
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
         found = version_n(
-            _read, lambda name: images_held(_read, name), base, branch_commit(_read, tag)
+            _read,
+            lambda name, former: images_held(_read, name, former=former),
+            base,
+            branch_commit(_read, tag),
         )
     except (UpgradeError, OSError, subprocess.CalledProcessError) as error:
         print(f"{TOOL}: {error}", file=sys.stderr)
@@ -889,21 +738,23 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
             return 1
         failed = True
         try:
+            known = upgradeknown.judged(upgradeknown.read(), found.name)
             chart_n = extract_chart(_archive, found.commit, Path(folder) / "version-n")
-            pull(_run, found.tag)
+            pull(_run, found.tag, former=found.former)
             chartauthority.make_authority(_read, Path(folder), charttrial.DOMAIN)
             trial.create(name, charttrial.docker_config_of(given))
-            images_n = trial.load(name, found.tag)
+            images_n = trial.load(name, found.tag, former=found.former)
             images = trial.load(name, tag)
             address = trial.ingress()
             values = charttrial.chart_values(
                 images, platform, address, given, charttrial.drawn_secrets()
             )
             trial.prepare()
-            Upgrade(trial, found, chart_n, images_n, images).hold(values)
+            Upgrade(trial, found, chart_n, images_n, images, known).hold(values)
             failed = False
         except (
             UpgradeError,
+            upgradeknown.KnownError,
             chartrun.TrialError,
             ProductionError,
             OSError,

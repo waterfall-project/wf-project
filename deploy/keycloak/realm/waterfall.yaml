@@ -23,8 +23,11 @@ registrationEmailAsUsername: true
 loginWithEmailAllowed: true
 duplicateEmailsAllowed: false
 editUsernameAllowed: false
-# The password of a local account is set and reset by a link sent to its address (WF-ADM-0140).
-resetPasswordAllowed: true
+# The password of a local account is set and reset by a link sent to its address (WF-ADM-0140). The
+# page of a forgotten password mails such a link: the deployment offers it, true, once the realm has
+# a mail server, which the operator sets in the console; false, the login page carries no link to
+# that page, and a habilitated user obtains the link from Waterfall instead (WF-CMP-0030, US-5060).
+resetPasswordAllowed: $(env:WATERFALL_KEYCLOAK_RESET_PASSWORD)
 rememberMe: false
 
 # The pages of Keycloak and its mails speak French and English (WF-ADM-0140); to an account that
@@ -169,8 +172,9 @@ clients:
     defaultClientScopes: [web-origins, acr, profile, roles, basic, email, kc-admin-api]
 
   # The client of the bootstrap, `waterfall-api install`, and of it alone: the link of the first
-  # administrator, valid until it is used (#652). Its secret is given to the bootstrap only, never
-  # to the API nor to the worker, whose service account makes links of an hour.
+  # administrator, valid until it is used (#652). Its secret is given to the bootstrap, to the
+  # service of the restoration and to that of the realm, which apply it, never to the API nor to
+  # the worker, whose service account makes links of an hour.
   - clientId: waterfall-installation
     name: Waterfall installation
     enabled: true

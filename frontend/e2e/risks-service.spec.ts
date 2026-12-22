@@ -6,6 +6,7 @@ import { chooseStructure } from "./banner";
 import { MARKING, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
+import { PANEL, TRACKER } from "./names";
 import { SEEDED } from "./planning-seed";
 import { addOwnTask, identifyRisk } from "./risk-seed";
 
@@ -144,9 +145,9 @@ test("declares a risk occurred against the service: the report, the task succeed
     await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
     await expect(detail).toBeHidden({ timeout: WORKING });
     // The task succeeded, the service says it, and the risk is read anew, occurred.
-    await page.getByRole("button", { name: /^Tâches et messages/ }).click();
+    await page.getByRole("button", { name: TRACKER }).click();
     const task = page
-      .getByRole("dialog", { name: "Tâches et messages" })
+      .getByRole("dialog", { name: PANEL })
       .getByRole("region", { name: "Tâches de fond" })
       .getByRole("listitem")
       .filter({ hasText: "Survenance d’un risque « Grue indisponible »" });

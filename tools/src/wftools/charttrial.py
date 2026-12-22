@@ -43,6 +43,10 @@ and, once more:
 - then the test of a restoration, as the platform plans it, on a scheduled backup: its environment
   is reachable by no one while it runs, and is gone once it has ended (WF-EXP-0060-A, US-2930,
   ``wftools.chartrestoretest``);
+- then the replay of the bootstrap on a copy anonymised: the services stopped, the copy anonymised
+  in the service of the restoration, the chart upgraded with ``bootstrap.replay`` true, which makes
+  the Job of the bootstrap run anew and write the link of the administrators kept (US-5120, #5144,
+  ``wftools.chartreplay``);
 - on the components of the operator's, the chart makes none of its own, and the migrations ended
   before the installation began.
 
@@ -65,7 +69,6 @@ credentials of Docker, as the chain logs in.
 
 import json
 import os
-import re
 import secrets
 import socket
 import subprocess
@@ -75,7 +78,6 @@ from base64 import b64encode
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit
 
 from wftools import (
     REPOSITORY,
@@ -84,45 +86,39 @@ from wftools import (
     chartimages,
     chartk3s,
     chartload,
+    chartreplay,
     chartrestoretest,
     chartstateless,
     kubetools,
     kubeversions,
+    rediscommand,
 )
 from wftools.chartauthority import issue, make_authority
+from wftools.chartconsole import SPELT, check_console_not_served, console_said
+from wftools.chartplan import PODS, chart_plan
 from wftools.chartrun import Ask, Read, Run, TrialError, must, output
 from wftools.images import image_of, reference
 from wftools.production import (
-    HIDDEN,
     LIVENESS,
-    METRICS,
-    NOT_FOUND,
-    OK,
     Browser,
     Platform,
     ProductionError,
     Send,
     check_liveness,
-    check_metrics_hidden,
     check_signed_in,
     installation_link,
     sender,
     set_password,
     sign_in,
 )
+from wftools.productiondoor import METRICS, NOT_FOUND, check_metrics_hidden
 from wftools.restoration_trial import access_token
-from wftools.transport import Plan, TransportError, check_clear_refused
+from wftools.transport import TransportError, check_clear_refused
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
 TOOL = "wftools.charttrial"
-NOINDEX = re.compile(
-    r'<meta(?=[^>]*\bname="robots")(?=[^>]*\bcontent="[^"]*noindex)[^>]*>', re.IGNORECASE
-)
-"""The mark Next puts on a page whose status it could not turn into 404, whatever the order of the
-attributes of the tag."""
-
 CLUSTER = "waterfall-chart"
 KIND = "kind"
 K3S = "k3s"
@@ -147,33 +143,6 @@ SCALED_TO = 3
 """The instances of the API the trial takes it to, from one: the most the chart is sized for."""
 WORKERS = 2
 """The instances of the worker the trial of the services without state holds."""
-
-
-def check_console_not_served(browser: Browser, platform: Platform) -> None:
-    """Hold that the console of Keycloak and its realm master are not served behind the front.
-
-    Not ``wftools.production.check_console_answers_not_found``, which holds the 404 of Caddy at the
-    first request: the ingress sends these paths to the front, which answers as follows.
-
-    The ingress sends these paths to the front, which answers 308 to the address without its
-    slash, then shows its screen "not found" with the status 200 and `noindex` (a soft 404, as its
-    pages stream), where Caddy answers 404. Either is accepted, if the redirections end on the path
-    asked for, the slash apart, on the same host: a redirection to the console or to the sign-in
-    page of Keycloak, itself a 200, is the console served. The front renders no stable marker of
-    its screen (its texts are translated), so the path reached and `noindex` are what is held.
-    """
-    for path in HIDDEN:
-        url = f"{platform.address}{path}"
-        answer, final = browser.follow(browser.request("GET", url), url)
-        reached, asked = urlsplit(final), urlsplit(url)
-        same = reached.netloc == asked.netloc and reached.path.rstrip("/") == path.rstrip("/")
-        soft = answer.status == OK and NOINDEX.search(answer.body) is not None
-        if not same or (answer.status != NOT_FOUND and not soft):
-            message = (
-                f"{path} ends on {answer.status} at {final}, "
-                f"not {NOT_FOUND} nor the screen of the front: it is served"
-            )
-            raise ProductionError(message)
 
 
 @dataclass(frozen=True, slots=True)
@@ -241,52 +210,6 @@ def chart_values(
 
 
 INSTANCE = f"app.kubernetes.io/instance={chart.RELEASE}"
-PODS = ("api", "keycloak", "storage", "front")
-"""The components whose pods hold a listener that must not be reached, or the metrics of the API."""
-
-
-def chart_plan(pods: Mapping[str, str]) -> Plan:
-    """Return where the probe of the transport reaches each listener of the chart.
-
-    The servers by the names of their Services, which their certificates name; what must not be
-    reached at all by the addresses of the pods, as a pod of the cluster reaches another — the
-    Services do not route these ports, the addresses do. ``pods`` gives the address of a pod of
-    each of ``PODS``. The management of Keycloak, which serves in TLS and which its Service routes,
-    for Prometheus, is closed to every other pod by its NetworkPolicy (US-4410), as under Compose:
-    it is tried at its Service, where Prometheus reaches it, and the API must not. So are the ports
-    of the metrics of the exporters, by theirs (#6103).
-    """
-
-    def service(component: str) -> str:
-        return f"{chart.RELEASE}-{component}"
-
-    return Plan(
-        postgres=(service("postgres"), 5432),
-        redis=(service("redis"), 6379),
-        served={
-            "api": (service("api"), 8443),
-            "keycloak": (service("keycloak"), 8443),
-            "storage": (service("storage"), 3900),
-            "storage-metrics": (service("storage"), 3903),
-            "prometheus": (service("prometheus"), 9090),
-            "alertmanager": (service("alertmanager"), 9093),
-            "grafana": (service("grafana"), 3000),
-            "front": (service("front"), 3443),
-        },
-        closed={
-            "keycloak-http": (pods["keycloak"], 8080),
-            "keycloak-management": (service("keycloak"), 9000),
-            "keycloak-cluster": (pods["keycloak"], 7800),
-            "keycloak-cluster-detection": (pods["keycloak"], 57800),
-            "garage": (pods["storage"], 3902),
-            "garage-rpc": (pods["storage"], 3901),
-            "garage-admin": (pods["storage"], 3904),
-            "front-http": (pods["front"], 3000),
-            "postgres-exporter": (service("postgres-exporter"), 9187),
-            "redis-exporter": (service("redis-exporter"), 9121),
-        },
-        metrics=(pods["api"], 8000),
-    )
 
 
 def free_port() -> int:
@@ -369,10 +292,13 @@ class Trial:
         else:
             self.run([*self.tools.kind, "delete", "cluster", "--name", name])
 
-    def load(self, name: str, tag: str) -> dict[str, str]:
-        """Load the images of the tag into the cluster; return the digest of each."""
+    def load(self, name: str, tag: str, *, former: bool = False) -> dict[str, str]:
+        """Load the images of the tag into the cluster; return the digest of each.
+
+        ``former`` says the images of a commit were published before the renaming (#5178).
+        """
         kind = None if self.distribution == K3S else self.tools.kind
-        return chartimages.load((self.run, self.read), kind, name, tag)
+        return chartimages.load((self.run, self.read), kind, name, tag, former=former)
 
     def ingress(self) -> str:
         """Install Traefik, serving HTTPS on the port of the node; return its address inside.
@@ -561,10 +487,11 @@ class Trial:
             )
         print("  every deployment and statefulset is rolled out", flush=True)
 
-    def hold(self, email: str) -> Browser:
+    def hold(self, email: str, console: Sequence[str] = SPELT) -> Browser:
         """Hold the bootstrap, the liveness of the API, the sign-in of the first administrator.
 
         Return the browser, signed in, which holds the session the requests of an upgrade reuse.
+        ``console``: the paths of the console held not served (``check_console_not_served``).
         """
         logs = output(
             self.read,
@@ -582,8 +509,8 @@ class Trial:
         check_liveness(alive)
         print("  the API answers its liveness probe: ok", flush=True)
         browser = Browser(self.sender())
-        check_console_not_served(browser, self.platform)
-        print("  the console of Keycloak and its realm master are not served: ok", flush=True)
+        check_console_not_served(browser, self.platform, console)
+        print(f"  {console_said(console)}: ok", flush=True)
         check_metrics_hidden(browser, self.platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND} at the ingress: ok", flush=True)
         password = f"Trial-{secrets.token_urlsafe(18)}"
@@ -651,8 +578,16 @@ class Trial:
         )
         return chartload.pods_of(json.loads(listing))
 
-    def upgrade(self, values: Mapping[str, Any]) -> None:
-        """Upgrade the installed chart to ``values``, and wait for Helm to see it through."""
+    def upgrade(self, values: Mapping[str, Any], *, force_conflicts: bool = False) -> None:
+        """Upgrade the installed chart to ``values``, and wait for Helm to see it through.
+
+        The release is applied server-side — ``install`` keeps the default of ``helm install`` in
+        Helm 4, and ``helm upgrade`` follows the method of the release (``--server-side=auto``):
+        a field a hand changed (``kubectl patch``) belongs to that manager, and the upgrade that
+        sets it again refuses on a conflict. ``force_conflicts`` adds ``--force-conflicts`` to this
+        one upgrade, the one that takes back what the hand changed (the replay of the bootstrap,
+        US-5120); every other upgrade keeps the refusal.
+        """
         given = self.folder / "values.json"
         given.write_text(json.dumps(values), encoding="utf-8")
         command = [
@@ -668,6 +603,8 @@ class Trial:
             "--timeout",
             INSTALLATION,
         ]
+        if force_conflicts:
+            command.append("--force-conflicts")
         must(self.run, command, "upgrade the chart to the values given")
 
     def scale(self, values: Mapping[str, Any], browser: Browser, email: str, replicas: int) -> None:
@@ -740,6 +677,25 @@ class Trial:
         """
         image = reference(image_of("waterfall"), tag)
         chartrestoretest.RestoreTestTrial(self.kubectl, self.read, image).hold()
+
+    def hold_replay(self, values: Mapping[str, Any]) -> None:
+        """Anonymise the copy and replay the bootstrap by the value of the chart (US-5120, #5144).
+
+        The chart is upgraded to ``values`` with ``bootstrap.replay`` true, as the document says
+        for a release applied server-side, with ``--force-conflicts``: the upgrade takes back what
+        the hand of the document changed, which the replay holds given back
+        (``ReplayTrial.restored``).
+        """
+        replayed = {**values, "bootstrap": {**values.get("bootstrap", {}), "replay": True}}
+        replay = chartreplay.ReplayTrial(
+            self.kubectl,
+            self.run,
+            self.read,
+            lambda: self.upgrade(replayed, force_conflicts=True),
+            self.platform,
+        )
+        replay.hold(ADMIN)
+        self.rolled_out()
 
     def hold_provided(self) -> None:
         """Hold that the chart made no data component, and that it migrated before it installed."""
@@ -851,6 +807,7 @@ def hold_the_rest(
     trial.scale(values, browser, ADMIN, SCALED_TO)
     trial.hold_stateless(values, browser)
     trial.hold_restore_test(tag)
+    trial.hold_replay(values)
     trial.remove()
     print("the chart, on the data components of an operator:", flush=True)
     trial.prepare()
@@ -901,6 +858,7 @@ def main(environment: Mapping[str, str] | None = None) -> int:
             trial.install(values)
             browser = trial.hold(ADMIN)
             trial.hold_transport()
+            rediscommand.hold_cluster(_read, trial.kubectl, drawn)
             trial.hold_confined_at_start(tag)
             if distribution == KIND:
                 hold_the_rest(trial, values, browser, (given, drawn, tag))

@@ -25,6 +25,10 @@
 # relecture du passage, qu'elle nomme par `runs`. `family`, `issue` (l'issue qui la suit),
 # `frequency` et `cause` sont dus ; la cause s'ouvre par « établie : » ou « hypothèse : ».
 #
+# Chaque entrée a son extrait de journal, sous tests/queue/ (réduit à ce que l'outil en lit),
+# nommé par tests/queue/known-extracts.toml : test_queue_known.py refuse une entrée qu'aucun extrait
+# ne reconnaît, et dit laquelle. Une entrée s'écrit avec son extrait (US-5150, #5222).
+#
 # L'inventaire est celui de la conception d'EP-24 (« La chaîne : ce qui est mesuré »), relevé
 # sur les passages du 2026-11-05 au 2026-11-12. Une ligne de parcours bouge avec son fichier :
 # l'intervalle `lines` est celui des passages relevés, et le lot qui corrige une famille
@@ -417,10 +421,12 @@ cause = "établie : un 503 de GitHub Releases au téléchargement de pandoc ; US
 class = "infrastructure"
 family = "Docker Hub"
 issue = "#6310"
+# Pas `tools / check` : ses tests tirent leurs images du miroir depuis US-5160c ; un pull de Docker Hub
+# qui y échoue de nouveau est un défaut du miroir ou du test, « à classer ».
+job = '^(?!tools / check$)'
 message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests|failed to copy: read tcp .*connection reset by peer'
-runs = [48865881765]
-frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 1 le 2026-12-11 : l'image de Caddy des tests de `tools / check` (#6310)"
-cause = "établie : le registre de Docker Hub refuse ou interrompt un pull ; US-1900/L2 tire les images d'un miroir. La conception laissait `keycloak / check` à classer : trois de ses cinq échecs sont ce pull, lu au journal"
+frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 3 de `tools / check`, qui n'est plus couvert (US-5160c) : le 2026-12-11 (48865881765, l'image de Caddy des tests de #6310) et le 2026-12-19 (50478558892, file d'`epic/EP-39`, pr-6835, `tests/test_door.py`, `python:3.14-slim-trixie` : 502 Bad Gateway de `registry-1.docker.io`) et le 2026-12-19 aussi (50550553150, file d'`epic/EP-39`, pr-6936, `tests/test_egress.py`, `grafana/grafana:13.3.2` : « failed to copy: httpReadSeeker: failed open: unexpected status » de `registry-1.docker.io`)"
+cause = "établie : le registre de Docker Hub refuse ou interrompt un pull ; US-1900/L2 tire les images d'un miroir, et depuis US-5160c les tests de `tools / check` y tirent les leurs : un pull de Docker Hub qui y échoue est un défaut du miroir ou du test, `job` l'exclut. La conception laissait `keycloak / check` à classer : trois de ses cinq échecs sont ce pull, lu au journal"
 
 [[known]]
 class = "infrastructure"
@@ -482,10 +488,13 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 # « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
 # reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
 # commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
-# `$attempt`. Ces entrées précèdent celle de #4790 : un journal où un essai a expiré et un autre a été
-# refusé est classé ici, le silence vu. La seconde entrée classe le passage du 2026-11-28, d'avant la
-# borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne au passage
-# relevé (un job annulé sans sortie ne se distingue pas d'un autre).
+# `$attempt`. Ces entrées précèdent celle de #4790 : un journal dont le dernier essai a expiré est
+# classé ici ; un journal où un essai a expiré puis un autre a été refusé est classé sous #4790, la
+# ligne « within … » du premier tombant hors des 30 lignes que l'outil lit avant le `##[error]`
+# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde
+# entrée classe le passage du 2026-11-28, d'avant la borne : le job annulé n'a pas de message,
+# l'étape seule le reconnaît, et `runs` le borne au passage relevé (un job annulé sans sortie ne
+# se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
@@ -606,7 +615,34 @@ runs = [47147569575, 47284741926, 47301581940, 47309576933, 47310062149, 4731561
 frequency = "6 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, le test passé en 254 s sur le poste) ; 47284741926 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)`, chargement du gabarit 607 s) et 47310062149 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)` et `(1/6)`, test_witness_projects) ; 47315613630 (palier rapide de pr-5683) ; 47301581940 (palier rapide de pr-5688, test_witness.py, morceau de 1312 tests en 1287,67 s) ; 47309576933 (palier rapide de pr-5688, `back / tests (3/6)` test_witness_indicators.py et `(4/6)` test_witness_lines.py, chargement du gabarit de 619 à 634 s) ; depuis US-3090/L2b (#5697), un seul test, test_witness_two_platforms.py, au délai propre de 1000 s"
 cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par test_witness_two_platforms.py, prend de 300 à 606 s par plateforme et le test dépasse son délai de pytest-timeout, 1000 s (900 s pour les anciens tests des passages de runs)"
 
+# La même famille sous une autre forme : le gabarit du témoin, partagé par un morceau de
+# `back / tests`, pas chargé à son délai (`deadline_of`), et tous les tests du morceau sur le témoin
+# en erreur à leur mise en place (tests/witness_template.py).
+[[known]]
+class = "infrastructure"
+family = "le gabarit du témoin pas chargé à son délai dans la file"
+issue = "#5629"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_witness'
+message = 'the template of the witness was not loaded by its deadline'
+runs = [50450463311]
+frequency = "1 passage : le 2026-12-19 (50450463311, file d'`epic/EP-39`, pr-6798, `back / tests (6/7)`, 88 erreurs à la mise en place, le chargement commencé à 05:46:49 et coupé à son délai à 06:02:54)"
+cause = "hypothèse : sous la charge de la file, le chargement du gabarit du témoin dépasse le délai que lui donne le morceau, comme celui des deux plateformes de #5629"
+
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
+
+# Le morceau 1/4 des parcours de service annulé à la borne de 25 min de son job, tous ses parcours
+# passés (#6487) : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le
+# borne au passage relevé.
+[[known]]
+class = "known flakiness"
+family = "délai de service / paths, le morceau 1/4 à sa borne"
+issue = "#6487"
+job = '^service / paths \(1/4\)$'
+step = '^Run make check-service$'
+runs = [49203707472]
+frequency = "1 passage, le 2026-12-14 (49203707472, file d'`epic/EP-38`, pr-6483, `service / paths (1/4)`, job 151367699403, annulé à 25 min 05 s, 110 passés et 6 sautés en 13,4 min, sans échec)"
+cause = "hypothèse : le morceau 1/4 (dont `e2e/undo.spec.ts`, 5 min) finit d'ordinaire en 20 à 21 min, près de sa borne de 25 min, que la charge de la file fait franchir"
 
 [[known]]
 class = "known flakiness"
@@ -801,7 +837,7 @@ class = "known flakiness"
 family = "le SIGINT relayé de slots.py, l'essai attend son fils au-delà de 60 s"
 issue = "#5790"
 job = '^tools / check$'
-test = 'tests/test_slots\.py::test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
+test = 'tests/test_slots\.py\S* test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
 message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
 runs = [47621477967]
 frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"
@@ -916,18 +952,6 @@ message = 'password\.spec\.ts:77\b|Ce lien a été remplacé par un plus récent
 runs = [48388884141]
 frequency = "1 passage, le 2026-12-09 (48388884141, file d'`epic/EP-43`, pr-6048)"
 cause = "hypothèse : course entre l'émission du second lien et la lecture du premier, que le royaume ne reconnaît pas encore comme remplacé et sert par sa page d'erreur générique"
-
-# Le mode « Insérer » du collage reste décoché après son clic, l'aperçu se refaisant (#6098).
-[[known]]
-class = "known flakiness"
-family = "le mode « Insérer » du collage reste décoché après son clic"
-issue = "#6098"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/paste\.spec\.ts:616\b'
-message = 'paste\.spec\.ts:647\b|radio.*Insérer'
-runs = [48436406880]
-frequency = "1 passage, le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093)"
-cause = "hypothèse : le clic sur « Insérer » part pendant que l'aperçu du collage se refait, et l'état revient à « Remplacer »"
 
 # Le port 443 de l'hôte déjà pris quand la porte de la plateforme d'essai démarre
 # (`make production-trial`, job `production / trial`, #6768).

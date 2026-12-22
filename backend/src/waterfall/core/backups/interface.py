@@ -7,11 +7,12 @@ recorded with the outcome of its verification and inscribed in the journal of au
 the instant of the state it copies (WF-SEC-0030). Around the replacement of the databases, a
 restoration keeps the journal, the list of the backups and their tasks, and the deposits, and
 writes back what the restored database lacks: the archives of the backups taken since stay in the
-bucket, and stay listed (#893), under the schedule set before the restoration (#1743); the
-deposits are those of the installation, not the source's; the accounts the journal says anonymised
-since are anonymised again (#988). The date a backup deposited from elsewhere says is read from the
-head of its archive (#350). The outcome of the latest backup the platform scheduled is a gauge of
-the metrics, which its alert reads (WF-OBS-0030). The schedule of the backups, read and written
+bucket, and stay listed (#893), under the schedule set before the restoration (#1743), as the
+accounts are read under theirs (#6747); the deposits are those of the installation, not the
+source's; the accounts the journal says anonymised since are anonymised again (#988). The date a
+backup deposited from elsewhere says is read from the head of its archive (#350). The outcome of
+the latest backup the platform scheduled is a gauge of the metrics, which its alert reads
+(WF-OBS-0030). The schedule of the backups, read and written
 whole (``waterfall.core.backups.schedule``, US-2910), is offered here, with when a backup is due,
 the list filtered and sorted (``listing``), the mark of a backup and the rotation (``rotation``).
 The test of a restoration reads here the backup it restores, and inscribes its outcome; the
@@ -34,6 +35,7 @@ from sqlalchemy.orm import Session
 from waterfall.core.backups.conditions import (
     NO_BACKUP_RUNNING,
     NO_RESTORE_RUNNING,
+    VERIFIED,
     Platform,
     backup_start_lacks,
     deposit_restoration_lacks,
@@ -73,6 +75,7 @@ from waterfall.core.backups.restore_tests import (
     latest_restore_test,
     record_restore_test,
     restore_test_lacks,
+    restore_test_reasons,
 )
 from waterfall.core.backups.rotation import mark_backup, rotate
 from waterfall.core.backups.schedule import (
@@ -87,7 +90,12 @@ from waterfall.core.backups.schedule import (
     write_backup_schedule,
 )
 from waterfall.core.backups.tables import PASSED, Backup, BackupSchedule
-from waterfall.core.users.interface import anonymize_again, inscribed_actor
+from waterfall.core.users.interface import (
+    anonymize_again,
+    inscribed_actor,
+    keep_sync_schedule,
+    write_back_sync_schedule,
+)
 from waterfall.platform.audit import (
     Act,
     AuditActor,
@@ -99,6 +107,7 @@ from waterfall.platform.audit import (
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 from waterfall.platform.restoration import (
+    AUTHORS,
     begin_keeping,
     end_keeping,
     keep,
@@ -112,6 +121,7 @@ from waterfall.platform.restoration import (
 )
 from waterfall.platform.tasks import (
     PENDING,
+    UPLOAD,
     BackgroundTask,
     Outcome,
     keep_more_tasks,
@@ -130,6 +140,7 @@ __all__ = [
     "NO_BACKUP_RUNNING",
     "NO_RESTORE_RUNNING",
     "RESTORE_TEST_PERIOD",
+    "VERIFIED",
     "BackupColumn",
     "BackupFilters",
     "BackupScheduleView",
@@ -183,6 +194,7 @@ __all__ = [
     "refuse_if_lacking",
     "restoration_lacks",
     "restore_test_lacks",
+    "restore_test_reasons",
     "restored_object",
     "rotate",
     "write_back_after_restoration",
@@ -193,8 +205,6 @@ __all__ = [
 MANIFEST = "manifest.json"
 # How many bytes of the head of an archive hold its manifest: its header, then the manifest.
 MANIFEST_HEAD = 64 * 1024
-# The authors of the schedule, accounts the restored database may not hold.
-AUTHORS = frozenset({"created_by", "updated_by"})
 # The kind of the task of a backup.
 BACKUP = "backup"
 # The action of the journal of audit that inscribes a restoration.
@@ -332,7 +342,7 @@ def restored_object(payload: Mapping[str, Any]) -> AuditObject:
     """
     if "backup_id" in payload:
         return AuditObject("backup", UUID(str(payload["backup_id"])), None)
-    upload_id = UUID(str(payload["upload_id"]))
+    upload_id = UUID(str(payload[UPLOAD]))
     return AuditObject("external_backup_upload", upload_id, str(payload["filename"]))
 
 
@@ -361,11 +371,12 @@ def keep_for_restoration(connection: Connection, restoration: UUID) -> None:
     """Keep, once, what a restoration writes back once it has replaced the databases.
 
     The journal of audit (WF-ADM-0160, #894), the list of the backups (#893) and their schedule —
-    its retention and its external copy included (#1743) —, the deposits — the
-    one restored among them, whose object the purge finds by its row (#350) —, the task of the
-    restoration and those of the backups, and the rights of the role of the service, copied aside
-    in the database the restoration replaces; a restoration taken up finds them kept already, and
-    does not read again a database half replaced.
+    its retention and its external copy included (#1743) —, the schedule of the readings of the
+    accounts (#6747), the deposits — the one restored among them, whose object the purge finds by
+    its row (#350) —, the task of the restoration and those of the backups, and the rights of the
+    role of the service and of the routines (#4475), copied aside in the database the restoration
+    replaces; a restoration taken up finds them kept already, and does not read again a database
+    half replaced.
 
     ``connection`` holds one transaction, which the caller commits before it replaces anything: the
     rows kept are then those of one instant. The rights are kept last, then the restoration marked,
@@ -386,6 +397,7 @@ def keep_for_restoration(connection: Connection, restoration: UUID) -> None:
     keep(connection, AuditEntry)
     keep(connection, Backup)
     keep(connection, BackupSchedule)
+    keep_sync_schedule(connection)
     keep(connection, FileUpload)
     keep_tasks(connection, [restoration, *connection.scalars(select(Backup.task_id))])
     keep_grants(connection, restoration)
@@ -403,15 +415,15 @@ def write_back_after_restoration(
     restored database holds only as kept, so that none names an archive of another installation
     (#2230); the schedule kept in place of the backup's, so that a retention the backup held
     smaller deletes nothing more of the list kept (#1743), without its authors where the restored
-    database lacks their accounts; the inscriptions the restored database lacks, by their
-    identifier — an inscription
-    made while the database was dumped is in the dump already, and is not written twice —; the
+    database lacks their accounts, and so the schedule of the readings of the accounts (#6747);
+    the inscriptions the restored database lacks, by their identifier — an inscription made while
+    the database was dumped is in the dump already, and is not written twice —; the
     deposits kept in place of those of the source, without their account where the restored
     database lacks it, so that none names an object of another installation; the tasks restored
     pending fail (#892); the accounts the journal says anonymised since the backup are anonymised
-    again (#988), and the role of the service gets its rights back. ``at`` ends the tasks that
-    fail. Gives the subjects of the local accounts anonymised again, which the caller removes from
-    the identity provider restored.
+    again (#988), and the role of the service gets its rights back, and the routines theirs
+    (#4475). ``at`` ends the tasks that fail. Gives the subjects of the local accounts anonymised
+    again, which the caller removes from the identity provider restored.
 
     ``fresh`` says a platform made from the archive before it starts (``waterfall.restore.fresh``,
     US-2950), not restored by an account: the tasks of a backup it holds pending — the backup that
@@ -428,6 +440,7 @@ def write_back_after_restoration(
     write_back_tasks(connection, restoration, at)
     write_back(connection, Backup)
     replace_by_kept(connection, BackupSchedule, unsure=AUTHORS)
+    write_back_sync_schedule(connection)
     write_back(connection, AuditEntry)
     replace_by_kept(connection, FileUpload, unsure={"uploaded_by"})
     with Session(bind=connection) as session:

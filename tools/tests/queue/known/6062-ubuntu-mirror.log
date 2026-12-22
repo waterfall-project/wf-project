@@ -1,0 +1,3 @@
+2026-12-09T09:00:00.0000001Z E: Failed to fetch http://security.ubuntu.com/ubuntu/dists/noble-security/main/binary-amd64/Packages.xz  File has unexpected size (1) != 2 (3). Mirror sync in progress?
+2026-12-09T09:00:00.0000002Z make: *** [Makefile:588: e2e-browsers] Error 1
+2026-12-09T09:00:00.0000003Z ##[error]Process completed with exit code 2.

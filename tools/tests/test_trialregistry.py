@@ -8,13 +8,13 @@ ghcr.io: the trial pushes the three images to a registry that lives for the run,
 each push says, and starts the platform from it by those digests.
 """
 
-import os
 import re
 import shutil
 import subprocess
 
 import pytest
 import yaml
+from dockerdaemon import without_mirror
 from test_production import GIVEN, Docker, FakePlatform, platform_sender, realm_routes
 from test_restoretest import STAND_IN
 from test_supervision import GIVEN_DIGESTS, PUSHED, TAG
@@ -32,6 +32,10 @@ IMAGES_WORKFLOW = REPOSITORY / ".github" / "workflows" / "images.yml"
 RESTORE_TEST = REPOSITORY / "deploy" / "compose" / "compose.restore-test.yaml"
 COMPONENTS = {image.package: image.name for image in IMAGES}
 BUILT = {**GIVEN, **dict.fromkeys(GIVEN_DIGESTS, "")}
+PRODUCTION = REPOSITORY / "deploy" / "compose" / "compose.prod.yaml"
+SERVICE = REPOSITORY / "deploy" / "compose" / "compose.service.yaml"
+PUBLISHED = re.compile(r"\$\{WATERFALL_REGISTRY:-.+\}/([\w-]+)@\$\{WATERFALL_DIGEST_\w+:\?[^}]*\}")
+PINNED = re.compile(r"(?:\$\{WATERFALL_MIRROR:-\})?[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}")
 
 
 class Registry(Docker):
@@ -65,9 +69,31 @@ class Registry(Docker):
         for command in self.ran:
             if str(trialregistry.COMPOSE) in command:
                 found.append(next(word for word in command if word in ("up", "port", "down")))
-            elif command[:2] in (["docker", "tag"], ["docker", "push"]):
+            elif command[:2] in (["docker", "tag"], ["docker", "push"], ["docker", "rmi"]):
                 found.append(command[1])
         return found
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+def test_the_platform_runs_the_three_images_the_chain_publishes_and_builds_nothing() -> None:
+    # « Le fichier Compose démarre une plateforme complète sur une machine seule, à partir des
+    # mêmes images que le chart » : those of ghcr.io/waterfall-project, under the digests the
+    # operator gives (#3726), every other image pinned by its digest.
+    text = PRODUCTION.read_text(encoding="utf-8")
+    assert set(PUBLISHED.findall(text)) == {image.package for image in images.IMAGES}
+    for name, service in yaml.safe_load(text)["services"].items():
+        assert "build" not in service, name
+        image = str(service["image"])
+        assert PUBLISHED.fullmatch(image) or PINNED.fullmatch(image), (name, image)
+
+
+def test_the_third_party_images_are_those_of_the_service_platform() -> None:
+    # But the exporters of PostgreSQL and Redis, which the conception of EP-42 gives to the
+    # production alone, the Compose and the chart (US-4410).
+    pinned = set(PINNED.findall(PRODUCTION.read_text(encoding="utf-8")))
+    exporters = {image for image in pinned if re.search(r"/(postgres-|redis_)exporter:", image)}
+    assert len(exporters) == 2
+    assert pinned - exporters <= set(PINNED.findall(SERVICE.read_text(encoding="utf-8")))
 
 
 def test_the_registry_of_the_trial_is_a_service_reachable_from_the_machine_alone() -> None:
@@ -90,6 +116,8 @@ def test_a_registry_that_gives_no_port_is_said(said: str) -> None:
     docker = Registry(said=said)
     with pytest.raises(trialregistry.RegistryError, match="gives no port"):
         trialregistry.start(docker.run, docker.read)
+    # The registry is up, and removed before the error: its container would else stay (#4987).
+    assert docker.registry_commands() == ["up", "port", "down"]
 
 
 def test_a_registry_that_does_not_start_is_said() -> None:
@@ -97,6 +125,9 @@ def test_a_registry_that_does_not_start_is_said() -> None:
     docker.up = 1
     with pytest.raises(trialregistry.RegistryError, match="does not start"):
         trialregistry.start(docker.run, docker.read)
+    # A start that fails may leave a container behind: it is removed (#4987).
+    assert docker.registry_commands() == ["up", "down"]
+    assert docker.ran[-1][-2:] == ["down", "--volumes"]
 
 
 def test_each_image_of_the_tag_is_pushed_and_named_by_the_digest_its_push_says() -> None:
@@ -141,6 +172,18 @@ def test_the_registry_is_removed_with_what_it_holds() -> None:
     docker = Registry()
     trialregistry.stop(docker.run)
     assert docker.ran[0][-2:] == ["down", "--volumes"]
+    assert len(docker.ran) == 1
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-5160")
+def test_the_registry_removed_removes_the_local_tags_its_pushes_put() -> None:
+    docker = Registry()
+    tags = trialregistry.targets(LOCATION, TAG)
+    trialregistry.stop(docker.run, tags=tags)
+    assert docker.registry_commands() == ["down", "rmi"]
+    assert docker.ran[-1] == ["docker", "rmi", *tags]
+    assert tags == [f"{LOCATION}/{image.package}:{TAG}" for image in IMAGES]
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="docker is not installed")
@@ -148,7 +191,7 @@ def test_the_registry_is_removed_with_what_it_holds() -> None:
 def test_the_compose_reads_the_images_from_the_registry_the_trial_names_by_their_digests() -> None:
     # The same file, the registry of the trial in place of ghcr.io, each image still by its digest.
     docker = Registry()
-    added, pushed = production.local_images(
+    added, pushed = trialregistry.local_images(
         {"WATERFALL_IMAGE_TAG": TAG}, TAG, docker.run, docker.read
     )
     assert added == {"WATERFALL_REGISTRY": LOCATION}
@@ -164,7 +207,7 @@ def test_the_compose_reads_the_images_from_the_registry_the_trial_names_by_their
             *("docker", "compose", "-f", str(RESTORE_TEST), "--profile", "restore-test"),
             *("config", "--images"),
         ],
-        env={**os.environ, **found},
+        env={**without_mirror(), **found},
         capture_output=True,
         text=True,
         check=False,
@@ -179,7 +222,7 @@ def test_the_compose_reads_the_images_from_the_registry_the_trial_names_by_their
 
 def test_digests_given_leave_the_trial_to_ghcr_and_start_no_registry() -> None:
     docker = Registry()
-    assert production.local_images(GIVEN, TAG, docker.run, docker.read) == ({}, {})
+    assert trialregistry.local_images(GIVEN, TAG, docker.run, docker.read) == ({}, {})
     assert docker.ran == []
 
 
@@ -187,7 +230,7 @@ def test_the_trial_on_images_built_here_runs_them_from_its_registry_and_removes_
     docker = Registry()
     fake = FakePlatform(realm_routes())
     assert production.main(BUILT, docker.run, docker.read, platform_sender(fake)) == 0
-    assert docker.registry_commands() == ["up", "port", *["tag", "push"] * 3, "down"]
+    assert docker.registry_commands() == ["up", "port", *["tag", "push"] * 3, "down", "rmi"]
     up = next(
         index
         for index, command in enumerate(docker.ran)
@@ -196,8 +239,9 @@ def test_the_trial_on_images_built_here_runs_them_from_its_registry_and_removes_
     )
     # The registry is up before the platform and removed after it.
     assert str(trialregistry.COMPOSE) in docker.ran[0]
-    assert str(trialregistry.COMPOSE) in docker.ran[-1]
-    assert 0 < up < len(docker.ran) - 1
+    assert str(trialregistry.COMPOSE) in docker.ran[-2]
+    assert docker.ran[-1] == ["docker", "rmi", *trialregistry.targets(LOCATION, TAG)]
+    assert 0 < up < len(docker.ran) - 2
 
 
 def test_a_push_refused_stops_the_trial_before_the_platform_and_removes_the_registry(
@@ -205,7 +249,7 @@ def test_a_push_refused_stops_the_trial_before_the_platform_and_removes_the_regi
 ) -> None:
     docker = Registry(refusing="push")
     assert production.main(BUILT, docker.run, docker.read, platform_sender(FakePlatform({}))) == 1
-    assert docker.registry_commands() == ["up", "port", "tag", "push", "down"]
+    assert docker.registry_commands() == ["up", "port", "tag", "push", "down", "rmi"]
     assert not [c for c in docker.ran if str(production.FILES[0]) in c]
     assert "does not take" in capsys.readouterr().err
 
@@ -215,7 +259,7 @@ def test_images_not_built_here_stop_the_trial_naming_the_remedy(
 ) -> None:
     docker = Registry(refusing="tag")
     assert production.main(BUILT, docker.run, docker.read, platform_sender(FakePlatform({}))) == 1
-    assert docker.registry_commands() == ["up", "port", "tag", "down"]
+    assert docker.registry_commands() == ["up", "port", "tag", "down", "rmi"]
     assert "make images first" in capsys.readouterr().err
 
 
@@ -243,3 +287,15 @@ def test_the_documentation_says_what_a_volume_that_takes_no_group_asks_of_an_ins
     text = EXPLOITATION.read_text(encoding="utf-8")
     for word in ("fsGroup", "OnRootMismatch", "hostPath", "local", "NFS", "chown -R 1000:1000"):
         assert word in text, word
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+@pytest.mark.story("US-5160")
+def test_a_registry_that_does_not_start_leaves_nothing_of_the_trial(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    docker = Registry()
+    docker.up = 1
+    assert production.main(BUILT, docker.run, docker.read, platform_sender(FakePlatform({}))) == 1
+    assert docker.registry_commands() == ["up", "down"]
+    assert "does not start" in capsys.readouterr().err

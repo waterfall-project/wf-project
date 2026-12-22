@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { PlaywrightTestConfig } from "@playwright/test";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The platform of `make dev`, whose servers the end-to-end paths must never play against (#150).
 const COMPOSE = readFileSync(
@@ -16,8 +17,13 @@ const COMPOSE = readFileSync(
 /** The root of the repository, where the Makefile is. */
 const REPOSITORY = join(import.meta.dirname, "../../..");
 
-/** The ports `make dev` publishes on the workstation: `- "3000:3000"`. */
-const DEVELOPMENT_PORTS = [...COMPOSE.matchAll(/- "(\d+):\d+"/g)].map((match) => match[1]);
+/**
+ * The ports `make dev` publishes on the workstation: `- "3000:3000"`, or with a listening address
+ * in front, `- "127.0.0.1:4010:4010"`.
+ */
+const DEVELOPMENT_PORTS = [...COMPOSE.matchAll(/- "(?:[\d.]+:)?(\d+):\d+"/g)].map(
+  (match) => match[1],
+);
 
 /** The file of the contract the fake back of `make dev` serves, from the root of the repository. */
 const DEVELOPMENT_SPEC = /- \.\.\/\.\.\/(\S+):\/contract\//.exec(COMPOSE)?.[1];
@@ -100,13 +106,28 @@ function againstARelease(): void {
   }
 }
 
+/** One worker, one front, unless a test says otherwise. */
+const WORKERS = "1";
+
 beforeEach(() => {
   for (const variable of VARIABLES) {
     vi.stubEnv(variable, undefined);
   }
-  // One worker, one front, unless a test says otherwise.
-  vi.stubEnv("E2E_WORKERS", "1");
+  vi.stubEnv("E2E_WORKERS", WORKERS);
 });
+
+/**
+ * The environment of the shell as the tests see it once `beforeEach` has cleared it: `VARIABLES`
+ * unset, one worker. A listing in `beforeAll`, which runs before it, starts from this one, not
+ * from what the shell exports — `CI`, `E2E_WORKERS`, `E2E_PART` (#7113).
+ */
+function clearedEnvironment(): NodeJS.ProcessEnv {
+  const environment: NodeJS.ProcessEnv = { ...process.env, E2E_WORKERS: WORKERS };
+  for (const variable of VARIABLES.filter((name) => name !== "E2E_WORKERS")) {
+    environment[variable] = undefined;
+  }
+  return environment;
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -553,18 +574,78 @@ describe("the fronts of the harness, one for each worker of the paths (#1477)", 
   );
 });
 
-/** The test titles of a file of the paths, each on its line as the files write them. */
-function titlesOf(file: string): string[] {
-  const source = readFileSync(file, "utf-8");
-  return [...source.matchAll(/^test(?:\.\w+)?\(\s*"([^"]+)"/gm)].map((match) => match[1] ?? "");
+/** The front, where `playwright` and its configuration are. */
+const FRONT = join(import.meta.dirname, "../..");
+
+/** The tests Playwright lists, by file under the directory of the tests, each file's titles. */
+type Listing = Map<string, string[]>;
+
+/** What the JSON report of `playwright test --list` holds of a suite, the part this reads. */
+interface ListedSuite {
+  file?: string;
+  specs?: { title: string; file: string; tags?: string[] }[];
+  suites?: ListedSuite[];
 }
 
-/** Every file of the paths under `e2e/`, its sub-directories included. */
-function pathFiles(): string[] {
-  const root = join(import.meta.dirname, "../../e2e");
-  return readdirSync(root, { recursive: true, encoding: "utf-8" })
-    .filter((name) => /\.(?:spec|setup|teardown)\.ts$/.test(name))
-    .map((name) => join(root, name));
+/**
+ * The tests Playwright lists under a configuration, each title followed by the tags the test
+ * carries and its title does not already say: the tags of the option `{ tag }` of the test and
+ * of the `test.describe` around it, which Playwright resolves — a title written by
+ * concatenation, a path under a `describe`, are seen as it will play them (#7061). Slow to
+ * start, a second or two: no browser, no server.
+ */
+function listing(environment: NodeJS.ProcessEnv, ...config: string[]): Listing {
+  const report = execFileSync(
+    join(FRONT, "node_modules/.bin/playwright"),
+    ["test", "--list", "--reporter=json", ...config],
+    { cwd: FRONT, encoding: "utf-8", env: environment, maxBuffer: 1 << 26 },
+  );
+  const found: Listing = new Map();
+  const visit = (suite: ListedSuite): void => {
+    for (const { title, file, tags = [] } of suite.specs ?? []) {
+      const missing = tags.filter((tag) => !title.includes(`@${tag}`)).map((tag) => `@${tag}`);
+      found.set(file, [...(found.get(file) ?? []), [title, ...missing].join(" ")]);
+    }
+    suite.suites?.forEach(visit);
+  };
+  (JSON.parse(report) as { suites: ListedSuite[] }).suites.forEach(visit);
+  return found;
+}
+
+/** The environment under which the part `release` is configured, as `make e2e-release` sets it. */
+function releaseEnvironment(): NodeJS.ProcessEnv {
+  return {
+    ...clearedEnvironment(),
+    ...RELEASE,
+    E2E_PART: "release",
+    E2E_SERVICE_STARTED: "2026-11-29T00:00:00.000000000Z",
+    WATERFALL_API_ADDRESS: "http://127.0.0.1:20195",
+  };
+}
+
+/** The tests a directory holds, whatever the projects of the harness would play of them. */
+function listingAll(root: string, folder: string): Listing {
+  const config = join(folder, "all.config.mjs");
+  writeFileSync(
+    config,
+    `export default { testDir: ${JSON.stringify(root)}, testMatch: /\\.spec\\.ts$/ };\n`,
+  );
+  return listing(clearedEnvironment(), "-c", config);
+}
+
+/** The tests the part `release` plays, by file under `e2e/`, as its projects filter them. */
+function releasePlays(): Listing {
+  return listing(releaseEnvironment());
+}
+
+/** Every test of the paths under `e2e/`, the unit tests that sit among them left out. */
+function allPaths(): Listing {
+  const folder = mkdtempSync(join(tmpdir(), "listing-"));
+  try {
+    return listingAll(join(FRONT, "e2e"), folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-0050-A]", () => {
@@ -646,22 +727,100 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
     ]);
   });
 
+  // Playwright lists the paths once, for the tests that read them: listed inside a test, the first
+  // went over its five seconds on a runner that plays the other tests beside (#7113). Measured on
+  // the poste, 2026-12-22: the two listings and the whole file take 2.4 s; the limit is eight
+  // times that, for a runner several times slower.
+  let everyPath: Listing;
+  let releasedPaths: Listing;
+  beforeAll(() => {
+    everyPath = allPaths();
+    releasedPaths = releasePlays();
+  }, 20_000);
+
+  /** The titles of a listing that cite the paths of a version, by file. */
+  function versionPaths(found: Listing): Record<string, string[]> {
+    const cited = [...found]
+      .map(([file, titles]): [string, string[]] => [
+        file,
+        titles.filter((title) => title.includes("[WF-QUA-0050-A]")),
+      ])
+      .filter(([, titles]) => titles.length > 0);
+    return Object.fromEntries(cited.sort(([one], [other]) => one.localeCompare(other)));
+  }
+
+  it.each([
+    ["E2E_WORKERS", "4"],
+    ["CI", "1"],
+    ["E2E_PART", "service"],
+  ])(
+    "lists the paths alike whatever the shell exports, %s=%s among them (#7113)",
+    (variable, value) => {
+      vi.stubEnv(variable, value);
+      expect(clearedEnvironment()[variable]).toBe(variable === "E2E_WORKERS" ? WORKERS : undefined);
+      expect(releasePlays()).toEqual(releasedPaths);
+    },
+    20_000,
+  );
+
   it("has no path of a version among those it leaves out, which no run would then play", () => {
-    const left = pathFiles().flatMap((file) =>
-      titlesOf(file).filter(
-        (title) =>
-          title.includes("[WF-QUA-0050-A]") && /@realm-wide|@platform-wide|@serial/.test(title),
-      ),
-    );
+    const left = Object.values(versionPaths(everyPath))
+      .flat()
+      .filter((title) => /@realm-wide|@platform-wide|@serial/.test(title));
     expect(left).toEqual([]);
   });
 
-  it("finds the paths of a version where it looks for them", () => {
-    const found = pathFiles().flatMap((file) =>
-      titlesOf(file).filter((title) => title.includes("[WF-QUA-0050-A]")),
-    );
-    // The seven flows and the three paths of the actors, in eight tests, and the witness of the
-    // fake back, which the part leaves out by its file.
-    expect(found.length).toBeGreaterThanOrEqual(8);
+  it("reads a tag given as an option, or on the describe around the path, and a title written in pieces (#7061)", () => {
+    const folder = mkdtempSync(join(tmpdir(), "titles-"));
+    try {
+      // The specs import `@playwright/test`, which they find beside the front's own.
+      symlinkSync(join(FRONT, "node_modules"), join(folder, "node_modules"));
+      const root = join(folder, "paths");
+      mkdirSync(root);
+      writeFileSync(
+        join(root, "tagged.spec.ts"),
+        [
+          'import { test } from "@playwright/test";',
+          'test("plain [WF-QUA-0050-A]", async () => {});',
+          'test("tagged [WF-QUA-0050-A]", { tag: "@platform-wide" }, async () => {});',
+          'test("listed [WF-QUA-0050-A]", { tag: ["@serial", "@shared"] }, async () => {});',
+          'test("pieces " + "of [WF-QUA-0050-A]", { tag: "@serial" }, async () => {});',
+          "test(`templated [WF-QUA-0050-A]`, async () => {});",
+          'test.describe("a group", { tag: "@realm-wide" }, () => {',
+          '  test("under a describe [WF-QUA-0050-A]", async () => {});',
+          "});",
+        ].join("\n"),
+      );
+      expect(listingAll(root, folder).get("tagged.spec.ts")).toEqual([
+        "plain [WF-QUA-0050-A]",
+        "tagged [WF-QUA-0050-A] @platform-wide",
+        "listed [WF-QUA-0050-A] @serial @shared",
+        "pieces of [WF-QUA-0050-A] @serial",
+        "templated [WF-QUA-0050-A]",
+        "under a describe [WF-QUA-0050-A] @realm-wide",
+      ]);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it("finds the paths of a version in the files that carry them, the part plays all but the witness", () => {
+    const counts = (found: Record<string, string[]>) =>
+      Object.fromEntries(Object.entries(found).map(([file, titles]) => [file, titles.length]));
+    // The three exchanges of the project manager, the path of the administrator, the actual costs,
+    // the indicators of the project manager and the path of the portfolio manager, and the witness
+    // of the fake back, which the part leaves out by its file.
+    const all = {
+      "exchanges.spec.ts": 3,
+      "service/actual-costs-import.spec.ts": 1,
+      "service/administrator-path.spec.ts": 1,
+      "service/portfolio-manager.spec.ts": 1,
+      "service/project-manager-indicators.spec.ts": 1,
+      "witness.spec.ts": 1,
+    };
+    expect(counts(versionPaths(everyPath))).toEqual(all);
+    const { "witness.spec.ts": witness, ...played } = all;
+    expect(witness).toBe(1);
+    expect(counts(versionPaths(releasedPaths))).toEqual(played);
   });
 });

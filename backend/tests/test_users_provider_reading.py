@@ -22,7 +22,7 @@ import pytest
 from access_rows import ADMINISTRATION, SIGNED_IN, role
 from fastapi.testclient import TestClient
 from realm import KEY, TestRealm
-from sqlalchemy import event, insert, select, text
+from sqlalchemy import Insert, event, insert, select, text
 from sqlalchemy.exc import DBAPIError
 from support import ContractClient, Logs, Watching, bearer, nowhere, raw_account, wait_for_a_lock
 
@@ -335,6 +335,7 @@ def test_the_persons_unknown_to_waterfall_are_created_all_at_once_as_one_by_one(
 
 
 @pytest.mark.requirement("WF-ADM-0070-A")
+@pytest.mark.story("US-5080")
 def test_the_creations_of_a_reading_are_one_insertion_and_one_inscription(
     database: Database,
 ) -> None:
@@ -346,9 +347,18 @@ def test_the_creations_of_a_reading_are_one_insertion_and_one_inscription(
     ]
     inserts: list[str] = []
 
-    def heard(_connection: Any, _cursor: Any, statement: str, *_rest: Any) -> None:
-        if statement.lstrip().upper().startswith("INSERT"):
-            inserts.append(statement.split("(", maxsplit=1)[0].split()[2].strip('"'))
+    def heard(
+        _connection: Any, _cursor: Any, statement: str, _parameters: Any, context: Any, *_: Any
+    ) -> None:
+        # The table is read off the statement compiled (#5033), not off its text, which a schema
+        # before the table, or another form of the INSERT, would change. An insertion written as a
+        # text, which has none, is noted whole: the test then fails, naming it.
+        compiled = getattr(context, "compiled", None)
+        inserted = getattr(compiled, "statement", None)
+        if isinstance(inserted, Insert):
+            inserts.append(inserted.table.name)
+        elif statement.lstrip().upper().startswith("INSERT"):
+            inserts.append(statement)
 
     event.listen(database.engine, "before_cursor_execute", heard)
     try:

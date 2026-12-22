@@ -76,7 +76,10 @@ def _said(operation: str, status: str | None = None) -> str:
 def test_the_version_1_6_0_and_each_modification_have_their_entry() -> None:
     # A minor version (decision of the author at the framing of EP-38): neither 1.5.0 kept nor
     # 2.0.0, the entry says why; the later lots of US-4460 add under the same version. The current
-    # version is held by the test of the contract of EP-45 (1.8.0, US-4910/L1).
+    # version is no longer 1.6.0: the contracts of EP-44 (US-4630/L3) and of EP-39 (US-5070) each
+    # raised it to 1.7.0, which the reprise of EP-44 in EP-39 gathers under 1.8.0 (US-5070b); the
+    # contract of EP-45 took main to 1.8.0 as well (US-4910/L1), and the reprise of EP-45 in EP-39
+    # gathers both under 1.9.0, which the test of the contract of EP-39 holds.
     version = _decision("La version 1.6.0 : le contrat d'EP-38")
     assert "`1.5.0` à `1.6.0`" in version
     assert "`1.5.0` inchangée" in version

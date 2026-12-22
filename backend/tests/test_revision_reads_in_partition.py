@@ -371,8 +371,17 @@ def partitions_read(connection: Connection, statement: str, parameters: Any) -> 
 
 
 def strays(found: dict[str, set[str]], expected: dict[str, set[str]]) -> dict[str, list[str]]:
-    """Give, by table, the partitions a plan reads where the project's own is expected."""
-    return {parent: sorted(each) for parent, each in found.items() if each != expected[parent]}
+    """Give, by table, the partitions a plan reads where the project's own is expected.
+
+    A partitioned table the plan reads that is not among those expected is named with the
+    partitions read: none is expected of it (#5098), so the test fails on it instead of raising a
+    ``KeyError`` that names nothing.
+    """
+    return {
+        parent: sorted(each)
+        for parent, each in found.items()
+        if each != expected.get(parent, set())
+    }
 
 
 def served(api: ContractClient, data: Data, path: str) -> Callable[[Session], object]:
@@ -499,3 +508,13 @@ def test_the_plans_of_the_real_readings_of_a_revision_read_the_partition_of_thei
         f"explain a reading of {sorted(PARTITIONED_REVISED - named - EXEMPT.keys())}, "
         "or exempt it here with its reason"
     )
+
+
+@pytest.mark.story("US-5130")
+def test_a_partitioned_table_out_of_the_list_is_named_not_a_key_error() -> None:
+    # [US-5130] (#5098) A partition of a table that the list of the revised tables lacks is a
+    # stray, named with its table, whereas the tables listed keep to their own partition.
+    name = "a_partitioned_table_p_" + "0" * 32
+    found = {"a_partitioned_table": {name}, "revision": {"revision_p_" + "1" * 32}}
+    expected = {"revision": {"revision_p_" + "1" * 32}}
+    assert strays(found, expected) == {"a_partitioned_table": [name]}

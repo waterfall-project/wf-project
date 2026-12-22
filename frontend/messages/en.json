@@ -3054,6 +3054,10 @@
       "title": "Session required",
       "explanation": "The screen needs an open session: sign in, and you will come back to it."
     },
+    "signInRefused": {
+      "title": "Sign-in refused",
+      "explanation": "The identity provider refused the sign-in: try again, and if it is refused again, contact an administrator."
+    },
     "revoked": {
       "title": "Session closed",
       "explanation": "Your session has been closed — by a sign-out, the deactivation of the account or the withdrawal of its roles: sign in again with your credentials, and you will come back to the screen."
@@ -3928,6 +3932,7 @@
     "COMPONENT_UNAVAILABLE": "A component of the service is unavailable.",
     "WRITE_INTERRUPTED": "The write was interrupted by a concurrent access; nothing was saved. Try again.",
     "INTERNAL_ERROR": "Unexpected service error.",
+    "RESTORE_TEST_FAILED": "The restore test failed or did not take place in time.",
     "ACCOUNT_DEACTIVATED": "This account is deactivated; contact an administrator.",
     "ACCOUNT_NOT_ADMITTED": "This account is not admitted in Waterfall; contact an administrator.",
     "EMAIL_MISSING": "The identity provider holds no address for this person.",
@@ -3966,6 +3971,7 @@
     "maximum": "Maximum value: {maximum}.",
     "pendingUploadsMaximum": "Maximum number of pending imports: {maximum}.",
     "component": "Unavailable component: {component}.",
+    "restore_test_reasons": "{count, plural, one {Reason} other {Reasons}}: {reasons}.",
     "expected_format": "Expected format: {format}.",
     "expected_version": "Expected version: {version}.",
     "columns": "{count, plural, one {Required column without a label} other {Required columns without a label}}: {columns}.",
@@ -4258,6 +4264,19 @@
       "delete_failed": "Deletion refused",
       "storage_full": "No space left",
       "timed_out": "Timed out"
+    },
+    "RestoreTestReason": {
+      "backup_unreadable": "Backup unreadable",
+      "manifest_without_inventory": "Manifest without inventory",
+      "not_restored": "Backup not restored",
+      "not_started": "Test platform not started",
+      "not_counted": "Restored data not counted",
+      "projects_differ": "Number of projects differs",
+      "marked_revisions_differ": "Number of marked revisions differs",
+      "cost_lines_differ": "Number of cost lines differs",
+      "identity_accounts_differ": "Number of identity provider accounts differs",
+      "indicators_differ": "Indicators differ from the backup",
+      "overdue": "Test not run in time"
     },
     "AuditParams": {
       "to_state": {

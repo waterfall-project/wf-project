@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Les écarts connus de l'essai de mise à jour sous charge (US-5110), que `make chart-upgrade` lit
+# (wftools.upgradeknown, wftools.chartupgrade), sur le modèle de `tools/migrations-known.toml`.
+#
+# L'essai tient qu'aucune mise à jour ne redémarre un composant de données, pour qu'aucun utilisateur
+# ne soit déconnecté (WF-EXP-0030-A, décision du 2026-11-26, #4089). Une version peut y déroger une
+# fois, par décision de l'auteur, et le dire dans ses notes. Elle s'écrit ici. Une entrée `[[known]]`
+# par version, qui donne :
+#   version    la version qui l'annonce, `X.Y.Z` : l'entrée vaut tant que la version N, d'où l'essai
+#              monte, est plus ancienne ;
+#   component  le composant redémarré : `redis` seul, dont les sessions se perdent avec son pod ;
+#   issue      l'issue qui l'a décidé (`#n`) ;
+#   reason     pourquoi, en une phrase.
+#
+# Tant qu'elle vaut, un passage — la mise à jour, le retour arrière, la seconde mise à jour — dont le
+# pod de Redis est rendu à nouveau (son `pod-template-hash` change) admet : le remplacement de ce pod ;
+# les requêtes qui ne nomment plus l'administrateur, une page qui n'est pas son compte, sans erreur, ou
+# la redirection 307 vers `/login` que le front donne à une session perdue (#7063) — ni un 500, ni un
+# autre statut —, sauf le 500 de digest `WATERFALL_SESSION_LOST` d'un front de N qui n'a pas le
+# correctif de #7063 (#7211) : la réponse ne dit pas quel pod l'a donnée, il est admis pour un passage
+# où des pods de N servent (avant ou après lui), jamais quand seuls ceux de la branche servent —,
+# jusqu'à sa reconnexion à la fin du passage ; celles qui disent le cache indisponible
+# (`WATERFALL_COMPONENT_UNAVAILABLE;cache`, sur une page ou répondu 500) pendant le remplacement du
+# pod, pourvu qu'une session perdue suive la dernière d'entre elles dans le passage, et que
+# ces redirections soient plus nombreuses qu'elles — Redis revenu, sans ses sessions, plus longtemps qu'il
+# n'a manqué ; et rien d'autre. Un passage dont le pod de Redis est le même n'admet rien.
+#
+# Une fois la version publiée, N est cette version ou une suivante (la dernière version publiée que
+# la base atteint, `vX.Y.Z`) : l'entrée est périmée, et l'essai échoue en la nommant tant qu'elle
+# reste. Le lot qui la retire tient de nouveau la mise à jour sans écart.
+
+# US-5110 : la 0.4.0 monte l'image de Redis et passe son mot de passe par l'entrée standard (#4479,
+# #6010) ; ses notes annoncent que la mise à jour redémarre Redis et que chaque utilisateur se
+# reconnecte une fois (docs/releases/0.4.0.md).
+[[known]]
+version = "0.4.0"
+component = "redis"
+issue = "#6682"
+reason = "la 0.4.0 change la commande et l'image de Redis, dont le pod est refait : ses sessions se perdent, chaque utilisateur se reconnecte une fois"

@@ -7,8 +7,10 @@
  */
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 
-import { MARKING, WORKING } from "./bounds";
+import catalogue from "../messages/fr.json" with { type: "json" };
+import { MARKING, REPORT_POLLED, REPORT_SEEN, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
+import { APPLYING_TASK, FOLLOWING, FOLLOWING_ONE, MARKING_TASK } from "./names";
 import { employRole, wiringService } from "./own-project";
 import type { Seeded } from "./planning-seed";
 import { API } from "./service/realm";
@@ -24,15 +26,18 @@ export async function mark(page: Page, version: string): Promise<void> {
   await marking.getByRole("textbox", { name: "Nom de version" }).fill(version);
   await marking.getByRole("button", { name: "Marquer", exact: true }).click();
   await expect(commands.getByRole("form")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Tâches et messages\s: 1 tâche suivie/ }).click();
+  await page.getByRole("button", { name: FOLLOWING_ONE }).click();
   const task = page
-    .getByRole("dialog", { name: "Tâches et messages" })
+    .getByRole("dialog", { name: panel })
     .getByRole("region", { name: "Tâches de fond" })
     .getByRole("listitem")
-    .filter({ hasText: `Marquage d’une révision « ${version} »` });
+    .filter({ hasText: `${MARKING_TASK} « ${version} »` });
   await expect(task.getByText("Réussie")).toBeVisible({ timeout: MARKING });
   await task.getByRole("button", { name: "Recharger l’écran" }).click();
 }
+
+const { confirmTitle, confirm, apply } = catalogue.exchanges.report;
+const { panel } = catalogue.tasks;
 
 type Schemas = components["schemas"];
 
@@ -85,12 +90,12 @@ export async function bringInProgress(
   await marking.getByRole("textbox", { name: "Nom de version" }).fill("v1.0");
   await marking.getByRole("button", { name: "Marquer", exact: true }).click();
   await expect(commands.getByRole("form")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Tâches et messages\s: 1 tâche suivie/ }).click();
+  await page.getByRole("button", { name: FOLLOWING_ONE }).click();
   const task = page
-    .getByRole("dialog", { name: "Tâches et messages" })
+    .getByRole("dialog", { name: panel })
     .getByRole("region", { name: "Tâches de fond" })
     .getByRole("listitem")
-    .filter({ hasText: "Marquage d’une révision « v1.0 »" });
+    .filter({ hasText: `${MARKING_TASK} « v1.0 »` });
   await expect(task.getByText("Réussie")).toBeVisible({ timeout: MARKING });
   await task.getByRole("button", { name: "Recharger l’écran" }).click();
   const history = main.getByRole("table", { name: "Historique des révisions" });
@@ -162,30 +167,32 @@ export async function analyseActualCosts(
  * the report comes when the screen is read anew, the one line that says how many lines were read.
  */
 export async function awaitReport(page: Page, report: Locator): Promise<void> {
-  const read = report.getByText(/lues?\./);
+  const read = report.getByText(/\blignes? lues?\./);
   await expect(async () => {
     if ((await read.count()) === 0) {
       await page.reload();
       await page.waitForLoadState("domcontentloaded");
     }
-    expect(await read.count(), "the report of the import says the lines read").toBeGreaterThan(0);
-  }).toPass({ timeout: WORKING });
+    await expect(read, "the report of the import says the lines read").toBeVisible({
+      timeout: REPORT_SEEN,
+    });
+  }).toPass({ timeout: WORKING, intervals: REPORT_POLLED });
 }
 
 /**
  * Confirm the application of the report of an import, and follow its task in the shell to its end.
  */
 export async function applyReport(page: Page, report: Locator, name: string): Promise<void> {
-  await report.getByRole("button", { name: "Appliquer l’import" }).click();
-  const confirmation = report.getByRole("form", { name: "Confirmation de l’application" });
-  await confirmation.getByRole("button", { name: "Confirmer l’application" }).click();
+  await report.getByRole("button", { name: apply }).click();
+  const confirmation = report.getByRole("form", { name: confirmTitle });
+  await confirmation.getByRole("button", { name: confirm }).click();
   await expect(confirmation).toHaveCount(0);
-  await page.getByRole("button", { name: /^Tâches et messages\s:/ }).click();
+  await page.getByRole("button", { name: FOLLOWING }).click();
   const application = page
-    .getByRole("dialog", { name: "Tâches et messages" })
+    .getByRole("dialog", { name: panel })
     .getByRole("region", { name: "Tâches de fond" })
     .getByRole("listitem")
-    .filter({ hasText: `Application d’un import « ${name} »` });
+    .filter({ hasText: `${APPLYING_TASK} « ${name} »` });
   await expect(application.getByText("Réussie")).toBeVisible({ timeout: WORKING });
   await page.keyboard.press("Escape");
 }

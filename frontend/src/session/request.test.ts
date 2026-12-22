@@ -7,10 +7,32 @@ import { ACCOUNT_REFUSALS } from "@/api/problem-kind";
 import { fakeClient } from "@/test/fixtures";
 
 import { requestSession, requestSessionState } from "./request";
+import { SessionLost } from "./tokens";
 
 const server = vi.hoisted(() => ({ client: undefined as ApiClient | undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+
+// The screen the proxy told the request asks for (`src/proxy.ts`).
+const screen = vi.hoisted(() => ({ asked: undefined as string | undefined }));
+
+vi.mock("next/headers", () => ({
+  headers: () =>
+    Promise.resolve(
+      new Headers(screen.asked === undefined ? {} : { "x-waterfall-screen": screen.asked }),
+    ),
+}));
+
+/** What the redirect of Next throws: its digest says where to, and with which status. */
+async function redirectedBy(read: () => Promise<unknown>): Promise<string[]> {
+  const error: unknown = await read().then(
+    () => undefined,
+    (thrown: unknown) => thrown,
+  );
+  const digest = (error as { digest?: unknown } | undefined)?.digest;
+  expect(digest).toMatch(/^NEXT_REDIRECT;/);
+  return String(digest).split(";");
+}
 
 const UNAUTHORIZED = { problem: { code: "SESSION_REQUIRED", status: 401 } } as const;
 
@@ -84,4 +106,24 @@ describe("the session of a request", () => {
     server.client = fakeClient({});
     await expect(requestSession()).rejects.toThrow("fakeClient: no answer for GET /me");
   });
+
+  it.each([
+    ["/account", "/login?next=%2Faccount"],
+    ["/projects?tab=a&page=2", "/login?next=%2Fprojects%3Ftab%3Da%26page%3D2"],
+    [undefined, "/login?next=%2F"],
+    ["//evil.test/", "/login?next=%2F"],
+  ])(
+    "leads a session lost to the sign-in page by a redirect, status 307, not the 500 of the screen of failure (#7063): %s [WF-SEC-0020-A]",
+    async (asked, location) => {
+      screen.asked = asked;
+      server.client = createApiClient({
+        address: "http://api.invalid",
+        bearer: () => Promise.reject(new SessionLost()),
+      });
+      for (const read of [requestSessionState, requestSession]) {
+        const [kind, how, to, status] = await redirectedBy(read);
+        expect([kind, how, to, status]).toEqual(["NEXT_REDIRECT", "replace", location, "307"]);
+      }
+    },
+  );
 });

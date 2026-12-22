@@ -3,11 +3,16 @@
 """The task ``restore``: both databases replaced whole by a backup, nothing partial (WF-ADM-0160).
 
 The archive is read from the bucket of the backups, its manifest read and each dump checked against
-its digest; one of a newer version than the installation, or one that does not read back whole, is
-refused before anything changes (``waterfall.worker.restore``). Then, in this order (#981):
+its digest; one of a newer version than the installation is refused, and one that does not pass
+the verification — the date confirmed, a database lacking, a digest or a listing that fails, an
+archive that does not read — fails the task by the condition it lacks, ``backup_verified``, as the
+contract says (#4470), each before anything changes (``waterfall.worker.restore``). Then, in this
+order (#981):
 
 1. the platform is held in maintenance, and every session closed, of the identity provider and of
-   the front; the runs of the tasks the worker started before are waited for;
+   the front; the runs of the tasks the worker started before are waited for. While nothing is
+   kept nor replaced, an identity provider that fails to close its sessions lifts the maintenance
+   and fails the task by ``COMPONENT_UNAVAILABLE``, the databases as they were (#4475);
 2. the writes admitted before the maintenance are drained (``drained``, #2229), then what the
    restoration keeps — the journal of audit, the backups, a few tasks, the rights of the role of
    the service — is copied aside, once, read at one instant (``keep_for_restoration``);
@@ -42,6 +47,7 @@ from sqlalchemy import Engine, inspect, select
 from sqlalchemy.orm import Session
 
 from waterfall.core.backups.interface import (
+    VERIFIED,
     confirmed_taken_at,
     inscribe_restoration,
     keep_for_restoration,
@@ -51,7 +57,14 @@ from waterfall.core.backups.interface import (
 from waterfall.core.users.interface import inscribed_actor
 from waterfall.platform.audit import AuditActor
 from waterfall.platform.database import create_database_engine, utc_now
-from waterfall.platform.errors import NOT_FOUND, NotFoundError
+from waterfall.platform.errors import (
+    NOT_FOUND,
+    STATE_FORBIDS_OPERATION,
+    ConflictError,
+    NotFoundError,
+    UnavailableError,
+)
+from waterfall.platform.keycloak import IdentityProviderError, unavailable
 from waterfall.platform.logs import get_logger
 from waterfall.platform.maintenance import Maintenance, Restoring, bound_waits, drained
 from waterfall.platform.restoration import kept_for
@@ -59,7 +72,7 @@ from waterfall.platform.storage import Bucket, MissingObjectError
 from waterfall.platform.tasks import PENDING, BackgroundTask, Task
 from waterfall.restore.provider import IdentityProvider, RealmNotAppliedError
 from waterfall.worker.backup import DATABASES
-from waterfall.worker.restore import extracted, replace
+from waterfall.worker.restore import UnverifiedArchiveError, extracted, replace
 from waterfall.worker.runner import await_run
 
 if TYPE_CHECKING:
@@ -108,7 +121,14 @@ class RestoreTask:
                 self.bucket.download(task.payload["object_key"], archive)
             except MissingObjectError:
                 raise NotFoundError(NOT_FOUND) from None
-            dumps = extracted(archive, folder, confirmed_taken_at(task.payload))
+            try:
+                dumps = extracted(archive, folder, confirmed_taken_at(task.payload))
+            except UnverifiedArchiveError as error:
+                # The contract says ``backup_verified`` for each of the causes: the operator reads
+                # which one in the journal, and in the cause chained.
+                logger.warning("restore.archive_unverified", reason=str(error))
+                unverified = {"missing_condition": VERIFIED}
+                raise ConflictError(STATE_FORBIDS_OPERATION, unverified) from error
             owner = create_database_engine(self.databases["waterfall"])
             try:
                 taken_up = self.taken_up(task)
@@ -116,7 +136,7 @@ class RestoreTask:
                 held = self.hold(task, actor, taken_up)
                 if taken_up is not None and taken_up.caches_cleared:
                     self.give_the_realm_back(task)
-                self.close_sessions()
+                self.close_sessions_first(owner, held)
                 await_runs(owner, task.task_id, held.left(utc_now()))
                 held = self.keep(owner, held)
                 # Marked before anything is replaced: Keycloak may serve the realm of the backup as
@@ -206,11 +226,43 @@ class RestoreTask:
         else:
             logger.info("restore.realm_given_back")
 
+    def close_sessions_first(self, owner: Engine, held: Restoring) -> None:
+        """Close every session before anything is kept; give up at once if the provider fails.
+
+        While nothing is kept nor replaced — no keeping in the database, the caches not marked
+        cleared —, a failure of the identity provider lifts the maintenance and fails the task by
+        ``COMPONENT_UNAVAILABLE``, the databases as they were (#4475): taken up three times, it
+        would leave the platform in maintenance for an operator. Once something is kept or may
+        have been replaced, the failure interrupts the attempt, which is taken up.
+        """
+        try:
+            self.provider.close_sessions()
+        except (UnavailableError, IdentityProviderError) as error:
+            if held.caches_cleared or kept_any(owner):
+                raise
+            logger.warning(
+                "restore.identity_provider_failed", fault=type(error).__name__, message=str(error)
+            )
+            self.maintenance.lift()
+            logger.info("restore.maintenance_lifted")
+            raise unavailable() from error
+        self.close_front_sessions()
+
     def close_sessions(self) -> None:
         """Close every session: the identity provider's, then the front's, which Redis keeps."""
         self.provider.close_sessions()
+        self.close_front_sessions()
+
+    def close_front_sessions(self) -> None:
+        """Close every session of the front, which Redis keeps."""
         closed = self.maintenance.close_front_sessions()
         logger.info("restore.sessions_closed", front_keys=closed)
+
+
+def kept_any(owner: Engine) -> bool:
+    """Tell whether the database holds a keeping, of this restoration or of another (#985)."""
+    with owner.connect() as connection:
+        return kept_for(connection) is not None
 
 
 def await_runs(owner: Engine, restoration: UUID, patience: timedelta) -> None:

@@ -20,6 +20,8 @@ gives them; no file holds them. Then it holds that:
 
 - the bootstrap, ``docker compose run --rm install``, writes the link of the first administrator;
 - the API answers its liveness probe, ``status`` ``ok``;
+- the command line of Redis, process 1 of its container, does not hold its password
+  (``wftools.rediscommand``, US-5110);
 - the owner of the tables, ``waterfall``, is no superuser, and can create neither a role nor a
   database: the administrator of the server is ``postgres``, the services' of initialisation alone;
 - PostgreSQL, Redis, the API, Keycloak, the object storage and Prometheus refuse a connection in the
@@ -28,7 +30,10 @@ gives them; no file holds them. Then it holds that:
 - the platform answers in HTTP by sending to the same page in HTTPS, at its published address
   (WF-SEC-0010); in HTTPS, with the headers that keep the browser there and its pages to
   themselves, HSTS first, under the certificate given, if it was;
-- the console of Keycloak and its realm master are not served (404);
+- the console of Keycloak and its realm master are not served (404), nor any other spelling of
+  them a server behind could read as them (``wftools.productiondoor``, US-5060);
+- the login page offers no « Mot de passe oublié », whose mail could not leave: the Compose says
+  false unless the operator says otherwise (``WATERFALL_KEYCLOAK_RESET_PASSWORD``, US-5060);
 - the first administrator sets their password by the link, signs in through the front, at the root
   of the domain, and Keycloak under ``/auth``, and the front opens the session: its cookie set, a
   page of the front that names them;
@@ -81,8 +86,24 @@ from pathlib import Path
 from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from wftools import REPOSITORY, bounded, egress, productionmetrics, transport, trialregistry
-from wftools.images import DIGEST, IMAGES, digest_variable
+from wftools import (
+    REPOSITORY,
+    bounded,
+    egress,
+    productionmetrics,
+    productionport,
+    rediscommand,
+    transport,
+    trialregistry,
+)
+from wftools.productiondoor import (
+    DISGUISED,
+    HIDDEN,
+    METRICS,
+    NOT_FOUND,
+    check_console_answers_not_found,
+    check_metrics_hidden,
+)
 from wftools.productionmetrics import (
     EXPORTERS,
     USER_EVENTS,
@@ -192,8 +213,6 @@ OVERRIDE = "WATERFALL_PRODUCTION_OVERRIDE"
 REDIRECTIONS = frozenset({301, 302, 303, 307, 308})
 MOST_REDIRECTIONS = 20
 OK = 200
-NOT_FOUND = 404
-NOT_FOUND_CODE = "NOT_FOUND"
 SECURITY_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000",
     "X-Content-Type-Options": "nosniff",
@@ -201,11 +220,10 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "SAMEORIGIN",
 }
 """The headers Caddy sets on every answer in HTTPS (Caddyfile.prod)."""
-HIDDEN = ("/auth/admin/", "/auth/realms/master/")
-"""The console of Keycloak and its realm master, which Caddy does not serve."""
-METRICS = ("/metrics", "/api/v1/metrics")
-"""The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
-answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
+FORGOTTEN = "login-actions/reset-credentials"
+"""Where the login page sends a forgotten password: hidden by a platform without a mail server."""
+LOGIN_FORM = 'id="kc-form-login"'
+"""What marks the login form of the realm in its page."""
 WRONG_GUESS = "not-the-password-of-the-trial"
 """The password a refused sign-in tries: Keycloak counts it as an event login in error."""
 TIMEOUT = 30.0
@@ -278,6 +296,8 @@ class Browser:
 
     send: Send
     cookies: dict[str, str] = field(default_factory=dict[str, str])
+    password: str = field(default="", repr=False)
+    """The password its user set by the link (``set_password``), to sign in again (US-5110)."""
 
     def request(self, method: str, url: str, form: Mapping[str, str] | None = None) -> Answer:
         """Send one request, the cookies held with it, and keep those its answer sets."""
@@ -372,44 +392,26 @@ def check_security_headers(browser: Browser, platform: Platform) -> None:
             raise ProductionError(message)
 
 
-def check_console_answers_not_found(browser: Browser, platform: Platform) -> None:
-    """Hold that Caddy answers 404, at the first request, to the console and the realm master.
+def check_no_forgotten_password(browser: Browser, platform: Platform) -> None:
+    """Hold that the login page the front sends to offers no link to a forgotten password.
 
-    Not ``wftools.charttrial.check_console_not_served``, which follows the redirection of the front
-    and admits its screen "not found": behind Caddy the front is never reached.
+    The page must be the login form of the realm: an empty page, an error or a 404 has no such link
+    for no good reason, and would pass.
     """
-    for path in HIDDEN:
-        answer = browser.request("GET", f"{platform.address}{path}")
-        if answer.status != NOT_FOUND:
-            message = f"{path} answered {answer.status}, not {NOT_FOUND}: it is served"
-            raise ProductionError(message)
-
-
-def _code(body: str) -> object:
-    """Return the ``code`` of the error envelope in a body, or None when it is not one."""
-    try:
-        envelope: object = json.loads(body)
-    except ValueError:
-        return None
-    if not isinstance(envelope, dict):
-        return None
-    return cast("dict[str, object]", envelope).get("code")
-
-
-def check_metrics_hidden(browser: Browser, platform: Platform) -> None:
-    """Hold that the public door answers 404 to the point of metrics, at both of its addresses."""
-    for path in METRICS:
-        answer = browser.request("GET", f"{platform.address}{path}")
-        if answer.status != NOT_FOUND:
-            message = f"{path} answered {answer.status}, not {NOT_FOUND}: the metrics are served"
-            raise ProductionError(message)
-        if _code(answer.body) != NOT_FOUND_CODE:
-            message = f"{path} answered {NOT_FOUND} without the NOT_FOUND of the contract"
-            raise ProductionError(message)
+    page, url = browser.open(f"{platform.address}/login")
+    if LOGIN_FORM not in page.body:
+        message = f"the page {url} is not the login page of the realm, so it proves nothing"
+        raise ProductionError(message)
+    if FORGOTTEN in page.body:
+        message = f"the login page offers a forgotten password, which no mail would answer: {url}"
+        raise ProductionError(message)
 
 
 def set_password(browser: Browser, link: str, password: str) -> None:
-    """Open the link of the bootstrap, confirm it, and set the password in the form it opens."""
+    """Open the link of the bootstrap, confirm it, and set the password in the form it opens.
+
+    The browser keeps it, to sign in again where a passage lost the session (US-5110).
+    """
     confirmation, url = browser.open(link)
     target = _CONFIRMATION.search(confirmation.body)
     if target is None:
@@ -423,6 +425,7 @@ def set_password(browser: Browser, link: str, password: str) -> None:
     if done.status != OK:
         message = f"the password of the first administrator is not set ({done.status})"
         raise ProductionError(message)
+    browser.password = password
 
 
 def sign_in(browser: Browser, platform: Platform, email: str, password: str) -> Answer:
@@ -536,9 +539,13 @@ def trial(
             # Made for this trial, the authority signed nothing else, and its key is no more.
             print(f"  the door presents the certificate given in {DOOR}, of an authority of test")
         check_console_answers_not_found(Browser(sent), platform)
-        print(f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}")
+        print(
+            f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}, and {len(DISGUISED)} spellings of them"
+        )
         check_metrics_hidden(Browser(sent), platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
+        check_no_forgotten_password(Browser(sent), platform)
+        print("  the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)")
         browser = Browser(sent)
         password = f"Trial-{secrets.token_urlsafe(18)}"
         set_password(browser, link, password)
@@ -758,25 +765,20 @@ def door_certificate(folder: Path, domain: str) -> Path:
     return door
 
 
-def digests_of(environment: Mapping[str, str], pushed: Mapping[str, str]) -> dict[str, str]:
-    """Return the variable that designates each image by its digest: the three given, or none.
+def port_settings(platform: Platform) -> dict[str, str]:
+    """Return the ports of the door that Compose is told: those it does not publish by default.
 
-    Given, they are the publication's; none given, those of the images the trial pushed to its own
-    registry, by name of image. Two of three would run images of two origins.
+    443 and 80 are never written, or the addresses Compose builds would carry them where the
+    platform's do not.
     """
-    given = {digest_variable(image): environment.get(digest_variable(image)) for image in IMAGES}
-    if any(given.values()) and not all(given.values()):
-        message = f"give the digests of the three images, or none: {', '.join(given)}"
-        raise ProductionError(message)
-    found = {
-        variable: value or pushed.get(image.name, "")
-        for (variable, value), image in zip(given.items(), IMAGES, strict=True)
+    return {
+        name: str(port)
+        for name, port, default in (
+            ("WATERFALL_HTTPS_PORT", platform.https_port, HTTPS_PORT),
+            ("WATERFALL_HTTP_PORT", platform.http_port, HTTP_PORT),
+        )
+        if port != default
     }
-    for variable, value in found.items():
-        if not DIGEST.fullmatch(value):
-            message = f"{variable} is not the digest of an image (sha256:…): {value!r}"
-            raise ProductionError(message)
-    return found
 
 
 def environment_of(
@@ -784,12 +786,13 @@ def environment_of(
 ) -> dict[str, str]:
     """Return the environment Compose starts the platform with: what is given, and the defaults.
 
-    Each image by its digest, as given or as the trial pushed it (``digests_of``).
+    Each image by its digest, as given or as the trial pushed it (``trialregistry.digests_of``).
     """
     email = environment.get("WATERFALL_ADMIN_EMAIL") or ADMIN
     return {
         **environment,
-        **digests_of(environment, pushed),
+        **port_settings(platform),
+        **trialregistry.digests_of(environment, pushed),
         "WATERFALL_DOMAIN": platform.domain,
         "WATERFALL_ADMIN_EMAIL": email,
         "WATERFALL_ACME_EMAIL": environment.get("WATERFALL_ACME_EMAIL") or email,
@@ -802,30 +805,6 @@ def environment_of(
     }
 
 
-def local_images(
-    given: Mapping[str, str],
-    tag: str,
-    run: Run,
-    read: Read,
-    project: str = trialregistry.PROJECT,
-) -> tuple[dict[str, str], dict[str, str]]:
-    """Return what the trial adds to its environment, and the digest of each image it pushed.
-
-    Digests given: nothing is added, they are those of ghcr.io's. None: the images of the tag,
-    built here, are pushed to a registry of the trial (``trialregistry``), under ``project``, which
-    Compose reads them from by the digests the pushes said.
-    """
-    if any(given.get(digest_variable(image)) for image in IMAGES):
-        return {}, {}
-    address = trialregistry.start(run, read, project)
-    try:
-        digests = trialregistry.publish(tag, address, read)
-    except RegistryError:
-        trialregistry.stop(run, project)
-        raise
-    return {"WATERFALL_REGISTRY": trialregistry.location(address)}, digests
-
-
 def main(
     environment: Mapping[str, str] | None = None,
     run: Run | None = None,
@@ -835,37 +814,64 @@ def main(
 ) -> int:
     """Start the platform, hold it, and remove it; fail naming what it does not do."""
     given = dict(os.environ if environment is None else environment)
-    registry: list[str] = []
+    where, tag = "", ""
     try:
         platform = platform_of(given)
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
-        added, pushed = local_images(given, tag, run or runner(given), read or _reader(given))
-        registry = list(added)
+        added, pushed = trialregistry.local_images(
+            given, tag, run or runner(given), read or reader(given)
+        )
+        where = added.get("WATERFALL_REGISTRY", "")
         started = environment_of({**given, **added}, platform, pushed)
         with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
             started = {**started, **bounded.environment(started.get(PARENT), Path(folder))}
             platform, door = given_door(platform, Path(folder))
             started = {**started, **door}
-            commands = (run or runner(started), read or _reader(started))
+
+            def commands(setting: Mapping[str, str]) -> tuple[Run, Read]:
+                return run or runner(setting), read or reader(setting)
+
             return hold(started, tag, platform, commands, (send, ask))
     except (ProductionError, RegistryError, OSError, subprocess.CalledProcessError) as error:
         print(f"wftools.production: {error}", file=sys.stderr)
         return 1
     finally:
-        if registry:
-            trialregistry.stop(run or runner(given))
+        if where:
+            trialregistry.stop(run or runner(given), tags=trialregistry.targets(where, tag))
+
+
+def choose_ports(started: Mapping[str, str], platform: Platform) -> tuple[dict[str, str], Platform]:
+    """Give the door the ports it can bind: a default port the host holds is replaced (#6768).
+
+    Return the environment and the platform that carry them; the choice is written to the journal.
+    """
+    https_port, http_port = productionport.choose(started)
+    chosen = replace(platform, https_port=https_port, http_port=http_port)
+    for name, was, now in (
+        ("HTTPS", platform.https_port, https_port),
+        ("HTTP", platform.http_port, http_port),
+    ):
+        if was != now:
+            print(f"  the host holds {was}: the door publishes {name} on {now}", flush=True)
+    return {**started, **port_settings(chosen)}, chosen
 
 
 def hold(
     started: Mapping[str, str],
     tag: str,
     platform: Platform,
-    commands: tuple[Run, Read],
+    commands: Callable[[Mapping[str, str]], tuple[Run, Read]],
     extras: tuple[Callable[[Platform], Callable[[Path], Send]], Ask | None],
 ) -> int:
-    """Start the platform on the environment made, hold it, and remove it."""
-    run, read = commands
+    """Start the platform on the environment made, hold it, and remove it.
+
+    The ports of the door are chosen here, as late as can be, after the images are built and pushed
+    (minutes): ``commands`` makes the functions that run a command on the environment, which
+    carries the ports chosen.
+    """
     send, ask = extras
+    started, platform = choose_ports(started, platform)
+    run, read = commands(started)
     restoration = None
     if wanted(started):
         secret = started.get("WATERFALL_FRONT_CLIENT_SECRET", "")
@@ -875,9 +881,14 @@ def hold(
     compose = compose_command(project, Path(given) if given else None, local=platform.local)
     up = [*compose, "up", "--detach", "--wait", "--quiet-pull"]
     print(f"  the images {tag}, at {platform.address}", flush=True)
+    # Who holds 80 and 443 of the host when the door starts: #6768 failed on a held 443.
+    ports = (platform.http_port, platform.https_port)
+    print(productionport.holders(read, ports), flush=True)
     failed = True
     try:
         if code := run(up):
+            # Only now the processes of another user: ``sudo -n`` is not asked of a trial that went.
+            print(productionport.holders(read, ports, root=True), flush=True)
             return code
         if parent := started.get(PARENT):
             check_bounded(compose, read, parent)
@@ -889,6 +900,7 @@ def hold(
             scheduled_backup(compose, read)
             back_up_and_restore(compose, read, platform, signed, restoration)
             restore_test(compose, run, read, project)
+        rediscommand.hold_compose(read, compose, started)
         check_no_egress(compose, read, project, platform.domain)
         failed = False
     except (ProductionError, TrialError) as error:
@@ -928,8 +940,12 @@ def runner(environment: Mapping[str, str]) -> Run:
     return run
 
 
-def _reader(environment: Mapping[str, str]) -> Read:
+def reader(environment: Mapping[str, str]) -> Read:
+    """Return the function that runs a command and reads what it says; the reports are bounded."""
+
     def read(command: list[str]) -> tuple[int, str]:
+        # The report of the holders of the ports is bounded, its child killed beyond (#6876).
+        limit = productionport.LIMIT if productionport.is_report(command) else None
         done = subprocess.run(
             command,
             cwd=REPOSITORY,
@@ -937,6 +953,7 @@ def _reader(environment: Mapping[str, str]) -> Read:
             capture_output=True,
             text=True,
             check=False,
+            timeout=limit,
         )
         if done.returncode != 0:
             print(done.stderr, file=sys.stderr)

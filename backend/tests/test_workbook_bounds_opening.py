@@ -48,6 +48,10 @@ if TYPE_CHECKING:
     from waterfall.platform.settings import ServiceSettings
     from waterfall.platform.storage import Bucket
 
+# The bounds are judged in the process of the test, which changes them (US-5100).
+pytestmark = pytest.mark.usefixtures("read_here")
+
+
 UNREADABLE = "FILE_FORMAT_UNREADABLE"
 EXPECTED = {
     "estimate": {"expected_format": "estimate", "expected_version": "1"},

@@ -7,7 +7,8 @@
  * In production, Next forwards to an error boundary no more of an error thrown on the server
  * than its `digest` — its message and its class stay on the server. An error that sets its
  * own `digest` keeps it: the API out of reach carries `UNREACHABLE_DIGEST`, a request the front
- * held no session for `SESSION_LOST_DIGEST`, a refusal of the API for want of a session
+ * held no session for `SESSION_LOST_DIGEST` — `SIGN_IN_REFUSED_DIGEST` when the realm has just
+ * refused a sign-in of the browser —, a refusal of the API for want of a session
  * `SESSION_REQUIRED_DIGEST`, one for a session closed `SESSION_REVOKED_DIGEST`, one for a
  * deactivated account `ACCOUNT_DEACTIVATED_DIGEST`, one for an account Waterfall does not admit
  * `ACCOUNT_NOT_ADMITTED_DIGEST`, which the boundary tells apart; a refusal for a component of the
@@ -34,6 +35,14 @@ export const UNREACHABLE_DIGEST = "WATERFALL_API_UNREACHABLE";
  * sign-in page at once, which cannot loop.
  */
 export const SESSION_LOST_DIGEST = "WATERFALL_SESSION_LOST";
+
+/**
+ * The digest of an error that says the front holds no session for the request, the realm having
+ * refused a sign-in of the browser a moment ago (`SignInRefused`, `src/session/tokens.ts`): the
+ * screen says the refusal and offers the sign-in page by a link, never leading there by itself,
+ * which would loop (WF-SEC-0020-A, US-5040).
+ */
+export const SIGN_IN_REFUSED_DIGEST = "WATERFALL_SIGN_IN_REFUSED";
 
 /**
  * The digest of an error that says the API refused the read for want of a session (401), the
@@ -126,14 +135,21 @@ export type BoundaryError = Error & { readonly digest?: string | undefined };
 /**
  * What the screen of failure says: the API out of reach, no session — the front held none, and
  * the screen leads to the sign-in page at once, or the API refused the one it held, and the screen
- * offers the way to sign in —, the session closed — the screen offers a sign-in that asks for
+ * offers the way to sign in —, a sign-in the realm refused — the screen says it, and offers the
+ * way to sign in again —, the session closed — the screen offers a sign-in that asks for
  * the identifiers again —, the account deactivated or not admitted, a component of the platform
  * unavailable, which it names, or a defect, with its reference when the error carries one.
  */
 export type Failure =
   | {
       readonly kind:
-        "unreachable" | "session_lost" | "signed_out" | "revoked" | "deactivated" | "not_admitted";
+        | "unreachable"
+        | "session_lost"
+        | "sign_in_refused"
+        | "signed_out"
+        | "revoked"
+        | "deactivated"
+        | "not_admitted";
     }
   | { readonly kind: "component_unavailable"; readonly component: PlatformComponent }
   | { readonly kind: "unexpected"; readonly reference: string | undefined };
@@ -157,6 +173,9 @@ export function failureOf(error: BoundaryError): Failure {
   if (error.digest === SESSION_LOST_DIGEST) {
     return { kind: "session_lost" };
   }
+  if (error.digest === SIGN_IN_REFUSED_DIGEST) {
+    return { kind: "sign_in_refused" };
+  }
   if (error.digest === SESSION_REQUIRED_DIGEST) {
     return { kind: "signed_out" };
   }
@@ -178,12 +197,13 @@ export function failureOf(error: BoundaryError): Failure {
 
 /**
  * The texts of each failure in the catalogue, under `failure`: the one table the screen of failure
- * and the screen "not found" read, the latter for a session the API refuses
- * (`src/app/not-found.tsx`).
+ * and the screen "not found" read, the latter for a session the API refuses, or a sign-in the realm
+ * refused (`src/app/not-found.tsx`).
  */
 export const FAILURE_TEXTS = {
   unreachable: "unreachable",
   session_lost: "signedOut",
+  sign_in_refused: "signInRefused",
   signed_out: "signedOut",
   revoked: "revoked",
   deactivated: "deactivated",

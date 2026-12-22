@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from dockerdaemon import without_mirror
 from test_supervision import services
 
 from wftools import REPOSITORY, bounded, chart, production
@@ -81,13 +82,22 @@ MIRRORED = re.compile(r"^\$\{WATERFALL_MIRROR:-\}(\S+@sha256:[0-9a-f]{64})$")
 PINNED_LINE = re.compile(r"^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$", re.MULTILINE)
 
 
-def compose(*files: Path, given: dict[str, str] | None = None, images: bool = False) -> Any:
-    """Resolve Compose files as Compose reads them: the configuration, or the images it pulls."""
+def compose(
+    *files: Path,
+    given: dict[str, str] | None = None,
+    images: bool = False,
+    mirror: bool = False,
+) -> Any:
+    """Resolve Compose files as Compose reads them: the configuration, or the images it pulls.
+
+    The mirror of the shell is none of the stand-in, unless ``mirror`` keeps it for an image a test
+    then runs (US-5160): the images read otherwise are the file's own.
+    """
     command = ["docker", "compose", *(word for path in files for word in ("-f", str(path)))]
     asked = ["--images"] if images else ["--format", "json"]
     done = subprocess.run(
         [*command, "--profile", "install", "--profile", "restore-test", "config", *asked],
-        env={**os.environ, **STAND_IN, **(given or {})},
+        env={**(os.environ if mirror else without_mirror()), **STAND_IN, **(given or {})},
         capture_output=True,
         text=True,
         check=False,
@@ -96,11 +106,34 @@ def compose(*files: Path, given: dict[str, str] | None = None, images: bool = Fa
     return done.stdout.split() if images else json.loads(done.stdout)
 
 
+@pytest.mark.story("US-5160")
+@pytest.mark.parametrize("mirror", [True, False])
+def test_compose_reads_the_mirror_of_the_shell_only_when_it_is_asked_to(
+    mirror: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # No daemon: ``subprocess.run`` is replaced, and says what environment ``compose`` gives it.
+    seen: list[dict[str, str]] = []
+
+    def run(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        seen.append(options["env"])
+        return subprocess.CompletedProcess(command, 0, "{}", "")
+
+    monkeypatch.setenv("WATERFALL_MIRROR", "ghcr.io/waterfall-project/mirror/")
+    monkeypatch.setattr(subprocess, "run", run)
+    assert compose(PRODUCTION, mirror=mirror) == {}
+    (environment,) = seen
+    if mirror:
+        assert environment["WATERFALL_MIRROR"] == "ghcr.io/waterfall-project/mirror/"
+    else:
+        assert "WATERFALL_MIRROR" not in environment
+
+
 @pytest.fixture(scope="module")
 def isolated() -> dict[str, Any]:
     return compose(PRODUCTION, LOCAL, ISOLATED)
 
 
+@pytest.mark.requirement("WF-CMP-0020-A")
 def test_every_service_of_the_isolated_trial_runs_under_the_slice_the_chain_bounds() -> None:
     """The door and the sink, which only the isolated file declares, are bounded too (US-2810)."""
     written = yaml.safe_load(bounded.override(bounded.PRODUCTION, "waterfall-bounded.slice"))
@@ -175,9 +208,12 @@ def test_every_service_that_resolves_has_no_search_domain_to_add_after_a_name(
 ) -> None:
     # The host's search domain, a runner's, would follow a name not found — keycloak while it
     # restarts — and the sink would name keycloak.<domain>, a server outside that was never asked.
+    # The door has it too (#5099): on a network with a way out, a name not found would go to the
+    # resolver of the host, followed by the domain, with the sink none the wiser. Only the sink,
+    # which asks no name, has none.
     services = isolated["services"]
     for name, service in services.items():
-        if name not in {SINK, DOOR}:
+        if name != SINK:
             assert service.get("dns_search") == ["."], name
 
 

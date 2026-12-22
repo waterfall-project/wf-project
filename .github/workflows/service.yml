@@ -97,8 +97,9 @@ jobs:
     # 200 s) and the witness loaded (284 to 452 s), which every part pays. In four shares each
     # holds 966 s of units instead of 1288, so a slow runner (1.5 times) ends near 23 minutes.
     # In the merge queue, though, the setup alone (the platform and the witness loaded) takes 16
-    # to 18 minutes, and three runs of the sync PR #6651 were cancelled at 25 without a failing
-    # test (#6487): 35 leaves the paths their time there. The final value is for US-4840 (EP-36)
+    # to 18 minutes, and parts were cancelled at 25 without a failing test (#6487: three runs of
+    # the sync PR #6651; #6792, run 50426226064: setup 16 minutes, 93 paths passed, cancelled at
+    # 25 min 17 s): 35 leaves the paths their time there. The final value is for US-4840 (EP-36)
     # to settle once it reaches main.
     timeout-minutes: 35
     # The work image of the paths is read from the registry, where it may be private.
@@ -151,8 +152,9 @@ jobs:
       # PULL_BOUND (240 s), killed ten seconds later if it ignores the stop: a `docker pull` that
       # hangs gives neither failure nor success (#5135), so the four attempts and the pattern of
       # the refusals would never play and the job would end at its own limit, silent. An attempt
-      # that expires is said and the next one starts; the step has its own limit, above
-      # 4 x (240 + 10) s + 3 x 20 s, under the one of the job, to fail by its name.
+      # that expires (124), or that the kill ended (137), is said and the next one starts; the step
+      # has its own limit, above 4 x (240 + 10) s + 3 x 20 s, under the one of the job, to fail by
+      # its name.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -174,7 +176,7 @@ jobs:
               echo "ghcr.io does not give $E2E_IMAGE: no other attempt" >&2
               exit 1
             fi
-            if [ "$status" = 124 ]; then
+            if [ "$status" = 124 ] || [ "$status" = 137 ]; then
               echo "ghcr.io did not give $E2E_IMAGE within $PULL_BOUND s at attempt $attempt" >&2
             else
               echo "ghcr.io did not give $E2E_IMAGE at attempt $attempt" >&2

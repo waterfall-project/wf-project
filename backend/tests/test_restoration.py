@@ -79,7 +79,13 @@ from waterfall.platform.tasks import BackgroundTask
 from waterfall.worker import backup
 from waterfall.worker.backup import DATABASES, MANIFEST, BackupTask, dump
 from waterfall.worker.marking import mark
-from waterfall.worker.restore import RestoreError, errors_of, extracted, replace
+from waterfall.worker.restore import (
+    RestoreError,
+    UnverifiedArchiveError,
+    errors_of,
+    extracted,
+    replace,
+)
 from waterfall.worker.runner import Timing, Worker
 
 if TYPE_CHECKING:
@@ -694,10 +700,11 @@ def test_an_archive_that_does_not_read_back_whole_is_refused_before_anything_cha
     databases: list[dict[str, str]], members: list[str], tmp_path: Path
 ) -> None:
     # Proper to US-0440: a dump unlike its digest, one the archive lacks, a database of the
-    # platform the manifest does not name, a dump pg_restore does not list: the archive is
-    # unreadable, refused as it is read, before a database is touched.
+    # platform the manifest does not name, a dump pg_restore does not list: the archive does not
+    # pass the verification, refused as it is read, before a database is touched. Unreadable to
+    # whoever restores it, but the task of a restoration (test_restoration_unverified.py).
     archive = archive_of(tmp_path, databases, {f"{name}.dump": NOT_A_DUMP for name in members})
-    with pytest.raises(UnprocessableError) as raised:
+    with pytest.raises(UnverifiedArchiveError) as raised:
         extracted(archive, tmp_path)
     assert (raised.value.code, dict(raised.value.params)) == ("FILE_FORMAT_UNREADABLE", {})
 
@@ -710,7 +717,7 @@ def test_a_compressed_archive_is_unreadable(tmp_path: Path) -> None:
     archive = tmp_path / "compressed.tar.gz"
     with tarfile.open(archive, "w:gz") as tar:
         tar.add(manifest, arcname=MANIFEST)
-    with pytest.raises(UnprocessableError) as raised:
+    with pytest.raises(UnverifiedArchiveError) as raised:
         extracted(archive, tmp_path)
     assert raised.value.code == "FILE_FORMAT_UNREADABLE"
 
@@ -722,7 +729,7 @@ def test_an_archive_whose_manifest_nests_too_deep_is_unreadable(tmp_path: Path) 
     archive = tmp_path / "nested.tar"
     with tarfile.open(archive, "w") as tar:
         tar.add(nested, arcname=MANIFEST)
-    with pytest.raises(UnprocessableError) as raised:
+    with pytest.raises(UnverifiedArchiveError) as raised:
         extracted(archive, tmp_path)
     assert raised.value.code == "FILE_FORMAT_UNREADABLE"
 

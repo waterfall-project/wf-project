@@ -7,14 +7,22 @@ import { describe, expect, it, vi } from "vitest";
 import { SCREEN } from "@/components/shell/page-header";
 import { UNREACHABLE_DIGEST } from "@/components/system/failure";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { SIGN_IN_REFUSED_COOKIE } from "@/session/tokens";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import { cookieJar } from "@/test/session";
 
 import GlobalError from "./global-error";
 import NotFound from "./not-found";
 
-const server = vi.hoisted(() => ({ client: undefined as FakeClient | undefined }));
+const server = vi.hoisted(
+  (): { client: FakeClient | undefined; cookies: Record<string, string> } => ({
+    client: undefined,
+    cookies: {},
+  }),
+);
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+vi.mock("next/headers", () => ({ cookies: () => Promise.resolve(cookieJar(server.cookies)) }));
 // The address shown, a screen with its query, which the sign-in comes back to.
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -30,9 +38,16 @@ function text(markup: string): string {
     .trim();
 }
 
-/** The screen not found, for a request whose session the API reads as it answers `getMe`. */
-async function notFound(me: NonNullable<FakeAnswers["GET /me"]>): Promise<string> {
+/**
+ * The screen not found, for a request whose session the API reads as it answers `getMe`, in a
+ * browser that holds these cookies.
+ */
+async function notFound(
+  me: NonNullable<FakeAnswers["GET /me"]>,
+  cookies: Record<string, string> = {},
+): Promise<string> {
   server.client = fakeClient({ "GET /me": me });
+  server.cookies = cookies;
   const screen = await NotFound();
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
@@ -82,6 +97,25 @@ describe("the screen not found", () => {
     expect(html).toMatch(/<h1[^>]*><svg[^>]*aria-hidden="true".*<\/svg>Session requise<\/h1>/);
     expect(html).toContain(`href="/login?next=${encodeURIComponent("/?states=active")}"`);
     expect(html).not.toContain("Retour à l’accueil");
+  });
+
+  it("without a session just after a sign-in the realm refused, says the refusal in place of « Session requise », and offers to sign in again by a link [WF-SEC-0020-A]", async () => {
+    const html = await notFound(
+      { problem: { code: "SESSION_REQUIRED", status: 401 } },
+      { [SIGN_IN_REFUSED_COOKIE]: "1" },
+    );
+    expect(text(html)).toBe(
+      "Connexion refusée Le fournisseur d’identité a refusé la connexion : recommencez, et si le " +
+        "refus se répète, contactez un administrateur. Se connecter",
+    );
+    expect(html).toMatch(/<h1[^>]*><svg[^>]*aria-hidden="true".*<\/svg>Connexion refusée<\/h1>/);
+    expect(html).toContain(`href="/login?next=${encodeURIComponent("/?states=active")}"`);
+    // A session closed is said as such, the cookie of a refusal or not.
+    const closed = await notFound(
+      { problem: { code: "SESSION_REVOKED", status: 401 } },
+      { [SIGN_IN_REFUSED_COOKIE]: "1" },
+    );
+    expect(closed).toContain("Session fermée");
   });
 
   it("for a session closed, says so and offers a sign-in that asks for the identifiers again (#855) [WF-SEC-0020-A]", async () => {

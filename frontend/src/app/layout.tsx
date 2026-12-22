@@ -26,7 +26,7 @@ import { requestLanguage } from "@/i18n/request";
 import { requestInstallation } from "@/installation/request";
 import { TimeZoneProvider } from "@/installation/time-zone";
 import { LAST_CONTEXT_COOKIE, rememberedAddress } from "@/navigation/context";
-import { requestSessionState, type SessionState } from "@/session/request";
+import { ledBySession, requestSessionState, type SessionState } from "@/session/request";
 import { forcedTheme, themePreference } from "@/theme/theme";
 
 /** Title the document, in the language of the request; a page names its screen. */
@@ -77,7 +77,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     requestLanguage(),
     cookies(),
     session.then((opened) => (opened.kind === "open" ? requestCurrency() : undefined)),
-    requestInstallation(),
+    // A session lost fails this read too: the session's redirect is served, not its error (#7063).
+    ledBySession(requestInstallation()),
   ]);
   const account = state.kind === "open" ? state.account : undefined;
   const theme = themePreference(account);
