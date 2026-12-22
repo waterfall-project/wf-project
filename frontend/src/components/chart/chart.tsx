@@ -75,6 +75,7 @@ import { scrollingList } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 import { formatTimestamp } from "@/i18n/format";
 
+import { BAR_TEXTURES, legendLook, type Measure, measureIn, plotUnderLegend } from "./legend";
 import { useChartPatterns } from "./patterns";
 import { monthTicks } from "./ticks";
 
@@ -168,28 +169,6 @@ const SERIES_SYMBOLS = ["circle", "triangle", "rect", "diamond"] as const;
  * taken: the fifth curve is not the first, whatever the preference.
  */
 const SERIES_STROKES = ["solid", "dashed", "dotted"] as const;
-
-/**
- * How the symbols of the bars are laid out, turn after turn, once the four have all been taken:
- * small dots apart, then symbols that touch in bands, then a chequerboard of large ones. Another
- * layout, not a rotation: turned, a circle is the same, and a square passes for a diamond.
- */
-const BAR_TEXTURES: readonly {
-  readonly symbolSize: number;
-  readonly dashArrayX?: (number | number[])[];
-  readonly dashArrayY?: number[];
-}[] = [
-  { symbolSize: 0.6 },
-  { symbolSize: 0.8, dashArrayX: [6, 0], dashArrayY: [6, 5] },
-  {
-    symbolSize: 0.8,
-    dashArrayX: [
-      [7, 7],
-      [0, 7, 7, 0],
-    ],
-    dashArrayY: [7, 0],
-  },
-];
 
 /** How much a series fades while another is under the pointer: it stays readable. */
 export const FADED = 0.3;
@@ -419,18 +398,6 @@ export function Probes() {
 }
 
 /**
- * How a legend looks: at the top left, its names in the colour of the text; an entry a dot of the
- * colour of its series — or, with the patterns, the mark the series is drawn with, a bar with its
- * pattern, a curve with its symbol, large enough to be told apart.
- */
-function legendLook(palette: ChartPalette): LegendComponentOption {
-  const entry = palette.patterns
-    ? { itemWidth: 22, itemHeight: 14 }
-    : { icon: "circle", itemWidth: 10, itemHeight: 10 };
-  return { left: 0, itemGap: 16, textStyle: { color: palette.text }, ...entry };
-}
-
-/**
  * The legend of an option in the look of the charts, its entries made inert: a click on one would
  * hide its series with the pointer alone, out of reach of the keyboard (WF-IHM-0100), and a reader
  * would no longer see what the API gave. What the option says of its legend overrides the look.
@@ -479,12 +446,14 @@ function cardTooltip(
 }
 
 /**
- * An option in the presentation common to the charts — its legend and its tooltip —, the one
- * point both the screen and the exported image draw it through.
+ * An option in the presentation common to the charts — its legend and its tooltip, and, with the
+ * patterns, the plot under the legend in a drawing of the width given —, the one point both the
+ * screen and the exported image draw it through.
  */
-export function presented(option: ChartOption, palette: ChartPalette): ChartOption {
+export function presented(option: ChartOption, palette: ChartPalette, width = 0): ChartOption {
   return {
     ...option,
+    ...plotUnderLegend(option, palette, width),
     ...inertLegend(option.legend, palette),
     ...cardTooltip(option.tooltip, palette),
   };
@@ -584,22 +553,6 @@ export const EXPORT_SUBTITLE = { size: 12, line: 16 } as const;
 
 /** The space above the title, between the title and the provenance, and below the provenance. */
 export const EXPORT_MARGINS = { top: 12, gap: 6, bottom: 14 } as const;
-
-/** How wide a text is written in a font: measured by a canvas, estimated without one. */
-type Measure = (text: string) => number;
-
-/**
- * The measure of a text in the font of the page at a size: that of a canvas of the browser; an
- * estimate by the number of its letters where the document paints none.
- */
-function measureIn(font: string, size: number): Measure {
-  const context = document.createElement("canvas").getContext("2d");
-  if (context === null) {
-    return (text) => text.length * size * 0.6;
-  }
-  context.font = `${String(size)}px ${font}`;
-  return (text) => context.measureText(text).width;
-}
 
 /**
  * A text cut into lines no wider than the width given: at its spaces, and within a word that
@@ -722,12 +675,12 @@ export function exportPng(
   const ratio = overSide({ width: width * 2, height: height * 2 }) === undefined ? 2 : 1;
   // A drawing of its own marks — the frieze of a timeline — is exported as it is: the look of the
   // charts is that of bars and curves.
-  const shown = drawsCharts(option) ? presented(option, palette) : option;
+  const shown = drawsCharts(option) ? presented(option, palette, width) : option;
   try {
     chart.setOption({
       ...shown,
       ...(shown.legend === undefined ? {} : { legend: below(shown.legend, head.height) }),
-      grid: below(option.grid, head.height),
+      grid: below(shown.grid, head.height),
       title: head.title,
       backgroundColor: palette.background,
       animation: false,
@@ -874,7 +827,7 @@ export function Chart({
       const palette = readPalette(tokens, patterns);
       chart.setOption(
         {
-          ...presented(option(palette), palette),
+          ...presented(option(palette), palette, patterns ? chart.getWidth() : 0),
           // The charter has no animation: a chart is drawn at once, in its final state.
           animation: false,
           aria: { enabled: true, label: { description } },
@@ -896,7 +849,12 @@ export function Chart({
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const size = new ResizeObserver(() => {
       chart.resize();
-      place();
+      // With the patterns, another width may wrap the legend on other lines: the plot follows.
+      if (patterns) {
+        draw();
+      } else {
+        place();
+      }
     });
     size.observe(element);
     return () => {
