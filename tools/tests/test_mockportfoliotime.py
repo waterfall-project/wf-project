@@ -203,6 +203,7 @@ def test_the_roles_of_the_generated_projects_are_at_the_size_of_their_load_us_48
         capacity = Decimal(plan[key]["capacity_monthly_hours"])
         greatest = max(Decimal(month["hours"]) for month in plan[key]["months"])
         assert greatest / 2 <= capacity <= 10 * greatest
+        assert any(month["zone"] != "alert" for month in plan[key]["months"])
         held = cast("dict[str, str]", listed[key]["capacity"])
         calendar = cast("str", listed[key]["calendar_id"])
         assert calendar == mockwitness.STANDARD_WEEK

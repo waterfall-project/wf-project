@@ -12274,8 +12274,10 @@ contrat change avant le code.
   rôles, aux capacités ci-dessus, et les autres projets sur deux rôles qui leur sont propres, à la
   mesure de leur charge (`wftools.mockroles`, US-4850, #6168) : `resource_roles_reference`, premier
   exemple de `listResourceRoles`, donne les uns et les autres ; `resource_roles` reste ceux du
-  témoin, que charge le service. Le service tire, lui, cent cinquante rôles, d'une capacité de
-  l'ordre de vingt fois la charge de pointe des projets tirés, mesurée par
+  témoin, que charge le service. Les refus qui nomment les rôles d'un calendrier, d'un nœud ou d'une
+  catégorie ne citent que les rôles du témoin, comme le déclare la description de
+  `resource_roles_reference`. Le service tire, lui, cent cinquante rôles, d'une capacité de l'ordre
+  de vingt fois la charge de pointe des projets tirés, mesurée par
   `backend/tests/test_witness_reference.py`.
 - **Le critère des trois zones se lit à la date du témoin.** Les lectures du témoin sont toutes
   datées au 2026-06-03 (horizon de juin à novembre 2026), et c'est là que le critère est tenu :
