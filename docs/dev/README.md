@@ -4824,7 +4824,8 @@ revision index included (WF-QUA-0010).
   class, or on the module (`pytestmark = pytest.mark.requirement(...)`) when the whole
   file carries the same requirement, or on a case of its `parametrize`
   (`pytest.param(…, marks=pytest.mark.requirement(...))`, alone or in a list), which the report
-  counts once for the test. The marker is declared: a typo in its name
+  counts once for the test. A class receives the mark only if Pytest collects it (`Test*`),
+  nested or not. The marker is declared: a typo in its name
   makes Pytest fail.
 - **TypeScript** — Vitest or Playwright: the identifier between square brackets in the title,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
@@ -4841,7 +4842,10 @@ A citation the report cannot read is refused, never resolved nor guessed (US-345
   (`req = pytest.mark.requirement`);
 - a mark `requirement` or `story` that no test receives where the report reads it: kept in a name
   (`Q = pytest.mark.requirement("…")`, then `@Q` or `pytestmark = [Q]`), put on a function that is
-  not a test, or called under another name (`@req("…")`);
+  not a test or on a method of a class Pytest does not collect, put in a `pytest.param` outside a
+  `parametrize`, or called under another name (`@req("…")`). A list of cases is written in the
+  `parametrize` itself, or in a name of the module: kept in a class or a function, or completed by
+  `+=`, it is refused;
 - a title of a TypeScript test that holds between brackets the identifier of a requirement without
   its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`);
 - a title of a TypeScript test one bracket of which holds the identifier of a requirement or of a

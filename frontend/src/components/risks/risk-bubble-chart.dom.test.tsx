@@ -290,7 +290,7 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
-  it("draws an opportunity by the absolute value of its severity, in the band under the matrix, never under the minimum nor off the chart [US-3140] [US-3160] [WF-RIS-0040-A] [US-4350]", () => {
+  it("draws an opportunity by the absolute value of its severity, in the band under the matrix, never under the minimum nor off the chart [US-3140] [US-3160] [US-4350]", () => {
     // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn in the middle of
     // the band of the opportunities, under the matrix (WF-RIS-0080).
     const opportunity = example("risk_matrix_opportunity") as RiskMatrix;

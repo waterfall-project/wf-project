@@ -6,7 +6,8 @@ Usage: ``python -m wftools.coverage [--release]``.
 
 A Python test cites a requirement with the marker ``@pytest.mark.requirement("WF-…-A")``, on
 the test, its class, the module (``pytestmark``), or a case of its ``parametrize``
-(``pytest.param(…, marks=…)``); a TypeScript test — Vitest or
+(``pytest.param(…, marks=…)``) — on the tests of a module and of the classes Pytest collects,
+``Test*``; a TypeScript test — Vitest or
 Playwright — cites it between brackets in its title: ``it("… [WF-QUA-0050-A]", …)``, or in the
 title of a ``describe`` that holds it. The citations are read from the test files themselves,
 without running them: removing a test makes its requirement uncovered at once, and a failing test
@@ -18,7 +19,9 @@ written out — a constant, an f-string, a concatenation, a starred or a named a
 with no argument, or not called, which cites nothing; such a mark that no test receives where the
 report reads it — kept in a name (``Q = pytest.mark.requirement("…")``, then ``@Q`` or
 ``pytestmark = [Q]``), or called under another name (``req = pytest.mark.requirement``, then
-``@req("…")``); a title of a TypeScript test that holds between brackets the identifier of a
+``@req("…")``) — a list of cases is written in the ``parametrize`` itself or in a name of the
+module, not in a class, a function or by ``+=`` —; a title of a TypeScript test that holds
+between brackets the identifier of a
 requirement without its revision letter, or an identifier beside anything else
 (``[US-3160, WF-RIS-0040-A]``). The marks are recognised under the names the file gives them
 (``from pytest import mark as m``, ``req = pytest.mark.requirement``); the values are never
@@ -161,15 +164,15 @@ def python_citations(path: str, source: str, kind: str) -> list[Citation]:
                 misplaced = is_story_shaped != (name == STORY)
                 found.append(Citation(identifier, test, kind, executed, misplaced))
 
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef):
-            held = module + node.decorator_list + _marks_of(node.body)
-            for member in node.body:
-                if _is_test(member):
-                    marks = held + member.decorator_list
-                    cite(f"{path}::{node.name}::{member.name}", marks)
-        elif _is_test(node):
-            cite(f"{path}::{node.name}", module + node.decorator_list)
+    def read(body: list[ast.stmt], prefix: str, held: list[ast.expr]) -> None:
+        for node in body:
+            if _is_test_class(node):
+                marks = held + node.decorator_list + _marks_of(node.body)
+                read(node.body, f"{prefix}::{node.name}", marks)
+            elif _is_test(node):
+                cite(f"{prefix}::{node.name}", held + node.decorator_list)
+
+    read(tree.body, path, module)
     _refuse_unreceived(path, calls, received)
     return found
 
@@ -236,6 +239,11 @@ def _is_test(node: ast.stmt) -> TypeGuard[_Test]:
     return isinstance(node, _Test) and node.name.startswith("test")
 
 
+def _is_test_class(node: ast.stmt) -> TypeGuard[ast.ClassDef]:
+    """Tell a class Pytest collects, by the default of ``python_classes``, which no project sets."""
+    return isinstance(node, ast.ClassDef) and node.name.startswith("Test")
+
+
 def _marks_of(body: list[ast.stmt]) -> list[ast.expr]:
     """Return the marks a ``pytestmark`` in this module or class body gives, alone or in a list."""
     for node in body:
@@ -298,18 +306,32 @@ def _unexecuted(expressions: list[ast.expr], names: dict[str, ast.expr]) -> bool
 def _marks_of_cases(
     expressions: list[ast.expr], names: dict[str, ast.expr], modules: set[str], params: set[str]
 ) -> list[ast.expr]:
-    """Return the marks, alone or in a list, that each ``pytest.param`` of these decorators gives.
+    """Return the marks, alone or in a list, that each ``pytest.param`` of a ``parametrize`` gives.
 
-    ``modules`` and ``params`` are the names of pytest, and of its ``param``, in the file.
+    ``modules`` and ``params`` are the names of pytest, and of its ``param``, in the file. A
+    ``pytest.param`` in the arguments of another decorator gives no case to the test.
     """
+    cases = [
+        argument
+        for call in _calls_within(expressions, names)
+        if _is_parametrize(call.func, names)
+        for argument in [*call.args, *(keyword.value for keyword in call.keywords)]
+    ]
     return [
         mark
-        for call in _calls_within(expressions, names)
+        for call in _calls_within(cases, names)
         if _is_of_pytest(call.func, "param", modules, params)
         for keyword in call.keywords
         if keyword.arg == "marks"
         for mark in _listed(keyword.value)
     ]
+
+
+def _is_parametrize(function: ast.expr, names: dict[str, ast.expr]) -> bool:
+    """Tell ``pytest.mark.parametrize``, or the name of the module it is given to."""
+    if isinstance(function, ast.Name) and function.id in names:
+        function = names[function.id]
+    return _named(function, "parametrize")
 
 
 def _listed(value: ast.expr) -> list[ast.expr]:
@@ -388,7 +410,8 @@ def _refuse_unreceived(path: str, calls: list[ast.Call], received: set[ast.expr]
         elif call not in received:
             reason = (
                 "is received by no test the report reads: write it on the test, on its class, in "
-                "pytestmark, or in the marks of a pytest.param of its parametrize"
+                "pytestmark, or in the marks of a pytest.param written in its parametrize or in a "
+                "name of the module"
             )
         else:
             continue

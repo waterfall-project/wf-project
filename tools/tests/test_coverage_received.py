@@ -76,6 +76,32 @@ def test_b(x): ...
     ]
 
 
+@pytest.mark.parametrize(
+    "decorator",
+    [
+        f'each = pytest.mark.parametrize\n@each("x", [pytest.param(1, marks={Q})])',
+        f'each = pytest.mark.parametrize("x", [pytest.param(1, marks={Q})])\n@each',
+    ],
+    ids=["the-mark-named", "the-decorator-named"],
+)
+def test_a_parametrize_kept_in_a_name_of_the_module_gives_its_cases(decorator: str) -> None:
+    assert cited(f"{decorator}\ndef test_a(x): ...\n") == [("test_a", "WF-QUA-0010-A", True)]
+
+
+def test_the_classes_pytest_collects_receive_the_marks_however_nested() -> None:
+    source = f"""
+@{Q}
+class TestOuter:
+    class TestInner:
+        @{STORY}
+        def test_a(self): ...
+"""
+    assert cited(source) == [
+        ("TestOuter::TestInner::test_a", "WF-QUA-0010-A", True),
+        ("TestOuter::TestInner::test_a", "US-2160", True),
+    ]
+
+
 # --- A mark no test receives ---------------------------------------------------------------------
 
 
@@ -91,6 +117,8 @@ def test_b(x): ...
         f"@{Q}\ndef helper(): ...\ndef test_a(): ...\n",
         f"@{Q}\nclass TestEmpty: ...\n",
         f"pytestmark = {Q}\n",
+        f"@{Q}\nclass Helper:\n    def test_a(self): ...\n",
+        f"@pytest.mark.other(pytest.param(1, marks={Q}))\ndef test_a(): ...\n",
     ],
     ids=[
         "decorator",
@@ -102,11 +130,39 @@ def test_b(x): ...
         "helper",
         "class-without-test",
         "module-without-test",
+        "class-not-collected",
+        "case-of-another-decorator",
     ],
 )
 def test_a_citing_mark_no_test_receives_fails_the_reading_where_it_is_written(source: str) -> None:
     with pytest.raises(
         coverage.UnreadableCitationError, match=r"^tools/tests/t\.py:2: .*received by no test"
+    ):
+        cited(source)
+
+
+def test_a_mark_in_a_class_pytest_does_not_collect_is_refused_inside_one_it_does() -> None:
+    source = f"""class TestA:
+    class Helper:
+        @{Q}
+        def test_a(self): ...
+"""
+    with pytest.raises(
+        coverage.UnreadableCitationError, match=r"^tools/tests/t\.py:4: .*received by no test"
+    ):
+        cited(source)
+
+
+def test_a_list_of_cases_kept_in_a_class_is_refused_and_told_where_to_be_written() -> None:
+    source = f"""class TestA:
+    CASES = [pytest.param(1, marks={Q})]
+
+    @pytest.mark.parametrize("x", CASES)
+    def test_a(self, x): ...
+"""
+    with pytest.raises(
+        coverage.UnreadableCitationError,
+        match=r"^tools/tests/t\.py:3: .*written in its parametrize or in a name of the module$",
     ):
         cited(source)
 
