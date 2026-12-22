@@ -46,6 +46,22 @@ describe("the keys the panel lists [US-4340]", () => {
   });
 });
 
+describe("the keys of the insertion of a line [US-5360]", () => {
+  const lineNames = (screen: string) =>
+    listedShortcuts(screensAt(`/projects/p/revisions/r/${screen}`))
+      .flatMap((section) => section.lines)
+      .filter((line) => line.names.some((name) => nameOf(name).startsWith("insertLine")))
+      .map((line) => [line.keys, line.names.map(nameOf)]);
+
+  it("are not told in the planning, whose grid inserts no line [US-5360]", () => {
+    expect(lineNames("planning")).toEqual([]);
+  });
+
+  it.each(["estimate", "remaining"])("are still told in the %s [US-5360]", (screen) => {
+    expect(lineNames(screen)).toEqual([["Insert", ["insertFirstTask", "insertLineFirst"]]]);
+  });
+});
+
 /**
  * Every page of the application and the screens of the register it holds: a page added is a
  * decision — a grid, whose keys the panel lists, or a screen without one — not a silence.
@@ -124,6 +140,8 @@ describe("the place where a key holds on a part of the screen [US-4340, #6110]",
     const bold = lines.filter((line) => line.keys === "Control+B Meta+B");
     expect(bold.map((line) => line.where)).toEqual(["details", undefined]);
     const editorKeys = Object.values(SHORTCUTS)
+      // An entry held on no screen, `insertLine`, is no key of the editor.
+      .filter((entry) => entry.screens.length > 0)
       .filter((entry) => entry.screens.every((screen) => screen === "descriptions"))
       .map((entry) => entry.keys);
     expect(

@@ -313,7 +313,7 @@ total change.
 
 ## US-5360 — Les textes de l'écran disent ce que le serveur calcule, et nomment la qualité de participant comme la spécification
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — quatre textes des catalogues de messages
 - **opérations** : `getPortfolioCostCurve`, `listContributors`, `searchContributorCandidates`, `listRisks`
 - **issue** : #7092

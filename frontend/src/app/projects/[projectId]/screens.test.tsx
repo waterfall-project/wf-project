@@ -480,7 +480,7 @@ describe("the settings of a project", () => {
     );
   });
 
-  it("lists the contributors of the project on a grid, the project manager told from a contributor in words and by an icon, an account deactivated since said so, searched, sorted and filtered by the server on each column", async () => {
+  it("lists the contributors of the project on a grid, the project manager told from a participant in words and by an icon, an account deactivated since said so, searched, sorted and filtered by the server on each column", async () => {
     const page = html(await SettingsPage(at()));
     expect(paths()["GET /projects/{project_id}/contributors"]).toBe(
       `/projects/${PROJECT}/contributors`,
@@ -488,9 +488,9 @@ describe("the settings of a project", () => {
     expect(rows(page, "Contributors")).toEqual([
       "Name Capacity Account",
       "CM Camille Martin Project manager Active",
-      "AM Alix Moreau Contributor Deactivated",
-      "LP Lucas Petit Contributor Active",
-      "IR Inès Roux Contributor Active",
+      "AM Alix Moreau Participant Deactivated",
+      "LP Lucas Petit Participant Active",
+      "IR Inès Roux Participant Active",
       "4 contributors",
     ]);
     expect(sortable(page, "Contributors")).toEqual(["Name", "Capacity", "Account"]);

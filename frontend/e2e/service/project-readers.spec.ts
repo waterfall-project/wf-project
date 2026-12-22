@@ -136,7 +136,7 @@ test("two contributors of a project read the same project and the same revisions
     const ours = mine.getByRole("main").getByRole("grid", { name: "Contributeurs" });
     await expect(ours.getByRole("columnheader", { name: "Qualité" })).toBeVisible();
     await expect(ours.getByRole("row", { name: /Chef de projet/ })).toBeVisible();
-    await expect(ours.getByRole("row", { name: /Contributeur/ })).toBeVisible();
+    await expect(ours.getByRole("row", { name: /Participant/ })).toBeVisible();
     await expect(ours.getByRole("row").last()).toHaveText("2 contributeurs");
     const peopleOfMine = await namesOf(ours);
     expect(gridPreferences(french.email, "contributors")).toBeNull();
