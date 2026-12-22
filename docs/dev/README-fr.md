@@ -988,7 +988,8 @@ inerte : un clic, à la souris seule, ne cache aucune série. `curve` nomme chaq
 dernier point tracé, quel que soit leur nombre — pas de légende, qu'une entrée par sous-projet
 ferait déborder sur le tracé —, ses noms de fin décalés quand ils se chevauchent (l'option
 `moveOverlap` d'ECharts, sa présence vérifiée par `chart.dom.test.tsx` : aucun parcours de bout en bout
-ne la rejoue), et la distingue aussi par
+ne la rejoue), et tenus au-dessus du plancher du tracé, hors des dates de l'axe, quand ils le
+passeraient (`chart/end-labels.ts`, #7203), et la distingue aussi par
 sa couleur et son trait, et par son symbole quand le compte demande les motifs ; un plan de charge est un histogramme empilé (`stackedRoles`
 de `workload/stacked-load.ts` : une barre par mois, divisée par rôle), dont
 l'infobulle d'un mois liste les rôles et leurs heures (`monthTooltip`, libellés échappés) ; celui du

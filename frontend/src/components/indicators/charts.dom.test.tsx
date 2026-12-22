@@ -202,6 +202,33 @@ describe("the evolution of an index", () => {
     expect((formatter as () => string)()).toMatch(/^v\{b\} .*2026/);
   });
 
+  it("writes the name of a mark on the right of its line, at its foot, and the names of the thresholds at their left end, clear of the ordinate and of the name of the curve [US-4850]", () => {
+    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    const positions = lastSeries().flatMap((each) =>
+      each.markLine === undefined ? [] : [(each.markLine.label as { position?: string }).position],
+    );
+    // The thresholds, then the marks.
+    expect(positions).toEqual(["insideStartTop", "insideStartBottom"]);
+  });
+
+  it("cuts a long version name short on its mark, under the thresholds, and names it whole in the table [US-4850]", () => {
+    const [project, ...others] = HISTORY.scopes;
+    const first = project?.points[0];
+    if (project === undefined || first === undefined) {
+      throw new Error("the example has no point");
+    }
+    const name = "Référence contractuelle initiale";
+    const history = {
+      ...HISTORY,
+      scopes: [{ ...project, points: [{ ...first, version_name: name }] }, ...others],
+    };
+    english(<IndexChart kind="cost" curves={CURVES} history={history} />);
+    const marks = lastSeries().at(-1)?.markLine?.data as
+      { label: { formatter: () => string } }[] | undefined;
+    expect(marks?.[0]?.label.formatter()).toMatch(/^Référence c… .*2026/);
+    expect(screen.getByRole("rowheader", { name, hidden: true })).toBeInTheDocument();
+  });
+
   it("leaves out a marking that falls off the axis drawn, in the chart and in the table [WF-IND-0130-A][US-4700]", () => {
     const [project, ...others] = HISTORY.scopes;
     const day = project?.points.at(-1);
@@ -355,6 +382,11 @@ describe("the tracking of the milestones", () => {
       [computedAt, computedAt],
     ]);
     expect(series.map((each) => each.endLabel?.show)).toEqual([true, true, true]);
+    // Each laid out from the first drawing on, the diagonal too: a name held above the floor of
+    // the plot is then moved anew at each drawing, not further at each (US-4850).
+    expect(series.map((each) => (each as { labelLayout?: unknown }).labelLayout)).toEqual(
+      series.map(() => ({ moveOverlap: "shiftY" })),
+    );
   });
 
   it("lists each forecast as a date of planning, and whether its milestone is completed [WF-IND-0090-A]", async () => {

@@ -42,6 +42,8 @@ vi.mock("echarts/core", async (actual) => {
       }
       return {
         setOption: (option: unknown) => canvas.options.push(option),
+        // Lays nothing out: no point has a place, no name is moved.
+        convertToPixel: () => null,
         getDataURL: (image: unknown) => {
           canvas.images.push(image);
           return "data:image/png;base64,iVBORw0KGgo=";

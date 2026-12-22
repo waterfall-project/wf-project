@@ -110,7 +110,8 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
                       // line itself is not drawn. The screen and the exported image share it.
                       yAxis: axis.max,
                       name: capacityLine,
-                      label: { formatter: () => capacityLine },
+                      // Opaque by itself: ECharts gives a label the opacity of its line (#7201).
+                      label: { formatter: () => capacityLine, opacity: 1 },
                       lineStyle: { color: palette.mark, opacity: 0 },
                     }
                   : {
