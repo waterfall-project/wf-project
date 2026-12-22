@@ -231,7 +231,7 @@ export interface Examples {
     200: "reference_readiness" | "reference_readiness_incomplete" | "reference_readiness_without_provision";
   };
   "GET /reference/resource-roles": {
-    200: "resource_roles" | "resource_roles_bounded" | "resource_roles_reader";
+    200: "resource_roles" | "resource_roles_bounded" | "resource_roles_reader" | "resource_roles_reference";
   };
   "GET /reference/settings": {
     200: "reference_settings" | "reference_settings_without_role";

@@ -3415,8 +3415,10 @@ et de ce qu'elle décrit, et deux engendrements écrivent les mêmes octets :
   imports (`wftools.mockcosts`) ; et les vues du portefeuille dans le temps — plan de charge
   agrégé, courbe en S et sa variante au 31 décembre 2025, santé du pilotage —, qui somment le témoin
   à ses propres lectures et les autres projets par des formules simples
-  (`wftools.mockportfoliotime`) ; et le journal d'audit de l'installation, tiré de la chronologie du
-  témoin et des exemples qui datent ses comptes, ses rôles et ses sauvegardes (`wftools.mockaudit`,
+  (`wftools.mockportfoliotime`), sur les rôles du témoin pour lui et sur deux rôles à eux pour les
+  autres, que donne le premier exemple de `listResourceRoles` (`wftools.mockroles`, US-4850) ; et
+  le journal d'audit de l'installation, tiré de la chronologie du témoin et des exemples qui
+  datent ses comptes, ses rôles et ses sauvegardes (`wftools.mockaudit`,
   tenu par `tools/tests/test_mockaudit.py`), avec les chefs de projet qu'une liste des contributeurs
   inscrit, change ou retire (`wftools.mockauditmanagers`, US-2980) ; et les
   lectures des listes écrites à la main — les projets de l'accueil, les sous-projets et les

@@ -318,8 +318,8 @@ describe("the screens of the portfolio", () => {
       horizon_months: "12",
       under_load_threshold: "0.5",
     });
-    expect(markup).toMatch(/733,321\.92 h.*?aria-label="Alert".*?111\.33%/);
-    expect(text(markup)).toContain("Ingénieur électricien 658,666.67 h");
+    expect(markup).toMatch(/730,699\.51 h.*?aria-label="Alert".*?110\.94%/);
+    expect(text(markup)).toContain("Chargé d'études 658,666.67 h");
   });
 
   it("leads an address that names none of the horizon, the threshold and the node to those the account kept, the perimeter carried over [WF-PTF-0060-A]", async () => {
@@ -385,7 +385,7 @@ describe("the screens of the portfolio", () => {
     const page = text(await render(WorkloadPage, { org_node_id: TECHNICAL_DIRECTION }));
     expect(page).toContain("Labour of Direction technique and of its descendants");
     expect(page).toContain(
-      "Role Monthly capacity June 2026 July 2026 August 2026 September 2026 October 2026 November 2026 Ingénieur",
+      "Role Monthly capacity June 2026 July 2026 August 2026 September 2026 October 2026 November 2026 Chargé d'études",
     );
   });
 

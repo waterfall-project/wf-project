@@ -1953,7 +1953,7 @@ US-4750 et US-3410 relancent aussi `make e2e-durations` : le fichier des durées
 
 ## US-4850 — Le faux back ne perd pas un lien en silence, et ses 300 projets ont leurs rôles
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outils du dépôt
 - **opérations** : aucune en propre
 - **issue** : #6375
@@ -1977,6 +1977,9 @@ et des rôles se recoupent (#5863, #6168, #6183).
 **Notes de réalisation.** #6168 change des exemples de `fixtures/api/`, que les tests du front
 lisent : le calculé devient l'attendu, et la spécification arbitre (README, « Le jeu de données de
 référence »). Aucun exemple actuel n'est touché par #5863.
+Les rôles propres sont deux (`wftools.mockroles`) ; ils ne s'ajoutent pas à `resource_roles`, que le
+chargeur du témoin lit et que le service rend, mais à `resource_roles_reference`, engendré, premier
+exemple de `listResourceRoles`.
 
 ---
 

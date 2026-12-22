@@ -3383,7 +3383,9 @@ of what it describes, and two generations write the same bytes:
   and the invoices of its drawn tasks that are completed — and the log of their imports
   (`wftools.mockcosts`); and the views of the portfolio over time — aggregated workload, S-curve and
   its variant at 31 December 2025, project control health —, which sum the witness at its own
-  readings and the other projects by simple formulas (`wftools.mockportfoliotime`); and the audit
+  readings and the other projects by simple formulas (`wftools.mockportfoliotime`), on the
+  roles of the witness for it and on two roles of their own for the others, which the first example
+  of `listResourceRoles` gives (`wftools.mockroles`, US-4850); and the audit
   log of the installation, drawn from the chronology of the witness and from the examples that date
   its accounts, its roles and its backups (`wftools.mockaudit`, held by
   `tools/tests/test_mockaudit.py`), with the project managers a list of contributors registers,
