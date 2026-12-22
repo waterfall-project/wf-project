@@ -28,19 +28,19 @@ function found(variant: RegExp, allowed?: RegExp, outside = ""): string[] {
 }
 
 describe("the terms of the English catalogue", () => {
-  it("does not render the estimate at completion as « estimate to complete » [WF-QUA-0010]", () => {
+  it("does not render the estimate at completion as « estimate to complete »", () => {
     expect(found(/estimate to complete/i)).toEqual([]);
   });
 
-  it("writes « cash-out » with its hyphen [WF-QUA-0010]", () => {
+  it("writes « cash-out » with its hyphen", () => {
     expect(found(/cash out/i)).toEqual([]);
   });
 
-  it("calls a cost type a cost type, never a « nature » [WF-QUA-0010]", () => {
+  it("calls a cost type a cost type, never a « nature »", () => {
     expect(found(/\bnatures?\b/i, /nature of the expense|\{nature,/g)).toEqual([]);
   });
 
-  it("keeps « schedule » to the indices and to the schedule of the backups, the planning being the planning [WF-QUA-0010]", () => {
+  it("keeps « schedule » to the indices and to the schedule of the backups, the planning being the planning", () => {
     expect(
       found(/\bschedule\b/i, /schedule (index|indices|performance|variance)/gi, ".admin.schedule."),
     ).toEqual([]);

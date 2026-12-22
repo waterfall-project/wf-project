@@ -136,7 +136,7 @@ describe("the evolution of an index", () => {
     ]);
   });
 
-  it("classes each point in the colour of its zone, none for a point without one [WF-IND-0130-A][WF-REF-0170][US-4700]", () => {
+  it("classes each point in the colour of its zone, none for a point without one [WF-IND-0130-A][US-4700]", () => {
     english(<IndexChart kind="schedule" curves={CURVES} history={HISTORY} />);
     expect(drawnIndex().map((point) => point.itemStyle?.color)).toEqual([
       undefined,
@@ -248,7 +248,7 @@ describe("the evolution of an index", () => {
     expect(screen.queryByRole("table", { name: "Marked revisions" })).toBeNull();
   });
 
-  it("reads the marks and the name of the sub-project of the context of the curves [WF-IND-0130-A][WF-IND-0020]", () => {
+  it("reads the marks and the name of the sub-project of the context of the curves [WF-IND-0130-A]", () => {
     english(
       <IndexChart kind="cost" curves={withIndices(CURVES.indices, SUBPROJECT)} history={HISTORY} />,
     );
@@ -272,7 +272,7 @@ describe("the evolution of an index", () => {
     expect(figure.querySelector("time")).toHaveAttribute("datetime", CURVES.context.computed_at);
   });
 
-  it("lists each month, its index or why it has none — never a zero —, and its zone by the one signal [WF-IND-0130-A][WF-IND-0010][WF-IHM-0070-A]", async () => {
+  it("lists each month, its index or why it has none — never a zero —, and its zone by the one signal [WF-IND-0130-A][WF-IHM-0070-A]", async () => {
     const { container } = english(<IndexChart kind="schedule" curves={CURVES} history={HISTORY} />);
     const [evolution] = screen.getAllByRole("table", { hidden: true });
     if (evolution === undefined) {
@@ -381,7 +381,7 @@ describe("the tracking of the milestones", () => {
     await expectAccessible(container);
   });
 
-  it("draws the point of the forecast date passed as a cross bearing its mention, apart from the dot of the completion, and says it on the row of the table [WF-IND-0090-A][WF-IHM-0070][US-4690]", async () => {
+  it("draws the point of the forecast date passed as a cross bearing its mention, apart from the dot of the completion, and says it on the row of the table [WF-IND-0090-A][WF-IHM-0070-A][US-4690]", async () => {
     const overdue = example("milestone_tracking_overdue") as MilestoneTracking;
     const { container } = english(<MilestoneChart tracking={overdue} provenance={PROVENANCE} />);
     const [studies, factory] = lastSeries();
@@ -860,7 +860,7 @@ describe("the cumulative curves", () => {
     );
   });
 
-  it("says an index of the month not computable at the cursor, never a zero [WF-IND-0010][WF-IND-0130-A][US-4700]", () => {
+  it("says an index of the month not computable at the cursor, never a zero [WF-IND-0010-A][WF-IND-0130-A][US-4700]", () => {
     curves("earned_value_curves");
     const text = cursor([{ seriesName: "Earned value", value: ["2026-02-28T00:00:00Z", "0.00"] }]);
     expect(text).toContain(

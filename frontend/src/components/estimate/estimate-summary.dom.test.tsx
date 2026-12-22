@@ -57,7 +57,7 @@ describe("the summary of the estimate in a narrow window", () => {
     expect(screen.getAllByRole("region")[0]).toBeVisible();
   });
 
-  it("says the indicators unavailable outside the fold [WF-IHM-0020]", () => {
+  it("says the indicators unavailable outside the fold", () => {
     const { container } = renderAt(false, undefined);
     expect(screen.getByText(CATALOGUES.en.estimateSummary.unavailable)).toBeVisible();
     expect(container.querySelector("details")).toBeNull();

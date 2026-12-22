@@ -4827,6 +4827,19 @@ revision index included (WF-QUA-0010).
 - **TypeScript** — Vitest or Playwright: the identifier between square brackets in the title,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
 
+A citation the report cannot read is refused, never resolved nor guessed (US-3450):
+`make requirements` fails, naming the file and the line, on
+
+- a mark `requirement` or `story` one argument of which is not a string written out, in the back as
+  in the tools: a constant (`requirement(REQUIREMENT)`), an f-string, a concatenation by `+`, a
+  starred or a named argument. The mark `unexecuted`, whose argument is a reason and not a
+  citation, keeps its constants;
+- a mark `requirement` or `story` that cites nothing: with no argument, or not called
+  (`@pytest.mark.requirement`), under its name as under the one the file gives it
+  (`req = pytest.mark.requirement`);
+- a title of a TypeScript test that holds between brackets the identifier of a requirement without
+  its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`).
+
 A test cites the requirement whose Vérif it exercises, not the one it talks about. A test that
 covers no requirement — a tool, an implementation detail — cites none.
 
@@ -6005,9 +6018,9 @@ The sockets are closed there: an example that passes needs neither database, nor
 browser. A sentence modified in the document changes key; the fixture of the old one
 then makes the chain fail, and it is rewritten from the new sentence.
 
-_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and the
-examples that no fixture cites yet are listed, without failure: their number decreases with
-the computation epics (EP-06 to EP-11).
+_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and each
+example counts in one class alone: tested by the harness, out of the harness, waiting for its
+test, or not covered, which fails. A fixture that cites an example is not its test.
 
 ## Error envelope and error codes
 

@@ -445,7 +445,7 @@ describe("the correspondence of the extraction of the actual costs, written", ()
     },
   );
 
-  it("tells the version stale under the form, and offers to read the page anew [WF-IHM-0110, WF-REF-0190-A]", async () => {
+  it("tells the version stale under the form, and offers to read the page anew", async () => {
     serve({
       [SET]: { problem: example("actual_cost_mapping_stale") as Problem & { status: 412 } },
     });

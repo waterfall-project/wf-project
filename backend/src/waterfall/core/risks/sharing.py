@@ -29,6 +29,7 @@ from waterfall.core.risks.tables import RiskEvaluation, RiskReferenceShare
 from waterfall.platform.audit import AuditEntry
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
     from decimal import Decimal
     from uuid import UUID
 
@@ -95,6 +96,25 @@ def reserve_of(session: Session, project_id: UUID, reference_id: UUID | None) ->
     return NOUGHT if total is None else total
 
 
+def shares_written(
+    evaluations: Iterable[RiskEvaluation], held: Mapping[UUID, Decimal]
+) -> dict[UUID, Decimal]:
+    """Give the share of each risk a revision evaluates, by risk, as its designation writes it.
+
+    Pure: identified, the provision of the risk; occurred or dismissed, the share it had in the
+    reference before (``held``), nought without one. The numeric examples of WF-RIS-0050 replay it
+    (US-4730).
+    """
+    return {
+        each.risk_id: (
+            provision_of(recorded_severity(each), each.probability)
+            if each.state == IDENTIFIED
+            else held.get(each.risk_id, NOUGHT)
+        )
+        for each in evaluations
+    }
+
+
 def write_shares(designation: ReferenceDesignated) -> None:
     """Write the shares of a revision that has just become the reference of its project.
 
@@ -123,17 +143,12 @@ def write_shares(designation: ReferenceDesignated) -> None:
     if not evaluations:
         return
     held = {} if before is None else shares_of(session, project_id, before)
-    for each in evaluations:
-        share = (
-            provision_of(recorded_severity(each), each.probability)
-            if each.state == IDENTIFIED
-            else held.get(each.risk_id, NOUGHT)
-        )
+    for risk_id, share in shares_written(evaluations, held).items():
         session.add(
             RiskReferenceShare(
                 project_id=project_id,
                 revision_id=revision_id,
-                risk_id=each.risk_id,
+                risk_id=risk_id,
                 provision_amount=share,
                 created_at=designation.at,
                 created_by=designation.author,

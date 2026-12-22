@@ -35,7 +35,6 @@ if TYPE_CHECKING:
 
     from waterfall.platform.database import Database
 
-REQUIREMENT = "WF-PTF-0110-A"
 RISKS_NOT_REVIEWED = "risks_not_reviewed"
 NO_COST = "no_actual_cost_since_last_review"
 
@@ -67,7 +66,7 @@ def imported(ready: Occurring) -> None:
     load_import(ready.project.stage, ready.project.project_id, [], at=utc_now())
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_a_project_whose_review_marked_today_re_examined_every_risk_and_imported_costs_has_neither(
     ready: Occurring,
 ) -> None:
@@ -87,7 +86,7 @@ def test_a_project_whose_review_marked_today_re_examined_every_risk_and_imported
     assert codes(ready) == []
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_a_risk_not_re_examined_between_the_two_last_markings_signals_the_project_until_it_is(
     ready: Occurring,
 ) -> None:

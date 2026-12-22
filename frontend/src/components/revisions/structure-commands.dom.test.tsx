@@ -151,7 +151,7 @@ describe("the abandon of an amendment", () => {
     expect(screen.queryByRole("button", { name: "Abandonner l’avenant" })).toBeNull();
   });
 
-  it("is not offered on a differential of a marked revision, which the example lists `delete` unavailable on [US-2640] [WF-REV-0100]", () => {
+  it("is not offered on a differential of a marked revision, which the example lists `delete` unavailable on [US-2640]", () => {
     const marked = amendment("structures_amendments");
     const listed = marked.available_commands.find((offer) => offer.command === "delete");
     expect(listed?.is_available).toBe(false);
@@ -161,7 +161,7 @@ describe("the abandon of an amendment", () => {
     expect(screen.queryByRole("button", { name: "Mettre à jour l’avenant" })).toBeNull();
   });
 
-  it("is not offered on a differential already merged, which lists no `delete` [US-2640] [WF-REV-0100]", () => {
+  it("is not offered on a differential already merged, which lists no `delete` [US-2640]", () => {
     const merged = (example("structures_amendments") as CostStructure[]).find(
       (structure) => structure.kind === "amendment" && structure.is_merged,
     );
@@ -480,7 +480,7 @@ describe("the own estimate of a risk in arrears", () => {
     ).toBeVisible();
   });
 
-  it("is not offered in a marked revision, where the example lists `rebase` unavailable [US-3140] [WF-REV-0100]", () => {
+  it("is not offered in a marked revision, where the example lists `rebase` unavailable [US-3140]", () => {
     const marked = ownEstimate("structures_amendments", "214");
     commands(marked, listedAvailable(marked));
     expect(screen.queryByRole("button", { name: "Mettre à jour le devis propre" })).toBeNull();

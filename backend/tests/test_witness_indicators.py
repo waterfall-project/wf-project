@@ -59,7 +59,6 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 D = Decimal
-QUA = pytest.mark.requirement("WF-QUA-0040-A")
 
 CURVES = {"cost_curve", "cost_curve_payment_delays", "earned_value_curves"}
 PORTFOLIO = indicators_interface.PORTFOLIO_KINDS
@@ -228,7 +227,7 @@ def test_the_witness_has_one_extending_the_loader_s_and_it_names_the_indicators(
     assert not hasattr(revisions, "EXTENDING")
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_101_keeps_its_documents_for_the_project_each_subproject_and_out_of_any(
     witness: Database,
 ) -> None:
@@ -247,7 +246,7 @@ def test_the_101_keeps_its_documents_for_the_project_each_subproject_and_out_of_
     assert {row.document["context"]["is_stored"] for row in found} == {True}
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_indicators_of_the_day_are_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
@@ -264,7 +263,7 @@ def test_the_indicators_of_the_day_are_the_example(
     assert manager == D(body["actual_cost"]) + D(body["remaining"])
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_indicators_the_101_kept_are_the_example(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -275,7 +274,7 @@ def test_the_indicators_the_101_kept_are_the_example(
     assert body["context"]["is_stored"] is True
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 @pytest.mark.parametrize(
     "path",
     [
@@ -298,7 +297,7 @@ def test_the_offer_100_is_refused_its_indicators_and_curves_as_the_example_says(
     assert body.get("params") is None
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_index_history_is_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
@@ -308,7 +307,7 @@ def test_the_index_history_is_the_example(
     assert deviations(body, example("index_history")) == set()
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_index_history_of_a_subproject_is_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
@@ -318,7 +317,7 @@ def test_the_index_history_of_a_subproject_is_the_example(
     assert deviations(body, example("index_history_subproject")) == set()
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_index_of_the_day_is_the_indicators_of_the_day_of_each_mesh(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
@@ -339,7 +338,7 @@ def test_the_index_of_the_day_is_the_indicators_of_the_day_of_each_mesh(
         assert found["points"][0]["schedule_index"] == marked["schedule_index"]
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 @pytest.mark.story("US-4690")
 def test_the_time_time_diagram_is_the_example_its_points_those_of_the_revisions_marked_in_progress(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
@@ -365,7 +364,7 @@ def test_the_time_time_diagram_is_the_example_its_points_those_of_the_revisions_
     assert pending["points"][0]["forecast_date"] == "2026-06-30"
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 @pytest.mark.usefixtures("the_day")
 @pytest.mark.parametrize(
     ("name", "path"),
@@ -395,7 +394,7 @@ def test_the_cost_curve_is_the_example(
     assert (body["cash_out_by_month"] is None) == (expected["cash_out_by_month"] is None)
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_cash_out_is_the_example_and_sums_to_the_remaining(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
@@ -412,7 +411,7 @@ def test_the_cash_out_is_the_example_and_sums_to_the_remaining(
     )
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_cost_curve_of_a_subproject_is_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
@@ -466,7 +465,7 @@ def test_the_cost_curve_of_the_witness_bears_the_step_of_the_amendment_1_of_the_
     assert budget == series_of(expected, "reference_budget")
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_earned_value_curves_are_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
@@ -476,7 +475,7 @@ def test_the_earned_value_curves_are_the_example(
     assert deviations(body, example("earned_value_curves")) == set()
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 @pytest.mark.parametrize("kept_by_the_marking", [False, True])
 def test_the_sums_of_the_meshes_are_the_project_s_the_indicators_the_estimate_and_the_curves(
     api: ContractClient,
@@ -520,7 +519,7 @@ def test_the_sums_of_the_meshes_are_the_project_s_the_indicators_the_estimate_an
     assert all(each["context"]["is_stored"] is kept_by_the_marking for each in estimates.values())
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 @pytest.mark.parametrize("kept_by_the_marking", [False, True])
 def test_the_projection_of_the_project_manager_is_the_actual_cost_and_the_remaining_of_each_mesh(
     api: ContractClient,
@@ -552,7 +551,7 @@ def test_the_projection_of_the_project_manager_is_the_actual_cost_and_the_remain
         assert values[max(values)] == D(indicators["earned_value"]), mesh
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_estimate_of_the_101_is_the_example_but_for_the_work_since_its_marking(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -576,7 +575,7 @@ def test_the_estimate_of_the_101_is_the_example_but_for_the_work_since_its_marki
         assert sum(D(each["amount"]["value"]) for each in body[dimension]) == ours
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_deltas_of_the_estimate_of_the_101_are_measured_to_the_offer_100(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -587,7 +586,7 @@ def test_the_deltas_of_the_estimate_of_the_101_are_measured_to_the_offer_100(
     assert body["delta_to_previous_revision"] == body["delta_to_reference"]
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_deltas_of_the_example_estimate_are_its_total_less_the_101_as_marked(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -602,7 +601,7 @@ def test_the_deltas_of_the_example_estimate_are_its_total_less_the_101_as_marked
         assert D(expected[delta]["value"]) == -D(coverage["coverage_variance"]), delta
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_deltas_of_the_example_are_those_of_the_day_to_the_101_the_witness_kept(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -628,7 +627,7 @@ def estimate_deltas(
     return body, example("estimate_indicators"), offer
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_remaining_of_the_101_is_the_kept_indicators_of_the_project(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -683,7 +682,7 @@ def test_the_remaining_of_the_101_is_the_kept_indicators_of_the_project(
     assert D(body["delta_to_previous_revision"]) == total - D(offered["total"])
 
 
-@QUA
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_no_address_and_no_project_but_the_witness_s_appear_in_the_documents_the_101_kept(
     witness: Database,
 ) -> None:

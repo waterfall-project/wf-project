@@ -4880,6 +4880,19 @@ indice de révision compris (WF-QUA-0010).
 - **TypeScript** — Vitest ou Playwright : l'identifiant entre crochets dans le titre,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
 
+Une citation que le relevé ne sait pas lire est refusée, jamais résolue ni devinée (US-3450) :
+`make requirements` échoue, en nommant le fichier et la ligne, sur
+
+- une marque `requirement` ou `story` dont un argument n'est pas une chaîne écrite en toutes
+  lettres, au back comme dans les outils : une constante (`requirement(REQUIREMENT)`), une
+  f-string, une concaténation par `+`, un argument étoilé ou nommé. La marque `unexecuted`, dont
+  l'argument est une raison et non une citation, garde ses constantes ;
+- une marque `requirement` ou `story` qui ne cite rien : sans argument, ou sans appel
+  (`@pytest.mark.requirement`), sous son nom comme sous celui que le fichier lui donne
+  (`req = pytest.mark.requirement`) ;
+- un titre de test TypeScript qui porte entre crochets un identifiant d'exigence sans son indice de
+  révision, seul (`[WF-REV-0090]`) ou parmi d'autres (`[US-4220, WF-REV-0090]`).
+
 Un test cite l'exigence dont il éprouve le Vérif, pas celle dont il parle. Un test qui ne
 couvre aucune exigence — un outil, un détail de réalisation — n'en cite aucune.
 
@@ -6143,9 +6156,9 @@ Les sockets y sont fermées : un exemple qui passe ne demande ni base, ni servic
 navigateur. Une phrase modifiée dans le document change de clé ; la fixture de l'ancienne
 fait alors échouer la chaîne, et on la réécrit d'après la nouvelle phrase.
 
-_Contrôles_ : `make check-fixtures` — le relevé est à jour, chaque clé citée existe, et les
-exemples qu'aucune fixture ne cite encore sont listés, sans échec : leur nombre décroît avec
-les EPIC de calcul (EP-06 à EP-11).
+_Contrôles_ : `make check-fixtures` — le relevé est à jour, chaque clé citée existe, et chaque
+exemple compte dans une seule classe : testé par le harnais, hors du harnais, en attente de son
+test, ou non couvert, ce qui échoue. Une fixture qui cite un exemple n'en est pas le test.
 
 ## Enveloppe d'erreur et codes d'erreur
 

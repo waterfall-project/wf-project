@@ -3,14 +3,15 @@
 """The numeric examples of the WBS element of a line of actual costs (US-2780/L1), without a base.
 
 The rows of an extraction read by ``read_lines`` against a ``Reading`` of the headers (WF-CRE-0020),
-from the fixture ``wbs_element_imputation.json``. What a line is imputed to — the project or one
-of its subprojects, by their codes — is the application's, which reads the subprojects of the
-project; this file replays the element each line is read with and the lines rejected for it.
+from the fixture ``wbs_element_imputation.json``: the element each line is read with and the lines
+rejected for it. The subproject a line is then imputed to is the one of its code (``imputed``),
+replayed on a file imported again from ``reimport_after_subproject.json`` (US-4730/L2); the
+subprojects of the project, which the application reads, are given.
 
 The specification 1.0.7 changes WF-CRE-0020 (the element compared whole, the slash no longer a
 separator; issue #3966, US-3270): the element ``A.ABC.26001/10001`` is that of a subproject of that
 code, ``A.ABC.26001/10002`` that of none (US-3270/L5, #4022). What the report says of each rejected
-element and of the number of its lines, the reimport and the imputation itself take a database.
+element and of the number of its lines, and what the application writes, take a database.
 """
 
 from datetime import date
@@ -19,6 +20,7 @@ from uuid import uuid4
 
 import pytest
 
+from waterfall.core.costs.analysing import imputed
 from waterfall.core.costs.extraction import Known, Reading, read_lines
 
 if TYPE_CHECKING:
@@ -87,3 +89,25 @@ def test_the_lines_of_an_element_of_no_subproject_or_of_a_bare_code_or_of_no_ele
     assert read.read_count == len(elements)
     assert [each.params["wbs_element"] for each in read.rejected] == elements
     assert [each.row for each in read.rejected] == [2, 3, 4, 5]
+
+
+@pytest.mark.requirement("WF-CRE-0020-A")
+def test_once_the_subproject_is_created_the_same_file_imported_again_imputes_its_lines_to_it(
+    example: Callable[[str], Example],
+) -> None:
+    # « Après création du sous-projet de code A.ABC.26001/10002, le réimport du même fichier lui
+    # impute ses lignes. » The same rows, read before and after the subproject is known.
+    data = example("WF-CRE-0020-A#8ccc97711b47")
+    project, code = cast("str", data["project_code"]), cast("str", data["subproject_code"])
+    documents = cast("list[str]", data["documents"])
+    rows = [_row(code, each) for each in documents]
+    before = read_lines(rows, READING, Known(project, {}))
+    assert before.lines == ()
+    assert [each.unknown_element for each in before.rejected] == [code] * len(documents)
+    created = uuid4()
+    known = Known(project, {code: created})
+    after = read_lines(rows, READING, known)
+    assert after.rejected == ()
+    assert [(each.document_number, imputed(each, known)) for each in after.lines] == [
+        (each, created) for each in documents
+    ]

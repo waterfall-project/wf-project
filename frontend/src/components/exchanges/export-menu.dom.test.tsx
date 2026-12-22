@@ -226,7 +226,7 @@ describe("the button « Exporter » of one format asks it without a menu [US-466
     expect(client.calls).toHaveLength(1);
   });
 
-  it("says under the button, at the press, what the only format lacks, and asks nothing [US-4660] [WF-IHM-0090]", async () => {
+  it("says under the button, at the press, what the only format lacks, and asks nothing [US-4660]", async () => {
     const client = serve({});
     open("estimate", lacking());
     await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));

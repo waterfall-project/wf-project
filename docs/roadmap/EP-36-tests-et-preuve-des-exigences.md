@@ -509,6 +509,24 @@ l'auteur du 2026-12-19).
 `risk-lifecycle.dom.test.tsx`, une ligne de 148 colonnes de `paths/risks.yaml`, le nom d'un test de
 `test_risks_computed_refused.py`), qu'aucun lot ouvert ne touche : un lot ajouté, US-3360c #6922,
 sonnet, sans dépendance, après les lots que débloque US-4740 (décision de l'auteur du 2026-12-19).
+Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
+- #7119, #7121 — le focus rendu à la fermeture de la barre latérale en écran étroit, et quand le
+  lien de page suivi disparaît : un lot ajouté, US-4810c #7136, sonnet, sans attente, « Pas avec »
+  US-4810b ;
+- #7124 — le défaut de #6060 sur les natures de coût : un lot ajouté, US-4800b #7137, sonnet ;
+- #7125 — une copie de couche coupée que `wftools.retried` ne rejoue pas : un lot ajouté,
+  US-4830d #7138, sonnet ;
+- #7109 — le critère #5043 d'US-4760 reformulé ici ; #7126 — les renvois « constaté par EP-nn »
+  d'EP-23, d'EP-07, d'EP-09 et d'EP-33 corrigés ici : aucun test d'EP-06 ne cite les phrases que
+  ces fichiers lui prêtaient ;
+- #7059 — la marge de la sauvegarde n'existe que sur `epic/EP-39` : la reprise de `main` par
+  `epic/EP-36` qui suit EP-39 garde la version d'EP-36 du parcours (lecture de `result_url`) et
+  retire `BACKUP_INSTANT_GRAIN` de `frontend/e2e/bounds.ts` ;
+- #7111, #7120 (vus une fois, en local) et #7117 (horloges entre répliques) : sans suite.
+- #7131 — vingt-deux titres du front qui citent une exigence dans un crochet à plusieurs éléments,
+  que `make requirements` ne lit pas, et #7140 — une marque d'exigence posée dans un `pytest.param`
+  ou rangée dans un nom, ignorée sans erreur : un lot ajouté, US-3450b #7141, opus, ≈ 230, après
+  US-3450.
 
 ## Conception
 
@@ -591,10 +609,10 @@ Au recadrage, trois US changent du code de production, par des défauts que l'au
   **Deux lots** (décision de l'auteur du 2026-12-16, #6371) : le relevé compte 52 exemples du
   noyau sans test du harnais, dont ≈ 25 ne se calculent qu'en SQL. US-4730/L1 #6590 donne leur
   test aux exemples qui ont une fonction pure, et pose une liste « en attente », nommée dans
-  `wftools.examples`, que `check-fixtures` tolère et qui ne peut que décroître ; US-4730/L2 #6591
-  extrait de `core/risks` et de `core/revisions` les parties pures des autres, sans changer de
-  comportement, leur donne leur test, et retire la liste. La conception de cette extraction est
-  posée en question sur l'issue de L2 et validée par l'auteur avant tout code, puis écrite ici.
+  `wftools.examples`, que `check-fixtures` tolère et qui ne peut que décroître ; les autres
+  reçoivent le leur par l'extraction des parties pures du noyau, sans changer de comportement, en
+  trois lots — US-4730/L2 #6591, L3 #7099 et L4 #7100 (décision de l'auteur du 2026-12-21). La
+  conception de cette extraction est dans la section US-4730.
   Les totaux d'une comparaison (IHM-0160) : un calcul du noyau s'ils sont au contrat, sinon hors
   du harnais avec le test du front qui les prouve.
 - La suite des outils (US-4830). Deux gestes, dans cet ordre, deux lots. D'abord une fixture de
@@ -742,7 +760,8 @@ l'auteur du 2026-12-12) :
   d'emblée. Les fichiers des agents et le README, « Lots », ne changent pas : la règle vaut pour
   cet EPIC, par le champ « Modèle » de ses issues.
 - **US-4730 en deux lots** (décision de l'auteur du 2026-12-16, #6371). Écarté : tout dans un lot,
-  plus de 1 500 lignes et une refonte du noyau non conçue ; déclarer hors du harnais les calculs
+  plus de 1 500 lignes et une refonte du noyau non conçue — la conception du 2026-12-21 en fait
+  quatre, L2 en donnant trois (section US-4730) ; déclarer hors du harnais les calculs
   du noyau prouvés sur base, qui ne tiendrait plus `WF-QUA-0020-A` (des tests sans base).
 - **Le 2026-12-16 : retour aux agents en Sonnet** (décision de l'auteur), la règle précédente
   abrogée : les agents qwen4-roc ne sont plus disponibles (question d'US-4780/L2, #6380). Le champ
@@ -1182,7 +1201,7 @@ sauté « non exécuté » (US-2440) : la garde des sauts vaut pour tout parcour
 
 ## US-3450 — `make requirements` refuse une citation qu'il ne lit pas, et les citations fautives sont corrigées
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outil du dépôt
 - **opérations** : aucune
 - **issue** : #4615
@@ -1430,15 +1449,16 @@ clôt toujours l'exigence (décision de l'auteur du 2026-12-12).
 
 **Lots** (décision de l'auteur du 2026-12-16, #6371). US-4730/L1 #6590 — le contrôle et sa liste
 hors du harnais, les sept épreuves par constante, #4021, les exemples du noyau à fonction pure, la
-liste « en attente » ; ferme le deuxième critère et celui de #4021. US-4730/L2 #6591 — les
-exemples du noyau calculés en SQL, par une extraction pure conçue d'abord — `core/risks`,
-`core/revisions`, et aussi `resource_settings`, `cost_settings` et `estimate.severities` (#6609) ;
-vide la liste « en attente » de ses entrées. Les deux exemples qui attendent une fonction
-qu'EP-44 livre (#6608) nomment EP-44 : US-4820 #6376, après la reprise de `main` qui suit EP-44,
-les retire, et ferme le premier critère et l'US (décision de l'auteur du 2026-12-17). La liste et
-sa tolérance restent pour les sept exemples qui attendent EP-45, arrivés par cette reprise ; EP-45
-les retire (décision de l'auteur du 2026-12-19). Un exemple du noyau n'entre jamais dans la liste hors du harnais : la liste « en
-attente » n'en est pas une.
+liste « en attente » ; ferme le deuxième critère et celui de #4021. US-4730/L2 #6591, L3 #7099 et
+L4 #7100 — les exemples du noyau calculés en SQL, par une extraction pure conçue d'abord —
+`core/risks`, `core/revisions`, et aussi `resource_settings`, `cost_settings` et
+`estimate.severities` (#6609) ; chacun retire ses entrées de la liste « en attente ». Les deux
+exemples qui attendaient une fonction qu'EP-44 livre (#6608) sont retirés par US-4820 #6376, après
+la reprise de `main` qui a suivi EP-44 (décision de l'auteur du 2026-12-17). La liste et sa
+tolérance restent pour les sept exemples qui attendent EP-45, arrivés par cette reprise ; EP-45 les
+retire (décision de l'auteur du 2026-12-19), et la reprise de `main` après lui, US-4730b #7101,
+apporte leurs tests. L4 ferme le premier critère et l'US. Un exemple du noyau n'entre jamais dans la
+liste hors du harnais : la liste « en attente » n'en est pas une.
 
 Le 2026-12-21 (décision de l'auteur, sur la conception proposée par le livreur d'US-4730/L2 dans
 #6591) : environ 2 200 lignes au lieu de 1 000, en trois lots, « Pas avec » entre eux et avec
@@ -1449,8 +1469,78 @@ règle gardée aussi en SQL pour la grille, un test sur base comparant les deux 
 capacité d'un rôle, tout en Python, la probabilité, éprouvée sans base, et la gravité, une
 fonction pure sur les totaux par catégorie d'EP-45 ; il passe l'US `fini`. Une phrase qui dit une
 non-écriture garde cette part au test sur base, nommé en commentaire. L3 et L4 attendent la
-reprise de `main` après EP-45, US-4730b #7101, qu'attend aussi US-4810b #7079. La conception
-s'écrit ici avec L2.
+reprise de `main` après EP-45, US-4730b #7101, qu'attend aussi US-4810b #7079.
+
+**Conception de l'extraction** (validée par l'auteur le 2026-12-21, #6591). Une fonction extraite
+reste dans le module où vit sa règle, et le code qui la portait l'appelle : la règle n'est pas
+recopiée. Le SQL garde les lectures et les écritures. Le harnais importe les modules internes du
+noyau : aucune `interface` ne s'élargit. Les chemins sont relatifs à `backend/src/waterfall/core/`.
+
+US-4730/L2, neuf exemples ; les trois premiers sur des fonctions déjà pures :
+
+| Exemple | Fonction | Module | Ce que le SQL garde |
+|---|---|---|---|
+| CRE-0020#8ccc | `read_lines`, `imputed` | `costs/extraction.py`, `costs/analysing.py` | les sous-projets connus, l'écriture des lignes |
+| RIS-0010#bd03 | `provision_moves` | `planning/provisioning.py` | la lecture de l'arbre, le déplacement de la ligne |
+| RIS-0030#e3d0 | `unite` | `estimate/uniting.py` | la lecture des deux structures |
+| REV-0040#3381 | `correctable`, de `reference_correctable` | `revisions/interface/reference.py` | les instants de la dernière désignation et du dernier marquage, les coûts réels |
+| RIS-0010#6984 | `evaluation_copied`, de `copy_evaluations` | `risks/following.py` | la lecture des évaluations, la structure copiée vide |
+| RIS-0010#4394 | `provision_line`, de `create_provision` | `estimate/provisioning.py` | la base de calcul de la révision, l'écriture de la ligne |
+| RIS-0050#8bab | `occurred_costs`, de `occurred_amounts` | `risks/reading.py` | les parts figées et les lignes |
+| RIS-0050#a695 | `frozen_share`, de `_frozen`, puis `occurred_costs` | `risks/applying.py` | la somme des lignes ajoutées, l'écriture de la part |
+| RIS-0050#ba9e | `shares_written`, de `write_shares`, puis `coverage_from` | `risks/sharing.py` | les évaluations, les parts de la référence d'avant, leur somme (`reserve_of`) |
+
+Pour les totaux que nomment RIS-0010#bd03 et RIS-0050#ba9e — le devis, le budget de référence —,
+`total_amount` (`estimate/indicating.py`, jusque-là privée) et `budgets_of`, tirée de
+`reference_budgets` (`estimate/remaining/comparing.py`). `references_before`, tirée
+d'`earlier_references` (`indicators/curving.py`), sert le test d'IND-0100#c055 (#6610).
+
+US-4730/L3, dix exemples — RIS-0070#812c, PLA-0170#f074, REV-0050#1779 et #9693, RAE-0010#ad83,
+RIS-0060#1640, #474d, #7001 et #9bb0, RIS-0050#f300. REV-0050#9693 enchaîne la mise à jour du
+différentiel, puis la fusion :
+
+| Fonction à extraire | Tirée de |
+|---|---|
+| `_found`, rendue publique avec ses types | `estimate/interface/rebasing.py`, dont EP-45 change la signature |
+| `plan_of` | `merge_plan`, `planning/merging.py` |
+| `carry_columns`, `complete_kept` | `_carried` et `finish`, `planning/merging_writing.py` |
+| `lines_merged` | `merge_lines`, `estimate/interface/merging.py` |
+| `designated`, `created_line`, `current_entry` | `estimate/merged.py` |
+| `earned_by` | `_earned_value`, `risks/occurring.py` |
+
+US-4730/L4, douze exemples :
+
+| Exemple | Fonction à extraire | Tirée de |
+|---|---|---|
+| REF-0210#496c et #7eb3, PRJ-0100#2d53 | `resolve_rates` | `resolved_rates`, `cost_settings/interface/hourly_rates.py` |
+| PRJ-0100#965a, PRJ-0090#16d1 | `basis_from` | `basis_of`, `estimate/costing.py` |
+| REF-0100#9152 | `monthly_hours` | `_monthly_hours`, `resource_settings/interface/resource_roles.py` |
+| RIS-0080 (cinq), RIS-0050#805f | `severity_of` | `own_estimate_gap`, `estimate/severities.py`, version d'EP-45 |
+
+Dans RIS-0080#a891, les montants 1 000 et 1 030 viennent du chiffrage réel à deux dates ; le report
+de la tâche par le moteur reste au test sur base.
+
+Les sept questions, tranchées selon la recommandation :
+
+1. **Trois lots.** Écarté : un seul, ou deux, L2 et L3 ensemble (≈ 1 600 lignes).
+2. **La gravité** : une fonction pure sur les totaux par catégorie, après EP-45, qui fait vraiment
+   120 + 80 et 300 − 100 ; l'addition au sein d'une catégorie reste en SQL, tenue sur base.
+   Écarté : une fonction sur les deux totaux, le test faisant lui-même la somme ; tout sommer en
+   Python, environ 10 000 montants lus à chaque écriture d'un devis propre.
+3. **La capacité d'un rôle** : tout en Python, l'expression SQL disparaît ; la grille se borne, se
+   trie et se pagine en Python, sur 150 rôles au plus. Écarté : garder le SQL pour les bornes et le
+   tri, la règle écrite deux fois.
+4. **Les taux** : la règle reste aussi en SQL pour la grille des taux et `rate_followers`, un test
+   sur base comparant les deux.
+5. **PRJ-0090#16d1** s'éprouve sans base, par deux preuves : la base de calcul du devis est la même
+   à 0 % et à 100 % ; une garde lit le source et refuse `win_probability` dans `estimate`,
+   `planning`, `costs`, `risks` et `indicators`, hors la clé de cache
+   d'`indicators/contributions.py`, exceptée avec son motif. Écarté : le déclarer hors du harnais,
+   où un calcul du noyau n'entre pas.
+6. **PRJ-0100#965a** se prouve par la base de calcul seule, qui ne reçoit aucune structure : un
+   différentiel se chiffre à l'activité de son projet. Le cas complet reste tenu sur base.
+7. **Une non-écriture** (« la structure principale est inchangée ») reste au test sur base, que le
+   test du harnais nomme en commentaire ; il éprouve le reste de la phrase.
 
 **Hors périmètre.** La reprise des doublons du noyau (US-2780/L4 d'EP-11, retiré : EP-35 et EP-34).
 
@@ -1539,8 +1629,8 @@ laisse rien derrière lui (#4712, #4972, #5011, #5015, #5019, #5043, #5173, #517
   désactivation d'un compte déjà inactif et l'anonymisation d'un compte déjà anonymisé.
 - propre à l'US (#5043) : le parcours des sauvegardes attend, avant de lire sa grille filtrée, un
   état que seule la liste filtrée satisfait — la plateforme étant partagée, au moins `min(n, 10)`
-  liens de téléchargement pour une réponse du service de longueur `n` —, et affirme ce nombre
-  avant sa boucle (#7002).
+  liens de téléchargement pour une réponse du service de longueur `n` —, et exige ce nombre
+  dans son attente (#7002).
 - propre à l'US (#4712) : le parcours du manager forme l'en-tête attendu d'une vue par la règle de
   pluriel du catalogue, et passe sur une vue à un projet.
 - propre à l'US (#5853) : dans `risks-prepared-service.spec.ts`, la charge de la ligne modifiée se

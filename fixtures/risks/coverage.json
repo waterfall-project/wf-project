@@ -4,7 +4,10 @@
     "WF-RIS-0050-A#ac2fca05619d",
     "WF-RIS-0050-A#b4385225e6ae",
     "WF-RIS-0050-A#921a20810dcf",
-    "WF-RIS-0050-A#afaa6ba57e95"
+    "WF-RIS-0050-A#afaa6ba57e95",
+    "WF-RIS-0050-A#ba9e53e8bcb3",
+    "WF-RIS-0050-A#8bab623f59d2",
+    "WF-RIS-0050-A#a69535a39dd6"
   ],
   "occurred": {
     "reserve": "60.00",
@@ -37,5 +40,31 @@
     "variance_before": "-190.00",
     "cost_after": "200.00",
     "variance_after": "-140.00"
+  },
+  "designation": {
+    "project_line": "1000.00",
+    "risk": {"severity": "200.00", "probability": "0.30"},
+    "estimate": "1060.00",
+    "reference_budget": "1000.00",
+    "reserve": "60.00"
+  },
+  "reestimated": {
+    "reserve": "60.00",
+    "occurrence_cost": "250.00",
+    "added": "250.00",
+    "added_lines": ["170.00", "80.00"],
+    "added_lines_reestimated": ["220.00", "80.00"],
+    "occurred_reestimated": "300.00",
+    "coverage_variance": "-190.00"
+  },
+  "added_and_modified": {
+    "occurrence_cost": "250.00",
+    "added_line": "150.00",
+    "modified_line": "100.00",
+    "occurred_reestimated": "250.00",
+    "added_line_reestimated": "200.00",
+    "after_the_added_line": "300.00",
+    "modified_line_reestimated": "500.00",
+    "after_the_modified_line": "300.00"
   }
 }

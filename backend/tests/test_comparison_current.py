@@ -41,7 +41,6 @@ if TYPE_CHECKING:
 
     from waterfall.platform.database import Database
 
-REQUIREMENT = "WF-REV-0080-A"
 GRIDS = ("planning.read", "estimate.read", "remaining.read")
 # Three tasks of PRJ-001 unchanged from the reference 101 to the current revision 102, not
 # started, under « Installation sur site »; and « Poste de commande », another summary.
@@ -90,7 +89,7 @@ def asked(offer: dict[str, Any], current: Tree) -> tuple[dict[str, Any], dict[st
     return offer, current.revision
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_revision_opened_and_not_modified_compares_unchanged_to_its_source_node_by_node(
     api: ContractClient, stage: Scene, pair: tuple[dict[str, Any], Tree]
 ) -> None:
@@ -109,7 +108,7 @@ def test_a_revision_opened_and_not_modified_compares_unchanged_to_its_source_nod
     assert {(each["difference"], each["base"]) for each in itself["items"]} == {("unchanged", None)}
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_task_renamed_alone_is_modified_and_its_mark_does_not_depend_on_the_fields_read(
     api: ContractClient, stage: Scene, pair: tuple[dict[str, Any], Tree]
 ) -> None:
@@ -129,7 +128,7 @@ def test_a_task_renamed_alone_is_modified_and_its_mark_does_not_depend_on_the_fi
     assert {each["difference"] for each in planned["items"][:-1]} == {"unchanged"}
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_each_value_that_differs_gives_its_base_a_node_named_by_the_node_returned(
     api: ContractClient, stage: Scene, pair: tuple[dict[str, Any], Tree]
 ) -> None:
@@ -213,7 +212,7 @@ def node_of(api: ContractClient, who: Person, path: str, node_id: str) -> dict[s
     return next(each for each in answer.json()["items"] if each["node_id"] == node_id)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_task_moved_in_the_current_revision_is_presented_modified_with_its_former_summary(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -236,7 +235,7 @@ def test_a_task_moved_in_the_current_revision_is_presented_modified_with_its_for
     assert found[SITE]["difference"] == found[CONTROL]["difference"] == "modified"
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_finish_pushed_back_five_days_is_modified_and_brought_back_is_no_longer(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -285,7 +284,7 @@ def test_a_finish_pushed_back_five_days_is_modified_and_brought_back_is_no_longe
     assert (mounting()["difference"], mounting()["base"]) == ("unchanged", None)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_offer_read_against_the_reference_presents_removed_the_tasks_the_reference_adds(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -308,7 +307,7 @@ def test_the_offer_read_against_the_reference_presents_removed_the_tasks_the_ref
     assert all(each["editable_fields"] == [] for each in removed["items"] if each["base"] is None)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 @pytest.mark.parametrize("permission", GRIDS)
 def test_a_reader_of_a_grid_who_does_not_consult_the_revisions_reads_the_comparison(
     api: ContractClient, witness: Database, realm: TestRealm, permission: str
@@ -331,7 +330,7 @@ def test_a_reader_of_a_grid_who_does_not_consult_the_revisions_reads_the_compari
     assert api.get(url, headers=outsider.headers).status_code == 404
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_current_revision_read_from_its_columns_is_the_body_of_its_rows_nothing_kept(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:

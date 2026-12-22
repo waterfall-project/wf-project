@@ -557,7 +557,7 @@ aboutissement sans voir un « Suivi interrompu » qui n'en est pas un (#2257, #2
   succès est au journal (`role="log"`), sans « Suivi interrompu » ; une relecture refusée par 500
   ou par 503 se relit plus tard, comme l'API injoignable, et son refus n'est dit qu'une fois ; seules
   une relecture refusée par 401 ou 404 interrompent le suivi, qui le dit.
-- écart : `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et présente son avancement. » : constaté par EP-02 (US-0180) et EP-04, inchangé ; EP-09 clôt.
+- écart : `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et présente son avancement. » : le fond est éprouvé par US-2830 d'EP-13 sous `WF-ARC-0090-A` ; le parcours au volume qui citera `WF-IHM-0080-A` est reporté à EP-40 (#4446).
 - écart : `WF-IHM-0080-A` — « L'échec d'un traitement de fond est signalé avec son motif, et le même traitement peut être relancé. » : idem.
 - écart : `WF-ADM-0160-A` — « Après restauration d’une sauvegarde, la plateforme présente exactement les projets, révisions et comptes qu’elle contenait à la date de la sauvegarde, et rien de postérieur, hors le journal d’audit, la liste des sauvegardes et leur planification, qui gardent leurs inscriptions, leurs sauvegardes et leurs réglages, et la périodicité de la lecture des comptes, qui reste celle réglée avant la restauration ; le journal nomme la restauration. » : le service ; la liste
   des sauvegardes d'une autre installation est corrigée par US-1800, le reste est constaté par EP-03
@@ -1011,7 +1011,7 @@ valeur hors de ces règles soit refusée à son champ, plutôt qu'enregistrée a
   chiffres non ASCII répond 422 `NUMBER_INVALID` à son paramètre ; la somme exacte est constatée par
   EP-03 et EP-06, inchangée.
 - écart : `WF-DAT-0100-A` — « Deux tâches de quatre heures liées fin à début, sur un calendrier de
-  huit heures, commencent et finissent le même jour. » : constaté par EP-06, inchangé ; EP-07 clôt ;
+  huit heures, commencent et finissent le même jour. » : le test du back est écrit par US-3360 d'EP-36 ; EP-07 clôt ;
 - écart : `WF-DAT-0100-A` — « Un nombre ou un montant calculé qui dépasse ce que sa colonne tient
   est refusé, au champ qui le provoque, sans rien écrire. » : ajouté par la spécification 1.0.6
   (#3100) ; EP-24 l'éprouve (US-1980) ;

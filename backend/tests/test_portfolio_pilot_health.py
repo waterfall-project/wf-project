@@ -62,7 +62,6 @@ if TYPE_CHECKING:
     from waterfall.core.projects.interface import ProjectAtDate, ProjectState
     from waterfall.platform.database import Database
 
-REQUIREMENT = "WF-PTF-0110-A"
 # The current day of the tests of the day, after the whole chronology of the fabrics.
 NOW = datetime(2026, 11, 19, 12, 0, tzinfo=UTC)
 # The date of the witness, thirteen weeks after the marking of the review of the running project.
@@ -137,7 +136,7 @@ def keep_milestones(owner: Engine, fabrics: Portfolio, *milestones: dict[str, An
 # --- The review overdue --------------------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_a_project_in_progress_without_a_marking_for_longer_than_the_delay_appears_with_its_weeks(
     api: ContractClient, fabrics: Portfolio
 ) -> None:
@@ -169,7 +168,7 @@ def test_a_project_in_progress_without_a_marking_for_longer_than_the_delay_appea
     assert {each["project_id"] for each in body["signals"]} == {str(fabrics.in_progress.project_id)}
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_the_project_leaves_the_view_at_the_next_marking_and_a_past_date_reads_the_markings_then(
     api: ContractClient, fabrics: Portfolio
 ) -> None:
@@ -204,7 +203,7 @@ def test_the_delay_read_is_that_of_the_reference_at_the_reading_and_a_week_more_
     assert weeks() == [{"weeks_since_last_mark": WEEKS}]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_the_current_day_reads_the_weeks_from_the_marking_to_the_day_of_the_installation(
     api: ContractClient, fabrics: Portfolio
 ) -> None:
@@ -321,7 +320,7 @@ def test_two_projects_of_the_same_label_come_by_identifier(
 # --- The costs not imported ----------------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_a_project_whose_last_review_imported_no_cost_appears_and_one_that_imported_does_not(
     api: ContractClient, fabrics: Portfolio
 ) -> None:
@@ -344,7 +343,7 @@ def test_a_project_whose_last_review_imported_no_cost_appears_and_one_that_impor
     assert signals_of(health(api, fabrics), "no_actual_cost_since_last_review") == []
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_an_import_outside_the_interval_of_the_last_review_does_not_count_its_bounds_do_not_leave(
     api: ContractClient, fabrics: Portfolio
 ) -> None:
@@ -364,7 +363,7 @@ def test_an_import_outside_the_interval_of_the_last_review_does_not_count_its_bo
     assert signals_of(health(api, fabrics, "as_of=2026-02-01"), code) == []
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_an_import_at_the_very_instant_of_the_last_marking_counts(
     api: ContractClient, fabrics: Portfolio
 ) -> None:
@@ -375,7 +374,7 @@ def test_an_import_at_the_very_instant_of_the_last_marking_counts(
     assert signals_of(health(api, fabrics), "no_actual_cost_since_last_review") == []
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_the_last_imports_are_read_for_every_project_in_a_fixed_number_of_statements(
     api: ContractClient, fabrics: Portfolio
 ) -> None:
@@ -409,7 +408,7 @@ def test_the_last_imports_are_read_for_every_project_in_a_fixed_number_of_statem
 # --- The milestones overdue ----------------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-PTF-0110-A")
 def test_a_tracked_milestone_passed_and_not_completed_appears_in_alert_until_it_is_completed(
     api: ContractClient, owner: Engine, fabrics: Portfolio
 ) -> None:

@@ -342,7 +342,7 @@ describe("the actions of the bar on the accounts selected", () => {
     expect(puts()[1]?.[2]).toEqual({ is_active: false, lock_version: vidal.lock_version });
   });
 
-  it("writes one group at a time: a second press while the first is under way sends nothing [WF-ADM-0120-A] #2917", async () => {
+  it("writes one group at a time: a second press while the first is under way sends nothing #2917", async () => {
     const held = heldActivation();
     const client = serve({ "PUT /users/{user_id}/activation": "user_deactivated" }, held.timing);
     render(accounts(true, [account("Bernard"), account("Petit")]));
@@ -361,7 +361,7 @@ describe("the actions of the bar on the accounts selected", () => {
     expect(writes(client)).toHaveLength(2);
   });
 
-  it("tells no refusal, nor the summary that points at them, of a group answered after the list is read otherwise [WF-ADM-0120-A] #2917", async () => {
+  it("tells no refusal, nor the summary that points at them, of a group answered after the list is read otherwise #2917", async () => {
     const held = heldActivation();
     serve(
       {
@@ -392,7 +392,7 @@ describe("the actions of the bar on the accounts selected", () => {
     expect(told().textContent).toBe("");
   });
 
-  it("counts as modified only the accounts the server answers at another version; one answered at the same is already in the state asked [WF-ADM-0120-A] #3082", async () => {
+  it("counts as modified only the accounts the server answers at another version; one answered at the same is already in the state asked #3082", async () => {
     // « user_deactivated » answers at lock_version 2: Petit, held at 2, is written nothing.
     const petit = { ...account("Petit"), lock_version: 2 };
     serve({ "PUT /users/{user_id}/activation": "user_deactivated" });
@@ -404,7 +404,7 @@ describe("the actions of the bar on the accounts selected", () => {
     });
   });
 
-  it("tells the accounts already in the state asked in the summary with refusals, and none modified when none was [WF-ADM-0120-A] #3082", async () => {
+  it("tells the accounts already in the state asked in the summary with refusals, and none modified when none was #3082", async () => {
     const same = [
       { ...account("Bernard"), lock_version: 2 },
       { ...account("Petit"), lock_version: 2 },
@@ -425,7 +425,7 @@ describe("the actions of the bar on the accounts selected", () => {
     });
   });
 
-  it("keeps the choice shown while its group is under way, and clears it at the end [WF-ADM-0180-A] #3083", async () => {
+  it("keeps the choice shown while its group is under way, and clears it at the end #3083", async () => {
     const held = holdRoute("PUT /users/{user_id}/access-roles");
     serve({ "PUT /users/{user_id}/access-roles": "user_access_roles_set" }, held.timing);
     render(accounts(true, [account("Bernard"), account("Petit")]));
@@ -444,7 +444,7 @@ describe("the actions of the bar on the accounts selected", () => {
     });
   });
 
-  it("says an unavailable button by its attribute and its look, not by the attribute alone [WF-IHM-0110-A] #3081", async () => {
+  it("says an unavailable button by its attribute and its look, not by the attribute alone #3081", async () => {
     render(accounts());
     const bar = await selectAll();
     const unavailable = within(bar).getByRole("button", { name: "Appliquer : Ajouter un rôle" });
