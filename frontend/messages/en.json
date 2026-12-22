@@ -1892,7 +1892,7 @@
         "help": "Tasks this one depends on, named by their row number."
       },
       "attachment": {
-        "help": "Lot or post of the work breakdown structure the task belongs to."
+        "help": "Work package or order item of the work breakdown the task belongs to."
       },
       "timelines": {
         "help": "Timelines the task is inscribed on."
@@ -2940,7 +2940,7 @@
   },
   "revisionScreen": {
     "dependents": {
-      "title": "Amendments and risk estimates of risks",
+      "title": "Amendments and risk estimates",
       "label": "Label",
       "kind": "Kind",
       "amount": "Amount",

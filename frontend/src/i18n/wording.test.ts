@@ -93,3 +93,12 @@ describe("the tooltips of the calculated columns of the register of the risks [U
     },
   );
 });
+
+describe("the English labels of the amendments table and of the attachment column [US-5360]", () => {
+  it("name the risk estimates once and the work package or order item [US-5360]", () => {
+    expect(en.revisionScreen.dependents.title).toBe("Amendments and risk estimates");
+    expect(en.columns.planning.attachment.help).toBe(
+      "Work package or order item of the work breakdown the task belongs to.",
+    );
+  });
+});
