@@ -292,7 +292,7 @@ describe("the selection of the tasks of the tree [US-4630]", () => {
     expect(item(/^1 Études/)).toHaveAttribute("aria-selected", "false");
   });
 
-  it("shows the selection without the colour alone: a check before the label, on a coloured task too (WF-IHM-0070)", async () => {
+  it("shows the selection without the colour alone: a check before the label, on a coloured task too [WF-IHM-0070-A]", async () => {
     const user = userEvent.setup();
     renderTree(2, { [lineage(8)]: NAVY });
     expect(box(/^8 Poste/).querySelector("svg")).toBeNull();

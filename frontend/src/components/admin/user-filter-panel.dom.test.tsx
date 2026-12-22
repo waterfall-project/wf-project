@@ -142,7 +142,7 @@ describe("the panel of the filters of the table of the accounts", () => {
     expect(screen.getByRole("button", { name: /^Filtrer par origine/ })).toBeVisible();
   });
 
-  it("tells the filters on as chips from the address, counted by the button, whether the panel is open or not [WF-IHM-0130-A]", () => {
+  it("tells the filters on as chips from the address, counted by the button, whether the panel is open or not [WF-IHM-0060-A]", () => {
     page.search = "origins=local&is_active=true";
     render(list());
     expect(toggle()).toHaveAccessibleName("Filtres (2)");
@@ -152,7 +152,7 @@ describe("the panel of the filters of the table of the accounts", () => {
     expect(within(chips).getByText("État du compte : Actif")).toBeVisible();
   });
 
-  it("lifts a filter by the cross of its chip, in the address, back to the first page [WF-IHM-0130-A]", async () => {
+  it("lifts a filter by the cross of its chip, in the address, back to the first page [WF-IHM-0060-A]", async () => {
     page.search = "origins=local&is_active=true&offset=2";
     render(list());
     await userEvent.click(
@@ -161,7 +161,7 @@ describe("the panel of the filters of the table of the accounts", () => {
     expect(lastAddress()).toBe("/admin/users?is_active=true");
   });
 
-  it("lifts every filter by « Effacer les filtres », the search kept as the field of the bar shows it [WF-IHM-0130-A]", async () => {
+  it("lifts every filter by « Effacer les filtres », the search kept as the field of the bar shows it", async () => {
     page.search = "origins=local&is_active=true&search=Mor&offset=2";
     render(list());
     await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));

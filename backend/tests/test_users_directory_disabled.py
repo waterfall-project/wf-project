@@ -244,7 +244,6 @@ def test_an_anonymized_account_the_directory_disables_is_neither_changed_nor_cre
 # --- The module of the accounts: a person held disabled is neither created nor followed ----------
 
 
-@pytest.mark.story("US-3570")
 def test_a_person_the_provider_holds_disabled_is_not_created(session: Session) -> None:
     row = raw_account(idp_subject=f"kc-{uuid4()}", origin="directory")
     person = of_provider(row, is_enabled=False)
@@ -254,7 +253,6 @@ def test_a_person_the_provider_holds_disabled_is_not_created(session: Session) -
     assert journal(session) == []
 
 
-@pytest.mark.story("US-3570")
 def test_an_account_the_provider_holds_disabled_is_not_followed(session: Session) -> None:
     row = held(session)
     disabled = of_provider(row, is_enabled=False, last_name="Dumas")
@@ -264,7 +262,6 @@ def test_an_account_the_provider_holds_disabled_is_not_followed(session: Session
     assert journal(session) == []
 
 
-@pytest.mark.story("US-3570")
 def test_a_person_the_provider_holds_disabled_is_not_attached_to_the_account_bearing_her_address(
     session: Session,
 ) -> None:

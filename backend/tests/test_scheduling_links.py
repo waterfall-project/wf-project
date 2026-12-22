@@ -226,9 +226,10 @@ def test_a_link_between_a_summary_and_its_subordinate_or_to_itself_is_refused(
     assert tree.node(assembly["node_id"])["predecessors"] == []
 
 
-@pytest.mark.requirement("WF-PLA-0030-A")
+@pytest.mark.story("US-1390")
 def test_a_predecessor_sent_twice_or_unknown_is_refused_at_its_rank(tree: Tree) -> None:
-    # « Deux tâches ne sont reliées que par une liaison au plus » (DUPLICATE_PREDECESSOR).
+    # « [...] un prédécesseur envoyé deux fois, `DUPLICATE_PREDECESSOR` » : a criterion of the
+    # story, which the body of WF-PLA-0030 says and its Vérif does not.
     assembly = tree.made("Montage des armoires sur site")
     commissioning = tree.made("Mise en service")
     stranger = {"node_id": str(uuid4())}
