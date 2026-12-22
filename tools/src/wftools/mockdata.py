@@ -290,9 +290,10 @@ def wiring_completed() -> tuple[Task, ...]:
     """Return the core with the wiring of the cabinets declared completed today, by hand.
 
     Its finish is the day of the gesture, never later (WF-PLA-0130); the factory acceptance, a
-    milestone whose one predecessor it is, keeps its date of 30 June, entered by hand, and is
-    not started: its predecessors completed, nothing completes it by itself, and the Kanban
-    invites one to (WF-RAE-0030).
+    milestone whose one predecessor it is, is in manual mode on 30 June, the date the computation
+    gave it when it was put in that mode, at the end of the day (US-5340), and is not started: its
+    predecessors completed, nothing completes it by itself, and the Kanban invites one to
+    (WF-RAE-0030).
     """
     declared = (date(2026, 5, 4), TODAY.date())
     acceptance = (date(2026, 6, 30), date(2026, 6, 30))
