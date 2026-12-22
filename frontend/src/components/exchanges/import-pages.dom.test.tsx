@@ -26,10 +26,10 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 /** The list of the imports, none on the page shown, in French. */
-function emptyPage(total: number, ofKind: boolean, start: string) {
+function emptyPage(total: number, ofKind: boolean, start: string, current?: string) {
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      <ImportList imports={[]} total={total} current={undefined} start={start} ofKind={ofKind} />
+      <ImportList imports={[]} total={total} current={current} start={start} ofKind={ofKind} />
     </NextIntlClientProvider>,
   );
 }
@@ -55,6 +55,14 @@ describe("the list of the imports of a nature", () => {
       );
     },
   );
+
+  it("keeps the report shown on the way back to the first page [US-4810]", () => {
+    emptyPage(7, true, `${PATHNAME}?kind=estimate&offset=10`, "i");
+    expect(screen.getByRole("link", { name: firstPage })).toHaveAttribute(
+      "href",
+      `${PATHNAME}?kind=estimate&import=i`,
+    );
+  });
 
   it.each([
     ["of a nature", true, noneOfKind],

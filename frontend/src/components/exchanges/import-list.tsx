@@ -7,9 +7,9 @@
  * the local time of the workstation —, sorted and filtered as the address asks (WF-IHM-0130,
  * US-4620), the way through the others under it. The list says that it is empty when no import was
  * ever opened, or none of the nature the address names, and not when a filter retains none; a page
- * past its end says that it holds none, and leads back to the first (#6204). Filters the API
- * refuses (422) are said in place of the grid, kept to be changed. A section named by its label, as
- * a server component has no identifier to give.
+ * past its end says that it holds none, and leads back to the first, the report shown kept (#6204).
+ * Filters the API refuses (422) are said in place of the grid, kept to be changed. A section named
+ * by its label, as a server component has no identifier to give.
  */
 import { History } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +23,7 @@ import { SectionCard } from "@/components/shell/section-card";
 import { firstPageOf, type ImportListFilters, type ImportSortColumn } from "./import-address";
 import { ImportGrid } from "./import-grid";
 import type { Import } from "./import-columns";
+import { importHref } from "./offers";
 
 /** The imports of a page of the list, how many the filters retain, the one shown, the pages. */
 export interface ImportListProps {
@@ -77,16 +78,21 @@ export function PurgedImport({ listed = false }: { readonly listed?: boolean }) 
 function NoImport({
   total,
   ofKind,
+  current,
   start,
-}: Required<Pick<ImportListProps, "total" | "ofKind" | "start">>) {
+}: Required<Pick<ImportListProps, "total" | "ofKind" | "current" | "start">>) {
   const t = useTranslations("exchanges.list");
   if (total === 0) {
     return <p className="text-sm text-muted-foreground">{t(ofKind ? "noneOfKind" : "none")}</p>;
   }
+  const first = firstPageOf(start);
   return (
     <p className="text-sm text-muted-foreground">
       {t("noneOnPage")}{" "}
-      <Link href={firstPageOf(start)} className="underline underline-offset-2">
+      <Link
+        href={current === undefined ? first : importHref(first, current)}
+        className="underline underline-offset-2"
+      >
         {t("firstPage")}
       </Link>
     </p>
@@ -119,7 +125,7 @@ export function ImportList({
       </>
     );
   } else if (imports.length === 0 && !narrowed) {
-    shown = <NoImport total={total} ofKind={ofKind} start={start} />;
+    shown = <NoImport total={total} ofKind={ofKind} current={current} start={start} />;
   } else {
     shown = (
       <>
