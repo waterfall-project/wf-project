@@ -8,7 +8,8 @@
  * once the address changes. Its state is kept as shadcn/ui keeps it, in a cookie
  * (`sidebar-state.ts`), and Ctrl+B or Cmd+B folds and unfolds it, while a bar is rendered. Folded,
  * it gives the focus of what the rail hides — a function of a block, the logo — to what stays: the
- * block, or the button that folds it.
+ * block, or the button that folds it. The sheet, closed, gives the focus back to what had it as
+ * it opened, or else to the button of the bar.
  *
  * Adapted to the rules of the repository: its widths are tokens of the charter, not variables
  * set in a `style`; its texts come from the catalogue; its colours are the `sidebar-*` tokens,
@@ -32,6 +33,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -200,6 +202,8 @@ export function Sidebar({ className, children, ...props }: ComponentProps<"div">
   const t = useTranslations("sidebar");
   const { isMobile, state, openMobile, setOpenMobile, toggleSidebar } = useSidebar();
   useShortcut(toggleSidebar);
+  // What had the focus as the sheet opened.
+  const returnTo = useRef<HTMLElement | null>(null);
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile}>
@@ -208,10 +212,20 @@ export function Sidebar({ className, children, ...props }: ComponentProps<"div">
           data-slot="sidebar"
           data-mobile="true"
           className="w-72 bg-sidebar p-0 text-sidebar-foreground"
-          // No trigger of Radix opens this sheet: the focus goes back to the button of the bar.
+          // No trigger of Radix opens this sheet: the focus goes back to what had it, read before
+          // the sheet takes it, or, that gone, to the button of the bar.
+          onOpenAutoFocus={() => {
+            const active = document.activeElement;
+            returnTo.current =
+              active instanceof HTMLElement && active !== document.body ? active : null;
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            document.querySelector<HTMLElement>("[data-sidebar=trigger]")?.focus();
+            const back =
+              returnTo.current?.isConnected === true
+                ? returnTo.current
+                : document.querySelector<HTMLElement>("[data-sidebar=trigger]");
+            back?.focus();
           }}
         >
           <SheetHeader className="sr-only">
