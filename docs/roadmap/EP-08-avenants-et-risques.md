@@ -85,22 +85,22 @@ critères ni les lots de cet EPIC changent.
 | `WF-REV-0100-A` | Structures de coûts d'une révision | fin — amorcée en EP-04, EP-15 | US-2550, US-3050 |
 | `WF-REV-0110-A` | Base et mise à jour d'un différentiel | entière | US-3050 |
 | `WF-IHM-0020-A` | Contexte de lecture affiché | fin — amorcée en EP-02, EP-15, EP-27 | US-2640 |
-| `WF-IHM-0110-A` | Annulation et rétablissement des saisies | fin — amorcée en EP-02, EP-06, EP-07 | US-2590 |
+| `WF-IHM-0110-A` | Annulation et rétablissement des saisies | fin — amorcée en EP-02, EP-06, EP-07, EP-18 | US-2590 |
 | `WF-DEV-0080-A` | Valeur planifiée | fin — amorcée en EP-07 | US-2630 |
 | `WF-RIS-0010-A` | Attributs d’un risque | début — close en EP-30, amorcée aussi en EP-15 | US-2580 |
-| `WF-RIS-0020-A` | États d’un risque | fin — amorcée en EP-15 | US-2590 |
+| `WF-RIS-0020-A` | États d’un risque | fin — amorcée en EP-15, EP-17 | US-2590 |
 | `WF-RIS-0030-A` | Devis propre d’un risque | début — close en EP-30, amorcée aussi en EP-15 | US-2570 |
 | `WF-RIS-0040-A` | Grille de suivi des risques | début — close en EP-30, amorcée aussi en EP-15 | US-2600 |
 | `WF-RIS-0050-A` | Réserve pour risques et couverture | début — close en EP-30 | US-2610 |
 | `WF-RIS-0060-A` | Survenance d’un risque | début — close en EP-30 | US-2620 |
-| `WF-ADM-0100-A` | Catalogue des permissions | fin — amorcée en EP-03 | US-2560 |
+| `WF-ADM-0100-A` | Catalogue des permissions | fin — amorcée en EP-03, EP-18 | US-2560 |
 | `WF-IND-0030-A` | Valeur acquise | début — close en EP-30, amorcée aussi en EP-10 | US-2630 |
 | `WF-IND-0100-A` | Courbe de coûts cumulés | fin — amorcée en EP-10 | US-2630 |
 | `WF-INTF-0010-A` | Usages du chef de projet | fin — amorcée en EP-06, EP-07, EP-09, EP-10 | US-2650 |
 | `WF-RAE-0010-A` | Composition du reste à engager | fin — amorcée en EP-09 | US-2610 |
 | `WF-RAE-0020-A` | Indicateurs de reste à engager | fin — amorcée en EP-09 | US-2610 |
-| `WF-PLA-0040-A` | Hiérarchie des tâches | fin — amorcée en EP-06, EP-22, EP-09 | US-2580 |
-| `WF-PLA-0050-A` | Jalons | fin — amorcée en EP-06, EP-09 | US-2580 |
+| `WF-PLA-0040-A` | Hiérarchie des tâches | fin — amorcée en EP-06, EP-22, EP-09, EP-17 | US-2580 |
+| `WF-PLA-0050-A` | Jalons | fin — amorcée en EP-06, EP-09, EP-17 | US-2580 |
 | `WF-PRJ-0050-A` | Sous-projets | fin — amorcée en EP-15, EP-16, EP-04, EP-09 | US-2580 |
 | `WF-INTF-0120-A` | Import du reste à engager (FLX-05) | fin — amorcée en EP-09 | US-2580 |
 | `WF-REF-0160-A` | Matrice de risques | fin — amorcée en EP-05 | US-2600 |

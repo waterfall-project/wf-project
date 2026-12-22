@@ -101,7 +101,7 @@ close ici après avoir été commencée plus tôt. Chaque exigence n'est close q
 | `WF-INTF-0160-A` | Choix de la langue de l'interface | fin — amorcée en EP-02 | US-0400 |
 | `WF-ADM-0040-A` | Préférences d’affichage | début — close en EP-04 | US-0400 |
 | `WF-IHM-0060-A` | Lecture d'une grille | début — close en EP-07 | US-0400 |
-| `WF-IHM-0130-A` | Filtrage des tables et export des graphiques | début — close en EP-11 | US-0360 |
+| `WF-IHM-0130-A` | Filtrage des tables, export des graphiques et des ventilations mensuelles | début — close en EP-11 | US-0360 |
 | `WF-ADM-0050-A` | Attributs d’un compte utilisateur | entière | US-0360 |
 | `WF-ADM-0060-A` | Cycle de vie d’un compte | début — close en EP-04 | US-0360 |
 | `WF-ADM-0070-A` | Lecture des comptes du fournisseur d’identité | début — close en EP-04 | US-0370 |

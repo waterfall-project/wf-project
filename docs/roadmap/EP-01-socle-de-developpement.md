@@ -58,8 +58,8 @@ suivra les imitera. Les agents de l'US-0280 prennent le relais à partir d'EP-02
   l'univers témoin, et grossit avec chaque EPIC du back (#1402) ;
 - les sept flux de bout en bout de WF-QUA-0050 — EP-06, EP-07 et EP-09, qui les portent ;
 - la livraison continue — la construction et la publication des images, le chart Helm, tout
-  déploiement — et les tests de charge de WF-QUA-0060 — EP-13 : la chaîne d'EP-01 intègre
-  et contrôle, elle ne publie rien ;
+  déploiement — EP-13 : la chaîne d'EP-01 intègre et contrôle, elle ne publie rien ;
+- les tests de charge de WF-QUA-0060 — EP-26 ;
 - le contrôle de complétude des catalogues de traduction (WF-QUA-0070), qui attend qu'il y
   ait des catalogues — EP-02.
 

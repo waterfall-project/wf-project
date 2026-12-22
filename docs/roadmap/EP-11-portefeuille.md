@@ -83,15 +83,15 @@ EP-10 et en EP-08 : cet EPIC charge une tranche du jeu de données de référenc
 | `WF-PTF-0060-A` | Plan de charge agrégé | fin — amorcée en EP-15 | US-2700 |
 | `WF-PTF-0070-A` | Indices et projections du portefeuille | entière | US-2710 |
 | `WF-PTF-0080-A` | Structure des coûts du portefeuille | entière | US-2720 |
-| `WF-PTF-0090-A` | Risques du portefeuille | entière | US-2730 |
+| `WF-PTF-0090-A` | Risques du portefeuille | fin — amorcée en EP-17 | US-2730 |
 | `WF-PTF-0100-A` | Courbe en S du portefeuille | entière | US-2740 |
 | `WF-PTF-0110-A` | Santé du pilotage | entière | US-2750 |
 | `WF-REF-0180-A` | Délai maximal entre deux revues | fin — amorcée en EP-05 | US-2750 |
 | `WF-PRJ-0090-A` | Probabilité de gain | fin — amorcée en EP-04 | US-2670 |
 | `WF-ARC-0010-A` | Un noyau, un service, un worker | fin — amorcée en EP-01 | US-2780 |
 | `WF-QUA-0020-A` | Les exemples chiffrés du document sont des cas de test | fin — amorcée en EP-01 | US-2780 |
-| `WF-IHM-0130-A` | Filtrage des tables et export des graphiques | fin — amorcée en EP-02, EP-03, EP-15, EP-25 | US-2760 |
-| `WF-IHM-0140-A` | Aide en ligne | fin — amorcée en EP-15, poursuivie en EP-16 | US-2760 |
+| `WF-IHM-0130-A` | Filtrage des tables, export des graphiques et des ventilations mensuelles | fin — amorcée en EP-02, EP-03, EP-15, EP-25 | US-2760 |
+| `WF-IHM-0140-A` | Aide en ligne | fin — amorcée en EP-15, EP-16, EP-17 | US-2760 |
 | `WF-INTF-0150-A` | Liste fermée des échanges externes | entière | US-2780 |
 | `WF-REF-0070-A` | Arbre d'organisation | fin — amorcée en EP-05 | US-2700 |
 | `WF-REF-0100-A` | Capacité d'un rôle | fin — amorcée en EP-05, EP-10 | US-2700 |

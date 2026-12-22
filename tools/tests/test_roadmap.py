@@ -40,7 +40,7 @@ issue:
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
-| `WF-QUA-0010-A` | Traçabilité | {scope} | US-0900 |
+| `WF-QUA-0010-A` | Titre | {scope} | US-0900 |
 
 ---
 
@@ -84,7 +84,7 @@ def test_an_epic_is_read() -> None:
     read = epic()
     assert (read.identifier, read.status) == ("EP-09", "en cours")
     assert read.families == ("front", "back")
-    assert read.rows == (roadmap.Row("WF-QUA-0010-A", closes=True),)
+    assert read.rows == (roadmap.Row("WF-QUA-0010-A", closes=True, title="Titre", scope="entière"),)
     assert [(s.identifier, s.requirements) for s in read.stories] == [
         ("US-0900", ("WF-QUA-0010-A",))
     ]
@@ -287,3 +287,174 @@ def test_the_skills_are_read_with_the_agents(
     assert roadmap.missing_commands(texts, {"slots"}) == [
         f"{path}: cites `make nope`, which the Makefile does not define"
     ]
+
+
+BEGINS = "début — close en EP-10"
+
+
+def other(
+    identifier: str, scope: str, text: str = EPIC, status: str = "à planifier"
+) -> roadmap.Epic:
+    """Read the sample epic under another identifier, with this « Portée » and no story."""
+    read = epic(status=status, scope=scope, cited="aucune", text=text)
+    return roadmap.Epic(identifier, read.status, read.rows, (), read.families)
+
+
+def scopes(*rows: tuple[str, str]) -> list[str]:
+    """Return what the « Portée » of one requirement across these epics fail on."""
+    return roadmap.scope_problems(tuple(other(identifier, scope) for identifier, scope in rows))
+
+
+@pytest.mark.story("US-3490")
+@pytest.mark.parametrize(
+    "rows",
+    [
+        (("EP-09", "entière"),),
+        (("EP-09", BEGINS), ("EP-10", "fin — amorcée en EP-09")),
+        (
+            ("EP-08", "début — close en EP-10, amorcée aussi en EP-09"),
+            ("EP-09", "début — close en EP-10, amorcée aussi en EP-08"),
+            ("EP-10", "fin — amorcée en EP-09, EP-08"),
+        ),
+        # « amorcée aussi en » is only a help: it need not name every other epic that begins.
+        (("EP-08", BEGINS), ("EP-09", BEGINS), ("EP-10", "fin — amorcée en EP-08, EP-09")),
+    ],
+)
+def test_the_three_forms_of_a_scope_that_answer_each_other_pass(
+    rows: tuple[tuple[str, str], ...],
+) -> None:
+    assert scopes(*rows) == []
+
+
+@pytest.mark.story("US-3490")
+@pytest.mark.parametrize(
+    "scope",
+    [
+        "début — la recette, en EP-41",
+        "fin — amorcée en EP-15, poursuivie en EP-16",
+        "entière, en recette",
+        "début — close en EP-10 (voir EP-11)",
+        "début - close en EP-10",
+        "fin — amorcée en EP-09 et EP-08",
+    ],
+)
+def test_a_scope_of_another_form_fails(scope: str) -> None:
+    assert scopes(("EP-09", scope)) == [
+        f"EP-09 table: WF-QUA-0010-A: « {scope} » is not a form of « Portée »"
+    ]
+
+
+@pytest.mark.story("US-3490")
+def test_a_beginning_whose_named_epic_does_not_close_fails() -> None:
+    found = scopes(("EP-09", BEGINS), ("EP-11", "fin — amorcée en EP-09"))
+    assert found == ["EP-09 table: WF-QUA-0010-A: EP-10 does not close it"]
+
+
+@pytest.mark.story("US-3490")
+@pytest.mark.parametrize(
+    ("listed", "begun_by"),
+    [
+        ("EP-08", "EP-08, EP-09"),  # one is missing
+        ("EP-07, EP-08, EP-09", "EP-08, EP-09"),  # one too many
+        ("EP-08, EP-08, EP-09", "EP-08, EP-09"),  # one twice
+    ],
+)
+def test_the_list_of_an_end_is_that_of_the_beginnings(listed: str, begun_by: str) -> None:
+    scope = f"fin — amorcée en {listed}"
+    found = scopes(("EP-08", BEGINS), ("EP-09", BEGINS), ("EP-10", scope))
+    assert found == [f"EP-10 table: WF-QUA-0010-A: « {scope} », but begun by {begun_by}"]
+
+
+@pytest.mark.story("US-3490")
+def test_an_end_that_no_epic_begins_fails() -> None:
+    scope = "fin — amorcée en EP-09"
+    assert scopes(("EP-10", scope)) == [
+        f"EP-10 table: WF-QUA-0010-A: « {scope} », but begun by no epic"
+    ]
+
+
+@pytest.mark.story("US-3490")
+def test_a_whole_requirement_that_another_epic_begins_fails() -> None:
+    found = scopes(("EP-09", "début — close en EP-10"), ("EP-10", "entière"))
+    assert found == ["EP-10 table: WF-QUA-0010-A: « entière », but begun by EP-09"]
+
+
+@pytest.mark.story("US-3490")
+def test_an_epic_named_as_beginning_too_without_a_beginning_fails() -> None:
+    found = scopes(
+        ("EP-09", "début — close en EP-10, amorcée aussi en EP-07"),
+        ("EP-10", "fin — amorcée en EP-09"),
+    )
+    assert found == [
+        "EP-09 table: WF-QUA-0010-A: named as beginning too, EP-07 has no « début » for it"
+    ]
+
+
+@pytest.mark.story("US-3490")
+def test_the_confrontation_fails_on_a_scope_that_does_not_answer() -> None:
+    found = problems(epic(scope="fin — amorcée en EP-08"))
+    assert found == ["EP-09 table: WF-QUA-0010-A: « fin — amorcée en EP-08 », but begun by no epic"]
+
+
+@pytest.mark.story("US-3490")
+def test_a_title_that_is_not_the_one_of_the_document_fails() -> None:
+    text = EPIC.replace("| Titre | {scope}", "| Ancien titre | {scope}")
+    assert problems(epic(text=text)) == [
+        "EP-09 table: WF-QUA-0010-A: title « Ancien titre », the document says « Titre »"
+    ]
+
+
+@pytest.mark.story("US-3490")
+def test_a_title_is_compared_as_a_verif_sentence_is() -> None:
+    block = BLOCK.format(identifier="WF-QUA-0010-A").replace('"Titre"', '"L’état d’un projet"')
+    text = EPIC.replace("| Titre | {scope}", "| L'état\u00a0d'un  projet | {scope}")
+    findings = roadmap.confront((epic(text=text),), projection.parse(block))
+    assert findings.problems == []
+
+
+def readmes(french: str, english: str) -> dict[str, str]:
+    return {"README-fr.md": french, "README.md": english}
+
+
+@pytest.mark.story("US-3490")
+def test_the_number_of_requirements_of_the_readmes_leaves_the_example_out() -> None:
+    requirements = document("WF-QUA-0010-A", "WF-QUA-0020-A", projection.EXAMPLE_IDENTIFIER)
+    # The number may wrap away from its noun, as a paragraph of a README does.
+    right = readmes("ce sont les 2\nexigences", "the 2 requirements")
+    assert roadmap.count_problems(right, requirements) == []
+    wrong = readmes("ce sont les 3 exigences", "the 212\nrequirements")
+    assert roadmap.count_problems(wrong, requirements) == [
+        "README-fr.md: states 3 requirements, the document has 2",
+        "README.md: states 212 requirements, the document has 2",
+    ]
+
+
+@pytest.mark.story("US-3490")
+def test_a_readme_that_states_no_number_of_requirements_fails() -> None:
+    found = roadmap.count_problems(
+        readmes("les exigences", "the 1 requirements"), document("WF-QUA-0010-A")
+    )
+    assert found == ["README-fr.md: states no « les 1 exigences »"]
+
+
+@pytest.mark.story("US-3490")
+def test_the_readmes_of_the_roadmap_are_read(tmp_path: Path) -> None:
+    for name in roadmap.READMES:
+        (tmp_path / name).write_text(name, encoding="utf-8")
+    assert roadmap.read_readmes(tmp_path) == {name: name for name in roadmap.READMES}
+
+
+@pytest.mark.story("US-3490")
+def test_the_command_fails_on_a_wrong_number_of_requirements(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(projection, "read", lambda: document("WF-QUA-0010-A"))
+    monkeypatch.setattr(roadmap, "read", lambda: (epic(),))
+    monkeypatch.setattr(roadmap, "agent_texts", dict)
+    monkeypatch.setattr(
+        roadmap,
+        "read_readmes",
+        lambda: readmes("les 5 exigences", "the 1 requirements"),
+    )
+    assert roadmap.main() == 1
+    assert "README-fr.md: states 5 requirements, the document has 1" in capsys.readouterr().err

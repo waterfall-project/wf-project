@@ -68,7 +68,7 @@ pas sont des écarts qui disent qui les constate.
 | `WF-ADM-0070-A` | Lecture des comptes du fournisseur d’identité | début — close en EP-04 | US-1050 |
 | `WF-ADM-0100-A` | Catalogue des permissions | début — close en EP-08 | US-1050 |
 | `WF-ARC-0110-A` | Le texte est rendu au plus près du lecteur | début — close en EP-06 | US-1060 |
-| `WF-IHM-0110-A` | Annulation et rétablissement des saisies | début — close en EP-06 | US-1060 |
+| `WF-IHM-0110-A` | Annulation et rétablissement des saisies | début — close en EP-08 | US-1060 |
 | `WF-ADM-0060-A` | Cycle de vie d’un compte | début — close en EP-04 | US-1070 |
 
 Les exigences déjà closes par un EPIC livré que ces travaux touchent restent closes, et leurs
