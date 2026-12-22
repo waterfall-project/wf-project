@@ -42,6 +42,28 @@ NOT_FOUND_ELSEWHERE = (
     'failed to resolve reference "docker.io/library/redis:8-alpine": not found\n',
     'failed to resolve reference "ghcr.io/waterfall-project/back:sha-3175c44": not found\n',
 )
+# The message of BuildKit at the build of the image of `worker`, run 51129132163 (#7197).
+BUILT = (
+    "ghcr.io/waterfall-project/mirror/python:3.14-slim-trixie@sha256:"
+    "f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604"
+)
+BUILT_NOT_FOUND = (
+    f"target worker: failed to solve: {BUILT}: failed to resolve source metadata for {BUILT}: "
+    f"{BUILT}: not found\n"
+)
+BUILT_NOT_FOUND_ELSEWHERE = (
+    (
+        "failed to resolve source metadata for docker.io/library/redis:8-alpine: "
+        "docker.io/library/redis:8-alpine: not found\n"
+    ),
+    (
+        "failed to resolve source metadata for ghcr.io/waterfall-project/back:sha-3175c44: "
+        "ghcr.io/waterfall-project/back:sha-3175c44: not found\n"
+    ),
+    f"{BUILT}: failed to resolve source metadata for docker.io/library/redis:8-alpine: not found\n",
+    f"failed to resolve source metadata for {BUILT}: denied\n",
+    f"failed to resolve source metadata for {BUILT}: denied\ndocker.io/library/redis: not found\n",
+)
 # The message of the run 50947818626 (#7125), which names no registry.
 CUT = (
     "failed to copy: read tcp 10.0.131.73:33236->185.199.108.154:443: read: "
@@ -102,6 +124,25 @@ def test_a_not_found_outside_the_mirror_is_not_tried_again() -> None:
         assert played.waits == []
 
 
+@pytest.mark.story("US-4830")
+def test_a_not_found_of_the_mirror_said_by_buildkit_is_tried_again() -> None:
+    """At the build of an image BuildKit words the 404 of the mirror otherwise (#7197)."""
+    played = Played((1, BUILT_NOT_FOUND), (0, ""))
+    assert retried.retried(COMMAND, played.run, played.wait) == 0
+    assert played.runs == 2
+    assert played.waits == [retried.PAUSE]
+
+
+@pytest.mark.story("US-4830")
+@pytest.mark.parametrize("output", BUILT_NOT_FOUND_ELSEWHERE)
+def test_a_not_found_said_by_buildkit_outside_the_mirror_is_not_tried_again(output: str) -> None:
+    """Another registry, another path of ghcr.io, or another refusal is the command's."""
+    played = Played((1, output))
+    assert retried.retried(COMMAND, played.run, played.wait) == 1
+    assert played.runs == 1
+    assert played.waits == []
+
+
 def test_the_not_found_tried_again_is_the_one_the_queue_recognises() -> None:
     """`retried.NOT_FOUND` is the pattern of the entry of #5471 in the TOML, word for word."""
     entry = next(
@@ -111,8 +152,19 @@ def test_the_not_found_tried_again_is_the_one_the_queue_recognises() -> None:
     )
     assert entry["message"] == retried.NOT_FOUND.pattern
     assert re.search(entry["message"], NOT_FOUND) is not None
-    for output in NOT_FOUND_ELSEWHERE:
+    assert re.search(entry["message"], BUILT_NOT_FOUND) is not None
+    for output in (*NOT_FOUND_ELSEWHERE, *BUILT_NOT_FOUND_ELSEWHERE):
         assert re.search(entry["message"], output) is None
+    catalogue = queue.read_catalogue()
+    for run, job, message in (
+        (46743346733, "service / paths (4/4)", NOT_FOUND),
+        (47062353256, "service / paths (4/4)", NOT_FOUND),
+        (51129132163, "service / paths (2/5)", BUILT_NOT_FOUND),
+    ):
+        failure = queue.Failure(run, job, "a step", message=message)
+        found = catalogue.classify(failure)[1]
+        assert found is not None
+        assert found.issue == "#5471"
 
 
 @pytest.mark.story("US-4830")
