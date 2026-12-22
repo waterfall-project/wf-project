@@ -124,6 +124,11 @@ Deux constats du développement d'US-5340, tranchés par l'auteur le 2026-12-22 
 - #7168 — une durée nulle envoyée avec des dates donne une tâche d'un jour : sans suite, l'écran
   n'envoie pas les deux ensemble.
 
+Un constat de la revue d'US-5340, tranché par l'auteur le 2026-12-22 :
+
+- #7194 — l'infobulle de la colonne « Fin » du planning ne dit pas que la durée saisie donne la fin
+  d'une tâche manuelle : rattaché à US-5350, qui écrit les mêmes catalogues.
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
@@ -159,7 +164,8 @@ pas : le moteur lit un jalon manuel daté comme toute tâche manuelle.
 **Contrat.** `MILESTONE_SINGLE_DATE` s'ajoute à la liste des codes de champ (`common.yaml`), avec
 son commentaire ; la description de `updateTaskFacet` (`paths/revisions.yaml`) et celle de
 `TaskFacetUpdate` disent la règle. Version mineure suivante de celle de `main` au premier lot
-(1.9.0 si EP-45 seul l'a précédé), et une entrée de `DECISIONS.md` qui cite l'issue « contrat ».
+(1.10.0 : EP-39 entre dans `main` en 1.9.0 après EP-45, #7196 ; une version écrite plus tôt
+se renumérote à la reprise de `main`), et une entrée de `DECISIONS.md` qui cite l'issue « contrat ».
 Le faux back (`mockgestures.py`, ses exemples `updateTaskFacet`) gagne une réponse pour un jalon
 daté et une pour le refus.
 
