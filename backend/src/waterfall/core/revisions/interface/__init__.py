@@ -311,10 +311,14 @@ from waterfall.core.revisions.interface.structures import (
     write_structure,
 )
 
+# ``tables`` (US-4800): the status of the current revision, whose definition the tables hold.
+from waterfall.core.revisions.tables import DRAFT
+
 __all__ = [
     "AMENDMENT_MERGE",
     "CLOSING_STAGES",
     "COMPOSE_STAGES",
+    "DRAFT",
     "KEPT",
     "MAIN",
     "MAIN_STRUCTURE",

@@ -49,7 +49,11 @@ from waterfall.core.indicators.offering import offer_curves_document
 from waterfall.core.indicators.shaping import Context
 from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.core.projects.interface import current_day
-from waterfall.core.revisions.interface import revision_marked_at, revision_project
+from waterfall.core.revisions.interface import (
+    revision_marked_at,
+    revision_project,
+    DRAFT,
+)
 from waterfall.platform.database import among
 from waterfall.platform.identifiers import new_id
 
@@ -209,7 +213,7 @@ def offer_curves(
     project_id = revision_project(session, revision_id)
     sources = read_curve_sources(session, Basis(project_id, revision_id, revision_id))
     marked = marking or revision_marked_at(session, revision_id) is not None
-    status = "marked" if marked else "draft"
+    status = "marked" if marked else DRAFT
     context = Context(revision_id, status, at, PROJECT, is_stored=marking)
     return offer_curves_document(
         sources.reference, sources.lines, sources.remaining, current_day(at), context

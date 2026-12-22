@@ -48,7 +48,11 @@ from waterfall.core.resource_settings.interface import (
     list_roles,
     node_labels,
 )
-from waterfall.core.revisions.interface import read_revision, read_revision_for
+from waterfall.core.revisions.interface import (
+    read_revision,
+    read_revision_for,
+    DRAFT,
+)
 from waterfall.platform.errors import (
     STATE_FORBIDS_OPERATION,
     VALIDATION_FAILED,
@@ -73,7 +77,6 @@ PROJECT_STATE = "ProjectState"
 REVISION_POINTER = "/query/revision_id"
 ORG_NODE_POINTER = "/query/org_node_id"
 MARKED = "marked"
-DRAFT = "draft"
 NOUGHT = Decimal(0)
 MONTHS_PER_YEAR = 12
 # Every role the reference holds: a page no installation fills.

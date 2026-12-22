@@ -38,7 +38,10 @@ from waterfall.core.exchanges.interface import (
     monthly_breakdown_sheet,
 )
 from waterfall.core.projects.interface import NOBODY, read_project, subproject_labels
-from waterfall.core.revisions.interface import read_revision
+from waterfall.core.revisions.interface import (
+    read_revision,
+    DRAFT,
+)
 from waterfall.platform.database import utc_now
 from waterfall.platform.identifiers import read_identifier
 
@@ -75,7 +78,6 @@ EVERY_ROLE = "Tous les rôles"
 UNIT = "Unité"
 HOURS = "Heures"
 HOURS_FORMAT = "#,##0.00"
-DRAFT = "draft"
 ZERO = Decimal("0.00")
 
 type Facts = tuple[tuple[str, str], ...]

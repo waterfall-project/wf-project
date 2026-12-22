@@ -22,6 +22,7 @@ from waterfall.core.projects.interface import no_background_task_running
 from waterfall.core.revisions.commands import RevisionState, revision_conditions
 from waterfall.core.revisions.interface.shared import found_revision, refuse
 from waterfall.core.revisions.registry import Registry
+from waterfall.core.revisions.tables import DRAFT
 from waterfall.platform.errors import STALE_LOCK_VERSION, PreconditionFailedError
 
 if TYPE_CHECKING:
@@ -72,7 +73,7 @@ def revision_rating(session: Session, project_id: UUID, revision_id: UUID) -> Re
     """Read whether a revision of a project is current, and its year of reference; or 404."""
     revision = found_revision(session, revision_id, project_id, lock=False)
     return RevisionRating(
-        project_id, revision_id, revision.status == "draft", revision.reference_year
+        project_id, revision_id, revision.status == DRAFT, revision.reference_year
     )
 
 
@@ -94,7 +95,7 @@ def update_rates(
         raise PreconditionFailedError(
             STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
         )
-    draft = revision.status == "draft"
+    draft = revision.status == DRAFT
     state = RevisionState(
         marked=not draft,
         no_task_running=no_background_task_running(session, project_id),

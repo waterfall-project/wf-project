@@ -26,7 +26,10 @@ from waterfall.api.scopes import kept_document
 from waterfall.core.costs.interface import PROJECT
 from waterfall.core.estimate.interface import CalculationContext, risk_coverage
 from waterfall.core.indicators.interface import risk_coverage_document
-from waterfall.core.revisions.interface import read_revision_for
+from waterfall.core.revisions.interface import (
+    read_revision_for,
+    DRAFT,
+)
 from waterfall.core.risks.interface import kept_coverage
 from waterfall.platform.database import utc_now
 
@@ -53,6 +56,6 @@ def get_project_risk_coverage(
         if kept is not None and coverage is not None:
             return {"context": kept["context"], **coverage}
     context = CalculationContext(
-        read.revision_id, "marked" if read.marked else "draft", utc_now(), PROJECT, is_stored=False
+        read.revision_id, "marked" if read.marked else DRAFT, utc_now(), PROJECT, is_stored=False
     )
     return risk_coverage_document(context, risk_coverage(session, project_id, read.revision_id))

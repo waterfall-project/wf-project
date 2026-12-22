@@ -25,7 +25,10 @@ from sqlalchemy import select
 from waterfall.core.cost_settings.interface import activities_named
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface.shared import found_revision
-from waterfall.core.revisions.tables import Revision
+from waterfall.core.revisions.tables import (
+    Revision,
+    DRAFT,
+)
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -103,7 +106,7 @@ def seize_current_revision(session: Session, project_id: UUID) -> UUID | None:
         .where(
             Revision.project_id == project_id,
             Revision.id == current,
-            Revision.status == "draft",
+            Revision.status == DRAFT,
         )
         .with_for_update()
     )

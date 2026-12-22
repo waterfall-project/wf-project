@@ -47,7 +47,10 @@ from waterfall.core.estimate.remaining.reviewing import (
 )
 from waterfall.core.estimate.remaining.summing import NOUGHT, LineAmount, remaining_sum
 from waterfall.core.projects.interface import subproject_labels
-from waterfall.core.revisions.interface import read_revision_for
+from waterfall.core.revisions.interface import (
+    read_revision_for,
+    DRAFT,
+)
 from waterfall.platform.registry import Registry
 
 if TYPE_CHECKING:
@@ -264,7 +267,7 @@ def remaining_indicators(
     )
     return RemainingIndicators(
         context=CalculationContext(
-            read.revision_id, "marked" if read.marked else "draft", at, "project", is_stored=False
+            read.revision_id, "marked" if read.marked else DRAFT, at, "project", is_stored=False
         ),
         total=held.total,
         by_cost_type=_ventilated(session, project_id, read, placed, held),

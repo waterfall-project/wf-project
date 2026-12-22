@@ -82,7 +82,12 @@ from waterfall.core.revisions.interface.shared import (
 )
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.states import revision_state
-from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment, Revision
+from waterfall.core.revisions.tables import (
+    CostStructure,
+    OwnEstimateAbandonment,
+    Revision,
+    DRAFT,
+)
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
@@ -983,7 +988,7 @@ def current_structures(
             (Revision.project_id == CostStructure.project_id)
             & (Revision.id == CostStructure.revision_id),
         )
-        .where(Revision.status == "draft")
+        .where(Revision.status == DRAFT)
         .order_by(CostStructure.project_id, CostStructure.id)
     )
     if reference_year is not None:

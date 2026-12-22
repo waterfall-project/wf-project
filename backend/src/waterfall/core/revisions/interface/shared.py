@@ -305,7 +305,7 @@ def hold_current_revision(session: Session, project_id: UUID) -> UUID | None:
         .where(
             Revision.project_id == project_id,
             Revision.id == current,
-            Revision.status == "draft",
+            Revision.status == DRAFT,
         )
         .with_for_update(read=True)
     )
