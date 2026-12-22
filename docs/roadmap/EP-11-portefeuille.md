@@ -1258,6 +1258,9 @@ pas en silence ce que le document a décidé.
   d'images et les sauvegardes sont les seules fonctions d'échange hors tableau. » : un test
   confronte les opérations du contrat qui déposent ou rendent un fichier au tableau des flux de la
   spécification ; aucune opération du portefeuille n'en est ;
+- écart : `WF-INTF-0150-A` — « Un import déposé et appliqué par un client du contrat autre que le
+  front suit les mêmes contrôles et donne le même compte rendu que par l'IHM. » : ajouté par la
+  spécification 1.0.16 (#6016) ; EP-47 le réalise (US-5320) ;
 - propre à l'US : les exemples chiffrés du relevé qui ne sont pas un calcul du noyau —
   exploitation, observabilité, front — sont déclarés hors du harnais dans une liste versionnée,
   chacun avec sa raison et l'EPIC qui le prouve autrement (décision de l'auteur du 2026-11-17) ;

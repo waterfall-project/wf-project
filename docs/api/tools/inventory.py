@@ -52,15 +52,19 @@ FAMILIES: list[tuple[str, str]] = [
 
 # Why a whole requirement domain legitimately has no surface in the contract.
 REASONS: dict[str, str] = {
+    "ADM": "Le compte technique (WF-ADM-0210), ajouté par la spécification 1.0.16 : EP-47 écrit "
+    "son contrat (US-5290), dont les issues s'ouvrent avec celles de ses lots.",
     "ARC": "Choix d'architecture interne : noyau unique, rôles des composants de données, "
     "empaquetage, autorité du serveur, absence d'état. Ils se vérifient sur le dépôt "
-    "et le déploiement.",
+    "et le déploiement. Les clients du contrat (WF-ARC-0120), ajoutés par la spécification "
+    "1.0.16 : EP-47 écrit ce que le contrat en dit (US-5320).",
     "CMP": "Compatibilité des navigateurs et largeurs d'affichage : propriété du front.",
     "DAT": "Partitionnement et migrations : propriétés du schéma, invisibles du contrat.",
     "EXP": "Exploitation : environnements, amorçage, mise à jour, perte maximale. Aucune "
     "n'est une opération d'API.",
-    "DEV": "Le détail du plan de charge et la projection de dépenses, ajoutés par la "
-    "spécification 1.0.6 : leur contrat reste à écrire, avec EP-10 (#3181, #3182).",
+    "DEV": "La page de chiffrage (WF-DEV-0110), ajoutée par la spécification 1.0.16 : EP-46 la "
+    "réalise sur les opérations du devis et du reste à engager, et y écrit ce que le contrat "
+    "en cite.",
     "IHM": "Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent "
     "dans le front.",
     "IND": "La marque d'une survenance sur les courbes de valeur acquise (WF-IND-0140), ajoutée "
