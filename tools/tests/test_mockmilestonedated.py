@@ -11,7 +11,7 @@ from typing import Any, cast
 
 import pytest
 
-from wftools import mockdata, mockdating, mockgestures, mockmilestonedated, mockwitness
+from wftools import REPOSITORY, mockdata, mockdating, mockgestures, mockmilestonedated, mockwitness
 from wftools.mockstructure import described
 from wftools.mockwrites import amended, on_task
 
@@ -27,7 +27,14 @@ def _json(value: Any) -> Any:
 
 
 def test_both_examples_are_written_with_the_named_ones() -> None:
-    assert set(mockmilestonedated.examples()) <= set(mockdata.named())
+    # The generator is not run again, it takes minutes: make mock-data-up-to-date fails on a
+    # name declared generated that it does not write, so declared and versioned here is enough.
+    examples = mockmilestonedated.examples()
+    assert set(examples) == {"task_milestone_dated.json", "task_milestone_dates_refused.json"}
+    assert set(examples) <= set(mockdata.declared_names())
+    for name, example in examples.items():
+        versioned = REPOSITORY / "fixtures" / "api" / name
+        assert versioned.read_text(encoding="utf-8") == mockdata.render(example)
 
 
 def test_the_date_entered_places_the_whole_milestone_at_the_start_of_its_day() -> None:
