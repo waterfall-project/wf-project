@@ -30,8 +30,6 @@ if TYPE_CHECKING:
 
     from waterfall.platform.database import Database
 
-REQUIREMENT = "WF-REV-0080-A"
-
 
 @pytest.fixture
 def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRealm) -> Scene:
@@ -87,7 +85,7 @@ def rows_and_kept(stage: Scene, base: dict[str, Any], read: dict[str, Any]) -> t
     return rows, bytes(read_body(kept).body)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_critical_task_lengthened_modifies_it_the_tasks_it_moves_and_their_summaries_alone(
     api: ContractClient, stage: Scene, pair: tuple[dict[str, Any], dict[str, Any]]
 ) -> None:
@@ -121,7 +119,7 @@ def test_a_critical_task_lengthened_modifies_it_the_tasks_it_moves_and_their_sum
     assert rows == kept
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_task_that_enters_the_critical_path_without_moving_is_unchanged(
     api: ContractClient, stage: Scene, pair: tuple[dict[str, Any], dict[str, Any]]
 ) -> None:

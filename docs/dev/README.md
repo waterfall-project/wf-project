@@ -4825,6 +4825,16 @@ revision index included (WF-QUA-0010).
 - **TypeScript** — Vitest or Playwright: the identifier between square brackets in the title,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
 
+A citation the report cannot read is refused, never resolved nor guessed (US-3450):
+`make requirements` fails, naming the file and the line, on
+
+- a mark `requirement` or `story` one argument of which is not a string written out, in the back as
+  in the tools: a constant (`requirement(REQUIREMENT)`), an f-string, a concatenation by `+`, a
+  starred or a named argument. The mark `unexecuted`, whose argument is a reason and not a
+  citation, keeps its constants;
+- a title of a TypeScript test that holds between brackets the identifier of a requirement without
+  its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`).
+
 A test cites the requirement whose Vérif it exercises, not the one it talks about. A test that
 covers no requirement — a tool, an implementation detail — cites none.
 

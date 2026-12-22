@@ -624,3 +624,133 @@ class TestPlain:
         ("test_c", "US-2160", True),
         ("test_d", "WF-QUA-0030-A", True),
     ]
+
+
+# US-3450: a citation the report cannot read fails it, instead of being lost.
+
+UNREADABLE_MARKS = {
+    "a constant on a test": "@pytest.mark.requirement(CITED)\ndef test_a(): ...\n",
+    "a story by a constant": "@pytest.mark.story(CITED)\ndef test_a(): ...\n",
+    "a constant after a string": (
+        '@pytest.mark.requirement("WF-QUA-0020-A", CITED)\ndef test_a(): ...\n'
+    ),
+    "a constant on a class": (
+        "@pytest.mark.requirement(CITED)\nclass TestA:\n    def test_a(self): ...\n"
+    ),
+    "a constant on a method": (
+        "class TestA:\n    @pytest.mark.requirement(CITED)\n    def test_a(self): ...\n"
+    ),
+    "a pytestmark alone": "pytestmark = pytest.mark.requirement(CITED)\n",
+    "a pytestmark in a list": "pytestmark = [pytest.mark.requirement(CITED)]\n",
+    "a case of a parametrize": (
+        '@pytest.mark.parametrize("x", [pytest.param(1, marks=pytest.mark.requirement(CITED))])\n'
+        "def test_a(x): ...\n"
+    ),
+    "a mark built apart": "MARKED = pytest.mark.requirement(CITED)\n",
+    "a mark imported by its name": (
+        "from pytest import mark\n\n@mark.requirement(CITED)\ndef test_a(): ...\n"
+    ),
+    "a mark imported under another name": (
+        "from pytest import mark as m\n\n@m.requirement(CITED)\ndef test_a(): ...\n"
+    ),
+    "a starred argument": '@pytest.mark.requirement(*["WF-QUA-0010-A"])\ndef test_a(): ...\n',
+    "a named argument": '@pytest.mark.story(story="US-2160")\ndef test_a(): ...\n',
+    "an f-string": '@pytest.mark.requirement(f"WF-QUA-{1:04}-A")\ndef test_a(): ...\n',
+    "a concatenation": '@pytest.mark.requirement("WF-QUA-" + "0010-A")\ndef test_a(): ...\n',
+    "a number": "@pytest.mark.requirement(10)\ndef test_a(): ...\n",
+}
+
+
+@pytest.mark.story("US-3450")
+@pytest.mark.parametrize("case", UNREADABLE_MARKS)
+def test_a_mark_that_cites_otherwise_than_by_a_string_written_out_fails_the_reading(
+    case: str,
+) -> None:
+    head = 'import pytest\n\nCITED = "WF-QUA-0010-A"\n\n'
+    source = head + UNREADABLE_MARKS[case]
+    cites = ("mark.requirement(", "mark.story(", "m.requirement(")
+    line = next(
+        number
+        for number, text in enumerate(source.splitlines(), 1)
+        if any(cite in text for cite in cites)
+    )
+    with pytest.raises(
+        coverage.UnreadableCitationError, match=rf"^backend/tests/t\.py:{line}: .*written out"
+    ):
+        coverage.python_citations("backend/tests/t.py", source, "back")
+
+
+@pytest.mark.story("US-3450")
+def test_a_reason_by_a_constant_and_a_method_named_as_a_mark_are_not_refused() -> None:
+    source = """
+import pytest
+
+REASON = "no docker"
+
+
+@pytest.mark.unexecuted(REASON)
+@pytest.mark.requirement("WF-QUA-0010-A", "WF-QUA-" "0020-A")
+def test_a(plan) -> None:
+    plan.story(REASON)
+"""
+    found = coverage.python_citations("tools/tests/t.py", source, "tools")
+    assert [(c.requirement, c.executed) for c in found] == [
+        ("WF-QUA-0010-A", False),
+        ("WF-QUA-0020-A", False),
+    ]
+
+
+@pytest.mark.story("US-3450")
+@pytest.mark.parametrize(
+    "title",
+    [
+        '"walks [WF-REV-0090]"',
+        '"walks [US-4220, WF-REV-0090]"',
+        '"walks [WF-REV-0080-A, WF-REV-0090]"',
+        '"walks [WF-REV-0090, WF-REV-0080-A]"',
+        '"walks [WF-REV-0080-A] [WF-REV-0090]"',
+        "`walks ${name} [WF-REV-0090]`",
+        "`walks [WF-REV-0090-${revision}]`",
+    ],
+)
+@pytest.mark.parametrize("call", ["it", "test.skip", "describe"])
+def test_a_title_that_cites_a_requirement_without_its_revision_letter_fails_the_reading(
+    call: str, title: str
+) -> None:
+    source = f'import {{ describe, it, test }} from "vitest";\n\n{call}({title}, () => {{}});\n'
+    with pytest.raises(
+        coverage.UnreadableCitationError,
+        match=r"^frontend/src/a\.test\.ts:3: .*WF-REV-0090 without its revision letter$",
+    ):
+        coverage.typescript_citations("frontend/src/a.test.ts", source, "front")
+
+
+@pytest.mark.story("US-3450")
+def test_a_requirement_out_of_brackets_or_with_its_letter_among_others_is_not_refused() -> None:
+    source = """\
+// [WF-REV-0090]
+it("walks as WF-REV-0090 says [WF-REV-0080-A]", () => { expect("[WF-REV-0090]"); });
+it("walks [US-3160, WF-RIS-0040-A]", () => {});
+"""
+    found = coverage.typescript_citations("frontend/src/a.test.ts", source, "front")
+    assert [c.requirement for c in found] == ["WF-REV-0080-A"]
+
+
+@pytest.mark.story("US-3450")
+def test_an_unreadable_citation_fails_the_report_naming_its_file_and_line(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = 'import pytest\n\nCITED = "WF-QUA-0010-A"\n\n\n@pytest.mark.requirement(CITED)\n'
+
+    def one_file(_declaration: paths.Declaration, _repository: Path = Path()) -> list[Citation]:
+        return coverage.python_citations(
+            "tools/tests/t.py", source + "def test_a(): ...\n", "tools"
+        )
+
+    monkeypatch.setattr(coverage, "citations", one_file)
+    monkeypatch.setattr(roadmap, "read", lambda: ())
+    monkeypatch.setattr(projection, "read", lambda: document(("WF-QUA-0010-A", "F0")))
+    assert coverage.main([]) == 1
+    captured = capsys.readouterr()
+    assert captured.err.startswith("tools/tests/t.py:6: pytest.mark.requirement(CITED) cites by")
+    assert captured.out == ""

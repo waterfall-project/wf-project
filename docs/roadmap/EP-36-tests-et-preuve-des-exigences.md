@@ -1182,7 +1182,7 @@ sauté « non exécuté » (US-2440) : la garde des sauts vaut pour tout parcour
 
 ## US-3450 — `make requirements` refuse une citation qu'il ne lit pas, et les citations fautives sont corrigées
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outil du dépôt
 - **opérations** : aucune
 - **issue** : #4615

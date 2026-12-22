@@ -45,7 +45,6 @@ if TYPE_CHECKING:
     from waterfall.platform.queue import TaskQueue
     from waterfall.platform.settings import ServiceSettings
 
-REQUIREMENT = "WF-REV-0060-A"
 # An instant of the year after the one the first revision is priced at.
 LATER = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
 TASKS = "/api/v1/tasks"
@@ -119,7 +118,7 @@ def opened_by(stage: Scene, source: object) -> tuple[UUID, int]:
     return row[0], row[1]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_a_risk_declared_without_a_current_revision_opens_it_with_its_disbursements_projected(
     api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -136,7 +135,7 @@ def test_a_risk_declared_without_a_current_revision_opens_it_with_its_disburseme
     assert {label: found[label] for label in PROJECTED} == PROJECTED
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_an_occurrence_without_a_current_revision_opens_it_with_its_disbursements_projected(
     api: ContractClient, project: Costed, worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -167,7 +166,7 @@ def test_an_occurrence_without_a_current_revision_opens_it_with_its_disbursement
     assert found[SEARCH] == Decimal("123.60")
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_a_merge_without_a_current_revision_opens_it_with_its_disbursements_projected(
     api: ContractClient, project: Costed, worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
