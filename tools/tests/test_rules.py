@@ -9,6 +9,8 @@ fault's and not the scratch file's.
 
 The tests of the TC exemption list of `ruff.toml` (US-1360, a tool of the repository) read that
 file: each module of `api/` that declares routes has its line, with the three rules, in order.
+
+The last test (US-4860, #4638) holds that ``test_grafanalive`` imports no other module of test.
 """
 
 import ast

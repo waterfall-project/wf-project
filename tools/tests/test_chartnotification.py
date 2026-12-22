@@ -16,10 +16,11 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from dashboards import DASHBOARDS, board
 from test_alerts import by_compose, checked_configuration
 from test_chartprometheus import PRODUCTION, configuration, container, environment, named, rendered
 from test_exporters import OPERATOR_POSTGRESQL, OPERATOR_REDIS
-from test_notification import DASHBOARDS, accepted, board
+from test_notification import accepted
 
 from wftools.chart import SECRET_KEYS, ChartError
 

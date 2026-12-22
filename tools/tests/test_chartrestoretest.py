@@ -802,9 +802,15 @@ def test_the_pod_with_the_wait_is_read_once_it_has_ended_and_not_before() -> Non
 
 @pytest.mark.story("US-4860")
 @pytest.mark.parametrize(
-    "name", [chartrestoretest.STAND_IN, chartrestoretest.DECOY], ids=["stand-in", "decoy"]
+    ("caller", "name"),
+    [
+        ("hold", chartrestoretest.STAND_IN),
+        ("hold", chartrestoretest.DECOY),
+        ("confined_at_start", chartrestoretest.DECOY),
+    ],
+    ids=["stand-in", "decoy", "decoy-at-start"],
 )
-def test_a_pod_to_probe_without_an_address_fails_the_trial(name: str) -> None:
+def test_a_pod_to_probe_without_an_address_fails_the_trial(caller: str, name: str) -> None:
     # #6213: a probe of no address reaches nothing, which would pass for closed.
     class Homeless(Cluster):
         def read(self, command: list[str]) -> tuple[int, str]:
@@ -816,8 +822,33 @@ def test_a_pod_to_probe_without_an_address_fails_the_trial(name: str) -> None:
 
     cluster = Homeless()
     with pytest.raises(TrialError, match=f"the pod {name} has no address"):
-        trial_on(cluster).hold()
-    assert not probes_of_the_stand_in(cluster)
+        getattr(trial_on(cluster), caller)()
+    # Deleted, the trial played again makes it anew.
+    assert deleted(name) in cluster.ran
+    if name == chartrestoretest.STAND_IN:
+        assert not probes_of_the_stand_in(cluster)
+    else:
+        # Nothing goes on after the decoy: no test planned, no pod started to probe it.
+        assert [said.split()[4] for said in cluster.ran if " run " in said] == [name]
+        assert not [said for said in cluster.ran if "schedule-restore-test" in said]
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.parametrize("caller", ["hold", "confined_at_start"])
+def test_a_decoy_that_never_listens_fails_the_trial_and_is_deleted(caller: str) -> None:
+    # #6213: left behind, it would fail the trial played again on AlreadyExists.
+    class Deaf(Cluster):
+        def read(self, command: list[str]) -> tuple[int, str]:
+            said = " ".join(command)
+            if f"exec {chartrestoretest.DECOY} " in said:
+                self.ran.append(said)
+                return 1, ""
+            return super().read(command)
+
+    cluster = Deaf()
+    with pytest.raises(TrialError, match="the decoy did not listen"):
+        getattr(trial_on(cluster), caller)()
+    assert deleted(chartrestoretest.DECOY) in cluster.ran
 
 
 class Listed(Cluster):

@@ -260,8 +260,8 @@ class RestoreTestTrial:
         restoretest_trial.deposited_backup(
             self.sql, self.schedule("trial-schedule-backup"), self.read, self.clock
         )
-        decoy = self.decoy()
         try:
+            decoy = self.decoy()
             for command in self.schedule("trial-schedule-restore-test"):
                 _output(self.read, command, "the schedule of the test")
             pod = self.running()
@@ -364,6 +364,10 @@ class RestoreTestTrial:
         remains, rather than waiting ``TEST_PATIENCE`` (#6214). The scheduler makes the Job before
         its own Job completes, which ``hold`` waits for: a Job there with no pod yet is a pod not
         yet made, waited for.
+
+        So a schedule that made no Job — its creation refused once — fails the trial here at once,
+        saying so (« the schedule made none »): a failure meant (#6214), the next periodic schedule
+        is not waited for.
         """
         deadline = self.clock.now() + TEST_PATIENCE
         while self.clock.now() < deadline:
@@ -525,8 +529,8 @@ class RestoreTestTrial:
         )
         template = cast("dict[str, Any]", json.loads(described)["spec"]["template"])
         wait = cast("dict[str, Any]", template["spec"]["initContainers"][0])
-        decoy = self.decoy()
         try:
+            decoy = self.decoy()
             self.at_once(WITNESS, _labels(template), decoy, [])
             self.at_once(FIRST_SECOND, _labels(template), decoy, [wait])
             try:

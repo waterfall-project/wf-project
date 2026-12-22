@@ -481,3 +481,42 @@ def test_the_stand_in_listens_on_every_address_and_every_port_of_the_test(
         runpy.run_path(str(program))
     assert [port for _, port in bound] == [5432, 8000, 8080, 9000]
     assert all(ipaddress.IPv4Address(host).is_unspecified for host, _ in bound)
+
+
+LISTENERS = {
+    "api": (chartrestoretest.LISTENING, [8000]),
+    "decoy": (chartrestoretest.LISTENS, [5432]),
+    "stand-in": (chartrestoretest.STANDS_IN, [5432, 8000, 8080, 9000]),
+}
+"""The programs that ask a pod whether it listens, and the ports each must try."""
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.parametrize(
+    ("asked", "refused"),
+    [(asked, refused) for asked, (_, ports) in LISTENERS.items() for refused in [None, *ports]],
+)
+def test_a_pod_is_said_to_listen_only_if_every_port_of_its_loopback_accepts(
+    asked: str, refused: int | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # #6213: the program run in the pod, against connections of the test.
+    source, ports = LISTENERS[asked]
+    program = tmp_path / "listening.py"
+    program.write_text(source, encoding="utf-8")
+    tried: list[tuple[str, int]] = []
+
+    def connect(address: tuple[str, int], timeout: float) -> SimpleNamespace:
+        assert timeout > 0
+        tried.append(address)
+        if address[1] == refused:
+            raise REFUSED
+        return SimpleNamespace(close=lambda: None)
+
+    monkeypatch.setattr(socket, "create_connection", connect)
+    if refused is None:
+        runpy.run_path(str(program))
+        assert tried == [(LOOPBACK, port) for port in ports]
+    else:
+        with pytest.raises(ConnectionRefusedError):
+            runpy.run_path(str(program))
+        assert tried == [(LOOPBACK, port) for port in ports[: ports.index(refused) + 1]]
