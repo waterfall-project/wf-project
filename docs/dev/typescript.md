@@ -196,7 +196,8 @@ filtre de la vue posé dans l'en-tête sans lien.
 - Un test unitaire est un fichier `*.test.ts` ou `*.test.tsx` à côté de son code ; un
   parcours de bout en bout vit dans `frontend/e2e/`.
 - Un test qui porte le Vérif d'une exigence la cite entre crochets dans son titre :
-  `it("… [WF-IHM-0010-A]", …)`.
+  `it("… [WF-IHM-0010-A]", …)`. Une exigence entre parenthèses, `(WF-IHM-0010-A)`, est une
+  mention, jamais une citation : `make requirements` ne la compte ni ne la refuse.
 - Il reçoit les données du contrat — `frontend/src/test/fixtures.ts` lit les exemples de
   `fixtures/api/` —, jamais un objet inventé qui n'a pas la forme d'une réponse.
   Un exemple servi au front vit sous `fixtures/api/`, en objet Example d'OpenAPI, et se
