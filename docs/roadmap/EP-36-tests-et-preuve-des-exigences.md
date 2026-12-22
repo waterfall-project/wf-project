@@ -523,6 +523,13 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
   `epic/EP-36` qui suit EP-39 garde la version d'EP-36 du parcours (lecture de `result_url`) et
   retire `BACKUP_INSTANT_GRAIN` de `frontend/e2e/bounds.ts` ;
 - #7111, #7120 (vus une fois, en local) et #7117 (horloges entre répliques) : sans suite.
+- #7157 — `branch-marks.spec.ts`, venu d'EP-45, garde une copie de l'ancienne `reachByKeyboard` :
+  un lot ajouté, US-4760c #7165, sonnet, ≈ 50, après US-4730b ;
+- #7155 — au-delà de quatre rôles, les barres du plan de charge reprennent la couleur et le motif
+  du premier (Vérif de `WF-IHM-0070-A`) : un lot ajouté, US-4850b #7166, sonnet, ≈ 80, après
+  US-4850 ;
+- #7153 — `test_migration_simple_invariants`, une contrainte de partition nommée `_key1`, vue une
+  fois en local : surveillé, un lot s'il paraît dans la CI ou la file.
 - #7131 — vingt-deux titres du front qui citent une exigence dans un crochet à plusieurs éléments,
   que `make requirements` ne lit pas, et #7140 — une marque d'exigence posée dans un `pytest.param`
   ou rangée dans un nom, ignorée sans erreur : un lot ajouté, US-3450b #7141, opus, ≈ 230, après
@@ -1456,8 +1463,8 @@ L4 #7100 — les exemples du noyau calculés en SQL, par une extraction pure con
 exemples qui attendaient une fonction qu'EP-44 livre (#6608) sont retirés par US-4820 #6376, après
 la reprise de `main` qui a suivi EP-44 (décision de l'auteur du 2026-12-17). La liste et sa
 tolérance restent pour les sept exemples qui attendent EP-45, arrivés par cette reprise ; EP-45 les
-retire (décision de l'auteur du 2026-12-19), et la reprise de `main` après lui, US-4730b #7101,
-apporte leurs tests. L4 ferme le premier critère et l'US. Un exemple du noyau n'entre jamais dans la
+retire (décision de l'auteur du 2026-12-19) ; leurs tests du harnais sont écrits par US-4730c #7163,
+après L4, qui ferme le premier critère et l'US (décision de l'auteur du 2026-12-22). Un exemple du noyau n'entre jamais dans la
 liste hors du harnais : la liste « en attente » n'en est pas une.
 
 Le 2026-12-21 (décision de l'auteur, sur la conception proposée par le livreur d'US-4730/L2 dans
@@ -1467,9 +1474,21 @@ la règle est déjà pure ou se sépare simplement de la session, et #6610 à #6
 (≈ 850) : la mise à jour, la fusion et la survenance. US-4730/L4 #7100 (≈ 730) : les taux — la
 règle gardée aussi en SQL pour la grille, un test sur base comparant les deux —, l'activité, la
 capacité d'un rôle, tout en Python, la probabilité, éprouvée sans base, et la gravité, une
-fonction pure sur les totaux par catégorie d'EP-45 ; il passe l'US `fini`. Une phrase qui dit une
+fonction pure sur les totaux par catégorie d'EP-45. Une phrase qui dit une
 non-écriture garde cette part au test sur base, nommé en commentaire. L3 et L4 attendent la
 reprise de `main` après EP-45, US-4730b #7101, qu'attend aussi US-4810b #7079.
+
+Le 2026-12-22 (décision de l'auteur, sur les trois questions du livreur d'US-4730b dans #7101) :
+- les six exemples nouveaux de la spécification 1.0.16 entrent dans la liste « en attente » et son
+  gel, la borne passant de 28 à 34 : cinq attendent EP-46 (US-5240, US-5250) ou EP-48 (US-5350), et
+  chacun de ces EPIC retire les siens ; `WF-INTF-0100-A#f5da` (EP-45, US-4950) est tenu au nom
+  d'US-4730c ;
+- un lot ajouté, US-4730c #7163 (opus, ≈ 300), après L4, « Pas avec » L2 et L3 : les tests du
+  harnais des six exemples d'EP-45 encore « en attente » (`WF-REV-0100-A` ×3, `WF-REV-0110-A#5fd3`,
+  `WF-RIS-0010-A#777a`, `WF-RIS-0030-A#16c9`) et de `WF-INTF-0100-A#f5da` ; il ferme le premier
+  critère et passe l'US `fini`, à la place de L4 ;
+- la borne de `service / paths` est confirmée à 35 min ; US-4730b retire la phrase de
+  `service.yml` qui en renvoyait la valeur à US-4840.
 
 **Conception de l'extraction** (validée par l'auteur le 2026-12-21, #6591). Une fonction extraite
 reste dans le module où vit sa règle, et le code qui la portait l'appelle : la règle n'est pas
