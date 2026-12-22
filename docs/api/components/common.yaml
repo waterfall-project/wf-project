@@ -82,8 +82,9 @@ WorkInstantWrite:
     them in from that calendar, the start at the beginning of its day (`0`), the finish at the
     end of the hours the calendar grants that day — `8` on a Friday of an eight-hour
     calendar —, except for a milestone in manual mode, whose single date is at the beginning of
-    its day whichever end is sent (`TaskFacetUpdate`, #7095). A date on a day with no working hour at all on the applicable calendar is
-    refused, and the refusal names the next working day; nothing is written (WF-PLA-0020;
+    its day whichever end is sent (`TaskFacetUpdate`, #7095). A date on a day
+    with no working hour at all on the applicable calendar is refused, and the refusal
+    names the next working day; nothing is written (WF-PLA-0020;
     #1271): 422 `VALIDATION_FAILED`, `fields` on `/start/date` or `/finish/date` with
     `NON_WORKING_DAY` — `/task/start/date` or `/task/finish/date` at creation —,
     `fields[].params.date` the date sent and `next_working_day` the next
