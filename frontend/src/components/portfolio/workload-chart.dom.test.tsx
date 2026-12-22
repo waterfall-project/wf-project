@@ -76,10 +76,10 @@ const NODE_WORKLOAD = example("portfolio_workload_org_node") as Workload;
 /** The capacity of the perimeter of the example, as the screen says it in English. */
 const CAPACITY = `${formatDecimal(WORKLOAD.capacity_monthly_hours, "en")} h per month`;
 
-/** The symbols of the patterns, which the first roles take, in their order. */
-const SYMBOLS = ["circle", "triangle", "rect", "diamond"];
+/** The symbols of the patterns, which the roles take in their order, the fifth the first again. */
+const SYMBOLS = ["circle", "triangle", "rect", "diamond", "circle"];
 
-/** The symbols the first roles of a workload bear, each that of its rank: one per symbol. */
+/** The symbols the roles of a workload bear, each that of its rank. */
 function symbolsOf({ roles }: Workload) {
   return SYMBOLS.slice(0, roles.length);
 }
@@ -105,6 +105,11 @@ function drawn() {
   return { option, series: [option?.series].flat() as (BarSeriesOption | LineSeriesOption)[] };
 }
 
+/** The distinct patterns of the series of an option, whole: symbol, size and layout. */
+function patternsOf(series: BarSeriesOption[]) {
+  return new Set(series.map((each) => JSON.stringify(each.itemStyle?.decal)));
+}
+
 /** The series that draws the capacity: the one that marks a line. */
 function capacityOf(series: (BarSeriesOption | LineSeriesOption)[]) {
   return series.find((each) => each.markLine !== undefined) as LineSeriesOption;
@@ -127,13 +132,15 @@ describe("the aggregated workload in a stack of bars", () => {
     );
     // In plain colours: the palette says the account never asked for the patterns.
     expect(roles.map((each) => each.itemStyle?.decal)).toEqual(roles.map(() => undefined));
-    // With them, each of the first roles bears the pattern of the symbol of its rank.
+    // With them, each role bears the pattern of the symbol of its rank, and no two the same one:
+    // the fifth, whose symbol is the first's, has another texture.
     const patterned = charts.props.at(-1)?.option({ ...PALETTE, patterns: true });
-    expect(
-      ([patterned?.series].flat() as BarSeriesOption[])
-        .slice(0, symbolsOf(WORKLOAD).length)
-        .map((each) => each.itemStyle?.decal),
-    ).toMatchObject(symbolsOf(WORKLOAD).map((symbol) => ({ symbol })));
+    const withPatterns = ([patterned?.series].flat() as BarSeriesOption[]).slice(0, count);
+    expect(withPatterns.map((each) => each.itemStyle?.decal)).toMatchObject(
+      symbolsOf(WORKLOAD).map((symbol) => ({ symbol })),
+    );
+    expect(count).toBe(5);
+    expect(patternsOf(withPatterns).size).toBe(count);
     expect(roles.map((each) => each.data)).toEqual(
       WORKLOAD.roles.map((role) =>
         role.months.map(({ month, hours }) => [`${month}-01T00:00:00Z`, hours]),
@@ -307,10 +314,9 @@ describe("the export of the aggregated workload", () => {
       const roles = (option.series as BarSeriesOption[]).filter((each) => each.type === "bar");
       expect(roles).toHaveLength(NODE_WORKLOAD.roles.length);
       expect(
-        roles
-          .slice(0, expected.length)
-          .map((each) => (each.itemStyle?.decal as { symbol?: string } | undefined)?.symbol),
+        roles.map((each) => (each.itemStyle?.decal as { symbol?: string } | undefined)?.symbol),
       ).toEqual(expected);
+      expect(patternsOf(roles).size).toBe(patterns ? roles.length : 1);
     },
   );
 });
