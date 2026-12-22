@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { TIME_ZONE } from "@/i18n/format";
+import { formatDecimal, TIME_ZONE } from "@/i18n/format";
 import { example } from "@/test/fixtures";
 import { textOfMarkup } from "@/test/page-stream";
 
@@ -67,7 +67,7 @@ describe("the shares of the portfolio, never « 0 % » when they are not nil (#6
   });
 
   it("says a load too small to show below the smallest shown", () => {
-    // A variant of `portfolio_workload`: the load of the first month of the first role, 0.966,
+    // A variant of `portfolio_workload`: the load of the first month of the first role, 0.9637,
     // changed to 0.00003.
     const workload = example("portfolio_workload") as Schemas["PortfolioWorkload"];
     const [role, ...others] = workload.roles;
@@ -81,7 +81,7 @@ describe("the shares of the portfolio, never « 0 % » when they are not nil (#6
         workload={{ ...workload, roles: [{ ...role, months: [load, ...rest] }, ...others] }}
       />,
     );
-    expect(said).toContain(`636,241.09 h ${TINY}`);
+    expect(said).toContain(`${formatDecimal(month.hours, "en")} h ${TINY}`);
   });
 
   it("says a conversion rate too small to show below the smallest shown", () => {

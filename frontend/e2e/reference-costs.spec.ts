@@ -174,10 +174,11 @@ test("reads the settings of the resources, the risks and the indicators outside 
   // among them only then (WF-REF-0150), whatever the fake back answers without the parameter.
   await page.goto("/reference/resources?role_is_active=all");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres de ressources");
-  // The header, the five roles, the totals; the header, the two calendars, the totals.
+  // The header, the five roles of the witness and the two of the other projects of the portfolio
+  // (US-4850), the totals; the header, the two calendars, the totals.
   await expect(
     page.getByRole("grid", { name: "Rôles de ressources" }).getByRole("row"),
-  ).toHaveCount(7);
+  ).toHaveCount(9);
   await expect(page.getByRole("grid", { name: "Calendriers" }).getByRole("row")).toHaveCount(4);
   await expect(page.getByRole("treegrid", { name: "Arbre d’organisation" })).toBeVisible();
 
