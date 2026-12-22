@@ -84,8 +84,8 @@ lignes, des tâches, des révisions et le référentiel ; les phrases qui demand
 | `WF-DEV-0040-A` | Année de consommation d’une ligne | entière | US-1490 |
 | `WF-DEV-0010-A` | Taux horaires requis pour le calcul à la création d’un chiffrage | début — close en EP-08 | US-1490, US-1510 |
 | `WF-PLA-0010-A` | Calendrier applicable à une tâche | fin — amorcée en EP-06 | US-1490 |
-| `WF-DAT-0090-A` | Intégrité déclarée en base | fin — amorcée en EP-03, EP-04, EP-06 | US-1490 |
-| `WF-DAT-0100-A` | Types des grandeurs | fin — amorcée en EP-03, EP-06 | US-1490 |
+| `WF-DAT-0090-A` | Intégrité déclarée en base | fin — amorcée en EP-03 | US-1490 |
+| `WF-DAT-0100-A` | Types des grandeurs | fin — amorcée en EP-02, EP-03 | US-1490 |
 | `WF-DAT-0010-A` | Copie complète des révisions | fin — amorcée en EP-04 | US-1490 |
 | `WF-DAT-0020-A` | Immuabilité garantie par la base | fin — amorcée en EP-04 | US-1490 |
 | `WF-DAT-0080-A` | Régimes de suppression | fin — amorcée en EP-03, EP-04 | US-1490 |
@@ -115,7 +115,7 @@ lignes, des tâches, des révisions et le référentiel ; les phrases qui demand
 | `WF-INTF-0100-A` | Import du devis (FLX-03) | début — close en EP-08 | US-1550 |
 | `WF-INTF-0110-A` | Export du devis (FLX-04) | entière | US-1550 |
 | `WF-INTF-0180-A` | Formats indépendants de la langue | fin — amorcée en EP-02 | US-1550 |
-| `WF-INTF-0080-A` | Contrôle et confirmation des imports Excel | fin — amorcée en EP-06 | US-1550 |
+| `WF-INTF-0080-A` | Contrôle et confirmation des imports | fin — amorcée en EP-06 | US-1550 |
 | `WF-INTF-0090-A` | Imports et révisions marquées | début — close en EP-08, amorcée aussi en EP-06 | US-1550 |
 | `WF-INTF-0040-A` | Imports MS Project | fin — amorcée en EP-06 | US-1550 |
 | `WF-INTF-0050-A` | Exports MS Project | fin — amorcée en EP-06 | US-1550 |
@@ -1122,7 +1122,7 @@ sans construire un second arbre.
 - `WF-DAT-0100-A` — « Un montant de 0,10 additionné dix fois donne exactement 1,00. » : un test
   sans base ;
 - `WF-DAT-0100-A` — « Deux tâches de quatre heures liées fin à début, sur un calendrier de huit
-  heures, commencent et finissent le même jour. » : constaté par EP-06 ;
+  heures, commencent et finissent le même jour. » : constaté par US-3360 d'EP-36 ;
 - écart : `WF-DAT-0100-A` — « Un nombre ou un montant calculé qui dépasse ce que sa colonne tient
   est refusé, au champ qui le provoque, sans rien écrire. » : ajouté par la spécification 1.0.6
   (#3100) ; EP-24 l'éprouve (US-1980) ;

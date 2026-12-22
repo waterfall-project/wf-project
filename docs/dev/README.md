@@ -4685,7 +4685,10 @@ are the test cases to come. `make roadmap` confronts the roadmap with the docume
   is cited whole, full stop included; apostrophes and typographic spaces do not count;
 - on a requirement of the table of an epic that none of its stories cites, unless the epic is
   `à planifier`;
-- on a requirement that no epic closes, or that several close.
+- on a requirement that no epic closes, or that several close;
+- on a table row whose title is not the one of the document, or whose « Portée » is not one of the
+  three forms of the roadmap's README or has nothing answering at the other end;
+- on a roadmap README that states another number of requirements than the document, or none.
 
 It lists, without failing, the F0 requirements that no story cites yet: their number decreases as
 the stories of the following epics are written. The tool reads only the repository: the state of the

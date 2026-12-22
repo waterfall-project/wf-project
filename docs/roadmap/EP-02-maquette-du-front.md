@@ -86,10 +86,10 @@ modification du contrat aujourd'hui, et une migration de base dans deux ans.
 | `WF-IHM-0070-A` | Une échelle de signalement commune, lisible sans couleur | entière | US-0160 |
 | `WF-IHM-0080-A` | Traitements longs | début — close en EP-09 | US-0180 |
 | `WF-IHM-0090-A` | Refus et commandes indisponibles | entière | US-0170 |
-| `WF-IHM-0110-A` | Annulation et rétablissement des saisies | début — close en EP-06 | US-0140 |
-| `WF-IHM-0130-A` | Filtrage des tables et export des graphiques | début — close en EP-11 | US-0240 |
+| `WF-IHM-0110-A` | Annulation et rétablissement des saisies | début — close en EP-08 | US-0140 |
+| `WF-IHM-0130-A` | Filtrage des tables, export des graphiques et des ventilations mensuelles | début — close en EP-11 | US-0240 |
 | `WF-INTF-0160-A` | Choix de la langue de l'interface | début — close en EP-03 | US-0190 |
-| `WF-INTF-0170-A` | Ce qui est traduit et ce qui ne l'est pas | entière | US-0190 |
+| `WF-INTF-0170-A` | Périmètre de traduction | entière | US-0190 |
 | `WF-INTF-0180-A` | Formats indépendants de la langue | début — close en EP-07 | US-0190 |
 | `WF-ADM-0040-A` | Préférences d'affichage | début — close en EP-04 | US-0110, US-0190 |
 | `WF-DAT-0100-A` | Types des grandeurs | début — close en EP-07 | US-0190 |
@@ -163,7 +163,7 @@ niveau AA, en clair comme en sombre, part avec l'accessibilité.
   qu'EP-14 clôt.
 - **US-0290 — Navigateurs et largeurs d'affichage** (#92, lot #127) : reportée : EP-14, puis
   EP-15, puis EP-16 (décisions de l'auteur des 2026-10-11 et 2026-10-18), avec `WF-CMP-0010-A`,
-  qu'EP-16 commence et qu'EP-13 clôt.
+  qu'EP-13 amorce et qu'EP-41 clôt.
 - **Les commandes des écrans**, décidées le 2026-10-08, qui n'étaient pas finies à la coupure :
   l'écran des sauvegardes (#519, sous #512), les paramètres des risques et des indicateurs (#512),
   les paramètres du projet (#513 : #583, #584, #585, et #524) ; avec eux, le critère d'US-0210

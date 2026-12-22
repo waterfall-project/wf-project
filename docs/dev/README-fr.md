@@ -4738,7 +4738,10 @@ sont les cas de test à venir. `make roadmap` confronte la roadmap au document, 
   comptent pas ;
 - sur une exigence du tableau d'un EPIC qu'aucune de ses US ne cite, sauf si l'EPIC est
   `à planifier` ;
-- sur une exigence qu'aucun EPIC ne close, ou que plusieurs closent.
+- sur une exigence qu'aucun EPIC ne close, ou que plusieurs closent ;
+- sur une ligne de tableau dont le titre n'est pas celui du document, ou dont la « Portée » n'est
+  pas l'une des trois formes du README de la roadmap ou n'a pas son répondant à l'autre bout ;
+- sur un README de la roadmap qui énonce un autre nombre d'exigences que le document, ou aucun.
 
 Il liste, sans échouer, les exigences F0 qu'aucune US ne cite encore : leur nombre décroît à
 mesure que les US des EPIC suivants s'écrivent. L'outil ne lit que le dépôt : l'état des

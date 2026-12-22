@@ -123,7 +123,7 @@ service sont des écarts, qui nomment l'EPIC qui les clôt.
 | `WF-DEV-0070-A` | Plan de charge du projet | début — close en EP-09 | US-0550 |
 | `WF-PTF-0060-A` | Plan de charge agrégé | début — close en EP-11 | US-0550 |
 | `WF-RIS-0040-A` | Grille de suivi des risques | début — close en EP-30 | US-0550 |
-| `WF-IHM-0130-A` | Filtrage des tables et export des graphiques | début — close en EP-11 | US-0550, US-0570 |
+| `WF-IHM-0130-A` | Filtrage des tables, export des graphiques et des ventilations mensuelles | début — close en EP-11 | US-0550, US-0570 |
 | `WF-IHM-0080-A` | Traitements longs | début — close en EP-09 | US-0560 |
 | `WF-OBS-0020-A` | Journaux structurés et corrélation | début — close en EP-13 | US-0560 |
 | `WF-IHM-0060-A` | Lecture d'une grille | début — close en EP-07 | US-0570 |

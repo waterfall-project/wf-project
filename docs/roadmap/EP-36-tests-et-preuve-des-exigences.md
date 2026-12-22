@@ -1341,7 +1341,7 @@ fichier : elles l'appellent par le module de l'interface.
 
 ## US-3490 — La roadmap : les renvois de portée et les titres sont contrôlés, et une phrase de Vérif renvoyée nomme son porteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outil du dépôt et fichiers de la roadmap
 - **opérations** : aucune
 - **issue** : #4613

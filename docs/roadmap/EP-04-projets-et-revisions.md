@@ -83,7 +83,7 @@ les phrases qui demandent plus sont des écarts, qui nomment l'EPIC qui les clô
 | `WF-DAT-0060-A` | Identifiants | fin — amorcée en EP-03 | US-0910 |
 | `WF-DAT-0050-A` | Partitionnement par projet | début — close en EP-13 | US-0910 |
 | `WF-ARC-0070-A` | Autorité du serveur | début — close en EP-10 | US-0910 |
-| `WF-CYC-0120-A` | Référentiel minimal requis pour créer un projet | fin — amorcée en EP-05 | US-0920 |
+| `WF-CYC-0120-A` | Référentiel minimal requis pour la création d’un projet | fin — amorcée en EP-05 | US-0920 |
 | `WF-EXP-0020-A` | Amorçage d'une installation neuve | début — close en EP-07, amorcée aussi en EP-03, EP-05, EP-16 | US-0920 |
 | `WF-PRJ-0080-A` | Attributs d’un projet | début — close en EP-07, amorcée aussi en EP-16 | US-0920 |
 | `WF-PRJ-0010-A` | Code projet | début — close en EP-07 | US-0920 |
@@ -91,10 +91,10 @@ les phrases qui demandent plus sont des écarts, qui nomment l'EPIC qui les clô
 | `WF-IHM-0120-A` | Écran d’accueil | entière | US-0920 |
 | `WF-CYC-0010-A` | États du cycle de vie | entière | US-0920 |
 | `WF-PRJ-0060-A` | Liste des contributeurs | début — close en EP-07 | US-0930 |
-| `WF-ADM-0070-A` | Lecture des comptes du fournisseur d’identité | fin — amorcée en EP-03 | US-0930 |
+| `WF-ADM-0070-A` | Lecture des comptes du fournisseur d’identité | fin — amorcée en EP-03, EP-18 | US-0930 |
 | `WF-PRJ-0050-A` | Sous-projets | début — close en EP-08, amorcée aussi en EP-15, EP-16 | US-0940 |
 | `WF-DAT-0080-A` | Régimes de suppression | début — close en EP-07, amorcée aussi en EP-03 | US-0940 |
-| `WF-PRJ-0020-A` | Lotissement | fin — amorcée en EP-15 | US-0950 |
+| `WF-PRJ-0020-A` | Lotissement | fin — amorcée en EP-15, EP-17 | US-0950 |
 | `WF-REV-0010-A` | Unicité de la révision en cours | début — close en EP-07, amorcée aussi en EP-15 | US-0960 |
 | `WF-REV-0070-A` | Historique des révisions | début — close en EP-07 | US-0960 |
 | `WF-REV-0090-A` | Attributs d’une révision | entière | US-0960 |
@@ -106,7 +106,7 @@ les phrases qui demandent plus sont des écarts, qui nomment l'EPIC qui les clô
 | `WF-DAT-0040-A` | Conservation des indicateurs des révisions marquées | début — close en EP-11 | US-0970 |
 | `WF-DAT-0030-A` | Identité de lignée des objets d’une révision | début — close en EP-10 | US-0970 |
 | `WF-IHM-0080-A` | Traitements longs | début — close en EP-09, amorcée aussi en EP-02, EP-15 | US-0970 |
-| `WF-ADM-0060-A` | Cycle de vie d’un compte | fin — amorcée en EP-03 | US-0970 |
+| `WF-ADM-0060-A` | Cycle de vie d’un compte | fin — amorcée en EP-03, EP-17, EP-18 | US-0970 |
 | `WF-ADM-0160-A` | Restauration | fin — amorcée en EP-03 | US-0970 |
 | `WF-CYC-0020-A` | Progression automatique | début — close en EP-07 | US-0980 |
 | `WF-CYC-0030-A` | Conditions du passage à En cours | début — close en EP-07, amorcée aussi en EP-15 | US-0980 |
@@ -510,8 +510,7 @@ textes triés en collation `C`, cherchés par `contains` ; règles SQL du guide 
   sans la consultation, 403 `NOT_CONTRIBUTOR` sans la qualité pour une écriture, 403
   `NOT_PROJECT_MANAGER` pour une action réservée aux chefs de projet ; `all_projects_read` ouvre
   la consultation seule. Chaque permission du catalogue déclare si elle est une consultation
-  (`consultation`, une colonne de `permission` écrite par migration, ou une propriété de
-  `predefined.py`) ; la règle du suffixe disparaît.
+  (`consultation`, une propriété de `predefined.py`) ; la règle du suffixe disparaît.
 - **Le cycle de vie** est une fonction pure des faits : `next_state(state, has_revision,
   has_reference, has_code)` rend le prochain état, son déclencheur et les conditions restantes,
   et les transactions qui réalisent un fait — `createRevision`, `designateReferenceRevision`,
@@ -1250,7 +1249,8 @@ quel que soit le chemin, **afin que** l'histoire du projet soit sûre.
   (`BackgroundTask.problem`), et un nouveau `markRevision` la relance ;
 - écart : `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran
   utilisable et présente son avancement. » : les objets sont d'EP-06 et d'EP-07 ; ici, le marquage
-  répond 202 avec sa tâche, que l'écran suit ; EP-09 clôt ;
+  répond 202 avec sa tâche, que l'écran suit ; EP-09, qui clôt, la porte en écart et dit ce qui la
+  prouve ;
 - écart : `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de
   son aboutissement. » : les imports sont d'EP-06 à EP-09, qui clôt ;
 - `WF-ADM-0060-A` — « Une révision marquée par un compte depuis désactivé affiche toujours son
@@ -1273,7 +1273,10 @@ quel que soit le chemin, **afin que** l'histoire du projet soit sûre.
   qui reste celle réglée avant la restauration ; le journal nomme la restauration. » : le parcours
   de restauration d'EP-03 crée un projet et marque une révision après la sauvegarde, et ne les
   retrouve plus ; la périodicité de la lecture des comptes, conservée de même, est de la
-  spécification 1.0.8 (#4126) et d'EP-13 (US-3040) ;
+  spécification 1.0.8 (#4126) ; en écart, ce qu'EP-13 en tient — la planification des sauvegardes
+  (US-2910), l'inscription d'une écriture admise avant la maintenance (US-2940) et la périodicité de
+  la lecture des comptes (US-3040) — : la citation de l'exigence par ces tests est reportée à EP-39
+  (#4447) ;
 - écart : `WF-ADM-0160-A` — « Une tâche de fond en file ou en cours dans la sauvegarde est en échec
   après la restauration. » : constaté par EP-03 ;
 - écart : `WF-ADM-0160-A` — « La confirmation nomme la date de la sauvegarde. » : constaté par

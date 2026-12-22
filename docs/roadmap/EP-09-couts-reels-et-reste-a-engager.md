@@ -1445,7 +1445,7 @@ de mon budget sans compter deux fois la même pièce.
 - `WF-DAT-0110-A` — « Deux imports successifs du même fichier de devis donnent une révision en
   cours au contenu identique. » : constaté par EP-07 ;
 - `WF-DAT-0070-A` — « Après modification d’une tâche par un utilisateur, la ligne porte son compte
-  et l’horodatage de la modification. » : constaté par EP-06 ;
+  et l’horodatage de la modification. » : constaté par US-3360 d'EP-36 ;
 - `WF-DAT-0070-A` — « Une ligne créée par un import porte le compte qui l’a confirmé. » : la ligne
   de coût créée par la tâche d'application porte `requested_by` dans `created_by`, et mise à jour
   par un réimport dans `updated_by` ;
@@ -1678,8 +1678,9 @@ périodique avec l'outil que mes interlocuteurs connaissent.
   cours garde ses taux tant que la mise à jour n’est pas acceptée ; l’accepter pour une catégorie la
   rechiffre au taux de l’activité B pour l’année de référence, et la refuser lui laisse son taux.
   » : ajouté par la spécification 1.0.12 (#4939) ; EP-43 le réalise ;
-- `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et
-  présente son avancement. » : constaté par EP-04 ;
+- écart : `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran
+  utilisable et présente son avancement. » : le fond est éprouvé par US-2830 d'EP-13 sous
+  `WF-ARC-0090-A` ; le parcours au volume qui citera `WF-IHM-0080-A` est reporté à EP-40 (#4446) ;
 - `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de son
   aboutissement. » : le parcours de l'import d'un reste à engager quitte l'écran des échanges
   pendant l'application et lit l'aboutissement dans la coquille, contre le service ;
