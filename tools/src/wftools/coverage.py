@@ -258,27 +258,28 @@ def _named(function: ast.expr, name: str) -> bool:
 def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
     """Fail on a citing mark, under any name the file gives it, that the report cannot read.
 
-    Only the names of the marks are followed, from the imports and the assignments of the file. A
-    mark assigned to a name, to be called later, is no citation yet; a ``pytestmark`` is one.
+    Only the names of pytest and of its marks are followed, from the imports and the assignments of
+    the file: the ``mark`` of another object is none. A mark assigned to a name, to be called later,
+    is no citation yet; a ``pytestmark`` is one.
     """
-    holders = {"mark"} | {
-        alias.asname
-        for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module == "pytest"
-        for alias in node.names
-        if alias.name == "mark" and alias.asname
-    }
+    modules, holders = _pytest_names(tree)
     aliases: set[str] = set()
     allowed: set[ast.expr] = set()
+    bound: set[ast.expr] = set()
+    stored: set[ast.expr] = {
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)
+    }
+    hidden = _shadowed(tree, stored)  # the parameters alone, before any alias is followed
 
     def is_citing(node: ast.AST) -> bool:
         """Tell ``pytest.mark.requirement`` or its alias from a method of the same name."""
         if isinstance(node, ast.Name):
-            return node.id in aliases and isinstance(node.ctx, ast.Load)
+            return node.id in aliases and isinstance(node.ctx, ast.Load) and node not in hidden
         if not (isinstance(node, ast.Attribute) and node.attr in _CITING):
             return False
-        holder = node.value
-        return _named(holder, "mark") or (isinstance(holder, ast.Name) and holder.id in holders)
+        return _is_mark(node.value, modules, holders)
 
     for node in ast.walk(tree):
         if not isinstance(node, ast.stmt):
@@ -287,11 +288,15 @@ def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
         names = {target.id for target in targets if isinstance(target, ast.Name)}
         if value is None or len(names) != len(targets) or "pytestmark" in names:
             continue
-        if _named(value, "mark"):
+        if _is_mark(value, modules, holders) and _named(value, "mark"):
             holders |= names
         elif is_citing(value):
             aliases |= names
             allowed.add(value)
+        else:
+            continue
+        bound.update(targets)
+    hidden |= _shadowed(tree, bound)
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and is_citing(node.func):
             allowed.add(node.func)
@@ -299,6 +304,52 @@ def _refuse_unreadable_marks(path: str, tree: ast.Module) -> None:
                 _refuse_empty(path, node)
         elif isinstance(node, ast.expr) and is_citing(node) and node not in allowed:
             _refuse_empty(path, node)
+
+
+def _pytest_names(tree: ast.Module) -> tuple[set[str], set[str]]:
+    """Return the names the imports of a file give to pytest, and to its ``mark``."""
+    imports = [node for node in ast.walk(tree) if isinstance(node, ast.Import | ast.ImportFrom)]
+    modules = {"pytest"} | {
+        alias.asname
+        for node in imports
+        if isinstance(node, ast.Import)
+        for alias in node.names
+        if alias.name == "pytest" and alias.asname
+    }
+    marks = {
+        alias.asname or alias.name
+        for node in imports
+        if isinstance(node, ast.ImportFrom) and node.module == "pytest"
+        for alias in node.names
+        if alias.name == "mark"
+    }
+    return modules, marks
+
+
+def _is_mark(node: ast.expr, modules: set[str], marks: set[str]) -> bool:
+    """Tell ``pytest.mark``, or the name it is given."""
+    if isinstance(node, ast.Name):
+        return node.id in marks
+    if not (isinstance(node, ast.Attribute) and node.attr == "mark"):
+        return False
+    return isinstance(node.value, ast.Name) and node.value.id in modules
+
+
+def _shadowed(tree: ast.Module, bound: set[ast.expr]) -> set[ast.AST]:
+    """Return the names a function reads as its own: its parameters, and what it assigns.
+
+    A target in ``bound`` is given a mark, and hides none.
+    """
+    hidden: set[ast.AST] = set()
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda):
+            continue
+        body = [function.body] if isinstance(function, ast.Lambda) else function.body
+        names = [node for part in body for node in ast.walk(part) if isinstance(node, ast.Name)]
+        own = {node.arg for node in ast.walk(function.args) if isinstance(node, ast.arg)}
+        own |= {node.id for node in names if isinstance(node.ctx, ast.Store) and node not in bound}
+        hidden |= {node for node in names if node.id in own}
+    return hidden
 
 
 def _refuse_empty(path: str, mark: ast.expr) -> None:

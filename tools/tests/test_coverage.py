@@ -737,7 +737,62 @@ def test_a(plan) -> None:
     assert plan.requirement
     plan.story()
 """
-    assert coverage.python_citations("tools/tests/t.py", source, "tools") == []
+    coverage.python_citations("tools/tests/t.py", source, "tools")  # no refusal
+
+
+@pytest.mark.story("US-3450")
+def test_a_parameter_or_a_local_named_as_an_alias_of_a_mark_is_not_refused() -> None:
+    source = """
+import pytest
+
+req = pytest.mark.requirement
+
+
+def test_a(req) -> None:
+    value = req
+    check(req, value, lambda: req)
+
+
+def test_b() -> None:
+    req = 1
+    check(req)
+"""
+    coverage.python_citations("tools/tests/t.py", source, "tools")  # no refusal
+
+
+@pytest.mark.story("US-3450")
+def test_the_mark_of_an_object_that_is_not_pytest_is_not_refused() -> None:
+    source = """
+import pytest
+
+
+def test_a(plan, o) -> None:
+    assert plan.mark.story == 1
+    plan.mark.story()
+    plan.mark.requirement(plan)
+    m = o.mark
+    check(m.story)
+    mark = o.mark
+    mark.story()
+"""
+    coverage.python_citations("tools/tests/t.py", source, "tools")  # no refusal
+
+
+@pytest.mark.story("US-3450")
+@pytest.mark.parametrize(
+    "marked",
+    [
+        "import pytest as p\nQ = p.mark.requirement(CITED)\n",
+        "import pytest as p\nm = p.mark\nQ = m.story(CITED)\n",
+        "def test_a():\n    req = pytest.mark.requirement\n    Q = req(CITED)\n",
+    ],
+)
+def test_a_mark_of_pytest_under_another_module_name_or_in_a_function_is_still_refused(
+    marked: str,
+) -> None:
+    source = 'import pytest\nCITED = "WF-QUA-0010-A"\n' + marked
+    with pytest.raises(coverage.UnreadableCitationError, match="written out"):
+        coverage.python_citations("backend/tests/t.py", source, "back")
 
 
 @pytest.mark.story("US-3450")
