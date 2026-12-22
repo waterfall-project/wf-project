@@ -98,8 +98,7 @@ jobs:
     # holds 966 s of units instead of 1288, so a slow runner (1.5 times) ends near 23 minutes.
     # In the merge queue, though, the setup alone (the platform and the witness loaded) takes 16
     # to 18 minutes, and three runs of the sync PR #6651 were cancelled at 25 without a failing
-    # test (#6487): 35 leaves the paths their time there. The final value is for US-4840 (EP-36)
-    # to settle once it reaches main.
+    # test (#6487): 35 leaves the paths their time there.
     timeout-minutes: 35
     # The work image of the paths is read from the registry, where it may be private.
     permissions:

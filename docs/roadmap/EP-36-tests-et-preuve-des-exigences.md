@@ -1457,8 +1457,9 @@ exemples qui attendaient une fonction qu'EP-44 livre (#6608) sont retirés par U
 la reprise de `main` qui a suivi EP-44 (décision de l'auteur du 2026-12-17). La liste et sa
 tolérance restent pour les sept exemples qui attendent EP-45, arrivés par cette reprise ; EP-45 les
 retire (décision de l'auteur du 2026-12-19), et la reprise de `main` après lui, US-4730b #7101,
-apporte leurs tests. L4 ferme le premier critère et l'US. Un exemple du noyau n'entre jamais dans la
-liste hors du harnais : la liste « en attente » n'en est pas une.
+apporte leur code. US-4730c #7163 écrit les tests de ceux qui sont livrés, ferme le premier critère
+et passe l'US `fini`. Un exemple du noyau n'entre jamais dans la liste hors du harnais : la liste
+« en attente » n'en est pas une.
 
 Le 2026-12-21 (décision de l'auteur, sur la conception proposée par le livreur d'US-4730/L2 dans
 #6591) : environ 2 200 lignes au lieu de 1 000, en trois lots, « Pas avec » entre eux et avec
@@ -1467,9 +1468,17 @@ la règle est déjà pure ou se sépare simplement de la session, et #6610 à #6
 (≈ 850) : la mise à jour, la fusion et la survenance. US-4730/L4 #7100 (≈ 730) : les taux — la
 règle gardée aussi en SQL pour la grille, un test sur base comparant les deux —, l'activité, la
 capacité d'un rôle, tout en Python, la probabilité, éprouvée sans base, et la gravité, une
-fonction pure sur les totaux par catégorie d'EP-45 ; il passe l'US `fini`. Une phrase qui dit une
+fonction pure sur les totaux par catégorie d'EP-45. Une phrase qui dit une
 non-écriture garde cette part au test sur base, nommé en commentaire. L3 et L4 attendent la
 reprise de `main` après EP-45, US-4730b #7101, qu'attend aussi US-4810b #7079.
+
+Le 2026-12-22 (décision de l'auteur, sur les questions d'US-4730b #7101) : les six exemples que la
+reprise de `main` apporte avec EP-45 et la spécification 1.0.16 entrent dans la liste « en attente »
+et son gel, dont la borne passe de 28 à 34 — `WF-INTF-0100-A#f5da`, livré par EP-45 ; trois de
+`WF-INTF-0120-A` (US-5240) et un de `WF-DEV-0110-A` (US-5250), d'EP-46 ; un de `WF-DEV-0050-A`
+(US-5350), d'EP-48 ; chaque EPIC retire les siens. Un lot est ajouté, US-4730c #7163 (≈ 300, opus),
+après US-4730/L4, « Pas avec » L2 et L3 : il écrit les tests du harnais des sept exemples d'EP-45
+livrés, ferme le premier critère et passe US-4730 `fini`.
 
 **Conception de l'extraction** (validée par l'auteur le 2026-12-21, #6591). Une fonction extraite
 reste dans le module où vit sa règle, et le code qui la portait l'appelle : la règle n'est pas
