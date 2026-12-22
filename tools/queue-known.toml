@@ -579,15 +579,17 @@ frequency = "2 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-54
 cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b ; l'entrée reconnaît l'échec au dernier essai"
 
 # La connexion coupée pendant la copie d'une couche (#7125) : le message ne nomme pas le registre.
-# `wftools.retried` la rejoue depuis US-4830d (`CUT`, le motif ci-dessous mot pour mot) ; ce qui reste
-# est l'échec d'après tous les essais. Sans motif `job`, l'outil rejouant dans plusieurs jobs.
+# Depuis US-4830d, une commande passée par `wftools.retried` qu'elle coupe est jouée quatre fois en
+# tout (`CUT`, le motif ci-dessous mot pour mot), et l'entrée reconnaît l'échec au dernier essai ;
+# une commande qui n'y passe pas n'a aucun essai de plus. Sans motif `job`, l'entrée classe la
+# coupure d'où qu'elle vienne.
 [[known]]
 class = "infrastructure"
 family = "la copie d'une couche d'image coupée"
 issue = "#7125"
 message = 'failed to copy: read tcp [^\n]*connection reset by peer'
 frequency = "1 passage, le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`), alors sans aucun essai de plus"
-cause = "hypothèse : le serveur des couches du registre, ghcr.io dans le passage relevé, ferme la connexion en cours de téléchargement ; depuis US-4830d, la commande est rejouée quatre fois (`wftools.retried`), l'entrée reconnaît l'échec au dernier essai"
+cause = "hypothèse : le serveur des couches du registre, ghcr.io dans le passage relevé, ferme la connexion en cours de téléchargement ; depuis US-4830d, une commande passée par `wftools.retried` est jouée quatre fois en tout, et l'entrée reconnaît l'échec au dernier essai ; une commande qui n'y passe pas n'a aucun essai de plus"
 
 # Le pull de l'image de travail des parcours de service, suspendu sans erreur jusqu'au délai du
 # job (#5135) : le job annulé n'a pas de journal, l'étape seule le reconnaît.
