@@ -784,6 +784,7 @@ spécification 1.0.7, WF-ADM-0100).
 - écart : `WF-ADM-0100-A` — « Un rôle disposant de la modification du chiffrage mais non du marquage permet de modifier un devis et refuse de marquer la révision ; un rôle disposant du marquage mais non de la fusion refuse de fusionner un différentiel. » : constaté par EP-08 (US-2560), inchangé.
 - écart : `WF-ADM-0100-A` — « Un utilisateur sans la permission de créer un projet n'en crée pas. » : constaté par EP-08 (US-2560), inchangé.
 - écart : `WF-ADM-0100-A` — « Aucun écran ne permet de créer une permission. » : constaté par EP-08 (US-2560), inchangé.
+- écart : `WF-ADM-0100-A` — « Un rôle qui ne dispose que de la consultation du reste à engager consulte le devis d'un projet, et ne le modifie pas. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le réalise (US-5210).
 - propre à l'US : une migration retire les deux permissions du catalogue et des rôles qui les
   portent, rôle « chef de projet » livré compris ; aucun autre droit d'aucun compte ne change, et le
   journal d'audit garde ses inscriptions passées.
@@ -873,6 +874,7 @@ droits (#3987 ; #3342 pour BAC-02 et CTA-02).
 - `WF-ADM-0120-A` — « Elle est acceptée dès qu'un second compte actif, qui s'est déjà connecté, porte ces permissions. » : le second compte, qui porte ces permissions sans s'être jamais connecté, ne suffit pas : la désactivation est acceptée après sa première connexion.
 - `WF-ADM-0120-A` — « La modification d'un rôle qui retirerait l'une de ces permissions au dernier compte qui les porte est refusée. » : elle vaut aussi pour une permission de consulter : `updateAccessRole` qui retire `users.read` ou `access_roles.read` au dernier compte qui les porte répond 409 `LAST_ADMINISTRATOR`, et le rôle est inchangé.
 - `WF-ADM-0120-A` — « Un administrateur qui a donné son rôle à un compte qui ne s'est jamais connecté ne peut pas désactiver le sien. » : `setUserActivation` répond 409 `STATE_FORBIDS_OPERATION`, la condition `last_administrator` nommée, et sa commande de désactivation est présentée indisponible.
+- écart : `WF-ADM-0120-A` — « La désactivation du dernier compte administrateur d'une personne est refusée, même lorsqu'un compte technique actif porte ces permissions. » : ajouté par la spécification 1.0.16 (#6014) ; EP-47 le réalise (US-5300).
 - propre à l'US : ce que Waterfall sait d'une première connexion s'écrit à la connexion même ; sur
   une installation existante, les comptes qui se sont déjà connectés avant la migration sont tenus
   pour tels, de sorte qu'aucune installation ne se retrouve sans administrateur compté.

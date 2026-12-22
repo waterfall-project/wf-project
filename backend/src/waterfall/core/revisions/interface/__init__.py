@@ -55,15 +55,32 @@ from waterfall.core.revisions.interface.activity import (
     seize_current_revision,
 )
 
-# ``bases`` (US-3050/L2): the base of a differential; the bases left out of a count, of a reading.
+# ``base_sharing`` (US-4880/L2): the base of a state, shared by its branches, and its release.
+from waterfall.core.revisions.interface.base_sharing import (
+    BaseNamers,
+    BaseState,
+    SharedBase,
+    SplitBase,
+    base_left,
+    base_namers,
+    bases_to_split,
+    release_base,
+    shared_base,
+    split_base,
+)
+
+# ``bases`` (US-3050/L2, US-4880/L1, US-4890/L1): the base of a branch, of a branch whole, the
+# branches of a base; the bases left out of a count, of a reading.
 from waterfall.core.revisions.interface.bases import (
-    base_differential,
-    differential_base,
+    base_branches,
+    branch_base,
+    branch_bases,
     differential_up_to_date,
     holds_its_lineages,
     in_no_base,
     not_a_base,
     read_against_base,
+    whole_base,
 )
 
 # ``closing`` (US-1380/L1): what the later modules do before a revision is marked or abandoned.
@@ -80,6 +97,7 @@ from waterfall.core.revisions.interface.closing import (
 from waterfall.core.revisions.interface.composing import (
     open_recomposition,
     recomposition_judged,
+    structure_counter_kept,
 )
 
 # ``courses`` (US-4250/L1): the course of the differentials through the history.
@@ -245,7 +263,6 @@ from waterfall.core.revisions.interface.revisions import (
     RevisionToAbandon,
     RevisionView,
     abandon_revision,
-    copy_revision,
     create_project_partitions,
     create_revision,
     current_revision,
@@ -262,11 +279,13 @@ from waterfall.core.revisions.interface.revisions import (
     reference_year_of,
     register_copy,
     register_copy_end,
+    request_revision,
     revision_draft,
     revision_marked_at,
     revision_project,
     revision_version_names,
     revisions_present,
+    run_opening,
     update_revision_description,
 )
 
@@ -330,6 +349,8 @@ __all__ = [
     "PRUNE_STAGES",
     "UNMERGED_AMENDMENT_EXISTS",
     "Abandonment",
+    "BaseNamers",
+    "BaseState",
     "BeforeMarking",
     "ClosingKind",
     "ClosingStage",
@@ -373,6 +394,8 @@ __all__ = [
     "RevisionStatus",
     "RevisionToAbandon",
     "RevisionView",
+    "SharedBase",
+    "SplitBase",
     "StructureFacts",
     "StructureMerging",
     "StructureRebasing",
@@ -381,14 +404,18 @@ __all__ = [
     "abandon_structure",
     "abandonments_of",
     "aimed_structure",
-    "base_differential",
+    "base_branches",
+    "base_left",
+    "base_namers",
+    "bases_to_split",
     "before_marking",
+    "branch_base",
+    "branch_bases",
     "closers",
     "compose_parts",
     "compute_indicators",
     "consume_own_estimate",
     "copy_consumed_estimate",
-    "copy_revision",
     "count_marked_revisions",
     "create_differential",
     "create_own_estimate",
@@ -400,7 +427,6 @@ __all__ = [
     "delete_own_estimate",
     "designate_reference",
     "designated_at_marking",
-    "differential_base",
     "differential_courses",
     "differential_up_to_date",
     "hold_current_revision",
@@ -480,8 +506,10 @@ __all__ = [
     "register_rebase",
     "register_rebase_end",
     "register_tasks_and_lines",
+    "release_base",
     "rename_own_estimate",
     "rename_own_estimates",
+    "request_revision",
     "revision_draft",
     "revision_has_tasks_and_lines",
     "revision_marked_at",
@@ -492,10 +520,14 @@ __all__ = [
     "revisions_present",
     "run_marking",
     "run_merge",
+    "run_opening",
     "sampled_marked_revisions",
     "seize_current_revision",
+    "shared_base",
+    "split_base",
     "structure_commands",
     "structure_counted",
+    "structure_counter_kept",
     "structure_counters",
     "structure_facts",
     "structure_in_revision",
@@ -505,5 +537,6 @@ __all__ = [
     "submit_merge",
     "update_rates",
     "update_revision_description",
+    "whole_base",
     "write_structure",
 ]

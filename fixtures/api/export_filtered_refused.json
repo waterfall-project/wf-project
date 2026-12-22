@@ -1,0 +1,14 @@
+{
+  "summary": "Le devis de la structure principale de la révision courante demandé filtré : le filtre ne vaut que pour le devis d'un différentiel, qui désigne ce qu'il change ; refusé sur ce champ, et rien n'est mis en file (WF-INTF-0110, #6460).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/filtered",
+        "code": "VALIDATION_FAILED"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-7ea3cd75d363"
+  }
+}

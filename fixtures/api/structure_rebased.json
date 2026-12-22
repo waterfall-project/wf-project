@@ -12,6 +12,7 @@
     "is_up_to_date": true,
     "out_of_date_since": null,
     "is_pruned": null,
+    "amount": {"total":"3180.00","by_cost_type":[{"cost_type_id":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"3180.00"}]},
     "available_commands": [
       {"command":"edit_planning","is_available":true,"missing_conditions":[]},
       {"command":"edit_estimate","is_available":true,"missing_conditions":[]},

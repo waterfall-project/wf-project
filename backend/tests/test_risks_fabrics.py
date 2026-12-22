@@ -116,14 +116,17 @@ def test_the_risk_declared_bears_its_severity_and_its_provision_line_under_the_s
 def test_the_differential_is_a_structure_of_its_own_beside_the_main_one(project: Costed) -> None:
     structure_id = differential(project)
     with project.stage.database.transaction() as session:
-        kinds = dict(
-            session.execute(
-                select(CostStructure.kind, CostStructure.differential_id).where(
+        kinds = {
+            kind: (each, base)
+            for kind, each, base in session.execute(
+                select(CostStructure.kind, CostStructure.id, CostStructure.base_id).where(
                     CostStructure.revision_id == project.revision_id,
                     CostStructure.id != project.structure_id,
                 )
             ).all()
-        )
-    # The differential, and its base, which names it (US-3050).
-    assert kinds == {"amendment": None, "base": structure_id}
+        }
+    # The differential, which names its base (US-3050, EP-45).
+    assert set(kinds) == {"amendment", "base"}
+    assert kinds["amendment"] == (structure_id, kinds["base"][0])
+    assert kinds["base"][1] is None
     assert total(lines_of(project, project.structure_id)) == ESTIMATE

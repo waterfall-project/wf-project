@@ -52,6 +52,7 @@ from waterfall.core.planning.dating import (
     duration_of,
 )
 from waterfall.core.planning.interface.facets import named_calendars
+from waterfall.core.planning.rebasing_values import PARENT, link_values, task_values
 from waterfall.core.planning.scheduling import (
     Lag,
     Link,
@@ -83,7 +84,6 @@ type Pair = tuple[UUID, UUID]
 # Where the plan of an update is kept for the parts after the planning's and for the end.
 SHARED = "planning.rebase_plan"
 PREDECESSORS = "predecessors"
-PARENT = "parent"
 # The columns of a task a structure designates, in the order of the grid, then its parent.
 FIELDS = ("label", "description", "scheduling_mode", "duration", "start", "finish", PARENT)
 # The columns of the facet each field writes.
@@ -587,7 +587,10 @@ def _tasks(plan: RebasePlan) -> Iterator[Json]:
             yield _difference("updated", "task", named, _ordered(carried))
         kept_fields = plan.kept_fields.get(lineage, frozenset())
         if kept_fields or lineage in kept:
-            yield _difference("kept", "task", named, _ordered(kept_fields))
+            found = _difference("kept", "task", named, _ordered(kept_fields))
+            if values := task_values(plan.structure, plan.main, lineage, kept_fields):
+                found["values"] = values
+            yield found
     for lineage in plan.removed:
         yield _difference("removed", "task", (lineage, plan.label_of(lineage)), [])
 
@@ -597,6 +600,10 @@ def _links(plan: RebasePlan) -> Iterator[Json]:
     for change, (predecessor, successor), fields in plan.link_changes:
         found = _difference(change, "link", (successor, plan.label_of(successor)), fields)
         found["predecessor_label"] = plan.label_of(predecessor)
+        if change == "kept" and fields:
+            kept = link_values(plan.structure, plan.main, (predecessor, successor))
+            if kept:
+                found["values"] = kept
         yield found
 
 

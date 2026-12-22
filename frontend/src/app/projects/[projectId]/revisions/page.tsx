@@ -23,7 +23,9 @@
  * (`readShownImport`, #1922); an address without it is read as before.
  *
  * The screen reads once, on the server: the end of a marking is announced by the tracker of the
- * shell, which offers to reload the screen; the screen does not read itself again.
+ * shell, which offers to reload the screen; the screen does not read itself again. The opening of
+ * the current revision is a background task too (`revision_open`, EP-45): the command follows it,
+ * and leads to the revision opened once it has succeeded.
  */
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
@@ -41,7 +43,11 @@ import { readDependents } from "@/components/revisions/dependents-read";
 import { DependentsPanel } from "@/components/revisions/dependents-panel";
 import { type LastMarked, lastMarkedOf } from "@/components/revisions/last-marked";
 import { isTerminalState } from "@/components/commands/exits";
-import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
+import {
+  REVISION_HISTORY_GRID,
+  RevisionHistory,
+  revisionCreation,
+} from "@/components/revisions/revision-history";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { contextAddress, pageSearch, type ProjectContext } from "@/navigation/context";
@@ -155,6 +161,7 @@ export default async function RevisionsPage(props: ProjectPageProps) {
           permissions={session?.permissions ?? []}
           creation={revisionCreation(read.project)}
           closed={isTerminalState(read.project.state)}
+          preferences={session?.display_preferences?.grids?.[REVISION_HISTORY_GRID] ?? undefined}
         />
       </Screen>
     </PendingAddress>

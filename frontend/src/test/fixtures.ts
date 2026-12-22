@@ -360,6 +360,26 @@ export function behindTheContract(client: FakeClient, route: Route, problem: Pro
 }
 
 /**
+ * Make a fake client answer one operation with a variant of an example of the contract: the body
+ * of the example with the fields given, in the status of the example. The counterfactual of a
+ * value the generated examples do not hold — a severity computed from a line entered, which the
+ * service alone computes (#6901). The shape is the example's: only values change.
+ */
+export function varying(
+  client: FakeClient,
+  route: Route,
+  name: string,
+  status: number,
+  changes: Readonly<Record<string, unknown>>,
+): FakeClient {
+  const replaced = behind.get(client) ?? new Map<string, AnyAnswer>();
+  const body = JSON.stringify({ ...(example(name) as object), ...changes });
+  replaced.set(route, { body, type: "application/json", status });
+  behind.set(client, replaced);
+  return client;
+}
+
+/**
  * The rejection of `fetch` when the service is down, as undici makes it: the connection refused
  * (`ECONNREFUSED`), so that a write is known not to have left — a rejection that names no code is a
  * write that may have (`Dropped`, US-2240).

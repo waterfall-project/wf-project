@@ -647,6 +647,9 @@ premier écran (#2914, #2915).
 - écart : `WF-SEC-0020-A` — « La désactivation d'un compte connecté sur deux postes interrompt les deux à leur requête suivante. » : constaté par EP-03, inchangé ;
 - écart : `WF-SEC-0020-A` — « Un utilisateur qui se déconnecte ne peut plus agir avec ses jetons. » : idem ;
 - écart : `WF-SEC-0020-A` — « Une adresse de retour qui ne désigne pas un écran de Waterfall — l'adresse d'un autre site, un chemin qui commence par « // », ou qui contient une barre oblique inverse ou un caractère de contrôle — ramène à l'accueil après la connexion. » : idem ; l'adresse de retour d'un écran ouvert sans session suit la même règle ;
+- écart : `WF-SEC-0020-A` — « Un client du contrat, douze heures après la connexion de la personne, doit lui redemander de se connecter. » : ajouté par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280) ;
+- écart : `WF-SEC-0020-A` — « Aucun client ne reçoit de jeton qui survive à ces délais. » : ajouté par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280) ;
+- écart : `WF-SEC-0020-A` — « Une personne connectée par le front et par un autre client retire son accord à ce client : il est refusé à sa requête suivante, et sa session du front continue. » : ajouté par la spécification 1.0.16 (#6017) ; EP-47 le réalise (US-5280) ;
 - `WF-IHM-0120-A` (spécification 1.0.5, #2915) — « L'administrateur d'une
   installation neuve arrive sur un accueil qui mène à l'administration ; une personne créée sans
   rôle par un fournisseur externe lit qu'il lui faut un rôle. » : l'accueil décide sur les
@@ -924,6 +927,26 @@ l'aller-retour ne change pas une ligne de catégorie en ligne de rôle (#2752, #
 - écart : `WF-INTF-0120-A` — « Une cellule de reste effacée sur une ligne connue la met à zéro. » : idem ;
 - écart : `WF-INTF-0120-A` — « Un onglet renommé dans Excel garde son sous-projet. » : ajouté par la
   spécification 1.0.7 (#3370) ; #3966 l'éprouve ;
+- écart : `WF-INTF-0120-A` — « Un reste à engager exporté, dont une ligne de main-d'œuvre reçoit un
+  autre rôle et une autre désignation, réimporté, met à jour ce rôle et cette désignation ; la ligne
+  garde ses jours restants, son montant est celui de ces jours au taux du rôle indiqué, son montant
+  budgété et sa lignée sont inchangés. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le
+  réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Une ligne hors main-d'œuvre dont le fichier porte une quantité de 3
+  et un débours unitaire de 200 a un reste de 600. » : ajouté par la spécification 1.0.16 (#6770) ;
+  EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Avec huit heures par jour, une ligne de main-d'œuvre dont le fichier
+  porte une quantité de 2 et six jours a un reste de quarante-huit heures, soit vingt-quatre heures
+  par unité. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Le rôle d'une ligne d'une tâche terminée, changé dans le fichier, est
+  rejeté au compte rendu. » : ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise
+  (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Un fichier de version 1 dont une ligne porte trois jours lui donne un
+  reste de vingt-quatre heures, et ne change ni son rôle ni sa désignation. » : ajouté par la
+  spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
+- écart : `WF-INTF-0120-A` — « Une ligne de dix jours dont le fichier porte huit jours et un autre
+  rôle a un reste de huit jours au taux de ce rôle, et le compte rendu présente les deux écarts. » :
+  ajouté par la spécification 1.0.16 (#6770) ; EP-46 le réalise (US-5240) ;
 - la liste des exceptions d'un classeur abîmé n'a qu'un propriétaire, dans `core/exchanges`, que
   lisent le lecteur de devis et celui des coûts réels (`core/costs/extraction.py`, `_DAMAGES`) ; un
   test l'éprouve une fois pour les deux (décision de l'auteur du 2026-11-12).
@@ -959,12 +982,20 @@ se voie (#2909).
 - écart : `WF-RAE-0040-A` — « La modification d'une ligne portée par une tâche terminée est refusée. » : idem ;
 - écart : `WF-RAE-0040-A` — « Une tâche démarrée dont la fin est dépassée est signalée ; sa date n'est pas modifiable depuis cette grille. » : idem ;
 - écart : `WF-RAE-0040-A` — « La saisie d'un reste à engager nul sur toutes les lignes d'une tâche non démarrée la termine, avec une date de démarrage égale à sa date de terminaison. » : idem ;
-- écart : `WF-RAE-0040-A` — « Sur un projet qui n’est pas En cours, la grille ne propose aucune
-  saisie. » : réécrit par la spécification 1.0.7 (#3372) ; le contrat ferme déjà toute saisie du
-  reste hors En cours ;
+- écart : `WF-RAE-0040-A` — « Sur un projet Terminé, la grille se lit et ne propose aucune
+  saisie. » : réécrit par la spécification 1.0.16 (#6412), à la place de l'absence de saisie sur un
+  projet qui n'est pas En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180) ;
 - écart : `WF-RAE-0040-A` — « La création d’une ligne sous une tâche terminée, ou le déplacement
   d’une ligne vers elle, est refusé. » : passé de WF-DEV-0050 à WF-RAE-0040 par la spécification
   1.0.7 (#3372) ; tenu par le service (`planning/carrying.py`) ;
+- écart : `WF-RAE-0040-A` — « Une ligne réestimée à dix heures, dont l'utilisateur change le rôle
+  pour un rôle d'un autre taux, garde dix heures, son montant réestimé est celui de ces heures au
+  taux du rôle choisi, et son montant budgété est inchangé ; le changement du rôle d'une ligne d'une
+  tâche terminée est refusé. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le réalise
+  (US-5200) ;
+- écart : `WF-RAE-0040-A` — « Sur un projet En cours dont aucune tâche n'est démarrée, toutes les
+  tâches sont présentées sans que l'utilisateur le demande. » : ajouté par la spécification 1.0.16
+  (#6412) ; EP-46 le réalise (US-5180) ;
 - le commentaire de `structure.spec.ts:299` et le guide ne disent plus ces deux parcours sans
   jumeau.
 

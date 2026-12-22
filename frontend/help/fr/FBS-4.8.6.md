@@ -2,7 +2,7 @@
 
 ## Ce que montre l’écran
 
-Le **Diagramme temps/temps**, sous les cartes des [indicateurs projets](FBS-4.8.md) : comment les dates prévues des jalons ont glissé d’une revue à l’autre. Chaque révision marquée est un point sur l’axe horizontal, à sa date de marquage ; la date qu’elle prévoyait pour chaque jalon, un point sur l’axe vertical. Aucun point n’est posé au jour courant : la courbe d’un jalon ne change pas d’un jour à l’autre sans qu’une revue soit marquée.
+Le **Diagramme temps/temps**, en bas des [indicateurs projets](FBS-4.8.md), sous les coûts cumulés : comment les dates prévues des jalons ont glissé d’une revue à l’autre. Chaque révision marquée est un point sur l’axe horizontal, à sa date de marquage ; la date qu’elle prévoyait pour chaque jalon, un point sur l’axe vertical. Aucun point n’est posé au jour courant : la courbe d’un jalon ne change pas d’un jour à l’autre sans qu’une revue soit marquée.
 
 - Un jalon dont la date ne bouge pas trace une horizontale ; un jalon qui glisse monte, et la pente de sa courbe est la vitesse de son glissement.
 - Terminé, sa courbe s’arrête par un point à sa date de terminaison, sur la diagonale des **Dates égales**, et aucune révision marquée ensuite n’y ajoute de point.

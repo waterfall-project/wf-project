@@ -1,0 +1,13 @@
+{
+  "summary": "L'ouverture de la première révision du projet créé aujourd'hui à 14 h 05, « Rénovation du poste de livraison », demandée par Camille Martin à la même heure et mise en file : la requête a jugé l'ouverture, et rend la main sans attendre la copie, qui n'a pas encore commencé (WF-REV-0010, WF-ARC-0090 ; EP-45, #6456).",
+  "value": {
+    "task_id": "01926f3a-7c00-7000-8000-000000004002",
+    "kind": "revision_open",
+    "status": "queued",
+    "progress": 0,
+    "submitted_at": "2026-06-03T14:05:01Z",
+    "finished_at": null,
+    "problem": null,
+    "result_url": null
+  }
+}

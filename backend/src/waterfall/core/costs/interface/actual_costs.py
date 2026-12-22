@@ -78,7 +78,12 @@ class ActualCostsFormat:
             return kept(refusal)
         return rows[0] if rows else ()
 
-    def judge_header(self, session: Session, parsed: tuple[Any, ...] | UnprocessableError) -> None:
+    def judge_header(
+        self,
+        session: Session,
+        parsed: tuple[Any, ...] | UnprocessableError,
+        target: ImportTarget,
+    ) -> None:
         """Refuse an incomplete mapping, then a file that is no extraction or lacks a column.
 
         First a mapping whose required columns lack a label (409 ``actual_cost_mapping_complete``,
@@ -88,8 +93,10 @@ class ActualCostsFormat:
         the headers against the mapping read now, under the lock of the project:
         ``FILE_FORMAT_UNREADABLE``, ``expected_format`` ``actual_costs``, and ``missing_columns``
         for the columns they do not name (WF-INTF-0070, WF-REF-0190). An import analysed is applied
-        as it was analysed, whatever the mapping became.
+        as it was analysed, whatever the mapping became. The structure aimed at is not read: an
+        extraction writes to none.
         """
+        del target
         missing = read_actual_cost_mapping(session).missing_columns
         if missing:
             raise _refused(ACTUAL_COST_MAPPING_COMPLETE, columns=list(missing))

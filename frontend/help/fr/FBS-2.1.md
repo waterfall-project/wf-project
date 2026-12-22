@@ -4,7 +4,7 @@
 
 La valeur du portefeuille et la liste de ses projets, sur le périmètre que vous choisissez. Les vues du portefeuille consolident : rien ne s’y saisit. Elles agrègent tous les projets du périmètre, que vous en soyez contributeur ou non, et n’ouvrent que ceux que vous pouvez consulter ; un autre compte dans les totaux et figure dans la liste, sans lien.
 
-Sous le titre, le périmètre que le serveur a retenu — les états, le nombre de projets, la période, le nœud d’organisation — et la date de calcul, que portent tous les chiffres de l’écran. Calculé au jour courant, chaque projet contribue par sa révision courante ; à une date passée, par sa dernière révision marquée avant cette date, et selon l’état qu’il avait alors.
+Sous le titre, le périmètre que le serveur a retenu — les états, le nombre de projets, la période, le nœud d’organisation — et la date de calcul, que portent tous les chiffres de l’écran. Sans date de calcul saisie, la vue est calculée au jour courant et chaque projet contribue par sa révision courante ; dès que **Calculé au** est rempli, même à la date du jour, par sa dernière révision marquée à la fin de ce jour, une révision en cours ignorée, et selon l’état qu’il avait alors.
 
 De haut en bas :
 
@@ -15,7 +15,7 @@ De haut en bas :
 
 **Périmètre du portefeuille**, au-dessus de la vue :
 
-- **États retenus** : les projets en cours, ceux en chiffrage, ceux terminés, chacun pressé ou non. Le dernier état retenu ne se relâche pas : un périmètre en garde au moins un.
+- **États retenus** : les projets en cours, ceux en chiffrage, ceux terminés, chacun pressé ou non. Le dernier état retenu ne se relâche pas : un périmètre en garde au moins un. Les projets terminés n’entrent dans la liste que si **Du** ou **Au** est saisi : sans période, aucun n’y est terminé.
 - **Du** et **Au**, la période, et **Calculé au**, la date de calcul, puis **Appliquer**. Une période qui finit avant de commencer est refusée à son champ, la vue non lue.
 - **Nœud d’organisation et ses descendants** ne restreint que les lignes de main-d’œuvre dont le rôle relève du nœud ; les autres totaux n’en changent pas.
 

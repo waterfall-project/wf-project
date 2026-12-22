@@ -2,9 +2,9 @@
 
 ## What the screen shows
 
-The remaining to commit of the revision: what remains to be spent to complete the project, re-estimated at each periodic review, line by line. In execution, it is here that the estimate is kept: the estimate of the main structure is read only once the project is In progress, and the remaining expense is re-estimated on this screen.
+The remaining to commit of the revision: what remains to be spent to complete the project, re-estimated at each periodic review, line by line. In execution, it is here that the estimate is kept: the estimate of the project is read only once the project is In progress, and the remaining expense is re-estimated on this screen.
 
-Above the grid, the [remaining to commit indicators](FBS-4.5.1.md): its total, the margin on the reference budget, the deviation from the previous review, the breakdowns and the risk coverage. Then the [remaining to commit grid](FBS-4.5.2.md), on the main structure: by default the lines of the started tasks alone, which the review re-estimates.
+Above the grid, the [remaining to commit indicators](FBS-4.5.1.md): its total, the margin on the reference budget, the deviation from the previous review, the breakdowns and the risk coverage. Then the [remaining to commit grid](FBS-4.5.2.md), on the project: by default the lines of the started tasks alone, which the review re-estimates.
 
 The banner shows only the subproject, the only filter its readings take, and says that it restricts only the grid: the indicators are those of the whole project.
 
@@ -25,7 +25,7 @@ Above the grid: **Tasks not started**, which adds to the grid the tasks that hav
 
 In the menu of a cell (right click, `Shift+F10` or the Menu key): the gestures of structure, among them **Insert a line** (`Ctrl+Insert`) for an expense that had not been costed, the folding, **Undo** and **Redo**, and the submenu **Subproject**.
 
-The grid is entered only where the main structure lists “Re-estimate the remaining to commit” available to you: it is lacking as long as the project is not In progress (“project in progress”), and a line of a completed task is no longer re-estimated (“task not completed”).
+The grid is entered only where the project lists “Re-estimate the remaining to commit” available to you: it is lacking as long as the project is not In progress (“project in progress”), and a line of a completed task is no longer re-estimated (“task not completed”).
 
 ## Its columns and computed values
 

@@ -7,8 +7,9 @@ author of 2026-11-19): the marking reduces each own estimate whole and up to dat
 designates against its base, their ancestors and the ends of its links, what it abandons kept apart,
 its base deleted, and it names the revision marked (EP-30, "L'élagage"). Its grid presents what it
 designated, under its parent tasks, against the main structure of that revision; ``createRevision``
-takes it up pruned, ``abandonRevision`` brings back that of the last marked revision; one out of
-date at the marking — after the merge of an amendment, every one — stays whole, with its base.
+takes it up pruned, ``abandonRevision`` brings back that of the last marked revision. One out of
+date at the marking — after the merge of an amendment, every one — is pruned against its base, which
+it keeps (US-4890, ``test_own_estimates_pruned_against_base``).
 
 On the project costed at 1 000 (``risks_support.costed``) given a line of labour of 100 hours under
 ``Étude``, whose own estimate adds ``Renfort``, carries the line to 130 hours and abandons
@@ -20,10 +21,10 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
-from amendments_support import listed, on, opened_amendment
+from amendments_support import listed, on
 from estimate_support import Costing, Lines, costing
 from history_support import delete, link
-from merges_support import AT_ONCE, client, merged
+from merges_support import client
 from nodes_support import Tree, mark
 from own_estimates_support import held_lines, held_tasks
 from projects_support import Scene
@@ -37,13 +38,10 @@ from waterfall.core.planning.tables import Node, Task
 from waterfall.core.revisions.interface import (
     Abandonment,
     abandonments_of,
-    differential_base,
+    branch_base,
     own_estimate_state,
 )
 from waterfall.core.revisions.tables import CostStructure
-from waterfall.worker.marking import mark as mark_task
-from waterfall.worker.merge import merge
-from waterfall.worker.runner import Worker
 
 if TYPE_CHECKING:
     from openapi_core import OpenAPI
@@ -82,14 +80,6 @@ def api(
 
 
 @pytest.fixture
-def worker(database: Database, queue: TaskQueue) -> Worker:
-    """Give a worker on the queue of the test that runs the markings and the merges."""
-    queue.prepare()
-    tasks = {"structure_merge": merge, "revision_mark": mark_task}
-    return Worker(database, queue, tasks, "worker", AT_ONCE)
-
-
-@pytest.fixture
 def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRealm) -> Scene:
     """Give a fresh platform, its sessions, and the project its manager made."""
     return make_scene(api, owner, database, realm)
@@ -119,7 +109,7 @@ def _state(project: Costed, structure_id: UUID | str) -> OwnEstimateState:
 def _base(project: Costed, structure_id: UUID | str) -> UUID | None:
     """Read the base of an own estimate, none once pruned."""
     with project.stage.database.transaction() as session:
-        return differential_base(session, project.project_id, UUID(str(structure_id)))
+        return branch_base(session, project.project_id, UUID(str(structure_id)))
 
 
 def _abandoned(project: Costed, structure_id: UUID | str) -> tuple[Abandonment, ...]:
@@ -205,6 +195,7 @@ def test_a_marked_revision_keeps_of_an_own_estimate_only_what_it_designates(
 
 
 @pytest.mark.requirement("WF-RIS-0030-A")
+@pytest.mark.story("US-4920")
 def test_the_grid_of_a_marked_revision_presents_what_the_own_estimate_designated(
     api: ContractClient, project: Costed
 ) -> None:
@@ -224,6 +215,13 @@ def test_the_grid_of_a_marked_revision_presents_what_the_own_estimate_designated
     assert _marks(own) == PRESENTED
     assert "reestimated_amount" in read[WIRING]["changes"]
     assert read[WIRING]["estimate_line"]["hours"] == "130"
+    # [US-4920] « dans une révision marquée, la grille d'un devis propre présente ce qu'il
+    # désignait avec les mêmes marques de cellule, contre la structure principale de cette
+    # révision » : the value of the project in regard is its base, ``other`` naming the hours.
+    assert read[WIRING]["base"]["estimate_line"]["hours"] == HOURS
+    assert "other" in read[WIRING]["changes"]
+    assert all(read[each]["base"] is None for each in (STUDY, ADDED, MAKING, MAKING_LINE))
+    assert all("deltas" not in each for each in read.values())
     assert read[WIRING]["parent_id"] == read[STUDY]["node_id"]
     assert read[MAKING_LINE]["parent_id"] == read[MAKING]["node_id"]
     assert read[MAKING]["editable_fields"] == []
@@ -240,7 +238,9 @@ def test_the_grid_of_a_marked_revision_presents_what_the_own_estimate_designated
     # revision marked in regard.
     _, copy = _opened(api, project, own_id)
     assert _marks(copy) == PRESENTED
-    assert labelled(copy.items())[WIRING]["estimate_line"]["hours"] == "130"
+    copied = labelled(copy.items())[WIRING]
+    assert copied["estimate_line"]["hours"] == "130"
+    assert copied["base"]["estimate_line"]["hours"] == HOURS
 
 
 def test_abandon_revision_brings_back_the_own_estimate_of_the_last_marked_revision(
@@ -267,31 +267,6 @@ def test_abandon_revision_brings_back_the_own_estimate_of_the_last_marked_revisi
     _, again = _opened(api, project, own_id)
     assert _marks(again) == PRESENTED
     assert _abandoned(project, again.structure_id) == _abandoned(project, own_id)
-
-
-def test_a_revision_an_amendment_marks_keeps_the_own_estimate_whole_and_out_of_date(
-    api: ContractClient, project: Costed, worker: Worker
-) -> None:
-    # « une révision qu'un avenant a marquée le garde entier, en retard » : the merge writes the
-    # main structure and marks in the same operation, the own estimate out of date there; the next
-    # revision takes it up whole, with its base, out of date, read against its base.
-    own_id = _prepared(api, project)
-    amendment = opened_amendment(api, project)
-    on(project.tree, amendment).made("Recette")
-    task = merged(api, project, worker, amendment)
-    assert task["status"] == "succeeded", task
-    state = _state(project, own_id)
-    assert (state.whole, state.up_to_date) == (True, False)
-    assert _base(project, own_id) is not None
-    assert "Recette" not in held_tasks(project, UUID(own_id))
-    assert "Plans" in held_lines(project, UUID(own_id))
-    _, copy = _opened(api, project, own_id)
-    copied = _state(project, copy.structure_id)
-    assert (copied.whole, copied.up_to_date) == (True, False)
-    assert _base(project, copy.structure_id) is not None
-    marks = _marks(copy)
-    assert (marks[ADDED], marks[WIRING], marks[MAKING]) == ("added", "modified", "removed")
-    assert marks["Plans"] == "unchanged"
 
 
 # --- A thousand tasks and five thousand lines ----------------------------------------------------

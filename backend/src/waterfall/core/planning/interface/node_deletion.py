@@ -6,6 +6,7 @@ Split from ``nodes`` to keep it under its bound: the provision lines under the s
 parent (US-2580/L1), the rest is the deletion as it was.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from waterfall.core.planning.carrying import (
@@ -57,7 +58,9 @@ def delete_node(
     calendar may change (WF-PLA-0010) — and the totals without them; a summary it leaves completed
     again reads the zeroing of its lines (``closed_again``, #2803). The provision lines under the
     subtree pass to the parent of the node, the first task of the first level left for a task of
-    the first level, and are the ``nodes`` given (``judge_provisions``, WF-PLA-0070).
+    the first level, and are the ``nodes`` given (``judge_provisions``, WF-PLA-0070). The lineages
+    of the nodes deleted are given too (``deleted_lineages``): a branch gives back removed those its
+    base holds (US-4920).
 
     On an own estimate out of date the deletion goes through, the way out when its update is
     refused; on one pruned it does not (409 ``own_estimate_whole``; WF-RIS-0070, #4595).
@@ -93,7 +96,10 @@ def delete_node(
             stamp(tree.nodes[parent], writer.act)
         completed_again(tree, again, writer.act)
         carry_provisions(write, carried)
-        deleted(session, place.project_id, tree, [each for each in subtree if each not in carried])
+        gone = [each for each in subtree if each not in carried]
+        # Read before the deletion, which takes them out of the tree.
+        lineages = frozenset(tree.nodes[each].lineage_id for each in gone)
+        deleted(session, place.project_id, tree, gone)
         redated = write.redate(None)
         write.after(touched)
-        return redated.written(tuple(carried), former)
+        return replace(redated.written(tuple(carried), former), deleted_lineages=lineages)

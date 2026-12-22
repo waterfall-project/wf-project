@@ -21,5 +21,5 @@ Le budget de référence se lit dans la colonne « Montant budgété » du [re
 ## Voir aussi
 
 - [Les révisions](revisions.md), [la valeur planifiée](valeur-planifiee.md), [la valeur acquise](valeur-acquise.md), [les indices](indices.md) ;
-- [la provision et la réserve](provision-et-reserve.md), [l’avenant et le différentiel](avenant-et-differentiel.md) ;
+- [la provision et la réserve](provision-et-reserve.md), [l’avenant](avenant-et-differentiel.md) ;
 - [le reste à engager](../FBS-4.5.md), [la gestion des révisions](../FBS-4.1.md).

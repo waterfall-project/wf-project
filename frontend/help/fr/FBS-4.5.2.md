@@ -2,7 +2,7 @@
 
 ## Ce que montre l’écran
 
-La grille de l’écran du [reste à engager](FBS-4.5.md), sur la structure principale de la révision : les tâches dans l’ordre du plan et leurs lignes de devis, par défaut celles des seules tâches démarrées. Pour chaque ligne, le montant budgété, ses grandeurs et son réestimé à la revue précédente, puis ses grandeurs et son réestimé courants : la revue lit ce qui a été estimé la dernière fois, et saisit ce qu’elle estime aujourd’hui.
+La grille de l’écran du [reste à engager](FBS-4.5.md), sur le projet de la révision : les tâches dans l’ordre du plan et leurs lignes de devis, par défaut celles des seules tâches démarrées. Pour chaque ligne, le montant budgété, ses grandeurs et son réestimé à la revue précédente, puis ses grandeurs et son réestimé courants : la revue lit ce qui a été estimé la dernière fois, et saisit ce qu’elle estime aujourd’hui.
 
 ## Ses commandes
 
@@ -10,7 +10,7 @@ Les gestes de structure, dans le menu d’une cellule et à leurs touches, comme
 
 Le sous-menu **Sous-projet** porte la ligne, ou la sélection, à un sous-projet ; il n’est pas offert sur une ligne de provision, ni sur la ligne d’une tâche démarrée dont le sous-projet a reçu des coûts réels.
 
-La grille ne prend pas de collage. Elle se saisit là où la structure liste « Réestimer le reste à engager » disponible, et chaque ligne là où elle dit l’accepter : les lignes d’une tâche terminée ne se modifient plus. Une tâche se termine quand toutes ses lignes portent un reste à engager nul : le serveur refuse la saisie qui la termine sans date, et l’écran demande alors la **Date de terminaison** (le jour proposé), puis rejoue la saisie avec elle ; si vous abandonnez, rien n’est écrit et le refus se dit à la cellule. Une date que le serveur refuse — avant le démarrage de la tâche, par exemple — se dit à la cellule aussi, et la date n’est pas redemandée. Une tâche se rouvre depuis le [Kanban](FBS-4.5.3.md).
+La grille prend le collage d’un bloc copié d’un tableur (`Ctrl+V`), sur la cellule active : il réestime les grandeurs des lignes montrées, par les règles et les refus de la saisie, après un aperçu que l’on confirme par **Appliquer le collage** ; le budget et la revue précédente, calculés, sont écartés par le serveur et nommés dans l’aperçu. Elle se saisit là où la structure liste « Réestimer le reste à engager » disponible, et chaque ligne là où elle dit l’accepter : les lignes d’une tâche terminée ne se modifient plus. Une tâche se termine quand toutes ses lignes portent un reste à engager nul : le serveur refuse la saisie qui la termine sans date, et l’écran demande alors la **Date de terminaison** (le jour proposé), puis rejoue la saisie avec elle ; si vous abandonnez, rien n’est écrit et le refus se dit à la cellule. Une date que le serveur refuse — avant le démarrage de la tâche, par exemple — se dit à la cellule aussi, et la date n’est pas redemandée. Une tâche se rouvre depuis le [Kanban](FBS-4.5.3.md).
 
 La suppression d’une tâche démarrée ou terminée est refusée par le serveur : une tâche démarrée se ramène à zéro par son reste à engager, et le refus, dans la grille de planning, de devis ou de reste à engager, porte un lien vers sa ligne dans cette grille. Pour une récapitulative, le refus ne dit pas laquelle de ses subordonnées en est la cause : le lien montre les tâches démarrées et les tâches terminées, et c’est le serveur qui sait laquelle.
 

@@ -14,9 +14,9 @@
 
 ## In Waterfall
 
-A risk is costed in an estimate of its own, whose total is its severity. As long as it is identified, its provision — its severity weighted by its probability — is a line of the main structure, on the task chosen at its declaration, under a category of a cost type of risk provision. The server keeps it up to date: it is not entered.
+A risk is costed in an estimate dedicated to it, whose total is its severity. As long as it is identified, its provision — its severity weighted by its probability — is a line of the project, on the task chosen at its declaration, under a category of a cost type of risk provision. The server keeps it up to date: it is not entered.
 
-Declared occurred, the risk loses its provision line and its own estimate joins the main structure, with a zero budgeted amount: it weighs on the remaining to commit, and its cost at occurrence stays counted in the coverage. Dismissed, it loses its provision without adding anything.
+Declared occurred, the risk loses its provision line and its risk estimate joins the project, with a zero budgeted amount: it weighs on the remaining to commit, and its cost at occurrence stays counted in the coverage. Dismissed, it loses its provision without adding anything.
 
 The reserve is set by the [reference revision](revisions.md): at each new reference, it keeps the provision that the risks occurred or dismissed before it bore in the previous one, and grows by that of the identified risks the new one bears. The provisions of the risks retained and the coverage are read in [risk management](../FBS-4.6.md) and in the [remaining to commit](../FBS-4.5.md); the zone of a risk, in the matrix the [risk settings](../FBS-3.3.md) set.
 

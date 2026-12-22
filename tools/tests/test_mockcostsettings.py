@@ -171,16 +171,17 @@ def examples() -> dict[str, Any]:
 
 
 def _walk(value: Any) -> list[Entry]:
-    """Return every object a value holds, itself included, but a base compared and its deltas.
+    """Return every object a value holds, itself included, but a base, its deltas, kept values.
 
-    A base is a partial line (EP-27), whose categories ``test_mockcomparedvalues`` checks.
+    A base is a partial line (EP-27), whose categories ``test_mockcomparedvalues`` checks; so are
+    the two values of a field an update kept (`ImportDifference.values`, #6462).
     """
     if isinstance(value, list):
         return [found for item in cast("list[Any]", value) for found in _walk(item)]
     if not isinstance(value, dict):
         return []
     entry = cast("Entry", value)
-    kept = [item for key, item in entry.items() if key not in {"base", "deltas"}]
+    kept = [item for key, item in entry.items() if key not in {"base", "deltas", "values"}]
     return [entry, *(found for item in kept for found in _walk(item))]
 
 

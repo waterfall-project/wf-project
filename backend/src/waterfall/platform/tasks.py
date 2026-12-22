@@ -51,6 +51,7 @@ type TaskKind = Literal[
     "backup",
     "restore",
     "identity_sync",
+    "revision_open",
 ]
 # The kinds the platform schedules (EP-13): requested by nobody, so listed to nobody, they are not
 # the contract's (migration 0048); the filling of the reserve of partitions (migration 0055).
@@ -226,6 +227,26 @@ def submit(
 
     once_committed(session, deposit)
     return task_id
+
+
+def report_progress(session: Session, task_id: UUID, progress: int) -> None:
+    """Write how far a running task has come, in a transaction of its own, committed at once.
+
+    The task runs in one transaction, which nothing outside reads before it commits: its progress
+    is written beside it, on a connection of the same engine, so that ``getBackgroundTask`` reads
+    it while the task runs (WF-ARC-0090, WF-IHM-0080). Only a task that runs moves; a progress is
+    bounded to 0 and 99 — the end of the task alone writes 100. A task of opening that is taken up
+    again starts its progress over (``run_opening`` writes 0 first, as its copy does); no other
+    task does.
+    """
+    bounded = max(0, min(progress, 99))
+    engine = session.get_bind().engine
+    with engine.begin() as connection:
+        connection.execute(
+            update(BackgroundTask)
+            .where(BackgroundTask.id == task_id, BackgroundTask.status == "running")
+            .values(progress=bounded)
+        )
 
 
 def pending_task(session: Session, kind: TaskKind | ScheduledKind) -> UUID | None:

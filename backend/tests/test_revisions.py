@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from estimate_support import CEILING, YEAR, give_a_line, pin_year, pinned_clock
+from opening_support import opened_revision, opening_failed, run_opening
 from planning_support import give_a_task
 from projects_support import MANAGING, PROJECTS, READING, Scene, person, put_in_state
 from projects_support import scene as make_scene
@@ -78,9 +79,7 @@ def revisions_of(project_id: str) -> str:
 def open_revision(api: ContractClient, stage: Scene, **body: Any) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
     path = revisions_of(stage.project["project_id"])
-    response = api.post(path, headers=stage.manager.headers, json=body)
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, path, stage.manager.headers, body)
 
 
 def abandon(api: ContractClient, stage: Scene, revision: dict[str, Any]) -> Any:
@@ -269,8 +268,8 @@ def test_a_second_current_revision_is_refused_while_the_first_is_not_marked(
 
 @pytest.mark.requirement("WF-REV-0010-A")
 def test_two_openings_at_once_open_one_revision(api: ContractClient, stage: Scene) -> None:
-    # Under the lock of the project: the second opening waits for the first, then reads the
-    # current revision it wrote.
+    # Under the lock of the project: the second opening waits for the first, then reads the task
+    # it queued, and is refused by it (EP-45); the task opens the one revision.
     path = revisions_of(stage.project["project_id"])
     with ThreadPoolExecutor(2) as others, Session(stage.database.engine) as holding:
         holding.execute(
@@ -283,8 +282,15 @@ def test_two_openings_at_once_open_one_revision(api: ContractClient, stage: Scen
         ]
         wait_for_a_lock(stage.database)
         holding.commit()
-        answers = sorted(opening.result(timeout=10).status_code for opening in openings)
-    assert answers == [201, 409]
+        answers = sorted(
+            (opening.result(timeout=10) for opening in openings),
+            key=lambda answer: answer.status_code,
+        )
+    assert [answer.status_code for answer in answers] == [202, 409]
+    assert answers[1].json()["params"] == {"missing_condition": "no_background_task_running"}
+    assert run_opening(api, answers[0].json()["task_id"], stage.manager.headers)["status"] == (
+        "succeeded"
+    )
     with stage.database.transaction() as session:
         assert session.scalar(select(func.count()).select_from(Revision)) == 1
 
@@ -310,8 +316,9 @@ def test_the_unique_index_refuses_a_current_revision_the_lock_did_not_see(
                 updated_at=MARKED_AT,
             )
         )
-    answer = api.post(revisions_of(str(project_id)), headers=stage.manager.headers, json={})
-    assert refusal(answer) == (
+    # The request reads the project, which names none: the task is refused by the index.
+    problem = opening_failed(api, revisions_of(str(project_id)), stage.manager.headers)
+    assert (problem["status"], problem["code"], problem["params"]) == (
         409,
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "no_current_revision"},
@@ -523,7 +530,7 @@ def test_the_year_of_a_revision_is_that_of_the_instant_it_is_opened_at(
 ) -> None:
     # The last second of a year and the first of the next: the year of reference follows the clock
     # of the service, whose reading is set here, not the year the test was loaded in.
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: instant)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: instant)
     assert open_revision(api, stage)["reference_year"] == year
 
 
@@ -593,9 +600,8 @@ def test_a_participant_opens_a_revision_and_does_not_abandon_it(
     # « Inscrit comme participant, il l'ouvre et saisit le devis, mais ne marque pas de révision » :
     # the abandonment is structuring as the marking is (WF-ADM-0100), reserved to the managers.
     path = revisions_of(stage.project["project_id"])
-    opened = api.post(path, headers=stage.participant.headers, json={})
-    assert opened.status_code == 201
-    revision = opened.json()
+    opened = opened_revision(api, path, stage.participant.headers)
+    revision = opened
     # Marking, designating and abandoning are structuring: a participant reads them unavailable.
     assert missing(revision)["abandon"] == ["is_project_manager"]
     answer = api.delete(

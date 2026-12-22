@@ -82,3 +82,74 @@ def partition_parts(connection: Connection, project_id: UUID) -> list[tuple[str,
 
     rows = connection.execute(PARTITION_PARTS, {"suffix": suffix})
     return sorted((part, unnamed(name), unnamed(form)) for part, name, form in rows)
+
+
+# The tables a deletion of cost structures reaches: those whose key names one of them, again and
+# again, each with its partitions, which hold their own copy of the key and of the triggers.
+REACHED = text(
+    "WITH RECURSIVE reached(oid) AS (SELECT 'cost_structure'::regclass::oid "
+    "UNION SELECT k.conrelid FROM pg_constraint AS k JOIN reached ON k.confrelid = reached.oid "
+    "WHERE k.contype = 'f') "
+    "SELECT DISTINCT r::regclass::text FROM (SELECT oid AS r FROM reached "
+    "UNION SELECT inhrelid FROM pg_inherits JOIN reached ON inhparent = reached.oid) AS each"
+)
+# The structures 0077 takes up none of: the differentials, the own estimates and their bases; and
+# before them, what names one under a key that refuses (``RESTRICT``): the evaluation of a risk and
+# what an own estimate pruned abandons.
+BRANCHES = [
+    text(
+        "DELETE FROM risk_evaluation WHERE structure_id IN "
+        "(SELECT id FROM cost_structure WHERE kind IN ('amendment', 'risk', 'base'))"
+    ),
+    text(
+        "DELETE FROM own_estimate_abandonment WHERE structure_id IN "
+        "(SELECT id FROM cost_structure WHERE kind IN ('amendment', 'risk', 'base'))"
+    ),
+    text("DELETE FROM cost_structure WHERE kind IN ('amendment', 'risk', 'base')"),
+]
+
+
+def without_branches(owner: Engine) -> None:
+    """Delete the differentials, the own estimates and the bases, and what follows them, as owner.
+
+    ``0077`` (EP-45) takes up none of them, and refuses to apply or to be undone while one exists
+    (the decision of the author of 2026-12-13): a test that takes a loaded database below it and
+    back takes them out first, as an operator would. The triggers of the users of the tables
+    reached — the guard of a marked revision among them — are off for the deletion alone; the keys
+    still hold: what names a structure under ``CASCADE`` follows it, what names one under
+    ``RESTRICT`` is deleted first, by name, and a row forgotten would stop the deletion.
+    """
+    with owner.begin() as connection:
+        tables = connection.scalars(REACHED).all()
+        for name in tables:
+            connection.execute(text(f'ALTER TABLE "{name}" DISABLE TRIGGER USER'))
+        for statement in BRANCHES:
+            connection.execute(statement)
+        for name in tables:
+            connection.execute(text(f'ALTER TABLE "{name}" ENABLE TRIGGER USER'))
+
+
+# The row of the installation and the settings of the reference, in SQL, as the schema holds them
+# from 0069 to 0076. The bootstrap of the code of now reads the link of a branch to its base, which
+# 0077 makes (EP-45): a test of a migration before it writes what it needs itself.
+INSTALLATION = text(
+    "INSERT INTO installation (id, default_language, avatar_max_bytes, external_backup_max_bytes,"
+    " installed_at, time_zone) VALUES (1, 'fr', 1048576, 21474836480, now(), 'UTC')"
+)
+REFERENCE_SETTING = text(
+    "INSERT INTO reference_setting (id, currency_code, company_name, probability_bound_1,"
+    " probability_bound_2, probability_bound_3, severity_bound_1, severity_bound_2,"
+    " severity_bound_3, risk_zones, cost_watch, cost_alert, schedule_watch, schedule_alert,"
+    " max_weeks_between_reviews, lock_version, created_at, updated_at)"
+    " VALUES (1, 'EUR', 'Delmas Automatismes', 0.25, 0.5, 0.75, 0.01, 0.05, 0.1,"
+    " ARRAY['nominal', 'nominal', 'nominal', 'watch', 'nominal', 'nominal', 'watch', 'watch',"
+    " 'nominal', 'watch', 'watch', 'alert', 'watch', 'watch', 'alert', 'alert'],"
+    " 0.9, 0.8, 0.9, 0.8, 6, 1, now(), now())"
+)
+
+
+def install_before_0077(engine: Engine) -> None:
+    """Write the row of the installation and the settings of the reference, in SQL, as the owner."""
+    with engine.begin() as connection:
+        connection.execute(INSTALLATION)
+        connection.execute(REFERENCE_SETTING)

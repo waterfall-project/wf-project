@@ -25,8 +25,9 @@ writes their successes), the application of an import, an export, the reference,
 - ``export_permission_missing``, the planning exported without the permission to consult it
   (``requestExport``, #2483);
 - ``duration_units_horizon_exceeded``, ``calendar_update_horizon_exceeded``,
-  ``calendar_default_horizon_exceeded`` and ``revision_create_horizon_exceeded``, the reference
-  and an opening that would carry the witness beyond fifteen years (WF-PLA-0150, #2505);
+  ``calendar_default_horizon_exceeded`` and ``task_open_horizon_exceeded``, the reference and an
+  opening that would carry the witness beyond fifteen years (WF-PLA-0150, #2505), the opening a
+  task that fails since it runs in the background (``revision_open``, EP-45, #6456);
 - ``project_rate_precision``, an inflation rate of five decimals (``updateProject``, #2305).
 
 Nothing here reads the clock or draws at random, nor a file the same command writes.
@@ -76,6 +77,12 @@ DESKS_FINISH = date(2026, 2, 26)
 
 COMPLETED_ON = date(2026, 4, 30)
 """The day the completion of the wiring of the cabinets is dated: before it started."""
+
+OPENING_TASK = universe(4003)
+"""The task of the opening that fails beyond fifteen years, the first free of the second range."""
+
+OPENING_SUBMITTED, OPENING_FAILED = "2026-06-03T14:05:05Z", "2026-06-03T14:05:20Z"
+"""When the opening that fails was asked for, and when its task failed, the copy dated."""
 
 RATE_SENT = "0.03125"
 """An inflation rate of five decimals: within its bounds, beyond the precision kept (#2305)."""
@@ -134,6 +141,20 @@ def _beyond(correlation: str, named: JsonObject) -> JsonObject:
         "status": 422,
         "params": named,
         "correlation_id": correlation,
+    }
+
+
+def _opening_failed(problem: JsonObject) -> JsonObject:
+    """Return the task of an opening that failed with a problem, at the progress it reached."""
+    return {
+        "task_id": OPENING_TASK,
+        "kind": "revision_open",
+        "status": "failed",
+        "progress": 80,
+        "submitted_at": OPENING_SUBMITTED,
+        "finished_at": OPENING_FAILED,
+        "problem": problem,
+        "result_url": None,
     }
 
 
@@ -223,7 +244,9 @@ def others() -> dict[str, JsonObject]:
         "calendar_default_horizon_exceeded.json": _beyond(
             DEFAULT_CORRELATION, {"projects": [_witness()]}
         ),
-        "revision_create_horizon_exceeded.json": _beyond(OPENING_CORRELATION, {"task": named}),
+        "task_open_horizon_exceeded.json": _opening_failed(
+            _beyond(OPENING_CORRELATION, {"task": named})
+        ),
         "project_rate_precision.json": field_refused(
             "/inflation_rate", "VALIDATION_FAILED", RATE_CORRELATION
         ),
@@ -347,12 +370,13 @@ def _said() -> dict[str, str]:
             f"main-d'œuvre en relevant : refusé, le projet nommé par son libellé et son code, sans "
             f"tâche ni identifiant ; rien n'est écrit (WF-PLA-0150, WF-ADM-0110, #2505)."
         ),
-        "revision_create_horizon_exceeded.json": (
+        "task_open_horizon_exceeded.json": (
             f"Variante contrefactuelle : la révision en cours 102 ouverte de la référence 101, ses "
             f"tâches datées avec les unités de durée et les calendriers d'aujourd'hui au point de "
-            f"porter le projet au-delà de quinze ans : refusée, la tâche qui finit la dernière, "
-            f"« {beyond.label} », nommée par son nœud et son libellé ; rien n'est créé "
-            f"(WF-PLA-0150, WF-PLA-0160, #2505)."
+            f"porter le projet au-delà de quinze ans : la tâche de l'ouverture échoue, la tâche "
+            f"qui finit la dernière, « {beyond.label} », nommée par son nœud et son libellé ; "
+            f"rien n'est créé, et l'ouverture peut se redemander (WF-PLA-0150, WF-PLA-0160, "
+            f"WF-ARC-0090, #2505, #6456)."
         ),
         "project_rate_precision.json": (
             f"Le taux d'inflation du projet témoin saisi à {RATE_SENT}, cinq décimales : dans ses "

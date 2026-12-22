@@ -319,5 +319,6 @@ def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_onl
     # of the frozen list is pinned at the value US-4730/L1 reached (33), plus the seven examples
     # of EP-45 added when main was taken back into epic/EP-36 on 2026-12-19 (decision of the
     # author on #4596): 39; less the mark of a forecast date overdue, given its test by US-4820
-    # (#6608): 38; less the nine US-4730/L2 gave their test: 29.
-    assert len(examples.FROZEN_PENDING) <= 29
+    # (#6608): 38; less the nine US-4730/L2 gave their test: 29; less the filtered export, whose
+    # test came with EP-45 (US-4730b): 28.
+    assert len(examples.FROZEN_PENDING) <= 28

@@ -13,14 +13,9 @@ import { type ApiClient, createApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import type { Revision } from "@/components/context/read-only";
 import type { Project } from "@/components/context/reading";
-import {
-  type HistoryRevision,
-  RevisionHistory,
-  revisionCreation,
-} from "@/components/revisions/revision-history";
+import { type HistoryRevision, RevisionHistory } from "@/components/revisions/revision-history";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
-import { expectCommandRule } from "@/test/command-rule";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
@@ -56,9 +51,7 @@ const CONTEXT: ProjectContext = {
   parameters: new URLSearchParams(),
 };
 const OFFER = "01926f3a-7c00-7000-8000-000000000100";
-const CREATED = "01926f3a-7c00-7000-8000-000000000103";
 const REVISIONS = `/projects/${PROJECT}/revisions`;
-const CREATE = "POST /projects/{project_id}/revisions";
 const ABANDON = "DELETE /projects/{project_id}/revisions/{revision_id}";
 const DESIGNATE = "PUT /projects/{project_id}/reference-revision";
 const UPDATE = "PATCH /projects/{project_id}/revisions/{revision_id}";
@@ -88,28 +81,6 @@ function commands(project = "project") {
       project={example(project) as Project}
     />
   );
-}
-
-/** The card of the history, whose principal command opens the current revision of the project. */
-function opening(project = "project") {
-  return (
-    <RevisionHistory
-      revisions={[]}
-      context={CONTEXT}
-      projectLockVersion={LOCK}
-      hasActivities={false}
-      permissions={[]}
-      creation={revisionCreation(example(project) as Project)}
-    />
-  );
-}
-
-const OPEN_COMMAND = "Ouvrir une révision en cours";
-
-/** Press the command of the opening, then the confirmation its form asks. */
-async function openRevision() {
-  await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
-  await userEvent.click(screen.getByRole("button", { name: "Ouvrir la révision" }));
 }
 
 /** The history of an example of the contract, each revision with the commands it lists. */
@@ -161,116 +132,6 @@ beforeEach(() => {
   router.refresh.mockReset();
   router.replace.mockClear();
   server.client = undefined;
-});
-
-describe("the opening of the current revision", () => {
-  it("is offered as the project lists it, and leads to the revision created [WF-REV-0010-A]", async () => {
-    const client = serve({ [CREATE]: { example: "revision_created", status: 201 } });
-    show(opening("project_without_current_revision"));
-    // The principal command of the card of the history, filled; the others outlined
-    // (WF-IHM-0090-A).
-    expectCommandRule(document.body);
-    await openRevision();
-
-    expect(bodies(client, CREATE)).toEqual([{ apply_rate_update: false }]);
-    expect(router.push).toHaveBeenCalledWith(`${REVISIONS}?revision_id=${CREATED}`);
-    expect(refresh).toHaveBeenCalled();
-  });
-
-  it("asks no description: the dialogue keeps its confirmation, and sends none [US-4220]", async () => {
-    const client = serve({ [CREATE]: { example: "revision_created", status: 201 } });
-    show(opening("project_without_current_revision"));
-    await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
-    const form = screen.getByRole("form", { name: OPEN_COMMAND });
-    expect(within(form).queryByRole("textbox")).toBeNull();
-    expect(within(form).queryByText(/Description de la révision/)).toBeNull();
-    expect(form).toHaveTextContent("Sa description s’écrit au marquage");
-    await userEvent.click(within(form).getByRole("button", { name: "Ouvrir la révision" }));
-    expect(bodies(client, CREATE)).toEqual([{ apply_rate_update: false }]);
-  });
-
-  it("says its slow write is under way, the same way as a command that starts a task, and opens no second revision on a second press [WF-IHM-0080-A] (#3103)", async () => {
-    // The opening of a revision is written within its request — ten seconds on a large project
-    // (#3102) —: its button waits for the answer as every command does.
-    const answer = held();
-    server.client = fakeClient(
-      { [CREATE]: { example: "revision_created", status: 201 } },
-      answer.timing,
-    );
-    const client = server.client as FakeClient;
-    show(opening("project_without_current_revision"));
-    await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
-    const create = screen.getByRole("button", { name: "Ouvrir la révision" });
-    await userEvent.click(create);
-    expect(create).toHaveAttribute("aria-busy", "true");
-    expect(create).toHaveAttribute("aria-disabled", "true");
-    expect(create.querySelector("[data-waiting]")).not.toBeNull();
-    await userEvent.click(create);
-    expect(bodies(client, CREATE)).toHaveLength(1);
-    await act(async () => {
-      answer.release();
-      await answer.until;
-    });
-    expect(router.push).toHaveBeenCalledWith(`${REVISIONS}?revision_id=${CREATED}`);
-    // The form is closed, and the command given back.
-    expect(screen.queryByRole("form", { name: OPEN_COMMAND })).toBeNull();
-    const command = screen.getByRole("button", { name: OPEN_COMMAND });
-    expect(command).not.toHaveAttribute("aria-busy", "true");
-    expect(command).not.toHaveAttribute("aria-disabled");
-    expect(command.querySelector("[data-waiting]")).toBeNull();
-  });
-
-  it("gives its button back once the server refused the opening, to ask it again [WF-IHM-0080-A] (#3103)", async () => {
-    // A refusal gives the button back at once.
-    const client = serve({
-      [CREATE]: [
-        {
-          problem: {
-            code: "STATE_FORBIDS_OPERATION" as const,
-            status: 409 as const,
-            params: { missing_condition: "no_current_revision" },
-          },
-        },
-        { example: "revision_created", status: 201 },
-      ],
-    });
-    show(opening("project_without_current_revision"));
-    await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
-    const create = screen.getByRole("button", { name: "Ouvrir la révision" });
-    await userEvent.click(create);
-    await screen.findByRole("alert");
-    expect(create).toHaveAttribute("aria-busy", "false");
-    expect(create).not.toHaveAttribute("aria-disabled");
-    await userEvent.click(create);
-    expect(bodies(client, CREATE)).toHaveLength(2);
-  });
-
-  it("is refused while a revision is current: unavailable, naming its condition, and nothing is asked [WF-REV-0010-A]", async () => {
-    const client = serve({});
-    show(opening());
-    const create = screen.getByRole("button", { name: "Ouvrir une révision en cours" });
-    expect(create).toHaveAttribute("aria-disabled", "true");
-    expect(create).toHaveAccessibleDescription(/^Condition non remplie\s: /);
-    await userEvent.click(create);
-    expect(client.calls).toHaveLength(0);
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it("tells the refusal of a second current revision the server opposes anyway [WF-REV-0010-A]", async () => {
-    serve({
-      [CREATE]: {
-        problem: {
-          code: "STATE_FORBIDS_OPERATION" as const,
-          status: 409 as const,
-          params: { missing_condition: "no_current_revision" },
-        },
-      },
-    });
-    show(opening("project_without_current_revision"));
-    await openRevision();
-    expect((await screen.findByRole("alert")).textContent).toContain("aucune révision en cours");
-    expect(router.push).not.toHaveBeenCalled();
-  });
 });
 
 /** The cell of the description of the first revision of the history. */

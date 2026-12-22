@@ -3,12 +3,15 @@
 """``make measure-core``: the passage of the measure, its report on the terminal and in JSON."""
 
 import argparse
+import os
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sqlalchemy.exc import OperationalError
 
+from measure.branches import measure_branches
 from measure.current import measure_current
 from measure.document import (
     measure_comparison,
@@ -24,7 +27,7 @@ from measure.reading import (
     measure_whole,
 )
 from measure.reference import measure_reference
-from measure.report import Measure, Report, render_json, render_text
+from measure.report import Measure, Report, Scalar, render_json, render_text
 from measure.risks import measure_merge, measure_occurrence
 from measure.target import (
     PROJECT_CODE,
@@ -62,6 +65,7 @@ PARTS = (
     "merge",
     "occurrence",
     "reference",
+    "branches",
 )
 
 
@@ -94,6 +98,7 @@ def _parser() -> argparse.ArgumentParser:
         help="a part to play, repeatable: all of them by default",
     )
     parser.add_argument("--json", type=Path, help="also write the report, as JSON, to this file")
+    parser.add_argument("--commit", help="the commit measured, said in the report")
     return parser
 
 
@@ -134,6 +139,7 @@ def _passage(address: str, target: Target, runs: int, parts: Sequence[str]) -> t
         "merge": lambda: (measure_merge(database, target, runs),),
         "occurrence": lambda: (measure_occurrence(database, target, runs),),
         "reference": lambda: measure_reference(database, target, runs),
+        "branches": lambda: measure_branches(database, runs),
     }
     return tuple(measure for part in PARTS if part in parts for measure in plan[part]())
 
@@ -157,7 +163,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             "make service-witness)\n"
         )
         return 1
-    report = Report({"project": PROJECT_CODE, "runs": arguments.runs}, measures)
+    subject: dict[str, Scalar] = {
+        "project": PROJECT_CODE,
+        "runs": arguments.runs,
+        "taken_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "cores": os.cpu_count() or 0,
+    }
+    if arguments.commit:
+        subject["commit"] = arguments.commit
+    report = Report(subject, measures)
     sys.stdout.write(render_text(report))
     if arguments.json is not None:
         arguments.json.write_text(render_json(report), encoding="utf-8")

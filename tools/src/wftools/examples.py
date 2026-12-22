@@ -232,7 +232,7 @@ class Pending:
 # the rates, the activity, the capacity, the probability and the severity.
 _L3 = "US-4730/L3"
 _L4 = "US-4730/L4"
-# The taking back of main into epic/EP-36, which brings the tests of EP-45 (#7101).
+# The taking back of main into epic/EP-36 (#7101), after EP-45.
 _MAIN = "US-4730b"
 _EP45_REVISIONS = "attend EP-45 (US-4890 / US-4940)"
 _IN_SQL = "in SQL alone"
@@ -249,7 +249,6 @@ _ACTIVITY_RATE = (
 )
 
 PENDING: tuple[Pending, ...] = (
-    Pending("WF-INTF-0110-A#bd469ac28825", "attend EP-45 (US-4950)", _MAIN),
     Pending("WF-PLA-0170-A#f074a9bf18fa", _MERGE, _L3),
     Pending(
         "WF-PRJ-0090-A#16d1304bee60",
@@ -305,13 +304,13 @@ PENDING: tuple[Pending, ...] = (
 Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
 may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine whose rule was pure
 or parted from the session; US-4730/L3 and US-4730/L4 take out theirs, each as it gives the test.
-The entries "attend EP-45" are the examples of EP-45 the code of which is not there yet: they leave
-with the taking back of main that brings their tests (US-4730b).
+The entries "attend EP-45" are examples of EP-45. The taking back of main (US-4730b) brought its
+code, but a test of the harness for the filtered export alone (WF-INTF-0110-A): the others stay
+until one cites them.
 """
 
 FROZEN_PENDING: frozenset[str] = frozenset(
     {
-        "WF-INTF-0110-A#bd469ac28825",
         "WF-PLA-0170-A#f074a9bf18fa",
         "WF-PRJ-0090-A#16d1304bee60",
         "WF-PRJ-0100-A#2d53b9a4f262",

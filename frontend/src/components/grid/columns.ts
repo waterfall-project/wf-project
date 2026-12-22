@@ -130,6 +130,13 @@ export interface GridColumn<Row, Sort extends string, Totals> {
    */
   readonly base?: (row: Row) => ReactNode;
   /**
+   * Whether the base holds a value the column shows of a row, which differs: the value of its cell,
+   * or, for a column that draws several — the Gantt, the label that carries the place in the tree
+   * —, one of them. On a branch, a row is marked modified only where a column shown differs
+   * (`GridConfig.shownMarks`). None for a column that shows nothing of the base.
+   */
+  readonly differs?: (row: Row) => boolean;
+  /**
    * The column of the contract it shows, as the server names it: the one it sorts by, where the
    * grid sorts (`GridConfig.sorts`) and the column too (`sorts`), and the one a block pasted on its
    * cell lands on. None for a column the contract does not name — a drawing, a mark —, which
@@ -558,6 +565,13 @@ export interface GridConfig<Row, Sort extends string, Totals> {
    */
   readonly difference?: (row: Row) => RowDifference | null | undefined;
   /**
+   * Whether the mark of a row modified follows what the grid shows (WF-REV-0110, WF-RIS-0030): on a
+   * branch, a row the server marks modified is marked, and tinted, only where one of the columns
+   * shown differs (`GridColumn.differs`); a row added or removed always is. Not, by default: the
+   * comparison of two revisions marks a row as the server does.
+   */
+  readonly shownMarks?: boolean;
+  /**
    * Whether the grid reads a comparison to a base (WF-IHM-0150): it then offers its columns of
    * difference (`GridColumn.compared`), which it leaves out of its table and of the choice of the
    * columns otherwise; a comparison changes no other column. Not, by default.
@@ -772,6 +786,31 @@ export function offeredColumns<Row, Sort extends string, Totals>(
   return config.comparing === true || config.columns.every((column) => column.compared !== true)
     ? config
     : { ...config, columns: config.columns.filter((column) => column.compared !== true) };
+}
+
+/**
+ * The difference a grid marks on a row, of the columns it shows (`shown`, by their keys): on a
+ * branch (`GridConfig.shownMarks`), a row the server marks modified bears no mark where none of
+ * these differs — a predecessor changed marks the task in the planning and not in the estimate,
+ * the hours of a line the line and its task in the estimate and not in the planning —; the
+ * difference the server marks otherwise. The grid compares nothing: the base the server gives says
+ * which value differs (WF-ARC-0020).
+ */
+export function shownDifference<Row, Sort extends string, Totals>(
+  config: GridConfig<Row, Sort, Totals>,
+  row: Row,
+  shown: readonly { readonly id: string }[],
+): RowDifference | null | undefined {
+  const marked = config.difference?.(row);
+  if (marked !== "modified" || config.shownMarks !== true) {
+    return marked;
+  }
+  return config.columns.some(
+    ({ key, differs }) =>
+      differs !== undefined && shown.some(({ id }) => id === key) && differs(row),
+  )
+    ? marked
+    : "unchanged";
 }
 
 /** The column of a grid that carries its label, and the tree: its `labelKey`, or the first. */

@@ -18,6 +18,7 @@ from amendments_support import open_amendment
 from contract_support import Contract
 from estimate_support import costing
 from fastapi.testclient import TestClient
+from opening_support import opened_revision
 from projects_support import PROJECTS, Person, person
 from projects_support import scene as make_scene
 from risks_support import Risks, costed, material
@@ -196,15 +197,16 @@ class Recipes:
         path = f"{PROJECTS}/{self.stage.project['project_id']}/subprojects"
         return self.post(path, self.manager, code="SP-1", label="Poste de commande")
 
-    def create_revision(self) -> Any:
-        """Open the current revision of the second project."""
-        path = f"{PROJECTS}/{self.made['createProject']['project_id']}/revisions"
-        return self.post(path, self.manager)
-
     def generate_planning_skeleton(self) -> Any:
-        """Generate the skeleton in the main structure, empty, of the revision of the second."""
+        """Generate the skeleton in the main structure, empty, of the revision of the second.
+
+        The revision is opened first, by its task (``createRevision`` answers 202, US-4910/L2): it
+        is no creation of a counter the contract answers, but it is born at 1 all the same.
+        """
         project = self.made["createProject"]["project_id"]
-        revision = self.made["createRevision"]["revision_id"]
+        opened = opened_revision(self.api, f"{PROJECTS}/{project}/revisions", self.manager)
+        assert opened["lock_version"] == 1
+        revision = opened["revision_id"]
         return self.post(f"{PROJECTS}/{project}/revisions/{revision}/skeleton", self.manager)
 
     def create_cost_structure(self) -> Any:
@@ -280,7 +282,7 @@ def test_a_resource_is_born_at_lock_version_1_by_each_creation_of_the_contract(
     recipes.made["costed"] = costed(api, stage, recipes.costs)
     names = sorted(creations() - ADVANCING)
     # The ones that others rely on are made first, in the order the dependencies give.
-    first = ["createOrgNode", "createCalendar", "createCostType", "createProject", "createRevision"]
+    first = ["createOrgNode", "createCalendar", "createCostType", "createProject"]
     order = [*first, *(name for name in names if name not in first)]
     born: dict[str, list[object]] = {}
     for name in order:

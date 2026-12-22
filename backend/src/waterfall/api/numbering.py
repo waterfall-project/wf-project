@@ -7,8 +7,8 @@ place, read-only (US-3050): ``row_number``, ``level`` and ``position`` count tha
 tree, the removed nodes included (``Node``), and the number of a predecessor is as well the row of
 the whole structure (``Predecessor``). The tree the planning reads of a differential does not hold
 the removed nodes, so that it numbers the nodes without them: this module is the one place that
-gives the rows of the tree returned (``differential_rows``, of the estimate, which ``listNodes``
-reads), and every operation that names a row of a differential takes them here:
+gives the rows of the tree returned (``rows_read``, of the estimate, from the reading ``listNodes``
+makes, ``branch_read``), and every operation that names a row of a differential takes them here:
 ``resolveRowNumber``, the numbers of the nodes a write gives back, those of the dependencies of
 a computed value, the anchor of a paste. A structure that is no differential has none of its own:
 ``None``.
@@ -16,10 +16,15 @@ a computed value, the anchor of a paste. A structure that is no differential has
 
 from typing import TYPE_CHECKING, Any
 
-from waterfall.core.estimate.interface import differential_rows
-from waterfall.core.planning.interface import Place, describe_row, resolve_row_number
+from waterfall.core.estimate.interface import read_differential, rows_read
+from waterfall.core.planning.interface import (
+    NodeFilters,
+    Place,
+    describe_row,
+    resolve_row_number,
+)
 from waterfall.core.revisions.interface import (
-    differential_base,
+    branch_base,
     pruned_against,
     read_against_base,
     structure_facts,
@@ -32,15 +37,15 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.estimate.interface import DifferentialRow, Written
+    from waterfall.core.estimate.interface import Comparison, DifferentialRow, Written
     from waterfall.core.planning.interface import RowResolution
 
 
-def rows_of(session: Session, place: Place, written: Written) -> tuple[DifferentialRow, ...] | None:
-    """Give the rows a structure is read as when it is read against its base; else none.
+def branch_read(session: Session, place: Place, written: Written) -> Comparison | None:
+    """Read whole a structure read against its base, no filter retaining a part of it; else none.
 
-    A differential of the revision, or the own estimate of a risk whole (EP-30).
-
+    A differential of the revision, or the own estimate of a risk whole or pruned (EP-30, US-4890):
+    what its rows are taken from, and the marks of the nodes a write of it gives back (US-4920).
     ``written`` how the reader writes a node whole, whose values the union compares. An unknown
     structure is not found (404).
     """
@@ -49,7 +54,16 @@ def rows_of(session: Session, place: Place, written: Written) -> tuple[Different
         return None
     if not read_against_base(session, place.project_id, facts):
         return None
-    return differential_rows(session, place, written)
+    return read_differential(session, place, NodeFilters(), None, written)
+
+
+def rows_of(session: Session, place: Place, written: Written) -> tuple[DifferentialRow, ...] | None:
+    """Give the rows a structure is read as when it is read against its base; else none.
+
+    A differential of the revision, or the own estimate of a risk (``branch_read``).
+    """
+    found = branch_read(session, place, written)
+    return None if found is None else rows_read(found)
 
 
 def removed_in(rows: tuple[DifferentialRow, ...] | None) -> Collection[UUID]:
@@ -79,10 +93,10 @@ def resolved(session: Session, place: Place, row_number: int, written: Written) 
 def _removed_holder(session: Session, place: Place) -> Place:
     """Give the structure the removed nodes of a structure read as a diff are read from.
 
-    The base of a differential, or of an own estimate whole; the main structure of the marked
-    revision an own estimate pruned names (EP-30, US-3070/L4).
+    The base of a differential, or of an own estimate whole or pruned against it (US-4890); the main
+    structure of the marked revision an own estimate pruned names (EP-30, US-3070/L4).
     """
-    base_id = differential_base(session, place.project_id, place.structure_id)
+    base_id = branch_base(session, place.project_id, place.structure_id)
     if base_id is not None:
         return Place(place.project_id, place.revision_id, base_id)
     against = pruned_against(session, place.project_id, place.structure_id)

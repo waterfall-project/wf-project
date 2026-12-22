@@ -618,10 +618,10 @@ travaille, sans changer d'écran.
   spécification 1.0.7 (#3372) : le refus dans la structure principale se lit dans WF-RAE-0040.
 - `WF-DEV-0050-A` — « La grille de devis ne propose la saisie ni de la durée ni des prédécesseurs
   d’une tâche. »
-- `WF-DEV-0050-A` — « Sur un projet En cours, la grille de devis de la structure principale ne
-  propose aucune saisie ni aucune commande d’écriture ; celle d’une structure différentielle les
-  propose. » : la lecture seule suit ce que le serveur dit de la grille lue (« Conception »), jamais
-  une phase déduite par le front ; la structure différentielle se lit avec US-0500.
+- écart : `WF-DEV-0050-A` — « Sur un projet En cours, la structure principale ne se lit plus en mode
+  devis ; une structure différentielle s'y lit et s'y modifie. » : réécrit par la spécification
+  1.0.16 (#6412), à la place de la lecture seule de la grille de devis de la structure principale
+  d'un projet En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180).
 - écart : `WF-DEV-0050-A` — « La création d’une tâche depuis la grille de devis la fait apparaître
   dans la grille de planning, en mode automatique, d’une durée d’un jour et sans prédécesseur, et le
   déplacement d’un sous-arbre depuis l’une se répercute dans l’autre. » : le faux back ne garde
@@ -632,7 +632,16 @@ travaille, sans changer d'écran.
   dont la tâche se place deux ans après l’année de référence, avec une inflation de 2 %, affiche un
   montant réestimé supérieur de 4,04 % à son montant aux taux de l’année de référence. » : le calcul
   est du service — EP-07.
-- `WF-RAE-0040-A` — « Sur un projet qui n’est pas En cours, la grille ne propose aucune saisie. »
+- écart : `WF-DEV-0050-A` — « Le délai de paiement n'est pas présenté tant que l'utilisateur n'a pas
+  affiché sa colonne ; affichée, elle se saisit. » : ajouté par la spécification 1.0.16 (#6411) ;
+  EP-46 le réalise (US-5180).
+- écart : `WF-DEV-0050-A` — « Une ligne de quantité 3 et de charge 10 heures présente une charge de
+  10 heures ; le total des heures de la grille, comme celui d'une récapitulative qui la porte, en
+  compte 30, comme le plan de charge. » : ajouté par la spécification 1.0.16 (#7091) ; EP-48 le
+  réalise (US-5350).
+- écart : `WF-RAE-0040-A` — « Sur un projet Terminé, la grille se lit et ne propose aucune
+  saisie. » : réécrit par la spécification 1.0.16 (#6412), à la place de l'absence de saisie sur un
+  projet qui n'est pas En cours, que son EPIC d'origine a constatée ; EP-46 le réalise (US-5180).
 - `WF-RAE-0040-A` — « Une ligne ajoutée après la référence peut y être portée à un sous-projet. » :
   par le menu contextuel d'US-0480, sur une ligne que le serveur dit saisissable.
 - écart : `WF-RAE-0040-A` — « Une tâche ajoutée depuis la grille de reste à engager apparaît dans la
@@ -658,6 +667,14 @@ travaille, sans changer d'écran.
 - écart : `WF-RAE-0040-A` — « La création d’une ligne sous une tâche terminée, ou le déplacement
   d’une ligne vers elle, est refusé. » : passé de WF-DEV-0050 à WF-RAE-0040 par la spécification
   1.0.7 (#3372) ; tenu par le service (`planning/carrying.py`).
+- écart : `WF-RAE-0040-A` — « Une ligne réestimée à dix heures, dont l'utilisateur change le rôle
+  pour un rôle d'un autre taux, garde dix heures, son montant réestimé est celui de ces heures au
+  taux du rôle choisi, et son montant budgété est inchangé ; le changement du rôle d'une ligne d'une
+  tâche terminée est refusé. » : ajouté par la spécification 1.0.16 (#6412) ; EP-46 le réalise
+  (US-5200).
+- écart : `WF-RAE-0040-A` — « Sur un projet En cours dont aucune tâche n'est démarrée, toutes les
+  tâches sont présentées sans que l'utilisateur le demande. » : ajouté par la spécification 1.0.16
+  (#6412) ; EP-46 le réalise (US-5180).
 - propre à l'US : les commandes — « Insérer au-dessous », « Insérer une sous-tâche », « Insérer une
   ligne », « Indenter », « Désindenter », « Monter », « Descendre », « Supprimer » — sont au menu
   contextuel des cellules et ont un raccourci : Alt+Maj+→, Alt+Maj+←, Alt+Maj+↑, Alt+Maj+↓, comme
@@ -718,6 +735,13 @@ la grille ni la souris.
 - écart : `WF-PLA-0020-A` — « Un prédécesseur lié fin à début à une récapitulative, dont une
   subordonnée manuelle est datée avant sa fin, est signalé avec cette subordonnée. » : ajouté par la
   spécification 1.0.7 (#3368) ; #3984 l'éprouve.
+- écart : `WF-PLA-0020-A` — « La date de début ou de fin saisie sur un jalon en mode manuel place le
+  jalon à cette date, au début de la journée travaillée, et il reste un jalon ; son successeur lié
+  fin à début commence le même jour. » : ajouté par la spécification 1.0.16 (#7090) ; EP-48 le
+  réalise (US-5340).
+- écart : `WF-PLA-0020-A` — « Un début et une fin différents envoyés ensemble pour un jalon sont
+  refusés, en nommant la règle, et rien n'est écrit. » : ajouté par la spécification 1.0.16
+  (#7090) ; EP-48 le réalise (US-5340).
 - `WF-PLA-0030-A` — « Les quatre types et un décalage négatif sont importés, saisis et exportés
   sans perte. » : saisis — la colonne des prédécesseurs accepte « 3FD+2 j ; 5DD », les quatre types
   et un décalage négatif ou en pourcentage, analysés dans la langue de l'interface ; importés et
@@ -1177,6 +1201,10 @@ d'un risque, et qu'EP-08 le serve tel qu'il est validé.
   (#6466) ; EP-45 le réalise (US-4990).
 - écart : `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » :
   ajouté par la spécification 1.0.15 (#6466) ; EP-45 le réalise (US-4990).
+- écart : `WF-RIS-0010-A` — « Sur un projet dont toutes les révisions sont marquées, la déclaration
+  d'un risque est refusée et nomme la condition manquante, sans créer de révision ; elle aboutit une
+  fois la révision ouverte. » : ajouté par la spécification 1.0.16 (#7054) ; EP-40 le réalisera, à
+  son cadrage.
 - `WF-RIS-0020-A` — « Les transitions entre identifié et écarté sont possibles dans les deux
   sens. » : par « Réexaminer », l'état retenu parmi ceux que le risque liste.
 - `WF-RIS-0020-A` — « Toute transition depuis l’état survenu est refusée. » : un risque survenu n'a

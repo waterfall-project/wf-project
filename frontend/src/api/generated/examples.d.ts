@@ -6,7 +6,7 @@
  */
 export interface Examples {
   "DELETE /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}": {
-    200: "node_deleted" | "node_deleted_provision_moved" | "node_summary_deleted" | "node_summary_emptied";
+    200: "node_deleted" | "node_deleted_amendment" | "node_deleted_provision_moved" | "node_summary_deleted" | "node_summary_emptied";
   };
   "GET /access-roles": {
     200: "access_roles" | "access_roles_by_updated_by" | "access_roles_composed" | "access_roles_unheld" | "access_roles_updated_by_anonymized" | "access_roles_updated_by_deactivated";
@@ -108,7 +108,7 @@ export interface Examples {
     200: "imports" | "imports_empty" | "imports_filtered" | "imports_page";
   };
   "GET /projects/{project_id}/imports/{import_id}": {
-    200: "import_actual_costs_analysed" | "import_actual_costs_column_ignored" | "import_actual_costs_dotted_code" | "import_actual_costs_duplicate_line" | "import_actual_costs_first" | "import_actual_costs_task_purged" | "import_actual_costs_unknown_elements" | "import_analysed" | "import_analysing" | "import_apply_refused_permission" | "import_estimate_task_without_hours" | "import_planning_calendar_gap" | "import_planning_calendar_gap_refused" | "import_planning_mismatch" | "import_planning_non_working_day" | "import_planning_other_constants" | "import_planning_provision_moved" | "import_planning_rejected" | "import_remaining_ambiguous_label" | "import_remaining_amount_rounded" | "import_remaining_analysed" | "import_remaining_completed_task" | "import_remaining_completed_tasks" | "import_remaining_duplicate_lineage" | "import_remaining_subproject_held" | "import_remaining_unknown_subproject";
+    200: "import_actual_costs_analysed" | "import_actual_costs_column_ignored" | "import_actual_costs_dotted_code" | "import_actual_costs_duplicate_line" | "import_actual_costs_first" | "import_actual_costs_task_purged" | "import_actual_costs_unknown_elements" | "import_analysed" | "import_analysing" | "import_apply_refused_permission" | "import_estimate_task_without_hours" | "import_filtered_analysed" | "import_planning_calendar_gap" | "import_planning_calendar_gap_refused" | "import_planning_mismatch" | "import_planning_non_working_day" | "import_planning_other_constants" | "import_planning_provision_moved" | "import_planning_rejected" | "import_remaining_ambiguous_label" | "import_remaining_amount_rounded" | "import_remaining_analysed" | "import_remaining_completed_task" | "import_remaining_completed_tasks" | "import_remaining_duplicate_lineage" | "import_remaining_subproject_held" | "import_remaining_unknown_subproject";
   };
   "GET /projects/{project_id}/indicators": {
     200: "project_indicators" | "project_indicators_marked" | "project_indicators_subproject" | "project_indicators_without_current_revision";
@@ -141,13 +141,13 @@ export interface Examples {
     200: "comparison" | "comparison_current" | "comparison_differences" | "comparison_identical" | "comparison_moved" | "comparison_planning" | "volume/comparison_volume";
   };
   "GET /projects/{project_id}/revisions/{revision_id}": {
-    200: "revision" | "revision_completed_project" | "revision_estimator" | "revision_importing" | "revision_marked" | "revision_marked_merge_offered" | "revision_marking" | "revision_offer" | "revision_rate_update_offered" | "revision_reader" | "revision_without_tasks";
+    200: "revision" | "revision_completed_project" | "revision_created" | "revision_estimator" | "revision_importing" | "revision_marked" | "revision_marked_merge_offered" | "revision_marking" | "revision_offer" | "revision_rate_update_offered" | "revision_reader" | "revision_without_tasks";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/rate-update": {
     200: "activities/rate_update_activity_changed" | "activities/rate_update_activity_taken" | "activities/rate_update_activity_withdrawn" | "rate_update" | "rate_update_none";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/structures": {
-    200: "structures" | "structures_amendments" | "structures_estimator" | "structures_next_revision" | "structures_without_tasks";
+    200: "structures" | "structures_amendments" | "structures_estimator" | "structures_next_revision" | "structures_own_estimate_late" | "structures_without_tasks";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/merge": {
     200: "structure_merge_report" | "structure_merge_report_horizon_exceeded" | "structure_merge_report_link_cycle" | "structure_merge_report_link_forbidden" | "structure_merge_report_provision_moved" | "structure_merge_report_refused" | "structure_merge_report_started_task";
@@ -165,7 +165,7 @@ export interface Examples {
     200: "row_number_estimate_line" | "row_number_task";
   };
   "GET /projects/{project_id}/risks": {
-    200: "risks" | "risks_empty" | "risks_filtered" | "risks_opportunity" | "risks_page" | "risks_trend_down" | "risks_trend_stable";
+    200: "risks" | "risks_empty" | "risks_filtered" | "risks_opportunity" | "risks_own_estimate_late" | "risks_page" | "risks_trend_down" | "risks_trend_stable";
   };
   "GET /projects/{project_id}/risks/coverage": {
     200: "risk_coverage" | "risk_coverage_opportunity" | "risk_coverage_reestimated";
@@ -243,7 +243,7 @@ export interface Examples {
     200: "tasks_none" | "tasks_running";
   };
   "GET /tasks/{task_id}": {
-    200: "identity_sync_succeeded" | "task_exit_mark_failed" | "task_exit_mark_relaunched" | "task_exit_mark_relaunched_succeeded" | "task_exit_mark_running" | "task_exit_mark_succeeded" | "task_export_succeeded" | "task_export_tree_image_too_large" | "task_failed" | "task_import_analysis_failed" | "task_import_apply_failed" | "task_import_provision_without_task" | "task_import_succeeded" | "task_interrupted_by_restore" | "task_mark_own_estimates_failed" | "task_mark_relaunched" | "task_merge_horizon_exceeded" | "task_merge_link_cycle" | "task_merge_link_forbidden" | "task_merge_outside_work_package" | "task_merge_own_estimates_failed" | "task_merge_running" | "task_merge_succeeded" | "task_restore_backup_newer_version" | "task_restore_verification_failed" | "task_running" | "task_succeeded";
+    200: "identity_sync_succeeded" | "task_exit_mark_failed" | "task_exit_mark_relaunched" | "task_exit_mark_relaunched_succeeded" | "task_exit_mark_running" | "task_exit_mark_succeeded" | "task_export_succeeded" | "task_export_tree_image_too_large" | "task_failed" | "task_import_analysis_failed" | "task_import_apply_failed" | "task_import_provision_without_task" | "task_import_succeeded" | "task_interrupted_by_restore" | "task_mark_own_estimates_failed" | "task_mark_relaunched" | "task_merge_horizon_exceeded" | "task_merge_link_cycle" | "task_merge_link_forbidden" | "task_merge_outside_work_package" | "task_merge_own_estimates_failed" | "task_merge_running" | "task_merge_succeeded" | "task_open_horizon_exceeded" | "task_open_running" | "task_open_succeeded" | "task_restore_backup_newer_version" | "task_restore_verification_failed" | "task_running" | "task_succeeded";
   };
   "GET /users": {
     200: "users" | "users_anonymized" | "users_by_access_role" | "users_by_created_at" | "users_created_by_platform" | "users_inactive" | "users_page" | "users_search" | "users_without_access_role";
@@ -270,10 +270,10 @@ export interface Examples {
     200: "structure_label_updated" | "volume/structure_planning_start_advanced";
   };
   "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/estimate-line": {
-    200: "estimate_line_entered" | "estimate_line_payment_delay_amendment" | "estimate_line_rebudgeted_amendment" | "estimate_line_redated" | "estimate_line_subproject_changed" | "estimate_line_updated" | "estimate_line_updated_amendment";
+    200: "estimate_line_entered" | "estimate_line_hours_amendment" | "estimate_line_payment_delay_amendment" | "estimate_line_rebudgeted_amendment" | "estimate_line_redated" | "estimate_line_subproject_changed" | "estimate_line_updated" | "estimate_line_updated_amendment";
   };
   "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/task": {
-    200: "task_attached" | "task_dates_conflicting" | "task_dates_entered" | "task_description_entered" | "task_duration_entered" | "task_mode_changed" | "task_renamed" | "volume/task_lengthened";
+    200: "task_attached" | "task_dates_conflicting" | "task_dates_entered" | "task_description_entered" | "task_duration_entered" | "task_duration_entered_amendment" | "task_mode_changed" | "task_renamed" | "volume/task_lengthened";
   };
   "PATCH /projects/{project_id}/risks/{risk_id}": {
     200: "risk_updated" | "risk_updated_without_current_revision";
@@ -346,7 +346,7 @@ export interface Examples {
     202: "task_import_queued";
   };
   "POST /projects/{project_id}/revisions": {
-    201: "revision_created";
+    202: "task_open_queued";
   };
   "POST /projects/{project_id}/revisions/{revision_id}/mark": {
     202: "task_mark_queued" | "task_mark_relaunched";

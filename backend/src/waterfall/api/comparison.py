@@ -45,6 +45,7 @@ from waterfall.api.nodes import (
     totals_body,
 )
 from waterfall.api.queries import listed
+from waterfall.api.wire import base_body
 from waterfall.core.estimate.interface import (
     AmountDelta,
     ComparedNode,
@@ -61,8 +62,6 @@ from waterfall.core.estimate.interface import (
 from waterfall.core.planning.interface import NodeFilters, list_records
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from sqlalchemy.orm import Session
 
     from waterfall.core.estimate.interface import PlacedNode
@@ -82,37 +81,14 @@ class DifferenceAsked(StrEnum):
     modified = "modified"
 
 
-def _base_body(
-    base: Mapping[str, Any] | None, fields: frozenset[str] | None
-) -> dict[str, Any] | None:
-    """Write what the base carried of a node (``ComparedNodeBase``), reduced to the fields read.
-
-    The values named as ``task.finish`` in the shape of a node, ``{"task": {"finish": …}}``; a
-    facet ``fields`` names whole kept whole, one of which none is left omitted, as ``projected``
-    reduces a node.
-    """
-    if base is None:
-        return None
-    written: dict[str, Any] = {}
-    for name, value in base.items():
-        facet, _, key = name.partition(".")
-        if fields is not None and name not in fields and (not key or facet not in fields):
-            continue
-        if key:
-            written.setdefault(facet, {})[key] = value
-        else:
-            written[name] = value
-    return written
-
-
 def _compared(node: ComparedNode, fields: frozenset[str] | None) -> dict[str, Any]:
     """Write a node of the comparison: as ``listNodes`` does, its mark, base and deltas always."""
     return {
         **node_body(node.view, fields),
         "difference": node.difference,
         "changes": list(node.changes),
-        "base": _base_body(node.base, fields),
-        "deltas": _base_body(node.deltas, fields),
+        "base": base_body(node.base, fields),
+        "deltas": base_body(node.deltas, fields),
     }
 
 
@@ -185,8 +161,8 @@ def _placed(
     written = item if fields is None else projected(item, fields)
     written["difference"] = placed.difference
     written["changes"] = list(placed.changes)
-    written["base"] = _base_body(placed.base, fields)
-    written["deltas"] = _base_body(placed.deltas, fields)
+    written["base"] = base_body(placed.base, fields)
+    written["deltas"] = base_body(placed.deltas, fields)
     return written
 
 

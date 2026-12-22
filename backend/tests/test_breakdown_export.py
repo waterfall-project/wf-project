@@ -20,9 +20,10 @@ from day_indicators_support import subproject
 from fastapi.testclient import TestClient
 from imports_trial import AT_ONCE
 from nodes_support import mark
+from opening_support import OTHER_TASKS
 from openpyxl import load_workbook
 from projects_support import contribute, person
-from sqlalchemy import select, update
+from sqlalchemy import update
 from support import ContractClient
 from workload_support import NOV_DEC, NOVEMBER, Site, make_below, make_site
 
@@ -327,7 +328,7 @@ def test_the_export_of_a_table_is_refused_as_its_reading_to_who_cannot_read_it(
     assert answer.json()["code"] == "PERMISSION_MISSING"
     assert answer.json()["params"] == {"missing_permission": "estimate.read"}
     with database.transaction() as session:
-        assert session.scalars(select(BackgroundTask.id)).all() == []
+        assert session.scalars(OTHER_TASKS).all() == []
 
 
 @pytest.mark.story("US-4270")

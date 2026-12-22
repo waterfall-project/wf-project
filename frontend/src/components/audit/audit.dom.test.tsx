@@ -527,7 +527,7 @@ describe("the grid of the journal", () => {
     for (const link of correlated) {
       expect(link).toHaveAttribute("href", address);
     }
-    const merge = within(grid()).getByRole("row", { name: /Fusion d’un différentiel/ });
+    const merge = within(grid()).getByRole("row", { name: /Contractualisation d’un avenant/ });
     await userEvent.click(within(merge).getByRole("link", { name: /^Les inscriptions/ }));
     expect(lastAddress()).toBe(address);
   });

@@ -64,8 +64,6 @@ import { FoldToggle } from "@/components/grid/fold";
 import { useConflictNames } from "@/components/grid/link-conflicts";
 import { Button } from "@/components/ui/button";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
-import { formatPlanningDate } from "@/i18n/format";
-import type { Locale } from "@/i18n/locale";
 
 import { axisWriter, labelsOf } from "./axis-labels";
 import { DayOffPattern } from "./day-off-pattern";
@@ -93,6 +91,8 @@ import {
   visibleSpan,
   zoomed,
 } from "./scale";
+import { BarOf, barName } from "./bars";
+import { BranchLegend, branchName } from "./branch-bar";
 import { LinkPart } from "./gantt-link";
 import { StartMark } from "./start-mark";
 import { useKeptZoom } from "./zoom";
@@ -264,16 +264,17 @@ function zoomByKey(event: KeyboardEvent, zoomTo: (step: 1 | -1) => void) {
  * Where the active row of the grid changes and the drawing is zoomed, the bar of that row is
  * scrolled into the frame, which writes nothing.
  */
-export function GanttRows({
+export function GanttRows<Row extends GanttRow>({
   rows,
   active,
   scope,
   hoursPerDay,
   exported,
   start,
+  difference,
   children,
 }: {
-  readonly rows: readonly GanttRow[];
+  readonly rows: readonly Row[];
   /**
    * The row of the active cell of the grid: zoomed, its bar is brought into the frame
    * (WF-IHM-0100).
@@ -285,9 +286,14 @@ export function GanttRows({
   readonly exported?: GanttExported | undefined;
   /** The planning start date of the structure, marked « Début » on the axis (US-4280). */
   readonly start?: string | undefined;
+  /**
+   * What the grid marks on a row of a branch (US-4930): the bar of a task added, modified or
+   * removed bears it. None, the bars are those of the project.
+   */
+  readonly difference?: ((row: Row) => string | null | undefined) | undefined;
   readonly children: ReactNode;
 }) {
-  const layout = useMemo(() => ganttLayout(rows, start), [rows, start]);
+  const layout = useMemo(() => ganttLayout(rows, start, difference), [rows, start, difference]);
   const levels = levelsWith(hoursPerDay);
   const [zoom, setZoom] = useKeptZoom(scope, levels);
   const [frame, setFrame] = useState(0);
@@ -699,81 +705,42 @@ function DaysOff({
 }
 
 /**
- * The legend of the Gantt, under the grid: the hatched tint of the days off, named. Nothing where
- * no day off is tinted.
+ * The legend of the Gantt, under the grid: the hatched tint of the days off, and, on a branch, the
+ * marks of its differences and the bar of its base, named. Nothing where there is neither.
  */
 export function GanttLegend() {
   const t = useTranslations("gantt");
   const view = use(GanttContext);
   const pattern = useId();
-  if (view?.tinted !== true) {
+  const branch = (view?.layout.differences.length ?? 0) > 0;
+  if (view === undefined || !(view.tinted || branch)) {
     return null;
   }
   return (
     <div
       role="group"
       aria-label={t("legend")}
-      className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-xs text-muted-foreground"
     >
-      <svg
-        aria-hidden="true"
-        width={20}
-        height={12}
-        className="shrink-0 border border-day-off-mark"
-      >
-        <DayOffPattern id={pattern} />
-        <rect width={20} height={12} fill={`url(#${pattern})`} />
-      </svg>
-      <span>{t("dayOff")}</span>
+      {view.tinted ? (
+        <span className="flex items-center gap-2">
+          <svg
+            aria-hidden="true"
+            width={20}
+            height={12}
+            className="shrink-0 border border-day-off-mark"
+          >
+            <DayOffPattern id={pattern} />
+            <rect width={20} height={12} fill={`url(#${pattern})`} />
+          </svg>
+          <span>{t("dayOff")}</span>
+        </span>
+      ) : null}
+      {branch ? (
+        <BranchLegend differences={view.layout.differences} based={view.layout.based} />
+      ) : null}
     </div>
   );
-}
-
-/** The bar of a task: a bracket for a summary, a diamond for a milestone, a bar for a task. */
-function Bar({ bar }: { readonly bar: GanttBar }) {
-  const shape = bar.critical
-    ? "fill-destructive stroke-destructive"
-    : "fill-background stroke-primary";
-  if (bar.nature === "milestone") {
-    return (
-      <svg x={percent(bar.to)} y="50%" overflow="visible" aria-hidden="true">
-        <polygon points="0,-6 6,0 0,6 -6,0" className={shape} strokeWidth={1.5} />
-      </svg>
-    );
-  }
-  const x = percent(bar.from);
-  const width = percent(Math.max(bar.to - bar.from, 0));
-  if (bar.nature === "summary") {
-    return (
-      <g className="fill-foreground">
-        <rect x={x} y="30%" width={width} height="20%" />
-        <rect x={x} y="30%" width={3} height="45%" />
-        <svg x={percent(bar.to)} y="30%" overflow="visible" aria-hidden="true">
-          <rect x={-3} width={3} height="45%" />
-        </svg>
-      </g>
-    );
-  }
-  return (
-    <rect x={x} y="25%" width={width} height="50%" rx={2} className={shape} strokeWidth={1.5} />
-  );
-}
-
-/**
- * The name of a bar: its dates, as the API gives them, whether it is on the critical path, and the
- * links in conflict it bears, named (WF-PLA-0020).
- */
-function barName(
-  task: NonNullable<GanttRow["task"]>,
-  locale: Locale,
-  name: (start: string, finish: string) => string,
-  conflicts: string,
-): string {
-  const date = (instant: { readonly date: string } | null | undefined) =>
-    instant === null || instant === undefined
-      ? ""
-      : formatPlanningDate(instant.date, locale, "short");
-  return `${name(date(task.start), date(task.finish))}${conflicts}`;
 }
 
 /** Where the button that folds a summary stands: just before its bracket, within the cell. */
@@ -843,6 +810,16 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
   const bar = layout.bar(row);
   const task = row.task;
   const named = bar !== undefined && task !== null && task !== undefined;
+  const label = named
+    ? barName(
+        task,
+        locale,
+        (start, finish) =>
+          t("bar", { nature: bar.nature, start, finish, critical: String(bar.critical) }),
+        conflicts.map((conflict) => t("conflict", { conflict })).join(""),
+        branchName(bar, t, locale),
+      )
+    : undefined;
   return (
     <div className="relative overflow-hidden" data-gantt="">
       <svg
@@ -862,17 +839,8 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
           <LinkPart key={at} link={link} />
         ))}
         {named ? (
-          <g
-            role="img"
-            aria-label={barName(
-              task,
-              locale,
-              (start, finish) =>
-                t("bar", { nature: bar.nature, start, finish, critical: String(bar.critical) }),
-              conflicts.map((conflict) => t("conflict", { conflict })).join(""),
-            )}
-          >
-            <Bar bar={bar} />
+          <g role="img" aria-label={label}>
+            <BarOf bar={bar} name={label} />
           </g>
         ) : null}
       </svg>

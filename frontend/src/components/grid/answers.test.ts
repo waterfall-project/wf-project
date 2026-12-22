@@ -374,3 +374,92 @@ describe("the answers of an address read anew", () => {
     expect(alike("1", 1)).toBe(false);
   });
 });
+
+// On a branch, a task a write redates bears its mark and the dates of its base (`NodeSchedule`,
+// #6985): « Mise en service », redated by the duration entered of « Reprise des essais de câblage »
+// on the amendment, and « Montage des armoires sur site », whose float alone moves.
+describe("a task a write on a branch redates", () => {
+  const read = projectNodes(example("nodes_amendment") as NodeList, PLANNING_FIELDS).items;
+  const entered = example("task_duration_entered_amendment") as NodesWritten;
+  const [mounting, commissioning] = entered.rescheduled;
+
+  /** The row read of a task, and the part the write answered of it. */
+  function redated(answer: NodesWritten, id: string) {
+    const shown = read.find((node) => node.node_id === id);
+    const part = nodesWritten(answer, PLANNING_FIELDS, true).parts.find((each) => each.key === id);
+    if (shown === undefined || part === undefined) {
+      throw new Error(`no row nor part of ${id}`);
+    }
+    return { shown, laid: part.change(shown) };
+  }
+
+  it("takes the dates of the base the answer gives, and keeps the other values of the base read [US-4920]", () => {
+    const { shown, laid } = redated(entered, commissioning?.node_id ?? "");
+    expect(laid.difference).toBe("modified");
+    expect(laid.task?.finish).toEqual(commissioning?.finish);
+    // The base read, its dates those of the answer, every other value kept.
+    expect(laid.base).toEqual({
+      ...shown.base,
+      task: { ...shown.base?.task, ...commissioning?.base?.task },
+    });
+  });
+
+  it("drops the dates of the base the answer no longer names, and keeps the values that differ besides [US-4920]", () => {
+    // « Montage des armoires sur site » modified by its amounts: the answer names no date.
+    const { shown, laid } = redated(entered, mounting?.node_id ?? "");
+    expect(mounting?.base).toEqual({});
+    expect(laid.difference).toBe("modified");
+    expect(laid.base).toEqual(shown.base);
+    // A finish of the base read that the answer no longer names, the finish back to the base's.
+    const finishOnly: NodesWritten = {
+      ...entered,
+      rescheduled: entered.rescheduled.map((each) =>
+        each === commissioning
+          ? { ...each, base: { task: { start: each.base?.task?.start ?? each.start } } }
+          : each,
+      ),
+    };
+    const back = redated(finishOnly, commissioning?.node_id ?? "").laid;
+    expect(back.base?.task?.start).toEqual(commissioning?.base?.task?.start);
+    expect(back.base?.task).not.toHaveProperty("finish");
+  });
+
+  it("loses its mark and its base once the answer says it unchanged [US-4920]", () => {
+    // Une valeur ramenée à celle de la base perd sa marque, et sa ligne, si plus rien n'y diffère,
+    // la sienne.
+    const unchanged: NodesWritten = {
+      ...entered,
+      rescheduled: entered.rescheduled.map((each) =>
+        each === commissioning ? { ...each, difference: "unchanged", base: null } : each,
+      ),
+    };
+    const { laid } = redated(unchanged, commissioning?.node_id ?? "");
+    expect(laid.difference).toBe("unchanged");
+    expect(laid.base).toBeNull();
+  });
+
+  it("takes a summary the answer says unchanged, modified by its content alone, with no change and no base (#6986) [US-4920]", () => {
+    const summary = entered.ancestors[0];
+    const content: NodesWritten = {
+      ...entered,
+      ancestors: entered.ancestors.map((each) =>
+        each === summary ? { ...each, difference: "unchanged", changes: [], base: null } : each,
+      ),
+    };
+    const [changed] = nodesWritten(content, PLANNING_FIELDS, true).changed;
+    expect(changed?.node_id).toBe(summary?.node_id);
+    expect(changed?.difference).toBe("unchanged");
+    expect(changed?.base).toBeNull();
+  });
+
+  it("keeps the mark and the base read where the answer gives none: the main structure [US-4920]", () => {
+    const main: NodesWritten = {
+      ...entered,
+      rescheduled: entered.rescheduled.map((each) => ({ ...each, difference: null, base: null })),
+    };
+    const { shown, laid } = redated(main, commissioning?.node_id ?? "");
+    expect(laid.difference).toBe(shown.difference);
+    expect(laid.base).toBe(shown.base);
+    expect(laid.task?.finish).toEqual(commissioning?.finish);
+  });
+});

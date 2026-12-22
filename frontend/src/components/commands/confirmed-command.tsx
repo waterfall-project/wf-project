@@ -75,6 +75,18 @@ export interface ConfirmedCommandProps<T> {
    * Whether the confirmation is open as the command is mounted: a step that waited for it led here.
    */
   readonly initiallyOpen?: boolean | undefined;
+  /** Whether the button of the command is its icon alone, named and described by its tooltip. */
+  readonly iconOnly?: boolean | undefined;
+  /**
+   * Whether the background task the command started still runs (`useTaskRunning`): the command
+   * waits until it ends, and a failure gives it back (WF-IHM-0080).
+   */
+  readonly running?: boolean | undefined;
+}
+
+/** The space between the command and what follows: none for an icon alone with nothing opened. */
+function spaced(iconOnly: boolean | undefined, shown: boolean): string | undefined {
+  return iconOnly === true && !shown ? undefined : "space-y-2";
 }
 
 /** Offer a command, open its confirmation when pressed, and say what followed. */
@@ -97,6 +109,8 @@ export function ConfirmedCommand<T>({
   onCancel,
   reread,
   initiallyOpen = false,
+  iconOnly,
+  running,
 }: ConfirmedCommandProps<T>) {
   const t = useTranslations("revisionCommands");
   const form = useId();
@@ -173,7 +187,8 @@ export function ConfirmedCommand<T>({
   };
 
   return (
-    <div className="space-y-2">
+    // The icon alone, in a row of the banner, leaves no room for the space of the notice under it.
+    <div className={spaced(iconOnly, shown)}>
       {presented ? (
         <Command
           offer={offer}
@@ -181,11 +196,13 @@ export function ConfirmedCommand<T>({
           help={help}
           variant={variant}
           icon={icon}
+          iconOnly={iconOnly}
           names={names}
           subject={subject}
           // Closed while the screen is read anew, the confirmation does not open again before it
           // is.
           writing={waiting}
+          running={running}
           disclosure={{
             expanded: shown,
             controls: form,

@@ -14,9 +14,9 @@
 
 ## Dans Waterfall
 
-Un risque se chiffre dans un devis qui lui est propre, dont le total est sa gravité. Tant qu’il est identifié, sa provision — sa gravité pondérée par sa probabilité — est une ligne de la structure principale, sur la tâche choisie à sa déclaration, sous une catégorie d’une nature de provision pour risques. Le serveur la tient à jour : elle ne se saisit pas.
+Un risque se chiffre dans un chiffrage qui lui est propre, dont le total est sa gravité. Tant qu’il est identifié, sa provision — sa gravité pondérée par sa probabilité — est une ligne du projet, sur la tâche choisie à sa déclaration, sous une catégorie d’une nature de provision pour risques. Le serveur la tient à jour : elle ne se saisit pas.
 
-Déclaré survenu, le risque perd sa ligne de provision et son devis propre rejoint la structure principale, avec un montant budgété nul : il pèse sur le reste à engager, et son coût à la survenance reste compté dans la couverture. Écarté, il perd sa provision sans rien ajouter.
+Déclaré survenu, le risque perd sa ligne de provision et son chiffrage rejoint le projet, avec un montant budgété nul : il pèse sur le reste à engager, et son coût à la survenance reste compté dans la couverture. Écarté, il perd sa provision sans rien ajouter.
 
 La réserve est fixée par la [révision de référence](revisions.md) : à chaque nouvelle référence, elle garde la provision que portaient dans la précédente les risques survenus ou écartés avant elle, et s’augmente de celle des risques identifiés que la nouvelle porte. Les provisions des risques retenus et la couverture se lisent à la [gestion des risques](../FBS-4.6.md) et au [reste à engager](../FBS-4.5.md) ; la zone d’un risque, à la matrice que règlent les [paramètres de risques](../FBS-3.3.md).
 

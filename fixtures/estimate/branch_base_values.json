@@ -1,0 +1,9 @@
+{
+  "summary": "Dans le devis propre d'un risque comme dans un différentiel, une tâche de cinq jours portée à dix, sa fin repoussée de cinq jours, est lue modifiée avec la date de fin de la base ; une ligne portée de 100 à 130 heures est lue modifiée avec les 100 heures de la base (WF-RIS-0030-A, WF-REV-0110-A).",
+  "examples": ["WF-RIS-0030-A#16c960903e70"],
+  "task": {
+    "project": {"value": "5", "unit": "d"},
+    "branch": {"value": "10", "unit": "d"}
+  },
+  "line": {"project": "100", "branch": "130"}
+}

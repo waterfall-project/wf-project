@@ -204,13 +204,16 @@ def test_an_abandonment_names_a_node_or_a_link(named: dict[str, Any]) -> None:
 
 
 def test_the_state_of_an_own_estimate_is_read_from_its_row() -> None:
-    # Whole and up to date while the main structure bears the counter it retained; pruned when it
-    # names a revision; consumed once merged. A structure of another kind has none.
+    # Whole and up to date while the main structure bears the counter it retained; pruned as its
+    # row says, naming a revision or its base (US-4890); consumed once merged. A structure of
+    # another kind has none.
     risk, revision = uuid4(), uuid4()
-    row = CostStructure(id=uuid4(), kind="risk", risk_id=risk, main_lock_version=4, is_merged=False)
+    row = CostStructure(
+        id=uuid4(), kind="risk", risk_id=risk, main_lock_version=4, is_merged=False, pruned=False
+    )
     found = own_estimate_state_of(row, 4)
     assert (found.whole, found.up_to_date, found.consumed) == (True, True, False)
-    row.pruned_revision_id, row.is_merged = revision, True
+    row.pruned, row.pruned_revision_id, row.is_merged = True, revision, True
     found = own_estimate_state_of(row, 5)
     assert (found.pruned, found.pruned_revision_id, found.up_to_date, found.consumed) == (
         True,

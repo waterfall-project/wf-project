@@ -408,9 +408,14 @@
       disbursement with more than two, is rounded to that scale, to nearest, a half going away
       from zero, before the line is priced — neither rejected nor signalled, unlike an entry,
       which refuses it (`EstimateLineWrite`) —, so that a second import of the same file finds
-      no line modified (WF-INTF-0100; #3338, US-4040). A current revision the import creates is
-      opened as `createRevision` opens one, the unit disbursements of its non-labour lines
-      projected when its reference year changes (WF-REV-0060; US-4060).
+      no line modified (WF-INTF-0100; #3338, US-4040). An estimate exported filtered to what a
+      differential designates (`ExportRequest.filtered`) imports on a differential alone, without
+      removing anything, and is refused before any analysis on any other structure
+      (`ImportReport.filtered`, `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`; #6460, #6766). A
+      current revision the import creates is opened in the task of its application, by the rules
+      of the task of `createRevision` and with no second task queued (EP-45), the unit
+      disbursements of its non-labour lines projected when its reference year changes
+      (WF-REV-0060; US-4060).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     requestBody:
@@ -485,6 +490,12 @@
           (`FileUploadPurpose`) —: `VALIDATION_FAILED`, `fields` designating `/upload_id` with
           `UPLOAD_PURPOSE_MISMATCH`. Or an extracted period whose end precedes its start:
           `VALIDATION_FAILED`, `/period_to` with `VALUE_OUT_OF_RANGE`, `params.minimum` the start.
+          Or an estimate exported filtered to what a differential designates, whose presentation
+          carries the mention of scope (`ExportRequest.filtered`), opened on a structure that is
+          not a differential — the main structure, the own estimate of a risk —, where its absent
+          lines would be removed: `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`, without a parameter,
+          recognised with the header, before any analysis; on a differential it is analysed, and
+          imports without removing anything (`ImportReport.filtered`, WF-INTF-0100; #6460, #6766).
           Nothing is queued.
         content:
           application/problem+json:
@@ -496,6 +507,8 @@
               remaining_column_missing: { $ref: ../../../fixtures/api/import_remaining_column_missing.json }
               purpose_mismatch: { $ref: ../../../fixtures/api/import_upload_purpose_mismatch.json }
               period_inverted: { $ref: ../../../fixtures/api/import_period_inverted.json }
+              filtered_outside_differential:
+                $ref: ../../../fixtures/api/import_filtered_outside_differential.json
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -557,6 +570,7 @@
             schema: { $ref: ../components/schemas/exchanges.yaml#/ImportDetail }
             examples:
               analysed: { $ref: ../../../fixtures/api/import_analysed.json }
+              filtered_analysed: { $ref: ../../../fixtures/api/import_filtered_analysed.json }
               analysing: { $ref: ../../../fixtures/api/import_analysing.json }
               planning_mismatch: { $ref: ../../../fixtures/api/import_planning_mismatch.json }
               remaining_analysed: { $ref: ../../../fixtures/api/import_remaining_analysed.json }
@@ -871,6 +885,7 @@
           examples:
             spending_detail: { $ref: ../../../fixtures/api/export_spending_detail.json }
             workload_detail: { $ref: ../../../fixtures/api/export_workload_detail.json }
+            estimate_filtered: { $ref: ../../../fixtures/api/export_estimate_filtered.json }
     responses:
       '202':
         description: Export queued; the result is downloaded through the task.
@@ -912,11 +927,14 @@
           `VALUE_OUT_OF_RANGE`, `params.minimum` set to `1` (WF-PLA-0120); a monthly breakdown
           table of the project without its reading, `/reading`, or a reading without its basis,
           `/reading/basis`; the detail of the aggregated workload of the portfolio, which has no
-          revision and is requested by `requestPortfolioExport`, `/kind` (US-4270; #5977).
+          revision and is requested by `requestPortfolioExport`, `/kind` (US-4270; #5977); the
+          filter of the estimate (`filtered` true) asked for another kind, or for the estimate of
+          a structure that is not a differential, `/filtered` (WF-INTF-0110; #6460).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               depth_out_of_range: { $ref: ../../../fixtures/api/export_depth_out_of_range.json }
+              filtered_refused: { $ref: ../../../fixtures/api/export_filtered_refused.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }

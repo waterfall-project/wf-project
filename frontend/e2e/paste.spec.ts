@@ -122,6 +122,11 @@ function labels(page: Page, site: Site): Promise<string[]> {
   );
 }
 
+/** The label of a cell, without the mark of the difference before it nor the base after it. */
+function ownLabel(text: string): string {
+  return text.replace(/^Δ\n/u, "").replace(/\nBase : [\s\S]*$/u, "");
+}
+
 /**
  * Open the estimate of the site hydrated, scrolled to its first row, its label active; the grid,
  * and where its columns are.
@@ -208,15 +213,17 @@ test("a block of three rows and four columns pasted from a spreadsheet produces 
   await expect(cellAt(grid, first, at.label)).toHaveText(
     "Assistance à la reprise des essais de câblage",
   );
-  expect(await labels(page, AMENDMENT)).toEqual([
+  // A row written on the amendment now carries its base (contract 1.8.0): the cell then reads
+  // the mark of the difference and the base under the label, which only the label is kept of.
+  expect((await labels(page, AMENDMENT)).map(ownLabel)).toEqual([
     "Assistance à la reprise des essais de câblage",
     "Mise en service de l'installation",
     "Mise en service et réception sur site",
   ]);
   await expect(cellAt(grid, first, at.quantity)).toHaveText("2");
-  await expect(cellAt(grid, first, at.reference)).toHaveText(/^7\s200,00/);
+  await expect(cellAt(grid, first, at.reference)).toHaveText(/^Δ?7\s200,00/);
   await expect(cellAt(grid, first + 2, at.quantity)).toHaveText("1");
-  await expect(cellAt(grid, first + 2, at.reference)).toHaveText(/^9\s000,00/);
+  await expect(cellAt(grid, first + 2, at.reference)).toHaveText(/^Δ?9\s000,00/);
   await expect(cellAt(grid, first, at.label)).toBeFocused();
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
