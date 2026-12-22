@@ -202,7 +202,24 @@ def test_the_command_is_the_one_the_document_gives() -> None:
         r"waterfall-restore anonymize",
         text,
     )
-    assert "--force-conflicts" in text
+    # Every command of the stop block is chained to the exec, so a wait at its bound stops it all.
+    assert re.search(
+        r"--replicas=0 && \\\n\s+kubectl patch cronjob .*suspend.*' && \\\n"
+        r"\s+kubectl wait --for=delete pod .*\n.*component in \(api,worker,keycloak\)' && \\\n"
+        r"\s+timeout ",
+        text,
+    )
+    # The simulation is the whole sh block of the document: the update's command, which it names the
+    # same, with --dry-run=server in place of --force-conflicts, which would hide the conflicts.
+    simulation = re.search(r"```sh\n( *helm upgrade [^`]*--dry-run=server[^`]*)```", text)
+    update = re.search(r"```sh\n( *helm upgrade [^`]*--force-conflicts[^`]*)\n *kubectl logs", text)
+    assert simulation is not None
+    assert update is not None
+    assert "--force-conflicts" not in simulation.group(1)
+    assert "--dry-run=server" not in update.group(1)
+    assert simulation.group(1).replace(" --dry-run=server", "").strip() == (
+        update.group(1).replace(" --force-conflicts", "").strip()
+    )
     # The simulation is the same command without --force-conflicts, which would hide the conflicts.
     assert "**sans** `--force-conflicts` et avec `--dry-run=server`" in " ".join(text.split())
     assert "kubectl rollout status" in text
