@@ -361,6 +361,22 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     expect(mark.lineStyle.type).toBeUndefined();
   });
 
+  it("writes that label on the screen, though its line is not drawn [US-4330]", () => {
+    aggregated(LIGHT);
+    const { series } = drawn();
+    const mark = capacityOf(series).markLine?.data?.[0] as { label: { opacity?: number } };
+    // ECharts gives a label the opacity of its line unless it has its own (#7201).
+    expect(mark.label.opacity).toBe(1);
+    const figure = screen.getByRole("figure", { name: "Stacked load by role and by month" });
+    const written = [...within(figure).getByRole("img").querySelectorAll("text")].find(
+      (text) => text.textContent === "Capacity: 1,360,666.67 h per month",
+    );
+    expect(written).toBeDefined();
+    expect(written?.getAttribute("fill-opacity") ?? written?.getAttribute("opacity") ?? "1").toBe(
+      "1",
+    );
+  });
+
   it("leaves the label of the capacity a band of its own, under the legend and above the bars [US-4330]", () => {
     aggregated(LIGHT);
     const far = drawn().option?.grid as { top: number };

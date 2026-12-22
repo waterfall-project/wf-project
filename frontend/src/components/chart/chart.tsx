@@ -75,6 +75,7 @@ import { scrollingList } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 import { formatTimestamp } from "@/i18n/format";
 
+import { boundedEndLabels, END_LABEL_HEIGHT, namedAtItsEnd } from "./end-labels";
 import {
   BAR_DECALS,
   legendLook,
@@ -232,7 +233,7 @@ export function curve(palette: ChartPalette, rank: number, points: CurvePoints) 
       overflow: "truncate" as const,
       // The height of a line of the page's font, which ECharts would measure shorter: two names
       // moved apart would still touch.
-      lineHeight: 16,
+      lineHeight: END_LABEL_HEIGHT,
     },
     labelLayout: { moveOverlap: "shiftY" as const },
   };
@@ -645,12 +646,29 @@ function exportHead(image: ChartExport, palette: ChartPalette, width: number) {
 }
 
 /**
- * Whether the drawing of an option depends on its width: its legend wraps on other lines, unless
- * the chart sized its marks and its margin itself, and its bars may be thin.
+ * Whether the drawing of an option depends on its size: its legend wraps on other lines, unless
+ * the chart sized its marks and its margin itself, its bars may be thin, and the names of its
+ * curves are held above the floor of its plot.
  */
-function followsWidth({ legend, series }: ChartOption): boolean {
+function followsSize({ legend, series }: ChartOption): boolean {
   const wraps = legend !== undefined && !Array.isArray(legend) && legend.itemHeight === undefined;
-  return wraps || [series ?? []].flat().some((each) => each.type === "bar");
+  return wraps || [series ?? []].flat().some((each) => each.type === "bar" || namedAtItsEnd(each));
+}
+
+/**
+ * Draw an option, then again when a name at the end of a curve would leave the plot: where each
+ * point is, only the chart that drew it says.
+ */
+function setBounded(chart: ReturnType<typeof init>, option: ChartOption): void {
+  chart.setOption(option, true);
+  const bounded = boundedEndLabels(
+    option,
+    () => chart.getHeight(),
+    (point) => chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, point),
+  );
+  if (bounded !== option) {
+    chart.setOption(bounded, true);
+  }
 }
 
 /** Whether an option draws bars or curves, which the presentation common to the charts is for. */
@@ -695,14 +713,19 @@ export function exportPng(
   // charts is that of bars and curves.
   const shown = drawsCharts(option) ? presented(option, palette, width) : option;
   try {
-    chart.setOption({
+    const drawn: ChartOption = {
       ...shown,
       ...(shown.legend === undefined ? {} : { legend: below(shown.legend, head.height) }),
-      grid: below(shown.grid, head.height),
+      ...(shown.grid === undefined ? {} : { grid: below(shown.grid, head.height) }),
       title: head.title,
       backgroundColor: palette.background,
       animation: false,
-    });
+    };
+    if (drawsCharts(option)) {
+      setBounded(chart, drawn);
+    } else {
+      chart.setOption(drawn);
+    }
     const link = document.createElement("a");
     link.href = chart.getDataURL({
       type: "png",
@@ -860,18 +883,15 @@ export function Chart({
     const draw = () => {
       const palette = readPalette(tokens, patterns);
       const declared = option(palette);
-      sized = followsWidth(declared);
+      sized = followsSize(declared);
       const shown = presented(declared, palette, sized ? chart.getWidth() : 0);
       makeRoom(element, chart, legendRoom(declared, shown));
-      chart.setOption(
-        {
-          ...shown,
-          // The charter has no animation: a chart is drawn at once, in its final state.
-          animation: false,
-          aria: { enabled: true, label: { description } },
-        },
-        true,
-      );
+      setBounded(chart, {
+        ...shown,
+        // The charter has no animation: a chart is drawn at once, in its final state.
+        animation: false,
+        aria: { enabled: true, label: { description } },
+      });
       place();
     };
     draw();
@@ -888,9 +908,9 @@ export function Chart({
     let frame = 0;
     const size = new ResizeObserver(() => {
       chart.resize();
-      // Another width may wrap the legend on other lines, or thin the bars: the drawing and its
-      // height follow. In the next frame: a size changed while its observers are told of it is an
-      // error of the browser.
+      // Another size may wrap the legend on other lines, thin the bars or move the names of the
+      // curves: the drawing and its height follow. In the next frame: a size changed while its
+      // observers are told of it is an error of the browser.
       if (sized) {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(draw);

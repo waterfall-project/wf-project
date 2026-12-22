@@ -202,6 +202,15 @@ describe("the evolution of an index", () => {
     expect((formatter as () => string)()).toMatch(/^v\{b\} .*2026/);
   });
 
+  it("writes the name of a mark on the right of its line, at its foot, and the names of the thresholds at their left end, clear of the ordinate and of the name of the curve [US-4850]", () => {
+    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    const positions = lastSeries().flatMap((each) =>
+      each.markLine === undefined ? [] : [(each.markLine.label as { position?: string }).position],
+    );
+    // The thresholds, then the marks.
+    expect(positions).toEqual(["insideStartTop", "insideStartBottom"]);
+  });
+
   it("leaves out a marking that falls off the axis drawn, in the chart and in the table [WF-IND-0130-A][US-4700]", () => {
     const [project, ...others] = HISTORY.scopes;
     const day = project?.points.at(-1);

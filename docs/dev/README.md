@@ -988,7 +988,8 @@ redraws the curve. It is drawn in one go, without animation, and a legend is ine
 click, with the mouse alone, hides no series. `curve` names each curve at its last plotted point,
 whatever their number — no legend, which one entry per subproject would make overflow onto the
 plot —, its end names shifted when they overlap (the `moveOverlap` option of ECharts, its presence
-checked by `chart.dom.test.tsx`: no end-to-end path replays it), and distinguishes it also by its colour and its
+checked by `chart.dom.test.tsx`: no end-to-end path replays it), and held above the floor of the plot, clear
+of the dates of the axis, when they would pass it (`chart/end-labels.ts`, #7203), and distinguishes it also by its colour and its
 stroke, and by its symbol when the account asks for the patterns; a workload plan is a stacked histogram (`stackedRoles` of
 `workload/stacked-load.ts`: one bar per month, divided by role), whose tooltip
 for a month lists the roles and their hours (`monthTooltip`, labels escaped); that of the project

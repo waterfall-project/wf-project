@@ -171,7 +171,8 @@ function IndexEvolution({
             markLine: {
               symbol: "none",
               silent: true,
-              label: { color: palette.mark, position: "insideEndTop" as const },
+              // At their left end: the name of the curve is written at its right (#7203).
+              label: { color: palette.mark, position: "insideStartTop" as const },
               data: thresholds.map((threshold) => ({
                 yAxis: threshold.value,
                 name: threshold.name,
@@ -192,11 +193,9 @@ function IndexEvolution({
                   markLine: {
                     symbol: "none",
                     silent: true,
-                    label: {
-                      color: palette.mark,
-                      position: "insideEndTop" as const,
-                      rotate: 90,
-                    },
+                    // At the foot of its line, on its right: on its left, the name of a mark at
+                    // the start of the axis is written over the ticks of the ordinate (#7203).
+                    label: { color: palette.mark, position: "insideStartBottom" as const },
                     data: marks.map((mark) => {
                       const text = `${mark.version_name ?? ""} ${day.format(new Date(mark.at))}`;
                       return {
