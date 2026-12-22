@@ -343,7 +343,16 @@ def task_differences(
     differences += _links(plan)
     differences += _absent(plan, work_breakdown_items(merging.session, merging.project_id))
     day = current_day(merging.act.at).isoformat() if merging.applying else None
-    completed = tuple(
+    return tuple(differences), completed_named(plan, day)
+
+
+def completed_named(plan: MergePlan, day: str | None) -> tuple[Json, ...]:
+    """Name the tasks a merge completes by their lineage and their label, on the day given.
+
+    Pure: the tasks kept that the merge completes (``MergePlan.completes``); ``day`` none in the
+    report. A numeric example of WF-RIS-0060 replays it (US-4730).
+    """
+    return tuple(
         {
             "lineage_id": str(plan.lineage_of(task_id)),
             "label": plan.label_of(task_id),
@@ -352,7 +361,6 @@ def task_differences(
         for task_id in plan.kept
         if plan.completes(task_id)
     )
-    return tuple(differences), completed
 
 
 def reopening(plan: MergePlan) -> list[UUID]:

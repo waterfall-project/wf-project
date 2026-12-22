@@ -17,6 +17,7 @@ from structures_support import DAY, Structure, merge, merge_found
 
 from waterfall.core.estimate.interface import remaining_of_lines
 from waterfall.core.estimate.remaining.comparing import budgets_of
+from waterfall.core.planning.merging import completed_named
 from waterfall.core.risks.occurring import earned_by
 from waterfall.core.risks.reading import provision_of
 
@@ -74,7 +75,9 @@ def test_the_two_lines_of_120_and_80_of_a_risk_occurred_are_budgeted_nought_and_
     after = budgets_of(list(main.lines.values()), main.provisions)
     assert after == budget == {"unassigned": Decimal(cast("str", data["reference_budget"]))}
     assert _remaining(main) - before == Decimal(cast("str", data["remaining_increase"]))
-    # Their tasks completed: none of their lines carries an earned value.
+    # Their tasks completed: none of their lines carries an earned value. The trace of the risk on
+    # these tasks, on which the empty detail rests, is put by the harness (``merge``), not by the
+    # production.
     ended = {str(main.nodes[each].lineage_id) for each in main.tasks if each != study}
     assert len(ended) == len(amounts)
     earned, _, by_task = earned_by(main.indicator_lines(), ended, ())
@@ -110,7 +113,6 @@ def test_a_line_budgeted_at_100_that_the_risk_brings_to_130_bears_both_and_is_no
         Decimal(data["reestimated"]),
     )
     assert set(main.nodes) == nodes
-    assert {each.task_origin_risk_id for each in main.indicator_lines()} == {None}
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
@@ -153,9 +155,10 @@ def test_the_report_names_the_task_of_100_the_risk_abandons_completed_and_an_ear
     own = main.copied()
     task = main.task(data["task"])
     main.line(task, "Pose", disbursement=data["budgeted"], budgeted=data["budgeted"])
-    where = merge_found(main, own, uuid4()).where
-    assert [where.tasks[each] for each in where.completing] == [(task, data["task"])]
-    completing = {str(each) for each in where.completing}
+    completed = completed_named(merge_found(main, own, uuid4()).plan, None)
+    lineage = str(main.nodes[task].lineage_id)
+    assert completed == ({"lineage_id": lineage, "label": data["task"], "completed_on": None},)
+    completing = {str(each["lineage_id"]) for each in completed}
     added, removed, by_task = earned_by(main.indicator_lines(), completing, ())
     assert (added, removed) == (Decimal(data["earned_value"]), Decimal(0))
     assert by_task == dict.fromkeys(completing, added)

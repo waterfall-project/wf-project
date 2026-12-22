@@ -6,8 +6,13 @@ A structure holds what the base would: its nodes, its tasks and its lines. What 
 asked of the functions of the core, in the order its writers call them: the plan of a merge
 (``plan_of``), where its lines stand (``merged_lines``), what it writes of them (``lines_merged``,
 then ``designated``, ``created_line`` and ``current_entry``), the tasks it changes and completes
-(``carry_columns``, ``complete_kept``), and the price of the lines (``priced``). Only what the
-writers leave to the base is done here: a node created, a value put in its column.
+(``carry_columns``, ``complete_kept``), and the price of the lines (``priced``). A node created and
+a value put in its column are done here, and a re-estimate by ``Structure.reestimate``, not by that
+of ``setLineRemaining``.
+
+Left out of what the writers do: the remaining of the lines of the tasks completed brought to
+nought (``_zeroed``), the budgeted amount of the provision lines (``_provision_budgeted``), the
+versions and authors of the writes, and the removal of the tasks of ``plan.removed``.
 """
 
 from dataclasses import dataclass, field
@@ -305,6 +310,8 @@ def merge(main: Structure, other: Structure, risk_id: UUID | None = None) -> Mer
                 id=node, parent_id=nodes[line.task], origin_risk_id=risk_id
             )
             main.lines[node] = created_line(source, node, ACT, occurrence=risk_id is not None)
+        elif not line.fields - {"parent"}:
+            continue
         elif risk_id is None:
             designated(main.lines[line.held], source, line, where.started)
         elif (entry := current_entry(main.lines[line.held], source, line)) is not None:
