@@ -76,12 +76,12 @@ const NODE_WORKLOAD = example("portfolio_workload_org_node") as Workload;
 /** The capacity of the perimeter of the example, as the screen says it in English. */
 const CAPACITY = `${formatDecimal(WORKLOAD.capacity_monthly_hours, "en")} h per month`;
 
-/** The symbols of the patterns, which the roles take in turn, in their order. */
+/** The symbols of the patterns, which the first roles take, in their order. */
 const SYMBOLS = ["circle", "triangle", "rect", "diamond"];
 
-/** The symbols the roles of a workload bear, each that of its rank. */
+/** The symbols the first roles of a workload bear, each that of its rank: one per symbol. */
 function symbolsOf({ roles }: Workload) {
-  return roles.map((_, rank) => SYMBOLS[rank % SYMBOLS.length]);
+  return SYMBOLS.slice(0, roles.length);
 }
 
 /**
@@ -127,11 +127,11 @@ describe("the aggregated workload in a stack of bars", () => {
     );
     // In plain colours: the palette says the account never asked for the patterns.
     expect(roles.map((each) => each.itemStyle?.decal)).toEqual(roles.map(() => undefined));
-    // With them, each role bears the pattern of the symbol of its rank.
+    // With them, each of the first roles bears the pattern of the symbol of its rank.
     const patterned = charts.props.at(-1)?.option({ ...PALETTE, patterns: true });
     expect(
       ([patterned?.series].flat() as BarSeriesOption[])
-        .slice(0, count)
+        .slice(0, symbolsOf(WORKLOAD).length)
         .map((each) => each.itemStyle?.decal),
     ).toMatchObject(symbolsOf(WORKLOAD).map((symbol) => ({ symbol })));
     expect(roles.map((each) => each.data)).toEqual(
@@ -305,8 +305,11 @@ describe("the export of the aggregated workload", () => {
       await userEvent.click(screen.getByRole("button", { name: "Export as PNG" }));
       const option = canvas.options[0] as ChartOption;
       const roles = (option.series as BarSeriesOption[]).filter((each) => each.type === "bar");
+      expect(roles).toHaveLength(NODE_WORKLOAD.roles.length);
       expect(
-        roles.map((each) => (each.itemStyle?.decal as { symbol?: string } | undefined)?.symbol),
+        roles
+          .slice(0, expected.length)
+          .map((each) => (each.itemStyle?.decal as { symbol?: string } | undefined)?.symbol),
       ).toEqual(expected);
     },
   );
