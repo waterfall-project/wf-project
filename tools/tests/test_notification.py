@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from dashboards import DASHBOARDS, board
 from test_alerts import by_compose, checked_configuration, promtool
 from test_supervision import COMPOSE, PRODUCTION, SERVICE, TEMPLATE, environment, services
 
@@ -29,11 +30,6 @@ if TYPE_CHECKING:
 
 START = COMPOSE / "alertmanager.sh"
 CADDYFILE = COMPOSE / "Caddyfile.prod"
-DASHBOARDS = {
-    name: COMPOSE / f"grafana-dashboard-{name}.json"
-    for name in ("platform", "storage", "identity", "postgresql", "redis")
-}
-"""The dashboards the platform delivers, by the name of their file, which Grafana loads from."""
 DASHBOARD = DASHBOARDS["platform"]
 DATASOURCE = COMPOSE / "grafana-datasource.yml"
 PROVIDERS = COMPOSE / "grafana-dashboards.yml"
@@ -345,11 +341,6 @@ def test_the_dashboards_are_delivered_on_the_one_source_that_is_prometheus() -> 
     assert (
         "./grafana-datasource.yml:/etc/grafana/provisioning/datasources/waterfall.yml:ro" in mounts
     )
-
-
-def board(name: str) -> dict[str, Any]:
-    """Read a dashboard the platform delivers, by its name."""
-    return json.loads(DASHBOARDS[name].read_text(encoding="utf-8"))
 
 
 def panels_of(name: str) -> list[dict[str, Any]]:

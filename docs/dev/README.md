@@ -62,31 +62,31 @@ projects (EP-04): the projects and the local accounts of their contributors, the
 subprojects, the work breakdown, the revisions and the events of the chronology of the witness, at
 the instants it imposes — each revision opened by the rules of the opening, marked by the very
 transaction of the worker (`load_marking`), under the name of version and the description of
-`revisions.json`, which the chronology only orders. A slice writes nothing the platform already holds: run again, it writes nothing and
-succeeds, saying the witness is there (`witness.already_loaded`); a refusal or an error writes
-nothing and stops it in failure (1). A success ends with a notice, in the log (`witness.accounts_cannot_sign_in`) and on the
-error output: the accounts of the witness do not exist in the identity provider and cannot
-sign in (US-4380); `INSTALL.md` says how to create one that signs in. Each story of the reference and of the projects fills its
-slice, in its file of `waterfall.witness`, without touching the order. Its module, `waterfall.witness`, is at the top of
-the layers, imported by none: `waterfall-api` starts in it, which passes any other argument to the
-bootstrap. The service Compose offers it (service `witness`, `make service-witness`), the
-production one does not: a real installation holds no witness. `make service-witness` takes no
-variable of its own: the service Compose gives the `witness` service the role of the service
-(`WATERFALL_DATABASE_URL`, by `WATERFALL_POSTGRES_PASSWORD`, which must be exported as for
-`make service-up`) and mounts `fixtures/api/` and `fixtures/witness/` read-only,
-`WATERFALL_WITNESS_PATH` being `/fixtures/api`: the slice of the portfolio (`fixtures/witness/portfolio/`) is read beside the
-examples;
-the platform must be started and bootstrapped (`make service-install`), for the command does not
-write what the bootstrap writes — the row of the installation, the common settings, the units, the
-mapping, the default calendar and the provision —, it sets what the bootstrap laid. The tests do
-likewise, once a run, on a template database (`backend/tests/witness_template.py`): they first
-install what the bootstrap writes, then run the command; the `witness` fixture gives each test a
-copy of that database. `backend/tests/test_witness.py` tries
-the witness whole: its volumes, two new platforms loaded identical, a second run that writes
-nothing, the dates and authors of the platform, the stop, saying so, on a witness the rules refuse,
-and the lists of the service compared with the examples of the contract, the audit columns apart.
-`fixtures/api/` and Prism remain the examples of the contract and the fake back of the screens the
-service does not serve.
+`revisions.json`, which the chronology only orders. A slice writes nothing the platform already
+holds: run again, it writes nothing and succeeds, saying the witness is there
+(`witness.already_loaded`); a refusal or an error writes nothing and stops it in failure (1). A
+success ends with a notice, in the log (`witness.accounts_cannot_sign_in`) and on the error output:
+the accounts of the witness do not exist in the identity provider and cannot sign in (US-4380);
+`INSTALL.md` says how to create one that signs in. Each story of the reference and of the projects
+fills its slice, in its file of `waterfall.witness`, without touching the order. Its module,
+`waterfall.witness`, is at the top of the layers, imported by none: `waterfall-api` starts in it,
+which passes any other argument to the bootstrap. The service Compose offers it (service `witness`,
+`make service-witness`), the production one does not: a real installation holds no witness. `make
+service-witness` takes no variable of its own: the service Compose gives the `witness` service the
+role of the service (`WATERFALL_DATABASE_URL`, by `WATERFALL_POSTGRES_PASSWORD`, which must be
+exported as for `make service-up`) and mounts `fixtures/api/` and `fixtures/witness/` read-only,
+`WATERFALL_WITNESS_PATH` being `/fixtures/api`: the slice of the portfolio
+(`fixtures/witness/portfolio/`) is read beside the examples; the platform must be started and
+bootstrapped (`make service-install`), for the command does not write what the bootstrap writes —
+the row of the installation, the common settings, the units, the mapping, the default calendar and
+the provision —, it sets what the bootstrap laid. The tests do likewise, once a run, on a template
+database (`backend/tests/witness_template.py`): they first install what the bootstrap writes, then
+run the command; the `witness` fixture gives each test a copy of that database.
+`backend/tests/test_witness.py` tries the witness whole: its volumes, two new platforms loaded
+identical, a second run that writes nothing, the dates and authors of the platform, the stop, saying
+so, on a witness the rules refuse, and the lists of the service compared with the examples of the
+contract, the audit columns apart. `fixtures/api/` and Prism remain the examples of the contract and
+the fake back of the screens the service does not serve.
 
 **The reference set (EP-13, US-2950).** `waterfall-api load-reference` loads the reference data set of
 WF-QUA-0040: the witness first, as `load-witness` loads it (or nothing, on a platform that holds
@@ -6016,9 +6016,9 @@ The sockets are closed there: an example that passes needs neither database, nor
 browser. A sentence modified in the document changes key; the fixture of the old one
 then makes the chain fail, and it is rewritten from the new sentence.
 
-_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and the
-examples that no fixture cites yet are listed, without failure: their number decreases with
-the computation epics (EP-06 to EP-11).
+_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and each
+example counts in one class alone: tested by the harness, out of the harness, waiting for its
+test, or not covered, which fails. A fixture that cites an example is not its test.
 
 ## Error envelope and error codes
 

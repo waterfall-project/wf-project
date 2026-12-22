@@ -1,0 +1,7 @@
+{
+  "summary": "Sur le projet de code A.ABC.26001, les lignes d'élément A.ABC.26001/10002 sont rejetées tant que le sous-projet de ce code n'existe pas ; une fois créé, le réimport du même fichier les lui impute (WF-CRE-0020).",
+  "examples": ["WF-CRE-0020-A#8ccc97711b47"],
+  "project_code": "A.ABC.26001",
+  "subproject_code": "A.ABC.26001/10002",
+  "documents": ["4500000001", "4500000002"]
+}

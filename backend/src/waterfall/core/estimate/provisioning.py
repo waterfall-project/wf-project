@@ -47,6 +47,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
+    from waterfall.core.estimate.costing import Basis
     from waterfall.core.planning.interface import FacetCreation, Place
     from waterfall.platform.audit import Act
 
@@ -71,35 +72,43 @@ class ProvisionEntry:
 
 def create_provision(creation: FacetCreation, entry: ProvisionEntry) -> None:
     """Write the facet of a provision line created under its task (``create_borne_line``)."""
-    session, project_id, act = creation.session, creation.project_id, creation.act
-    basis = basis_of(session, project_id, creation.revision_id)
+    session = creation.session
+    basis = basis_of(session, creation.project_id, creation.revision_id)
+    session.add(provision_line(creation, entry, basis))
+    session.flush()
+
+
+def provision_line(creation: FacetCreation, entry: ProvisionEntry, basis: Basis) -> EstimateLine:
+    """Give the provision line of a risk as it is created, not written; or refuse its year.
+
+    Pure, the session of ``creation`` not read: ``basis`` what the revision prices its lines on.
+    The numeric examples of the provision of a risk replay it (WF-RIS-0010; US-4730).
+    """
+    project_id, act = creation.project_id, creation.act
     year = priced(entry.amount, creation.bearer, basis, None).consumption_year
     refuse_year(year, project_id, creation.bearer)
-    session.add(
-        EstimateLine(
-            project_id=project_id,
-            node_id=creation.node_id,
-            kind="estimate_line",
-            label=PROVISION_LABEL.format(label=entry.risk_label),
-            cost_category_id=entry.cost_category_id,
-            resource_role_id=None,
-            quantity=ONE,
-            hours=None,
-            unit_disbursement=entry.amount,
-            payment_delay_days=0,
-            subproject_id=entry.subproject_id,
-            base_amount=entry.amount,
-            budgeted_amount=NOUGHT if basis.has_reference else None,
-            reestimated_amount=entry.amount,
-            consumption_year=year,
-            lock_version=1,
-            created_at=act.at,
-            created_by=act.author,
-            updated_at=act.at,
-            updated_by=act.author,
-        )
+    return EstimateLine(
+        project_id=project_id,
+        node_id=creation.node_id,
+        kind="estimate_line",
+        label=PROVISION_LABEL.format(label=entry.risk_label),
+        cost_category_id=entry.cost_category_id,
+        resource_role_id=None,
+        quantity=ONE,
+        hours=None,
+        unit_disbursement=entry.amount,
+        payment_delay_days=0,
+        subproject_id=entry.subproject_id,
+        base_amount=entry.amount,
+        budgeted_amount=NOUGHT if basis.has_reference else None,
+        reestimated_amount=entry.amount,
+        consumption_year=year,
+        lock_version=1,
+        created_at=act.at,
+        created_by=act.author,
+        updated_at=act.at,
+        updated_by=act.author,
     )
-    session.flush()
 
 
 def rename_provision(

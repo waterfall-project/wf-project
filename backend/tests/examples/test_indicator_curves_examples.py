@@ -27,11 +27,13 @@ from waterfall.core.estimate.interface import (
     payment_delay_of,
     planned_value_at,
 )
+from waterfall.core.indicators.computing import Basis
 from waterfall.core.indicators.curving import (
     CurveReading,
     InForce,
     cost_curve_document,
     earned_value_curves_document,
+    references_before,
 )
 from waterfall.core.indicators.interface import milestone_points, schedule_index
 from waterfall.core.indicators.series import cumulative_until
@@ -276,13 +278,13 @@ def test_an_offer_designated_by_mistake_and_replaced_before_any_actual_cost_draw
             )
         )
     history = references_in_force(designations)
-    assert [revision for revision, _ in history] == [designations[1][0]]
-    # As ``earlier_references`` reads it: the references before the last, when there are several.
-    earlier = tuple(InForce(marked.date(), (held[revision],)) for revision, marked in history[:-1])
-    since = history[-1][1].date() if earlier else None
-    reading = CurveReading(
-        _day(data["day"]), (held[history[-1][0]],), (), (), (), earlier=earlier, since=since
+    v3 = designations[1][0]
+    assert [revision for revision, _ in history] == [v3]
+    # What ``earlier_references`` draws the curve from, the lines of a reference given (#6610).
+    earlier, since = references_before(
+        history, Basis(uuid4(), v3, v3), lambda revision: (held[revision],)
     )
+    reading = CurveReading(_day(data["day"]), (held[v3],), (), (), (), earlier=earlier, since=since)
     document = cast(
         "dict[str, object]", cost_curve_document(reading, CONTEXT, payment_delays=False)
     )

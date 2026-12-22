@@ -18,7 +18,7 @@ from waterfall.core.planning.interface import lines_of_structure
 from waterfall.core.revisions.interface import aimed_structure
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Collection, Iterable, Mapping, Sequence
     from decimal import Decimal
     from uuid import UUID
 
@@ -49,6 +49,14 @@ def reference_budgets(session: Session, project_id: UUID, reference_id: UUID) ->
     if structure_id is None:
         return {}
     lines = rows_of(session, project_id, lines_of_structure(session, project_id, structure_id))
-    provisions = provisions_of(session, lines)
+    return budgets_of(lines, provisions_of(session, lines))
+
+
+def budgets_of(lines: Sequence[EstimateLine], provisions: Collection[UUID]) -> dict[str, Decimal]:
+    """Give the budget of lines by subproject: their budgeted amounts, the provisions left out.
+
+    Pure: ``provisions`` the nodes of the provision lines among them. A numeric example of
+    WF-RIS-0050 replays it (US-4730).
+    """
     budgeted = {line.node_id: budgeted_of(line) for line in lines if line.node_id not in provisions}
     return summed_by_subproject((line for line in lines if line.node_id in budgeted), budgeted)

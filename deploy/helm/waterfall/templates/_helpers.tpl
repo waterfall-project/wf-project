@@ -165,7 +165,8 @@ mem_limit (#6100): the Go runtime does not see the limit of its cgroup, and coll
 kernel kills only when told. In MiB when the three quarters fall on one, in bytes otherwise. A
 container without a limit is given none, as before. A limit that is no quantity of bytes — 512Mi,
 1.5Gi, 600M, 2e9, 536870912 — stops the rendering, naming it, as does one whose three quarters
-fall on no byte (0, 1) — the runtime would collect without ceasing; milli-bytes (500m) are refused: (list "name.of.the.value" resources). */}}
+fall on no byte (0, 1) — the runtime would collect without ceasing; milli-bytes (500m) are
+refused: (list "name.of.the.value" resources). */}}
 {{- define "waterfall.goMemoryLimit" -}}
 {{- $given := dig "limits" "memory" "" (index . 1 | default dict) -}}
 {{- /* A number of bytes written bare, which YAML reads as a float. */ -}}

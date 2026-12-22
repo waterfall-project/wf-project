@@ -82,15 +82,15 @@ lui, qui passe à l'amorçage tout autre argument. Le Compose de service l'offre
 `make service-witness` ne prend aucune variable propre : le Compose de service passe au service
 `witness` le rôle du service (`WATERFALL_DATABASE_URL`, par `WATERFALL_POSTGRES_PASSWORD`, qu'il
 faut exporter comme pour `make service-up`) et monte `fixtures/api/` et `fixtures/witness/` en
-lecture seule, `WATERFALL_WITNESS_PATH` étant `/fixtures/api` : la tranche du portefeuille (`fixtures/witness/portfolio/`) se lit à côté des
-exemples ; la plateforme doit être démarrée et amorcée
-(`make service-install`), car la commande n'écrit pas ce que l'amorçage écrit — la ligne de
-l'installation, les paramètres communs, les unités, la correspondance, le calendrier par défaut
-et la provision —, elle règle ce qu'il a posé. Les tests font de même, une fois par exécution, sur
-une base modèle (`backend/tests/witness_template.py`) : ils installent d'abord ce que l'amorçage
-écrit, puis lancent la commande ; la fixture `witness` donne à chaque test une copie de cette base.
-`backend/tests/test_witness.py` éprouve le témoin entier : ses volumes, deux plateformes
-neuves chargées identiques, une seconde exécution qui n'écrit rien, les dates et les auteurs de la
+lecture seule, `WATERFALL_WITNESS_PATH` étant `/fixtures/api` : la tranche du portefeuille
+(`fixtures/witness/portfolio/`) se lit à côté des exemples ; la plateforme doit être démarrée et
+amorcée (`make service-install`), car la commande n'écrit pas ce que l'amorçage écrit — la ligne de
+l'installation, les paramètres communs, les unités, la correspondance, le calendrier par défaut et
+la provision —, elle règle ce qu'il a posé. Les tests font de même, une fois par exécution, sur une
+base modèle (`backend/tests/witness_template.py`) : ils installent d'abord ce que l'amorçage écrit,
+puis lancent la commande ; la fixture `witness` donne à chaque test une copie de cette base.
+`backend/tests/test_witness.py` éprouve le témoin entier : ses volumes, deux plateformes neuves
+chargées identiques, une seconde exécution qui n'écrit rien, les dates et les auteurs de la
 plateforme, l'arrêt en le disant sur un témoin que les règles refusent, et les listes du service
 comparées aux exemples du contrat, aux colonnes d'audit près. `fixtures/api/` et Prism restent les
 exemples du contrat et le faux back des écrans que le service ne sert pas.
@@ -6154,9 +6154,9 @@ Les sockets y sont fermées : un exemple qui passe ne demande ni base, ni servic
 navigateur. Une phrase modifiée dans le document change de clé ; la fixture de l'ancienne
 fait alors échouer la chaîne, et on la réécrit d'après la nouvelle phrase.
 
-_Contrôles_ : `make check-fixtures` — le relevé est à jour, chaque clé citée existe, et les
-exemples qu'aucune fixture ne cite encore sont listés, sans échec : leur nombre décroît avec
-les EPIC de calcul (EP-06 à EP-11).
+_Contrôles_ : `make check-fixtures` — le relevé est à jour, chaque clé citée existe, et chaque
+exemple compte dans une seule classe : testé par le harnais, hors du harnais, en attente de son
+test, ou non couvert, ce qui échoue. Une fixture qui cite un exemple n'en est pas le test.
 
 ## Enveloppe d'erreur et codes d'erreur
 
