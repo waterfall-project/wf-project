@@ -161,19 +161,38 @@ def test_a_reserve_of_size_nought_leaves_before_it_takes_any_lock(empty_engine: 
 
 
 @pytest.mark.story("US-5130")
+def test_a_negative_or_null_size_is_still_refused_at_the_head(empty_engine: Engine) -> None:
+    # [US-5130] The exit at nought comes after the refusal of 0055, which 0080 keeps.
+    upgrade(empty_engine, "head")
+    refused = text("SELECT reserve_project_partitions(:project, CAST(:size AS integer))")
+    for size in (-1, None):
+        with empty_engine.begin() as connection, pytest.raises(DBAPIError, match="at least nought"):
+            connection.execute(refused, {"project": uuid4(), "size": size})
+
+
+@pytest.mark.story("US-5130")
 def test_the_descent_gives_back_the_function_of_0076(empty_engine: Engine) -> None:
-    # [US-5130] The function of 0080 leaves at nought before its lock; that of 0076, which the
-    # descent gives back, does not. Both put the guards by statement on the partitions they make
-    # (0076_guards_by_statement, EP-45): 0080 replaces the function 0076 leaves, not that of 0055.
+    # [US-5130] The function of 0080 is the one 0076 leaves (0076_guards_by_statement, EP-45), with
+    # the exit at nought before its lock and nothing else; the descent gives back that of 0076, to
+    # the character.
     definition = text(
         "SELECT pg_get_functiondef(to_regprocedure('reserve_project_partitions(uuid, integer)'))"
     )
+    lock = "    -- PARTITIONS_LOCK (core/revisions/interface/revisions.py)"
+    leave = (
+        "    IF size = 0 THEN\n"
+        "        -- The reserve is inhibited: no set is made whole, and no lock is taken (#5056).\n"
+        "        RETURN false;\n"
+        "    END IF;\n"
+    )
+    upgrade(empty_engine, "0079")
+    with empty_engine.connect() as connection:
+        former = connection.scalar(definition)
+    assert former.count(lock) == 1
+    assert leave not in former
     upgrade(empty_engine, "0080")
     with empty_engine.connect() as connection:
-        assert "size = 0" in connection.scalar(definition)
-        assert "_refuse_marked_" in connection.scalar(definition)
+        assert connection.scalar(definition) == former.replace(lock, leave + lock, 1)
     downgrade(empty_engine, "0079")
     with empty_engine.connect() as connection:
-        assert "size = 0" not in connection.scalar(definition)
-        assert "pg_advisory_xact_lock" in connection.scalar(definition)
-        assert "_refuse_marked_" in connection.scalar(definition)
+        assert connection.scalar(definition) == former
