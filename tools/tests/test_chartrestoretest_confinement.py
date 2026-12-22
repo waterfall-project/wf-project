@@ -15,6 +15,7 @@ import ipaddress
 import os
 import re
 import runpy
+import selectors
 import socket
 import subprocess
 import sys
@@ -456,3 +457,26 @@ def test_a_wait_never_proven_fails_at_its_bound_and_says_which_failed(
     assert said in failed
     assert "after 10 s" in failed
     assert network.at > 10
+
+
+@pytest.mark.story("US-4860")
+def test_the_stand_in_listens_on_every_address_and_every_port_of_the_test(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # #6213: the program the stand-in is given, run with sockets that only record.
+    program = tmp_path / "stand_in.py"
+    program.write_text(chartrestoretest.STAND_IN_LISTEN, encoding="utf-8")
+    bound: list[tuple[str, int]] = []
+
+    class Chosen:
+        def register(self, fileobj: object, events: int) -> None:
+            del fileobj, events
+
+        def select(self) -> list[object]:
+            raise StopIteration
+
+    monkeypatch.setattr(socket, "create_server", bound.append)
+    monkeypatch.setattr(selectors, "DefaultSelector", Chosen)
+    with pytest.raises(StopIteration):
+        runpy.run_path(str(program))
+    assert bound == [("0.0.0.0", port) for port in (5432, 8000, 8080, 9000)]
