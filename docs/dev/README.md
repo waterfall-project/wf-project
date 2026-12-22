@@ -4846,7 +4846,8 @@ A citation the report cannot read is refused, never resolved nor guessed (US-345
   not a test or on a method of a class Pytest does not collect, put in a `pytest.param` outside a
   `parametrize`, or called under another name (`@req("…")`). A list of cases is written in the
   `parametrize` itself, or in a name of the module: kept in a class or a function, or completed by
-  `+=`, it is refused;
+  `+=`, it is refused. So is the mark of a test written in a base class Pytest does not collect,
+  even when a `Test*` class inherits from it: it goes on a test of a `Test*` class or of the module;
 - a title of a TypeScript test that holds between brackets the identifier of a requirement without
   its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`);
 - a title of a TypeScript test one bracket of which holds the identifier of a requirement or of a

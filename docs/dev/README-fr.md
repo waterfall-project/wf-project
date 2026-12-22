@@ -4899,7 +4899,9 @@ Une citation que le relevé ne sait pas lire est refusée, jamais résolue ni de
   qui n'est pas un test ou sur une méthode d'une classe que Pytest ne collecte pas, mise dans un
   `pytest.param` hors d'un `parametrize`, ou appelée sous un autre nom (`@req("…")`). Une liste de
   cas s'écrit dans le `parametrize` lui-même, ou dans un nom du module : rangée dans une classe ou
-  une fonction, ou complétée par `+=`, elle est refusée ;
+  une fonction, ou complétée par `+=`, elle est refusée. De même la marque d'un test écrit dans une
+  classe de base que Pytest ne collecte pas, même si une classe `Test*` en hérite : elle se pose sur
+  un test d'une classe `Test*` ou du module ;
 - un titre de test TypeScript qui porte entre crochets un identifiant d'exigence sans son indice de
   révision, seul (`[WF-REV-0090]`) ou parmi d'autres (`[US-4220, WF-REV-0090]`) ;
 - un titre de test TypeScript dont un crochet porte un identifiant d'exigence ou d'US et autre chose,
