@@ -947,8 +947,8 @@ issue = "#6098"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/paste\.spec\.ts:616\b'
 message = 'paste\.spec\.ts:647\b|radio.*Insérer'
-runs = [48436406880]
-frequency = "1 passage, le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093)"
+runs = [48436406880, 51091390482]
+frequency = "2 passages dans cette branche : le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093) et le 2026-12-22 (51091390482, file d'`epic/EP-36`, pr-7176) ; deux autres dans la file d'`epic/EP-39`, où US-5010e (#7022) le corrige"
 cause = "hypothèse : le clic sur « Insérer » part pendant que l'aperçu du collage se refait, et l'état revient à « Remplacer »"
 
 # Le rattachement d'un compte au « Service des achats » écrit, la cellule relue sur « Aucun » (#4140).
