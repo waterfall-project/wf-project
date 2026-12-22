@@ -1,0 +1,18 @@
+{
+  "summary": "La mise à jour d'un différentiel, puis sa fusion : une ligne budgétée à 100 et réestimée à 140, avant ou après la création du différentiel, qu'il ne désigne pas, porte toujours 100 et 140 (WF-REV-0050) ; une tâche rattachée au poste 2, portée de 5 à 10 jours par le différentiel, garde son rattachement (WF-PLA-0170) ; deux lignes de 100 heures au taux de 65, portées à 150 heures par l'avenant, l'une réestimée à 140 avant lui, comptent 150 et 140 heures au reste à engager, soit 9 750 et 9 100 (WF-RAE-0010).",
+  "examples": [
+    "WF-REV-0050-A#1779578395bf",
+    "WF-REV-0050-A#96932a83414d",
+    "WF-PLA-0170-A#f074a9bf18fa",
+    "WF-RAE-0010-A#ad832f038c00"
+  ],
+  "reestimated_line": {"budgeted": "100.00", "reestimated": "140.00"},
+  "attached_task": {"days": "5", "days_in_the_differential": "10"},
+  "amended_hours": {
+    "before": "100",
+    "amended": "150",
+    "reestimated": "140",
+    "remaining_not_reestimated": {"hours": "150", "amount": "9750.00"},
+    "remaining_reestimated": {"hours": "140", "amount": "9100.00"}
+  }
+}

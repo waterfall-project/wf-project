@@ -54,7 +54,7 @@ figures alone, and neither marks nor designates a reference:
   re-estimate (``_current``), by the function of ``setLineRemaining`` that marks it re-estimated
   (``reestimated_at``): its figures of reference and its budgeted amount stay — a line budgeted at
   100 that the own estimate brings to 130 bears 100 budgeted and 130 re-estimated, and the
-  amendment after it leaves those 130 (``_designated``).
+  amendment after it leaves those 130 (``designated``).
 - **The lines of every task it abandons** stay with the task, which the planning keeps and
   completes, and are brought to a remaining of nought as an amendment brings those of a started
   task (``_zeroed``), the task started or not.
@@ -84,6 +84,7 @@ if TYPE_CHECKING:
 
     from waterfall.core.planning.interface import BearingTask, MergedLines
     from waterfall.core.revisions.interface import StructureMerging
+    from waterfall.platform.audit import Act
 
 NOUGHT = Decimal(0)
 # The columns of a line that are its own, taken as the differential has them.
@@ -131,14 +132,14 @@ def _stamped(row: EstimateLine, merging: StructureMerging) -> None:
     row.updated_at, row.updated_by = merging.act.at, merging.act.author
 
 
-def _created(source: EstimateLine, node_id: UUID, merging: StructureMerging) -> EstimateLine:
+def created_line(
+    source: EstimateLine, node_id: UUID, act: Act, *, occurrence: bool
+) -> EstimateLine:
     """Give the facet of a line the differential adds, under its node in the main structure.
 
     Its figures of reference and its budgeted amount the differential's; for an occurrence, none
-    and nought (WF-RIS-0060).
+    and nought (WF-RIS-0060). Pure: a numeric example of WF-RIS-0060 replays it (US-4730).
     """
-    act = merging.act
-    occurrence = merging.mode == OCCURRENCE_MERGE
     columns = {each.key: getattr(source, each.key) for each in EstimateLine.__table__.columns}
     columns.update(
         node_id=node_id,
@@ -157,13 +158,15 @@ def _created(source: EstimateLine, node_id: UUID, merging: StructureMerging) -> 
     return EstimateLine(**columns)
 
 
-def _designated(
-    row: EstimateLine, source: EstimateLine, line: LineMerged, *, current: bool
+def designated(
+    row: EstimateLine, source: EstimateLine, line: LineMerged, started: Collection[UUID]
 ) -> None:
     """Give a line of the main structure what the differential designates of it.
 
-    ``current`` whether its task is not started: its current figures follow the differential's if
-    nobody re-estimated it, whatever the columns the differential changes.
+    ``started`` the lineages of the tasks started or completed (``MergedLines.started``): under
+    another, its current figures follow the differential's if nobody re-estimated it, whatever the
+    columns the differential changes. Pure but for ``row``, which it changes: the numeric examples
+    of the merge replay it (US-4730).
     """
     for name, column in OWN:
         if name in line.fields:
@@ -173,35 +176,30 @@ def _designated(
     for reference, figure in zip(REFERENCE, FIGURES, strict=True):
         setattr(row, reference, getattr(source, figure))
     row.budgeted_amount = source.reestimated_amount
-    if current and row.reestimated_at is None:
+    if line.task not in started and row.reestimated_at is None:
         for figure in FIGURES:
             setattr(row, figure, getattr(source, figure))
 
 
-def _current(
-    row: EstimateLine, source: EstimateLine, line: LineMerged, merging: StructureMerging
-) -> None:
-    """Give a line of the main structure what an occurrence designates of it: the current alone.
+def current_entry(row: EstimateLine, source: EstimateLine, line: LineMerged) -> LineEntry | None:
+    """Give the figures an occurrence re-estimates a line at, none when it changes no price of it.
 
-    The columns it changes that are the line's own; its figures, when it changes what prices it, as
-    its current figures — by the function of ``setLineRemaining`` (``reestimate``), as ``_zeroed``
-    brings a line to nought: the line priced again and marked (``reestimated_at``), so that an
-    amendment after it takes it for a line re-estimated and leaves its current figures —, its
-    reference and its budgeted amount kept — a line that read its budget from its re-estimated
-    amount, the project having no reference yet, has it written first, as ``_zeroed`` does. The
-    write is counted: ``reestimate`` counts the line it writes, a line it does not price is counted
-    here. The reason of a line already re-estimated is kept. A line that changes its nature receives
-    the hours and the unit disbursement of the source with its category and its role, so that a
-    line that changes from labour to disbursement, or back, loses the column it no longer has;
-    otherwise ``reestimate`` carries those the fields name. The guard on the category and the role
-    only holds the category, the role, the hours and the disbursement together.
+    The columns it changes that are the line's own are written on it first; its reference and its
+    budgeted amount are kept — a line that read its budget from its re-estimated amount, the
+    project having no reference yet, has it written, as ``_zeroed`` does. Pure but for ``row``,
+    which it changes: a numeric example of WF-RIS-0060 replays it (US-4730).
+
+    A line that changes its nature receives the hours and the unit disbursement of the source with
+    its category and its role, so that a line that changes from labour to disbursement, or back,
+    loses the column it no longer has; otherwise ``reestimate`` carries those the fields name. The
+    guard on the category and the role only holds the category, the role, the hours and the
+    disbursement together.
     """
     for name, column in OWN:
         if name in line.fields:
             setattr(row, column, getattr(source, column))
     if not line.fields & PRICING:
-        _stamped(row, merging)
-        return
+        return None
     if row.budgeted_amount is None:
         row.budgeted_amount = row.reestimated_amount
     # Its hours and its unit disbursement as the source has them, the column it does not have
@@ -217,12 +215,29 @@ def _current(
     sent.update(
         each for each in ("hours", "unit_disbursement") if getattr(source, each) is not None
     )
-    entry = LineEntry(
+    return LineEntry(
         quantity=source.quantity,
         hours=source.hours,
         unit_disbursement=source.unit_disbursement,
         sent=frozenset(sent),
     )
+
+
+def _current(
+    row: EstimateLine, source: EstimateLine, line: LineMerged, merging: StructureMerging
+) -> None:
+    """Give a line of the main structure what an occurrence designates of it: the current alone.
+
+    Its figures (``current_entry``) by the function of ``setLineRemaining`` (``reestimate``), as
+    ``_zeroed`` brings a line to nought: the line priced again and marked (``reestimated_at``), so
+    that an amendment after it takes it for a line re-estimated and leaves its current figures. The
+    write is counted: ``reestimate`` counts the line it writes, a line it does not price is counted
+    here. The reason of a line already re-estimated is kept.
+    """
+    entry = current_entry(row, source, line)
+    if entry is None:
+        _stamped(row, merging)
+        return
     bearer = merge_bearing(merging, row.node_id)
     write = FacetWrite(
         merging.session, merging.project_id, merging.revision_id, row.node_id, bearer, merging.act
@@ -264,7 +279,7 @@ def engine_refusals(
     (``HOURLY_RATE_MISSING``), a figure out of range (``VALUE_OUT_OF_RANGE``) — is a reason of the
     report, with its code and its parameters, instead of an error that would leave ``write_lines``
     in the middle of the merge. Every line is judged, each refusal reported. Nothing for
-    an amendment, whose columns are written by ``_designated``, which refuses nothing; nor for a
+    an amendment, whose columns are written by ``designated``, which refuses nothing; nor for a
     line that changes nothing that prices it. The wait for a lock the write takes is bounded
     (``REPORT_WAIT``), in the report, a read, and in the application as well, which judges again
     before it writes (``judge_occurrence``): a lock not obtained in time fails the task (503),
@@ -325,14 +340,15 @@ def write_lines(
     for line in lines:
         source = sources[line.source]
         if line.held is None:
-            session.add(_created(source, created[line.source], merging))
+            node_id = created[line.source]
+            session.add(created_line(source, node_id, merging.act, occurrence=occurrence))
             continue
         row = held[line.held]
         if line.fields - {"parent"}:
             if occurrence:
                 _current(row, source, line, merging)
             else:
-                _designated(row, source, line, current=line.task not in where.started)
+                designated(row, source, line, where.started)
                 _stamped(row, merging)
     for each in where.main:
         completing = each.task_lineage_id in where.completing

@@ -8,7 +8,8 @@ reserve less the provisions left and the cost of the occurred (``coverage_from``
 evaluation as a revision holds it, from the fixtures ``fixtures/risks/trend.json`` and
 ``fixtures/risks/coverage.json``. The reserve is given, but where the example is of the share the
 designation of the reference writes (``shares_written``, US-4730/L2); what an occurred risk costs
-today is its frozen share and the lines it added (``frozen_share``, ``occurred_costs``).
+today is its frozen share and the lines it added (``frozen_share``, ``occurred_costs``). The
+amendments that follow the occurrence are merged in memory (``structures_support``, US-4730/L3).
 """
 
 from datetime import date
@@ -17,6 +18,7 @@ from typing import TYPE_CHECKING, cast
 from uuid import uuid4
 
 import pytest
+from structures_support import Structure, merge
 
 from waterfall.core.estimate.indicating import Row, total_amount
 from waterfall.core.estimate.interface import IndicatorLine, Placement
@@ -24,7 +26,7 @@ from waterfall.core.estimate.remaining.comparing import budgets_of
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import WorkInstant, weekly_calendar
 from waterfall.core.risks.applying import frozen_share
-from waterfall.core.risks.commands import IDENTIFIED
+from waterfall.core.risks.commands import IDENTIFIED, OCCURRED
 from waterfall.core.risks.interface import RiskFigures, coverage_from
 from waterfall.core.risks.reading import occurred_costs, provision_of, trend_of
 from waterfall.core.risks.sharing import shares_written
@@ -233,3 +235,69 @@ def test_a_risk_at_250_of_150_added_and_100_modified_follows_the_lines_added_alo
     ):
         lines = [_line(cast("str", data[added]), risk), _line(cast("str", data[modified]), None)]
         assert occurred_costs(frozen, lines) == {risk: _decimal(data, presented)}, presented
+
+
+def _amended(
+    data: Figures, case: str, amend: Callable[[Structure], None], *new: RiskEvaluation
+) -> None:
+    """Merge an amendment after the occurrence at 250; hold the budget and the coverage of a case.
+
+    ``amend`` what the differential changes, ``new`` the risk declared since, its provision line in
+    the main structure. The reserve is the sum of the shares, which the base makes (``reserve_of``).
+    """
+    occurred = _evaluation(cast("Figures", data["occurred"]))
+    occurred.state = OCCURRED
+    occurred.occurrence_cost = _decimal(cast("Example", data["occurred"]), "occurrence_cost")
+    main = Structure()
+    amount = cast("str", data["project_line"])
+    main.line(main.task("Étude"), "Plans", disbursement=amount, budgeted=amount)
+    issued = main.task("Reprise", origin=occurred.risk_id)
+    for label, added in zip(("Pose", "Essai"), cast("list[str]", data["added_lines"]), strict=True):
+        main.line(issued, label, disbursement=added, budgeted="0.00")
+    evaluations = [occurred, *new]
+    for each in new:
+        assert each.severity is not None
+        main.provision(issued, provision_of(each.severity, each.probability))
+    amendment = main.copied()
+    amend(amendment)
+    merge(main, amendment)
+    expected = cast("Example", data[case])
+    budgets = budgets_of(list(main.lines.values()), main.provisions)
+    assert budgets == {"unassigned": _decimal(expected, "reference_budget")}
+    shares = shares_written(evaluations, {occurred.risk_id: _decimal(data, "held_share")})
+    risks = [
+        RiskFigures(each.risk_id, each.state, each.severity, each.probability, each.occurrence_cost)
+        for each in evaluations
+        if each.severity is not None
+    ]
+    found = coverage_from(sum(shares.values(), Decimal(0)), risks, {})
+    assert found.reserve == _decimal(expected, "reserve")
+    assert found.remaining_provisions == _decimal(expected, "remaining_provisions")
+    assert found.coverage_variance == _decimal(expected, "coverage_variance")
+
+
+@pytest.mark.requirement("WF-RIS-0050-A")
+def test_after_an_occurrence_at_250_three_amendments_leave_the_variance_at_minus_190(
+    example: Callable[[str], Example],
+) -> None:
+    # « Sur le projet dont le risque est survenu à 250 : un avenant qui ne touche pas aux risques
+    # laisse la réserve à 60 et l'écart de couverture à -190 ; un avenant qui intègre au budget de
+    # référence les lignes de ce risque porte le budget de référence à 1 250 et laisse la réserve à
+    # 60 et l'écart à -190 ; un avenant qui déclare un nouveau risque de provision 50 porte la
+    # réserve à 110 et les provisions restantes à 50, et laisse l'écart à -190. » That the shares
+    # are written and summed is held on the base, by the three tests ``test_an_amendment_that_…`` of
+    # ``test_risk_coverage_merged.py``: ``…_does_not_touch_the_risks_…``,
+    # ``…_integrates_the_lines_of_the_risk_…`` and ``…_declares_a_risk_of_50_…``.
+    data = cast("Figures", example("WF-RIS-0050-A#f3002ed87630")["amended_after_the_occurrence"])
+
+    def untouched(amendment: Structure) -> None:
+        amendment.task("Recette")
+
+    def integrated(amendment: Structure) -> None:
+        amounts = cast("list[str]", data["integrated_lines"])
+        for line, amount in zip(list(amendment.lines.values())[1:], amounts, strict=True):
+            amendment.reestimate(line, unit_disbursement=Decimal(amount))
+
+    _amended(data, "untouched", untouched)
+    _amended(data, "integrated", integrated)
+    _amended(data, "declared", untouched, _evaluation(cast("Figures", data["new_risk"])))

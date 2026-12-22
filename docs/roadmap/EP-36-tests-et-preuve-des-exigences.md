@@ -1556,12 +1556,18 @@ différentiel, puis la fusion :
 
 | Fonction à extraire | Tirée de |
 |---|---|
-| `_found`, rendue publique avec ses types | `estimate/interface/rebasing.py`, dont EP-45 change la signature |
-| `plan_of` | `merge_plan`, `planning/merging.py` |
-| `carry_columns`, `complete_kept` | `_carried` et `finish`, `planning/merging_writing.py` |
-| `lines_merged` | `merge_lines`, `estimate/interface/merging.py` |
-| `designated`, `created_line`, `current_entry` | `estimate/merged.py` |
-| `earned_by` | `_earned_value`, `risks/occurring.py` |
+| `found_lines(where, lines, labels)`, `Line` et `Update` | `_found`, `_Line` et `_Update`, `estimate/interface/rebasing.py`, rendus publics à la signature d'EP-45 |
+| `carry_fields(row, source, names)` | `_write`, `estimate/interface/rebasing.py` : la ligne mise à jour, que la fusion de REV-0050#9693 lit |
+| `plan_of(main, amendment, links, start, risk_id=None)`, `links` les liaisons des deux structures | `merge_plan`, `planning/merging.py` |
+| `carry_columns(plan, tree, act)`, `complete_kept(plan, tree, act, day)` | `_carried` et `finish`, `planning/merging_writing.py` |
+| `lines_merged(where, rows)` | `merge_lines`, `estimate/interface/merging.py` |
+| `designated(row, source, line, started)`, `created_line(source, node_id, act, *, occurrence)`, `current_entry(row, source, line)` | `_designated`, `_created` et `_current`, `estimate/merged.py` |
+| `earned_by(lines, completing, reopening)` | `_earned_value`, `risks/occurring.py` |
+| `completed_named(plan, day)` | `task_differences`, `planning/merging.py` |
+
+`found_lines`, `carry_fields` et `lines_merged` vivent dans un fichier du paquet `interface`, comme
+`correctable` (L2) : `interface/__init__.py` ne les ré-exporte pas, et le harnais les importe du
+fichier.
 
 US-4730/L4, douze exemples :
 

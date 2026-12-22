@@ -300,9 +300,9 @@ def test_a_pending_example_gone_from_the_document_or_pending_twice_is_a_problem(
 def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_the_lot_that_tests_it() -> (
     None
 ):
-    # The list « en attente » of US-4730/L1, less what L2 tested: the calculations of the core that
-    # L3 and L4 extract pure, those EP-45 delivered, which US-4730c gives their test, and those of
-    # EP-46 and EP-48, which each takes out with the story that delivers it.
+    # The list « en attente » of US-4730/L1, less what L2 and L3 tested: the calculations of the
+    # core that L4 extracts pure, those EP-45 delivered, which US-4730c gives their test, and those
+    # of EP-46 and EP-48, which each takes out with the story that delivers it.
     keys = [each.key for each in examples.PENDING]
     assert set(keys) <= examples.FROZEN_PENDING
     assert len(keys) == len(set(keys))
@@ -317,7 +317,7 @@ def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_the_lot_
         elif each.reason.startswith("livré par EP-45 (US-"):
             assert each.lot == "US-4730c", each.key
         else:
-            assert each.lot in {"US-4730/L3", "US-4730/L4"}, each.key
+            assert each.lot == "US-4730/L4", each.key
         assert each.reason, each.key
     assert not set(keys) & {each.key for each in examples.OUT_OF_HARNESS}
 
@@ -330,5 +330,6 @@ def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_onl
     # (#6608): 38; less the nine US-4730/L2 gave their test: 29; less the filtered export, whose
     # test came with EP-45 (US-4730b): 28; plus the six examples main brought with EP-45 and the
     # specification 1.0.16, added by decision of the author on 2026-12-22 (#7101): one of US-4950,
-    # which US-4730c tests, four of EP-46 and one of EP-48: 34.
-    assert len(examples.FROZEN_PENDING) <= 34
+    # which US-4730c tests, four of EP-46 and one of EP-48: 34; less the ten
+    # US-4730/L3 gave their test, the update, the merge and the occurrence: 24.
+    assert len(examples.FROZEN_PENDING) <= 24
