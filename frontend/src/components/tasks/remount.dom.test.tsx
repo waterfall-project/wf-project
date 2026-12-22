@@ -308,7 +308,7 @@ describe("what a task found again does not do by itself", () => {
     expect(client.calls.filter((call) => call.route.startsWith("POST "))).toHaveLength(0);
   });
 
-  it("downloads nothing by itself when the export found again succeeds [WF-IHM-0080-A] [WF-DAT-0120]", async () => {
+  it("downloads nothing by itself when the export found again succeeds [WF-IHM-0080-A]", async () => {
     // A file served once: only the screen that asked for the export downloads it by itself; the
     // card of the end offers it to the user.
     keep({

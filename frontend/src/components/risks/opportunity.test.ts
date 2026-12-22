@@ -12,7 +12,7 @@ describe("the reading of an opportunity", () => {
     ["-0", false],
     ["0.00", false],
     ["3.50", false],
-  ])("reads the severity %s as an opportunity: %s [WF-RIS-0080]", (severity, expected) => {
+  ])("reads the severity %s as an opportunity: %s", (severity, expected) => {
     expect(isOpportunity(severity)).toBe(expected);
   });
 });

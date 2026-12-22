@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("the summary of the remaining to commit in a narrow window", () => {
-  it("says the indicators unavailable outside the fold, where the notice stays in view [WF-IHM-0020]", () => {
+  it("says the indicators unavailable outside the fold, where the notice stays in view", () => {
     vi.stubGlobal(
       "matchMedia",
       (query: string): MediaQueryList =>

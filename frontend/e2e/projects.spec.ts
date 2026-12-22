@@ -242,7 +242,7 @@ test("the home filters its projects by the period of their last modification on 
   }
 });
 
-test("a project, its settings and its lifecycle show what the fake back serves, and offer the commands the project lists: its modification, those of its lists, and the exits @shared [WF-CYC-0060]", async ({
+test("a project, its settings and its lifecycle show what the fake back serves, and offer the commands the project lists: its modification, those of its lists, and the exits @shared [WF-CYC-0060-A]", async ({
   page,
 }) => {
   test.skip(inService, FAKE_BACK_ONLY);
@@ -376,7 +376,7 @@ test("creates a project from the home, then modifies the identity of a project o
   }
 });
 
-test("an exit of the lifecycle is confirmed, naming the state it leads to and asking what becomes of the current revision, before the API applies it @shared [WF-CYC-0090] [WF-CYC-0090-A]", async ({
+test("an exit of the lifecycle is confirmed, naming the state it leads to and asking what becomes of the current revision, before the API applies it @shared [WF-CYC-0090-A]", async ({
   page,
 }) => {
   test.skip(inService, FAKE_BACK_ONLY);
@@ -609,7 +609,7 @@ test("the settings of a project edit the work breakdown in its grid: an order it
 // The twins, in the service alone: the paths above that write, played on a project the account of
 // the run creates, which it manages as its creator and no other path reads.
 
-test("a project created shows its settings and its lifecycle as the service keeps them, and offers the commands its creator is given @shared [WF-CYC-0060] [WF-PRJ-0060-A]", async ({
+test("a project created shows its settings and its lifecycle as the service keeps them, and offers the commands its creator is given @shared [WF-PRJ-0060-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -722,7 +722,7 @@ test("the work breakdown of a project created is written, element by element, ke
   await expect(tree.getByRole("row").last()).toHaveText("2 lots et 2 postes");
 });
 
-test("an exit of the lifecycle of a project in pricing is confirmed, naming the state it leads to and asking what becomes of the current revision, and is kept by the service (FBS-4.9) @shared [WF-INTF-0010-A] [WF-CYC-0090] [WF-CYC-0090-A]", async ({
+test("an exit of the lifecycle of a project in pricing is confirmed, naming the state it leads to and asking what becomes of the current revision, and is kept by the service (FBS-4.9) @shared [WF-INTF-0010-A] [WF-CYC-0090-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);

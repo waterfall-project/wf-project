@@ -157,7 +157,7 @@ describe("what the list of the projects of the portfolio reads of its address", 
     ).toEqual({});
   });
 
-  it("ignores an identifier of the address that is no UUID, as an absent one, by the function of the reference [WF-QUA-0010]", () => {
+  it("ignores an identifier of the address that is no UUID, as an absent one, by the function of the reference", () => {
     expect(readPerimeter(new URLSearchParams("org_node_id=not-a-uuid")).orgNode).toBeUndefined();
     expect(readPerimeter(new URLSearchParams("org_node_id=abc_123")).orgNode).toBeUndefined();
     expect(readPerimeter(new URLSearchParams(`org_node_id=${DESIGN_OFFICE}`)).orgNode).toBe(
