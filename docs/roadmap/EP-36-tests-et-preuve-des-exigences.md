@@ -1703,7 +1703,7 @@ parce que la file franchit minuit (#4396, #4547, #4765, #5110, #5858, #6004).
 
 ## US-4800 — Trois défauts mineurs du back : un conflit dans l'enveloppe, des statuts lus à leur définition, une table liée à son type
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — défauts mineurs du back, reportés par l'auteur
 - **opérations** : aucune en propre
 - **issue** : #6372

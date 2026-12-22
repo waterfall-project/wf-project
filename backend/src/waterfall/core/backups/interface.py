@@ -86,7 +86,14 @@ from waterfall.core.backups.schedule import (
     read_backup_schedule,
     write_backup_schedule,
 )
-from waterfall.core.backups.tables import PASSED, Backup, BackupSchedule
+from waterfall.core.backups.tables import (
+    FAILED,
+    MANUAL,
+    PASSED,
+    SCHEDULED,
+    Backup,
+    BackupSchedule,
+)
 from waterfall.core.users.interface import anonymize_again, inscribed_actor
 from waterfall.platform.audit import (
     Act,
@@ -129,6 +136,7 @@ __all__ = [
     "MANIFEST_HEAD",
     "NO_BACKUP_RUNNING",
     "NO_RESTORE_RUNNING",
+    "PASSED",
     "RESTORE_TEST_PERIOD",
     "BackupColumn",
     "BackupFilters",
@@ -285,8 +293,8 @@ def add_backup(session: Session, taken: TakenBackup, act: Act) -> UUID:
     EPIC that realises its data, the row keeping its verification and its origin.
     """
     backup_id = new_id()
-    verification = PASSED if taken.is_verified else "failed"
-    origin = "scheduled" if act.author is None else "manual"
+    verification = PASSED if taken.is_verified else FAILED
+    origin = SCHEDULED if act.author is None else MANUAL
     session.execute(
         insert(Backup).values(
             id=backup_id,

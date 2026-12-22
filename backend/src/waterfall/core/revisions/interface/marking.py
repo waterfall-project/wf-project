@@ -67,7 +67,10 @@ from waterfall.core.revisions.interface.shared import (
     refuse,
 )
 from waterfall.core.revisions.registry import Registry
-from waterfall.core.revisions.tables import Revision
+from waterfall.core.revisions.tables import (
+    DRAFT,
+    Revision,
+)
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import (
@@ -271,7 +274,7 @@ def _before(session: Session, revision: Revision, act: Act, task_id: UUID | None
     itself (``revision_draft``), nothing done before (``register_before_marking``, EP-30).
     ``task_id`` the task of the marking, none for the witness's.
     """
-    if revision.status == "draft":
+    if revision.status == DRAFT:
         before = BeforeMarking(session, revision.project_id, revision.id, act, running=task_id)
         before_marking(before)
 
@@ -299,7 +302,7 @@ def mark_revision(
     date are pruned to what they designate (``prune_own_estimates``, EP-30), before it is marked.
     """
     revision = found_revision(session, revision_id, lock=True)
-    if revision.status != "draft":
+    if revision.status != DRAFT:
         raise refuse(REVISION_DRAFT)
     _judge_name(session, revision, version_name)
     marking = RevisionMarking(session, revision.project_id, revision_id, act.at, act.author)

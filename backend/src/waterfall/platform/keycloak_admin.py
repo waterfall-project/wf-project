@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, Literal, cast, get_args
+from typing import TYPE_CHECKING, Any, Literal, assert_never, cast, get_args
 from urllib.parse import quote
 
 from waterfall.platform.errors import (
@@ -76,15 +76,42 @@ type InvitationFailure = Literal[
     "no_mail_server", "not_sent", "provider_unavailable", "not_local", "unknown_account"
 ]
 
+# What the extension refuses by: the causes of an invitation, and the password the account has
+# already, by which the link of the installation alone is refused.
+type ExtensionCause = InvitationFailure | Literal["credential_held"]
+
+
+def _said_by(cause: ExtensionCause) -> tuple[int, str] | None:
+    """Give the status and the error the extension refuses a cause by, ``None`` if it never does.
+
+    The match is exhaustive for the type checker: a cause added to ``InvitationFailure`` without
+    its case here fails ``make typecheck-back``, as does a case for a cause the type does not hold.
+    """
+    match cause:
+        case "credential_held":
+            return HTTPStatus.CONFLICT, "has_password"
+        case "not_local":
+            return HTTPStatus.CONFLICT, "not_local"
+        case "unknown_account":
+            return HTTPStatus.NOT_FOUND, "unknown_user"
+        case "no_mail_server":
+            return HTTPStatus.CONFLICT, "no_mail_server"
+        case "not_sent":
+            return HTTPStatus.BAD_GATEWAY, "not_sent"
+        case "provider_unavailable":
+            # Keycloak does not answer: nothing the extension says.
+            return None
+        case _:
+            assert_never(cause)
+
+
 # What the extension refuses, by its status and its error, and the cause each names: the 502 of a
 # proxy, which carries no such error, is Keycloak failing. The invitation and the links read it
 # alone, each keeping the causes it knows.
-EXTENSION_REFUSALS: dict[tuple[int, str], str] = {
-    (HTTPStatus.CONFLICT, "has_password"): "credential_held",
-    (HTTPStatus.CONFLICT, "not_local"): "not_local",
-    (HTTPStatus.NOT_FOUND, "unknown_user"): "unknown_account",
-    (HTTPStatus.CONFLICT, "no_mail_server"): "no_mail_server",
-    (HTTPStatus.BAD_GATEWAY, "not_sent"): "not_sent",
+EXTENSION_REFUSALS: dict[tuple[int, str], ExtensionCause] = {
+    said: cause
+    for cause in (*get_args(InvitationFailure.__value__), "credential_held")
+    if (said := _said_by(cause)) is not None
 }
 
 logger = get_logger(__name__)
@@ -213,7 +240,7 @@ def refused_identity(response: httpx2.Response) -> UnprocessableError | Identity
     return UnprocessableError(VALIDATION_FAILED, fields=faults)
 
 
-def _refusal(response: httpx2.Response) -> str | None:
+def _refusal(response: httpx2.Response) -> ExtensionCause | None:
     """Give the cause the extension refused by, or ``None`` for an answer that is not its refusal.
 
     A 404 without its error — the extension absent, a proxy — is no refusal: a defect of the
@@ -407,8 +434,8 @@ class KeycloakAdmin:
         except UnavailableError:
             return "provider_unavailable"
         failure = _refusal(response)
-        if failure in get_args(InvitationFailure.__value__):
-            return cast("InvitationFailure", failure)
+        if failure is not None and failure != "credential_held":
+            return failure
         if response.status_code == HTTPStatus.BAD_GATEWAY:
             # Not the extension's: a proxy says Keycloak failed, as ``Keycloak.send`` logs it.
             logger.warning("identity_provider.failed", status=response.status_code)

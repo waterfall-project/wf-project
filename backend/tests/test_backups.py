@@ -337,6 +337,7 @@ def failed_problem(database: Database, task_id: UUID) -> dict[str, Any]:
 
 
 @pytest.mark.requirement("WF-ADM-0170-A")
+@pytest.mark.story("US-4800")
 def test_an_archive_that_does_not_read_back_whole_fails_its_scheduled_task_and_stays_listed(
     database: Database,
     run: Run,
@@ -428,6 +429,7 @@ def test_a_scheduled_backup_verified_deposits_its_copy_and_a_manual_one_none(
 
 
 @pytest.mark.requirement("WF-ADM-0170-A")
+@pytest.mark.story("US-4800")
 def test_an_archive_that_does_not_read_back_whole_fails_a_manual_backup_the_same_way(
     database: Database,
     queue: TaskQueue,
