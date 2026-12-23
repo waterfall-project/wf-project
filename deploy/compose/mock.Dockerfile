@@ -12,7 +12,7 @@
 # base image as the front, pinned by digest.
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
-FROM ${WATERFALL_MIRROR}node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+FROM ${WATERFALL_MIRROR}node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 ARG PRISM_VERSION
 WORKDIR /opt/prism
