@@ -146,9 +146,19 @@ Le 2026-12-23 après-midi (décision de l'auteur) :
   reprise de `main` après EP-36 (US-5350b), qui lui apporte US-4830h.
 - US-5360f #7291, sonnet, ≈ 60 — #7271, instabilité de `service / paths` vue deux fois (après #5177) :
   la base refuse la connexion au-delà de 2 s ; la cause établie par la mesure.
-- #7279 — `test_slots_exclusive.py` exposé à la cause de #5887 : rattaché à US-5360c.
+- #7279 — `test_slots_exclusive.py` exposé à la cause de #5887 : rattaché à US-5360c, puis sorti
+  dans son propre lot, US-5360g #7301, sonnet, ≈ 10, quand il a fait rejeter #7300 par la file.
 - #7280 — `run_command` de `slots.py` peut perdre un signal juste avant `waitpid` : reporté à
   un EPIC à désigner.
+
+Le 2026-12-23 au soir (décision de l'auteur), sur la revue d'US-5360f :
+
+- #7298 — le refus de connexion n'a pas été reproduit ; la mesure de charge de `service / paths`
+  (`E2E_LOAD`, `pathload`) reste dans la chaîne pour de bon, et dira à une récidive si c'est le
+  processeur ou la base.
+- #7299 — `queue-known.toml` ne lit que le bloc de Playwright : un lot ajouté, US-5360h #7302,
+  sonnet, ≈ 40, après US-5360f, pas avec US-5360c ; un motif `log` cherché dans le journal entier
+  du job.
 
 ## Conception
 
