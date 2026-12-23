@@ -357,7 +357,7 @@ describe("the tree of the grid of the planning", () => {
     render(planning());
     const bars = () =>
       [...document.querySelectorAll('tbody td[data-column="gantt"]')].filter(
-        (cell) => within(cell as HTMLElement).queryByRole("img") !== null,
+        (cell) => within(cell as HTMLElement).queryByRole("img", { name: /^(Du|Jalon) / }) !== null,
       ).length;
     expect(bars()).toBe(nested.items.length);
     // Folded in the grid: the bars under it leave the Gantt, whose bracket offers to unfold it.

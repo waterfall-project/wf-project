@@ -58,7 +58,16 @@ import { usePortfolioExport } from "@/components/portfolio/provenance";
 
 import { riskHref } from "./address";
 import { type Bounds, spreadBubbles } from "./bubble-spread";
-import { BAND, BUBBLE, GRID, IN_BAND, ROOM, opportunityLargest } from "./bubble-frame";
+import {
+  BAND,
+  BUBBLE,
+  GRID,
+  IN_BAND,
+  LEGEND,
+  LEGEND_LINE,
+  ROOM,
+  opportunityLargest,
+} from "./bubble-frame";
 import { type Level, levelPosition, levelTop } from "./level-scale";
 import { isOpportunity } from "./opportunity";
 import { type RiskMatrix, RiskCountsTable } from "./risk-matrix";
@@ -403,11 +412,16 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
         legend: {
           top: 0,
           left: 0,
-          itemGap: 10,
-          itemWidth: 22,
-          itemHeight: 14,
+          padding: LEGEND.padding,
+          itemGap: LEGEND.itemGap,
+          itemWidth: LEGEND.itemWidth,
+          itemHeight: LEGEND.itemHeight,
           selectedMode: false,
-          textStyle: { color: palette.text, fontFamily: palette.font },
+          textStyle: {
+            color: palette.text,
+            fontFamily: palette.font,
+            lineHeight: LEGEND_LINE,
+          },
           data: legend,
         },
         xAxis: {

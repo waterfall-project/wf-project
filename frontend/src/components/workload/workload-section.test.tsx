@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example } from "@/test/fixtures";
+import { text } from "@/test/markup";
 
 import type { WorkloadPlan } from "./workload-chart";
 import { type WorkloadRead, WorkloadSection, type WorkloadSectionProps } from "./workload-section";
@@ -54,14 +55,6 @@ const MONTHLESS: WorkloadRead = {
   data: { ...WORKLOAD, roles: WORKLOAD.roles.map((role) => ({ ...role, months: [] })) },
 };
 
-/** What a section says, its tags left out, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /** Render a section in English, the props of the witness project unless given. */
 function section(props: Partial<WorkloadSectionProps>): string {
   const node: ReactNode = (
@@ -88,7 +81,7 @@ describe("the workload section", () => {
     expect(section({})).toMatch(/^<section aria-label="Project workload"/);
   });
 
-  it("sets its filters in its card, the choice of the basis within the section of the card [WF-IHM-0100-A]", () => {
+  it("sets its filters in its card, the choice of the basis within the section of the card [US-2130]", () => {
     const page = section({});
     const card = page.indexOf('data-slot="section-card"');
     expect(card).toBeGreaterThan(-1);
@@ -128,7 +121,7 @@ describe("the workload section", () => {
       }),
     );
     expect(filtered).toContain(
-      "No role of the node “Bureau d&#x27;études électricité” or of its descendants has a load on this basis.",
+      "No role of the node “Bureau d'études électricité” or of its descendants has a load on this basis.",
     );
     expect(filtered).not.toContain("Load by role and by month");
   });

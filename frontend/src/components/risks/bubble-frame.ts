@@ -15,10 +15,40 @@
 export const BUBBLE = { smallest: 12, largest: 40 } as const;
 
 /**
- * The margins of the plot in the drawing, in pixels: the legend above, in three lines at most —
- * its five entries, the longest of 35 characters, in a drawing of 360 points —, 16 pixels each.
+ * The legend above the plot, in pixels: the padding ECharts gives it, the most lines it takes —
+ * its five entries in a drawing of 320 points —, the height of its text, and the gap ECharts
+ * leaves between two entries, across and down. The icons are narrow enough for the three zones to
+ * share a line at 320 points (#6162).
  */
-export const GRID = { left: 76, right: 24, top: 76, bottom: 44 } as const;
+export const LEGEND = {
+  padding: 5,
+  lines: 3,
+  textHeight: 16,
+  itemGap: 6,
+  itemWidth: 18,
+  itemHeight: 14,
+} as const;
+
+/**
+ * The height of a line of the legend, in pixels: the higher of its icon and its text. The drawing
+ * gives it to its text (`textStyle.lineHeight`), so that the margin above the plot follows it.
+ */
+export const LEGEND_LINE = Math.max(LEGEND.itemHeight, LEGEND.textHeight);
+
+/** The room left between the foot of the legend and the top of the plot, in pixels. */
+const UNDER_LEGEND = 5;
+
+/** The margins of the plot in the drawing, in pixels: that above holds the legend (`LEGEND`). */
+export const GRID = {
+  left: 76,
+  right: 24,
+  top:
+    LEGEND.padding +
+    LEGEND.lines * LEGEND_LINE +
+    (LEGEND.lines - 1) * LEGEND.itemGap +
+    UNDER_LEGEND,
+  bottom: 44,
+} as const;
 
 /**
  * The room the bubbles are moved apart in, in pixels: the height of the drawing of `Chart`
@@ -42,11 +72,19 @@ export const IN_BAND = (BAND.bottom + BAND.top) / 2;
 const BAND_MARGIN = 2;
 
 /**
- * The largest diameter of the bubble of an opportunity, in pixels: the height of its band in the
- * least room, less a margin on each side, so that it does not spill over onto the axis nor onto
- * the first row of the matrix. The matrix is four levels high at the most shown here.
+ * The height of the band of the opportunities in the least room, in pixels, for a matrix of
+ * `levels` levels of severity: four at the most shown here.
+ */
+export function bandHeight(levels = 4): number {
+  const unit = (ROOM.height - GRID.top - GRID.bottom) / (levels - BAND.bottom);
+  return unit * (BAND.top - BAND.bottom);
+}
+
+/**
+ * The largest diameter of the bubble of an opportunity, in pixels: the height of its band, less a
+ * margin on each side, so that it does not spill over onto the axis nor onto the first row of the
+ * matrix.
  */
 export function opportunityLargest(levels = 4): number {
-  const unit = (ROOM.height - GRID.top - GRID.bottom) / (levels - BAND.bottom);
-  return Math.floor(unit * (BAND.top - BAND.bottom)) - 2 * BAND_MARGIN;
+  return Math.floor(bandHeight(levels)) - 2 * BAND_MARGIN;
 }

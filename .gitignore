@@ -33,6 +33,8 @@ playwright-report/
 /docs/schemas/
 # Variables d'un poste pour la plateforme de développement (WATERFALL_DEV_ORIGINS)
 deploy/compose/.env
+# Le fichier temporaire de setenv.sh, qui porte des secrets si le script est interrompu
+deploy/compose/.env.*
 # The contract the public demonstration serves, copied beside its compose file
 deploy/compose/waterfall.mock.json
 # Ce que la construction locale de l'extension Keycloak laisse

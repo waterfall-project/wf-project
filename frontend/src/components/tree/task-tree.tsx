@@ -34,6 +34,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -246,6 +247,7 @@ export function TaskTree({
   projectId,
   nodes,
   colors,
+  readAt,
 }: {
   /** The name of the tree, for a reader of the screen. */
   readonly name: string;
@@ -256,6 +258,8 @@ export function TaskTree({
   readonly nodes: readonly TreeNode[];
   /** The colours the account kept for the tree of the project; none, every task has the default. */
   readonly colors: Colors | undefined;
+  /** When the preferences were read, on the clock of the server of Next (`readAtOf`). */
+  readonly readAt: number | undefined;
 }) {
   const t = useTranslations("taskTree");
   const commands = useTranslations("commands");
@@ -276,12 +280,17 @@ export function TaskTree({
   const say = (text: string) => {
     setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   };
-  const { colours, setColours, settled } = useKeptColours(colors);
+  const { colours, setColours, settled, reread } = useKeptColours(colors);
   const writer = useKeptWriter<TaskTreePreferences | null>(
     projectId,
     updateTaskTreePreferences,
     settled,
   );
+  // The colours of the page read anew, the nodes or the colours of which are then new objects.
+  const { pending } = writer;
+  useEffect(() => {
+    reread(colors, readAt, pending());
+  }, [nodes, colors, readAt, pending, reread]);
   const colouring = useColours({
     colors: colours,
     setColors: setColours,

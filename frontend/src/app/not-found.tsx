@@ -14,8 +14,10 @@
  * (`FailureWayOut`): without a session, the sign-in page, which comes back to the address shown
  * (US-0350, WF-SEC-0020, #1000); the session closed, a sign-in that asks for the identifiers again
  * (#855); the account deactivated, nothing; not admitted, the way out of the session of the realm
- * (#664). It goes nowhere by itself, the request having left without a session, which a sign-in the
- * realm refused would loop on (`src/session/tokens.ts`). Every address alike: nothing is revealed.
+ * (#664). Without a session just after a sign-in the realm refused, the screen says that refusal
+ * rather than asking for a session, with the same link (WF-SEC-0020-A, US-5040). It goes nowhere by
+ * itself, the request having left without a session, which a sign-in the realm refused would loop
+ * on (`src/session/tokens.ts`). Every address alike: nothing is revealed.
  *
  * It answers with the status 200, not 404: every segment that reads the API has its
  * `loading.tsx`, so the response streams, its status is sent with the skeleton before the
@@ -34,6 +36,7 @@ import { FailureWayOut } from "@/components/system/system-failure";
 import { buttonVariants } from "@/components/ui/button";
 import { HOME } from "@/navigation/home";
 import { requestSessionState, type SessionState } from "@/session/request";
+import { isSignInRefused } from "@/session/tokens";
 
 /** The address leads to nothing the user may consult, and back home. */
 function NothingHere() {
@@ -52,8 +55,11 @@ function NothingHere() {
   );
 }
 
-/** A session the API refuses: the four refusals of `SessionState`, failures of the screen alike. */
-type SessionRefusal = Exclude<SessionState["kind"], "open" | "unreadable">;
+/**
+ * A session the API refuses: the four refusals of `SessionState`, failures of the screen alike, and
+ * none after a sign-in the realm refused.
+ */
+type SessionRefusal = Exclude<SessionState["kind"], "open" | "unreadable"> | "sign_in_refused";
 
 /** The screen says why the API refuses the session, and offers the way out the refusal has. */
 function SessionRefused({ kind }: { readonly kind: SessionRefusal }) {
@@ -74,9 +80,9 @@ function SessionRefused({ kind }: { readonly kind: SessionRefusal }) {
 /** Render the screen "not found", or, the session refused, the screen that says why. */
 export default async function NotFound() {
   const state = await requestSessionState();
-  return state.kind === "open" || state.kind === "unreadable" ? (
-    <NothingHere />
-  ) : (
-    <SessionRefused kind={state.kind} />
-  );
+  if (state.kind === "open" || state.kind === "unreadable") {
+    return <NothingHere />;
+  }
+  const refused = state.kind === "signed_out" && (await isSignInRefused());
+  return <SessionRefused kind={refused ? "sign_in_refused" : state.kind} />;
 }

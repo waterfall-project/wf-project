@@ -185,6 +185,14 @@ export async function reauthenticate(page: Page, person: Person): Promise<void> 
 const CHECKING = 15_000;
 
 /**
+ * How long the return of the realm is awaited for an account with a provider: `giveIdentifiers`
+ * returns on the click for that branch, without waiting for the other realm, so the bound must
+ * cover the chain of redirects. No path calls `frontTokens` with such an account today; the value
+ * takes the ceiling the `waitForRequest` kept before.
+ */
+const CHECKING_BY_PROVIDER = 30_000;
+
+/**
  * Run a sign-in of an account while no other worker signs it in: the realm refuses the identifiers
  * of an account it is checking already, as if it were locked (`user_temporarily_disabled`, no
  * failure counted) — the administrator of the installation, which every worker signs in. A
@@ -470,9 +478,18 @@ export async function frontTokens(browser: Browser, person: Person): Promise<Fro
   const context = await browser.newContext({ locale: "fr-FR", ignoreHTTPSErrors: true });
   try {
     const page = await context.newPage();
-    // A redirect the realm answers is not routed: its request is watched for, the front left to
-    // answer it — without the cookie of a sign-in of its own, it exchanges nothing.
-    const returned = page.waitForRequest((asked) => asked.url().startsWith(`${callback}?`));
+    // A redirect the realm answers is not routed: its request is noted as it goes, the front left
+    // to answer it — without the cookie of a sign-in of its own, it exchanges nothing. Noted by a
+    // listener, and awaited, bounded, before the context closes; never by a `waitForRequest` left
+    // pending across the sign-in (#4141): when the opening of the realm or the sign-in failed, the
+    // `finally` below closed its page under it, and the report led with « page.waitForRequest:
+    // Target page, context or browser has been closed », the failure itself second.
+    let returned: string | undefined;
+    page.on("request", (asked) => {
+      if (returned === undefined && asked.url().startsWith(`${callback}?`)) {
+        returned = asked.url();
+      }
+    });
     const query = new URLSearchParams({
       client_id: "waterfall-front",
       response_type: "code",
@@ -484,7 +501,20 @@ export async function frontTokens(browser: Browser, person: Person): Promise<Fro
     });
     await page.goto(`${REALM}/protocol/openid-connect/auth?${query.toString()}`);
     await giveIdentifiers(page, person);
-    const code = new URL((await returned).url()).searchParams.get("code") ?? "";
+    // The realm redirects as it answers the identifiers, which `giveIdentifiers` waited for — for
+    // a local account. By a provider, `giveIdentifiers` returns on the click: the return comes
+    // after the other realm and its chain of redirects, within the thirty seconds a wait had
+    // before, the Playwright default that the `waitForRequest` of before kept.
+    await expect
+      .poll(() => returned, {
+        message: `the realm led ${person.login} back to the callback of the front`,
+        timeout: person.provider === undefined ? CHECKING : CHECKING_BY_PROVIDER,
+      })
+      .toBeDefined();
+    if (returned === undefined) {
+      throw new Error(`no return of the realm to the callback of the front for ${person.login}`);
+    }
+    const code = new URL(returned).searchParams.get("code") ?? "";
     const answer = await context.request.post(`${REALM}/protocol/openid-connect/token`, {
       form: {
         grant_type: "authorization_code",
@@ -779,17 +809,27 @@ export async function accountAdministrator(browser: Browser, request: APIRequest
       if (found === undefined) {
         return;
       }
+      // Idempotent, so that a path run again after a partial failure finishes the clean-up: an
+      // account anonymised already is not found by its address (the service blanks it, `email` is
+      // null), so a path run again has nothing left to do; the test below holds should the service
+      // keep it. One deactivated already is not deactivated again, which the service may refuse.
+      if (found.anonymized_at !== null) {
+        return;
+      }
       const url = `${API}/users/${found.user_id}`;
-      const off: Schemas["UserActivationWrite"] = {
-        is_active: false,
-        lock_version: found.lock_version,
-      };
-      const deactivated = await request.put(`${url}/activation`, {
-        headers: { Authorization: `Bearer ${await current()}` },
-        data: off,
-      });
-      expect(deactivated.status(), `PUT /users/${found.user_id}/activation`).toBe(200);
-      const { lock_version: version } = (await deactivated.json()) as Schemas["User"];
+      let version = found.lock_version;
+      if (found.is_active) {
+        const off: Schemas["UserActivationWrite"] = {
+          is_active: false,
+          lock_version: found.lock_version,
+        };
+        const deactivated = await request.put(`${url}/activation`, {
+          headers: { Authorization: `Bearer ${await current()}` },
+          data: off,
+        });
+        expect(deactivated.status(), `PUT /users/${found.user_id}/activation`).toBe(200);
+        version = ((await deactivated.json()) as Schemas["User"]).lock_version;
+      }
       const anonymised = await request.post(`${url}/anonymization`, {
         headers: { Authorization: `Bearer ${await current()}` },
         data: { lock_version: version } satisfies Schemas["UserAnonymizationWrite"],

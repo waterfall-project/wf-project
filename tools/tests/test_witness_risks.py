@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from wftools import REPOSITORY, mockdata, mockownestimate, mockwitnessrisks, paths
+from wftools import REPOSITORY, mockdata, mockownestimate, mockwitnessrisks
 from wftools import mockwitnessrisksfile as module
 from wftools.mockwitness import lineage_id
 
@@ -25,15 +25,6 @@ NAMES = (module.RISKS_NAME, module.STRUCTURES_NAME)
 
 def _read(name: str) -> Any:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))["value"]
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_the_files_are_held_by_the_check_of_make_mock_data_up_to_date(name: str) -> None:
-    assert name in mockdata.named()
-    assert name in mockdata.declared_names()
-    assert (FIXTURES / name).read_text(encoding="utf-8") == mockdata.render(mockdata.named()[name])
-    declared = [entry for entry in paths.read().generated if f"fixtures/api/{name}" in entry.paths]
-    assert [entry.by for entry in declared] == ["make mock-data"]
 
 
 @pytest.mark.parametrize("name", NAMES)

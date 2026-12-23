@@ -12,6 +12,7 @@ removes it. The Compose files are read as Compose resolves them.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -159,10 +160,15 @@ def test_prism_is_on_the_internal_network_resolves_through_the_sink_and_reaches_
 def test_the_overlay_does_not_go_without_the_platform_without_a_way_out() -> None:
     done = resolved(PRODUCTION, LOCAL, releasepaths.PATHS)
     assert done.returncode != 0
-    # The sink of the names and the network of the door are the isolated file's: either is missed.
-    # Compose says "undefined" or, in its newer versions, that the door is left without an image.
-    assert "undefined" in done.stderr or 'service "door" has neither an image' in done.stderr
-    assert "egress-sink" in done.stderr or "door" in done.stderr
+    # The sink of the names and the network of the door are the isolated file's: either is missed,
+    # and Compose names it, in the words of its version (#5262): a network the services refer to, a
+    # service they wait for, or, in the newer ones, the door left without an image.
+    missing = (
+        r'service "[\w-]+" refers to undefined network door\b',
+        r'service "[\w-]+" depends on undefined service "?egress-sink\b',
+        r'service "door" has neither an image',
+    )
+    assert any(re.search(message, done.stderr) for message in missing), done.stderr
 
 
 # --- make e2e-release -----------------------------------------------------------------------------

@@ -156,7 +156,7 @@ describe("the attachment of an account, in its cell", () => {
     }
   });
 
-  it("marks the button unavailable while a write of the row is under way, a choice asking nothing more [WF-IHM-0100-A]", async () => {
+  it("marks the button unavailable while a write of the row is under way, a choice asking nothing more", async () => {
     const held = holdRoute("PATCH /users/{user_id}");
     const client = fakeClient(
       { "PATCH /me/preferences": "preferences", "PATCH /users/{user_id}": "user_renamed" },

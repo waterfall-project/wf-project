@@ -231,13 +231,13 @@ export interface Examples {
     200: "reference_readiness" | "reference_readiness_incomplete" | "reference_readiness_without_provision";
   };
   "GET /reference/resource-roles": {
-    200: "resource_roles" | "resource_roles_bounded" | "resource_roles_reader";
+    200: "resource_roles" | "resource_roles_bounded" | "resource_roles_reader" | "resource_roles_reference";
   };
   "GET /reference/settings": {
     200: "reference_settings" | "reference_settings_without_role";
   };
   "GET /system/status": {
-    200: "system_status" | "system_status_backup_failed" | "system_status_copy_failed" | "system_status_error_rate_abnormal" | "system_status_identity_sync_failed" | "system_status_storage_full" | "system_status_task_queue_stalled";
+    200: "system_status" | "system_status_backup_failed" | "system_status_copy_failed" | "system_status_error_rate_abnormal" | "system_status_identity_sync_failed" | "system_status_restore_test_failed" | "system_status_storage_full" | "system_status_task_queue_stalled";
   };
   "GET /tasks": {
     200: "tasks_none" | "tasks_running";

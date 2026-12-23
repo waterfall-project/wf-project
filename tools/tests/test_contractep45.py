@@ -68,7 +68,7 @@ def _nodes(name: str) -> list[Entry]:
 
 def test_the_version_1_8_0_and_each_modification_have_their_entry() -> None:
     # A minor version: neither 1.7.0 kept nor 2.0.0, the entry says why (#6436). The current
-    # version is held by the test of the contract of EP-48 (1.9.0, US-5340).
+    # version is held by the test of the contract of EP-48 (1.10.0, US-5340).
     version = _decision("La version 1.8.0 : le contrat d'EP-45")
     assert "`1.7.0` à `1.8.0`" in version
     assert "`1.7.0` inchangée" in version
@@ -105,6 +105,9 @@ def test_the_opening_of_a_revision_answers_its_task_whose_result_is_the_revision
     failed = _example("task_open_horizon_exceeded")
     assert (failed["status"], failed["problem"]["code"]) == ("failed", "PROJECT_HORIZON_EXCEEDED")
     assert "#6456" in _decision("`createRevision` en tâche de fond")
+    # `Problem.params` cites the failed opening with the other refusals of the horizon (#7078).
+    params = _component("common.yaml", "Problem")["properties"]["params"]
+    assert "`task_open_horizon_exceeded`" in _flat(params["description"])
     # The dating refusals are the task's, not the request's: the 422 keeps the value outside the
     # rules, and says that both codes are those of `problem`.
     refusal = create["responses"]["422"]

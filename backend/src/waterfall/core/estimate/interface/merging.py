@@ -89,16 +89,15 @@ def _fields(held: tuple[MergedLine, LineRow], sent: tuple[MergedLine, LineRow]) 
     return fields
 
 
-def merge_lines(merging: StructureMerging) -> MergePart:
-    """Give the part of the estimate in a merge: lines added, updated, removed, provisions moved.
+def lines_merged(
+    where: MergedLines, rows: Mapping[UUID, LineRow]
+) -> tuple[list[LineMerged], list[Json]]:
+    """Give the lines a merge writes, added or designated, and the differences of its report.
 
-    In the order of the plan of the differential, then those of the main structure; and, for the
-    report, the tasks the merge would leave without a working hour. The tasks whose lines it adds
-    or designates, by their lineage, told to the planning.
+    Pure: ``where`` the lines of the two structures, ``rows`` their figures by node. In the order
+    of the plan of the differential, then those of the main structure: a line in neither list is
+    left as it is. The numeric examples of the merge and of the occurrence replay it (US-4730).
     """
-    where = merged_lines(merging)
-    nodes = [each.node_id for each in (*where.main, *where.amendment)]
-    rows = {row.node_id: row for row in line_rows(merging.session, merging.project_id, nodes)}
     held = {each.lineage_id: each for each in where.main if not each.is_provision}
     sent = {each.lineage_id: each for each in where.amendment if not each.is_provision}
     differences: list[Json] = []
@@ -117,7 +116,6 @@ def merge_lines(merging: StructureMerging) -> MergePart:
             written.append(
                 LineMerged(line.node_id, found.node_id, designated, line.task_lineage_id)
             )
-    merge_lines_worked(merging, {each.task for each in written})
     for line in where.main:
         label = rows[line.node_id].label
         if line.is_provision:
@@ -125,6 +123,21 @@ def merge_lines(merging: StructureMerging) -> MergePart:
                 differences.append(_difference("updated", line, label, ["parent"]))
         elif line.lineage_id not in sent and line.task_lineage_id not in where.kept:
             differences.append(_difference("removed", line, label, []))
+    return written, differences
+
+
+def merge_lines(merging: StructureMerging) -> MergePart:
+    """Give the part of the estimate in a merge: lines added, updated, removed, provisions moved.
+
+    As ``lines_merged`` finds them; and, for the report, the tasks the merge would leave without a
+    working hour. The tasks whose lines it adds or designates, by their lineage, told to the
+    planning.
+    """
+    where = merged_lines(merging)
+    nodes = [each.node_id for each in (*where.main, *where.amendment)]
+    rows = {row.node_id: row for row in line_rows(merging.session, merging.project_id, nodes)}
+    written, differences = lines_merged(where, rows)
+    merge_lines_worked(merging, {each.task for each in written})
     if merging.applying:
         write_lines(merging, where, written)
         return MergePart(differences=tuple(differences))

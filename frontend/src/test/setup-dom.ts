@@ -10,7 +10,8 @@
  * error on the console is a defect of the test or of the code, never noise to read past
  * (`src/test/stderr.ts`). Each line names the test running as it was written. The output is
  * checked once more as the file ends, for a line written after its last test — a check no test
- * of the setup proves: a test cannot watch the end of its own file.
+ * of the setup proves: a test cannot watch the end of its own file. The project `node` has the
+ * same guard (`src/test/setup-node.ts`).
  *
  * A key pressed tells its modifiers as a browser does: happy-dom says AltGraph held whenever Alt
  * is, where a browser says it of AltGr alone — which Windows reports as Ctrl and Alt together —,
@@ -28,17 +29,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeEach, vi } from "vitest";
 
-import { takeStderr, watchStderr } from "./stderr";
+import { refuseStderr, watchStderr } from "./stderr";
 
 watchStderr();
-
-/** Fail on what was written on the error output since it was last taken, each line by its test. */
-function refuseStderr(): void {
-  const written = takeStderr();
-  if (written.length > 0) {
-    throw new Error(`A test wrote on the error output:\n${written.join("\n")}`);
-  }
-}
 
 // The hooks after a test run in the reverse of their order here: the document is cleaned first,
 // and what its unmounting writes is counted.

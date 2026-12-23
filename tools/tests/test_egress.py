@@ -231,6 +231,7 @@ class Network:
     def __init__(self) -> None:
         self.name = f"waterfall-egress-us3010-{uuid.uuid4().hex[:8]}"
         self.started: list[str] = []
+        self.commands: list[tuple[str, ...]] = []
         self.address = ""
 
     def start(self) -> None:
@@ -260,9 +261,9 @@ class Network:
         """
         name = f"{self.name}-{role}"
         dns = ("--dns", self.address, "--dns-search", ".") if resolved else ()
-        started = docker(
-            "run", "--detach", "--name", name, "--network", self.name, *dns, *arguments
-        )
+        command = ("run", "--detach", "--name", name, "--network", self.name, *dns, *arguments)
+        self.commands.append(command)
+        started = docker(*command)
         assert started.returncode == 0, started.stderr
         self.started.append(name)
         return name
@@ -290,6 +291,29 @@ def network() -> Iterator[Network]:
         yield made
     finally:
         made.remove()
+
+
+@NO_DAEMON
+@UNEXECUTED
+def test_a_container_of_the_trial_has_no_search_domain_whatever_the_host_gives(
+    network: Network,
+) -> None:
+    # A host without a search domain would leave the file as it is whether the option is there or
+    # not, so the effect alone proves nothing (#5099): the command that starts the container is
+    # asserted to carry the option, and the control shows Docker writes a domain when it is given.
+    image = image_of(ISOLATED, "egress-sink")
+    network.commands.clear()
+    name = network.run("resolv", "--entrypoint", "cat", image, "/etc/resolv.conf")
+    assert docker("wait", name).returncode == 0
+    searched = [line.split() for line in docker("logs", name).stdout.splitlines()]
+    assert [line for line in searched if line[:1] == ["search"] and line[1:] != ["."]] == []
+    started = network.commands[-1]
+    assert started[started.index("--dns-search") :][:2] == ("--dns-search", ".")
+    control = docker(
+        *("run", "--rm", "--dns-search", "host.example", "--entrypoint", "cat"),
+        *(image, "/etc/resolv.conf"),
+    )
+    assert "search host.example" in control.stdout, control.stderr
 
 
 @NO_DAEMON
@@ -412,6 +436,11 @@ def keycloak_stage() -> tuple[str, dict[str, str]]:
     return base.replace("${WATERFALL_MIRROR}", os.environ.get("WATERFALL_MIRROR", "")), variables
 
 
+def tail(journal: str, lines: int = 20) -> str:
+    """Give the end of a journal, for the message of a container that does not start."""
+    return "\n".join(journal.splitlines()[-lines:])
+
+
 def start_keycloak(network: Network, *, image_settings: bool) -> str:
     """Start Keycloak on the network, with the variables of its image or without; give its name.
 
@@ -425,21 +454,24 @@ def start_keycloak(network: Network, *, image_settings: bool) -> str:
         *(image, "start-dev"),
     )
     deadline = time.monotonic() + KEYCLOAK_STARTED_WITHIN
-    while "started in" not in docker("logs", name).stdout + docker("logs", name).stderr:
-        assert time.monotonic() < deadline, "Keycloak did not start"
+    while True:
+        logged = docker("logs", name)
+        journal = logged.stdout + logged.stderr
+        if "started in" in journal:
+            return name
+        running = docker("inspect", "--format", "{{.State.Running}}", name).stdout.strip()
+        assert running == "true", f"Keycloak ended before it started:\n{tail(journal)}"
+        assert time.monotonic() < deadline, f"Keycloak did not start:\n{tail(journal)}"
         time.sleep(1)
-    return name
 
 
 def test_the_image_of_keycloak_turns_the_analytics_of_liquibase_off() -> None:
     # Read by Liquibase from the environment (WF-CMP-0030): config.liquibase.com is never asked.
     image, variables = keycloak_stage()
-    assert image.split("@")[0].endswith("keycloak/keycloak:26.8.2-3")
-    # Beside the events its metrics count (US-4410), a setting that reaches nothing outside.
-    assert variables == {
-        "LIQUIBASE_ANALYTICS_ENABLED": "false",
-        "KC_EVENT_METRICS_USER_EVENTS": "login",
-    }
+    assert "keycloak/keycloak:" in image
+    # Not the whole of the variables, nor the version of the image: another `ENV` of the stage, or
+    # a new version of Keycloak, breaks nothing of this setting (#5113).
+    assert variables.get("LIQUIBASE_ANALYTICS_ENABLED") == "false"
 
 
 @NO_DAEMON

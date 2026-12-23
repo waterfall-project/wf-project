@@ -8,10 +8,10 @@ lineage, the risk it comes from —, its subproject in that revision, its budget
 amounts, its payment delay, and its task as a spreading sees it, on the calendar it is worked on,
 its role's for a labour line, its task's otherwise. A marked revision is read on the images its
 marking kept of the calendars of the roles (``kept_reference``); its dates are those its marking
-froze. ``planned_value_at`` is the planned value of lines at the end of a day, by the pure spreading
-of EP-07, the share of each line rounded to the cent, so that the planned value of a scope is the
-sum of those of its lines; the ``planned_value`` of EP-07 is this one on the lines of the reference
-(#3566).
+froze; a provision line has no payment delay (``payment_delay_of``). ``planned_value_at`` is the
+planned value of lines at the end of a day, by the pure spreading of EP-07, the share of each line
+rounded to the cent, so that the planned value of a scope is the sum of those of its lines; the
+``planned_value`` of EP-07 is this one on the lines of the reference (#3566).
 
 The lines and their planned value are read by ``lining``, private to the module, which this file
 re-exports: the estimate does not import its own interface (#3591).
@@ -31,6 +31,7 @@ from waterfall.core.estimate.lining import (
     IndicatorLine,
     LinesStamp,
     lines_for_indicators,
+    payment_delay_of,
     planned_value_at,
     reestimated_sum,
 )
@@ -48,6 +49,7 @@ __all__ = [
     "LinesStamp",
     "lines_for_indicators",
     "lines_stamp",
+    "payment_delay_of",
     "planned_value_at",
     "reestimated_sum",
 ]

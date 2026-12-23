@@ -238,7 +238,7 @@ describe("the description of the current revision, written before its marking [U
     expect(screen.getAllByRole("button", { name: /^Modifier la description de/ })).toHaveLength(1);
   });
 
-  it("offers it on a terminal project nowhere, which the API would refuse [WF-REV-0090-A] [WF-CYC-0100]", () => {
+  it("offers it on a terminal project nowhere, which the API would refuse [WF-REV-0090-A]", () => {
     const [first] = history("revisions");
     show(
       <RevisionHistory

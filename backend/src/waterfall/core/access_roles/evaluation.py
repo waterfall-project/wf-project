@@ -23,13 +23,13 @@ A write asks for the quality of contributor, and an action reserved to the proje
 theirs: each missing is named by a 403, to a caller who may consult the project.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, cast
 
 from sqlalchemy import ColumnElement, select
 
 from waterfall.core.access_roles.predefined import CONSULTATION
-from waterfall.core.access_roles.roles import HeldRole
+from waterfall.core.access_roles.roles import UNKNOWN_PERMISSIONS, HeldRole
 from waterfall.core.access_roles.tables import (
     AccessRole,
     AccessRolePermission,
@@ -46,12 +46,15 @@ from waterfall.core.projects.interface import (
     project_exists,
 )
 from waterfall.platform.errors import NOT_FOUND, ForbiddenError, NotFoundError
+from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
     from uuid import UUID
 
     from sqlalchemy.orm import Session
+
+logger = get_logger(__name__)
 
 PERMISSION_MISSING = "PERMISSION_MISSING"
 NOT_CONTRIBUTOR = "NOT_CONTRIBUTOR"
@@ -110,6 +113,20 @@ def holding(session: Session, user_id: UUID) -> Holding:
         if granted is not None:
             positions[granted] = position
     return Holding(list(roles.values()), tuple(sorted(positions, key=positions.__getitem__)))
+
+
+def known_held(held: Holding, known: Collection[str], user_id: UUID) -> Holding:
+    """Give the holding without the permissions ``known`` does not hold, naming them in the journal.
+
+    During an update, a role may grant a code the contract of the instance does not know yet
+    (#6786): it is left out of what is served, as ``known_to`` does for a role, and grants nothing
+    (the evaluation compares codes, it never reads them against the contract).
+    """
+    unknown = [code for code in held.permissions if code not in known]
+    if not unknown:
+        return held
+    logger.warning(UNKNOWN_PERMISSIONS, codes=unknown, user_id=str(user_id))
+    return replace(held, permissions=tuple(code for code in held.permissions if code in known))
 
 
 def _granted(session: Session, roles: ColumnElement[bool]) -> tuple[str, ...]:

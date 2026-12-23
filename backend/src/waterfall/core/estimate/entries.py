@@ -406,6 +406,57 @@ def _scalars(
     return quantity or NOUGHT, delay or 0
 
 
+@dataclass(frozen=True, slots=True)
+class Named:
+    """What a write leaves a line naming, as read: its role, its category, its subproject.
+
+    ``faults`` the refusals of the role and of the category, ``subproject_faults`` those of the
+    subproject, which are named after those of the figures.
+    """
+
+    role_id: UUID | None
+    role: RoleView | None
+    category_id: UUID | None
+    category: CategoryLabel | None
+    subproject_id: UUID | None
+    faults: tuple[FieldError, ...] = ()
+    subproject_faults: tuple[FieldError, ...] = ()
+
+
+def drafted(task_label: str, entry: LineEntry, current: EstimateLine | None, named: Named) -> Draft:
+    """Give the line a write leaves, its figures judged; or refuse, every fault at once (422).
+
+    ``current`` the line before the write, none at a creation; ``task_label`` the label of its
+    task. Pure: the numeric examples replay it (WF-INTF-0100).
+    """
+    faults = _Faults(CREATED_LINE if current is None else "")
+    faults.found += named.faults
+    labour = named.role_id is not None
+    hours = _figure(faults, entry, "hours", (None if current is None else current.hours, labour))
+    before_disbursement = None if current is None else current.unit_disbursement
+    disbursement = _figure(faults, entry, "unit_disbursement", (before_disbursement, not labour))
+    quantity, delay = _scalars(faults, entry, current)
+    _product_kept(faults, quantity, disbursement)
+    faults.found += named.subproject_faults
+    faults.raise_any()
+    if named.category is None or named.category_id is None:
+        msg = "a line judged names its category"
+        raise RuntimeError(msg)
+    kept = _composed(task_label, named.role) if current is None else current.label
+    return Draft(
+        label=entry.label if entry.given("label") and entry.label is not None else kept,
+        cost_category_id=named.category_id,
+        category=named.category,
+        resource_role_id=named.role_id,
+        role=named.role,
+        quantity=quantity,
+        hours=hours,
+        unit_disbursement=disbursement,
+        payment_delay_days=delay,
+        subproject_id=named.subproject_id,
+    )
+
+
 def judged_line(
     session: Session,
     held: tuple[UUID, BearingTask],
@@ -425,35 +476,23 @@ def judged_line(
         category = _labelled(session, current.cost_category_id)
         if category is not None and category.cost_type_kind == PROVISION:
             return _provision(entry, current, category)
-    faults = _Faults(CREATED_LINE if current is None else "")
+    prefix = CREATED_LINE if current is None else ""
+    faults, subproject_faults = _Faults(prefix), _Faults(prefix)
     role_id, role, category_id, category = _kind(session, faults, entry, current)
-    labour = role_id is not None
-    hours = _figure(faults, entry, "hours", (None if current is None else current.hours, labour))
-    before_disbursement = None if current is None else current.unit_disbursement
-    disbursement = _figure(faults, entry, "unit_disbursement", (before_disbursement, not labour))
-    quantity, delay = _scalars(faults, entry, current)
-    _product_kept(faults, quantity, disbursement)
     before_subproject = None if current is None else current.subproject_id
     subproject = _subproject(
-        session, faults, (project_id, bearer, before_subproject), entry, locking=locking
+        session, subproject_faults, (project_id, bearer, before_subproject), entry, locking=locking
     )
-    faults.raise_any()
-    if category is None or category_id is None:
-        msg = "a line judged names its category"
-        raise RuntimeError(msg)
-    kept = _composed(bearer.label, role) if current is None else current.label
-    return Draft(
-        label=entry.label if entry.given("label") and entry.label is not None else kept,
-        cost_category_id=category_id,
-        category=category,
-        resource_role_id=role_id,
-        role=role,
-        quantity=quantity,
-        hours=hours,
-        unit_disbursement=disbursement,
-        payment_delay_days=delay,
-        subproject_id=subproject,
+    named = Named(
+        role_id,
+        role,
+        category_id,
+        category,
+        subproject,
+        tuple(faults.found),
+        tuple(subproject_faults.found),
     )
+    return drafted(bearer.label, entry, current, named)
 
 
 def without_held(

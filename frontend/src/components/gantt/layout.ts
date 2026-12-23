@@ -75,11 +75,6 @@ export type GanttDifference = "added" | "modified" | "removed";
 
 const DIFFERENCES: readonly GanttDifference[] = ["added", "modified", "removed"];
 
-/** A share of the axis as a length of SVG: a percentage of the width of the cell. */
-export function percent(share: number): string {
-  return `${(share * 100).toFixed(3)}%`;
-}
-
 /** A day, in milliseconds. */
 const DAY = 86_400_000;
 
@@ -169,6 +164,15 @@ export interface GanttLinkPart {
   readonly part: "leaves" | "passes" | "arrives";
   /** Whether the link runs down the grid, the task below its predecessor. */
   readonly down: boolean;
+  /** What names the link, on the part that draws its arrow (WF-PLA-0090, US-3390). */
+  readonly name?: GanttLinkName;
+}
+
+/** The link as the arrow names it: the row of its predecessor, its type, the row it reaches. */
+export interface GanttLinkName {
+  readonly predecessor: number | undefined;
+  readonly type: string;
+  readonly successor: number | undefined;
 }
 
 /** The axis of the Gantt over an answer, and what each of its rows draws. */
@@ -204,6 +208,7 @@ interface Link {
   readonly to: number;
   readonly out: number;
   readonly in: number;
+  readonly name: GanttLinkName;
 }
 
 /**
@@ -231,7 +236,19 @@ function linksOf(rows: readonly GanttRow[], index: ReadonlyMap<string, number>):
       const reached = anchor(row.task, link.link_type.endsWith("finish"));
       return from === undefined || out === undefined || reached === undefined
         ? []
-        : [{ from, to, out, in: reached }];
+        : [
+            {
+              from,
+              to,
+              out,
+              in: reached,
+              name: {
+                predecessor: link.predecessor_row_number,
+                type: link.link_type,
+                successor: row.row_number,
+              },
+            },
+          ];
     }),
   );
 }
@@ -244,7 +261,8 @@ function partAt(link: Link, index: number, at: (time: number) => number): GanttL
   } else if (index === link.to) {
     part = "arrives";
   }
-  return { out: at(link.out), in: at(link.in), part, down: link.to > link.from };
+  const drawn = { out: at(link.out), in: at(link.in), part, down: link.to > link.from };
+  return part === "arrives" ? { ...drawn, name: link.name } : drawn;
 }
 
 /**

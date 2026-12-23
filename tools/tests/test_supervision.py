@@ -18,8 +18,9 @@ from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 import yaml
+from composeloader import ComposeLoader
 
-from wftools import REPOSITORY, production
+from wftools import REPOSITORY, production, trialregistry
 from wftools.images import IMAGES
 
 if TYPE_CHECKING:
@@ -43,21 +44,6 @@ SHIPPED = {
 }
 CAPACITIES = ("WATERFALL_DATABASE_CAPACITY_BYTES", "WATERFALL_STORAGE_CAPACITY_BYTES")
 DEFAULTED = re.compile(r"^\$\{(WATERFALL_[A-Z0-9_]+):-([^}]*)\}$")
-
-
-class ComposeLoader(yaml.SafeLoader):
-    """A safe loader that knows Compose's `!reset` and `!override` tags.
-
-    `!reset` is read as None (compose.keycloak-loaded.yaml), `!override` of a list as the list
-    (compose.paths.yaml).
-    """
-
-
-ComposeLoader.add_constructor("!reset", lambda _loader, _node: None)
-ComposeLoader.add_constructor(
-    "!override",
-    lambda loader, node: loader.construct_sequence(cast("yaml.SequenceNode", node), deep=True),
-)
 
 
 def services(path: Path = PRODUCTION) -> dict[str, Any]:
@@ -277,12 +263,12 @@ PUSHED = {image.name: "sha256:" + f"{index:x}" * 64 for index, image in enumerat
 @pytest.mark.story("US-2800")
 def test_the_trial_designates_each_image_by_the_digests_given_before_those_it_pushed() -> None:
     # The publication's digests, given, prevail: the trial of images.yml runs what it published.
-    assert production.digests_of(GIVEN_DIGESTS, PUSHED) == GIVEN_DIGESTS
+    assert trialregistry.digests_of(GIVEN_DIGESTS, PUSHED) == GIVEN_DIGESTS
 
 
 @pytest.mark.story("US-2800")
 def test_the_trial_designates_each_image_by_the_digest_its_push_said_when_none_is_given() -> None:
-    found = production.digests_of({}, PUSHED)
+    found = trialregistry.digests_of({}, PUSHED)
     assert found == {f"WATERFALL_DIGEST_{name.upper()}": PUSHED[name] for name in PUSHED}
 
 
@@ -290,7 +276,7 @@ def test_the_trial_designates_each_image_by_the_digest_its_push_said_when_none_i
 def test_the_trial_refuses_two_digests_of_three_which_would_run_images_of_two_origins() -> None:
     given = {"WATERFALL_DIGEST_FRONT": GIVEN_DIGESTS["WATERFALL_DIGEST_FRONT"]}
     with pytest.raises(production.ProductionError, match=r"give the digests of the three images"):
-        production.digests_of(given, PUSHED)
+        trialregistry.digests_of(given, PUSHED)
 
 
 @pytest.mark.story("US-2800")
@@ -299,7 +285,7 @@ def test_the_trial_refuses_an_image_designated_otherwise_than_by_a_digest() -> N
     with pytest.raises(
         production.ProductionError, match=r"WATERFALL_DIGEST_KEYCLOAK is not the digest"
     ):
-        production.digests_of(given, PUSHED)
+        trialregistry.digests_of(given, PUSHED)
 
 
 # A file of configuration that names a root to trust: Prometheus's ca_file, Grafana's $__file{}.

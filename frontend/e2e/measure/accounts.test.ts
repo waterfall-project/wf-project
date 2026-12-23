@@ -26,7 +26,7 @@ const PERSON: LocalPerson = {
 };
 const BROWSER = {} as Browser;
 
-describe("the token of an account of the measure [WF-QUA-0060]", () => {
+describe("the token of an account of the measure", () => {
   beforeEach(() => {
     asked.length = 0;
     vi.useFakeTimers();

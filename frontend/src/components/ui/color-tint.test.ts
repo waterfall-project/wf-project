@@ -85,10 +85,10 @@ describe("la teinte du libellé", () => {
     for (const colour of ["#2563eb", "#dc2626", "#8b5cf6", "#c026d3"]) {
       expect(needsRim(colour), colour).toBe(false);
     }
-    // Un bleu marine tient 3:1 sur le fond clair, non sur le fond sombre `#0b111b` : le retrait de
-    // celui-ci de `FRIEZE_BACKGROUNDS` ferait échouer ce test.
+    // Un bleu marine tient 3:1 sur le fond clair, non sur le fond sombre, `FRIEZE_BACKGROUNDS[1]` :
+    // le retrait de celui-ci de `FRIEZE_BACKGROUNDS` ferait échouer ce test.
     expect(contrastRatio("#1e3a8a", FRIEZE_BACKGROUNDS[0] ?? "")).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio("#1e3a8a", "#0b111b")).toBeLessThan(3);
+    expect(contrastRatio("#1e3a8a", FRIEZE_BACKGROUNDS[1] ?? "")).toBeLessThan(3);
     expect(needsRim("#1e3a8a")).toBe(true);
   });
 

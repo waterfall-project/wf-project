@@ -16,8 +16,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from html import unescape
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urljoin, urlsplit
 
-from wftools.production import OK, Browser, Platform, ProductionError, Send
+from wftools.production import OK, REDIRECTIONS, Browser, Platform, ProductionError, Send
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping
@@ -25,7 +26,15 @@ if TYPE_CHECKING:
 TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.DOTALL)
 """The title of a page, which says what it is when it is not the account."""
 DIGEST = re.compile(r'digest\\?":\\?"([^"\\]+)')
-"""The digest of an error a page of Next streams: what failed, WATERFALL_SESSION_LOST or another."""
+"""The digest of an error a page of Next streams: what failed, the cache unavailable or another."""
+SIGNED_OUT = "the account does not name the first administrator"
+"""What a request says when its page is not the account: the sign-in page, or the account unread."""
+LED_TO_SIGN_IN = "the account led to the sign-in"
+"""What a request says when the front redirects it to ``/login``: the session lost (#7063)."""
+SIGN_IN = "/login"
+"""The path the front leads a session lost to, with the screen to come back to in ``next``."""
+ANSWERED = "the account answered"
+"""What a request says when the page of the account answered another status than 200."""
 THREADS = 4
 """How many requests are held at once."""
 PAUSE = 0.05
@@ -47,14 +56,17 @@ class Tally:
 
     sent: int = 0
     failed: list[str] = field(default_factory=list[str])
+    spans: list[tuple[float, float]] = field(default_factory=list[tuple[float, float]])
+    """When each request of ``failed`` began and ended, on the clock of ``time.monotonic``."""
     lock: threading.Lock = field(default_factory=threading.Lock)
 
-    def record(self, failure: str | None) -> None:
+    def record(self, failure: str | None, began: float = 0.0, ended: float = 0.0) -> None:
         """Count a request, and keep what was wrong with it when something was."""
         with self.lock:
             self.sent += 1
             if failure is not None:
                 self.failed.append(failure)
+                self.spans.append((began, ended))
 
 
 def request_once(
@@ -63,26 +75,42 @@ def request_once(
     """Ask for the account of the first administrator; return what failed, or None."""
     browser = Browser(send, dict(cookies))
     try:
-        answer, address = browser.open(f"{platform.address}/account")
+        address = f"{platform.address}/account"
+        answer = browser.request("GET", address)
+        # A session lost — the cookie names one Redis no longer knows — is a redirection to the
+        # sign-in page, 307 (#7063): it is read as it is, not followed, which would load the sign-in
+        # page. The front's own: a redirection to another host at the same path is not it.
+        led = answer.header("Location")
+        to_sign_in = False
+        if led is not None:
+            target = urlsplit(urljoin(address, led))
+            to_sign_in = target.path == SIGN_IN and target.netloc == urlsplit(address).netloc
+        if answer.status in REDIRECTIONS and to_sign_in:
+            return f"{LED_TO_SIGN_IN}: {answer.status} {led}"
+        answer, address = browser.follow(answer, address)
     except ProductionError as error:
         return str(error)
+    # The digest of the error the page streamed, whatever its status: what the page of the account
+    # says when the cache or the API fails (WATERFALL_COMPONENT_UNAVAILABLE, US-5110).
+    failed = DIGEST.search(answer.body)
+    digest = f", digest {failed.group(1)}" if failed else ""
     if answer.status != OK:
-        return f"the account answered {answer.status}"
+        return f"{ANSWERED} {answer.status}{digest}"
     if email not in unescape(answer.body):
         # Where the page ended, and what it is: the sign-in after a lost session, or the account
         # saying it could not be read.
         found = TITLE.search(answer.body)
         title = unescape(found.group(1)).strip() if found else "no title"
-        failed = DIGEST.search(answer.body)
-        digest = f", digest {failed.group(1)}" if failed else ""
-        return f"the account does not name the first administrator: {address}, {title!r}{digest}"
+        return f"{SIGNED_OUT}: {address}, {title!r}{digest}"
     return None
 
 
 def hold_requests(attempt: Callable[[], str | None], stop: threading.Event, tally: Tally) -> None:
     """Make one request after the other, until ``stop`` is set, and tally each."""
     while not stop.is_set():
-        tally.record(attempt())
+        began = time.monotonic()
+        failure = attempt()
+        tally.record(failure, began, time.monotonic())
         stop.wait(PAUSE)
 
 
@@ -114,10 +142,14 @@ def requests_held(
             worker.join()
 
 
-def check_uninterrupted(tally: Tally) -> None:
-    """Hold that requests were held through the passage, and that none failed."""
-    if tally.sent < LEAST:
-        message = f"only {tally.sent} requests were held through the passage, {LEAST} at least"
+def check_uninterrupted(tally: Tally, passed: int | None = None) -> None:
+    """Hold that requests were held through the passage, and that none failed.
+
+    ``passed`` is how many the passage itself held, when the tally counts some held after it too.
+    """
+    through = tally.sent if passed is None else passed
+    if through < LEAST:
+        message = f"only {through} requests were held through the passage, {LEAST} at least"
         raise ProductionError(message)
     if tally.failed:
         first = tally.failed[0]

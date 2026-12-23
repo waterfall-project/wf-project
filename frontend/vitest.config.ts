@@ -91,7 +91,7 @@ export default defineConfig({
           ],
           exclude: [...DOM, ...LINT],
           environment: "node",
-          setupFiles: [SERVER_ONLY],
+          setupFiles: [SERVER_ONLY, "src/test/setup-node.ts"],
         },
       },
       {

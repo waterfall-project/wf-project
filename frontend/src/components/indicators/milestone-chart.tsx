@@ -98,6 +98,10 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
                 silent: true,
                 lineStyle: { type: "dotted" as const },
                 endLabel: { show: true, formatter: "{a}", color: palette.mark },
+                // As the curves: a name held above the floor (`boundedEndLabels`) is moved anew at
+                // each drawing only when the option drawn first lays it out itself — without it,
+                // ECharts keeps the last move and adds the next, and the name leaves the drawing.
+                labelLayout: { moveOverlap: "shiftY" as const },
                 data: [
                   [first, first],
                   [context.computed_at, context.computed_at],

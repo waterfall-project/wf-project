@@ -16,7 +16,7 @@ from typing import Any, cast
 
 import pytest
 
-from wftools import REPOSITORY, mockportfolio
+from wftools import REPOSITORY, mockroles
 from wftools.mockids import universe
 from wftools.mockwitness import fixture
 
@@ -326,7 +326,7 @@ def test_a_calendar_emptied_of_its_hours_is_refused_naming_its_roles_and_its_pro
     # tasks, and the generated projects that employ one of these roles. The universe does not say
     # which projects in progress among the generated ones have a revision in progress; supposed:
     # those whose list shows a current estimate, the thirty offers in pricing. Either way none is in
-    # cause, `role_shares` parting the labour of every generated project between 451 and 452 alone.
+    # cause, `role_shares` giving the labour of every generated project to its own roles alone.
     projects = fixture("projects")["items"]
     known = {p["project_id"] for p in projects}
     witness = [p for p in projects if p["current_revision_id"] is not None]
@@ -338,7 +338,7 @@ def test_a_calendar_emptied_of_its_hours_is_refused_naming_its_roles_and_its_pro
     offers = [row for row in generated if row["current_estimate"] is not None]
     assert len(offers) == 30
     employing = [
-        row for row in generated if set(mockportfolio.role_shares(row["project_id"])) & in_cause
+        row for row in generated if set(mockroles.role_shares(row["project_id"])) & in_cause
     ]
     assert employing == []
     in_cause_projects = [*witness, *(row for row in offers if row in employing)]

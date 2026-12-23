@@ -362,7 +362,7 @@ test("re-estimates the figures of a line of the remaining to commit from the key
   expect(writes).toHaveLength(1);
 });
 
-test("enters the cells of a line of the estimate against the service, the amount recalculated and kept when the page is read anew @shared [WF-IHM-0040-A] [WF-DEV-0050-A]", async ({
+test("enters the cells of a line of the estimate against the service, the amount recalculated and kept when the page is read anew (FBS-4.4) @shared [WF-INTF-0010-A] [WF-IHM-0040-A] [WF-DEV-0050-A]", async ({
   page,
   browser,
   request,

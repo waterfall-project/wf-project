@@ -20,6 +20,7 @@ import {
 import { queryOfCall } from "@/test/queries";
 
 import ResourceSettingsPage from "./page";
+import { text } from "@/test/markup";
 
 type ResourceRole = components["schemas"]["ResourceRole"];
 
@@ -114,15 +115,6 @@ function rendered(page: unknown): string {
 /** Render the settings of the resources at the query given, in French. */
 async function resourcesAt(search: PageSearchParams = {}): Promise<string> {
   return rendered(await ResourceSettingsPage({ searchParams: Promise.resolve(search) }));
-}
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /** The headings of the columns a grid of a page sorts: those whose header holds a button. */
@@ -439,8 +431,9 @@ describe("the settings of the resources", () => {
       ...server.answers,
       "GET /reference/resource-roles": "resource_roles_bounded",
     };
-    // The bound is the technician's capacity, as the fixture says.
-    const bound = ROLE_PAGE.items.find((role) => role.code === "TECH-MES")?.capacity.monthly_hours;
+    // The bound is the technician's capacity, as the fixture the page is served says.
+    const served = example("resource_roles_bounded") as { items: ResourceRole[] };
+    const bound = served.items.find((role) => role.code === "TECH-MES")?.capacity.monthly_hours;
     expect(bound).toBeDefined();
     const page = await resourcesAt({
       role_is_active: "all",

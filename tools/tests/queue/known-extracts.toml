@@ -1,0 +1,369 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+[[extract]]
+log = "known/2940-own-project.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 42528177632
+
+[[extract]]
+log = "known/2941-shared-state.log"
+job = "service / paths (2/4)"
+step = "Run make e2e-service"
+run = 45000000010
+
+[[extract]]
+log = "known/3448-deactivated-costs.log"
+job = "service / paths (2/4)"
+step = "Run make e2e-service"
+run = 45000000001
+
+[[extract]]
+log = "known/2942-heavy-reading.log"
+job = "service / paths (3/4)"
+step = "Run make e2e-service"
+run = 45000000002
+
+[[extract]]
+log = "known/5028-risks-png.log"
+job = "service / paths (2/4)"
+step = "Run make e2e-service"
+run = 45791694546
+
+[[extract]]
+log = "known/5050-keyboard-sort.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 45835940068
+
+[[extract]]
+log = "known/5138-exchanges-404.log"
+job = "service / paths (2/4)"
+step = "Run make e2e-service"
+run = 45981157990
+
+[[extract]]
+log = "known/5177-risks-service.log"
+job = "service / paths (3/4)"
+step = "Run make e2e-service"
+run = 46060334276
+
+[[extract]]
+log = "known/5346-keyboard-grid.log"
+job = "service / paths (2/4)"
+step = "Run make e2e-service"
+run = 46424964724
+
+[[extract]]
+log = "known/5859-entry-viewport.log"
+job = "e2e / paths (1/5)"
+step = "Run make e2e"
+run = 47692898443
+
+[[extract]]
+log = "known/5705-exchanges-revision.log"
+job = "service / paths (4/4)"
+step = "Run make e2e-service"
+run = 47375200842
+
+[[extract]]
+log = "known/6033-6034-service.log"
+job = "service / paths (2/4)"
+step = "Run make e2e-service"
+run = 48269464266
+
+[[extract]]
+log = "known/6033-copy-service.log"
+job = "service / paths (2/4)"
+step = "Run make e2e-service"
+run = 48753699296
+
+[[extract]]
+log = "known/6145-degraded-mode.log"
+job = "service / paths (3/4)"
+step = "Run make e2e-service"
+run = 48511428358
+
+[[extract]]
+log = "known/6077-password.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 48388884141
+
+[[extract]]
+log = "known/4140-org-node.log"
+job = "service / paths (2/4)"
+step = "Run make check-service"
+run = 44825307872
+
+[[extract]]
+log = "known/1026-address-case.log"
+job = "back / tests (1/2)"
+step = "Run make coverage-back"
+run = 45000000003
+
+[[extract]]
+log = "known/5319-deflate-altered.log"
+job = "back / tests (4/6)"
+step = "Run make coverage-back"
+run = 46364377188
+
+[[extract]]
+log = "known/5629-witness-deadline.log"
+job = "back / tests (6/7)"
+step = "Run make coverage-back"
+run = 50450463311
+
+[[extract]]
+log = "known/2932-nodes-move.log"
+job = "back / tests (1/2)"
+step = "Run make coverage-back"
+run = 42449690648
+
+[[extract]]
+log = "known/6200-reading-missed.log"
+job = "back / tests (3/7)"
+step = "Run make coverage-back"
+run = 48689060952
+
+[[extract]]
+log = "known/5790-sigint.log"
+job = "tools / check"
+step = "Run make test-tools"
+run = 47621477967
+
+[[extract]]
+log = "known/859-act.log"
+job = "front / tests (1/2)"
+step = "Run make coverage-front"
+run = 45000000004
+
+[[extract]]
+log = "known/904-guard.log"
+job = "front / tests (lint)"
+step = "Run make coverage-front"
+run = 45000000005
+
+[[extract]]
+log = "known/6111-shortcuts-guard.log"
+job = "front / tests (2/3)"
+step = "Run make coverage-front"
+run = 48460127528
+
+[[extract]]
+log = "known/2947-pandoc.log"
+job = "docs / check"
+step = "Install pandoc"
+run = 45000000006
+
+[[extract]]
+log = "known/2981-actionlint.log"
+job = "contract / check"
+step = "Run make lint-ci"
+run = 45000000007
+
+[[extract]]
+log = "known/2981-pgdg-key.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 45000000008
+
+[[extract]]
+log = "known/6062-ubuntu-mirror.log"
+job = "e2e / browsers"
+step = "Run make e2e-browsers"
+run = 48361154037
+
+[[extract]]
+log = "known/5240-maven-chart.log"
+job = "chart / check (kind)"
+step = "Run make check-chart"
+run = 46587771018
+
+[[extract]]
+log = "known/7262-maven-keycloak.log"
+job = "keycloak / check"
+step = "Run make check-keycloak"
+run = 51250623693
+
+[[extract]]
+log = "known/4894-ghcr-timeout.log"
+job = "service / paths (4/4)"
+step = "Run make e2e-service"
+run = 45392474366
+
+[[extract]]
+log = "known/5471-ghcr-not-found.log"
+job = "service / paths (4/4)"
+step = "Run make e2e-service"
+run = 46743346733
+
+[[extract]]
+log = "known/7125-layer-copy.log"
+job = "service / paths (4/5)"
+step = "Run make check-service"
+run = 50947818626
+
+[[extract]]
+log = "known/5135-pull-suspended.log"
+job = "service / paths (1/4)"
+step = "Pull the work image of the paths"
+run = 45972023627
+
+[[extract]]
+log = "known/5355-front-cancelled.log"
+job = "front / tests (1/2)"
+step = "Run make coverage-front"
+run = 46446983383
+
+[[extract]]
+log = "known/5145-warm-up-silent.log"
+job = "keycloak-image"
+step = "Run make build-keycloak"
+run = 46177172625
+
+[[extract]]
+log = "known/6487-paths-cancelled.log"
+job = "service / paths (1/4)"
+step = "Run make check-service"
+run = 49203707472
+
+[[extract]]
+log = "known/6768-trial-port.log"
+job = "production / trial"
+step = "Run make check-production"
+run = 50354504434
+
+[[extract]]
+log = "known/2932-lint-back.log"
+job = "back / check"
+step = "Run make lint-back"
+run = 42552505001
+
+[[extract]]
+log = "known/2932-import-cycle.log"
+job = "back / check"
+step = "Run make lint-back"
+run = 42216703915
+
+[[extract]]
+log = "known/2934-python-install.log"
+job = "e2e / paths (1/5)"
+step = "Install the Python of tools/.python-version as python3"
+run = 42106995179
+
+[[extract]]
+log = "known/2934-python-syntax.log"
+job = "e2e / paths (2/5)"
+step = "Run make e2e"
+run = 41981582686
+
+[[extract]]
+log = "known/6203-artifact.log"
+job = "service / paths (3/4)"
+step = "Download the image of Keycloak"
+run = 48694029999
+
+[[extract]]
+log = "known/5629-witness-twice.log"
+job = "back / tests (6/7)"
+step = "Run make coverage-back"
+run = 47284741926
+
+[[extract]]
+log = "known/2937-lock.log"
+job = "back / tests (1/2)"
+step = "Run make coverage-back"
+run = 45000000011
+
+[[extract]]
+log = "known/6310-docker-hub.log"
+job = "production / trial"
+step = "Run make check-production"
+run = 50478558892
+
+[[extract]]
+log = "known/3015-apt-debian.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 45000000012
+
+[[extract]]
+log = "playwright-backups-restore.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 42771364161
+
+[[extract]]
+log = "playwright-backups-restoration-end.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 42599195472
+
+[[extract]]
+log = "playwright-backups-grid.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 42785248717
+
+[[extract]]
+log = "vitest-worker-crash.log"
+job = "front / tests (2/2)"
+step = "Run make coverage-front"
+run = 41134811730
+
+[[extract]]
+log = "pytest-purge.log"
+job = "back / tests (1/2)"
+step = "Run make coverage-back"
+run = 45000000013
+
+[[extract]]
+log = "install-make.log"
+job = "e2e / paths (2/5)"
+step = "Install make"
+run = 45000000014
+
+[[extract]]
+log = "webserver-actionlint.log"
+job = "e2e / measure"
+step = "Run make e2e"
+run = 45000000015
+
+[[extract]]
+log = "keycloak-warm-up-expired.log"
+job = "keycloak-image"
+step = "Run make build-keycloak"
+run = 46200000000
+
+[[extract]]
+log = "keycloak-warm-up-prefix.log"
+job = "keycloak-image"
+step = "Run make build-keycloak"
+run = 45937626405
+
+[[extract]]
+log = "playwright-review.log"
+job = "e2e / paths (3/5)"
+step = "Run make e2e"
+run = 43297945985
+
+[[extract]]
+log = "playwright-installation-nodes.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 41132886833
+
+[[extract]]
+log = "playwright-installation-nodes.log"
+job = "service / paths (1/4)"
+step = "Run make e2e-service"
+run = 41319278707
+
+[[extract]]
+log = "keycloak-warm-up-mixed.log"
+job = "keycloak-image"
+step = "Run make build-keycloak"
+run = 46200000000
+

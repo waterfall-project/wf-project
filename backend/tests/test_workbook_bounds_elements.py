@@ -53,6 +53,9 @@ from waterfall.core.exchanges.interface import (
 )
 from waterfall.platform.errors import UnprocessableError
 
+# The bounds are judged in the process of the test, which changes them (US-5100).
+pytestmark = pytest.mark.usefixtures("read_here")
+
 REFUSAL = f"the parts openpyxl parses into a tree hold more than {MOST_ELEMENTS} elements"
 # The workbooks of #4862: elements out of any list, in a font of ``styles.xml`` or under the root
 # of ``workbook.xml``; each member, and where they go in it. Refused: 5 000 000 of them, and
@@ -81,15 +84,15 @@ BYTES_SWOLLEN: dict[str, tuple[str, bytes, bytes, int]] = {
 }
 BYTES_REFUSAL = f"the parts openpyxl holds whole declare more than {LARGEST_TREES} bytes"
 # The lists of ``styles.xml`` with items as Excel writes them, each at its bound, each read alone in
-# a fresh process: ``python -m measure.workbooks counts`` (``rich-<list>``, VmHWM) measured the
-# heaviest, ``dxfs`` at 22 000, at 158 MiB; ``cellXfs`` at 40 000, 150; ``cellStyleXfs`` at
-# 60 000, 135; ``cellStyles`` at 65 490, 53; the others under 2. Their attributes counted as
-# elements, ``dxfs`` count the most, 572 282 of the 1 100 000. Read one after the other in one
-# process, they rose to 200 MiB with ``dxfs`` at 25 000, what the earlier reads leave held: each is
-# read alone. The plafond is the objective of the design, some 192 MiB of peak by vector bounded,
-# some 20 % over the heaviest. These 192 MiB, and the figures measured, are the rise above the
-# process warmed on the base (``resident``), which starts at some 123 MiB: not its VmHWM in absolute
-# terms.
+# a fresh process: ``make measure-workbooks`` (``counts``, ``rich-<list>``, VmHWM) measured the
+# heaviest, ``dxfs`` at 22 000, at 161 MiB; ``cellXfs`` at 40 000, 156; ``cellStyleXfs`` at
+# 60 000, 138; ``cellStyles`` at 65 490, 55; the others under 6, ``borders`` the most, 5.2
+# (US-5100, #4949, on 2026-12-19). Their attributes counted as elements, ``dxfs`` count the most,
+# 572 282 of the 1 100 000. Read one after the other in one process, they rose to 200 MiB with
+# ``dxfs`` at 25 000, what the earlier reads leave held: each is read alone. The plafond is the
+# objective of the design, some 192 MiB of peak by vector bounded, some 19 % over the heaviest.
+# These 192 MiB, and the figures measured, are the rise above the process warmed on the base
+# (``resident``), which starts at some 123 MiB: not its VmHWM in absolute terms.
 RICH_ORDER = (
     "colors",
     "numFmts",
@@ -244,8 +247,8 @@ def test_each_list_of_styles_with_items_as_excel_writes_them_is_read_at_its_boun
 def test_the_dxfs_of_excel_at_their_bound_take_the_most_of_the_bytes() -> None:
     # The bound of ``dxfs``, lowered from 65 490 to some 25 000 for the 7.5 MiB, then to 22 000
     # (decided by the author on 2026-11-25): 22 000 dxf of 16 elements and 10 attributes hold the
-    # most of the bytes and the most of the elements of any list, under both bounds; 4 000 more pass
-    # the bytes.
+    # most of the bytes and the most of the elements of any list, under both bounds; 4 000 more
+    # exceed the bytes.
     rich = styled_richly(_base("estimate"), "dxfs", STYLE_LISTS["dxfs"])
     assert STYLE_LISTS["dxfs"] == 22_000
     assert LARGEST_TREES * 0.85 < _held_bytes(rich, PARTS) < LARGEST_TREES

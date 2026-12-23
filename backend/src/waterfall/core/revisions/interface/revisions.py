@@ -426,7 +426,7 @@ def _views(
             win_probability=(
                 project.win_probability if row.win_probability is None else row.win_probability
             ),
-            activity=followed if row.status == "draft" else kept_in(row),
+            activity=followed if row.status == DRAFT else kept_in(row),
             source_revision_id=row.source_revision_id,
             source_version_name=(
                 None if row.source_revision_id is None else names.get(row.source_revision_id)
@@ -639,7 +639,7 @@ def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Re
     revision = Revision(
         id=revision_id,
         project_id=project_id,
-        status="draft",
+        status=DRAFT,
         description=description,
         reference_year=current_day(act.at).year,
         is_reference=False,
@@ -869,7 +869,7 @@ def revision_draft(session: Session, project_id: UUID, revision_id: UUID) -> Non
     )
     if status is None:
         raise NotFoundError(NOT_FOUND)
-    if status != "draft":
+    if status != DRAFT:
         raise refuse(REVISION_DRAFT)
 
 

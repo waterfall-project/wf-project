@@ -85,7 +85,7 @@ def apply(
     found = importing.analyse(session, held, read, confirmed)
     judged_again(found, confirmed.rejected)
     place = Place(project_id, revision_id, structure_id)
-    lines = _lines(held, found.planned, found.removed)
+    lines = lines_written(held, found.planned, found.removed)
     if lines.removed or lines.moved or lines.changed or lines.created:
         try:
             write_lines(session, place, lines, Writer(act, None, target.running))
@@ -115,8 +115,11 @@ def judged_again(found: Analysis, rejected: frozenset[tuple[str, int]]) -> None:
             raise UnprocessableError(each["code"], each["params"])
 
 
-def _lines(held: Aimed, planned: list[Planned], removed: list[UUID]) -> LinesWrite:
-    """Give what the lines write: those removed, and those accepted moved, changed, created."""
+def lines_written(held: Aimed, planned: list[Planned], removed: list[UUID]) -> LinesWrite:
+    """Give what the lines write: those removed, and those accepted moved, changed, created.
+
+    Pure: the numeric examples replay it (WF-INTF-0100).
+    """
     moved: dict[UUID, list[UUID]] = {}
     changed: dict[UUID, Callable[[FacetWrite], None]] = {}
     created: list[tuple[UUID, object]] = []

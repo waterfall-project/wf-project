@@ -92,7 +92,7 @@ function measure(page: Page): Promise<Fit[]> {
 }
 
 for (const size of WINDOWS) {
-  test(`the grids of the settings of a project are as wide as the body of their card, their bar on one line from 1280 points and no command out of its card, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`the grids of the settings of a project are as wide as the body of their card, their bar on one line from 1280 points and no command out of its card, at ${String(size.width)} points [US-2130] [WF-IHM-0100-A]`, async ({
     page,
   }) => {
     await compile(page.request, SETTINGS);

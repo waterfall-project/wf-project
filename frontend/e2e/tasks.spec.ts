@@ -8,10 +8,12 @@ import {
   type Route,
 } from "@playwright/test";
 
+import catalogue from "../messages/fr.json" with { type: "json" };
 import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
+import { FOLLOWING_ONE, MARKING_TASK, PANEL, statement } from "./names";
 import { seedPlanning } from "./planning-seed";
 import { API, type LocalPerson } from "./service/realm";
 
@@ -109,15 +111,18 @@ test("marking a revision gives the hand back, shows its progress, and tells on a
   // The hand is back at once: the form has closed, the line under the bar says the marking
   // started, and the panel, opened by its button, follows it with its progress.
   await expect(commands.getByRole("form")).toHaveCount(0);
-  await expect(said(page, /^Tâche lancée\s: Marquage d’une révision «\sV2\s»\.$/)).toBeVisible();
-  const button = page.getByRole("button", { name: /^Tâches et messages\s: 1 tâche suivie/ });
-  await button.click();
-  const panel = page.getByRole("dialog", { name: "Tâches et messages" });
-  const tasks = panel.getByRole("region", { name: "Tâches de fond" });
-  await expect(tasks.getByText("Marquage d’une révision « V2 »")).toBeVisible();
   await expect(
-    tasks.getByRole("progressbar", { name: "Marquage d’une révision « V2 »" }),
+    said(
+      page,
+      new RegExp(`^${statement(catalogue.tasks.started, `${MARKING_TASK} « V2 »`).source}$`),
+    ),
   ).toBeVisible();
+  const button = page.getByRole("button", { name: FOLLOWING_ONE });
+  await button.click();
+  const panel = page.getByRole("dialog", { name: PANEL });
+  const tasks = panel.getByRole("region", { name: "Tâches de fond" });
+  await expect(tasks.getByText(`${MARKING_TASK} « V2 »`)).toBeVisible();
+  await expect(tasks.getByRole("progressbar", { name: `${MARKING_TASK} « V2 »` })).toBeVisible();
   // Escape closes it, the focus back on its button.
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
@@ -154,12 +159,13 @@ test("marking a revision gives the hand back, shows its progress, and tells on a
   await expect(log).toBeEmpty();
 
   release();
-  const ended = /^Tâche terminée\s: Marquage d’une révision «\sV2\s»\.$/;
+  const finished = statement(catalogue.tasks.succeeded, `${MARKING_TASK} « V2 »`);
+  const ended = new RegExp(`^${finished.source}$`);
   await expect(log).toHaveText(ended);
   // Its card says it, on the screen where the user is, and the line under the bar no longer does
   // (#3292): the card stays, and carries what follows.
   const card = page.getByRole("region", { name: "Aboutissements des tâches" }).getByRole("group");
-  await expect(card).toContainText(/Tâche terminée\s: Marquage d’une révision «\sV2\s»\./);
+  await expect(card).toContainText(finished);
   await expect(said(page, ended)).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-visited", "revisions");
 
@@ -209,9 +215,7 @@ test("keeps the command of a backup waiting across a reload of the tab while the
 
   await page.reload();
   // The shell has read back the task the tab kept: its button counts it, and the command waits.
-  await expect(
-    page.getByRole("button", { name: /^Tâches et messages\s: 1 tâche suivie/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: FOLLOWING_ONE })).toBeVisible();
   await expect(start).toHaveAttribute("aria-busy", "true");
   await expect(start).toHaveAttribute("aria-disabled", "true");
 

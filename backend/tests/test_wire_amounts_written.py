@@ -101,6 +101,14 @@ def test_a_projected_rate_falling_on_a_half_goes_away_from_zero() -> None:
 
 
 @pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4790")
+def test_the_files_the_format_of_two_decimals_is_sought_in_are_found() -> None:
+    # The test below is parametrized on this glob: an ``API`` moved would leave it with no case,
+    # skipped without an error (#6004).
+    assert list(API.glob("*.py"))
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
 @pytest.mark.story("US-4140")
 @pytest.mark.parametrize("path", sorted(API.glob("*.py")), ids=lambda path: path.name)
 def test_no_amount_is_written_by_a_format_of_two_decimals(path: Path) -> None:

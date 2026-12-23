@@ -25,6 +25,9 @@ from waterfall.core.planning.cell_reading import (
     read_decimal as read_decimal,
 )
 from waterfall.core.planning.cell_reading import (
+    read_duration as read_duration,
+)
+from waterfall.core.planning.cell_reading import (
     read_integer as read_integer,
 )
 
@@ -305,6 +308,11 @@ from waterfall.core.planning.scheduling import (
 from waterfall.core.planning.scheduling import (
     DurationUnit as DurationUnit,
 )
+
+# Beside the interface (US-3480): the unit of a lag, which the files of the witness write.
+from waterfall.core.planning.scheduling import (
+    LagUnit as LagUnit,
+)
 from waterfall.core.planning.scheduling import (
     UnitConstants as UnitConstants,
 )
@@ -388,6 +396,7 @@ __all__ = [
     "Holding",
     "InflationView",
     "InstantSent",
+    "LagUnit",
     "LineSort",
     "NodeCreation",
     "NodeFilters",
@@ -443,6 +452,7 @@ __all__ = [
     "outside_bases",
     "read_decimal",
     "read_defaults",
+    "read_duration",
     "read_integer",
     "read_structure",
     "record_of",

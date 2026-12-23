@@ -13,14 +13,14 @@ const STATE: FilterChip = {
 };
 
 describe("the filters of a flat table lifted by their chips", () => {
-  it("removes the parameters of a chip and the page, the rest of the address kept [WF-IHM-0130-A]", () => {
+  it("removes the parameters of a chip and the page, the rest of the address kept", () => {
     const query = new URLSearchParams("sort_by=email&origins=local&is_active=true&offset=50");
     expect(liftedHref("/admin/users", query, liftedParams([ORIGIN]), "offset")).toBe(
       "/admin/users?sort_by=email&is_active=true",
     );
   });
 
-  it("removes every parameter of every chip, up to the bare path [WF-IHM-0130-A]", () => {
+  it("removes every parameter of every chip, up to the bare path", () => {
     const query = new URLSearchParams("origins=local&is_active=false&include_inactive=true");
     expect(liftedHref("/admin/users", query, liftedParams([ORIGIN, STATE]), "offset")).toBe(
       "/admin/users",
@@ -29,7 +29,7 @@ describe("the filters of a flat table lifted by their chips", () => {
 });
 
 describe("the parameters lifted", () => {
-  it("are those of the chips, each once, and any other the reading set aside with `every` [WF-IHM-0130-A]", () => {
+  it("are those of the chips, each once, and any other the reading set aside with `every`", () => {
     expect(liftedParams([ORIGIN, STATE, ORIGIN])).toEqual([
       "origins",
       "is_active",

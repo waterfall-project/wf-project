@@ -8,20 +8,24 @@ ignores SIGINT as a server in a container does, and stops on SIGTERM; it writes 
 and renames it, so that a record that exists is whole. What is held: the paths know a path drawn at
 each run, the port must be free, a server that dies ends the wait at once, and a shell interrupted
 stops the server. Whatever a test started is stopped at its end, even when it failed.
-That Playwright's `run-server` takes `--path` is not seen here.
+That Playwright's `run-server` takes `--path` is seen against the real cli.js where the front's
+node_modules holds it (a test declared unexecuted otherwise), and not by the others.
 The pull of the image by service.yml, which tries again on a registry that does not answer and not
 on one that refuses, is played the same way, with a stand-in for Docker.
 """
 
 import contextlib
+import json
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
 import sys
 import time
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
@@ -30,7 +34,6 @@ from wftools import REPOSITORY
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
-    from pathlib import Path
 
 STAND_IN = """
 import http.server, os, signal, sys, time
@@ -39,12 +42,16 @@ signal.signal(signal.SIGINT, signal.SIG_IGN)
 signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
 port = int(args[args.index("--port") + 1])
 record = os.environ["STAND_IN_RECORD"]
-open(record + ".tmp", "w").write(f"{os.getpid()} {args[args.index('--path') + 1]}")
+path = "/" + os.environ["E2E_BROWSER_PATH"]
+open(record + ".tmp", "w").write(f"{os.getpid()} {path}")
+open(record + ".argv", "w").write(" ".join(args))
 os.replace(record + ".tmp", record)
 time.sleep(float(os.environ.get("STAND_IN_DELAY", "0")))
 http.server.HTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler).serve_forever()
 """
-LINES = re.compile(r"^(E2E_BROWSER_PORT|e2e-port-free|e2e-browser) \??=.*$", re.MULTILINE)
+LINES = re.compile(
+    r"^(E2E_BROWSER_PORT|e2e-port-free|e2e-run-server|e2e-browser) \??=.*$", re.MULTILINE
+)
 PROBE = """{lines}
 E2E_IMAGE = image
 probe: ; @cd . && {{ $(e2e-browser) $(COMMAND); }}
@@ -173,6 +180,114 @@ def test_the_paths_connect_to_the_path_the_server_was_given_and_the_server_stops
     assert probe.served()[1] != path
 
 
+@pytest.mark.story("US-5150")
+def test_the_path_is_given_by_the_environment_and_in_no_argument(probe: Probe) -> None:
+    """#5336: the arguments of the command, which `ps` shows, hold no path; the environment does."""
+    run = probe.start("true")
+    run.communicate(timeout=60)
+    _, path = probe.served()
+    arguments = Path(f"{probe.record}.argv").read_text(encoding="utf-8")
+    assert re.fullmatch(r"/[0-9a-f]{32}", path)
+    assert path not in arguments
+
+
+@pytest.mark.story("US-5150")
+def test_node_hands_the_path_to_playwrights_command_line_and_not_to_its_own_arguments(
+    tmp_path: Path,
+) -> None:
+    """The code of the Makefile, played by Node against a stand-in of Playwright's cli.js."""
+    node = shutil.which("node")
+    assert node is not None, "Node is the chain's"
+    cli = tmp_path / "node_modules" / "@playwright" / "test" / "cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text(
+        "const fs = require('fs');"
+        " fs.writeFileSync('seen.json', JSON.stringify({argv: process.argv.slice(1),"
+        " started: fs.readFileSync('/proc/self/cmdline', 'utf8').split('\\0')}));",
+        encoding="utf-8",
+    )
+    code = re.search(r"^e2e-run-server = (.*)$", Probe.text(), re.MULTILINE)
+    assert code is not None
+    drawn = "0123456789abcdef0123456789abcdef"
+    subprocess.run(
+        [node, "-e", code.group(1), "run-server", "--host", "127.0.0.1", "--port", "1", "--unsafe"],
+        cwd=tmp_path,
+        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        check=True,
+        timeout=60,
+    )
+    seen = json.loads((tmp_path / "seen.json").read_text(encoding="utf-8"))
+    assert seen["argv"] == [
+        "cli",
+        "run-server",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "1",
+        "--unsafe",
+        "--path",
+        f"/{drawn}",
+    ]
+    assert drawn not in " ".join(seen["started"])
+
+
+PLAYWRIGHT = REPOSITORY / "frontend" / "node_modules" / "@playwright" / "test" / "cli.js"
+
+
+def listening(port: int) -> bool:
+    with socket.socket() as probe:
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def upgrade_status(port: int, path: str) -> str:
+    """Return the status line that a WebSocket handshake at `path` is answered with."""
+    request = (
+        f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\n"
+        "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
+    )
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as connection:
+        connection.sendall(request.encode())
+        return connection.recv(1024).decode(errors="replace").split("\r\n", 1)[0]
+
+
+@pytest.mark.story("US-5150")
+@pytest.mark.unexecuted("skipped where the front's dependencies are not installed")
+@pytest.mark.skipif(
+    not PLAYWRIGHT.is_file() or shutil.which("node") is None,
+    reason="Playwright is not installed in frontend/, or Node is not on the PATH",
+)
+def test_the_real_playwright_serves_at_the_path_the_makefiles_code_hands_it() -> None:
+    """The code of the Makefile, played by Node against Playwright's own cli.js (`run-server`)."""
+    node = shutil.which("node")
+    assert node is not None, "Node is the chain's"
+    code = re.search(r"^e2e-run-server = (.*)$", Probe.text(), re.MULTILINE)
+    assert code is not None
+    drawn = "0123456789abcdef0123456789abcdef"
+    port = free_port()
+    flags = ["--host", "127.0.0.1", "--port", str(port), "--unsafe"]
+    server = subprocess.Popen(
+        [node, "-e", code.group(1), "run-server", *flags],
+        cwd=PLAYWRIGHT.parents[3],
+        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        # #7051: a port that answers is the server's only while the server runs: another process
+        # may take the port between its draw and Node's listening, and the server then dies.
+        assert wait_until(lambda: server.poll() is not None or listening(port), 60)
+        assert server.poll() is None, "the server stopped: its command line was refused"
+        assert " 101 " in upgrade_status(port, f"/{drawn}")
+        assert " 101 " not in upgrade_status(port, "/")
+        assert server.poll() is None, "the server stopped while it was asked"
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(server.pid, signal.SIGKILL)
+        server.wait(timeout=10)
+
+
 def test_a_port_already_taken_stops_before_the_server_starts(probe: Probe) -> None:
     """A server already on the port is not waited for as ours."""
     with socket.socket() as taken:
@@ -229,37 +344,117 @@ PULL_ERRORS = [
 ]
 
 
-@pytest.mark.parametrize(("message", "attempts"), PULL_ERRORS)
-def test_the_pull_of_the_work_image_tries_again_on_a_silence_and_not_on_a_refusal(
-    tmp_path: Path, message: str, attempts: int
-) -> None:
-    """A registry that denies the image or does not hold it ends the step at the first attempt."""
+def pull_step() -> dict[str, Any]:
     workflow = yaml.safe_load(
         (REPOSITORY / ".github/workflows/service.yml").read_text(encoding="utf-8")
     )
-    step = next(
+    return next(
         step for step in workflow["jobs"]["paths"]["steps"] if "docker pull" in step.get("run", "")
     )
+
+
+def play_pull(tmp_path: Path, docker: str, bound: str | None = None) -> tuple[Any, int, float]:
+    """Play the step of the pull against a fake ``docker``; return its result, attempts, seconds."""
+    step = pull_step()
     bin_directory = tmp_path / "bin"
     bin_directory.mkdir()
     count = tmp_path / "count"
     (bin_directory / "docker").write_text(
-        f'#!/bin/sh\necho x >> {count}\necho "{message}" >&2\nexit 1\n', encoding="utf-8"
+        f"#!/bin/sh\necho x >> {count}\n{docker}", encoding="utf-8"
     )
-    (bin_directory / "sleep").write_text("#!/bin/sh\n", encoding="utf-8")
+    # The pause between two attempts is skipped; any other sleep is the real one.
+    (bin_directory / "sleep").write_text(
+        '#!/bin/sh\n[ "$1" = 20 ] && exit 0\nexec /bin/sleep "$@"\n', encoding="utf-8"
+    )
     for fake in bin_directory.iterdir():
         fake.chmod(0o755)
+    started = time.monotonic()
     result = subprocess.run(
         ["bash", "-e", "-c", step["run"]],
         env={
             "PATH": f"{bin_directory}:{os.environ['PATH']}",
             "RUNNER_TEMP": str(tmp_path),
             "E2E_IMAGE": "ghcr.io/x/e2e@sha256:0",
-            "PULL_BOUND": str(step["env"]["PULL_BOUND"]),
+            "PULL_BOUND": bound or str(step["env"]["PULL_BOUND"]),
         },
         capture_output=True,
         text=True,
         check=False,
     )
+    attempts = len(count.read_text(encoding="utf-8").split()) if count.exists() else 0
+    return result, attempts, time.monotonic() - started
+
+
+@pytest.mark.parametrize(("message", "attempts"), PULL_ERRORS)
+def test_the_pull_of_the_work_image_tries_again_on_a_silence_and_not_on_a_refusal(
+    tmp_path: Path, message: str, attempts: int
+) -> None:
+    """A registry that denies the image or does not hold it ends the step at the first attempt."""
+    result, count, _ = play_pull(tmp_path, f'echo "{message}" >&2\nexit 1\n')
     assert result.returncode == 1
-    assert len(count.read_text(encoding="utf-8").split()) == attempts
+    assert count == attempts
+
+
+@pytest.mark.story("US-5150")
+def test_a_client_that_hangs_is_stopped_at_the_bound_and_said_so_at_each_attempt(
+    tmp_path: Path,
+) -> None:
+    """#5237: ``timeout`` bounds an attempt, which says ``within`` and starts the next (124)."""
+    result, count, seconds = play_pull(tmp_path, "exec /bin/sleep 30\n", bound="1")
+    assert result.returncode == 1
+    assert count == 4
+    assert seconds < 25
+    for attempt in (1, 2, 3, 4):
+        assert (
+            f"did not give ghcr.io/x/e2e@sha256:0 within 1 s at attempt {attempt}" in result.stderr
+        )
+
+
+@pytest.mark.story("US-5150")
+def test_a_client_that_ignores_the_stop_and_is_killed_is_said_within_the_bound_too(
+    tmp_path: Path,
+) -> None:
+    """#5236: the kill ten seconds later gives 137, not 124: the attempt is said as one expired."""
+    docker = (
+        'if [ "$(wc -l < ' + str(tmp_path / "count") + ')" -ge 2 ]; then exit 0; fi\n'
+        "trap '' TERM\nwhile :; do /bin/sleep 0.2; done\n"
+    )
+    result, count, seconds = play_pull(tmp_path, docker, bound="1")
+    assert result.returncode == 0
+    assert count == 2
+    assert seconds > 10
+    assert "did not give ghcr.io/x/e2e@sha256:0 within 1 s at attempt 1" in result.stderr
+
+
+@pytest.mark.story("US-5150")
+def test_a_resolution_of_keycloak_killed_after_the_stop_is_said_within_the_bound(
+    tmp_path: Path,
+) -> None:
+    """Criterion 5: the kill gives 137, not 124; the warm-up of Keycloak says ``within`` too."""
+    text = (REPOSITORY / "deploy/keycloak/Dockerfile").read_text(encoding="utf-8")
+    pattern = r"^RUN (mkdir -p src/main/java.*?)^COPY extension/src"
+    block = re.search(pattern, text, re.MULTILINE | re.DOTALL)
+    assert block is not None
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    # The fake `timeout` is a stop that was ignored: it ends the attempt with 137.
+    (bin_directory / "timeout").write_text("#!/bin/sh\nexit 137\n", encoding="utf-8")
+    (bin_directory / "sleep").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    for fake in bin_directory.iterdir():
+        fake.chmod(0o755)
+    work = tmp_path / "work"
+    work.mkdir()
+    result = subprocess.run(
+        ["sh", "-e", "-c", block.group(1)],
+        cwd=work,
+        env={"PATH": f"{bin_directory}:{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1
+    for attempt in (1, 2, 3):
+        assert (
+            f"Maven Central did not give the dependencies within 240 s at attempt {attempt}"
+            in result.stderr
+        )

@@ -388,7 +388,7 @@ describe("the marking of a revision", () => {
     expect(field).not.toHaveTextContent("Objet de la version");
   });
 
-  it("marks a description kept without sending it again [US-4220] [WF-REV-0090]", async () => {
+  it("marks a description kept without sending it again [US-4220]", async () => {
     const client = serve({
       [MARK]: { example: "task_mark_queued", status: 202 },
       [TASK]: "task_running",
@@ -398,7 +398,7 @@ describe("the marking of a revision", () => {
     expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
   });
 
-  it("sends null for a description kept and erased [US-4220] [WF-REV-0090]", async () => {
+  it("sends null for a description kept and erased [US-4220]", async () => {
     const erased = serve({
       [MARK]: { example: "task_mark_queued", status: 202 },
       [TASK]: "task_running",
@@ -433,7 +433,7 @@ describe("the marking of a revision", () => {
     expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
   });
 
-  describe("the link to compare, in the first grid the session may read [US-4220] [WF-REV-0080]", () => {
+  describe("the link to compare, in the first grid the session may read [US-4220]", () => {
     const BASE = "01926f3a-7c00-7000-8000-000000000101";
 
     async function linkWith(permissions: PermissionCode[]) {

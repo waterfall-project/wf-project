@@ -24,6 +24,7 @@ import { queryOfCall } from "@/test/queries";
 import CostSettingsPage, { generateMetadata as costsMetadata } from "./costs/page";
 import IndicatorSettingsPage from "./indicators/page";
 import RiskSettingsPage from "./risks/page";
+import { text } from "@/test/markup";
 
 type CostType = components["schemas"]["CostType"];
 type CostCategory = components["schemas"]["CostCategory"];
@@ -91,15 +92,6 @@ vi.mock("next/headers", () => ({
 
 const RATES = "GET /reference/hourly-rates";
 const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render a page of the reference data in French. */
 function rendered(page: unknown): string {
@@ -461,7 +453,7 @@ describe("the settings of the costs", () => {
     expect(text(page)).toContain("Types de nature Tous les types");
   });
 
-  it("ask each list of the server by the names of the contract, as the address asks it under the names of its grid [WF-IHM-0130-A]", async () => {
+  it("ask each list of the server by the names of the contract, as the address asks it under the names of its grid [US-0820]", async () => {
     await costsAt({
       type_search: "MO",
       type_sort_by: "kind",
@@ -720,7 +712,7 @@ describe("the settings of the risks and of the indicators", () => {
     ]);
   });
 
-  it("show neither the matrix nor a cell of it to a session whose role reads none of it, the title and the help alone [WF-REF-0140] [US-3630]", async () => {
+  it("show neither the matrix nor a cell of it to a session whose role reads none of it, the title and the help alone [US-3630]", async () => {
     server.answers = {
       ...server.answers,
       "GET /reference/settings": "reference_settings_without_role",
@@ -747,7 +739,7 @@ describe("the settings of the risks and of the indicators", () => {
     expect(highest).toBe("Probabilité, niveau 4 Vigilance Vigilance Alerte Alerte");
   });
 
-  it("show neither the thresholds nor the delay to a session whose role reads none of them [WF-REF-0140] [US-3630]", async () => {
+  it("show neither the thresholds nor the delay to a session whose role reads none of them [US-3630]", async () => {
     server.answers = {
       ...server.answers,
       "GET /reference/settings": "reference_settings_without_role",

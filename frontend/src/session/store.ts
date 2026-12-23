@@ -225,10 +225,10 @@ export function unreached(error: unknown, depth = 0): boolean {
  * Redis could not be reached — a connection refused, lost, or not made in time, or a command
  * without a reply within its delay —: nothing was read, and nothing written but, perhaps, a write
  * in flight when the connection was lost, or one applied while the connection stayed alive and the
- * reply did not come in time (the `GETDEL` of `takeSignIn`, the `EVAL`, the `MULTI` of
- * `openSession`). A refusal of Redis itself, an answer — a password or a database refused at the
- * connection included —, is not this but a defect, except the replies of a Redis that cannot serve
- * for now (`UNAVAILABLE_REPLY`); nor is an address missing or badly written.
+ * reply did not come in time (any command that is not idempotent). A refusal of Redis itself, an
+ * answer — a password or a database refused at the connection included —, is not this but a defect,
+ * except the replies of a Redis that cannot serve for now (`UNAVAILABLE_REPLY`); nor is an address
+ * missing or badly written.
  */
 export class StoreUnreachable extends Error {
   /** The failure of the client, kept as the cause. */
@@ -301,7 +301,18 @@ export async function takeSignOut(ticket: string, session: string): Promise<bool
   return taken === 1;
 }
 
-/** Open a session for as long as Keycloak keeps it, in seconds, filed under its account. */
+/**
+ * Open a session for as long as Keycloak keeps it, in seconds, filed under its account.
+ *
+ * It may be written although this fails (#6135). Past `COMMAND_TIMEOUT_MS` the caller is told
+ * Redis out of reach (`StoreUnreachable`), but once a part of the transaction is sent the client
+ * still writes the rest, `EXEC` included, for Redis not to stay within `MULTI`; only a transaction
+ * no part of which was sent is dropped whole. The session is then an orphan: the caller sets no
+ * cookie after a failure, its identifier, drawn at random, is given to no one, and nothing reads
+ * it. It counts among the open sessions until it ends: it is never renewed, so it expires with its
+ * `lifetime`, or before, closed with the account, whose index the same transaction files it in
+ * (`forgetAccount`).
+ */
 export async function openSession(id: string, session: FrontSession, lifetime: number) {
   const account = `${ACCOUNT}${session.subject}`;
   await reaching((client) =>

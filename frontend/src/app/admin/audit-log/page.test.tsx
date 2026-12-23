@@ -14,6 +14,7 @@ import {
   fakeClient,
   type Problem,
 } from "@/test/fixtures";
+import { text } from "@/test/markup";
 import { queryOfCall } from "@/test/queries";
 
 import AuditLogPage, { generateMetadata } from "./page";
@@ -69,15 +70,6 @@ const NEWEST = { sort_by: "occurred_at", sort_order: "desc" };
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const CAMILLE = "01926f3a-7c00-7000-8000-000000000301";
 const GRID = "Journal d’audit";
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render the page in French. */
 function rendered(page: unknown): string {
@@ -165,7 +157,7 @@ describe("the journal of audit", () => {
     expect(page).toContain('aria-label="Histoire de l’objet"');
   });
 
-  it("sets the table in a card without a title of section, and tells the count in the totals row alone, not under the title [WF-IHM-0100-A]", async () => {
+  it("sets the table in a card without a title of section, and tells the count in the totals row alone, not under the title [US-2100]", async () => {
     const page = await journal();
     // The card is bare: the title of the screen names the journal, no section of the card does.
     expect(page).toContain('data-slot="grid-card"');

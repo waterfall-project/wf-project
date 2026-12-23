@@ -642,8 +642,9 @@ premier écran (#2914, #2915).
   session mène seul à `/login?next=<écran>`, puis, la connexion faite, à l'écran visé ;
 - `WF-SEC-0020-A` (spécification 1.0.5, #2914) — « Après une connexion que le fournisseur
   d'identité refuse, l'écran le dit et offre de recommencer, sans relancer la connexion de
-  lui-même. » : après une connexion refusée, un témoin court posé par `/auth/callback` laisse
-  l'écran « Session requise », sans boucle ;
+  lui-même. » : après une connexion refusée, un témoin court posé par `/auth/callback` fait dire à
+  l'écran que la connexion a été refusée par le fournisseur d'identité, et offrir de recommencer par
+  un lien, sans boucle (corrigé par US-5040, EP-39 : le critère laissait « Session requise ») ;
 - écart : `WF-SEC-0020-A` — « La désactivation d'un compte connecté sur deux postes interrompt les deux à leur requête suivante. » : constaté par EP-03, inchangé ;
 - écart : `WF-SEC-0020-A` — « Un utilisateur qui se déconnecte ne peut plus agir avec ses jetons. » : idem ;
 - écart : `WF-SEC-0020-A` — « Une adresse de retour qui ne désigne pas un écran de Waterfall — l'adresse d'un autre site, un chemin qui commence par « // », ou qui contient une barre oblique inverse ou un caractère de contrôle — ramène à l'accueil après la connexion. » : idem ; l'adresse de retour d'un écran ouvert sans session suit la même règle ;

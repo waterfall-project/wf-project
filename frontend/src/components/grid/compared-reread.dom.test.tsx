@@ -345,8 +345,10 @@ describe("the answers laid over the comparison read anew", () => {
         conflictingObjectId: null,
       },
     ],
+    ["fails", { kind: "failed" as const }],
+    ["changes nothing", { kind: "unchanged" as const }],
   ])(
-    "lets the reading anew take the place of the totals a write answered between its demand and its return, which no row judges, the write under way then %s [WF-IHM-0150-A]",
+    "lets the reading anew take the place of the totals a write answered between its demand and its return, which no row judges, the write under way then %s [WF-IHM-0150-A] [US-3420]",
     async (_, ending) => {
       // A write answered once the reading was asked anew, and before it came back, while another is
       // still under way — so that it asks nothing itself —, and which wrote no row: no counter says
@@ -382,11 +384,16 @@ describe("the answers laid over the comparison read anew", () => {
       const pending: CellEntry<EstimateNode, NodeTotals> = {
         kind: { type: "decimal", nullable: true },
         in: () => true,
-        value: () => undefined,
+        // A value the row already holds writes nothing (`cell-writes.ts`): the write ends at once.
+        value: () => (ending.kind === "unchanged" ? "6" : undefined),
         write: (from) =>
-          waiting.until.then(() =>
-            ending.kind === "done" ? { kind: "done" as const, data: later(from) } : ending,
-          ) as never,
+          waiting.until.then(() => {
+            if (ending.kind === "failed") {
+              // The server action itself rejected, which the grid tells as a refusal.
+              throw new Error("the write failed");
+            }
+            return ending.kind === "done" ? { kind: "done" as const, data: later(from) } : ending;
+          }) as never,
       };
       await write(totalsOnly, "5");
       await write(pending, "6");
@@ -395,8 +402,11 @@ describe("the answers laid over the comparison read anew", () => {
         await answered.until;
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      // The write answered, no demand of its own: only the first was made.
-      expect(reread).toHaveBeenCalledTimes(1);
+      // The write answered, no demand of its own: only the first was made — unless the write queued
+      // behind it changes nothing and so ends as that one is answered, which asks the reading.
+      // For that case `waiting` is not used: the write under way ended at once, so the second
+      // reading is asked here, before the `rerender`, and the final assertion only confirms it.
+      expect(reread).toHaveBeenCalledTimes(ending.kind === "unchanged" ? 2 : 1);
       expect(result.current.totals).toEqual(written);
       // The reading anew holds the line at the version the first write gave it, as the second
       // leaves it.

@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Query
 
 from waterfall.api.evaluation import RequiresProject
 from waterfall.api.project_indicators import READ, Source, scope_of
-from waterfall.core.indicators.interface import index_history
+from waterfall.core.indicators import interface as indicators_interface
 from waterfall.platform.database import utc_now
 
 router = APIRouter(tags=["indicators"])
@@ -32,4 +32,6 @@ def get_index_history(
 ) -> dict[str, Any]:
     """Give the evolution of the cost index and of the schedule index, by scope."""
     asked = None if scope is None else scope_of(scope)
-    return index_history(source.session, project_id, asked, utc_now(), source.cache)
+    return indicators_interface.index_history(
+        source.session, project_id, asked, utc_now(), source.cache
+    )

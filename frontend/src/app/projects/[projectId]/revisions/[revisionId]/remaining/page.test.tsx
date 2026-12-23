@@ -13,6 +13,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { streamUntil, textOfMarkup } from "@/test/page-stream";
 import { filtersOf, menuText } from "@/test/filter-menu";
 import { type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
+import { namesOfRole } from "@/test/markup";
 
 import RemainingPage, { generateMetadata } from "./page";
 
@@ -266,12 +267,12 @@ describe("the screen of the remaining to commit", () => {
     const summary = section(await remainingAt(), "Remaining to commit indicators");
     expect(summary).toMatch(/Computed on <time dateTime="2026-06-03T14:05:00Z"/);
     expect(text(summary)).toContain(
-      "Remaining to commit 69,226,836.25 Margin on the reference budget -356,948.27 " +
-        "Deviation from the previous review -1,841,222.44 By cost type",
+      "Remaining to commit 69,226,636.25 Margin on the reference budget -356,748.27 " +
+        "Deviation from the previous review -1,841,422.44 By cost type",
     );
     // Each amount bears the one mark of a computed value.
     expect(summary.match(/aria-label="Computed"/g)).toHaveLength(8);
-    expect(text(summary)).toContain("Débours: €59,388,050.94 (85.79%)");
+    expect(text(summary)).toContain("Débours: €59,387,850.94 (85.79%)");
     expect(text(summary)).toContain(
       "Risk reserve 850,060.00 Remaining provisions 500,000.00 Cost of the occurred risks 200.00 reestimated Reestimated cost of the occurred risks (information) 200.00 Coverage variance 349,860.00",
     );
@@ -290,16 +291,19 @@ describe("the screen of the remaining to commit", () => {
     const summary = text(markup);
     expect(summary).toContain("Poste de commande: €23,924,456.27, margin €31,253.56");
     expect(summary).toContain("Essais et mise en service: €21,361,174.56, margin €54,709.19");
-    expect(summary).toContain("No subproject: €24,191,205.42, margin -€692,911.02");
+    expect(summary).toContain("No subproject: €24,191,005.42, margin -€692,711.02");
     // Each by the zone the server gives it, named: the whole outside the sub-projects alone is
     // over its budget, signalled; the two sub-projects within theirs are not.
-    expect(
-      [...markup.matchAll(/role="img" aria-label="(Alert|Nominal|Watch)"/g)].map((m) => m[1]),
-    ).toEqual(["Nominal", "Nominal", "Alert"]);
+    const zones = ["Alert", "Nominal", "Watch"];
+    expect(namesOfRole(markup, "img").filter((name) => zones.includes(name))).toEqual([
+      "Nominal",
+      "Nominal",
+      "Alert",
+    ]);
     // The margin on the reference budget, in the sense of the balances: 250,000 less of it, the
     // provision the review adds.
-    expect(summary).toContain("Margin on the reference budget -606,948.27");
-    expect(summary).toContain("Deviation from the previous review -1,591,222.44");
+    expect(summary).toContain("Margin on the reference budget -606,748.27");
+    expect(summary).toContain("Deviation from the previous review -1,591,422.44");
   });
 
   it("says the indicators unavailable when the API does not find them, the grid shown", async () => {

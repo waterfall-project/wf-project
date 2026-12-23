@@ -1,0 +1,12 @@
+{
+  "summary": "Un projet de 1 000 et un risque de gravité 200 : à 30 %, sa provision de 60 compte au reste à engager du sous-projet S2 qu'il désigne, hors sous-projet sinon ; à 20 %, sa provision de 40 passe de la tâche supprimée à sa tâche parente, et le devis reste à 1 040 (WF-RIS-0010).",
+  "examples": ["WF-RIS-0010-A#43948c17123a", "WF-RIS-0010-A#bd03f92aacb4"],
+  "severity": "200.00",
+  "project_line": "1000.00",
+  "subproject": {
+    "probability": "0.30",
+    "remaining_designated": {"S2": "60.00", "unassigned": "1000.00"},
+    "remaining_without": {"unassigned": "1060.00"}
+  },
+  "deletion": {"probability": "0.20", "provision": "40.00", "estimate": "1040.00"}
+}

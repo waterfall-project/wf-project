@@ -36,7 +36,7 @@ import {
 import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { type PageSearchParams, searchQuery } from "@/navigation/context";
-import { requestSession } from "@/session/request";
+import { readAtOf, requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
 import { type GridAddress, gridAddress, provenanceOf, readGridScreen } from "../grid-screen";
@@ -75,6 +75,8 @@ interface TimelineDrawing {
   readonly kept: Readonly<Record<string, number>> | undefined;
   /** The colours the account keeps for it, by task. */
   readonly colors: Readonly<Record<string, string>> | undefined;
+  /** When the account was read. */
+  readonly readAt: number | undefined;
 }
 
 /**
@@ -121,6 +123,7 @@ function TimelinesScreen({
           tasks={shown.tasks}
           kept={drawing.kept}
           colors={drawing.colors}
+          readAt={drawing.readAt}
           provenance={provenanceOf(drawing.reading, t("contextBanner.currentRevision"))}
           scheduledAt={shown.scheduledAt}
           scope={`timelines:${drawing.reading.revision?.revision_id ?? project}`}
@@ -230,7 +233,7 @@ export default async function TimelinesPage({
         hrefs={Object.fromEntries(
           timelines.map((timeline) => [timeline.timeline_id, href(timeline)]),
         )}
-        drawing={{ reading, kept, colors }}
+        drawing={{ reading, kept, colors, readAt: readAtOf(session) }}
       />
     </>
   );

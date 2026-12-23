@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from waterfall.core.estimate.filtering import Borne
 
 Example = dict[str, object]
-KEY = "WF-INTF-0110-A#bd469ac28825"
 ROLE = "TECH"
 
 
@@ -66,6 +65,9 @@ def _estimate(tasks: list[Task], scope: Scope) -> Estimate:
     )
 
 
+# The workbook is read in the process of the test (``read_here``): the reading apart of US-5100
+# speaks to its process through a pair of sockets, which this directory closes.
+@pytest.mark.usefixtures("read_here")
 @pytest.mark.requirement("WF-INTF-0110-A")
 def test_a_differential_exported_filtered_presents_the_line_added_and_the_line_carried_to_130(
     example: Callable[[str], Example],
@@ -74,7 +76,7 @@ def test_a_differential_exported_filtered_presents_the_line_added_and_the_line_c
     # heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne
     # ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni
     # la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel. »
-    data = example(KEY)
+    data = example("WF-INTF-0110-A#bd469ac28825")
     base = cast("dict[str, list[dict[str, str]]]", data["base"])
     added = cast("dict[str, str]", data["added"])
     modified = cast("dict[str, str]", data["modified"])

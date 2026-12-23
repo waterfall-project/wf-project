@@ -451,10 +451,11 @@ def _collision(
     broken = unique_violated(error)
     if broken == IDENTIFIER_INDEX:
         return identifier_taken(category_id)
-    if broken in {CODE_INDEX, ACCOUNTING_CODE_INDEX}:
-        faults = _holders(session, write, besides=besides)
-        if faults:
-            return already_exists(faults)
+    pointer = {CODE_INDEX: "/code", ACCOUNTING_CODE_INDEX: "/accounting_code"}.get(broken or "")
+    if pointer is not None:
+        # The holder may have left the value between the refusal and this reading.
+        faults = _holders(session, write, besides=besides) or [value_taken(pointer, None)]
+        return already_exists(faults)
     return error
 
 

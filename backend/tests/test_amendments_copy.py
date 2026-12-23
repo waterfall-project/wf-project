@@ -11,6 +11,8 @@ occurrence consume a structure for real is proved with US-2560 and US-2620: here
 marked merged around the service.
 """
 
+from datetime import UTC, datetime
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -22,18 +24,19 @@ from planning_support import insert_link, insert_task
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from risks_support import Costed, costed, declared, material
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 
 from waterfall.core.estimate.tables import (
     EstimateLine,
     RevisionRate,
 )
-from waterfall.core.planning.interface import copy_links
+from waterfall.core.planning.interface import copy_links, copy_structure_nodes
 from waterfall.core.planning.tables import Node, Task, TaskLink
 from waterfall.core.revisions.interface import RevisionCopy
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.risks.tables import RiskEvaluation
 from waterfall.platform.database import utc_now
+from waterfall.platform.identifiers import drawn_in_order
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -42,6 +45,10 @@ if TYPE_CHECKING:
     from support import ContractClient
 
     from waterfall.platform.database import Database
+
+
+# The instant the drawing of the identifiers is replayed under: the same for both copies.
+DRAWN_AT = datetime(2026, 11, 2, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -294,6 +301,98 @@ def test_the_copy_of_the_links_remaps_their_ends_and_structures_and_leaves_out_a
         }
         assert len({each.id for each in copied}) == 2
         assert {each.id for each in copied}.isdisjoint(kept_ids)
+
+
+@pytest.mark.story("US-4780")
+def test_the_identifiers_of_a_copied_revision_do_not_depend_on_the_physical_order_of_its_rows(
+    api: ContractClient, project: Costed
+) -> None:
+    # The nodes and the links of the source are read in the order of their identifiers, so that the
+    # copies, drawn in that order, take the same identifiers whatever the order the pages hold the
+    # rows in (#5060). One structure is copied twice, each time rolled back, under a drawing
+    # replayed from 1, the rows of the source laid again in the reverse order between the two
+    # copies: the copies are alike.
+    stage = project.stage
+    source = UUID(opened_amendment(api, project, "Avenant 1"))
+    target = UUID(opened_amendment(api, project, "Avenant 2"))
+    revision_id = project.revision_id
+    with stage.owner.begin() as connection:
+        # A differential opened holds the nodes of the main structure already: the ranks of the
+        # targets are moved out of the way of the ones the source brings, which they must not meet.
+        connection.execute(
+            update(Node).where(Node.structure_id == target).values(rank=Node.rank + 1000)
+        )
+        nodes = [
+            insert_task(connection, project.project_id, revision_id, source, rank=100 + each)
+            for each in range(6)
+        ]
+        for predecessor, successor in pairwise(nodes):
+            connection.execute(
+                insert_link(project.project_id, revision_id, source, predecessor, successor)
+            )
+
+    def held_in_pages() -> tuple[list[UUID], list[UUID]]:
+        """Read the nodes and the links of the source in the order their pages hold them."""
+        with stage.owner.connect() as connection:
+            return (
+                list(
+                    connection.scalars(
+                        select(Node.id).where(Node.structure_id == source).order_by(text("ctid"))
+                    )
+                ),
+                list(
+                    connection.scalars(
+                        select(TaskLink.id)
+                        .where(TaskLink.structure_id == source)
+                        .order_by(text("ctid"))
+                    )
+                ),
+            )
+
+    def copied() -> tuple[dict[UUID, UUID], dict[tuple[UUID, UUID], UUID]]:
+        """Copy the source into a target, the drawing replayed; give its nodes and links copied."""
+        with stage.database.transaction() as session, drawn_in_order(DRAWN_AT):
+            # The sources are read in the order of the pages, not of an index, unless the copy sorts
+            # them: the plan the server chooses on so few rows must not hide the order.
+            for setting in ("enable_indexscan", "enable_bitmapscan", "enable_indexonlyscan"):
+                session.execute(text(f"SET LOCAL {setting} = off"))
+            copy = RevisionCopy(
+                session,
+                project.project_id,
+                revision_id,
+                revision_id,
+                utc_now(),
+                None,
+                {source: target},
+                within_revision=True,
+            )
+            copy_structure_nodes(copy)
+            session.flush()
+            links = {
+                (each.predecessor_id, each.successor_id): each.id
+                for each in session.scalars(select(TaskLink).where(TaskLink.structure_id == target))
+            }
+            found = {each: copy.identifiers[each] for each in nodes}, links
+            # Rolled back: the second copy draws the same identifiers, the first must not hold them.
+            session.rollback()
+            return found
+
+    first = copied()
+    before = held_in_pages()
+    with stage.owner.begin() as connection:
+        # An update writes a row again, at the end of its page: in the reverse order of the
+        # identifiers, the pages then hold the rows in the reverse order.
+        for each in sorted(before[0], reverse=True):
+            connection.execute(update(Node).where(Node.id == each).values(rank=Node.rank))
+        for each in sorted(before[1], reverse=True):
+            connection.execute(
+                update(TaskLink).where(TaskLink.id == each).values(lag_value=TaskLink.lag_value)
+            )
+    assert held_in_pages() != before
+    second = copied()
+
+    assert len(first[1]) == len(second[1]) == 5
+    assert first == second
 
 
 @pytest.mark.requirement("WF-REV-0100-A")

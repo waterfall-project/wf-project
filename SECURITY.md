@@ -37,7 +37,7 @@ that is exactly the kind of finding we want:
 
 - **WF-SEC-0010** — every exchange encrypted, including between components; no secret in the
   repository, in a container image or in a log.
-- **WF-SEC-0020** — sessions kept in the database, expiring by age and by inactivity, and
+- **WF-SEC-0020** — sessions kept in Redis, expiring by age and by inactivity, and
   revoked immediately when an account is deactivated or loses all its roles.
 - **WF-SEC-0030** — an audit journal of the irreversible and structuring actions, which the
   platform itself cannot rewrite.

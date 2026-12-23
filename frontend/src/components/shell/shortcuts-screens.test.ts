@@ -133,7 +133,7 @@ describe("the pages of the application and their screens of the register [US-434
   });
 });
 
-describe("the place where a key holds on a part of the screen [US-4340, #6110]", () => {
+describe("the place where a key holds on a part of the screen [US-4340] [#6110]", () => {
   it("is told for the keys of the editor of the details pane, and for them alone", () => {
     const planning = listedShortcuts(screensAt("/projects/p/revisions/r/planning"));
     const lines = planning.flatMap((section) => section.lines);

@@ -650,8 +650,25 @@ test("a block from a spreadsheet whose columns are in another order than the gri
   // Ctrl+V opens on replacing, as MS Project does; the user chooses to insert, and the block is
   // judged again, nothing written.
   await expect(dialog.getByRole("radio", { name: /Remplacer/ })).toBeChecked();
-  await dialog.getByRole("radio", { name: /Insérer/ }).click();
-  await expect(dialog.getByRole("radio", { name: /Insérer/ })).toBeChecked();
+  // The choice is made once the report of the first judgement is shown (#6098). What the trace of
+  // the failed runs establishes: the click was received while the report still read « Lecture du
+  // compte rendu… », and the radio stayed focused, not checked, for the 10 s of the check. The
+  // screen is not at fault on reading: the choice is accepted during the reading (it is disabled
+  // only while applying), choosing asks again and drops the judgement in progress, and nothing
+  // recomputed overwrites the mode. Why the click did not take is a hypothesis: the report that
+  // comes in moving the 16 px radios of the centred dialog, or an opening animation of the Radix
+  // dialog. So the click is made after the reading and made again until the radio is checked. The
+  // check waited once, for the default delay of `expect` (10 s on the chain); it now waits 2 s at
+  // each try, the tries bounded together by `WORKING`, 15 s. With and without this fix (the wait
+  // for the report and the click made again), 20 runs out of 20 passed: the cause is not proved.
+  await expect(dialog.getByRole("status")).not.toContainText("Lecture du compte rendu", {
+    timeout: WORKING,
+  });
+  const insert = dialog.getByRole("radio", { name: /Insérer/ });
+  await expect(async () => {
+    await insert.click();
+    await expect(insert).toBeChecked({ timeout: 2_000 });
+  }).toPass({ timeout: WORKING });
   await expect(dialog).toContainText("2 lignes seront créées après la ligne active.", {
     timeout: WORKING,
   });

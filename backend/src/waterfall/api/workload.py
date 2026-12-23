@@ -19,13 +19,13 @@ from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import Basis, WorkloadPlan
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.wire import instant_of
+from waterfall.core.estimate import interface as estimate_interface
 from waterfall.core.estimate.interface import (
     RoleLoad,
     TaskLoad,
     WorkloadAsked,
     WorkloadBasis,
     WorkloadView,
-    workload,
 )
 from waterfall.core.projects.interface import Viewer
 from waterfall.platform.database import utc_now
@@ -116,4 +116,4 @@ def get_workload(
     viewer = Viewer(actor.user_id, actor.permissions)
     basis = WorkloadBasis(query.basis.value)
     asked = WorkloadAsked(basis, query.revision_id, query.org_node_id, utc_now(), viewer)
-    return plan_of(workload(session, project_id, asked))
+    return plan_of(estimate_interface.workload(session, project_id, asked))

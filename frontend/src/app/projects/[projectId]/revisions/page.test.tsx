@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type Problem, UnexpectedAnswer } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import {
   example,
   type FakeAnswers,
@@ -16,6 +17,7 @@ import {
 } from "@/test/fixtures";
 
 import RevisionsPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -72,19 +74,10 @@ const REVISIONS = `/projects/${PROJECT}/revisions`;
 const IMPORT = "01926f3a-7c00-7000-8000-000000000a11";
 const GET_IMPORT = "GET /projects/{project_id}/imports/{import_id}";
 
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /** Render in French, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
       {page}
     </NextIntlClientProvider>,
   );
@@ -185,7 +178,7 @@ describe("the screen of the revisions of a project", () => {
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
   });
 
-  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403 [US-4230] [WF-ADM-0100] [WF-ADM-0110]", async () => {
+  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403 [US-4230]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",

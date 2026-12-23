@@ -9,6 +9,7 @@ import {
   correlationDigest,
   SESSION_LOST_DIGEST,
   SESSION_REQUIRED_DIGEST,
+  SIGN_IN_REFUSED_DIGEST,
   SESSION_REVOKED_DIGEST,
   UNREACHABLE_DIGEST,
 } from "@/components/system/failure";
@@ -82,7 +83,8 @@ describe("a server action whose promise rejected", () => {
   it("is classed by its digest as the screen of failure classes it: out of reach, signed out", () => {
     expect(rejectedRead(thrown(UNREACHABLE_DIGEST))).toEqual({ kind: "unreachable" });
     // A session the front held no more is told as signed out too: the notice leads away on a click.
-    for (const digest of [SESSION_REQUIRED_DIGEST, SESSION_LOST_DIGEST]) {
+    // A sign-in the realm refused a moment ago too: the notice offers it by a link (US-5040).
+    for (const digest of [SESSION_REQUIRED_DIGEST, SESSION_LOST_DIGEST, SIGN_IN_REFUSED_DIGEST]) {
       expect(rejectedRead(thrown(digest))).toEqual({
         kind: "signed_out",
         problem: { code: "SESSION_REQUIRED", status: 401 },

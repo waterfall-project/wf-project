@@ -39,7 +39,7 @@ describe("DropdownMenu, not modal", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("closes on a click outside it, the rest of the page not hidden from a reader of the screen meanwhile [WF-IHM-0100-A]", async () => {
+  it("closes on a click outside it, the rest of the page not hidden from a reader of the screen meanwhile", async () => {
     menu();
     screen.getByRole("button", { name: "Account" }).focus();
     await userEvent.keyboard("{Enter}");

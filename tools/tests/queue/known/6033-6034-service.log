@@ -1,0 +1,18 @@
+2026-12-09T09:00:00.0000001Z   1) [chromium] › e2e/copy-service.spec.ts:27:5 › chooses Replace the values in the paste dialog 
+2026-12-09T09:00:00.0000002Z 
+2026-12-09T09:00:00.0000003Z     Error: locator.check: Clicking the checkbox did not change its state
+2026-12-09T09:00:00.0000004Z 
+2026-12-09T09:00:00.0000005Z         at /__w/wf-project/wf-project/frontend/e2e/copy-service.spec.ts:27:10
+2026-12-09T09:00:00.0000006Z 
+2026-12-09T09:00:00.0000007Z   2) [chromium] › e2e/service/administrator-path.spec.ts:44:5 › creates an account 
+2026-12-09T09:00:00.0000008Z 
+2026-12-09T09:00:00.0000009Z     Error: expect(locator).toHaveText(expected) failed
+2026-12-09T09:00:00.0000010Z 
+2026-12-09T09:00:00.0000011Z         at /__w/wf-project/wf-project/frontend/e2e/service/administrator-path.spec.ts:44:10
+2026-12-09T09:00:00.0000012Z 
+2026-12-09T09:00:00.0000013Z   2 failed
+2026-12-09T09:00:00.0000014Z     [chromium] › e2e/copy-service.spec.ts:27:5 › chooses Replace the values in the paste dialog
+2026-12-09T09:00:00.0000015Z     [chromium] › e2e/service/administrator-path.spec.ts:44:5 › creates an account
+2026-12-09T09:00:00.0000016Z   4 passed (3.2m)
+2026-12-09T09:00:00.0000017Z make: *** [Makefile:588: e2e-service] Error 1
+2026-12-09T09:00:00.0000018Z ##[error]Process completed with exit code 2.

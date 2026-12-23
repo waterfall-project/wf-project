@@ -77,12 +77,12 @@ afterEach(() => {
 });
 
 describe("the grid a screen stacks under its cards", () => {
-  it("is bounded to the window less where it starts on the page, scrolled or not [WF-IHM-0100-A]", () => {
+  it("is bounded to the window less where it starts on the page, scrolled or not", () => {
     layOut(900, 100, 300);
     expect(renderGrid(true).style.maxHeight).toBe("500px");
   });
 
-  it("is kept as the window is resized and as the page above it changes [WF-IHM-0100-A]", () => {
+  it("is kept as the window is resized and as the page above it changes", () => {
     // Only what observes the page is the frame's: the virtualizer observes its own elements.
     const pageObservers: (() => void)[] = [];
     vi.stubGlobal(
@@ -115,18 +115,18 @@ describe("the grid a screen stacks under its cards", () => {
     expect(scroller.style.maxHeight).toBe("350px");
   });
 
-  it("is bounded without a ResizeObserver too [WF-IHM-0100-A]", () => {
+  it("is bounded without a ResizeObserver too", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     layOut(900, 0, 300);
     expect(renderGrid(true).style.maxHeight).toBe("600px");
   });
 
-  it("is not bounded where its screen does not stack it [WF-IHM-0100-A]", () => {
+  it("is not bounded where its screen does not stack it", () => {
     layOut(900, 0, 300);
     expect(renderGrid(undefined).style.maxHeight).toBe("");
   });
 
-  it("is not bounded where the browser lays nothing out, nor where no room is left [WF-IHM-0100-A]", () => {
+  it("is not bounded where the browser lays nothing out, nor where no room is left", () => {
     layOut(900, 0, 300, 0);
     expect(renderGrid(true).style.maxHeight).toBe("");
     vi.restoreAllMocks();
@@ -134,7 +134,7 @@ describe("the grid a screen stacks under its cards", () => {
     expect(renderGrid(true).style.maxHeight).toBe("");
   });
 
-  it("is measured again as the panel of the filters opens or closes above it and as their chips appear or go [WF-IHM-0100-A, #2916]", async () => {
+  it("is measured again as the panel of the filters opens or closes above it and as their chips appear or go [#2916]", async () => {
     const grid = (chips: readonly FilterChip[]) => (
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <DenseGrid

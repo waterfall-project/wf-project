@@ -112,11 +112,14 @@ def queued_numbers(repository: str, base: str) -> set[int] | None:
         queue = json.loads(text)["data"]["repository"]["mergeQueue"]
         nodes = queue["entries"]["nodes"]
         if queue["entries"]["totalCount"] > len(nodes):
-            print(f"queue truncated ({len(nodes)} of {queue['entries']['totalCount']}): not used")
+            print(
+                f"::warning::queue truncated ({len(nodes)} of {queue['entries']['totalCount']}):"
+                " not used"
+            )
             return None
         return {node["pullRequest"]["number"] for node in queue["entries"]["nodes"]}
-    except (TrackingError, KeyError, TypeError, ValueError) as error:
-        print(f"queue unreadable, only the earlier builds of the pull request: {error}")
+    except (TrackingError, KeyError, TypeError, ValueError, OSError) as error:
+        print(f"::warning::queue unreadable, only the earlier builds of the pull request: {error}")
         return None
 
 
@@ -130,7 +133,7 @@ def main() -> int:
         return 0
     try:
         runs = list_runs()
-    except (TrackingError, ValueError) as error:
+    except (TrackingError, ValueError, OSError) as error:
         print(f"::warning::runs of the chain unreadable, nothing cancelled: {error}")
         return 0
     # The runs first, then the queue: a pull request that enters the queue between the two reads
@@ -140,7 +143,7 @@ def main() -> int:
         print(f"cancel run {run['databaseId']} {run['url']}: #{number}, {run['headBranch']}")
         try:
             gh(["run", "cancel", str(run["databaseId"])])
-        except TrackingError as error:
+        except (TrackingError, OSError) as error:
             # A run that has just finished answers 409: housekeeping, not a failure of the chain.
             print(f"::warning::run {run['databaseId']} not cancelled: {error}")
     return 0

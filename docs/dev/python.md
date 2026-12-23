@@ -51,7 +51,9 @@ part, ce qui fait beaucoup de lignes mais un seul bloc par US : deux US qui remp
 fichiers écrivent deux endroits de ce fichier, et ne se disputent pas une liste commune, que
 `__all__` ou un `import (…)` unique rendrait. Un module d'interface en fichier unique
 (`users/interface.py`) garde son `__all__`. Un autre module importe toujours les noms depuis
-`…interface`, jamais depuis le fichier d'un objet (#2100).
+`…interface`, jamais depuis le fichier d'un objet (#2100). La règle vaut aussi pour l'API, le
+worker et le témoin (US-3480) ; une fonction qui porte le nom de son fichier s'y appelle par le
+module, `interface.workload(…)`, voir le [guide](README-fr.md).
 
 *Pourquoi* : c'est ce qui garde possible l'extraction d'un module en service (WF-ARC-0010).
 *Contrôle* : `make imports-back` pour les imports ; le SQL en texte, la revue — ses règles

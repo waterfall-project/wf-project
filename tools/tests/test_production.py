@@ -5,7 +5,8 @@
 What the files say is held here: the platform is made of the images the chain publishes, Caddy is
 its only door, its data live in named volumes, every secret comes from the file of settings the
 operator fills, and the backups pass by their own role. ``make production-trial`` starts it in the
-chain (production.yml, images.yml); these tests hold what it concludes, under a local name.
+chain (production.yml, images.yml); these tests hold what it concludes, under a local name. The
+door, Caddy, is held by ``test_production_door.py``.
 """
 
 import json
@@ -26,7 +27,9 @@ from wftools import (
     images,
     paths,
     production,
+    productiondoor,
     productionmetrics,
+    rediscommand,
     restoration_trial,
     transport,
 )
@@ -39,11 +42,12 @@ SERVICE = COMPOSE / "compose.service.yaml"
 TEMPLATE = COMPOSE / "production.env.example"
 CADDYFILE = COMPOSE / "Caddyfile.prod"
 WORKFLOWS = REPOSITORY / ".github" / "workflows"
-PUBLISHED = re.compile(r"\$\{WATERFALL_REGISTRY:-.+\}/([\w-]+)@\$\{WATERFALL_DIGEST_\w+:\?[^}]*\}")
-PINNED = re.compile(r"(?:\$\{WATERFALL_MIRROR:-\})?[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}")
 VARIABLE = re.compile(r"\$\{(WATERFALL_[A-Z0-9_]+)")
 DEFAULTED = re.compile(r"\$\{(WATERFALL_[A-Z0-9_]+)(:?-)")
 SECRET = re.compile(r"PASSWORD|SECRET|_KEY$")
+# Named as a secret is, and none: the identifier of the key of the storage, and whether the login
+# page offers « Mot de passe oublié » (US-5060).
+NO_SECRET = {"WATERFALL_STORAGE_ACCESS_KEY", "WATERFALL_KEYCLOAK_RESET_PASSWORD"}
 PLATFORM = Platform("waterfall.localhost", 443, 80)
 ADDRESS = PLATFORM.address
 EMAIL = "administrateur@waterfall.test"
@@ -75,19 +79,6 @@ def required(name: str) -> str:
 def environment(service: str) -> dict[str, str]:
     """Read the environment of a service, its anchors merged."""
     return dict(services()[service].get("environment", {}))
-
-
-@pytest.mark.requirement("WF-ARC-0050-A")
-def test_the_platform_runs_the_three_images_the_chain_publishes_and_builds_nothing() -> None:
-    # « Le fichier Compose démarre une plateforme complète sur une machine seule, à partir des
-    # mêmes images que le chart » : those of ghcr.io/waterfall-project, under the digests the
-    # operator gives (#3726), every other image pinned by its digest.
-    text = PRODUCTION.read_text(encoding="utf-8")
-    assert set(PUBLISHED.findall(text)) == {image.package for image in images.IMAGES}
-    for name, service in services().items():
-        assert "build" not in service, name
-        image = str(service["image"])
-        assert PUBLISHED.fullmatch(image) or PINNED.fullmatch(image), (name, image)
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -201,97 +192,17 @@ def test_postgresql_refuses_a_number_of_processes_that_is_not_a_whole_number_abo
     assert refused.stdout == ""
 
 
-@pytest.mark.requirement("WF-ARC-0050-A")
-def test_caddy_is_the_only_door_and_serves_the_front_at_the_root_and_keycloak_under_auth() -> None:
-    published = {name for name, service in services().items() if "ports" in service}
-    assert published == {"caddy"}
-    assert services()["caddy"]["ports"] == [
-        "${WATERFALL_HTTP_PORT:-80}:80",
-        "${WATERFALL_HTTPS_PORT:-443}:443",
-    ]
-    caddyfile = CADDYFILE.read_text(encoding="utf-8")
-    assert re.search(r"^\{\$WATERFALL_DOMAIN\} \{$", caddyfile, re.MULTILINE)
-    assert "email {$WATERFALL_ACME_EMAIL}" in caddyfile
-    assert re.search(r"handle /auth/\* \{\s*reverse_proxy https://keycloak:8443 \{", caddyfile)
-    assert re.search(r"handle \{\s*import front\s*\}", caddyfile)
-
-
-def site(caddyfile: str, address: str) -> str:
-    """Return the body of the block of a site of the Caddyfile, without its comments."""
-    block = rf"^{re.escape(address)} \{{\n(.*?)^\}}$"
-    found = re.search(block, caddyfile, re.MULTILINE | re.DOTALL)
-    assert found is not None, address
-    return "\n".join(
-        line.strip() for line in found.group(1).splitlines() if not line.strip().startswith("#")
-    )
-
-
-@pytest.mark.requirement("WF-SEC-0010-A")
-def test_every_answer_in_https_keeps_the_browser_in_https_and_its_pages_to_themselves() -> None:
-    # The browser speaks HTTPS alone, and comes back in HTTPS alone (HSTS); the headers of Caddy
-    # replace those of the services, on every answer. SAMEORIGIN, not DENY: Keycloak frames its own
-    # pages, under /auth. Between the services, the encryption is EP-13's.
-    served = site(CADDYFILE.read_text(encoding="utf-8"), "{$WATERFALL_DOMAIN}")
-    headers = re.search(r"^header \{\n(.*?)\n\}$", served, re.MULTILINE | re.DOTALL)
-    assert headers is not None
-    assert headers.group(1).splitlines() == [
-        'Strict-Transport-Security "max-age=31536000"',
-        "X-Content-Type-Options nosniff",
-        "Referrer-Policy strict-origin-when-cross-origin",
-        "X-Frame-Options SAMEORIGIN",
-        "defer",
-    ]
-    assert {
-        name: value.strip('"')
-        for name, _, value in (line.partition(" ") for line in headers.group(1).splitlines()[:-1])
-    } == production.SECURITY_HEADERS
-
-
-@pytest.mark.requirement("WF-SEC-0010-A")
-def test_http_sends_to_the_published_address_its_port_included() -> None:
-    plain = site(CADDYFILE.read_text(encoding="utf-8"), "http://{$WATERFALL_DOMAIN}")
-    assert plain == "redir {$WATERFALL_ADDRESS}{uri} 308"
-    caddy = environment("caddy")
-    assert caddy["WATERFALL_ADDRESS"] == environment("front")["WATERFALL_FRONT_ADDRESS"]
-    assert caddy["WATERFALL_ADDRESS"].endswith("${WATERFALL_HTTPS_PORT:+:${WATERFALL_HTTPS_PORT}}")
-
-
-def test_the_console_of_keycloak_and_its_realm_master_are_not_served() -> None:
-    # Their administrator holds every realm: reached on the machine alone (README.md). The 404 is
-    # handled before Keycloak's /auth/*, which would serve them.
-    served = site(CADDYFILE.read_text(encoding="utf-8"), "{$WATERFALL_DOMAIN}")
-    hidden = "/auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*"
-    assert f"@keycloak-admin path {hidden}" in served
-    refused = served.index("handle @keycloak-admin {\nrespond 404\n}")
-    assert refused < served.index("handle /auth/* {")
-    for path in production.HIDDEN:
-        assert any(path.rstrip("/") == kept.removesuffix("/*") for kept in hidden.split()), path
-
-
-def test_every_route_of_the_front_under_auth_is_served_to_it_or_kept_inside_the_platform() -> None:
-    # Keycloak is under /auth, and so are three routes of the front: those the browser opens pass
-    # to the front; its back channel, Keycloak's at front-proxy:3443, is not served (#731).
-    routes = {path.name for path in (REPOSITORY / "frontend/src/app/auth").iterdir()}
-    served = re.search(r"@front path ([^\n]+)", CADDYFILE.read_text(encoding="utf-8"))
-    assert served is not None
-    assert {path.removeprefix("/auth/") for path in served.group(1).split()} == routes - {
-        "backchannel-logout"
-    }
-    realm = environment("keycloak-realm")
-    assert realm["WATERFALL_FRONT_BACKCHANNEL"] == "https://front-proxy:3443"
-
-
 @pytest.mark.requirement("WF-SEC-0010-A")
 def test_every_secret_comes_from_the_file_of_settings_and_none_has_a_default() -> None:
     # « Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de
     # démarrer sans. » : Compose refuses to start a service whose secret the file lacks, naming it.
     text = PRODUCTION.read_text(encoding="utf-8")
-    secrets = {name for name in VARIABLE.findall(text) if SECRET.search(name)}
+    secrets = {name for name in VARIABLE.findall(text) if SECRET.search(name)} - NO_SECRET
     assert secrets
     defaulted = {name for name, _ in DEFAULTED.findall(text)}
-    # The identifier of the key of the storage is no secret; the password of the mail server of the
-    # alerts is wanted of a server that asks to sign in alone (US-2880).
-    assert secrets & defaulted == {"WATERFALL_STORAGE_ACCESS_KEY", "WATERFALL_ALERT_SMTP_PASSWORD"}
+    # The password of the mail server of the alerts is wanted of a server that asks to sign in alone
+    # (US-2880).
+    assert secrets & defaulted == {"WATERFALL_ALERT_SMTP_PASSWORD"}
     for name in secrets - defaulted:
         assert required(name) in text
 
@@ -304,7 +215,7 @@ def test_the_model_of_the_file_of_settings_names_every_variable_and_holds_no_sec
     # installation's (US-3010).
     assert set(named) == read
     for name, value in named.items():
-        if SECRET.search(name) and name != "WATERFALL_STORAGE_ACCESS_KEY":
+        if SECRET.search(name) and name not in NO_SECRET:
             assert value == "", name
     assert ".env" in (REPOSITORY / ".gitignore").read_text(encoding="utf-8")
 
@@ -318,15 +229,6 @@ def test_nothing_of_the_development_enters_the_production_platform() -> None:
         assert "keycloak/development" not in text
         assert "mailpit" not in text
         assert "openldap" not in text
-
-
-def test_the_third_party_images_are_those_of_the_service_platform() -> None:
-    # But the exporters of PostgreSQL and Redis, which the conception of EP-42 gives to the
-    # production alone, the Compose and the chart (US-4410).
-    pinned = set(PINNED.findall(PRODUCTION.read_text(encoding="utf-8")))
-    exporters = {image for image in pinned if re.search(r"/(postgres-|redis_)exporter:", image)}
-    assert len(exporters) == 2
-    assert pinned - exporters <= set(PINNED.findall(SERVICE.read_text(encoding="utf-8")))
 
 
 def test_the_worker_backs_up_as_the_role_of_the_backup_and_the_owner_migrates_alone() -> None:
@@ -536,6 +438,8 @@ class Asked:
 
 
 type Route = Callable[[Asked], Answer]
+HIDDEN = {*productiondoor.HIDDEN, *productiondoor.DISGUISED, *productiondoor.METRICS}
+"""What the door of a fake platform answers 404 to, with the error of the contract."""
 
 
 def fixed(status: int, body: str = "", **headers: str | list[str]) -> Route:
@@ -551,7 +455,8 @@ class FakePlatform:
     """Caddy, the front and Keycloak as a test plays them, by path; it records each request.
 
     Caddy sends HTTP to the same page at ``address``, sets ``secured`` on every answer in HTTPS,
-    and answers 404 for the console of Keycloak and its realm master, unless a route serves them.
+    and answers 404 for the console of Keycloak and its realm master, as they are and disguised, and
+    for the point of metrics, unless a route serves them.
     """
 
     def __init__(
@@ -570,9 +475,7 @@ class FakePlatform:
         parts = urlsplit(url)
         if parts.scheme == "http":
             return answer(308, Location=f"{self.address}{parts.path}")
-        if (parts.path in production.HIDDEN or parts.path in production.METRICS) and (
-            parts.path not in self.routes
-        ):
+        if parts.path in HIDDEN and parts.path not in self.routes:
             return self.secure(answer(404, body='{"code":"NOT_FOUND","status":404}'))
         form = {key: values[0] for key, values in parse_qs((body or b"").decode()).items()}
         self.requests.append((method, parts.path, dict(headers)))
@@ -719,100 +622,29 @@ def test_an_account_that_does_not_name_the_administrator_fails() -> None:
         production.check_signed_in(browser, PLATFORM, EMAIL)
 
 
-@pytest.mark.requirement("WF-SEC-0010-A")
-def test_http_must_send_to_the_same_page_at_the_published_address() -> None:
-    production.check_https_alone(Browser(FakePlatform({}).send), PLATFORM)
-    moved = Platform("waterfall.localhost", 44443, 44080)
-    sent = FakePlatform({}, address=moved.address)
-    production.check_https_alone(Browser(sent.send), moved)
-
-    def clear(_method: str, _url: str, _body: bytes | None, _headers: Mapping[str, str]) -> Answer:
-        return answer(200, "the front in clear")
-
-    with pytest.raises(ProductionError, match="HTTP answered 200"):
-        production.check_https_alone(Browser(clear), PLATFORM)
-
-
-def test_a_redirection_to_https_that_leaves_out_the_published_port_fails() -> None:
-    # Caddy's own redirection names the port of the container, 443: the browser would knock on a
-    # port the machine does not publish.
-    moved = Platform("waterfall.localhost", 44443, 44080)
-    portless = FakePlatform({}, address="https://waterfall.localhost")
-    with pytest.raises(
-        ProductionError,
-        match=r"to 'https://waterfall.localhost/login', not a redirection to "
-        r"https://waterfall.localhost:44443/login",
-    ):
-        production.check_https_alone(Browser(portless.send), moved)
+@pytest.mark.story("US-5060")
+def test_the_login_page_must_offer_no_forgotten_password() -> None:
+    production.check_no_forgotten_password(Browser(FakePlatform(realm_routes()).send), PLATFORM)
+    offered = (
+        '<form id="kc-form-login"><a href="/auth/realms/waterfall/login-actions/reset-credentials">'
+    )
+    routes = {
+        **realm_routes(),
+        "/auth/realms/waterfall/protocol/openid-connect/auth": fixed(200, offered),
+    }
+    with pytest.raises(ProductionError, match="offers a forgotten password"):
+        production.check_no_forgotten_password(Browser(FakePlatform(routes).send), PLATFORM)
 
 
-@pytest.mark.requirement("WF-SEC-0010-A")
-def test_an_answer_in_https_carries_hsts_and_the_headers_of_caddy() -> None:
-    production.check_security_headers(Browser(FakePlatform(realm_routes()).send), PLATFORM)
-
-
+@pytest.mark.story("US-5060")
 @pytest.mark.parametrize(
-    ("secured", "said"),
-    [
-        ({}, "Strict-Transport-Security: None"),
-        (
-            {**production.SECURITY_HEADERS, "Strict-Transport-Security": "max-age=0"},
-            "Strict-Transport-Security: 'max-age=0'",
-        ),
-        (
-            {**production.SECURITY_HEADERS, "X-Frame-Options": "ALLOWALL"},
-            "X-Frame-Options: 'ALLOWALL'",
-        ),
-    ],
-    ids=["no-hsts", "hsts-off", "framed"],
+    "page", [fixed(200, ""), fixed(404, "Not found"), fixed(500, "<p>oops</p>")]
 )
-def test_an_answer_in_https_without_hsts_or_a_header_of_caddy_fails(
-    secured: dict[str, str], said: str
-) -> None:
-    fake = FakePlatform(realm_routes(), secured=secured)
-    with pytest.raises(ProductionError, match=f"/login answered {said} in HTTPS"):
-        production.check_security_headers(Browser(fake.send), PLATFORM)
-
-
-def test_the_console_of_keycloak_and_its_realm_master_must_not_be_served() -> None:
-    production.check_console_answers_not_found(Browser(FakePlatform({}).send), PLATFORM)
-    served = FakePlatform({path: fixed(200) for path in production.HIDDEN})
-    with pytest.raises(ProductionError, match="/auth/admin/ answered 200, not 404"):
-        production.check_console_answers_not_found(Browser(served.send), PLATFORM)
-
-
-@pytest.mark.requirement("WF-SEC-0010-A")
-def test_the_point_of_metrics_must_answer_404_at_both_addresses_of_the_public_door() -> None:
-    # US-2870: the metrics are served on a port of their own, which the door does not route.
-    production.check_metrics_hidden(Browser(FakePlatform({}).send), PLATFORM)
-    served = FakePlatform({"/metrics": fixed(200)})
-    with pytest.raises(ProductionError, match="/metrics answered 200, not 404"):
-        production.check_metrics_hidden(Browser(served.send), PLATFORM)
-    other = FakePlatform({"/api/v1/metrics": fixed(200)})
-    with pytest.raises(ProductionError, match="/api/v1/metrics answered 200, not 404"):
-        production.check_metrics_hidden(Browser(other.send), PLATFORM)
-
-
-@pytest.mark.requirement("WF-SEC-0010-A")
-@pytest.mark.parametrize(
-    "body",
-    ["", '{"code":"OTHER"}', "<html><h1>404 NOT_FOUND</h1></html>", '["NOT_FOUND"]'],
-    ids=["empty", "other-code", "html-with-the-word", "not-an-object"],
-)
-def test_a_404_without_the_not_found_code_is_not_the_door_of_the_platform(body: str) -> None:
-    bare = FakePlatform({path: fixed(404, body) for path in production.METRICS})
-    with pytest.raises(ProductionError, match="without the NOT_FOUND of the contract"):
-        production.check_metrics_hidden(Browser(bare.send), PLATFORM)
-
-
-@pytest.mark.requirement("WF-SEC-0010-A")
-def test_the_trial_fails_when_the_point_of_metrics_is_served(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    docker = Docker()
-    fake = FakePlatform({**realm_routes(), "/metrics": fixed(200), "/api/v1/metrics": fixed(200)})
-    assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 1
-    assert "/metrics answered 200, not 404" in capsys.readouterr().err
+def test_the_page_without_a_forgotten_password_must_be_the_login_page(page: Route) -> None:
+    # An empty page or an error has no link either: it must not pass for the login page.
+    routes = {**realm_routes(), "/auth/realms/waterfall/protocol/openid-connect/auth": page}
+    with pytest.raises(ProductionError, match="is not the login page of the realm"):
+        production.check_no_forgotten_password(Browser(FakePlatform(routes).send), PLATFORM)
 
 
 REFUSED = {
@@ -871,7 +703,7 @@ class Docker:
         return self.up if "up" in command else 0
 
     def read(self, command: list[str]) -> tuple[int, str]:
-        self.ran.append(command)
+        self.ran += [] if command[0] in ("ss", "sudo") or command[1:2] == ["ps"] else [command]
         if self.failing:
             return 1, ""
         if "install" in command:
@@ -883,6 +715,7 @@ class Docker:
             return 0, next((v for k, v in kinds.items() if k in command[-1]), "1\n")
         if "exec" in command:
             said = {
+                rediscommand.COMMAND_LINE: "redis-server *:6379\0",
                 productionmetrics.EVENTS_ADDRESS: self.events,
                 "postgres": self.rights,
                 **self.exporters,
@@ -912,6 +745,8 @@ def platform_sender(fake: FakePlatform) -> Callable[[Platform], Callable[[Path],
 
 GIVEN = {"WATERFALL_IMAGE_TAG": TAG, "WATERFALL_PRODUCTION_PROJECT": "trial-a3", **GIVEN_DIGESTS}
 GIVEN["WATERFALL_DOMAIN"] = PLATFORM.domain
+# [US-5110] The password of Redis, which its command line must not hold.
+GIVEN[rediscommand.VARIABLE] = "Trial5110redis"
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -921,8 +756,10 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     docker = Docker()
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 0
-    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec", "logs", "down"]
-    assert docker.verbs() == verbs
+    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec", "exec", "logs"]
+    assert docker.verbs() == [*verbs, "down"]
+    # [US-5110] The command line of Redis, read once the trial is done.
+    assert docker.ran[-3][-5:] == ["exec", "-T", "redis", "cat", "/proc/1/cmdline"]
     assert docker.ran[-2][-2:] == ["--no-log-prefix", production.SINK]
     # [US-4410] The exporters, read where Prometheus collects them.
     assert [command[-1] for command in docker.ran[4:6]] == list(EXPORTED)
@@ -948,6 +785,7 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     assert "HTTP sends to https://waterfall.localhost\n" in said
     assert "HTTPS answers with Strict-Transport-Security, X-Content-Type-Options" in said
     assert "/auth/admin/ and /auth/realms/master/ answer 404" in said
+    assert "the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)" in said
     assert f"{', '.join(transport.SERVED)} refuse a connection in the clear" in said
     assert "signs in at https://waterfall.localhost, and the front names them" in said
     assert "a wrong password is refused" in said

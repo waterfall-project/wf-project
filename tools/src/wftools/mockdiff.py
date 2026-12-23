@@ -262,7 +262,7 @@ def base_and_deltas(
                 {**link, "predecessor_node_id": _same(link["predecessor_node_id"], same)}
                 for link in cast("list[JsonObject]", was.node.get("predecessors") or [])
             ],
-            rows.get,
+            rows.__getitem__,
         )
     deltas = {
         name: _delta(name, now.get(name), then.get(name))
@@ -359,7 +359,7 @@ def marked(
         node["level"] = level
         if "predecessors" in node:
             node["predecessors"] = mockcore.in_plan_order(
-                cast("list[JsonObject]", node["predecessors"]), rendered.get
+                cast("list[JsonObject]", node["predecessors"]), rendered.__getitem__
             )
         if marks[number] == REMOVED:
             node["editable_fields"] = []

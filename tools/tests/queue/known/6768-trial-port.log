@@ -1,0 +1,8 @@
+2026-12-18T17:57:23.0313005Z Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint waterfall-production-trial-door-1 (1be8be0f8c5ae8316ec541300279855a80f4589c215b66b46bba776039193d53): failed to bind host port 0.0.0.0:443/tcp: address already in use
+2026-12-18T17:57:34.6436796Z  Container waterfall-production-registry-registry-1 Stopped
+2026-12-18T17:57:34.6437222Z  Container waterfall-production-registry-registry-1 Removing
+2026-12-18T17:57:34.7061237Z  Container waterfall-production-registry-registry-1 Removed
+2026-12-18T17:57:34.7067397Z  Network waterfall-production-registry_default Removing
+2026-12-18T17:57:34.7501444Z  Network waterfall-production-registry_default Removed
+2026-12-18T17:57:34.7724384Z make: *** [Makefile:659: production-trial] Error 1
+2026-12-18T17:57:34.7741715Z ##[error]Process completed with exit code 2.

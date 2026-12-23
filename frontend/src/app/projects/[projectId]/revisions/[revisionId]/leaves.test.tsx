@@ -7,8 +7,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { leafOf } from "@/navigation/functions";
 import { type FakeAnswers, fakeClient } from "@/test/fixtures";
+import { text } from "@/test/markup";
 
 import EstimatePage from "./estimate/page";
 import PlanningPage from "./planning/page";
@@ -36,29 +38,17 @@ const NODES = "GET /projects/{project_id}/revisions/{revision_id}/structures/{st
 /** A page in English, as the shell hands it its texts. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
   );
-}
-
-/**
- * The text of some markup: its tags removed until none is left, a tag split by another included.
- */
-function textOf(markup: string): string {
-  let text = markup;
-  for (let before = ""; before !== text;) {
-    before = text;
-    text = text.replace(/<[^>]*>/g, "");
-  }
-  return text.trim();
 }
 
 /** The address each link of a page leads to, by the text of the link. */
 function links(markup: string): Record<string, string> {
   return Object.fromEntries(
     [...markup.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((match) => [
-      textOf(match[2] ?? ""),
+      text(match[2] ?? ""),
       (match[1] ?? "").replaceAll("&amp;", "&"),
     ]),
   );

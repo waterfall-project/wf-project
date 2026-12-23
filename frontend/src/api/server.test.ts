@@ -5,9 +5,6 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SIGN_IN_REFUSED_COOKIE } from "@/session/tokens";
-import { cookieJar } from "@/test/session";
-
 import { API_PREFIX } from "./client";
 import {
   API_CONNECTIONS,
@@ -19,11 +16,9 @@ import {
   tokenClient,
 } from "./server";
 
-// A request without a session, a sign-in refused just before (#2914) — without it the request does
-// not leave, which src/session/tokens.test.ts tries, against Redis, with the session itself.
-vi.mock("next/headers", () => ({
-  cookies: () => Promise.resolve(cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" })),
-}));
+// A request that leaves without a token: whether it leaves at all, and with which token, is the
+// session's to say, which src/session/tokens.test.ts tries, against Redis.
+vi.mock("@/session/tokens", () => ({ requestBearer: () => Promise.resolve(undefined) }));
 
 /** Stub the platform's fetch, which the server client uses: the addresses it is asked for. */
 function stubFetch(authorizations: (string | null)[] = []): string[] {

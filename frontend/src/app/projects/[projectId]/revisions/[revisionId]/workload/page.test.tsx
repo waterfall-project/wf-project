@@ -18,6 +18,7 @@ import {
 } from "@/test/fixtures";
 
 import WorkloadPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(
   (): { answers: FakeAnswers; clients: FakeClient[]; timing: FakeTiming } => ({
@@ -62,14 +63,6 @@ const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const MARKED = "01926f3a-7c00-7000-8000-000000000101";
 const ORG_NODE = "01926f3a-7c00-7000-8000-000000000471";
 const WORKLOAD_ROUTE = "GET /projects/{project_id}/workload";
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render in English, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {

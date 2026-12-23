@@ -69,7 +69,6 @@ if TYPE_CHECKING:
     from waterfall.platform.settings import ServiceSettings
     from waterfall.platform.storage import Bucket
 
-REQUIREMENT = "WF-REV-0060-A"
 # An instant of the year after the one the first revision is priced at.
 LATER = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
 RISK = "Grutage"
@@ -282,7 +281,7 @@ def opened_as_priced(
 # --- Each way that opens the revision -------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_a_revision_asked_the_next_year_records_the_provision_its_pricing_keeps(
     api: ContractClient, project: Costed, risks: Risks, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -294,7 +293,7 @@ def test_a_revision_asked_the_next_year_records_the_provision_its_pricing_keeps(
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_an_own_estimate_of_labour_opened_the_next_year_is_priced_as_it_was_opened(
     api: ContractClient, project: Costed, risks: Risks, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -315,7 +314,7 @@ def test_an_own_estimate_of_labour_opened_the_next_year_is_priced_as_it_was_open
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), LABOUR)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_an_estimate_imported_the_next_year_opens_the_revision_with_the_provision_kept(
     api: ContractClient,
     project: Costed,
@@ -360,7 +359,7 @@ def test_an_estimate_imported_the_next_year_opens_the_revision_with_the_provisio
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_a_risk_declared_the_next_year_opens_the_revision_with_the_provision_kept(
     project: Costed, risks: Risks, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -373,7 +372,7 @@ def test_a_risk_declared_the_next_year_opens_the_revision_with_the_provision_kep
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_an_occurrence_the_next_year_opens_the_revision_with_the_provision_kept(
     api: ContractClient,
     project: Costed,
@@ -402,7 +401,7 @@ def test_an_occurrence_the_next_year_opens_the_revision_with_the_provision_kept(
     opened_as_priced(stage, risk, opened_from(stage, ready.revision["revision_id"]), KEPT, LINE)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_a_merge_without_a_current_revision_opens_it_with_the_provision_kept(
     api: ContractClient,
     project: Costed,
@@ -439,7 +438,7 @@ def test_a_merge_without_a_current_revision_opens_it_with_the_provision_kept(
 # --- An own estimate pruned -----------------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0060-A")
 def test_a_pruned_own_estimate_opened_the_next_year_keeps_its_provision_priced_again(
     api: ContractClient, project: Costed, risks: Risks, monkeypatch: pytest.MonkeyPatch
 ) -> None:

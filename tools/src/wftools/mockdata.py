@@ -133,6 +133,7 @@ from wftools import (
     mockreview,
     mockrevisionminors,
     mockriskwrites,
+    mockroles,
     mockservedrefusals,
     mocksliceviews,
     mocksnapshot,
@@ -206,7 +207,8 @@ def named() -> dict[str, JsonObject]:
     today, its actual costs with the journal of their imports; the views of the portfolio over time
     (``mockportfoliotime``); the audit (``mockaudit``), its variants of the administration and of
     a restore (``mockauditadmin``) and its project managers (``mockauditmanagers``); the lists of
-    the reference (``mockreference``), of the projects, the subprojects and the contributors
+    the reference (``mockreference``), its roles with those of the three hundred projects
+    (``mockroles``), of the projects, the subprojects and the contributors
     (``mocklists``), the contributors once an account is
     anonymised (``mockanonymized``); the exit of the witness (``mockproject``); the refusals of one
     form each (``mockrefusals``), those the contract declared without a code, a condition nor an
@@ -245,6 +247,7 @@ def named() -> dict[str, JsonObject]:
         **mockauditadmin.examples(),
         **mockauditmanagers.examples(),
         **mockreference.named(),
+        **mockroles.examples(),
         **mocklists.examples(),
         **mockanonymized.examples(),
         **mockproject.examples(),

@@ -149,12 +149,10 @@ test("rows copied from the planning and pasted back in replacing on the same row
   await page.keyboard.press("ControlOrMeta+V");
   await expect(dialog).toBeVisible({ timeout: WORKING });
   // Lines copied from a grid of the same project open on inserting (US-3990): that radio is
-  // checked from the first render, so it guards the mode of opening, not the preview. Replacing is
-  // chosen once the report of the first judgement is shown in the status area: the dialog is
-  // centred and the radios are 16 px, so the report that comes in (`Columns`, the sentences)
-  // grows it and moves them; a click made between the check of stability and that arrival lands
-  // beside the radio, or on « Insérer », which the choice ignores — the "did not change its
-  // state" of the failed runs of the queue (#6033, a cause not measured).
+  // checked from the first render, so it guards the mode of opening, not the preview. « Remplacer
+  // les valeurs » is chosen only once the report is shown in the status area: the report, when it
+  // comes in, grows the centred dialog and moves its 16 px radios, and a click made before lands
+  // beside the radio or on « Insérer » — the "did not change its state" of the queue (#6033).
   await expect(dialog.getByRole("radio", { name: /Insérer des lignes/ })).toBeChecked();
   await expect(dialog.getByRole("status")).toContainText("Aucune ligne n’est refusée.", {
     timeout: WORKING,

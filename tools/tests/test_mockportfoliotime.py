@@ -17,6 +17,7 @@ from wftools import (
     mockids,
     mockindicators,
     mockportfolio,
+    mockroles,
     mockstructure,
     mockwitness,
 )
@@ -28,6 +29,7 @@ type Node = dict[str, Any]
 
 WITNESS, OFFER = universe(1), universe(2)
 ENGINEER, TECHNICIAN, FITTER = universe(451), universe(452), universe(454)
+DESIGNER, COMMISSIONER = mockroles.DESIGNER, mockroles.COMMISSIONER
 
 
 @pytest.fixture(scope="module")
@@ -125,8 +127,8 @@ def test_a_project_in_another_state_changes_neither_the_workload_nor_the_health(
 def test_the_cable_fitter_shows_his_capacity_without_load_and_every_month_its_zone() -> None:
     plan = mockwitness.fixture("portfolio_workload")
     roles = {role["resource_role_id"]: role for role in plan["roles"]}
-    # By label in code points, then identifier (#4507): the fitter between the two others.
-    assert list(roles) == [ENGINEER, FITTER, TECHNICIAN]
+    # By label in code points, then identifier (#4507).
+    assert list(roles) == [DESIGNER, ENGINEER, COMMISSIONER, FITTER, TECHNICIAN]
     assert {month["hours"] for month in roles[FITTER]["months"]} == {"0"}
     zones: set[str] = set()
     for role in plan["roles"]:
@@ -162,49 +164,57 @@ def test_the_workload_gives_the_capacity_of_its_roles_and_the_total_of_each_mont
 def test_the_capacity_of_the_cable_fitter_alone_is_that_of_his_workshop(rows: list[Node]) -> None:
     workshop = workload(rows, universe(472))
     [fitter] = cast("list[Node]", workshop["roles"])
-    assert workshop["capacity_monthly_hours"] == fitter["capacity_monthly_hours"] == "216666.67"
+    assert workshop["capacity_monthly_hours"] == fitter["capacity_monthly_hours"] == "693.33"
     assert {month["hours"] for month in workshop["monthly_totals"]} == {"0"}
 
 
-@pytest.mark.story("US-4440")
-def test_the_reference_capacities_are_those_of_the_roles_of_the_universe_us_4440() -> None:
-    # [US-4440] The constant the fake back serves the three hundred projects with names exactly the
-    # active roles of the universe, each with its monthly hours and its headcount.
-    active = {
-        role["resource_role_id"]
-        for role in mockwitness.by_identifier("resource_roles", "resource_role_id")
-        if role["is_active"]
-    }
-    assert set(views.REFERENCE_CAPACITIES) == active == {ENGINEER, TECHNICIAN, FITTER}
-    for hours, headcount in views.REFERENCE_CAPACITIES.values():
-        assert hours > 0
-        assert headcount >= 1
+@pytest.mark.story("US-4850")
+def test_the_generated_projects_and_the_witness_each_load_their_own_roles_us_4850(
+    rows: list[Node],
+) -> None:
+    # [US-4850] #6168: the roles of the witness bear the hours of its own workload alone, against
+    # the capacity it reads there; those of the other projects, everything else.
+    own = {DESIGNER, COMMISSIONER}
+    others = _hours(workload([row for row in rows if row["project_id"] != WITNESS]))
+    assert {role for (role, _), hours in others.items() if hours} == own
+    witness = _hours(workload([row for row in rows if row["project_id"] == WITNESS]))
+    assert {role for (role, _), hours in witness.items() if hours} == {ENGINEER, TECHNICIAN}
+    read = mockwitness.fixture("workload")["roles"]
+    plan = {role["resource_role_id"]: role for role in workload(rows)["roles"]}
+    for role in read:
+        served = plan[role["resource_role_id"]]
+        assert served["capacity_monthly_hours"] == role["capacity_monthly_hours"]
+        known = {month["month"]: month["hours"] for month in role["months"]}
+        assert {m["month"]: m["hours"] for m in served["months"]} == {
+            m["month"]: known.get(m["month"], "0") for m in served["months"]
+        }
 
 
-@pytest.mark.story("US-4440")
-def test_the_reference_capacities_match_the_load_of_the_three_hundred_projects_us_4440() -> None:
-    # [US-4440] The example of the three hundred projects serves capacities of the order of their
-    # monthly load: not all in alert, not a hundred times above (the roles of the witness, sized to
-    # twelve projects, would be a hundred times below).
-    plan = mockwitness.fixture("portfolio_workload")
-    capacity = Decimal(plan["capacity_monthly_hours"])
-    totals = [Decimal(total["hours"]) for total in plan["monthly_totals"]]
-    assert max(totals) / 10 <= capacity <= 10 * max(totals)
-    zones = {month["zone"] for role in plan["roles"] for month in role["months"]}
-    assert zones - {"alert"}
-    witness = {
-        role["resource_role_id"]: Decimal(role["capacity"]["monthly_hours"])
-        for role in mockwitness.fixture("resource_roles")["items"]
+@pytest.mark.story("US-4850")
+def test_the_roles_of_the_generated_projects_are_at_the_size_of_their_load_us_4850() -> None:
+    # [US-4850] Neither all in alert nor far above: each role at most ten times its greatest month,
+    # its hours those of its headcount on its calendar, as those of every role (WF-REF-0100).
+    plan = {
+        role["resource_role_id"]: role
+        for role in mockwitness.fixture("portfolio_workload")["roles"]
     }
-    held = {
-        role["resource_role_id"]: Decimal(role["capacity_monthly_hours"]) for role in plan["roles"]
-    }
-    assert all(witness[role] * 100 < hours for role, hours in held.items())
+    listed = {role["resource_role_id"]: role for role in mockroles.roles()}
+    for key in (DESIGNER, COMMISSIONER):
+        capacity = Decimal(plan[key]["capacity_monthly_hours"])
+        greatest = max(Decimal(month["hours"]) for month in plan[key]["months"])
+        assert greatest / 2 <= capacity <= 10 * greatest
+        assert any(month["zone"] != "alert" for month in plan[key]["months"])
+        held = cast("dict[str, str]", listed[key]["capacity"])
+        calendar = cast("str", listed[key]["calendar_id"])
+        assert calendar == mockwitness.STANDARD_WEEK
+        assert Decimal(held["monthly_hours"]) == (
+            Decimal(held["headcount"]) * 40 * 52 / 12
+        ).quantize(mockstructure.CENT)
 
 
 def test_the_examples_give_the_capacity_of_the_whole_portfolio() -> None:
     plan = mockwitness.fixture("portfolio_workload")
-    assert plan["capacity_monthly_hours"] == "1360666.67"
+    assert plan["capacity_monthly_hours"] == "1148853.33"
     filtered = mockwitness.fixture("portfolio_workload_org_node")
     assert filtered["capacity_monthly_hours"] == plan["capacity_monthly_hours"]
     assert filtered["monthly_totals"] == plan["monthly_totals"]

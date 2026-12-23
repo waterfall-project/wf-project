@@ -206,7 +206,7 @@ describe("the avatar in the list of the contributors", () => {
   });
 
   // An anonymised contributor has no name to draw initials from.
-  it("shows no initials for an anonymised contributor, who has no name, but the neutral label [WF-ADM-0060]", () => {
+  it("shows no initials for an anonymised contributor, who has no name, but the neutral label", () => {
     cell({ ...CONTRIBUTOR, display_name: null });
     expect(screen.getByRole("cell")).toHaveTextContent(/^Compte anonymisé$/);
   });

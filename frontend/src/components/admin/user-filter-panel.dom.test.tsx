@@ -123,7 +123,7 @@ describe("the panel of the filters of the table of the accounts", () => {
     expect(panel).not.toBeVisible();
   });
 
-  it("opens and closes, writes whether it is open with the settings of the grid, and opens as the account keeps it [WF-IHM-0060-A, #2916]", async () => {
+  it("opens and closes, writes whether it is open with the settings of the grid, and opens as the account keeps it [WF-IHM-0060-A] [#2916]", async () => {
     const { unmount } = render(list());
     await userEvent.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
@@ -142,7 +142,7 @@ describe("the panel of the filters of the table of the accounts", () => {
     expect(screen.getByRole("button", { name: /^Filtrer par origine/ })).toBeVisible();
   });
 
-  it("tells the filters on as chips from the address, counted by the button, whether the panel is open or not [WF-IHM-0130-A]", () => {
+  it("tells the filters on as chips from the address, counted by the button, whether the panel is open or not [WF-IHM-0060-A]", () => {
     page.search = "origins=local&is_active=true";
     render(list());
     expect(toggle()).toHaveAccessibleName("Filtres (2)");
@@ -152,7 +152,7 @@ describe("the panel of the filters of the table of the accounts", () => {
     expect(within(chips).getByText("État du compte : Actif")).toBeVisible();
   });
 
-  it("lifts a filter by the cross of its chip, in the address, back to the first page [WF-IHM-0130-A]", async () => {
+  it("lifts a filter by the cross of its chip, in the address, back to the first page [WF-IHM-0060-A]", async () => {
     page.search = "origins=local&is_active=true&offset=2";
     render(list());
     await userEvent.click(
@@ -161,14 +161,14 @@ describe("the panel of the filters of the table of the accounts", () => {
     expect(lastAddress()).toBe("/admin/users?is_active=true");
   });
 
-  it("lifts every filter by « Effacer les filtres », the search kept as the field of the bar shows it [WF-IHM-0130-A]", async () => {
+  it("lifts every filter by « Effacer les filtres », the search kept as the field of the bar shows it", async () => {
     page.search = "origins=local&is_active=true&search=Mor&offset=2";
     render(list());
     await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
     expect(lastAddress()).toBe("/admin/users?search=Mor");
   });
 
-  it("lifts by « Effacer les filtres » a parameter the reading set aside too, which no chip tells [WF-IHM-0130-A, #2916]", async () => {
+  it("lifts by « Effacer les filtres » a parameter the reading set aside too, which no chip tells [#2916]", async () => {
     // `origins=nope` is no origin of the contract: the page reads none, and no chip says it.
     page.search = "origins=nope&is_active=true";
     render(list());
@@ -188,7 +188,7 @@ describe("the panel of the filters of the table of the accounts", () => {
 });
 
 describe("the panel of the filters beside a navigation of the grid", () => {
-  it("waits for the page to show a sort asked, then goes with it, never before it [WF-IHM-0060-A, défaut n° 15]", async () => {
+  it("waits for the page to show a sort asked, then goes with it, never before it [défaut n° 15]", async () => {
     const { rerender } = render(list());
     const heading = within(screen.getByRole("grid", { name: "Comptes utilisateurs" })).getByRole(
       "button",
@@ -247,7 +247,7 @@ describe("the focus beside the chips lifted", () => {
     expect(toggle()).toHaveFocus();
   });
 
-  it("is moved by no later navigation once the lift is forgotten — another address shown that still holds the chip [WF-IHM-0130-A, défaut n° 20, #2916]", async () => {
+  it("is moved by no later navigation once the lift is forgotten — another address shown that still holds the chip [défaut n° 20] [#2916]", async () => {
     page.search = "origins=local&is_active=true";
     const { rerender } = render(list());
     await userEvent.click(cross("Origine : Créé dans Waterfall"));
@@ -261,7 +261,7 @@ describe("the focus beside the chips lifted", () => {
     expect(document.body).toHaveFocus();
   });
 
-  it("forgets the lift once the address asked arrives with the chip still in it, moved by no later removal [WF-IHM-0130-A, défaut n° 20, #2916]", async () => {
+  it("forgets the lift once the address asked arrives with the chip still in it, moved by no later removal [défaut n° 20] [#2916]", async () => {
     const chip = { key: "states", name: "État", value: "Actifs", params: ["states"] };
     const opener = createRef<HTMLButtonElement>();
     const bar = (chips: FilterChip[]) => (
@@ -286,7 +286,7 @@ describe("the focus beside the chips lifted", () => {
     expect(document.body).toHaveFocus();
   });
 
-  it("keeps the lift through the step of a streak Next shows, and gives the focus when the last address arrives without the chip [WF-IHM-0130-A, défaut n° 20, #2916]", async () => {
+  it("keeps the lift through the step of a streak Next shows, and gives the focus when the last address arrives without the chip [défaut n° 20] [#2916]", async () => {
     const states = { key: "states", name: "État", value: "Actifs", params: ["states"] };
     const origins = { key: "origins", name: "Origine", value: "Locale", params: ["origins"] };
     const opener = createRef<HTMLButtonElement>();
@@ -318,7 +318,7 @@ describe("the focus beside the chips lifted", () => {
     expect(opener.current).toHaveFocus();
   });
 
-  it("is no longer armed by the last address of a streak another change lengthened, which arrives with the chip still in it: no later removal moves the focus [WF-IHM-0130-A, défaut n° 20, #3037]", async () => {
+  it("is no longer armed by the last address of a streak another change lengthened, which arrives with the chip still in it: no later removal moves the focus [défaut n° 20] [#3037]", async () => {
     const states = { key: "states", name: "État", value: "Actifs", params: ["states"] };
     const origins = { key: "origins", name: "Origine", value: "Locale", params: ["origins"] };
     const opener = createRef<HTMLButtonElement>();
@@ -364,7 +364,7 @@ describe("the focus beside the chips lifted", () => {
     expect(document.body).toHaveFocus();
   });
 
-  it("is no longer armed when the address asked again (A, B, A) arrives with the chip still in it: no later removal moves the focus [WF-IHM-0130-A, défaut n° 20, #3037]", async () => {
+  it("is no longer armed when the address asked again (A, B, A) arrives with the chip still in it: no later removal moves the focus [défaut n° 20] [#3037]", async () => {
     const states = { key: "states", name: "État", value: "Actifs", params: ["states"] };
     const origins = { key: "origins", name: "Origine", value: "Locale", params: ["origins"] };
     const opener = createRef<HTMLButtonElement>();

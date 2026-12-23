@@ -23,7 +23,17 @@ from openapi_core import Config, OpenAPI
 from project_rows import drop_every_partition, empty_database, unguarded
 from pydantic import SecretStr
 from realm import KEY, TestRealm
-from sharding import ON_THE_WITNESS, heavy, in_order, kind, on_the_witness, part_of, processes
+from sharding import (
+    ON_THE_WITNESS,
+    heavy,
+    in_order,
+    kind,
+    on_the_witness,
+    part_of,
+    processes,
+    reports_of,
+    slow_warnings,
+)
 from sqlalchemy import Engine, insert, text
 from sqlalchemy.orm import Session
 from support import (
@@ -61,6 +71,7 @@ from witness_template import (
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.access_roles.tables import UserAccessRole
+from waterfall.core.exchanges.interface import workbook_reading
 from waterfall.core.users.tables import UserAccount
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.database import Database, create_database_engine, engine_url
@@ -121,6 +132,9 @@ def pytest_terminal_summary(
 ) -> None:
     """Say, at the end of the run, how long the loading of the template took, if it said it.
 
+    And warn, with an annotation of GitHub that fails nothing, of each test over a minute that is
+    not marked ``heavy`` (#5166).
+
     The log of the loading goes with its directory: the duration is read here, in the output of the
     part of the chain, against the deadline of the loading (``LOADING_TIMEOUT``).
     """
@@ -128,6 +142,10 @@ def pytest_terminal_summary(
         said = took(config.stash[TEMPLATE])
         if said is not None:
             terminalreporter.write_line(f"the template of the witness: {said}")
+        reports = reports_of(terminalreporter.stats)
+        # A GitHub annotation, never a failure: a part takes 7 to 20 minutes, by the runner (#5166).
+        for line in slow_warnings(reports):
+            terminalreporter.write_line(line)
 
 
 def pytest_unconfigure(config: pytest.Config) -> None:
@@ -217,6 +235,18 @@ def logging_left_as_found() -> Iterator[None]:
         structlog.configure(**configuration)
     else:
         structlog.reset_defaults()
+
+
+@pytest.fixture
+def read_here(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have the opener read a workbook in the process of the test, not in a process apart.
+
+    For the tests of the bounds of US-3190, which change the bounds and openpyxl's opening in their
+    own process, where a process apart would not see them (US-5100), and for the numeric examples,
+    whose directory closes the sockets the process apart is spoken to by; the reading apart is
+    tried by ``test_workbook_apart``.
+    """
+    monkeypatch.setattr(workbook_reading, "READ_APART", False)
 
 
 @pytest.fixture

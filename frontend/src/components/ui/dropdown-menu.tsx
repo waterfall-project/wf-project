@@ -49,12 +49,7 @@ export function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(SURFACE, "max-h-(--radix-dropdown-menu-content-available-height)", className)}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          if (!event.defaultPrevented) {
-            givingFocusBack();
-          }
-        }}
+        onCloseAutoFocus={givingFocusBack(onCloseAutoFocus)}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

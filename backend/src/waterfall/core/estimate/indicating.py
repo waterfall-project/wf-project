@@ -235,8 +235,12 @@ def _not_computed(missing: Collection[MissingRate]) -> Figure:
     return Figure(None, HOURLY_RATE_MISSING, tuple(missing))
 
 
-def _amount(rows: Sequence[Row], lacking: dict[UUID, MissingRate]) -> Figure:
-    """Give the sum of lines, or the rates their labour lacks."""
+def total_amount(rows: Sequence[Row], lacking: dict[UUID, MissingRate]) -> Figure:
+    """Give the sum of lines, the provisions included, or the rates their labour lacks.
+
+    Pure: the total of an estimate and of each of its distributions, which the numeric examples of
+    the provisions replay (WF-RIS-0010, WF-RIS-0050; US-4730).
+    """
     named = {
         lacking[each.cost_category_id].cost_category_id: lacking[each.cost_category_id]
         for each in rows
@@ -270,7 +274,7 @@ def _distributed(
     lacking: dict[UUID, MissingRate],
 ) -> tuple[AmountByKey, ...]:
     """Give the amount of each group of lines and its share, the shares summing to one."""
-    amounts = [_amount(rows, lacking) for _, _, rows in groups]
+    amounts = [total_amount(rows, lacking) for _, _, rows in groups]
     shares = _shares(amounts, total)
     return tuple(
         AmountByKey(key, label, amount, share)
@@ -327,7 +331,7 @@ def work_package_amount(
     """
     if borne is None:
         return Figure(None, WORK_PACKAGE_WITHOUT_TASK)
-    return _amount([each for each in rows if each.node_id in borne], lacking)
+    return total_amount([each for each in rows if each.node_id in borne], lacking)
 
 
 def _by_work_package(
@@ -392,7 +396,7 @@ def _total_of(
         return None
     other = read_revision_for(session, project_id, revision_id)
     lacking = {each.cost_category_id: each for each in missing_rates_of(session, project_id, other)}
-    return _amount(rows_of(session, project_id, revision_id, scope), lacking)
+    return total_amount(rows_of(session, project_id, revision_id, scope), lacking)
 
 
 def estimate_indicators_of(
@@ -407,7 +411,7 @@ def estimate_indicators_of(
     rows = rows_of(session, project_id, read.revision_id, scope)
     lacking = {each.cost_category_id: each for each in missing_rates_of(session, project_id, read)}
     natures = natures_of(session, project_id, read, {each.cost_category_id for each in rows})
-    total = _amount(rows, lacking)
+    total = total_amount(rows, lacking)
     return EstimateIndicators(
         revision_id=read.revision_id,
         marked=read.marked,

@@ -28,11 +28,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 from waterfall.platform.database import SHIPPED_ROW, Base, UtcDateTime
 from waterfall.platform.tasks import BackgroundTask
 
-# The outcomes of a verification and the origins of a backup, as the contract says them (`Backup`).
-VERIFICATIONS = ("pending", "passed", "failed")
-ORIGINS = ("manual", "scheduled")
-# The verification of a backup whose archive read back whole.
+# The verification of a backup whose archive read back whole, and of one whose archive did not.
 PASSED = "passed"
+FAILED = "failed"
+# The origin of a backup an account asked for, and of one the platform scheduled.
+MANUAL = "manual"
+SCHEDULED = "scheduled"
+# The outcomes of a verification and the origins of a backup, as the contract says them (`Backup`).
+VERIFICATIONS = ("pending", PASSED, FAILED)
+ORIGINS = (MANUAL, SCHEDULED)
 # Why an external location refused a copy, as the contract says it (`ExternalBackupFailure`).
 COPY_FAILURES = (
     "location_unreachable",

@@ -10,7 +10,7 @@
 import { refresh } from "next/cache";
 
 import type { components } from "@/api/generated/schema";
-import { decode, type Outcome, type Settled, settled } from "@/api/problem";
+import { type Dated, decode, type Outcome, type Settled, settled } from "@/api/problem";
 import { serverClient } from "@/api/server";
 
 type DisplayPreferences = components["schemas"]["DisplayPreferences"];
@@ -84,12 +84,13 @@ export async function updateGridPreferences(
 export async function updateTimelinePreferences(
   timeline: string,
   preferences: TimelinePreferences | null,
-): Promise<Settled> {
-  return settled(
+): Promise<Dated> {
+  const ended = settled(
     await decode(() =>
       serverClient().PATCH("/me/preferences", { body: { timelines: { [timeline]: preferences } } }),
     ),
   );
+  return { ...ended, at: Date.now() };
 }
 
 /**
@@ -100,12 +101,13 @@ export async function updateTimelinePreferences(
 export async function updateTaskTreePreferences(
   project: string,
   preferences: TaskTreePreferences | null,
-): Promise<Settled> {
-  return settled(
+): Promise<Dated> {
+  const ended = settled(
     await decode(() =>
       serverClient().PATCH("/me/preferences", { body: { task_trees: { [project]: preferences } } }),
     ),
   );
+  return { ...ended, at: Date.now() };
 }
 
 /** Record the display mode: `default`, which follows the workstation, `light` or `dark`. */

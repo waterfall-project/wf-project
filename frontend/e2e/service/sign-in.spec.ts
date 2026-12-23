@@ -89,13 +89,13 @@ test("a local account, an account of the directory and one of the external provi
   // A person new to the provider, whom Waterfall has never seen, whatever the platform saw before:
   // her first sign-in creates her account, from the provider, without a role.
   const external = await newToTheProvider(request);
-  expect(waterfallAccount(external.email)).toBeUndefined();
-  const origins = new Map([
-    [local, "Créé dans Waterfall"],
-    [DIRECTORY, "Importé de l’annuaire"],
-    [external, "Créé par le fournisseur d’identité"],
-  ]);
   try {
+    expect(waterfallAccount(external.email)).toBeUndefined();
+    const origins = new Map([
+      [local, "Créé dans Waterfall"],
+      [DIRECTORY, "Importé de l’annuaire"],
+      [external, "Créé par le fournisseur d’identité"],
+    ]);
     for (const [person, origin] of origins) {
       const page = await workstation(browser);
       try {
@@ -199,22 +199,27 @@ test(
     // The screen aimed at, with its query.
     const aimed = `${ACCOUNT}?section=preferences&from=idle`;
     await withRealm(request, { ssoSessionIdleTimeout: 3 }, async () => {
-      const pages: Page[] = [];
-      for (const person of people) {
-        const page = await workstation(browser);
-        await signIn(page, person, ACCOUNT);
-        pages.push(page);
-      }
-      // The two hours of a session left idle, three seconds here: a real wait, the realm's clock.
-      await new Promise((resolve) => setTimeout(resolve, 4_000));
-      for (const [at, page] of pages.entries()) {
-        const person = people[at] ?? DIRECTORY;
-        await page.goto(aimed);
-        await expectSignInPage(page);
-        await again(page, person);
-        await expect(page).toHaveURL(aimed);
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mon compte");
-        await page.context().close();
+      // Each workstation is listed as soon as it is open, and the `try` which closes them covers
+      // the opening: one that fails to open leaves no other behind.
+      const sessions: { person: Person; page: Page }[] = [];
+      try {
+        for (const person of people) {
+          sessions.push({ person, page: await workstation(browser) });
+        }
+        for (const { person, page } of sessions) {
+          await signIn(page, person, ACCOUNT);
+        }
+        // The two hours of a session left idle, three seconds here: a real wait, the realm's clock.
+        await new Promise((resolve) => setTimeout(resolve, 4_000));
+        for (const { person, page } of sessions) {
+          await page.goto(aimed);
+          await expectSignInPage(page);
+          await again(page, person);
+          await expect(page).toHaveURL(aimed);
+          await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mon compte");
+        }
+      } finally {
+        await Promise.allSettled(sessions.map(({ page }) => page.context().close()));
       }
     });
   },

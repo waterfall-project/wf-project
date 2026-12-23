@@ -48,7 +48,10 @@ from waterfall.core.projects.interface import (
     project_facts,
     subproject_labels,
 )
-from waterfall.core.revisions.interface import read_revision_for
+from waterfall.core.revisions.interface import (
+    DRAFT,
+    read_revision_for,
+)
 from waterfall.platform.errors import (
     STATE_FORBIDS_OPERATION,
     VALIDATION_FAILED,
@@ -76,7 +79,7 @@ PROJECT_STATE = "ProjectState"
 UNKNOWN_SUBPROJECT = "UNKNOWN_SUBPROJECT"
 SCOPE_POINTER = "/query/scope"
 REVISION_POINTER = "/query/revision_id"
-DRAFT, MARKED = "draft", "marked"
+MARKED = "marked"
 
 
 def _refuse_before_in_progress(session: Session, project_id: UUID, state: str) -> None:

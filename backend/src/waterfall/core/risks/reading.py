@@ -66,13 +66,14 @@ from waterfall.core.risks.views import ProvisionTask, RiskMatrixCell, RiskTrend,
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Mapping, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
     from datetime import date, datetime
     from uuid import UUID
 
     from sqlalchemy.orm import Session
 
     from waterfall.core.cost_settings.interface import CategoryLabel, RiskMatrix
+    from waterfall.core.estimate.interface import IndicatorLine
     from waterfall.core.planning.interface import TaskNamed
     from waterfall.core.projects.interface import ProjectFacts, Viewer
     from waterfall.core.risks.views import RiskState
@@ -372,22 +373,36 @@ def occurred_amounts(
     its share: the only writer (``applying._frozen``) writes it with the state, and the migration
     ``0062`` refuses any base that holds a structure of risk, so none written before it exists.
     ``structures`` gives the main structure of the revisions the caller has read (#5872).
+    ``occurred_costs`` counts what is read here.
     """
-    amounts: dict[UUID, Decimal] = {}
     frozen = session.execute(
         select(RiskEvaluation.risk_id, RiskEvaluation.occurrence_frozen_cost).where(
             RiskEvaluation.project_id == project_id,
             RiskEvaluation.revision_id == revision_id,
             RiskEvaluation.state == OCCURRED,
         )
-    )
+    ).all()
+    tasks = tasks_for_indicators(session, project_id, revision_id, structures)
+    lines = lines_for_indicators(session, project_id, revision_id, tasks)
+    return occurred_costs(((risk, cost) for risk, cost in frozen), lines)
+
+
+def occurred_costs(
+    frozen: Iterable[tuple[UUID, Decimal | None]], lines: Iterable[IndicatorLine]
+) -> dict[UUID, Decimal]:
+    """Count what each risk occurred costs today, from its frozen share and the lines read.
+
+    Pure: ``frozen`` the share each occurred risk froze (``frozen_share``), ``lines`` those of the
+    revision read, of which a line whose task names a risk counts for it at its re-estimated
+    amount; any other counts nowhere. The numeric examples of WF-RIS-0050 replay it (US-4730).
+    """
+    amounts: dict[UUID, Decimal] = {}
     for risk, cost in frozen:
         if cost is None:
             msg = "an occurred risk froze its share of the cost at its occurrence"
             raise ValueError(msg)
         amounts[risk] = cost
-    tasks = tasks_for_indicators(session, project_id, revision_id, structures)
-    for line in lines_for_indicators(session, project_id, revision_id, tasks):
+    for line in lines:
         origin = line.task_origin_risk_id
         if origin is not None:
             amounts[origin] = amounts.get(origin, NOUGHT) + line.reestimated_amount

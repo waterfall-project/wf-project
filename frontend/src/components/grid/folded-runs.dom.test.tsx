@@ -673,8 +673,19 @@ describe("the row of a run, its keys and its places", () => {
     });
     const { rerender } = render(grid(shown(true)));
     await userEvent.click(differencesOnly());
-    // The three lines marked, under their summaries; every other row folded.
-    const summaries = labels().slice(0, -3);
+    // The three lines marked, under their summaries; every other row folded. The summaries are the
+    // ancestors of the lines to paste on, read in the structure of the example — not in what the
+    // grid shows, which they serve to check: a row unmarked left in view fails here.
+    const byId = new Map(pasted.nodes.items.map((node) => [node.node_id, node]));
+    const summaries: string[] = [];
+    for (
+      let parent = byId.get(pasted.nodes.items[pasted.FIRST]?.parent_id ?? "");
+      parent !== undefined;
+      parent = byId.get(parent.parent_id ?? "")
+    ) {
+      summaries.unshift(parent.task?.label ?? "");
+    }
+    expect(summaries).toHaveLength(3);
     expect(labels()).toEqual([...summaries, ...pasted.READ]);
     labelOf(pasted.READ[0] ?? "").focus();
     await userEvent.paste(pasted.copied(pasted.BLOCK));

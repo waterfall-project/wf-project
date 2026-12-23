@@ -63,7 +63,7 @@ afterEach(() => {
 });
 
 describe("the grid of the imports of a project [US-4620]", () => {
-  it("sorts by each column through its header, the address carrying the sort under the names of the contract [WF-IHM-0130-A]", async () => {
+  it("sorts by each column through its header, the address carrying the sort under the names of the contract [US-4620]", async () => {
     render(list());
     const grid = screen.getByRole("grid", { name: "Imports du projet" });
     for (const [name, column] of [
@@ -82,7 +82,7 @@ describe("the grid of the imports of a project [US-4620]", () => {
     }
   });
 
-  it("filters on the state, the text of the file name and the period of the opening, kept in the address and told by chips [WF-IHM-0130-A]", async () => {
+  it("filters on the state, the text of the file name and the period of the opening, kept in the address and told by chips [WF-IHM-0060-A] [US-4620]", async () => {
     page.search = "status=applied&filename=devis";
     render(list());
     const chips = screen.getByRole("list", { name: "Filtres actifs" });
@@ -96,7 +96,7 @@ describe("the grid of the imports of a project [US-4620]", () => {
     });
   });
 
-  it("says the list unread, its filters kept, when the API refuses them, and empty only when nothing narrows it [WF-IHM-0130-A] [US-4620]", () => {
+  it("says the list unread, its filters kept, when the API refuses them, and empty only when nothing narrows it [US-4620]", () => {
     page.search = "to=2020-01-01T00:00:00Z";
     const { unmount } = render(list(true));
     expect(screen.getByText(/La liste n’est pas lue/)).toBeVisible();
