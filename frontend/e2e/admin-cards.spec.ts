@@ -5,10 +5,10 @@
  * cards (EP-25, US-2100), measured rather than compared to an image: at the two widths of the
  * harness — 1366 points, then 911, what a zoom of 150 % leaves of it — each section is a card whose
  * commands stand at the right of its title, on its line, the principal one filled and the others
- * outlined (WF-IHM-0100); the column of the screen is centred and bounded; the card of the accounts
- * ends right under the lowest text or control it shows, within its padding; the matrix of the
- * permissions keeps its header and its column « Fonction » in view as it scrolls (#3088); «
- * Sauvegarder maintenant » is filled, and the deposit of a backup of another installation a card
+ * outlined; the column of the screen is centred and bounded; the card of the accounts ends right
+ * under the lowest text or control it shows, within its padding; the matrix of the permissions
+ * keeps its header and its column « Fonction » in view as it scrolls (#3088);
+ * « Sauvegarder maintenant » is filled, and the deposit of a backup of another installation a card
  * whose « Déposer » stands at the right of its field; the journal of audit is tight, fills its
  * window, its table in a card without a title of section, no count under its title, its column «
  * Projet » whole. That the screens are walked entirely by the keyboard, their contrast measured in

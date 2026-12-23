@@ -702,7 +702,7 @@ describe("a filter of the list of the projects the server refuses", () => {
     expect(markup).toContain("Filter by code");
   });
 
-  it("says the period of the last marking refused at its field, instead of the grid, the panel kept", async () => {
+  it("says the period of the last marking refused at its field, instead of the grid, the panel kept [US-4770]", async () => {
     refuse("portfolio_projects_marking_period_inverted");
     const markup = await render(ProjectsPage, {
       last_marked_at_from: "2026-04-01",

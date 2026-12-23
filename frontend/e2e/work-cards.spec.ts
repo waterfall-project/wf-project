@@ -5,10 +5,10 @@
  * image: the planning, the estimate, the remaining to commit and the task tree stay tight — their
  * card is as wide as the window leaves it, in no centred column —, the card fills the window, the
  * grid is as wide as the body of its card, the height of its rows is the one it had (`ROW`), and
- * the planning start date lies in the card, not under the title (WF-IHM-0100-A). That the screens
- * are walked entirely by the keyboard, their contrast measured in both modes and nothing lost at
- * 911 points — a zoom of 150 % — is proven by `accessibility.spec.ts`, which draws them from the
- * table of the functions.
+ * the planning start date lies in the card, not under the title. That the screens are walked
+ * entirely by the keyboard, their contrast measured in both modes and nothing lost at 911 points —
+ * a zoom of 150 % — is proven by `accessibility.spec.ts`, which draws them from the table of the
+ * functions.
  *
  * US-2140/L2 adds the actual costs — their grid in a card of work beside the journal of the
  * imports, a card of its own, the title saying no count of lines —, the timelines — the choice a

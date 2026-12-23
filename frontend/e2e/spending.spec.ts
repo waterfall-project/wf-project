@@ -34,7 +34,7 @@ test("leads from the estimate to the spending projection on the reference budget
   await expect(
     figure.getByRole("img", { name: /^Barres empilées de la dépense/ }).locator("svg"),
   ).toBeVisible();
-  // The values of the chart are read in a table [WF-IHM-0130-A].
+  // The values of the chart are read in a table [US-2050].
   await figure.getByText("Valeurs du graphique").click();
   await expect(figure.getByRole("table").getByRole("columnheader")).toHaveText([
     "Nature de coût",
