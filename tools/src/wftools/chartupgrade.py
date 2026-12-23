@@ -22,10 +22,10 @@ under (#3726): a commit labels its images, whose digests are thus never those of
 
 On a cluster of kind made for it, as ``wftools.charttrial`` makes its own, N is installed, two
 instances of the API and two of the front, and the first administrator signs in. Then, the session
-of that administrator held through each passage by requests none of which may fail
-(``wftools.chartload``), whose cookies are the same from the first to the last — no one is signed
-out (WF-EXP-0030-A) —, and the pods of the data components, PostgreSQL, Redis and the storage, the
-same through all, none replaced nor restarted:
+of that administrator held through each passage by requests none of which may fail, but those a new
+image of PostgreSQL or Redis refuses (below) (``wftools.chartload``), whose cookies are the same
+from the first to the last — no one is signed out (WF-EXP-0030-A) —, and the pods of the data
+components, PostgreSQL, Redis and the storage, the same through all, none replaced nor restarted:
 
 - the upgrade to N+1: its migrations first, by the hook of the chart, then the instances one by
   one — every pod of the platform's images is of N+1, and was made after the migrations ended —;
@@ -59,8 +59,22 @@ pod, and the trial admits it (the author's decision of 2026-12-09, #5967). The r
 the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps none. PostgreSQL and
 Redis have no such exception: their pods are held even if their own checksum changed — but for the
 version that announces it, by an entry of ``tools/upgrade-known.toml`` (``wftools.upgradeknown``,
-US-5110): Redis made anew, its users signed out, then signed in again. The
-supervision is not held so: a version that changes its rules or its dashboards restarts it, by
+US-5110): Redis made anew, its users signed out, then signed in again.
+
+A database of one instance cannot change its image without an interruption: a passage that changes
+the image of PostgreSQL or of Redis admits the requests that fail while its pod is replaced, and
+those alone (the author's decision of 2026-12-23, #7268): the refusal of that component,
+``WATERFALL_COMPONENT_UNAVAILABLE;database`` or ``;cache``, by a request in flight between the
+last moment the Service led to the old pod and the first it led to the new one, as observed
+(``wftools.chartreplacement``). A replacement whose looks leave too long a hole admits nothing.
+Requests are then held a while more, and the trial fails if too few are: any other failure, or a
+refusal of a request begun after the pod was back, still fails it, a session Redis lost included,
+unless such an entry admits it. The requests held after the passage do not count toward the least
+it must hold. A passage that changes neither image admits no failure of this kind. The refusals
+admitted here are taken out before the entry is judged on what remains: the tally it rebuilds has
+not the times of the requests, which the window is read against.
+
+The supervision is not held so: a version that changes its rules or its dashboards restarts it, by
 design, and no request of a user goes through it.
 
 The cluster is deleted at the end, whatever the outcome; what the pods said is printed first when
@@ -76,6 +90,7 @@ import tempfile
 import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -85,6 +100,7 @@ from wftools import (
     chartauthority,
     chartconsole,
     chartload,
+    chartreplacement,
     chartrun,
     charttrial,
     kubetools,
@@ -424,7 +440,8 @@ class Upgrade:
         """Hold that the pods of the data components are those there were, none restarted.
 
         A pod whose image the passage changed is an exception: the chart cannot change an image
-        without replacing its pod, and it is the change of the image that does. A pod of the
+        without replacing its pod, and it is the change of the image that does; what it refuses
+        meanwhile, ``under_load`` admits for PostgreSQL and Redis. A pod of the
         storage whose ``checksum/configuration`` changed is the other: Garage reads its
         configuration at its start only, so the passage that changes it replaces the pod (the
         author's decision of 2026-12-09, #5967). Nothing else is spared: #4089 protects the
@@ -582,6 +599,10 @@ class Upgrade:
     ) -> frozenset[str]:
         """Run a passage under requests of the signed-in administrator, none of which may fail.
 
+        But the refusals of PostgreSQL or Redis while the passage replaces its pod for a new image,
+        which ``wftools.chartreplacement`` observes and admits, and the gaps an entry of
+        ``wftools.upgradeknown`` announces, judged after them on what remains.
+
         What the serving pods said at the first failure of a request is printed, the passage
         itself failed or not. Return the pods of Redis an entry lets the passage replace, after
         which the administrator signed in again (``wftools.upgradeknown``).
@@ -590,12 +611,18 @@ class Upgrade:
         before = upgradeknown.templates(self.data_listing("list the pods of Redis"))
         serving_before = self.pods() if self.known else {}
         said: list[str] = []
+        look = partial(chartreplacement.look, trial.read, trial.kubectl, DATA_PODS)
         try:
             with (
                 chartload.requests_held(trial.sender(), browser, trial.platform, ADMIN) as held,
                 self.witnessed(held) as said,
             ):
-                passage()
+                with chartreplacement.watched(look) as looks:
+                    passage()
+                    passed = held.sent  # those of the passage itself, not held after it
+                windows = chartreplacement.windows_of(looks)
+                if windows:
+                    chartreplacement.hold_after(held)
         finally:
             for witness in said:
                 print(
@@ -603,13 +630,17 @@ class Upgrade:
                     file=sys.stderr,
                     flush=True,
                 )
+        kept = chartreplacement.admit(held, windows, what)
+        admitted = len(held.failed) - len(kept.failed)
         after = upgradeknown.templates(self.data_listing("list the pods of Redis"))
         if renewed := upgradeknown.renewed(self.known, before, after):
-            held = upgradeknown.unexplained(
-                held, n_serves=self.n_serves(serving_before, self.pods())
+            # After ``admit``, not before: the tally ``unexplained`` rebuilds has no times.
+            kept = upgradeknown.unexplained(
+                kept, n_serves=self.n_serves(serving_before, self.pods())
             )
-        chartload.check_uninterrupted(held)
-        print(f"  {held.sent} requests were held through {what}, none failed", flush=True)
+        chartload.check_uninterrupted(kept, passed)
+        but = f" but the {admitted} admitted" if admitted else ""
+        print(f"  {held.sent} requests were held through {what}, none failed{but}", flush=True)
         if renewed:
             upgradeknown.sign_in_again(browser, trial.platform, ADMIN)
         return renewed

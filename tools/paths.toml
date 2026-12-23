@@ -434,6 +434,7 @@ paths = [
     "tools/src/wftools/chartk3s.py",
     "tools/src/wftools/chartload.py",
     "tools/src/wftools/chartplan.py",
+    "tools/src/wftools/chartreplacement.py",
     "tools/src/wftools/chartreplay.py",
     "tools/src/wftools/chartrestoretest.py",
     "tools/src/wftools/chartrun.py",
