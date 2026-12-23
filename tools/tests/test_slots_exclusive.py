@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 import pytest
-from test_slots import HANDSHAKE, SLOTS, plan, wait_for
+from test_slots import HANDSHAKE, SLOTS, plan, ready_then_sleep, wait_for
 
 from wftools import heavyturns, slots
 
@@ -288,7 +288,7 @@ def test_an_exclusive_run_interrupted_while_its_command_runs_frees_every_slot(
 ) -> None:
     """US-2210: a measure stopped while its command runs relays the signal and frees every slot."""
     ready = tmp_path / "ready"
-    script = f"import time\nopen({str(ready)!r}, 'w')\ntime.sleep(60)\n"
+    script = "import time\n" + ready_then_sleep(ready, 60)
     run = start(tmp_path, "--exclusive", [sys.executable, "-c", script])
     try:
         wait_for(ready)
