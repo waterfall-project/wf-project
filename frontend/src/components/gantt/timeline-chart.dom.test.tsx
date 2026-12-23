@@ -72,11 +72,10 @@ function rowOf(number: number): TimelineTask {
   return row;
 }
 
-// The studies, the detailed studies, the design review, the reception of the studies — a
-// milestone —, the design file and the control station. Stacked in the order of the plan: the
-// studies in the first lane, the detailed studies and the design review in the second, the design
-// file — which overlaps the studies and the detailed studies — in the third, the control station in
-// the first, after the studies.
+// The studies, the detailed studies, the design review, the reception of the studies (a milestone),
+// the design file and the control station. Stacked in the order of the plan: the studies in the
+// first lane, the detailed studies and the design review in the second, the design file, which
+// overlaps both, in the third, the control station in the first, after the studies.
 const STUDIES = rows(1, 2, 5, 6, 7, 8);
 
 /** The frieze of the steering committee over tasks, the lanes and the colours kept given. */
@@ -94,6 +93,7 @@ function friezeOf(
         kept={kept}
         colors={colors}
         provenance={{ project: PROJECT, code: "PRJ-001", revision: "Révision en cours" }}
+        readAt={undefined}
         scheduledAt={SCHEDULED_AT}
         scope="timelines:test"
       />

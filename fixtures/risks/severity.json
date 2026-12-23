@@ -1,0 +1,41 @@
+{
+  "summary": "La gravité d'un risque, sur un projet dont l'autre tâche est chiffrée à 900 : deux lignes ajoutées de 120 et 80 donnent 200 ; une ligne ajoutée de 300 et une tâche abandonnée de 60 et 40, 200, qui est aussi le coût à la survenance ; une ligne portée de 100 à 130, 30 ; une ligne de 1 000 repoussée à l'année suivante à 3 % d'inflation, 30 ; une tâche de 100 seulement abandonnée, −100, une provision nulle et un devis inchangé de 1 000 (WF-RIS-0080, WF-RIS-0050). Les montants sont par catégorie de coût.",
+  "examples": [
+    "WF-RIS-0080-A#3a9a16157bae",
+    "WF-RIS-0080-A#b9862643d55d",
+    "WF-RIS-0080-A#f6d9bb91f45c",
+    "WF-RIS-0080-A#a89181f35d17",
+    "WF-RIS-0080-A#bf900fdf50f0",
+    "WF-RIS-0050-A#805fb12808c2"
+  ],
+  "added": {
+    "base": {"Études": "900.00"},
+    "own": {"Études": "900.00", "Matériel": "120.00", "Transport": "80.00"},
+    "severity": "200.00"
+  },
+  "replaced": {
+    "base": {"Études": "900.00", "Montage": "60.00", "Câbles": "40.00"},
+    "own": {"Études": "900.00", "Matériel": "300.00"},
+    "severity": "200.00",
+    "occurrence_cost": "200.00"
+  },
+  "modified": {
+    "base": {"Études": "900.00", "Câbles": "100.00"},
+    "own": {"Études": "900.00", "Câbles": "130.00"},
+    "severity": "30.00"
+  },
+  "pushed": {
+    "inflation_rate": "0.03",
+    "reference_year": 2026,
+    "line": "1000.00",
+    "severity": "30.00"
+  },
+  "abandoned": {
+    "base": {"Études": "900.00", "Montage": "100.00"},
+    "own": {"Études": "900.00"},
+    "severity": "-100.00",
+    "probability": "0.30",
+    "provision": "0.00",
+    "estimate": "1000.00"
+  }
+}

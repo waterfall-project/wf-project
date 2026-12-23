@@ -657,8 +657,10 @@ test("a block from a spreadsheet whose columns are in another order than the gri
   // only while applying), choosing asks again and drops the judgement in progress, and nothing
   // recomputed overwrites the mode. Why the click did not take is a hypothesis: the report that
   // comes in moving the 16 px radios of the centred dialog, or an opening animation of the Radix
-  // dialog. So the click is made after the reading and made again until the radio is checked, the
-  // delay of the check unchanged. Without it, 20 runs out of 20 passed: the cause is not proved.
+  // dialog. So the click is made after the reading and made again until the radio is checked. The
+  // check waited once, for the default delay of `expect` (10 s on the chain); it now waits 2 s at
+  // each try, the tries bounded together by `WORKING`, 15 s. With and without this fix (the wait
+  // for the report and the click made again), 20 runs out of 20 passed: the cause is not proved.
   await expect(dialog.getByRole("status")).not.toContainText("Lecture du compte rendu", {
     timeout: WORKING,
   });

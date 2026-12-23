@@ -24,6 +24,7 @@ from wftools import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from wftools.mockstructure import JsonObject
@@ -51,8 +52,11 @@ def _written(directory: Path) -> dict[str, str]:
     }
 
 
+@pytest.mark.story("US-4830")
 def test_two_runs_in_a_row_write_the_same_examples(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    forget_generation: Callable[[], None],
 ) -> None:
     # #792: the generator reads nothing it wrote itself — a run may not read the state the previous
     # run left. The fixtures are copied without what ``make mock-data`` writes, the generator runs
@@ -64,10 +68,15 @@ def test_two_runs_in_a_row_write_the_same_examples(
     for name in generated:
         (fixtures / name).unlink()
     monkeypatch.setattr(mockwitness, "FIXTURES", fixtures)
+    # This test changes what the generator reads — the fixtures it reads by hand —: it launches
+    # the generator itself, each run assembling its examples anew, not the memo of the session
+    # (US-4830).
+    forget_generation()
     mockdata.write(fixtures)
     first = _written(fixtures)
     assert {*generated} <= first.keys()
     assert f"{mockdata.VOLUME}/cost_categories.json" in first
+    forget_generation()
     mockdata.write(fixtures)
     assert _written(fixtures) == first
 
@@ -571,23 +580,30 @@ def test_every_view_of_the_portfolio_is_read_today(volumes: dict[str, Any]) -> N
             assert example["value"]["scope"]["as_of"] == "2026-06-03", name
 
 
-def test_the_roles_of_the_workload_are_those_of_the_universe() -> None:
-    roles = {
-        role["resource_role_id"]: role
-        for role in mockwitness.by_identifier("resource_roles", "resource_role_id")
-    }
-    workload = mockwitness.fixture("portfolio_workload")
+@pytest.mark.story("US-4850")
+@pytest.mark.parametrize(
+    "name", ["portfolio_workload", "portfolio_workload_org_node", "portfolio_workload_completed"]
+)
+def test_the_roles_of_the_workload_are_those_of_the_universe(name: str) -> None:
+    # [US-4850] #6168, #6183: every role of the plan is one the first example of listResourceRoles
+    # gives, the one the fake back serves, under the same identifier, label and capacity.
+    first = first_example("reference.yaml", "listResourceRoles")
+    assert "fixtures/api/resource_roles_reference.json" in first
+    listed = mockwitness.fixture("resource_roles_reference")["items"]
+    roles = {role["resource_role_id"]: role for role in listed}
+    # The roles of the witness among them, untouched.
+    witness = mockwitness.fixture("resource_roles")["items"]
+    assert [roles[role["resource_role_id"]] for role in witness] == witness
+    workload = mockwitness.fixture(name)
     # By label in code points, then identifier (#4507).
     active = sorted((role["label"], key) for key, role in roles.items() if role["is_active"])
     assert [role["resource_role_id"] for role in workload["roles"]] == [key for _, key in active]
     for role in workload["roles"]:
         known = roles[role["resource_role_id"]]
         assert role["label"] == known["label"]
-        # The monthly hours of the role, all its people counted: the headcount is not a factor. The
-        # three hundred projects take those of the reference set, not the witness's (US-4440): the
-        # roles have the ids of the universe above, and the ratio is that of each month's hours.
+        # The monthly hours of the role, all its people counted: the headcount is not a factor.
+        assert role["capacity_monthly_hours"] == known["capacity"]["monthly_hours"]
         capacity = Decimal(role["capacity_monthly_hours"])
-        assert capacity > 0
         assert [month["month"] for month in role["months"]] == workload["months"]
         for month in role["months"]:
             ratio = (Decimal(month["hours"]) / capacity).quantize(Decimal("0.0001"))
@@ -793,22 +809,27 @@ def test_the_missing_rates_are_those_the_estimate_indicators_name() -> None:
     assert mockwitness.fixture("missing_rates") == indicators["total"]["params"]["missing_rates"]
 
 
-def test_two_runs_write_the_same_bytes(
-    universe_computed: tuple[dict[str, Any], dict[str, Any]],
-) -> None:
+@pytest.mark.story("US-4830")
+def test_two_runs_write_the_same_bytes(forget_generation: Callable[[], None]) -> None:
     # What is compared is how the examples are assembled, not the whole computation: a run reads
     # again what an earlier one of the process left in its caches (`functools.cache`) — the dated
     # structure and its readings, the drawn invoices, the witness and the rates of the portfolio:
     # `mockdating._schedule`, `mockcore._core`, `mockindicators._read`, `mockcosts.drawn`,
     # `mockportfolio._witness`, `mockportfoliotime._rates`. Clearing them would cost some thirty
-    # seconds a run, for little (#653).
+    # seconds a run, for little (#653). The two runs compared here are two assemblies of the entry
+    # points of the generation: each assembles anew, the memo of the session emptied between them
+    # (US-4830), so that the comparison says something of the assembly and not of the memo alone.
+    forget_generation()
     first = {name: mockdata.render(example) for name, example in mockvolumes.volumes().items()}
+    forget_generation()
     second = {name: mockdata.render(example) for name, example in mockvolumes.volumes().items()}
     assert first == second
-    # The named examples too, assembled anew against those the session shares.
-    _, named = universe_computed
+    # The named examples too: two fresh assemblies, the memo of the session emptied before each.
+    forget_generation()
+    named = {name: mockdata.render(example) for name, example in mockdata.named().items()}
+    forget_generation()
     anew = {name: mockdata.render(example) for name, example in mockdata.named().items()}
-    assert anew == {name: mockdata.render(example) for name, example in named.items()}
+    assert anew == named
 
 
 def test_an_example_is_written_one_line_per_item() -> None:
@@ -833,7 +854,6 @@ def test_an_object_below_the_value_that_holds_a_long_list_is_laid_out_too() -> N
     assert f'    "levels": {{"items":{json.dumps(short, separators=(",", ":"))}}}' in lines
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_the_written_volumes_and_readings_check_up_to_date(tmp_path: Path) -> None:
     assert mockdata.main([], tmp_path) == 0
     volume = tmp_path / mockdata.VOLUME
@@ -843,7 +863,6 @@ def test_the_written_volumes_and_readings_check_up_to_date(tmp_path: Path) -> No
     assert mockdata.main(["--check"], tmp_path) == 0
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_an_outdated_missing_or_left_over_volume_fails_the_check(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -867,7 +886,6 @@ def test_an_outdated_missing_or_left_over_volume_fails_the_check(
     assert "run make mock-data" in capsys.readouterr().err
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_any_entry_left_over_or_unreadable_fails_the_check(tmp_path: Path) -> None:
     mockdata.write(tmp_path)
     volume = tmp_path / mockdata.VOLUME
@@ -884,7 +902,6 @@ def test_any_entry_left_over_or_unreadable_fails_the_check(tmp_path: Path) -> No
     ]
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_writing_removes_a_file_the_generator_no_longer_makes(tmp_path: Path) -> None:
     volume = tmp_path / mockdata.VOLUME
     volume.mkdir()
@@ -902,7 +919,6 @@ def test_writing_removes_a_file_the_generator_no_longer_makes(tmp_path: Path) ->
     ]
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_a_directory_left_over_is_not_sent_to_make_mock_data(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -914,7 +930,6 @@ def test_a_directory_left_over_is_not_sent_to_make_mock_data(
     assert "run make mock-data" not in err
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_the_examples_are_written_with_plain_line_ends_whatever_was_there(tmp_path: Path) -> None:
     volume = tmp_path / mockdata.VOLUME
     volume.mkdir()

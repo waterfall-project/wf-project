@@ -296,11 +296,18 @@ function Dismiss({ onClear, told }: { readonly onClear: () => void; readonly tol
 export function SentenceNotice({
   sentence,
   onClear,
+  onDismissed,
 }: {
   readonly sentence: string;
   readonly onClear: () => void;
+  /** Once dismissed: where the screen gives the focus back, taken away with the button. */
+  readonly onDismissed: () => void;
 }) {
   const sentenceId = useSentenceId(undefined);
+  const dismissed = () => {
+    onClear();
+    onDismissed();
+  };
   return (
     <div className={ALERT}>
       <div role="alert" className="space-y-1">
@@ -308,7 +315,7 @@ export function SentenceNotice({
           <CircleAlert aria-hidden="true" className={ICON} />
           {sentence}
         </p>
-        <Dismiss onClear={onClear} told={sentenceId} />
+        <Dismiss onClear={dismissed} told={sentenceId} />
       </div>
     </div>
   );

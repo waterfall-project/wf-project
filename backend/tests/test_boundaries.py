@@ -611,6 +611,51 @@ def test_a_module_may_use_an_interface_in_a_package_but_none_of_its_files(sample
     assert "sample.core.projects.tables -> sample.core.settings.interface.rates" in result.stdout
 
 
+ABOVE_THE_CORE = ["api.routes", "worker.tasks", "witness.filling"]
+
+
+@pytest.mark.story("US-3480")
+@pytest.mark.parametrize("module", ABOVE_THE_CORE)
+def test_above_the_core_a_module_is_used_through_its_interface(sample: Path, module: str) -> None:
+    # The package imports its files, and a name they declare is imported from the package:
+    # neither is judged, the edge to the interface being ignored.
+    code = (
+        "from sample.core.accounts import interface\n"
+        "from sample.core.settings.interface import RATE\n"
+    )
+    result = lint(sample, module, code)
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.story("US-3480")
+@pytest.mark.parametrize("module", ABOVE_THE_CORE)
+def test_above_the_core_the_schema_may_be_imported_with_the_tables_it_imports(
+    sample: Path, module: str
+) -> None:
+    # The chain through the schema is indirect: `allow_indirect_imports` is there for it.
+    (sample / "sample" / "schema.py").write_text("from sample.core.projects import tables\n")
+    result = lint(sample, module, "from sample import schema\n")
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.story("US-3480")
+@pytest.mark.parametrize("module", ABOVE_THE_CORE)
+@pytest.mark.parametrize(
+    "imported_module",
+    ["core.accounts.tables", "core.settings.interface.rates", "core.settings"],
+)
+@pytest.mark.parametrize("typing_only", [False, True])
+def test_above_the_core_nothing_but_the_interface_of_a_module_is_imported(
+    sample: Path, module: str, imported_module: str, typing_only: bool
+) -> None:
+    code = f"import sample.{imported_module}\n"
+    if typing_only:
+        code = f"from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    {code}"
+    result = lint(sample, module, code)
+    assert result.returncode == 1, result.stdout
+    assert f"sample.{module} -> sample.{imported_module}" in result.stdout
+
+
 @pytest.mark.requirement("WF-QUA-0040-A")
 @pytest.mark.parametrize("module", ["bootstrap", "api.__init__", "core.projects.tables"])
 def test_nothing_imports_the_loader_of_the_witness(sample: Path, module: str) -> None:

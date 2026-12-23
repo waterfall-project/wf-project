@@ -151,7 +151,7 @@ test("the home lists the projects the user contributes to, a filter by default t
   await expect(chips).toContainText("Projets : Mes projets (par défaut)");
 });
 
-test("the home sorts its projects and filters them by state on the server, from the address (#522) @shared [WF-IHM-0130-A]", async ({
+test("the home sorts its projects and filters them by state on the server, from the address (#522) @shared [US-0660] [US-1030]", async ({
   browser,
   page: shared,
   playwright,
@@ -199,7 +199,7 @@ test("the home sorts its projects and filters them by state on the server, from 
   }
 });
 
-test("the home filters its projects by the period of their last modification on the server, from the address, the focus kept (#522) @shared [WF-IHM-0130-A]", async ({
+test("the home filters its projects by the period of their last modification on the server, from the address, the focus kept (#522) @shared", async ({
   browser,
   page: shared,
   playwright,
@@ -242,7 +242,7 @@ test("the home filters its projects by the period of their last modification on 
   }
 });
 
-test("a project, its settings and its lifecycle show what the fake back serves, and offer the commands the project lists: its modification, those of its lists, and the exits @shared [WF-CYC-0060]", async ({
+test("a project, its settings and its lifecycle show what the fake back serves, and offer the commands the project lists: its modification, those of its lists, and the exits @shared [WF-CYC-0060-A]", async ({
   page,
 }) => {
   test.skip(inService, FAKE_BACK_ONLY);
@@ -376,7 +376,7 @@ test("creates a project from the home, then modifies the identity of a project o
   }
 });
 
-test("an exit of the lifecycle is confirmed, naming the state it leads to and asking what becomes of the current revision, before the API applies it @shared [WF-CYC-0090] [WF-CYC-0090-A]", async ({
+test("an exit of the lifecycle is confirmed, naming the state it leads to and asking what becomes of the current revision, before the API applies it @shared [WF-CYC-0090-A]", async ({
   page,
 }) => {
   test.skip(inService, FAKE_BACK_ONLY);
@@ -609,7 +609,7 @@ test("the settings of a project edit the work breakdown in its grid: an order it
 // The twins, in the service alone: the paths above that write, played on a project the account of
 // the run creates, which it manages as its creator and no other path reads.
 
-test("a project created shows its settings and its lifecycle as the service keeps them, and offers the commands its creator is given @shared [WF-CYC-0060] [WF-PRJ-0060-A]", async ({
+test("a project created shows its settings and its lifecycle as the service keeps them, and offers the commands its creator is given @shared [WF-PRJ-0060-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -642,7 +642,7 @@ test("a project created shows its settings and its lifecycle as the service keep
   );
 });
 
-test("the sub-projects of a project created are written, modified and deleted, each kept by the service and read anew @shared [WF-PRJ-0050-A]", async ({
+test("the sub-projects of a project created are written, modified and deleted, each kept by the service and read anew (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0050-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -684,7 +684,7 @@ test("the sub-projects of a project created are written, modified and deleted, e
   await expect(subprojects.getByRole("row", { name: new RegExp(`^${code}`) })).toHaveCount(0);
 });
 
-test("the work breakdown of a project created is written, element by element, kept by the service and read anew @shared [WF-PRJ-0020-A]", async ({
+test("the work breakdown of a project created is written, element by element, kept by the service and read anew (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0020-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -722,7 +722,7 @@ test("the work breakdown of a project created is written, element by element, ke
   await expect(tree.getByRole("row").last()).toHaveText("2 lots et 2 postes");
 });
 
-test("an exit of the lifecycle of a project in pricing is confirmed, naming the state it leads to and asking what becomes of the current revision, and is kept by the service @shared [WF-CYC-0090] [WF-CYC-0090-A]", async ({
+test("an exit of the lifecycle of a project in pricing is confirmed, naming the state it leads to and asking what becomes of the current revision, and is kept by the service (FBS-4.9) @shared [WF-INTF-0010-A] [WF-CYC-0090-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -763,7 +763,7 @@ test("an exit of the lifecycle of a project in pricing is confirmed, naming the 
   await expect(commands.getByRole("button")).toHaveCount(0);
 });
 
-test("the contributors of a project created are written on the screen, the quality of another account changed, kept by the service and read anew @shared [WF-PRJ-0060-A]", async ({
+test("the contributors of a project created are written on the screen, the quality of another account changed, kept by the service and read anew (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0060-A]", async ({
   browser,
   page,
   playwright,
@@ -812,7 +812,7 @@ test("the contributors of a project created are written on the screen, the quali
   }
 });
 
-test("a labour line of a role of a service proposes the accounts of the service on the settings, the list unchanged until the proposal is confirmed and saved @shared [WF-PRJ-0070-A] [WF-PRJ-0060-A]", async ({
+test("a labour line of a role of a service proposes the accounts of the service on the settings, the list unchanged until the proposal is confirmed and saved (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0070-A] [WF-PRJ-0060-A]", async ({
   browser,
   page,
   playwright,

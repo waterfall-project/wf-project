@@ -283,7 +283,7 @@ test("sets the schedule of the backups whole, its time in universal time, after 
   await expect(schedule).toContainText("14 sauvegardes conservées");
 });
 
-test("sorts and filters the backups by the server, under the names of the contract, back to their first page [WF-IHM-0130-A]", async ({
+test("sorts and filters the backups by the server, under the names of the contract, back to their first page", async ({
   page,
 }) => {
   await page.goto("/admin/backups?offset=5");
@@ -397,7 +397,7 @@ test("sorts, searches and filters the accounts by the server, under the names of
   await expect(toggle).toBeFocused();
 });
 
-test("sets the reading of the accounts of the identity provider in a card under the table, its command at the right of its title, its state and its periodicity in its body [WF-IHM-0100-A]", async ({
+test("sets the reading of the accounts of the identity provider in a card under the table, its command at the right of its title, its state and its periodicity in its body [US-2100]", async ({
   page,
 }) => {
   await page.goto("/admin/users");
@@ -545,7 +545,7 @@ test("deletes an access role from its row once confirmed, its deletion unavailab
   ).toBeChecked();
 });
 
-test("filters the access roles by their kind and between bounds of their holders, under the names of the contract [WF-IHM-0130-A]", async ({
+test("filters the access roles by their kind and between bounds of their holders, under the names of the contract [US-0380]", async ({
   page,
 }) => {
   await page.goto("/admin/access-roles");
@@ -649,7 +649,7 @@ test("enters the node an account is attached to in its cell, among the active no
   }
 });
 
-test("picks accounts one by one or all at once, and lifts the selection from the bar above the table [WF-IHM-0040-A] [WF-IHM-0100-A] #2916", async ({
+test("picks accounts one by one or all at once, and lifts the selection from the bar above the table [WF-IHM-0040-A] #2916", async ({
   page,
 }) => {
   await page.goto("/admin/users");

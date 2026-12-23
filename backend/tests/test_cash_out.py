@@ -126,30 +126,23 @@ def test_a_delay_moves_the_forecast_and_leaves_the_past_where_the_documents_are(
 
 
 @pytest.mark.requirement("WF-IND-0100-A")
-def test_the_cash_out_of_the_witness_is_the_example_but_for_the_occurrence(
+def test_the_cash_out_of_the_witness_is_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # « La somme des décaissements à venir égale le reste à engager, provisions des risques
     # identifiés comprises. » The witness read on 3 June 2026: the past is the example's, month for
-    # month, and the forecast too, the provision of 751 included (EP-08), but for the two lines the
-    # occurrence of 752 added, 200, of tasks completed, which the example puts in June (#4278; the
-    # forecast is otherwise the same to the cent, #3564); the sum of the forecast is the remaining
-    # of the witness, the projection of the project manager less the actual cost at the day, as the
-    # example's is.
+    # month, and the forecast too, to the cent, the provision of 751 included (EP-08; #3564) — the
+    # two lines the occurrence of 752 added, of tasks completed, counted by neither (WF-RAE-0010;
+    # #6645) —; the sum of the forecast is the remaining of the witness, the projection of the
+    # project manager less the actual cost at the day, as the example's is.
     monkeypatch.setattr("waterfall.api.indicator_curves.utc_now", lambda: READ_AT)
     url = f"{PROJECTS}/{PRJ_001}/indicators/{COST_CURVE}"
     body = read(api, witness, realm, f"{url}{DELAYED}")
     expected = example("cost_curve_payment_delays")
-    provision = D("200.00")
-    got, wanted = months(body), months(expected)
-    assert [(month, past) for month, past, _ in got] == [(m, p) for m, p, _ in wanted]
-    assert {
-        m: D(want) - D(have) for (m, _, have), (_, _, want) in zip(got, wanted, strict=True)
-    } == {month: provision if month == "2026-06" else D(0) for month, _, _ in wanted}
-    forecast = sum((D(each) for _, _, each in got), D(0))
+    assert months(body) == months(expected)
+    forecast = sum((D(each) for _, _, each in months(body)), D(0))
     projection = series(body, "project_manager_projection")
     assert D(projection[-1][1]) - D(projection[0][1]) == forecast
-    assert forecast == D(sum((D(each) for _, _, each in wanted), D(0))) - provision
     assert body["cash_out_by_month"] is not None
     assert read(api, witness, realm, url)["cash_out_by_month"] is None
 

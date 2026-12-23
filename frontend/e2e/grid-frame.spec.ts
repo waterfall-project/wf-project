@@ -564,7 +564,7 @@ const CARD_SCREENS = [
 ] as const;
 
 for (const { address, widths, height, folded, scrolls, grid: which } of CARD_SCREENS) {
-  test(`${address}: the cards of figures leave the totals of the grid in the window at 911 points as at 1366 [WF-IHM-0100-A]`, async ({
+  test(`${address}: the cards of figures leave the totals of the grid in the window at 911 points as at 1366 [US-0710]`, async ({
     page,
   }) => {
     await compile(page.request, address);

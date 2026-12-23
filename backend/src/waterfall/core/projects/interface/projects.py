@@ -518,7 +518,7 @@ def rate_followers(written: UUID | None, rated: Collection[UUID]) -> Select[UUID
     activity bears one, ``None`` then: there is nothing to keep out.
 
     The rule of the rate that prices a project is written twice, here for the projects it reaches
-    and in ``cost_settings.interface.hourly_rates.resolved_rates`` for the rate a project reads: the
+    and in ``cost_settings.interface.hourly_rates.resolve_rates`` for the rate a project reads: the
     layers forbid one module to hold both, so that they change together.
 
     The activity of a project is read here without its lock: a rate is written under the lock of

@@ -67,17 +67,24 @@ PARTITION_PARTS = text(
 )
 
 
+# A name PostgreSQL makes up from that of a partition, for a constraint or an index. Cut at 63
+# bytes, it keeps only the first figures of the identifier of the project: two projects that share
+# them clash, and the second is numbered and cut shorter, ``_id__key`` against ``_id_key1`` (#7153).
+# Only its kind is kept; the table and the definition stand beside it, in the description.
+MADE_UP = re.compile(r"\b\w+?_p_[0-9a-f]{1,32}_(?:\w*?_)??(pkey|fkey|key|idx|excl|check)\d*\b")
+
+
 def partition_parts(connection: Connection, project_id: UUID) -> list[tuple[str, str, str]]:
     """Describe the partitions of a project, but for their names.
 
-    The identifier of the project, whole or cut short in the name of an index, becomes ``P``; the
-    number the server gives a name — of a key that names a partition, of an internal trigger —
-    becomes ``N``.
+    A name made up from that of a partition becomes ``P_`` and its kind; the identifier of the
+    project elsewhere becomes ``P``; the number the server gives a name — of a key that names a
+    partition, of an internal trigger — becomes ``N``. A part more or less still tells.
     """
     suffix = f"_p_{project_id.hex}"
 
     def unnamed(value: str) -> str:
-        value = value.replace(str(project_id), "P")
+        value = MADE_UP.sub(r"P_\1", value.replace(str(project_id), "P"))
         return re.sub(r"_\d+\b", "_N", re.sub(r"_p_[0-9a-f]{1,32}", "_p_P", value))
 
     rows = connection.execute(PARTITION_PARTS, {"suffix": suffix})

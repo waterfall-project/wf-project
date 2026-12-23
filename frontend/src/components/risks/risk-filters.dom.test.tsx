@@ -70,7 +70,7 @@ beforeEach(() => {
 });
 
 describe("the address of the register of the risks", () => {
-  it("reads the zones, the bounds of each column of figures and the period of the last review, and asks them of the server under the names of the contract [WF-IHM-0130-A]", () => {
+  it("reads the zones, the bounds of each column of figures and the period of the last review, and asks them of the server under the names of the contract [US-1020]", () => {
     const search = new URLSearchParams(
       "zones=watch&probability_min=0.1&severity_max=900.50&provision_amount_min=100000" +
         "&occurrence_cost_min=1&occurred_reestimated_amount_max=300&last_review_on_from=2026-02-01" +
@@ -89,7 +89,7 @@ describe("the address of the register of the risks", () => {
     });
   });
 
-  it("keeps the list of the register to the filters it reads, so that two addresses that filter alike read alike [WF-IHM-0130-A]", () => {
+  it("keeps the list of the register to the filters it reads, so that two addresses that filter alike read alike", () => {
     expect(RISKS_LIST.reads).toEqual(
       expect.arrayContaining([
         "zones",
@@ -132,7 +132,7 @@ describe("the address of the register of the risks", () => {
 });
 
 describe("the filters of the register on its columns", () => {
-  it("is folded into the bar of the grid, closed until « Filtres » opens it, and tells the filters of the columns on by chips lifted by their parameters [WF-IHM-0100-A] [WF-IHM-0130-A] (#2916)", async () => {
+  it("is folded into the bar of the grid, closed until « Filtres » opens it, and tells the filters of the columns on by chips lifted by their parameters [WF-IHM-0060-A] (#2916)", async () => {
     page.search =
       "sort_by=provision_amount&states=identified&zones=alert&probability_min=0.1&severity_min=100&last_review_on_to=2026-02-01";
     const filters = readRiskFilters(new URLSearchParams(page.search), ["alert"], []);
@@ -185,7 +185,7 @@ describe("the filters of the register on its columns", () => {
     expect(screen.getByRole("button", { name: /^Filtrer par zone/ })).toBeVisible();
   });
 
-  it("offers the zone, the bounds of the probability and of the four columns of amounts, and the period of the last review [WF-IHM-0130-A]", async () => {
+  it("offers the zone, the bounds of the probability and of the four columns of amounts, and the period of the last review [US-1020]", async () => {
     const { container } = renderFilters();
     expect(screen.getByRole("button", { name: /^Filtrer par zone/ })).toBeVisible();
     const probability = screen.getByRole("form", { name: "Bornes de la probabilité, de 0 à 1" });
@@ -204,7 +204,7 @@ describe("the filters of the register on its columns", () => {
     await expectAccessible(container);
   });
 
-  it("writes the bounds of an amount in the address as the contract writes them, the rest of it kept [WF-IHM-0130-A]", async () => {
+  it("writes the bounds of an amount in the address as the contract writes them, the rest of it kept [US-1020]", async () => {
     page.search = "sort_by=provision_amount&sort_order=desc";
     renderFilters();
     const amounts = screen.getByRole("form", { name: "Bornes des montants" });
@@ -243,7 +243,7 @@ describe("the filters of the register on its columns", () => {
     expect(riskFilterQuery(filters)).toEqual({ severity_min: "-10000.5", severity_max: "-1" });
   });
 
-  it("writes the bounds of the probability as a rate [WF-IHM-0130-A]", async () => {
+  it("writes the bounds of the probability as a rate [US-1020]", async () => {
     renderFilters();
     const form = screen.getByRole("form", { name: "Bornes de la probabilité, de 0 à 1" });
     await userEvent.type(within(form).getByRole("textbox", { name: "Probabilité, du" }), "0,2");
@@ -255,7 +255,7 @@ describe("the filters of the register on its columns", () => {
     });
   });
 
-  it("filters on a zone of the matrix, by the address [WF-IHM-0130-A]", async () => {
+  it("filters on a zone of the matrix, by the address [US-1020]", async () => {
     page.search = "states=identified";
     renderFilters();
     await pick("Filtrer par zone", "Vigilance");
@@ -264,7 +264,7 @@ describe("the filters of the register on its columns", () => {
     });
   });
 
-  it("filters on a trend, by the address, and asks it of the server under the name of the contract [US-3160, WF-RIS-0040-A]", async () => {
+  it("filters on a trend, by the address, and asks it of the server under the name of the contract [US-3160] [WF-RIS-0040-A]", async () => {
     page.search = "states=identified";
     renderFilters();
     await pick("Filtrer par tendance", "En hausse");
@@ -275,7 +275,7 @@ describe("the filters of the register on its columns", () => {
     expect(riskFilterQuery(filters)).toEqual({ trends: ["up", "new"] });
   });
 
-  it("writes the period of the last review under the names of the contract, its end included [WF-IHM-0130-A]", async () => {
+  it("writes the period of the last review under the names of the contract, its end included [US-1020]", async () => {
     renderFilters();
     const form = screen.getByRole("form", { name: "Période du dernier réexamen" });
     fireEvent.change(within(form).getByLabelText("Du"), { target: { value: "2026-02-01" } });
@@ -289,7 +289,7 @@ describe("the filters of the register on its columns", () => {
     );
   });
 
-  it("says at its field the end of the period the server refused, the start it names shown [WF-IHM-0130-A]", () => {
+  it("says at its field the end of the period the server refused, the start it names shown", () => {
     const refusal = example("risks_period_inverted") as { fields: FieldProblem[] };
     page.search = "last_review_on_from=2026-03-01&last_review_on_to=2026-02-01";
     renderFilters(refusal.fields);
@@ -332,7 +332,7 @@ describe("the filters of the register on its columns", () => {
     expect(screen.queryByRole("link", { name: /Non réexaminés/ })).toBeNull();
   });
 
-  it("presents the shortcut as a filter, outlined and marked by its circle, never filled as a creation is [US-3800, #3546]", () => {
+  it("presents the shortcut as a filter, outlined and marked by its circle, never filled as a creation is [US-3800] [#3546]", () => {
     const { unmount } = renderFilters([], "2026-02-01");
     const idle = screen.getByRole("link", { name: "Non réexaminés depuis le dernier marquage" });
     expect(idle).toHaveClass("border-input", "bg-background");
@@ -352,7 +352,7 @@ describe("the filters of the register on its columns", () => {
     expect(universalDay("2026-01-31T23:30:00-01:00")).toBe("2026-02-01");
   });
 
-  it("is named in English too [WF-IHM-0130-A]", () => {
+  it("is named in English too", () => {
     const search = new URLSearchParams("");
     render(
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">

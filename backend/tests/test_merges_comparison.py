@@ -49,7 +49,6 @@ if TYPE_CHECKING:
     from waterfall.platform.settings import ServiceSettings
     from waterfall.worker.runner import Worker
 
-REQUIREMENT = "WF-REV-0080-A"
 DAY = date(2026, 3, 2)
 # An instant of the year after the one the first revision is priced at.
 LATER = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
@@ -147,7 +146,7 @@ def following(api: ContractClient, project: Costed) -> Costed:
     )
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_revision_a_merge_marks_differs_from_the_former_by_the_differential_alone(
     api: ContractClient, project: Costed, worker: Worker
 ) -> None:
@@ -195,7 +194,7 @@ def test_the_revision_a_merge_marks_differs_from_the_former_by_the_differential_
     assert material_delta == (Decimal("650.00"), Decimal("-350.00"))
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_between_two_years_of_reference_the_merge_differs_by_the_rate_of_each_line_besides(
     api: ContractClient,
     project: Costed,

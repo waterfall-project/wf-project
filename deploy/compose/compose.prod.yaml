@@ -732,7 +732,7 @@ services:
   # files in transit and the exports under their prefixes, and the imports, which nothing reads
   # any more.
   storage-buckets:
-    image: ${WATERFALL_MIRROR:-}curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: ${WATERFALL_MIRROR:-}curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     entrypoint: ["/bin/sh", "/storage-buckets.sh"]
     environment:
       STORAGE_ADDRESS: https://storage:3900
@@ -873,7 +873,7 @@ services:
   # not served: given ?target=, it reaches any address with the password of Redis, in the clear for
   # a redis:// one — seen on the image pinned —, for whoever reaches its port.
   redis-exporter:
-    image: ${WATERFALL_MIRROR:-}oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+    image: ${WATERFALL_MIRROR:-}oliver006/redis_exporter:v1.100.0@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
     mem_limit: 64m
     environment:
       GOMEMLIMIT: 48MiB
@@ -924,7 +924,7 @@ services:
   # (TFX-09), but Garage's, in HTTPS through its proxy, with the token of the metrics, a secret of the
   # Compose. Its health check reaches it in TLS (prometheus-client.yml).
   prometheus:
-    image: ${WATERFALL_MIRROR:-}prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    image: ${WATERFALL_MIRROR:-}prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     entrypoint: ["/bin/sh", "/etc/waterfall/prometheus.sh"]
     command:
       - --storage.tsdb.path=/prometheus
@@ -1005,7 +1005,7 @@ services:
   # (#4508). It reads Prometheus in HTTPS, its certificate checked against the root of the platform
   # (grafana-datasource.yml).
   grafana:
-    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     mem_limit: 512m
     environment:
       GOMEMLIMIT: 400MiB

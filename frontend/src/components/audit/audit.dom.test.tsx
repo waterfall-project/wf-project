@@ -769,7 +769,7 @@ describe("the filters of the journal", () => {
     expect(lastAddress()).toBe("/admin/audit-log?object_kind=revision");
   });
 
-  it("name a backup whose history the address asks by its nature [WF-IHM-0130-A]", () => {
+  it("name a backup whose history the address asks by its nature [WF-IHM-0060-A]", () => {
     page.search = "object_kind=backup&object_id=01926f3a-7c00-7000-8000-000000000907";
     render(journal({ named: { ...NAMED, object: { label: null, kind: "backup" } } }));
     expect(screen.getByRole("list", { name: "Filtres actifs" })).toHaveTextContent(
@@ -827,7 +827,7 @@ describe("the filters of the journal", () => {
       lifts: ["correlation_id"],
     },
   ])(
-    "tell $name by a chip, which a cross lifts by its parameters, back to the first page [WF-IHM-0130-A] (#2916)",
+    "tell $name by a chip, which a cross lifts by its parameters, back to the first page [WF-IHM-0060-A] (#2916)",
     async ({ search, chip, lifts }) => {
       page.search = `sort_by=occurred_at&offset=50&${search}`;
       render(journal({ named: { ...NAMED, object: { label: "Référence", kind: "revision" } } }));
@@ -846,7 +846,7 @@ describe("the filters of the journal", () => {
     },
   );
 
-  it("clear every filter of the journal at once by « Effacer les filtres », the sort kept [WF-IHM-0130-A] (#2916)", async () => {
+  it("clear every filter of the journal at once by « Effacer les filtres », the sort kept (#2916)", async () => {
     page.search = `sort_by=occurred_at&actor_kind=platform&project_id=${PROJECT}&correlation_id=${MERGE}`;
     render(journal());
     await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));

@@ -37,9 +37,9 @@ from waterfall.api.contract.models import (
 )
 from waterfall.api.evaluation import Acting, Requires, RequiresForInactive
 from waterfall.api.queries import Offset, Search, listed
-from waterfall.core.cost_settings.commands import CommandAvailability
 from waterfall.core.cost_settings.interface import (
     ActivityView,
+    CommandAvailability,
     CostCategoryDraft,
     CostCategoryFilters,
     CostCategorySort,

@@ -126,13 +126,22 @@ afterEach(() => {
 });
 
 describe("« Réexaminer » a risk after its own estimate was written [US-2640]", () => {
-  it("reads the risk anew when the detail is mounted, and reviews from the version read (#1626)", async () => {
+  it("reads the risk anew when the detail comes back by the history, and reviews from the version read (#1626)", async () => {
     const client = serve();
     // What the client had sent when the page was asked to be read anew: nothing yet.
     const sentBefore: number[] = [];
     router.refresh.mockImplementation(() => sentBefore.push(client.calls.length));
+    // The way back from the own estimate: the browser moves the address, then tells the traversal,
+    // and the detail is mounted again from the router cache.
+    window.history.replaceState(null, "", window.location.href);
+    window.dispatchEvent(new PopStateEvent("popstate"));
     const { rerender } = render(detail(IDENTIFIED));
-    expect(sentBefore).toEqual([0]);
+    await vi.waitFor(() => {
+      expect(sentBefore).toEqual([0]);
+    });
+    // The reading is once: no second one follows.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(router.refresh).toHaveBeenCalledOnce();
     // The page read anew brings the risk whose own estimate was written meanwhile: its counter has
     // advanced (the answer of the review, the next version of the risk, stands for it).
     rerender(detail(REVIEWED));

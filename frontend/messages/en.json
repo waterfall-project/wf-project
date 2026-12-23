@@ -591,6 +591,7 @@
     "start": "Start",
     "bar": "{nature, select, milestone {Milestone on {finish}} other {From {start} to {finish}}}{critical, select, true { — critical} other {}}",
     "conflict": " — {conflict}",
+    "link": "Link: {predecessor}{code}{successor, select, unknown {} other { to row {successor}}}",
     "zoom": "Gantt zoom",
     "difference": "{difference, select, added { — added by the branch} removed { — removed by the branch} modified { — modified by the branch} other {}}",
     "baseDates": " — base: {nature, select, milestone {milestone on {finish}} other {from {start} to {finish}}}",
@@ -1607,7 +1608,7 @@
         "help": "Generates the skeleton of the planning of the revision."
       },
       "declare_risk": {
-        "help": "Leads to the screen of the risks of the revision, where « Identify a risk » is offered."
+        "help": "Leads to the screen of the risks of the revision, where “Identify a risk” is offered."
       },
       "export_task_tree_image": {
         "help": "Asks for the image of the task tree at the level shown, drawn in the background: the file is downloaded from the follow-up of the tasks."
@@ -2060,7 +2061,7 @@
         "help": "Every entry that concerns the same object."
       },
       "project": {
-        "help": "Project of the object, or « No project »."
+        "help": "Project of the object, or “No project”."
       },
       "correlation": {
         "help": "Identifier of the request that produced the entry: it links the entries of one request."
@@ -3579,8 +3580,6 @@
     "audit": {
       "everyAuthor": "Every author",
       "anyAccount": "An account",
-      "find": "Find an account for “{column}”",
-      "findButton": "Find",
       "found": "{count, plural, =0 {No account found for “{column}”.} one {# account found, to choose in “{column}”.} other {# accounts found, to choose in “{column}”.}}"
     },
     "permissions": {
@@ -5176,6 +5175,8 @@
       "title": "Imports of the project",
       "none": "No import has been opened on this project yet.",
       "noneOfKind": "No import of this kind of file on this project.",
+      "noneOnPage": "No import on this page.",
+      "firstPage": "Back to the first page",
       "everyStatus": "Every status",
       "period": "Date of opening",
       "from": "Opened from",

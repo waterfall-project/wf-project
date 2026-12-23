@@ -37,8 +37,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.estimate.comparing import Written
-    from waterfall.core.estimate.interface import Comparison, DifferentialRow
+    from waterfall.core.estimate.interface import Comparison, DifferentialRow, Written
     from waterfall.core.planning.interface import RowResolution
 
 

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""A command of Docker tried again when the mirror of the images does not answer (#4894).
+"""A command of Docker tried again when a registry of images fails it for a moment (#4894).
 
 Usage: ``python -m wftools.retried -- <command>…``.
 
@@ -10,16 +10,20 @@ Twice, in the merge queue, the registry did not answer from the runner (``dial t
 after 60 s) and the job ``service / paths`` failed before any path ran. The command is played on the
 streams of the tool; when it fails and what it printed says ghcr.io could not be reached, it is
 played again, ATTEMPTS times in all, with a pause that grows. It is played again too when ghcr.io
-answers "not found" to a reference of the mirror: the registry gives a transient 404 on a reference
-that exists (#5471). A true "not found" of the mirror (a wrong digest) is played again as well, and
-so fails only after the ATTEMPTS attempts: that is the price, wanted.
+answers "not found" to a reference of the mirror, in Docker's words when it pulls an image or in
+BuildKit's when it builds one (#7197): the hypothesis is a transient 404 on a reference that exists
+(#5471). A true "not found" of the mirror (a wrong digest) is played again as well, and so fails
+only after the ATTEMPTS attempts: that is the price, wanted. It is played again as well
+when the connection is reset while a layer is copied (``failed to copy: read tcp …``, #7125): that
+line names no registry, so this one is tried again whichever registry served the layer.
 
 The command is tried again whole rather than its images pulled beforehand, because BuildKit may ask
 the registry for the manifest of a base image though the image is held locally: only the command
-itself knows what it resolves, and what it already built, its cache keeps. A failure that is not
-the registry's — a "not found" outside the mirror (another registry, another path of ghcr.io), a
-refusal, an error of the build — is not tried again: its code is the command's. The failure after
-the last attempt is the command's own, its message kept as the last attempt printed it.
+itself knows what it resolves, and what it already built, its cache keeps. Any other failure — a
+connection failure of another host, a reset outside the copy of a layer, a "not found" outside the
+mirror (another registry, another path of ghcr.io), a refusal, an error of the build — is not tried
+again: its code is the command's. The failure after the last attempt is the command's own, its
+message kept as the last attempt printed it.
 """
 
 import re
@@ -54,26 +58,37 @@ UNREACHABLE = re.compile(
     r"|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF|\": EOF)"
 )
 
-# A reference of the mirror that ghcr.io answers "not found" to, though it exists (#5471). Only the
-# mirror: a "not found" of another registry, or of another path of ghcr.io, is the command's. The
-# pattern of the entry "ghcr.io, une référence du miroir répondue « not found »" of
-# tools/queue-known.toml is this one (tests/test_retried.py keeps them equal).
+# A reference of the mirror that ghcr.io answers "not found" to, though it exists (hypothesis of a
+# transient 404, #5471). Docker writes it at a pull ("failed to resolve reference"), BuildKit at the
+# build of an image ("failed to resolve source metadata for", #7197). Only the mirror, and the
+# reference resolved must be the mirror's: a "not found" of another registry, or of another path of
+# ghcr.io, is the command's. The pattern of the entry "ghcr.io, une référence du miroir répondue
+# « not found »" of tools/queue-known.toml is this one (tests/test_retried.py keeps them equal).
 NOT_FOUND = re.compile(
-    r'failed to resolve reference "ghcr\.io/waterfall-project/mirror/[^"\n]*": [^\n]*not found'
+    r'failed to resolve (?:reference "ghcr\.io/waterfall-project/mirror/[^"\n]*":'
+    r"|source metadata for ghcr\.io/waterfall-project/mirror/[^ \n]*:) [^\n]*not found"
 )
+
+# The connection reset while a layer is copied (#7125). The line gives the addresses, not the name
+# of the registry; the reset must be on the line of the copy, so that the reset of another
+# connection is not taken for it. The pattern of the entry "la copie d'une couche d'image coupée"
+# of tools/queue-known.toml is this one (tests/test_retried.py keeps them equal).
+CUT = re.compile(r"failed to copy: read tcp [^\n]*connection reset by peer")
 
 
 def cause(output: str) -> str | None:
-    """Say what ghcr.io did that a command printed, or None when it is not a failure to retry."""
+    """Say which failure to retry a command printed, or None when it printed none."""
     if UNREACHABLE.search(output) is not None:
         return f"{registry.REGISTRY} did not answer"
     if NOT_FOUND.search(output) is not None:
         return f'{registry.REGISTRY} answered "not found" to a reference of the mirror'
+    if CUT.search(output) is not None:
+        return "the connection was reset while a layer was copied"
     return None
 
 
 def unreachable(output: str) -> bool:
-    """Say whether what a command printed is a failure to reach ghcr.io, or a transient 404."""
+    """Say whether what a command printed is a failure that is tried again (``cause``)."""
     return cause(output) is not None
 
 
@@ -82,10 +97,10 @@ def retried(
     run: Callable[[Sequence[str]], tuple[int, str]],
     wait: Callable[[float], None] = time.sleep,
 ) -> int:
-    """Play a command until it succeeds or fails otherwise than by a connection; return its code.
+    """Play a command until it succeeds or fails otherwise than ``cause`` says; return its code.
 
     ``run`` plays the command, printing what it says as it goes, and returns its code with what it
-    printed. A connection failure is tried again, ATTEMPTS times in all, after a pause of PAUSE
+    printed. A failure ``cause`` names is tried again, ATTEMPTS times in all, after a pause of PAUSE
     seconds, then twice as long, and so on.
     """
     code = 1

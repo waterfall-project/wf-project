@@ -152,7 +152,7 @@ describe("the commands of the backups", () => {
     expect(screen.queryByRole("button", { name: /Supprimer/ })).toBeNull();
   });
 
-  it("set the list in a card whose filled principal command is « Sauvegarder maintenant », at the right of its title, and none to who may not start one [WF-IHM-0100-A]", () => {
+  it("set the list in a card whose filled principal command is « Sauvegarder maintenant », at the right of its title, and none to who may not start one [US-2070]", () => {
     serve();
     const { container, rerender } = render(backupList(backups.items));
     const card = screen.getByRole("region", { name: "Sauvegardes" });

@@ -56,14 +56,17 @@ class Tally:
 
     sent: int = 0
     failed: list[str] = field(default_factory=list[str])
+    spans: list[tuple[float, float]] = field(default_factory=list[tuple[float, float]])
+    """When each request of ``failed`` began and ended, on the clock of ``time.monotonic``."""
     lock: threading.Lock = field(default_factory=threading.Lock)
 
-    def record(self, failure: str | None) -> None:
+    def record(self, failure: str | None, began: float = 0.0, ended: float = 0.0) -> None:
         """Count a request, and keep what was wrong with it when something was."""
         with self.lock:
             self.sent += 1
             if failure is not None:
                 self.failed.append(failure)
+                self.spans.append((began, ended))
 
 
 def request_once(
@@ -105,7 +108,9 @@ def request_once(
 def hold_requests(attempt: Callable[[], str | None], stop: threading.Event, tally: Tally) -> None:
     """Make one request after the other, until ``stop`` is set, and tally each."""
     while not stop.is_set():
-        tally.record(attempt())
+        began = time.monotonic()
+        failure = attempt()
+        tally.record(failure, began, time.monotonic())
         stop.wait(PAUSE)
 
 
@@ -137,10 +142,14 @@ def requests_held(
             worker.join()
 
 
-def check_uninterrupted(tally: Tally) -> None:
-    """Hold that requests were held through the passage, and that none failed."""
-    if tally.sent < LEAST:
-        message = f"only {tally.sent} requests were held through the passage, {LEAST} at least"
+def check_uninterrupted(tally: Tally, passed: int | None = None) -> None:
+    """Hold that requests were held through the passage, and that none failed.
+
+    ``passed`` is how many the passage itself held, when the tally counts some held after it too.
+    """
+    through = tally.sent if passed is None else passed
+    if through < LEAST:
+        message = f"only {through} requests were held through the passage, {LEAST} at least"
         raise ProductionError(message)
     if tally.failed:
         first = tally.failed[0]

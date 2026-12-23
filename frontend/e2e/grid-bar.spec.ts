@@ -147,7 +147,7 @@ for (const { address, filter } of TREES) {
 }
 
 for (const address of OTHERS) {
-  test(`${address}: the bar of a flat table keeps its height, its search, « Filtres » and « Colonnes » in this order, the panel of its filters in reach, and no number of rows [WF-IHM-0060-A] [WF-IHM-0130-A]`, async ({
+  test(`${address}: the bar of a flat table keeps its height, its search, « Filtres » and « Colonnes » in this order, the panel of its filters in reach, and no number of rows [WF-IHM-0060-A] [US-2080]`, async ({
     page,
   }) => {
     await compile(page.request, address);

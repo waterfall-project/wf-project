@@ -62,31 +62,31 @@ projects (EP-04): the projects and the local accounts of their contributors, the
 subprojects, the work breakdown, the revisions and the events of the chronology of the witness, at
 the instants it imposes — each revision opened by the rules of the opening, marked by the very
 transaction of the worker (`load_marking`), under the name of version and the description of
-`revisions.json`, which the chronology only orders. A slice writes nothing the platform already holds: run again, it writes nothing and
-succeeds, saying the witness is there (`witness.already_loaded`); a refusal or an error writes
-nothing and stops it in failure (1). A success ends with a notice, in the log (`witness.accounts_cannot_sign_in`) and on the
-error output: the accounts of the witness do not exist in the identity provider and cannot
-sign in (US-4380); `INSTALL.md` says how to create one that signs in. Each story of the reference and of the projects fills its
-slice, in its file of `waterfall.witness`, without touching the order. Its module, `waterfall.witness`, is at the top of
-the layers, imported by none: `waterfall-api` starts in it, which passes any other argument to the
-bootstrap. The service Compose offers it (service `witness`, `make service-witness`), the
-production one does not: a real installation holds no witness. `make service-witness` takes no
-variable of its own: the service Compose gives the `witness` service the role of the service
-(`WATERFALL_DATABASE_URL`, by `WATERFALL_POSTGRES_PASSWORD`, which must be exported as for
-`make service-up`) and mounts `fixtures/api/` and `fixtures/witness/` read-only,
-`WATERFALL_WITNESS_PATH` being `/fixtures/api`: the slice of the portfolio (`fixtures/witness/portfolio/`) is read beside the
-examples;
-the platform must be started and bootstrapped (`make service-install`), for the command does not
-write what the bootstrap writes — the row of the installation, the common settings, the units, the
-mapping, the default calendar and the provision —, it sets what the bootstrap laid. The tests do
-likewise, once a run, on a template database (`backend/tests/witness_template.py`): they first
-install what the bootstrap writes, then run the command; the `witness` fixture gives each test a
-copy of that database. `backend/tests/test_witness.py` tries
-the witness whole: its volumes, two new platforms loaded identical, a second run that writes
-nothing, the dates and authors of the platform, the stop, saying so, on a witness the rules refuse,
-and the lists of the service compared with the examples of the contract, the audit columns apart.
-`fixtures/api/` and Prism remain the examples of the contract and the fake back of the screens the
-service does not serve.
+`revisions.json`, which the chronology only orders. A slice writes nothing the platform already
+holds: run again, it writes nothing and succeeds, saying the witness is there
+(`witness.already_loaded`); a refusal or an error writes nothing and stops it in failure (1). A
+success ends with a notice, in the log (`witness.accounts_cannot_sign_in`) and on the error output:
+the accounts of the witness do not exist in the identity provider and cannot sign in (US-4380);
+`INSTALL.md` says how to create one that signs in. Each story of the reference and of the projects
+fills its slice, in its file of `waterfall.witness`, without touching the order. Its module,
+`waterfall.witness`, is at the top of the layers, imported by none: `waterfall-api` starts in it,
+which passes any other argument to the bootstrap. The service Compose offers it (service `witness`,
+`make service-witness`), the production one does not: a real installation holds no witness. `make
+service-witness` takes no variable of its own: the service Compose gives the `witness` service the
+role of the service (`WATERFALL_DATABASE_URL`, by `WATERFALL_POSTGRES_PASSWORD`, which must be
+exported as for `make service-up`) and mounts `fixtures/api/` and `fixtures/witness/` read-only,
+`WATERFALL_WITNESS_PATH` being `/fixtures/api`: the slice of the portfolio
+(`fixtures/witness/portfolio/`) is read beside the examples; the platform must be started and
+bootstrapped (`make service-install`), for the command does not write what the bootstrap writes —
+the row of the installation, the common settings, the units, the mapping, the default calendar and
+the provision —, it sets what the bootstrap laid. The tests do likewise, once a run, on a template
+database (`backend/tests/witness_template.py`): they first install what the bootstrap writes, then
+run the command; the `witness` fixture gives each test a copy of that database.
+`backend/tests/test_witness.py` tries the witness whole: its volumes, two new platforms loaded
+identical, a second run that writes nothing, the dates and authors of the platform, the stop, saying
+so, on a witness the rules refuse, and the lists of the service compared with the examples of the
+contract, the audit columns apart. `fixtures/api/` and Prism remain the examples of the contract and
+the fake back of the screens the service does not serve.
 
 **The reference set (EP-13, US-2950).** `waterfall-api load-reference` loads the reference data set of
 WF-QUA-0040: the witness first, as `load-witness` loads it (or nothing, on a platform that holds
@@ -244,7 +244,16 @@ for the writer that began before it (#2104). Each epic that adds a revised table
 of that form. The locks are taken in a single order: the revision, then its project, never the
 project before the revision.
 A module imports another through `waterfall.core.<module>.interface`, never through its
-tables. The core imports neither the API nor the worker, which do not import each other.
+tables. The API, the worker and the witness follow the same rule: of a module of the core, they
+import its `interface` only — neither the file of an object, even within the `interface` package,
+nor the package of the module —, imports under `TYPE_CHECKING` included (US-3480). A function that bears the
+name of its file (`workload`, `index_history`) is then called through the module, `from
+waterfall.core.estimate import interface as estimate_interface` then
+`estimate_interface.workload(…)`: import-linter reads `from …interface import workload` as an
+import of the file. This contract does not see a file of the core reached through the schema
+(`from waterfall.schema import projects_tables`) or by attribute
+(`estimate_interface.kanban.X`): these two cases are for the review. The core imports neither the
+API nor the worker, which do not import each other.
 
 What is not a business function — settings and secrets, logs, correlation, typed exceptions
 — lives in `waterfall.platform`, below the core: the core, the API and the worker import it,
@@ -382,9 +391,10 @@ its client components: the page is read as in production, on the server, and the
 is mounted in a document, where only a render shows what the banner and the grid share
 (`structure-screens.dom.test.tsx`). Such a test does not exercise the Vérif of a requirement and
 cites none: it holds in non-regression defect no. 20 of `typescript.md` and #819.3, the same
-screens having their paths under `e2e/`. A test of the `dom` project that writes to the error
-output — `console.error`, `console.warn`, `console.trace` — fails once its document is cleaned up
-(`frontend/src/test/stderr.ts`, called by `setup-dom.ts`): a warning from React or ECharts, a
+screens having their paths under `e2e/`. A test of the `dom` and `node` projects that writes to
+the error output — `console.error`, `console.warn`, `console.trace` — fails
+(`frontend/src/test/stderr.ts`, called by `setup-dom.ts` once the document is cleaned up, and by
+`setup-node.ts`): a warning from React or ECharts — a missing key, an invalid nesting —, a
 response the fake back does not have, are defects of the test or of the code, not noise to read in
 passing. A test that proves an error is said on the console silences it itself with a spy
 (`vi.spyOn(console, "error")`), and checks what was said. happy-dom measures nothing: a test that
@@ -983,7 +993,8 @@ redraws the curve. It is drawn in one go, without animation, and a legend is ine
 click, with the mouse alone, hides no series. `curve` names each curve at its last plotted point,
 whatever their number — no legend, which one entry per subproject would make overflow onto the
 plot —, its end names shifted when they overlap (the `moveOverlap` option of ECharts, its presence
-checked by `chart.dom.test.tsx`: no end-to-end path replays it), and distinguishes it also by its colour and its
+checked by `chart.dom.test.tsx`: no end-to-end path replays it), and held above the floor of the plot, clear
+of the dates of the axis, when they would pass it (`chart/end-labels.ts`, #7203), and distinguishes it also by its colour and its
 stroke, and by its symbol when the account asks for the patterns; a workload plan is a stacked histogram (`stackedRoles` of
 `workload/stacked-load.ts`: one bar per month, divided by role), whose tooltip
 for a month lists the roles and their hours (`monthTooltip`, labels escaped); that of the project
@@ -996,8 +1007,11 @@ their signals being under the chart; the links to the workload plan open a basis
 otherwise; the link from the remaining to commit to this plan is an icon alone (`aria-label`,
 `title`), the title of the screen and the totals of its grid fitting in the 1280-point window only
 at that price (`remaining.spec.ts`); a curve without a plotted point has no name on the drawing,
-its table names it; a series of bars (`bars`) bears the pattern of the symbol of its rank, which the
-legend shows, when the account asks for it; `timeAxis` graduates a time axis at the first of each month that
+its table names it; a series of bars (`bars`) bears the pattern of its rank, which the legend shows,
+when the account asks for it — the symbol of the curve of that rank (circle, triangle, square), a
+few pixels wide at least, and a hatching for the fourth, a diamond of that size not being told from
+a circle (#7199, `BAR_DECALS`); the layout changes at each turn of four, and the patterns start
+again after twelve series —; `timeAxis` graduates a time axis at the first of each month that
 `monthTicks` draws from the instants it shows — every two, three, six months or every year over a
 long range, the year alone then, or every two, five, ten years, on the years that are multiples of
 the step (#415) —, written in the language of the workstation, in its time zone or in UTC for an
@@ -1036,11 +1050,14 @@ follows the severity upwards, its colour is that of the zone the server classes;
 the table of the count per cell (`RiskCountsTable`, `cells`) give the exact values. The legend is
 in the option (`legend`), hence in the exported image: a frame in the colour and the stroke of each
 zone, what the size of a bubble measures, and the band of the opportunities, these last two entries
-being series without a point, at the top of the drawing, on three lines at most at 360 points (`grid.top` of 76, short
-labels: an entry wider than the drawing would be cut off; the parcours of `risks.spec.ts` checks
-the five texts above the plot at 911 and 360 points). An opportunity keeps its diameter within
-its band (`opportunityLargest`), so as not to spill over onto the axis or the matrix; these
-figures are in `risks/bubble-frame.ts`, which the parcours reads instead of copying them.
+being series without a point, at the top of the drawing, on three lines at most at 320 points. The
+margin above (`grid.top`) is deduced from the legend (`LEGEND`: padding, number of lines, height of
+a line, gap); its icons are narrow enough for the three zones to share a line at 320 points, and
+its labels short, an entry wider than the drawing being cut off. The parcours of `risks.spec.ts`
+checks the five texts above the plot, on three lines at most, at 911, 360 and 320 points. An
+opportunity keeps its diameter within its band (`bandHeight`, `opportunityLargest`), so as not to
+spill over onto the axis or the matrix; these figures are in `risks/bubble-frame.ts`, which the
+parcours reads instead of copying them.
 The tooltip says the risk, its project in the portfolio, and the click (`onPoint` of `Chart`, by
 the `id` of the datum) opens the detail of the risk in the address of a project, or the project of
 a point that `can_open` allows to open. No bubble is reachable by keyboard, and it is said: the
@@ -1061,7 +1078,10 @@ of the address, which the server sends to the API: the front neither filters nor
 the month, 28 points at most), each part rounded and parted from its neighbours by a thread of the
 colour of the page; an axis of values without line nor tick, read by a horizontal grid of light
 dashes (`valueAxis`), no vertical line (`timeAxis`); the legend at the top left, a dot of the colour
-of each series; the tooltip a card (the `--card` token, the border and the shadow in the tone of
+of each series, and the plot moves down under the lines of the legend when it wraps, the drawing
+growing as much (`plotUnderLegend`, `legendRoom`, #7200); below 8 points of width, the bars lose
+their thread, which erased them over forty months at 360 points (`thinnedBars`,
+`chart/thin-bars.ts`, #7202); the tooltip a card (the `--card` token, the border and the shadow in the tone of
 `--border`); the series under the pointer stands out, the others fade. `Chart` sets the legend and
 the tooltip (`presented`), on the screen as in the exported image; the axes and the series come
 from the common functions each chart calls. The scale is neither broken nor zoomed: the tooltip and
@@ -1071,7 +1091,9 @@ symbols of the points, and the legend that shows them — are drawn only if the 
 layout reads the preference with the account and passes it through `ChartPatternsProvider`
 (`chart/patterns.tsx`); `Chart` alone reads it and puts it in the palette (`ChartPalette.patterns`)
 the option receives, which makes the export follow the preference of whoever exports. The Gantt
-and the timelines keep their marks (`readPalette` without the preference).
+and the timelines keep their marks (`readPalette` without the preference). At 360 points, the bars
+of a workload plan of some forty months are too narrow to show their pattern; the table of the
+values, under the chart, gives the amounts of each role (accepted limit, #7218).
 
 The workload plan of the project (`…/workload`, FBS-4.4.4) is wired to the service (EP-07,
 US-1520): the page no longer carries the notice of the mock-up (`MockupNotice`), `getProjectWorkload`
@@ -1413,8 +1435,8 @@ nothing sorts or searches, the order is that of the plan. The 5,999 nodes of the
 (`volume/comparison_volume.json`, 2,770 of them modified) mount only one window of rows, and the
 screen keeps the bound of a grid screen (`WORKING`, 15 s, `revisions.spec.ts`); the path plays the
 example of the window against the fake back, which serves the first example of the operation, and
-the whole structure against the service, where that of PRJ-001 counts 5,966 nodes, the volume of
-5,999 nodes staying with the fake back until EP-13 (#2696). The amount gaps remain a table under the
+the whole structure against the service, which the loaded witness holds at the same volume as the
+fake back (#6646). The amount gaps remain a table under the
 grid, and the screen is one of those of the accessibility harness (`DIFFERENTIAL_SCREENS`).
 
 A flat table may let its rows be picked one by one (`DenseGrid.selecting`, off by default,
@@ -1733,8 +1755,8 @@ date is named by a counter, not by `crypto.randomUUID()`, which a page served ov
 localhost does not provide (#2818). The screen no longer carries `MockupNotice`: the grid, the
 indicators and the Kanban are the service's. The whole of `e2e/remaining.spec.ts` carries `@shared`
 (the grid and the Kanban); the path that writes plays on a project the run creates (`seedPlanning`,
-`bringInProgress`, #2193), and those that read the volume witness stay guarded by `inService`
-until **EP-13**. The Kanban of task starts, FBS-4.5.3, is a leaf of the
+`bringInProgress`, #2193), and those that read the witness play there too from US-4750 (#6368),
+the grid of the service rendering the started tasks alone. The Kanban of task starts, FBS-4.5.3, is a leaf of the
 function, `…/revisions/[r]/kanban`, where the header of the grid leads: all the non-started tasks,
 the started and the completed ones with their date, as `listStartableTasks` renders them, each a
 card, a non-started milestone whose predecessors are completed flagged to be completed
@@ -3007,15 +3029,17 @@ once — in a menu, after the same rest, so that Escape pressed at once closes t
 which `MenuCommand` sets); it closes by Escape without moving the focus — in a menu, the first
 Escape closes the tooltip, the second the menu —, and stays open as long as the pointer passes over
 it, even in a modal menu, which takes the pointer away from the rest of the page
-(`pointer-events-auto` of `TooltipContent`). Open, it also describes the control
-(`aria-describedby`) by its help sentence: it never carries alone what has to be known, the name
-remaining that of the control and the condition its description. The control is a single element,
-which receives the attributes and the events of the tooltip: it does not itself set
-`aria-keyshortcuts`, nor `aria-disabled`, nor `aria-describedby`, which `CommandTooltip` sets; it
-does nothing, pressed unavailable. The tooltips share a single `TooltipProvider`, at the root of
-the shell (`shell.tsx`): one closed, the next one the pointer reaches opens without waiting; each
-says its delay (`delayDuration` of `Tooltip`), and a tooltip rendered outside the shell, in the
-test of a component, brings its own.
+(`pointer-events-auto` of `TooltipContent`). The focus a surface of `ui/` gives back as it closes —
+menu, popover, dialog, sheet — does not open it, even given back by the caller in its
+`onCloseAutoFocus`: the surface tells it (`focus-return.ts`), the caller has nothing to do. Open, it
+also describes the control (`aria-describedby`) by its help sentence: it never carries alone what
+has to be known, the name remaining that of the control and the condition its description. The
+control is a single element, which receives the attributes and the events of the tooltip: it does
+not itself set `aria-keyshortcuts`, nor `aria-disabled`, nor `aria-describedby`, which
+`CommandTooltip` sets; it does nothing, pressed unavailable. The tooltips share a single
+`TooltipProvider`, at the root of the shell (`shell.tsx`): one closed, the next one the pointer
+reaches opens without waiting; each says its delay (`delayDuration` of `Tooltip`), and a tooltip
+rendered outside the shell, in the test of a component, brings its own.
 
 _Check_: `src/components/button-title-guard.test.ts` (`make test-front`) reads each component with
 TypeScript's parser and refuses a `title=` on a button — `<button>`, `Button`, `CellCommand`,
@@ -3373,7 +3397,9 @@ of what it describes, and two generations write the same bytes:
   and the invoices of its drawn tasks that are completed — and the log of their imports
   (`wftools.mockcosts`); and the views of the portfolio over time — aggregated workload, S-curve and
   its variant at 31 December 2025, project control health —, which sum the witness at its own
-  readings and the other projects by simple formulas (`wftools.mockportfoliotime`); and the audit
+  readings and the other projects by simple formulas (`wftools.mockportfoliotime`), on the
+  roles of the witness for it and on two roles of their own for the others, which the first example
+  of `listResourceRoles` gives (`wftools.mockroles`, US-4850); and the audit
   log of the installation, drawn from the chronology of the witness and from the examples that date
   its accounts, its roles and its backups (`wftools.mockaudit`, held by
   `tools/tests/test_mockaudit.py`), with the project managers a list of contributors registers,
@@ -3551,10 +3577,10 @@ its side; a failure of the chain is therefore reproduced by the same command.
 | `make test-services`, `make test-services-down`                         | start, remove the services of the tests (`deploy/compose/compose.test.yaml`: PostgreSQL 18, Redis, Garage, in memory) for the slot of the worktree, on its ports (`SERVICES=redis` starts only some); `test-services` waits for them to answer and does nothing more if they run, `test-services-down` removes them with their volumes; `make test-back` and the other tests that need them start them by themselves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `make migrate`                                                          | applies the migrations to the database `WATERFALL_DATABASE_URL` designates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `make build-keycloak`                                                   | builds the image of Keycloak (`deploy/keycloak/`): the extension compiled and its JUnit tests passed, the themes, the realm; no JVM is asked of the workstation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `make save-keycloak`                                                    | writes the image of Keycloak, built by `build-keycloak`, to `KEYCLOAK_ARCHIVE`: the `keycloak-image` job of `ci.yml` builds it once per run and publishes it as an artifact                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `make load-keycloak`                                                    | loads the image of Keycloak from `KEYCLOAK_ARCHIVE` (`$RUNNER_TEMP/keycloak-image.tar` by default), without building it: the parts of `service.yml` load it, then start the platform with `WATERFALL_KEYCLOAK_LOADED=1`, which the Makefile turns into `compose.keycloak-loaded.yaml`. Trap: set on a workstation, that variable makes `service-up` stop building the image of Keycloak and fail for want of an image; it is made for the chain only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `make save-keycloak`                                                    | writes the image of Keycloak, built by `build-keycloak`, to `KEYCLOAK_ARCHIVE`: the `keycloak-image` job of `ci.yml` builds it once per run of the full tier and publishes it as an artifact                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `make load-keycloak`                                                    | loads the image of Keycloak from `KEYCLOAK_ARCHIVE` (`$RUNNER_TEMP/keycloak-image.tar` by default), without building it: the parts of `service.yml`, and `keycloak.yml` in the full tier, load it, then start the platform with `WATERFALL_KEYCLOAK_LOADED=1`, which the Makefile turns into `compose.keycloak-loaded.yaml`. Trap: set on a workstation, that variable makes `service-up` stop building the image of Keycloak and fail for want of an image; it is made for the chain only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `make test-keycloak`                                                    | starts Keycloak on the platform — and Mailpit, where it sends its emails and where its tests read them —, applies its realm and runs the tests of the `keycloak` marker (`backend/tests/test_keycloak_*.py`), which the other tests of the back leave aside: the realm and the extension, and the API that validates its tokens, served in the process of the tests on a database they create on the PostgreSQL of the platform, unless `WATERFALL_TEST_DATABASE_URL` names another one; it measures the coverage of the client of Keycloak's administration API and of the bootstrap, `waterfall-api install` (« Code coverage »); same secrets as `service-up`. Its tests change the realm for the time of a test — the duration of an idle session, that of the links, the lockout, the directory and the provider disabled, the directory not synchronised (`UNSYNCED`) —, and one of them restarts Keycloak (#852): it is never run at the same time as another use of the platform, `make e2e-service` or the tests of another agent, no more than `make check-keycloak` or `make check` when it puts the `keycloak` or `service` family to the proof                                                                           |
-| `make check-keycloak`                                                   | the `keycloak` family: `build-keycloak`, `test-keycloak`, then `test-openldap`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `make check-keycloak`                                                   | the `keycloak` family: `build-keycloak`, `test-keycloak`, then `test-openldap`; with `WATERFALL_KEYCLOAK_LOADED`, without `build-keycloak`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `make images`                                                           | builds the three images the chain publishes — `wf-project-frontend`, `wf-project-backend`, `wf-project-keycloak` —, each the `production` stage of its Dockerfile, under `ghcr.io/waterfall-project/<image>`, tagged by the commit (its whole digest), by the branch shaped as a tag (`epic/EP-03` gives `epic-EP-03`) and, on `main`, by the version of the distribution of the back (`backend/pyproject.toml`), which the front carries too, once only and for the three together: the version tag is immutable; the branch and the commit are those of the repository, unless `IMAGE_BRANCH` and `IMAGE_COMMIT` name them; `PUSH=yes` publishes them under the tags of the commit and of the branch — the version is set after the paths of the version, `make release-version` —, from `main` or an `epic/…` branch only, from a clean repository at the named commit, once the three are built and searched (`wftools.images`, « The chain »)                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `make prerendered-front`                                                | reads the manifest the last production build of the front wrote (`frontend/.next/prerender-manifest.json`) and asserts that it prerendered only `/_global-error` and `/icon.svg`, without Docker: the `front` family chains it after `build-front` at the fast tier, after the paths at the full tier (`wftools.frontimage --manifest`, « The chain »)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `make check-front-image`                                                | the `front-image` family: builds the `production` stage of the front (`frontend/Dockerfile`), starts it, and asserts that `/` answers with the settings of the `front` service of the production Compose, that the front stops without each of the variables it cannot do without, naming it (#825), that `WATERFALL_AUTH=mock` without `WATERFALL_E2E` is refused, and that `next build` prerendered only `/_global-error` and `/icon.svg` (`wftools.frontimage`, « The chain »)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -3564,7 +3590,7 @@ its side; a failure of the chain is therefore reproduced by the same command.
 | `make lint-chart` | checks the chart (`deploy/helm/waterfall`) by `helm lint --strict`, with the values of the chain (`wftools.chart`, US-2800) |
 | `make test-chart` | renders the chart by Helm and asserts what its objects say, against the production Compose: the distinct deployments, the API and the worker multiplied by a value, the services, the ingress, the secret and the volumes, the hooks, the CronJobs, the same images and the same files, `HOSTNAME` set for the front (#826); the tests of the marker `chart`, which `make test-tools` leaves out |
 | `make chart-trial` | installs the chart on a throwaway kind cluster, `WATERFALL_CHART_CLUSTER` (`waterfall-chart-s<slot>`), with Traefik for the ingress, from the images of the tag `WATERFALL_IMAGE_TAG` — the commit by default, `make images` first —, under `waterfall.localhost` on a free port of the loopback; asserts that the installation succeeds, its hooks included — migrations, realm, bootstrap —, that the liveness probe of the API answers and that the first administrator signs in, by the functions of `wftools.production`, then deletes the cluster (`wftools.charttrial`); a heavy run, which waits for its turn |
-| `make chart-upgrade` | upgrades the chart under load, on a throwaway kind cluster of its own (`waterfall-upgrade-s<slot>`): installs the version N — the last published version that carries the chart, or else `BASE` or its nearest first parent whose images are published, its chart extracted from the commit; N must have its migrations as a prefix of the branch's, else the nearest first parent that does, else the trial is not executed —, upgrades it to the branch (images of `WATERFALL_IMAGE_TAG`, `make images` first), rolls back to N, then upgrades again; under requests of the first administrator none of which may fail, asserts the migrations before the instances, no pod of PostgreSQL, Redis or the storage restarted, the rollback on the schema of N+1 and no migration run twice; without a base that carries the chart, declares itself not executed (`wftools.chartupgrade`, US-2850); a heavy run |
+| `make chart-upgrade` | upgrades the chart under load, on a throwaway kind cluster of its own (`waterfall-upgrade-s<slot>`): installs the version N — the last published version that carries the chart, or else `BASE` or its nearest first parent whose images are published, its chart extracted from the commit; N must have its migrations as a prefix of the branch's, else the nearest first parent that does, else the trial is not executed —, upgrades it to the branch (images of `WATERFALL_IMAGE_TAG`, `make images` first), rolls back to N, then upgrades again; under requests of the first administrator none of which may fail, but the refusals of PostgreSQL or Redis while a passage that changes its image replaces its pod (`wftools.chartreplacement`, US-4860), asserts the migrations before the instances, no pod of PostgreSQL, Redis or the storage restarted, the rollback on the schema of N+1 and no migration run twice; without a base that carries the chart, declares itself not executed (`wftools.chartupgrade`, US-2850); a heavy run |
 | `make check-chart` | the `chart` family: `lint-chart` and `test-chart` at every tier; at the full tier, `make images`, without a push, then `make chart-trial` and `make chart-upgrade` |
 | `make migrations-tests` | runs the tests of the back of the last published version, extracted from its tag, on the schema of the migrations of the branch, its own tests of migrations left out (`wftools.migrationtests`, US-2850), judged against the known failures of `tools/migrations-known.toml`; `SHARD=i/N` runs one part of them; a heavy run, on the services of the tests of the back; without a published version, declares itself not executed |
 | `make migrations-backup` | starts the production Compose of the last published version from its images, under a project of the slot that publishes no port, bootstraps it, loads its witness and has it take a backup (`EARLIER_BACKUP`, `wftools.migrationbackup`), then restores it and migrates it by the branch (`backend/tests/test_earlier_backup.py`): no row lost, the rows of its marked revisions unchanged (US-2850), judged against the known failures; a heavy run, on the services of the tests of the back |
@@ -4101,14 +4127,25 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   (`make check-back-tests`, `SHARD=1/7` to `SHARD=7/7`), and in the full tier a last one gathers
   their coverage and holds it to its thresholds (`make coverage-back-merge`). A seventh is one test
   in seven in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
-  whole files: the files that load the witness, the longest, are spread over all seven. The witness
+  whole files: the files that load the witness, the longest, are spread over all seven. The heavy
+  tests (a platform of their own, two to five minutes) — marked `heavy`, or loading the witness
+  themselves (`witness_loaded`), marked or not (#6530) — are counted apart, off the witness and on
+  it, so that each seventh has as many to within one, and are placed at the head of a slice: under
+  pytest-xdist each process gets a contiguous slice of the seventh, and the k-th heavy test off the
+  witness takes its head, while one that waits for the template of the witness takes the middle of
+  a slice of the second half, the template loaded (`backend/tests/sharding.py`, #5172, #5232). A
+  test of over a minute without the `heavy` mark is told at the end of the session by a GitHub
+  `::warning` annotation, which does not fail the job (#5166). The witness
   is loaded by the command once per part, into a template database that each test asking for it
   copies (`backend/tests/witness_template.py`, #4653, « A test against PostgreSQL »): the eight parts
   of 10 to 17 minutes, several of them frozen, went down to 6 to 10 minutes (runs 44945620214, then
   44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes. The
   back has had seven parts since #6530 (`back.yml` gives the measure).
-  `keycloak.yml` builds the image of Keycloak and puts it to the proof on the service platform, its
-  realm applied (`make check-keycloak`), at both tiers: the `keycloak` family wakes on
+  `keycloak.yml` puts the image of Keycloak to the proof on the service platform, its
+  realm applied (`make check-keycloak`), at both tiers: in the fast tier it builds it, in the full
+  tier it loads the one of the `keycloak-image` job of `ci.yml`, which it waits for and the paths
+  against the service share, asking nothing of Maven Central (#7262); if that job fails,
+  `keycloak / check` is skipped and `gate` is red. The `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of
   the back, of which its tests serve the API, and on the contract, against which they confront its
   responses (#671); on failure, the job prints the logs of Keycloak (`make service-logs`).
@@ -4725,7 +4762,10 @@ are the test cases to come. `make roadmap` confronts the roadmap with the docume
   is cited whole, full stop included; apostrophes and typographic spaces do not count;
 - on a requirement of the table of an epic that none of its stories cites, unless the epic is
   `à planifier`;
-- on a requirement that no epic closes, or that several close.
+- on a requirement that no epic closes, or that several close;
+- on a table row whose title is not the one of the document, or whose « Portée » is not one of the
+  three forms of the roadmap's README or has nothing answering at the other end;
+- on a roadmap README that states another number of requirements than the document, or none.
 
 It lists, without failing, the F0 requirements that no story cites yet: their number decreases as
 the stories of the following epics are written. The tool reads only the repository: the state of the
@@ -4854,10 +4894,38 @@ revision index included (WF-QUA-0010).
 
 - **Python**: the marker `@pytest.mark.requirement("WF-ARC-0010-A")`, on the test, on its
   class, or on the module (`pytestmark = pytest.mark.requirement(...)`) when the whole
-  file carries the same requirement. The marker is declared: a typo in its name
+  file carries the same requirement, or on a case of its `parametrize`
+  (`pytest.param(…, marks=pytest.mark.requirement(...))`, alone or in a list), which the report
+  counts once for the test. A class receives the mark only if Pytest collects it (`Test*`),
+  nested or not. The marker is declared: a typo in its name
   makes Pytest fail.
 - **TypeScript** — Vitest or Playwright: the identifier between square brackets in the title,
   `it("lit une grille [WF-QUA-0050-A]", …)`.
+
+A citation the report cannot read is refused, never resolved nor guessed (US-3450):
+`make requirements` fails, naming the file and the line, on
+
+- a mark `requirement` or `story` one argument of which is not a string written out, in the back as
+  in the tools: a constant (`requirement(REQUIREMENT)`), an f-string, a concatenation by `+`, a
+  starred or a named argument. The mark `unexecuted`, whose argument is a reason and not a
+  citation, keeps its constants;
+- a mark `requirement` or `story` that cites nothing: with no argument, or not called
+  (`@pytest.mark.requirement`), under its name as under the one the file gives it
+  (`req = pytest.mark.requirement`);
+- a mark `requirement` or `story` that no test receives where the report reads it: kept in a name
+  (`Q = pytest.mark.requirement("…")`, then `@Q` or `pytestmark = [Q]`), put on a function that is
+  not a test or on a method of a class Pytest does not collect, put in a `pytest.param` outside a
+  `parametrize`, or called under another name (`@req("…")`). A list of cases is written in the
+  `parametrize` itself, or in a name of the module: kept in a class or a function, or completed by
+  `+=`, it is refused. So is the mark of a test written in a base class Pytest does not collect,
+  even when a `Test*` class inherits from it: it goes on a test of a `Test*` class or of the module;
+- a title of a TypeScript test that holds between brackets the identifier of a requirement without
+  its revision index, alone (`[WF-REV-0090]`) or among others (`[US-4220, WF-REV-0090]`);
+- a title of a TypeScript test one bracket of which holds the identifier of a requirement or of a
+  story and something else, whatever the separator (`[US-3160, WF-RIS-0040-A]`, `[US-3800, #3546]`):
+  each takes its own bracket, `[US-3160] [WF-RIS-0040-A]`. A lot added to a story (`[US-3900b]`), a
+  number of an issue (`[#2916]`) or of a defect (`[défaut n° 20]`), alone in its bracket, is
+  accepted, and is not counted.
 
 A test cites the requirement whose Vérif it exercises, not the one it talks about. A test that
 covers no requirement — a tool, an implementation detail — cites none.
@@ -4955,9 +5023,10 @@ took N s"). That deadline leaves the test that waits two minutes for its own wor
 past it, the test fails with what the loading said and how it ended (the exit status its watcher
 writes: a failure, `SIGALRM` at the deadline, `SIGKILL`), the loading stops, and the end of pytest
 no longer waits for it. The delay of a test covers the whole item, its teardown included: a
-teardown that follows a freeze may freeze in turn, and the delay of the job (25 minutes, for parts
-of 8 to 21 minutes: some 4 minutes of margin with a loading of 570 seconds, under 1 if the
-loading takes its whole deadline of 780) remains the net.
+teardown that follows a freeze may freeze in turn, and the delay of the job (30 minutes, for parts
+of 8 to 21 minutes: some 9 minutes of margin with a loading of 570 seconds, 5 and a half if the
+loading takes its whole deadline of 780; a part of the queue took 24 min 21 s of pytest, #6788,
+which leaves under 6) remains the net.
 
 A pytest killed (`SIGTERM`, `SIGKILL`) without reaching its end leaves the database
 `waterfall_witness_*` (and its copies), the roles `waterfall_witness_*_signing` and
@@ -5152,8 +5221,7 @@ to end. `E2E_API_PORT` and `E2E_FRONT_PORT`, set in the environment, prevail ove
 — the front of the paths takes as many as it has workers, starting from it (below), forty at most in
 a block; a port that is not an integer from 1 to 65535 is refused. `make e2e-chromium` installs
 Chromium, the browser of the paths; `make e2e-browsers` installs every one of the specification
-(Chromium, Chrome, Edge, Firefox, WebKit) and `make e2e-compat`, the part `browsers` of the chain
-(`E2E_PART=browsers`), plays on them the paths tagged `@browsers` — grids, Gantt, curves — at 1366
+(Chromium, Chrome, Edge, Firefox, WebKit), and `make e2e-compat`, the part `browsers` of the chain (`E2E_PART=browsers`), plays on them the paths tagged `@browsers` — grids, Gantt, curves — at 1366
 points, and in the project `mobile`, at 360 points, those tagged `@mobile`: the views of the
 indicators, readable and with no input (WF-CMP-0010-A, US-0290). Both targets are a workstation's: in
 the chain, the work image carries the five browsers already — Chrome and Edge in a layer of
@@ -5394,6 +5462,23 @@ hooks: a hook declared in a module that the files import is declared once in a w
 first of its files alone. A path whose assertion differs between the two — a write the fake back
 does not keep — reads `inService`.
 
+**The functions of the project manager** (WF-INTF-0010-A, US-4740). A path played against the
+service — of `frontend/e2e/service/`, or tagged `@shared` with no `test.skip(inService, …)` holding
+it to the fake back — that plays one of the sixteen functions of the Verification, FBS-4.1 to
+FBS-4.9 and FLX-01 to FLX-07, cites it in its title: its code between parentheses, several
+separated by a comma, beside `[WF-INTF-0010-A]`, `test("… as the project manager of the run (FLX-01,
+FLX-02) @shared [WF-INTF-0010-A] …", …)`. It plays it when it carries it to its end, as its
+subject: what the function produces written by the service and read back — the marking of a
+revision for FBS-4.1, the exclusion of a cost line for FBS-4.7, the declaration of an exit for
+FBS-4.9, an import applied or an export downloaded for a flow, the indicators read for FBS-4.8. A
+path that only reaches it, or goes through its screen to prove something else — a paste, an undo,
+the keyboard, the context —, does not cite it. `src/test/e2e-functions.test.ts`, a `node` test of
+the front beside the guard of the skips (`e2e-skips.test.ts`), reads the titles of the paths by the
+parser of TypeScript (`e2e-sources.ts`) and fails naming each function no path played against the
+service cites, and each title that cites a function without the requirement; a code written outside
+the parentheses cites nothing. A function no path plays becomes a finding: the control knows no
+exemption.
+
 A path of the administration or of the state carries `@administration` beside `@shared`, in its
 title as `@shared`: the `administration` fixture of `mode.ts` then signs it in with an account of
 the run, one for each worker, that holds the role « Administrateur (parcours) » — `users.read`,
@@ -5442,8 +5527,8 @@ the revision 101 of PRJ-001 — the project, its two sub-projects and « outside
 at its instant, 1 February 2026 at 9 a.m., the offer 100 keeping no project indicator, and the
 service computes those of the day on the 102 (US-1740); the provisions and
 the risks of EP-08 change the reference; **EP-11** adds the portfolio, **EP-13** the marked revisions that
-follow and the whole volumes. Against the service, the structure of PRJ-001 counts 5,966 nodes, not the 5,999 of the
-volume that the fake back serves. What reads PRJ-001 In progress,
+follow and the whole volumes. Against the service, the structure of PRJ-001 is that of the volume the
+fake back serves: six thousand rows, « Total — 1 000 tâches, 5 000 lignes » (survey of #6368, #6646). What reads PRJ-001 In progress,
 its reference and its lines thus plays against the service, to the expectations of the examples near
 that the list below names. The assertions of a write affirm what was written, read anew, by
 `inService`.
@@ -5452,15 +5537,6 @@ The consolidated list of what a path does not replay against the service yet is 
 skipped by `inService` (`test.skip(inService, …)`) when tagged, or stays untagged, each entry naming
 the epic that lifts it; that epic removes the guard and its entry:
 
-- `revisions.spec.ts` — the volume (5,999 nodes) alone (`NO_VOLUME_IN_SERVICE`): the volume project
-  exists in the fake back only, until the volumes of EP-13 (#2696); **EP-13** removes the guard. The
-  current revision and its parts, the comparison and « Écarts seulement » play against the service
-  from US-1570/L2 (#2385), whose loader gives the witness its tasks and lines (the service serves
-  `compareRevisions` and `getRateUpdateProposal`); the comparison there is of the whole structure of
-  PRJ-001, 5,966 nodes against the service, where the fake back renders the window of its example.
-  The screen of a current revision reads the rate proposal as any read (`readOrFail`), no longer by
-  `readUnlessRefused`: the service serves `getRateUpdateProposal` (#2173). The history plays against
-  the service from US-0960, with the revisions 100 and 101 of the witness marked from US-0970.
 - `revision-cycle.spec.ts` — the commands of the revision 102 of PRJ-001 and the opening unavailable
   (`NOT_REPLAYED_IN_SERVICE`): the account of the run is not enrolled as project manager of the
   projects of the witness, by decision (#2193, option A) which no epic reverses, so the service
@@ -5513,11 +5589,10 @@ the epic that lifts it; that epic removes the guard and its entry:
   `@shared`; those that read the witness of PRJ-001 In progress play there from US-1570/L3 (the main
   structure read only, `structure.spec.ts`; the computed amounts and the dates of the summaries,
   `computed.spec.ts`; the grid, its indicators by lot, its filter, its sort, its columns and its
-  keyboard; the four paths of the workload plan). Do not play, for lack of what the service serves:
-  the volume of 5,999 nodes and its marks, which the fake back alone holds until the volumes of
-  **EP-13** (#2696) : the opening and the scroll of the grid, its low and narrow windows, its
-  folding by level, and the scroll of the keyboard to the six thousandth row (`grid.spec.ts`,
-  `keyboard.spec.ts`). The untagged paths of the remaining to commit of
+  keyboard; the four paths of the workload plan; since US-4750b (#6646), the volume of six thousand
+  rows and its marks, which the loaded witness holds: the opening and the scroll of the grid, its low
+  and narrow windows, its folding by level, the computed cells the keyboard goes through and its
+  scroll to the six thousandth row, `grid.spec.ts` and `keyboard.spec.ts`). The untagged paths of the remaining to commit of
   PRJ-001 do not replay, the account of the run being no contributor of PRJ-001 (#2193), and their
   twin is not always the one believed: the sort after a write in `grid.spec.ts` has no twin against the service;
   the addition of a task or of a line in `structure.spec.ts` has its own in `remaining.spec.ts`
@@ -5542,18 +5617,19 @@ the epic that lifts it; that epic removes the guard and its entry:
 - `remaining.spec.ts` — the remaining-to-commit grid and the Kanban (US-1640): the whole file carries
   `@shared`. The path that writes — a task started and a milestone completed on the Kanban, the lines
   of the started task in the grid, the tasks not started on demand — plays against the service on a
-  project the run creates (`seedPlanning`, `bringInProgress`, #2193). Those that read the volume
-  witness (a thousand tasks, `NO_VOLUME_IN_SERVICE`, lifted by **EP-13**), the risk coverage it
-  reads included, stay guarded by `inService`; the gestures on the Kanban of
+  project the run creates (`seedPlanning`, `bringInProgress`, #2193). Those that read the witness —
+  the grid, the risk coverage, the Kanban of a thousand tasks, the command bar — play on both sides
+  from US-4750, the service serving what they read (survey of #6368): against it, the grid renders
+  the started tasks alone, its total is that of its answer (`WITNESS_TOTALS`), and the amount of
+  the remaining to commit is affirmed against the fake back alone, the service answering 200 € under
+  the example (#6645), to return to with it; the gestures on the Kanban of
   the fake back, which keeps nothing, and the « Sub-project » submenu (`FAKE_BACK_KEEPS_NOTHING`) play
   against the fake back alone, their equivalent against the service being the path that writes.
 - `header-views.spec.ts` — the command bar of the header and its links to the views, on the estimate
-  and on the remaining to commit of the revision (US-4320): its paths are skipped against the service
-  by `inService` (`NO_VOLUME_IN_SERVICE`), because the remaining to commit of the witness, with its
-  four views, exists only in the fake back. The `@shared` tag is taken off them for that reason
-  (US-4320b): a skipped path has no seconds, and the durations of the service would never know the
-  file. **EP-36** lifts the guard (#6084); whoever lifts it puts the tag back, then runs
-  `make e2e-durations`.
+  and on the remaining to commit of the revision (US-4320): no entry. Its paths carry `@shared` and
+  play on both sides from US-4750 (#6084), the witness loaded in the service holding the remaining
+  to commit of PRJ-001 and its four views (survey of #6368); their duration is in
+  `tools/e2e-service-durations.json`.
 - `timelines.spec.ts` — the frieze and the focus (WF-IHM-0100-A) play against the service from
   US-1570/L3: the lines of the witness give their role calendars to the tasks (#2594). Three paths
   that write to the witness of PRJ-001, whose account of the run is no contributor (#2193), stay
@@ -5702,8 +5778,8 @@ the browser read it. **The measurement fails nothing on the second**: an opening
 a warning — of the test, and of the chain —, never a failure, neither of `make e2e`, nor of the
 chain, nor of the merge queue. Against the fake back, for a single user, on a shared machine of the
 chain, it does not tell what the service will hold: its figures varied from one run to the next by a
-factor of two on the same revision. It is a declared deviation of US-0110 and US-0220; the second is
-held, blocking, in EP-13, on the reference data set, with fifty users, against the real service. The
+factor of two on the same revision. It is a declared deviation of US-0110 and US-0220; EP-26 closed
+WF-QUA-0060-A, and no run fails on an objective: the second stays a warning. The
 path keeps only operating bounds, far from the second, which measure nothing: fifteen seconds for a
 grid to become usable and for a page to settle (`WORKING`), Playwright's five seconds for each
 assertion: the address after a click, then what the grid shows; three minutes for each test. Past
@@ -6031,9 +6107,9 @@ The sockets are closed there: an example that passes needs neither database, nor
 browser. A sentence modified in the document changes key; the fixture of the old one
 then makes the chain fail, and it is rewritten from the new sentence.
 
-_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and the
-examples that no fixture cites yet are listed, without failure: their number decreases with
-the computation epics (EP-06 to EP-11).
+_Checks_: `make check-fixtures` — the report is up to date, each cited key exists, and each
+example counts in one class alone: tested by the harness, out of the harness, waiting for its
+test, or not covered, which fails. A fixture that cites an example is not its test.
 
 ## Error envelope and error codes
 
@@ -6674,10 +6750,9 @@ refuses, hence this section.
 the guard and the entry above:
 
 - **EP-11** — the opening, from `/`, of the portfolio of `navigation.spec.ts`.
-- **EP-13** — the volumes: the project of 5,999 nodes and its marks (`NO_VOLUME_IN_SERVICE` of
-  `revisions.spec.ts` and of `remaining.spec.ts`, the opening and the scroll of the grid, its windows
-  and its folding, the keyboard to the six thousandth row), the three hundred projects and the
-  eighteen thousand cost lines of §4.6.2, and the status screen of the system.
+- **EP-13**, delivered — nothing is left: the volume of six thousand rows of `grid.spec.ts` and of
+  `keyboard.spec.ts` plays on both sides since US-4750b (#6646); the three hundred projects and the
+  eighteen thousand cost lines of §4.6.2 are read in the paths of `make e2e-reference`.
 - **No epic reverses them** — the paths that write PRJ-001, whose account of the run is no
   contributor (#2193): their twins play the service on a project of the run (`FAKE_BACK_ONLY`,
   `FAKE_BACK_KEEPS_NOTHING`, `NOT_REPLAYED_IN_SERVICE`, `WITNESS_KEPT`), those that enter or paste in

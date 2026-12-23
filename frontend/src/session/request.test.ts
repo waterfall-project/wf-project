@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { type ApiClient, createApiClient } from "@/api/client";
 import { ACCOUNT_REFUSALS } from "@/api/problem-kind";
-import { fakeClient } from "@/test/fixtures";
+import { example, fakeClient } from "@/test/fixtures";
 
-import { requestSession, requestSessionState } from "./request";
+import { readAtOf, requestSession, requestSessionState } from "./request";
 import { SessionLost } from "./tokens";
 
 const server = vi.hoisted(() => ({ client: undefined as ApiClient | undefined }));
@@ -42,6 +42,26 @@ describe("the session of a request", () => {
     const session = await requestSession();
     expect(session?.display_preferences?.theme).toBe("dark");
     expect(session?.permissions).toContain("system_status.read");
+  });
+
+  it("dates the reading of the account before the API is asked [US-4820]", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const before = Date.now();
+      // The API takes its time: the clock moves while it answers.
+      server.client = createApiClient({
+        address: "http://slow.invalid",
+        fetch: () => {
+          vi.setSystemTime(before + 5000);
+          return Promise.resolve(Response.json(example("me")));
+        },
+      });
+      expect(readAtOf(await requestSession())).toBe(before);
+      expect(Date.now()).toBe(before + 5000);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(readAtOf(undefined)).toBeUndefined();
   });
 
   it("is none without a session", async () => {

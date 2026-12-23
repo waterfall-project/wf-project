@@ -15,7 +15,7 @@ import { seedPlanning } from "../planning-seed";
 // second extraction, which overlaps the first, is imported as well: the line it repeats is counted
 // once, the one whose amount changed is updated, a new one is added.
 
-test("imports the actual costs in two steps from the screen of the exchanges, the report before the confirmation, then an overlapping extraction: a line repeated counted once, an amount updated, a line added, as the project manager of the run (FLX-07) [WF-INTF-0140-A] [WF-QUA-0050-A]", async ({
+test("imports the actual costs in two steps from the screen of the exchanges, the report before the confirmation, then an overlapping extraction: a line repeated counted once, an amount updated, a line added, as the project manager of the run (FLX-07) [WF-INTF-0010-A] [WF-INTF-0140-A] [WF-QUA-0050-A]", async ({
   page,
   browser,
   playwright,

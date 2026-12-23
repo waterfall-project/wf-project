@@ -270,7 +270,7 @@ describe("« Réexaminer » devant un chiffrage du risque en retard [US-3140] [W
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT, REBASE, READ_RISK]);
   });
 
-  it("dit l'attente pendant la recomposition : « Préparation du risque « … »… »  [US-3140] [WF-RIS-0030]", async () => {
+  it("dit l'attente pendant la recomposition : « Préparation du risque « … »… »  [US-3140] [WF-RIS-0030-A]", async () => {
     const answer = held();
     serve(
       { ...CLEAN, [RECOMPOSE]: { example: "structure_recomposed_late", status: 200 } },

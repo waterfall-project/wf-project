@@ -89,7 +89,7 @@ from waterfall.core.revisions.interface.shared import (
 )
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.states import revision_state
-from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment, Revision
+from waterfall.core.revisions.tables import DRAFT, CostStructure, OwnEstimateAbandonment, Revision
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
@@ -439,10 +439,9 @@ def copy_structures(copy: RevisionCopy) -> None:
 
     Each is copied under an identifier of its own, the one the witness imposes if it does
     (``RevisionCopy.imposed``, US-2650/L1). Each keeps the date its planning starts on and the
-    instant its dates were computed (#2170): a
-    null date stays null, read by the lineage the copy keeps; a null instant is the creation of the
-    structure copied. The planning then redates, at the opening, those that hold a node, with the
-    reference of the day (``redate_copy``, EP-06).
+    instant its dates were computed (#2170): a null date stays null, read by the lineage the copy
+    keeps; a null instant is the creation of the structure copied. The planning then redates, at the
+    opening, those that hold a node, with the reference of the day (``redate_copy``, EP-06).
     """
     rows = copy.session.scalars(
         select(CostStructure)
@@ -762,9 +761,8 @@ def abandon_structure(
     To be called under the lock of the structure, once the modules that hold rows of its own
     (``abandon_differential``: the history, the nodes and their facets, its base's too if it was its
     last branch) have deleted them; its base goes after it, which it names, if no other branch
-    names it (US-3050, EP-45). The inscription names
-    the structure by its label of the moment, in its revision, which is current and bears no name
-    yet (WF-SEC-0030).
+    names it (US-3050, EP-45). The inscription names the structure by its label of the moment, in
+    its revision, which is current and bears no name yet (WF-SEC-0030).
     """
     inscribe_structure(session, project_id, structure, act)
     base_id = session.scalar(
@@ -984,7 +982,7 @@ def current_structures(
             (Revision.project_id == CostStructure.project_id)
             & (Revision.id == CostStructure.revision_id),
         )
-        .where(Revision.status == "draft")
+        .where(Revision.status == DRAFT)
         .order_by(CostStructure.project_id, CostStructure.id)
     )
     if reference_year is not None:

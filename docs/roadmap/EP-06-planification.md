@@ -89,7 +89,7 @@ tâches, des liaisons et des structures sans ligne ; les phrases qui demandent p
 | `WF-PLA-0050-A` | Jalons | début — close en EP-08 | US-1380 |
 | `WF-PLA-0070-A` | Suppression d’une tâche | début — close en EP-09 | US-1380 |
 | `WF-PLA-0170-A` | Rattachement au lotissement | début — close en EP-08 | US-1380, US-1460 |
-| `WF-PLA-0150-A` | Horizon d’un projet | entière | US-1380, US-1430 |
+| `WF-PLA-0150-A` | Horizon d’un projet | entière | US-1380 |
 | `WF-PLA-0010-A` | Calendrier applicable à une tâche | début — close en EP-07 | US-1390 |
 | `WF-PLA-0020-A` | Mode de planification | fin — amorcée en EP-15 | US-1390 |
 | `WF-PLA-0030-A` | Liaisons entre tâches | fin — amorcée en EP-15 | US-1390 |
@@ -99,9 +99,9 @@ tâches, des liaisons et des structures sans ligne ; les phrases qui demandent p
 | `WF-PLA-0140-A` | Chronologies nommées | fin — amorcée en EP-15 | US-1400 |
 | `WF-PLA-0130-A` | Attributs d’une tâche | début — close en EP-10 | US-1410 |
 | `WF-ARC-0100-A` | Import en deux temps | entière | US-1420 |
-| `WF-INTF-0080-A` | Contrôle et confirmation des imports Excel | début — close en EP-07 | US-1420 |
+| `WF-INTF-0080-A` | Contrôle et confirmation des imports | début — close en EP-07 | US-1420 |
 | `WF-INTF-0090-A` | Imports et révisions marquées | début — close en EP-08 | US-1420 |
-| `WF-ARC-0110-A` | Le texte est rendu au plus près du lecteur | fin — amorcée en EP-03 | US-1420 |
+| `WF-ARC-0110-A` | Le texte est rendu au plus près du lecteur | fin — amorcée en EP-03, EP-18 | US-1420 |
 | `WF-DAT-0120-A` | Contenu et purge du stockage objet | fin — amorcée en EP-03 | US-1420, US-1430 |
 | `WF-DAT-0150-A` | Écritures concurrentes | entière | US-1380 |
 | `WF-INTF-0040-A` | Imports MS Project | début — close en EP-07 | US-1430 |
@@ -112,8 +112,8 @@ tâches, des liaisons et des structures sans ligne ; les phrases qui demandent p
 | `WF-PLA-0120-A` | Export de l’arborescence de tâches | entière | US-1440 |
 | `WF-IHM-0110-A` | Annulation et rétablissement des saisies | début — close en EP-08, amorcée aussi en EP-02 | US-1450 |
 | `WF-PRJ-0030-A` | Squelette de planning | fin — amorcée en EP-15 | US-1460 |
-| `WF-PLA-0080-A` | Grille de planning | fin — amorcée en EP-15 | US-1470 |
-| `WF-PLA-0090-A` | Diagramme de Gantt | fin — amorcée en EP-15 | US-1470 |
+| `WF-PLA-0080-A` | Grille de planning | fin — amorcée en EP-15, EP-17 | US-1470 |
+| `WF-PLA-0090-A` | Diagramme de Gantt | fin — amorcée en EP-15, EP-17 | US-1470 |
 | `WF-ADM-0110-A` | Évaluation d’une action | fin — amorcée en EP-03, EP-04 | US-1470 |
 | `WF-INTF-0010-A` | Usages du chef de projet | début — close en EP-08 | US-1470 |
 | `WF-QUA-0040-A` | Jeu de données de référence | début — close en EP-13, amorcée aussi en EP-05, EP-04 | US-1480 |

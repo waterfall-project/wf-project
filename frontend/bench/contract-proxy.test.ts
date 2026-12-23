@@ -457,6 +457,8 @@ describe("the legs around Prism", () => {
     }
     expect(opened.entrance).toBe(2);
     // The exit also serves what the entrance sent through Prism: two more, one for each request.
+    // That count holds because the fake Prism calls the exit by `call`, on a connection of its own
+    // (`agent: false`): given a keep-alive agent, the count would change, `leg` unchanged.
     expect(opened.exit).toBe(2 + 2);
   });
 

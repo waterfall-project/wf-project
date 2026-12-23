@@ -50,9 +50,11 @@ from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
+    from datetime import date
 
     from waterfall.core.planning.tree import Conflict, NodeRow, TaskRow, Tree
     from waterfall.core.revisions.interface import StructureMerging
+    from waterfall.platform.audit import Act
 
 # Where what the writing of the tasks leaves is kept for the lines and the end of the merge.
 WRITTEN = "planning.merge_written"
@@ -183,18 +185,21 @@ def _arrange(
     session.flush()
 
 
-def _carried(merging: StructureMerging, plan: MergePlan, tree: Tree) -> None:
+def carry_columns(plan: MergePlan, tree: Tree, act: Act) -> None:
     """Give each task of both the columns the differential changes, its parent apart.
 
     A summary the merge leaves without a subordinate is a leaf first, in the state they gave it
-    (WF-PLA-0040). A task that changes no column is not written here.
+    (WF-PLA-0040). A task that changes no column is not written here. The attachment to the work
+    breakdown is no such column (WF-PLA-0170). Pure but for the nodes and the tasks of ``tree``, the
+    main structure, which it changes: the caller flushes them. The numeric example of WF-PLA-0170
+    replays it (US-4730).
     """
     for task_id in plan.order:
         if task_id not in plan.sources or task_id not in plan.main.nodes:
             continue
         if tree.is_summary(task_id) and not plan.is_summary(task_id):
             emptied(tree, task_id)
-            stamp(tree.nodes[task_id], merging.act)
+            stamp(tree.nodes[task_id], act)
         names = [name for name in task_fields(plan, task_id) if name != PARENT]
         if not names:
             continue
@@ -202,8 +207,7 @@ def _carried(merging: StructureMerging, plan: MergePlan, tree: Tree) -> None:
         for name in names:
             for column in COLUMNS[name]:
                 setattr(task, column, getattr(taken, column))
-        stamp(tree.nodes[task_id], merging.act)
-    merging.session.flush()
+        stamp(tree.nodes[task_id], act)
 
 
 def _linked(
@@ -279,7 +283,8 @@ def write_tasks(merging: StructureMerging) -> None:
     }
     nodes = {each: created[each].id if each in created else each for each in plan.order}
     merging.shared[WRITTEN] = Written(nodes, conflicts)
-    _carried(merging, plan, tree)
+    carry_columns(plan, tree, merging.act)
+    session.flush()
     groups: dict[UUID | None, list[UUID]] = {}
     for task_id in plan.order:
         parent = plan.parents[task_id]
@@ -368,22 +373,13 @@ def place_lines(merging: StructureMerging) -> dict[UUID, UUID]:
     return {each: node.id for each, node in created.items()}
 
 
-def finish(merging: StructureMerging) -> None:
-    """Delete the tasks the merge removes, complete the ones it keeps, replay the engine.
+def complete_kept(plan: MergePlan, tree: Tree, act: Act, day: date) -> None:
+    """Complete the tasks kept that the merge completes (``MergePlan.completes``), on its day.
 
-    A task kept that the merge completes (``MergePlan.completes``) is completed on the day of the
-    merge, its start kept, or that day for one not started (WF-REV-0050, WF-RIS-0060): its lines'
-    remaining to commit the estimate brought to nought; a summary's state is derived. The completed
-    tasks an occurrence reopens are put back (``reopening``). The engine is replayed once on the
-    main structure, which prices all its lines again on the dates of their tasks.
+    Its start kept, or that day for one not started (WF-REV-0050, WF-RIS-0060); a summary's state
+    is derived. Pure but for the nodes and the tasks of ``tree``, the main structure, which it
+    changes: the caller flushes them. A numeric example of WF-RIS-0060 replays it (US-4730).
     """
-    plan, written = merge_plan(merging), _written(merging)
-    session, project_id, act = merging.session, merging.project_id, merging.act
-    tree = read_tree(session, project_id, merging.main_structure_id)
-    if plan.removed:
-        deleted(session, project_id, tree, list(plan.removed))
-        tree = read_tree(session, project_id, merging.main_structure_id)
-    day = current_day(act.at)
     for task_id in plan.kept:
         if plan.is_summary(task_id) or not plan.completes(task_id):
             continue
@@ -393,6 +389,23 @@ def finish(merging: StructureMerging) -> None:
         if task.started_on is None or (plan.occurrence and tree.is_milestone(task_id)):
             task.started_on = day
         stamp(tree.nodes[task_id], act)
+
+
+def finish(merging: StructureMerging) -> None:
+    """Delete the tasks the merge removes, complete the ones it keeps, replay the engine.
+
+    The tasks kept are completed on the day of the merge (``complete_kept``), their lines'
+    remaining to commit the estimate brought to nought. The completed tasks an occurrence reopens
+    are put back (``reopening``). The engine is replayed once on the main structure, which prices
+    all its lines again on the dates of their tasks.
+    """
+    plan, written = merge_plan(merging), _written(merging)
+    session, project_id, act = merging.session, merging.project_id, merging.act
+    tree = read_tree(session, project_id, merging.main_structure_id)
+    if plan.removed:
+        deleted(session, project_id, tree, list(plan.removed))
+        tree = read_tree(session, project_id, merging.main_structure_id)
+    complete_kept(plan, tree, act, current_day(act.at))
     reopened(tree, reopening(plan), act, milestones_unstarted=True)
     session.flush()
     repriced = tuple(written.nodes[each] for each in plan.order)

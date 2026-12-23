@@ -38,6 +38,9 @@ import { usePortfolioExport } from "./provenance";
 
 type PortfolioWorkload = components["schemas"]["PortfolioWorkload"];
 
+/** The room the label of a capacity far above the bars takes under the legend, in pixels. */
+const FAR_LABEL_BAND = 24;
+
 /** Render the aggregated workload: a stack of bars, the line of the capacity, the totals. */
 export function PortfolioWorkloadChart({ workload }: { readonly workload: PortfolioWorkload }) {
   const t = useTranslations("portfolio.workload");
@@ -57,6 +60,7 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
         totals.map((each) => each.hours),
         capacity,
       );
+      const band = axis.far ? FAR_LABEL_BAND : 0;
       return {
         // Its axis of time is in UTC: its ticks too (`timeAxis`).
         useUTC: true,
@@ -66,7 +70,8 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
         // The label of a capacity far above the bars sits above the line, at the top of the axis:
         // the grid leaves it a band of its own under the legend, so that neither touches the
         // other, nor the total of the tallest month under the line (US-4330).
-        grid: { left: 56, right: 24, top: axis.far ? 72 : 48, bottom: 32 },
+        grid: { left: 56, right: 24, top: 48 + band, bottom: 32 },
+        plotBand: band,
         xAxis: timeAxis(
           palette,
           formatLocale(locale),
@@ -105,7 +110,8 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
                       // line itself is not drawn. The screen and the exported image share it.
                       yAxis: axis.max,
                       name: capacityLine,
-                      label: { formatter: () => capacityLine },
+                      // Opaque by itself: ECharts gives a label the opacity of its line (#7201).
+                      label: { formatter: () => capacityLine, opacity: 1 },
                       lineStyle: { color: palette.mark, opacity: 0 },
                     }
                   : {

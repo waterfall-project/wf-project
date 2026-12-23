@@ -3,8 +3,9 @@
 """The numeric examples of the settings the installation shares (US-0810/L2), without a database.
 
 What a new installation is delivered with (WF-EXP-0020), the level of a value on an axis of the
-matrix of risks (WF-REF-0160) and the zone of an index (WF-REF-0170): the inputs and the values of
-the sentences, from their fixtures under ``fixtures/reference``.
+matrix of risks (WF-REF-0160), the zone of an index (WF-REF-0170) and the hours a month of a role
+(WF-REF-0100, US-4730/L4): the inputs and the values of the sentences, from their fixtures under
+``fixtures/reference``.
 """
 
 from decimal import Decimal
@@ -20,6 +21,7 @@ from waterfall.core.cost_settings.interface import (
 )
 from waterfall.core.indicator_settings.interface import index_zone
 from waterfall.core.resource_settings.interface import DAYS
+from waterfall.core.resource_settings.interface.resource_roles import monthly_hours
 from waterfall.core.risk_settings.interface import level_of
 
 if TYPE_CHECKING:
@@ -84,3 +86,17 @@ def test_an_index_decreasing_from_one_to_a_half_crosses_the_three_zones(
     crossed = [index_zone(Decimal(case["index"]), watch, alert) for case in decreasing]
     assert crossed == [case["zone"] for case in decreasing]
     assert list(dict.fromkeys(crossed)) == ["nominal", "watch", "alert"]
+
+
+@pytest.mark.requirement("WF-REF-0100-A")
+def test_two_people_on_35_hours_a_week_have_303_33_hours_a_month_and_half_a_person_75_83(
+    example: Callable[[str], Example],
+) -> None:
+    # « Un rôle de deux personnes sur un calendrier de 35 heures par semaine dispose de
+    # 2 * 35 * 52 / 12, soit environ 303,33 heures par mois ; un effectif de 0,5 sur le même
+    # calendrier en dispose de 75,83. »
+    capacity = example("WF-REF-0100-A#91525288dcb7")
+    days = cast("dict[str, str]", capacity["weekly_hours"])
+    week = [Decimal(days[day]) for day in DAYS]
+    for role in cast("list[dict[str, str]]", capacity["roles"]):
+        assert monthly_hours(Decimal(role["headcount"]), week) == Decimal(role["monthly_hours"])

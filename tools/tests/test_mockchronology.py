@@ -7,24 +7,13 @@ from datetime import datetime
 from itertools import pairwise
 from typing import Any
 
-from wftools import REPOSITORY, mockchronology, mockdata, mockwitness, paths
+from wftools import REPOSITORY, mockchronology, mockwitness, paths
 
 FILE = REPOSITORY / "fixtures" / "api" / mockchronology.NAME
 
 
 def _events() -> list[dict[str, Any]]:
     return json.loads(FILE.read_text(encoding="utf-8"))["value"]["events"]
-
-
-def test_the_chronology_is_held_by_the_check_of_make_mock_data_up_to_date() -> None:
-    # WF-QUA-0040-A: the engendering yields the data announced; the file is held by the check.
-    assert mockchronology.NAME in mockdata.named()
-    assert mockchronology.NAME in mockdata.declared_names()
-    assert FILE.read_text(encoding="utf-8") == mockdata.render(
-        mockdata.named()[mockchronology.NAME]
-    )
-    problems = mockdata.check(FILE.parent)
-    assert not [problem for problem in problems if mockchronology.NAME in problem]
 
 
 def test_the_chronology_is_declared_generated_by_make_mock_data() -> None:

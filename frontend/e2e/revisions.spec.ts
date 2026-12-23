@@ -22,6 +22,7 @@ import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { FOLLOWING_ONE, MARKING_TASK, PANEL } from "./names";
 import { SECOND_TASK_DAYS, seedPlanning } from "./planning-seed";
+import { reachByKeyboard } from "./reach-by-keyboard";
 import { rowAt, scrollToFoot } from "./scroll";
 import { ScreenSteps } from "./screen-steps";
 
@@ -251,29 +252,6 @@ test("« Comparer à la révision lue » leads a marked revision of the history 
 const BASE = `/projects/${PROJECT}/revisions/${REVISION}`;
 const REFERENCE_PARAMETER = "base_revision_id=[0-9a-f-]{36}";
 
-/**
- * Reach a cell of a grid by the arrows of the keyboard alone, from the cell of another: each press
- * moves the focus one cell to the right, until it is on the cell.
- */
-async function reachByKeyboard(page: Page, from: Locator, to: Locator): Promise<void> {
-  await from.click();
-  await expect(async () => {
-    if (!(await to.evaluate((cell) => cell === document.activeElement))) {
-      // The arrows only go right: the focus on the last cell of its row, the aim is out of reach.
-      const end = await page.evaluate(() => {
-        const cell = document.activeElement;
-        return cell?.parentElement?.lastElementChild === cell;
-      });
-      expect(
-        end,
-        "the cell aimed at is not to the right of the focus, on the last cell of its row",
-      ).toBe(false);
-      await page.keyboard.press("ArrowRight");
-    }
-    await expect(to).toBeFocused({ timeout: 500 });
-  }).toPass({ timeout: WORKING });
-}
-
 /** The base the banner names, and the locator that says it. */
 interface Compared {
   /** The definition « Comparée à … » of the banner. */
@@ -331,7 +309,7 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
 // 19.2 to 36.3 s, where `test.slow` gives ninety: the margin holds with the address now waited for
 // under `LOADED`. The bounds of one path added (`LOADED` for the address, `WORKING` for that of the
 // remaining, `LOADED` for each grid) exceed ninety seconds, but no passage came near them together.
-test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A] [US-3940]", async ({
+test("the comparison of the current revision of PRJ-001 to its reference on the estimate, the cell marked and the value of its base read at the keyboard, the totals and the differences of the amounts, the comparison lifted @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0150-A] [WF-IHM-0160-A] [US-3940] [US-3380]", async ({
   page,
 }) => {
   // The estimate of PRJ-001 read twice, compared then not, and walked at the keyboard.

@@ -18,16 +18,19 @@ import pytest
 from access_rows import role
 from cost_settings_examples import caller_id, commands, example, pointers, refusal
 from realm import KEY
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 from support import bearer, raw_account
 
 from waterfall.core.access_roles.tables import UserAccessRole
+from waterfall.core.cost_settings.interface import activities
 from waterfall.core.cost_settings.tables import Activity
 from waterfall.core.projects.tables import Contributor, Project
 from waterfall.core.users.tables import UserAccount
+from waterfall.platform.database import unique_violated
 
 if TYPE_CHECKING:
     from realm import TestRealm
+    from sqlalchemy.exc import IntegrityError
     from support import ContractClient, PartSessions, ReferenceSessions
 
     from waterfall.platform.database import Database
@@ -238,6 +241,35 @@ def test_two_simultaneous_creations_of_one_code_leave_one_activity_and_one_refus
         ("/code", "ALREADY_EXISTS", {"conflicting_object_id": created[0].json()["activity_id"]})
     ]
     assert stored(database) == ["TWIN"]
+
+
+def passed_the_check(*_: object, **__: object) -> None:
+    """Stand for a check of the codes that found them free."""
+
+
+@pytest.mark.story("US-4800")
+def test_a_code_its_holder_leaves_after_the_refusal_is_still_refused_in_the_envelope(
+    api: ContractClient,
+    database: Database,
+    sessions: PartSessions,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holder = new_activity(api, sessions.changing, "GONE")["activity_id"]
+
+    def left_by_its_holder(error: IntegrityError) -> str | None:
+        with database.transaction() as session:
+            session.execute(update(Activity).where(Activity.id == holder).values(code="LEFT"))
+        return unique_violated(error)
+
+    # The creation that lost the race: its check passed, the index refused its write, and the
+    # holder changed its code before it is read again.
+    monkeypatch.setattr(activities, "_refuse_taken", passed_the_check)
+    monkeypatch.setattr(activities, "unique_violated", left_by_its_holder)
+    response = api.post(ACTIVITIES, headers=sessions.changing, json={"code": "GONE", "label": "B"})
+
+    assert refusal(response) == (409, "ALREADY_EXISTS", {})
+    assert pointers(response) == [("/code", "ALREADY_EXISTS", {})]
+    assert stored(database) == ["LEFT"]
 
 
 @pytest.mark.requirement("WF-REF-0200-A")

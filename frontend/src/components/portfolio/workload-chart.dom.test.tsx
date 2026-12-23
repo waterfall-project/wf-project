@@ -7,9 +7,15 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
-import type { ChartOption, ChartPalette, ChartProps } from "@/components/chart/chart";
+import {
+  type ChartOption,
+  type ChartPalette,
+  type ChartProps,
+  presented,
+} from "@/components/chart/chart";
 import { ChartPatternsProvider } from "@/components/chart/patterns";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { formatDecimal } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { roomForCharts } from "@/test/chart-room";
 import { example } from "@/test/fixtures";
@@ -72,6 +78,20 @@ const PALETTE: ChartPalette = {
 const WORKLOAD = example("portfolio_workload") as Workload;
 const NODE_WORKLOAD = example("portfolio_workload_org_node") as Workload;
 
+/** The capacity of the perimeter of the example, as the screen says it in English. */
+const CAPACITY = `${formatDecimal(WORKLOAD.capacity_monthly_hours, "en")} h per month`;
+
+/**
+ * The symbols of the patterns, which the roles take in their order: the fourth hatched by a turned
+ * line across the bar (`BAR_DECALS`), the fifth the first symbol again, laid another way.
+ */
+const SYMBOLS = ["circle", "triangle", "rect", "rect", "circle"];
+
+/** The symbols the roles of a workload bear, each that of its rank. */
+function symbolsOf({ roles }: Workload) {
+  return SYMBOLS.slice(0, roles.length);
+}
+
 /**
  * The aggregated workload in English, as the page hands it over, for an account that asks for the
  * patterns of the series of its charts or not — by default, it never asked.
@@ -93,6 +113,16 @@ function drawn() {
   return { option, series: [option?.series].flat() as (BarSeriesOption | LineSeriesOption)[] };
 }
 
+/** The distinct patterns of the series of an option, whole: symbol, size and layout. */
+function patternsOf(series: BarSeriesOption[]) {
+  return new Set(series.map((each) => JSON.stringify(each.itemStyle?.decal)));
+}
+
+/** The series that draws the capacity: the one that marks a line. */
+function capacityOf(series: (BarSeriesOption | LineSeriesOption)[]) {
+  return series.find((each) => each.markLine !== undefined) as LineSeriesOption;
+}
+
 roomForCharts();
 
 afterEach(() => {
@@ -103,27 +133,29 @@ describe("the aggregated workload in a stack of bars", () => {
   it("stacks the load of each role by month, the total of each month at the top of its bar, as the server gave them [WF-PTF-0060-A]", () => {
     aggregated();
     const { option, series } = drawn();
-    const roles = series.slice(0, 3) as BarSeriesOption[];
-    expect(roles.map((each) => [each.type, each.name, each.stack])).toEqual([
-      ["bar", "Ingénieur électricien", "load"],
-      ["bar", "Monteur câbleur", "load"],
-      ["bar", "Technicien de mise en service", "load"],
-    ]);
+    const count = WORKLOAD.roles.length;
+    const roles = series.slice(0, count) as BarSeriesOption[];
+    expect(roles.map((each) => [each.type, each.name, each.stack])).toEqual(
+      WORKLOAD.roles.map((role) => ["bar", role.label, "load"]),
+    );
     // In plain colours: the palette says the account never asked for the patterns.
-    expect(roles.map((each) => each.itemStyle?.decal)).toEqual([undefined, undefined, undefined]);
-    // With them, each role bears the pattern of the symbol of its rank.
+    expect(roles.map((each) => each.itemStyle?.decal)).toEqual(roles.map(() => undefined));
+    // With them, each role bears the pattern of the symbol of its rank, and no two the same one:
+    // the fifth, whose symbol is the first's, has another texture.
     const patterned = charts.props.at(-1)?.option({ ...PALETTE, patterns: true });
-    expect(
-      ([patterned?.series].flat() as BarSeriesOption[])
-        .slice(0, 3)
-        .map((each) => each.itemStyle?.decal),
-    ).toMatchObject([{ symbol: "circle" }, { symbol: "triangle" }, { symbol: "rect" }]);
-    expect(roles[0]?.data?.slice(0, 2)).toEqual([
-      ["2026-06-01T00:00:00Z", "636241.09"],
-      ["2026-07-01T00:00:00Z", "733321.92"],
-    ]);
+    const withPatterns = ([patterned?.series].flat() as BarSeriesOption[]).slice(0, count);
+    expect(withPatterns.map((each) => each.itemStyle?.decal)).toMatchObject(
+      symbolsOf(WORKLOAD).map((symbol) => ({ symbol })),
+    );
+    expect(count).toBe(5);
+    expect(patternsOf(withPatterns).size).toBe(count);
+    expect(roles.map((each) => each.data)).toEqual(
+      WORKLOAD.roles.map((role) =>
+        role.months.map(({ month, hours }) => [`${month}-01T00:00:00Z`, hours]),
+      ),
+    );
     // The total of a month is the server's, drawn as the label of an invisible line, never a sum.
-    const total = series[3] as LineSeriesOption;
+    const total = series[count] as LineSeriesOption;
     expect(total).toMatchObject({ type: "line", name: "Total", silent: true });
     expect(total.data?.slice(0, 2)).toEqual([
       ["2026-06-01T00:00:00Z", "985866.36"],
@@ -139,27 +171,27 @@ describe("the aggregated workload in a stack of bars", () => {
   it("draws the capacity of the perimeter the server rendered as a dashed line, and says it [WF-PTF-0060-A]", () => {
     aggregated();
     const { series } = drawn();
-    const capacity = series[4] as LineSeriesOption;
+    const capacity = capacityOf(series);
     expect(capacity.data).toEqual([]);
     const FUNCTION: unknown = expect.any(Function);
     expect(capacity.markLine?.data).toEqual([
       {
         yAxis: WORKLOAD.capacity_monthly_hours,
-        name: "Capacity: 1,360,666.67 h per month",
+        name: `Capacity: ${CAPACITY}`,
         label: { formatter: FUNCTION },
         lineStyle: { color: PALETTE.mark, type: "dashed" },
       },
     ]);
     const [line] = capacity.markLine?.data as { label: { formatter: () => string } }[];
-    expect(line?.label.formatter()).toBe("Capacity: 1,360,666.67 h per month");
-    expect(screen.getByText("Capacity of the perimeter: 1,360,666.67 h per month.")).toBeVisible();
+    expect(line?.label.formatter()).toBe(`Capacity: ${CAPACITY}`);
+    expect(screen.getByText(`Capacity of the perimeter: ${CAPACITY}.`)).toBeVisible();
   });
 
   it("extends the axis to the capacity, which ECharts would cut off, and to the tallest bar when it is higher [WF-PTF-0060-A]", () => {
     aggregated();
     const { option } = drawn();
     const { max } = option?.yAxis as { max: (range: { max: number }) => number };
-    // The tallest total of the example, 1,135,130.22 h, is under the capacity, 1,360,666.67 h.
+    // The tallest total of the example, 1,135,130.22 h, is under the capacity, 1,148,853.33 h.
     expect(max({ max: 1_135_130.19 })).toBe(Number(WORKLOAD.capacity_monthly_hours));
     expect(max({ max: 2_000_000 })).toBe(2_000_000);
   });
@@ -167,27 +199,29 @@ describe("the aggregated workload in a stack of bars", () => {
   it("ranks the points of a role loaded on fewer months at the ranks of the others, and lists none of its empty months in the tooltip [WF-DEV-0070-A]", () => {
     // A variant of the example, not an answer of the fake back: the last role keeps its last two
     // months, as the service gives a role only the months it is loaded on.
-    const [first, second, last] = WORKLOAD.roles;
-    if (first === undefined || second === undefined || last === undefined) {
-      throw new Error("The example lacks its three roles");
+    const others = WORKLOAD.roles.slice(0, -1);
+    const last = WORKLOAD.roles.at(-1);
+    if (others.length === 0 || last === undefined) {
+      throw new Error("The example lacks two roles");
     }
-    aggregated({ ...WORKLOAD, roles: [first, second, { ...last, months: last.months.slice(-2) }] });
+    aggregated({ ...WORKLOAD, roles: [...others, { ...last, months: last.months.slice(-2) }] });
     const { series, option } = drawn();
-    const [a, , c] = series as BarSeriesOption[];
+    const a = series[0] as BarSeriesOption;
+    const c = series[others.length] as BarSeriesOption;
     const instants = (data: BarSeriesOption["data"]) =>
       data?.map((point) => (point as string[])[0]);
-    expect(instants(c?.data)).toEqual(instants(a?.data));
-    expect(c?.data?.slice(0, 4).map((point) => (point as string[])[1])).toEqual([
+    expect(instants(c.data)).toEqual(instants(a.data));
+    expect(c.data?.slice(0, 4).map((point) => (point as string[])[1])).toEqual([
       "-",
       "-",
       "-",
       "-",
     ]);
     const tooltip = option?.tooltip as { formatter: (params: unknown) => string };
-    const month = c?.data?.[0] as string[];
+    const month = c.data?.[0] as string[];
     expect(
       tooltip.formatter([
-        { seriesName: "Monteur câbleur", marker: "", value: month },
+        { seriesName: last.label, marker: "", value: month },
         { seriesName: "Total", marker: "", value: [month[0], "10.00"] },
       ]),
     ).toBe(["<b>June 2026</b>", "Total <b>10.00 h</b>"].join("<br/>"));
@@ -220,7 +254,7 @@ describe("the aggregated workload in a stack of bars", () => {
 
   it("shows the zone the server rendered for a month, a month at 120 % of the capacity signalled as such [WF-PTF-0060-A]", async () => {
     // The front shows the zone the server renders, it classes nothing: a variant of
-    // `portfolio_workload` whose first month of the first role, 0.966, is written as the server
+    // `portfolio_workload` whose first month of the first role, 0.9637, is written as the server
     // would write it at 1.2, in the alert zone.
     const [role, ...others] = WORKLOAD.roles;
     const [month, ...rest] = role?.months ?? [];
@@ -240,11 +274,11 @@ describe("the aggregated workload in a stack of bars", () => {
     const table = screen.getByRole("table", { name: "Load by role and by month" });
     // Under the chart, in the order of the page.
     expect(figure.compareDocumentPosition(table)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    const cells = within(screen.getByRole("row", { name: /Ingénieur électricien/ })).getAllByRole(
-      "cell",
-    );
-    expect(cells[1]).toHaveTextContent("658,666.67 h");
-    expect(cells[2]).toHaveTextContent("636,241.09 h");
+    const cells = within(
+      screen.getByRole("row", { name: (name) => name.startsWith(role.label) }),
+    ).getAllByRole("cell");
+    expect(cells[1]).toHaveTextContent(`${formatDecimal(role.capacity_monthly_hours, "en")} h`);
+    expect(cells[2]).toHaveTextContent(`${formatDecimal(month.hours, "en")} h`);
     expect(cells[2]).toHaveTextContent("120%");
     // The zone the server classes the month in, by the one signal.
     expect(cells[2]?.querySelector("[role=img]")).toHaveAccessibleName("Alert");
@@ -275,8 +309,8 @@ describe("the export of the aggregated workload", () => {
   });
 
   it.each([
-    [true, ["circle", "triangle", "rect"]],
-    [false, [undefined, undefined, undefined]],
+    [true, symbolsOf(NODE_WORKLOAD)],
+    [false, NODE_WORKLOAD.roles.map(() => undefined)],
   ])(
     "draws in its image the patterns of the roles as the preference of who exports says: %s [WF-IHM-0130-A]",
     async (patterns, expected) => {
@@ -286,9 +320,11 @@ describe("the export of the aggregated workload", () => {
       await userEvent.click(screen.getByRole("button", { name: "Export as PNG" }));
       const option = canvas.options[0] as ChartOption;
       const roles = (option.series as BarSeriesOption[]).filter((each) => each.type === "bar");
+      expect(roles).toHaveLength(NODE_WORKLOAD.roles.length);
       expect(
         roles.map((each) => (each.itemStyle?.decal as { symbol?: string } | undefined)?.symbol),
       ).toEqual(expected);
+      expect(patternsOf(roles).size).toBe(patterns ? roles.length : 1);
     },
   );
 });
@@ -314,7 +350,7 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     expect(max).toBeLessThan(22_189.02 * 2);
     // The lowest bar, 1,900 h, is still readable: more than 5 % of the axis (#5644).
     expect(1900 / max).toBeGreaterThan(0.05);
-    const mark = (series[4] as LineSeriesOption).markLine?.data?.[0] as {
+    const mark = capacityOf(series).markLine?.data?.[0] as {
       yAxis: number;
       label: { formatter: () => string };
       lineStyle: { opacity?: number; type?: string };
@@ -323,6 +359,22 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     expect(mark.yAxis).toBe(max);
     expect(mark.lineStyle.opacity).toBe(0);
     expect(mark.lineStyle.type).toBeUndefined();
+  });
+
+  it("writes that label on the screen, though its line is not drawn [US-4330]", () => {
+    aggregated(LIGHT);
+    const { series } = drawn();
+    const mark = capacityOf(series).markLine?.data?.[0] as { label: { opacity?: number } };
+    // ECharts gives a label the opacity of its line unless it has its own (#7201).
+    expect(mark.label.opacity).toBe(1);
+    const figure = screen.getByRole("figure", { name: "Stacked load by role and by month" });
+    const written = [...within(figure).getByRole("img").querySelectorAll("text")].find(
+      (text) => text.textContent === "Capacity: 1,360,666.67 h per month",
+    );
+    expect(written).toBeDefined();
+    expect(written?.getAttribute("fill-opacity") ?? written?.getAttribute("opacity") ?? "1").toBe(
+      "1",
+    );
   });
 
   it("leaves the label of the capacity a band of its own, under the legend and above the bars [US-4330]", () => {
@@ -335,6 +387,24 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     // Where the capacity is drawn as a line, the chart keeps its own margin.
     aggregated();
     expect((drawn().option?.grid as { top: number }).top).toBe(48);
+  });
+
+  it("keeps that band under a legend of the patterns wrapped on two lines and more [US-4330] [WF-IHM-0070-A]", () => {
+    const roles = WORKLOAD.roles.map((role, rank) => ({
+      ...role,
+      label: `Ingénieur mécanicien ${rank.toString()}`,
+    }));
+    const patterned = { ...PALETTE, patterns: true };
+    const topOf = (workload: Workload) => {
+      aggregated(workload, true);
+      const option = charts.props.at(-1)?.option(patterned) ?? {};
+      // A width under which each name takes a line of its own.
+      return (presented(option, patterned, 240).grid as { top: number }).top;
+    };
+    expect(roles.length).toBeGreaterThanOrEqual(2);
+    const near = topOf({ ...WORKLOAD, roles });
+    expect(near).toBeGreaterThan(48 + 24);
+    expect(topOf({ ...LIGHT, roles })).toBe(near + 24);
   });
 
   it.each([

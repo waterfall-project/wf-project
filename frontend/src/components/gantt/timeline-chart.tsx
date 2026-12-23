@@ -14,7 +14,8 @@
  * rectangle would overlap another is refused, said, and nothing moves; Escape gives up a drag. The
  * lanes are a display preference of each user, by timeline (`DisplayPreferences.timelines`,
  * WF-ADM-0040), recorded after a pause as the settings of a grid are; moving a lane modifies no
- * task.
+ * task. Lanes and colours follow the page read anew without the frieze being mounted again
+ * (US-4820), by the rule of `kept-values.ts`.
  *
  * Each rectangle and each milestone may be given a colour by the user (US-4300, WF-PLA-0140-A): a
  * display preference too, by timeline and by task (`TimelinePreferences.colors`, `colors.ts`),
@@ -42,6 +43,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
   type PointerEvent,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -51,6 +53,7 @@ import {
 
 import type { components } from "@/api/generated/schema";
 import { updateTimelinePreferences } from "@/api/actions/preferences";
+import type { Dated } from "@/api/problem";
 import {
   type ChartOption,
   type ChartPalette,
@@ -70,7 +73,7 @@ import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
-import { useKeptWriter } from "@/components/grid/settings";
+import { type KeptWrite, useKeptWriter } from "@/components/grid/settings";
 import { Button } from "@/components/ui/button";
 import { ColorFill, ColorLine } from "@/components/ui/color-swatch";
 import { labelInk, needsRim } from "@/components/ui/color-tint";
@@ -86,7 +89,9 @@ import { formatLocale, formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import { KEPT_COLORS, timelinePreferences } from "./colors";
-import { GanttAxis, GanttRows, percent, useGanttView, zoomCommands } from "./gantt";
+import { GanttAxis, GanttRows, useGanttView, zoomCommands } from "./gantt";
+import { useKeptLanes } from "./kept-lanes";
+import { percent } from "./scale";
 import {
   type LaneMove,
   laneCount,
@@ -185,6 +190,8 @@ export interface TimelineChartProps {
   readonly colors?: Colors | undefined;
   /** The project and the revision, which the exported image names. */
   readonly provenance: ChartProvenance;
+  /** When the preferences were read, on the clock of the server of Next (`readAtOf`). */
+  readonly readAt: number | undefined;
   /** The instant the dates were last calculated at (`scheduled_at`), which the image names. */
   readonly scheduledAt: string;
   /** The scope the level of the zoom is kept under for the session. */
@@ -413,6 +420,7 @@ function Frieze({
   tasks,
   kept,
   colors,
+  readAt,
   provenance,
   scheduledAt,
 }: TimelineChartProps) {
@@ -425,7 +433,7 @@ function Frieze({
   const view = useGanttView();
   const drawn = useMemo(() => drawnOf(tasks, locale), [tasks, locale]);
   const spans: readonly LaneSpan[] = drawn.rectangles;
-  const [placed, setPlaced] = useState(kept);
+  const { placed, setPlaced, settled: lanesEnded, reread: rereadLanes } = useKeptLanes(kept);
   const lanes = useMemo(() => stackLanes(spans, placed), [spans, placed]);
   const count = laneCount(lanes);
   // What the keyboard walks: the rectangles and the milestones, in the order of the plan.
@@ -439,12 +447,32 @@ function Frieze({
   // so read again.
   const [message, setMessage] = useState<{ readonly text: string; readonly count: number }>();
   // The colours held, which go back to those the account holds when it refuses a write.
-  const { colours: coloured, setColours: setColoured, settled } = useKeptColours(colors);
+  const {
+    colours: coloured,
+    setColours: setColoured,
+    settled: coloursEnded,
+    reread: rereadColours,
+  } = useKeptColours(colors);
+  const settled = useCallback(
+    (sent: TimelinePreferences | null, result: Dated, write: KeptWrite) => {
+      lanesEnded(sent, result, write);
+      coloursEnded(sent, result, write);
+    },
+    [lanesEnded, coloursEnded],
+  );
   const writer = useKeptWriter<TimelinePreferences | null>(
     timeline,
     updateTimelinePreferences,
     settled,
   );
+  // The lanes and the colours of the page read anew, the tasks or the preferences of which are
+  // then new objects, unless the page was read before the last write ended.
+  const { pending } = writer;
+  useEffect(() => {
+    const waits = pending();
+    rereadLanes(kept, readAt, waits);
+    rereadColours(colors, readAt, waits);
+  }, [tasks, kept, colors, readAt, pending, rereadLanes, rereadColours]);
   const exported = useProvenance(provenance, name, scheduledAt, t("file"));
   const ids = useId();
   const frame = useRef<HTMLDivElement>(null);

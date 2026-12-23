@@ -93,7 +93,7 @@ test("abandoning the current revision asks for a confirmation that says the retu
   await expect(told).toContainText("La révision en cours est abandonnée");
 });
 
-test("a project created, a revision opened, marked by the worker, the designation refused for the lack of tasks, another opened and abandoned, opened again, the code entered, the project left (#1350) @shared [WF-REV-0020-A] [WF-IHM-0080-A] [WF-REV-0090-A] [WF-REV-0010-A] [WF-CYC-0030-A] [WF-CYC-0090-A] [US-4200]", async ({
+test("a project created, a revision opened, marked by the worker, the designation refused for the lack of tasks, another opened and abandoned, opened again, the code entered, the project left (#1350) (FBS-4.1, FBS-4.9) @shared [WF-INTF-0010-A] [WF-REV-0020-A] [WF-IHM-0080-A] [WF-REV-0090-A] [WF-REV-0010-A] [WF-CYC-0030-A] [WF-CYC-0090-A] [US-4200]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);

@@ -199,8 +199,7 @@ def _collision(
         holder = session.scalars(
             select(Activity.id).where(Activity.code == write.code, Activity.id != activity_id)
         ).first()
-        if holder is not None:
-            return already_exists([value_taken("/code", holder)])
+        return already_exists([value_taken("/code", holder)])
     return error
 
 

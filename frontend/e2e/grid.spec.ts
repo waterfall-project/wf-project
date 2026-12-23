@@ -32,11 +32,10 @@ import { seedPlanning } from "./planning-seed";
 // its header, once React does. An address that follows a click which reads the six thousand rows
 // anew is awaited with the bound of the screens of grids (`WORKING`, #315, #419).
 //
-// The paths tagged `@shared` are played against the service too, on the witness it holds (US-1570).
-// The others read the volume of the generator by its marks — six thousand rows, the task of row 15,
-// the milestone of row 6000 —, which the witness of the service does not hold: its structure counts
-// 5 999 nodes of its own, and the volumes are EP-13's (#2696). Nor does a path of the remaining to
-// commit write there: the account of the run is no contributor of PRJ-001 (#2193).
+// The paths tagged `@shared` are played against the service too, on the witness it holds (US-1570):
+// it serves the same structure, read by the same marks — six thousand rows, the task of row 15, the
+// milestone of row 6000, « Total — 1 000 tâches, 5 000 lignes » (#6646). A path of the remaining to
+// commit that writes is not: the account of the run is no contributor of PRJ-001 (#2193).
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const GRID = `/projects/${PROJECT}/revisions/${REVISION}/estimate`;
@@ -134,7 +133,7 @@ test("filters the estimate by the lot « Lot 1 » chosen among the work breakdow
   await expect(filter).toContainText("Lot : Lot 1");
 });
 
-test("opens the estimate of a thousand tasks and five thousand lines, and scrolls down to its last row @browsers [WF-IHM-0060-A] [WF-CMP-0010-A]", async ({
+test("opens the estimate of a thousand tasks and five thousand lines, and scrolls down to its last row @browsers @shared [WF-IHM-0060-A] [WF-CMP-0010-A]", async ({
   page,
 }) => {
   await openHydrated(page, GRID);
@@ -161,7 +160,7 @@ test("opens the estimate of a thousand tasks and five thousand lines, and scroll
 /** The rows a step of the scroll goes through, down the six thousand of the answer. */
 const STEP = 200;
 
-test("scrolls through the thousand tasks and their lines, its header and its totals in view all the way down [WF-IHM-0060-A]", async ({
+test("scrolls through the thousand tasks and their lines, its header and its totals in view all the way down @shared [WF-IHM-0060-A]", async ({
   page,
 }) => {
   // Thirty steps, each checked by a few round trips to the browser: slow beside the other paths.
@@ -203,7 +202,7 @@ async function expectResetByDoubleClick(handle: Locator, initial: string | null)
 test.describe("on a low window", () => {
   test.use({ viewport: { width: 700, height: 300 } });
 
-  test("keeps the header and the totals in view as the grid scrolls down to its last row [WF-IHM-0060-A]", async ({
+  test("keeps the header and the totals in view as the grid scrolls down to its last row @shared [WF-IHM-0060-A]", async ({
     page,
   }) => {
     await openHydrated(page, GRID);
@@ -221,7 +220,7 @@ test.describe("on a low window", () => {
     expect(row.bottom).toBeLessThanOrEqual(row.totalsTop + 1);
   });
 
-  test("sizes its rows by the root font: enlarged, the rows grow with it and the header and totals stay in view", async ({
+  test("sizes its rows by the root font: enlarged, the rows grow with it and the header and totals stay in view @shared", async ({
     page,
   }) => {
     await openHydrated(page, GRID);
@@ -267,7 +266,7 @@ test.describe("on a narrow window", () => {
   // out of view.
   test.use({ viewport: { width: 700, height: 760 } });
 
-  test("keeps the label of each row, the header and the totals in view as the grid scrolls sideways [WF-IHM-0060-A]", async ({
+  test("keeps the label of each row, the header and the totals in view as the grid scrolls sideways @shared [WF-IHM-0060-A]", async ({
     page,
   }) => {
     await openHydrated(page, GRID);
@@ -558,7 +557,7 @@ test("hides a column chosen in the menu of the columns, and searches the labels 
   await expect(search).toHaveValue("revue");
 });
 
-test("folds a task over its lines and the tree down to a level, the keyboard going through the rows that stay", async ({
+test("folds a task over its lines and the tree down to a level, the keyboard going through the rows that stay @shared", async ({
   page,
 }) => {
   await openHydrated(page, GRID);

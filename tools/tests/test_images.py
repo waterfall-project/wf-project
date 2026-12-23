@@ -50,6 +50,8 @@ DIGESTS = {name: f"sha256:{index:064x}" for index, name in enumerate(NAMES, star
 PRODUCTION = REPOSITORY / "deploy" / "compose" / "compose.prod.yaml"
 # Where a publication writes its digests, which the chain keeps.
 KEPT = f"{images.DIGESTS.relative_to(REPOSITORY)}/"
+# The function itself, which the fixture ``digests`` replaces in ``images``.
+read_version = images.version
 
 
 def workflow() -> dict[Any, Any]:
@@ -329,6 +331,18 @@ def test_the_front_carries_the_version_that_tags_a_release() -> None:
     package = json.loads((REPOSITORY / "frontend" / "package.json").read_text(encoding="utf-8"))
     with (REPOSITORY / "backend" / "pyproject.toml").open("rb") as file:
         assert package["version"] == tomllib.load(file)["project"]["version"]
+
+
+@pytest.mark.story("US-4860")
+def test_the_version_of_a_release_is_read_from_the_pyproject_of_the_back(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # #5169: the fixture ``digests`` fixes ``images.version``; here the function itself, on a
+    # repository whose pyproject says a version of the test.
+    (tmp_path / "backend").mkdir()
+    (tmp_path / "backend" / "pyproject.toml").write_text('[project]\nversion = "9.8.7"\n')
+    monkeypatch.setattr(images, "REPOSITORY", tmp_path)
+    assert read_version() == "9.8.7"
 
 
 @pytest.mark.parametrize(
@@ -901,11 +915,13 @@ OLD_NAME = re.compile(
 REGISTRY_PATH = re.compile(r"/(?:front|waterfall|keycloak)[:@]")
 """An image of the registry of the operator under its old name; in the documents alone, where a
 path of a container or a service of Compose never has this shape."""
+DOCUMENTS = ("docs/dev/", "docs/exploitation/")
 ROOTS = (".github", "deploy", "Makefile", "docs/dev", "docs/exploitation", "tools/src")
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
 @pytest.mark.story("US-2800")
+@pytest.mark.story("US-4860")
 def test_no_file_but_the_correspondence_of_the_old_versions_names_an_image_by_its_old_name() -> (
     None
 ):
@@ -920,7 +936,7 @@ def test_no_file_but_the_correspondence_of_the_old_versions_names_an_image_by_it
     for name in filter(None, listed.split("\0")):
         text = (REPOSITORY / name).read_text(encoding="utf-8", errors="ignore")
         found += [f"{name}: {match.group(0)}" for match in OLD_NAME.finditer(text)]
-        if name.startswith("docs/exploitation/"):
+        if name.startswith(DOCUMENTS):
             found += [f"{name}: {match.group(0)}" for match in REGISTRY_PATH.finditer(text)]
     assert found == []
     # The one place that says them: the versions published before the renaming, up to 0.3.0.

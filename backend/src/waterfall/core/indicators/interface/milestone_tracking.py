@@ -89,12 +89,17 @@ def _points(
     return points
 
 
-def _milestone(
+def milestone_points(
     task: IndicatorTask,
     kept: list[tuple[UUID, datetime]],
     forecasts: Mapping[UUID, Mapping[UUID, date]],
 ) -> dict[str, Any]:
-    """Draw a milestone: its points by marking, then its completion if it has one."""
+    """Draw a milestone: its points by marking, then its completion if it has one.
+
+    Pure: ``kept`` the revisions that kept the indicators, by their marking, earliest first;
+    ``forecasts`` the finish of each milestone in each, by lineage. The numeric examples of
+    WF-IND-0090 replay it without the database (US-4730).
+    """
     done = task.completed_on if task.progress == COMPLETED else None
     return {
         "lineage_id": str(task.lineage_id),
@@ -119,5 +124,5 @@ def milestone_tracking(session: Session, project_id: UUID, at: datetime) -> Docu
     )
     return {
         "context": context_document(reading.context),
-        "milestones": [_milestone(each, kept, forecasts) for each in tasks],
+        "milestones": [milestone_points(each, kept, forecasts) for each in tasks],
     }

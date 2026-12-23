@@ -21,7 +21,8 @@ import { markCharacter } from "@/components/grid/diff-mark";
 import { formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
-import { type GanttBar, type GanttBaseBar, type GanttDifference, percent } from "./layout";
+import type { GanttBar, GanttBaseBar, GanttDifference } from "./layout";
+import { percent } from "./scale";
 
 /** The classes of the tokens of the charter that colour what a difference draws. */
 const TONES: Readonly<Record<GanttDifference, { stroke: string; fill: string; text: string }>> = {

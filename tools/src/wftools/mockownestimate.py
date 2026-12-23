@@ -327,7 +327,12 @@ def pruned_nodes() -> list[JsonObject]:
             node["difference"], node["changes"], node["base"] = mockdiff.UNCHANGED, [], None
         if "predecessors" in node:
             node["predecessors"] = mockcore.in_plan_order(
-                cast("list[JsonObject]", node["predecessors"]), rows_of.get
+                [
+                    link
+                    for link in cast("list[JsonObject]", node["predecessors"])
+                    if link["predecessor_node_id"] in rows_of
+                ],
+                rows_of.__getitem__,
             )
     return rendered
 

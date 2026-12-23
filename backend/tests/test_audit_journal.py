@@ -24,6 +24,7 @@ from waterfall.api.contract import models
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import (
     ACTIONS,
+    ANONYMIZING_COPY,
     OBJECT_KINDS,
     UNLABELED_KINDS,
     AuditActor,
@@ -361,6 +362,62 @@ def test_only_the_owner_anonymising_a_copy_forgets_the_name_of_an_account_not_an
     with pytest.raises(IntegrityError) as raised, owner.begin() as connection:
         connection.execute(text(f"{forget} WHERE actor_display_name IS NOT NULL"))
     assert "forgets the name of an anonymised account alone: UPDATE refused" in str(raised.value)
+
+
+# A function of the owner of the tables that the service may call, as ``reserve_project_partitions``
+# (migration 0055) is: within it, the role in force is the owner's, the role signed in the
+# service's. It poses the setting it is given; its search path keeps ``public``, where the trigger
+# of the accounts reads them.
+FORGET_AS_OWNER = """
+CREATE FUNCTION forget_as_owner(setting text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+    PERFORM set_config(setting, 'on', true);
+    UPDATE public.audit_entry SET actor_display_name = NULL, object_label = NULL;
+END
+$$;
+REVOKE ALL ON FUNCTION forget_as_owner(text) FROM PUBLIC;
+"""
+FORGOTTEN_AS_OWNER = text("SELECT forget_as_owner(:setting)").bindparams(setting=ANONYMIZING_COPY)
+
+
+@pytest.mark.story("US-4780")
+def test_a_function_of_the_owner_called_by_the_service_forgets_no_name_of_an_account(
+    database: Database, owner: Engine
+) -> None:
+    # #5130: the trigger admits the setting of the anonymisation of a copy only when the role signed
+    # in (``session_user``) is the owner of the journal, besides the role in force (migration 0057).
+    # A function ``SECURITY DEFINER`` of the owner, called by the service, makes the role in force
+    # the owner's: the role signed in alone still refuses it. Without that clause, the call forgets
+    # the names of Claire, who is not anonymised.
+    hold_account(database, CLAIRE.user_id, is_anonymized=False)
+    claire = AuditObject("user", CLAIRE.user_id, "Claire Martin")
+    inscribe(database, role_created(action="user_update", audited=claire))
+    with owner.begin() as connection:
+        connection.execute(text(FORGET_AS_OWNER))
+        connection.execute(
+            text(f'GRANT EXECUTE ON FUNCTION forget_as_owner(text) TO "{service_role(owner.url)}"')
+        )
+    try:
+        with pytest.raises(IntegrityError) as raised, database.engine.begin() as connection:
+            connection.execute(FORGOTTEN_AS_OWNER)
+        assert isinstance(raised.value.orig, psycopg.errors.RestrictViolation)
+        assert "forgets the name of an anonymised account alone: UPDATE refused" in str(
+            raised.value
+        )
+        (row,) = rows(database)
+        assert (row["actor_display_name"], row["object_label"]) == (
+            "Claire Martin",
+            "Claire Martin",
+        )
+        # The same function, the owner signed in, forgets them: the refusal was the role signed in.
+        with owner.begin() as connection:
+            connection.execute(FORGOTTEN_AS_OWNER)
+        (row,) = rows(database)
+        assert (row["actor_display_name"], row["object_label"]) == (None, None)
+    finally:
+        with owner.begin() as connection:
+            connection.execute(text("DROP FUNCTION forget_as_owner(text)"))
 
 
 @pytest.mark.requirement("WF-SEC-0030-A")

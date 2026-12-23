@@ -26,8 +26,8 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from dashboards import COMPOSE, DASHBOARDS, PRODUCTION, board
 from dockerdaemon import answers, mirrored
-from test_notification import COMPOSE, DASHBOARDS, PRODUCTION, board
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

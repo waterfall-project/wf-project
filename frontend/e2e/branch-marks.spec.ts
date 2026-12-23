@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 
 import { WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
+import { reachByKeyboard } from "./reach-by-keyboard";
 
 // The grids of a branch (US-4920), against the fake back, which serves the installation on site of
 // the amendment 2 (`nodes_amendment`): each grid marks a task modified only where a value it shows
@@ -19,17 +20,6 @@ const AMENDMENT = "01926f3a-7c00-7000-8000-000000000203";
 /** The cell of the mark of a row of a grid: the first of its cells. */
 function markOf(grid: Locator, label: RegExp): Locator {
   return grid.getByRole("row", { name: label }).getByRole("gridcell").first();
-}
-
-/** Move the focus from a cell to another on its right, by the arrows. */
-async function reachByKeyboard(page: Page, from: Locator, to: Locator): Promise<void> {
-  await from.click();
-  await expect(async () => {
-    if (!(await to.evaluate((cell) => cell === document.activeElement))) {
-      await page.keyboard.press("ArrowRight");
-    }
-    await expect(to).toBeFocused({ timeout: 500 });
-  }).toPass({ timeout: WORKING });
 }
 
 test("marks a task in the planning by its dates and not by its amounts, and the same task in the estimate by its amounts [WF-REV-0110-A] [WF-IHM-0070-A]", async ({

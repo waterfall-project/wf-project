@@ -59,6 +59,18 @@ function refusedState(code: unknown): SessionState {
   return { kind: asksIdentifiers(code) ? "revoked" : "signed_out" };
 }
 
+/** When each account was asked of the API, on the clock of this server. */
+const readings = new WeakMap<Account, number>();
+
+/**
+ * When the account was read, its display preferences with it, or `undefined` without a session: a
+ * page rendered before a write of a preference ended brings an older one than the screen holds
+ * (`src/components/grid/kept-values.ts`).
+ */
+export function readAtOf(account: Account | undefined): number | undefined {
+  return account === undefined ? undefined : readings.get(account);
+}
+
 /**
  * Lead the browser to the sign-in page, which comes back to the screen asked for: the session its
  * cookie names lives no more. The server answers 307, before any of the page is sent, and not the
@@ -95,6 +107,8 @@ export async function ledBySession<T>(read: Promise<T>): Promise<T> {
 
 /** The state of the session of the request, read once per request, however many ask. */
 export const requestSessionState = cache(async (): Promise<SessionState> => {
+  // Taken before the call: what the API answers is at least as fresh.
+  const readAt = Date.now();
   let answer;
   try {
     answer = await reach(() => serverClient({ session: "optional" }).GET("/me"));
@@ -105,6 +119,7 @@ export const requestSessionState = cache(async (): Promise<SessionState> => {
     throw error;
   }
   if (answer?.data !== undefined) {
+    readings.set(answer.data, readAt);
     return { kind: "open", account: answer.data };
   }
   const status = answer?.response.status;

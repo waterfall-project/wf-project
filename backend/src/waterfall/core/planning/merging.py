@@ -188,6 +188,27 @@ def _placed(plan: MergePlan, amendment_links: list[LinkRow]) -> None:
         plan.links[merged[link.predecessor_id], merged[link.successor_id]] = link
 
 
+def plan_of(
+    main: Tree[NodeRow, TaskRow],
+    amendment: Tree[NodeRow, TaskRow],
+    links: tuple[list[LinkRow], list[LinkRow]],
+    start: date,
+    risk_id: UUID | None = None,
+) -> MergePlan:
+    """Give the plan of a merge from the two structures read: the tasks merged, kept or removed.
+
+    Pure: ``links`` those of the main structure, then the differential's; ``start`` the planning
+    start of the main structure; ``risk_id`` the risk whose occurrence the merge is, none for an
+    amendment. The numeric examples of the merge and of the occurrence replay it (US-4730).
+    """
+    main_links, amendment_links = links
+    plan = MergePlan(
+        main, amendment, main_links, start, occurrence=risk_id is not None, risk_id=risk_id
+    )
+    _placed(plan, amendment_links)
+    return plan
+
+
 def merge_plan(merging: StructureMerging) -> MergePlan:
     """Give the plan of a merge, built once for its parts and its end; writes nothing."""
     held = merging.shared.get(SHARED)
@@ -196,20 +217,18 @@ def merge_plan(merging: StructureMerging) -> MergePlan:
     session, project_id = merging.session, merging.project_id
     main_id, amendment_id = merging.main_structure_id, merging.amendment_id
     start = structure_facts(session, project_id, main_id, lock=False).planning_start_on
-    plan = MergePlan(
-        read_rows(session, project_id, main_id),
-        read_rows(session, project_id, amendment_id),
-        read_link_rows(session, project_id, main_id),
-        start,
-    )
+    main = read_rows(session, project_id, main_id)
+    amendment = read_rows(session, project_id, amendment_id)
+    main_links = read_link_rows(session, project_id, main_id)
+    risk_id = None
     if merging.mode == OCCURRENCE_MERGE:
-        plan.occurrence = True
-        plan.risk_id = structure_facts(session, project_id, amendment_id, lock=False).risk_id
-        if plan.risk_id is None:
+        risk_id = structure_facts(session, project_id, amendment_id, lock=False).risk_id
+        if risk_id is None:
             # Everything the merge adds bears the trace of the risk: none, it would leave without.
             msg = "The own estimate merged as an occurrence belongs to no risk"
             raise RuntimeError(msg)
-    _placed(plan, read_link_rows(session, project_id, amendment_id))
+    links = (main_links, read_link_rows(session, project_id, amendment_id))
+    plan = plan_of(main, amendment, links, start, risk_id)
     merging.shared[SHARED] = plan
     return plan
 
@@ -324,7 +343,16 @@ def task_differences(
     differences += _links(plan)
     differences += _absent(plan, work_breakdown_items(merging.session, merging.project_id))
     day = current_day(merging.act.at).isoformat() if merging.applying else None
-    completed = tuple(
+    return tuple(differences), completed_named(plan, day)
+
+
+def completed_named(plan: MergePlan, day: str | None) -> tuple[Json, ...]:
+    """Name the tasks a merge completes by their lineage and their label, on the day given.
+
+    Pure: the tasks kept that the merge completes (``MergePlan.completes``); ``day`` none in the
+    report. A numeric example of WF-RIS-0060 replays it (US-4730).
+    """
+    return tuple(
         {
             "lineage_id": str(plan.lineage_of(task_id)),
             "label": plan.label_of(task_id),
@@ -333,7 +361,6 @@ def task_differences(
         for task_id in plan.kept
         if plan.completes(task_id)
     )
-    return tuple(differences), completed
 
 
 def reopening(plan: MergePlan) -> list[UUID]:

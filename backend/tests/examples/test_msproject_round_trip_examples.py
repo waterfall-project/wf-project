@@ -37,11 +37,13 @@ def test_a_file_saved_by_ms_project_is_read_without_error(
     example: Callable[[str], Example],
 ) -> None:
     # « Un fichier XML produit par MS Project 2013 est importé sans erreur. » The reading of the
-    # file only (the tasks it holds are all read); the import that creates them takes a database.
+    # file only (the tasks it holds are all read, as many as the file holds, its summary of the
+    # project left out); the import that creates them takes a database.
     data = example("WF-INTF-0040-A#90a413b0721b")
-    for name in cast("dict[str, str]", data["files"]):
-        first, _ = _read(data, name)
-        assert first.tasks
+    counts = cast("dict[str, int]", data["task_counts"])
+    assert counts.keys() == cast("dict[str, str]", data["files"]).keys()
+    read = {name: len(_read(data, name)[0].tasks) for name in counts}
+    assert read == counts
 
 
 @pytest.mark.requirement("WF-INTF-0040-A")

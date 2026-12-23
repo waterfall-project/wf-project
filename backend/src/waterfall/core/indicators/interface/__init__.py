@@ -96,7 +96,11 @@ from waterfall.core.indicators.interface.inventory import (
     kept_indicators_digest as kept_indicators_digest,
 )
 
-# ``milestone_tracking`` (US-1660/L1; US-1710): the time/time diagram.
+# ``milestone_tracking`` (US-1660/L1; US-1710; US-4730/L1): the time/time diagram, and the points
+# of a milestone, pure.
+from waterfall.core.indicators.interface.milestone_tracking import (
+    milestone_points as milestone_points,
+)
 from waterfall.core.indicators.interface.milestone_tracking import (
     milestone_tracking as milestone_tracking,
 )

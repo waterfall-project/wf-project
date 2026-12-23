@@ -79,7 +79,6 @@ if TYPE_CHECKING:
     from waterfall.platform.queue import TaskQueue
     from waterfall.platform.storage import Bucket
 
-STORY = "US-2950"
 # The projects of the portfolio of the short set: the witness's alone.
 WANTED = 8
 # The people of the realm of the source.
@@ -234,7 +233,7 @@ def restored_once(
 
 @pytest.mark.heavy
 @pytest.mark.requirement("WF-QUA-0040-A")
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_set_kept_as_a_backup_is_restored_twice_on_a_fresh_platform_and_found_whole(
     source: Source, tmp_path: Path, logs: Logs
 ) -> None:
@@ -296,7 +295,7 @@ def test_the_set_kept_as_a_backup_is_restored_twice_on_a_fresh_platform_and_foun
     assert counted == [loaded.held, loaded.held]
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_backup_is_deposited_without_a_requester_and_not_while_another_is_pending(
     database: Database, queue: TaskQueue
 ) -> None:
@@ -312,7 +311,7 @@ def test_a_backup_is_deposited_without_a_requester_and_not_while_another_is_pend
     assert again == [NO_BACKUP_RUNNING]
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_platform_without_the_set_whole_is_not_backed_up(
     source: Source, tmp_path: Path, logs: Logs
 ) -> None:
@@ -327,7 +326,7 @@ def test_a_platform_without_the_set_whole_is_not_backed_up(
     assert list(tmp_path.iterdir()) == []
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_platform_whose_schedule_copies_its_backups_out_is_not_backed_up(
     source: Source, tmp_path: Path, logs: Logs
 ) -> None:
@@ -368,7 +367,7 @@ def cut_short(bucket: Bucket, key: str, folder: Path) -> None:
     bucket.upload(key, stored)
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_an_archive_cut_short_gone_or_read_while_a_backup_is_pending_keeps_nothing(
     database: Database, queue: TaskQueue, backups_bucket: Bucket, tmp_path: Path, logs: Logs
 ) -> None:
@@ -405,7 +404,7 @@ def deposit_is_free(database: Database) -> bool:
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_locks_of_a_deposit_are_held_for_the_download_alone_not_the_verification(
     database: Database,
     backups_bucket: Bucket,
@@ -437,7 +436,7 @@ def test_the_locks_of_a_deposit_are_held_for_the_download_alone_not_the_verifica
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_deposit_between_the_end_of_the_backup_and_the_download_is_taken_once_more(
     database: Database,
     queue: TaskQueue,
@@ -483,7 +482,7 @@ def test_a_deposit_between_the_end_of_the_backup_and_the_download_is_taken_once_
     assert list(into.iterdir()) == []
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_command_gives_its_waiting_to_the_download_of_the_archive(
     source: Source, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -517,7 +516,7 @@ def test_the_command_gives_its_waiting_to_the_download_of_the_archive(
     assert given == [replace(waiting, patience=47.0)]
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_backup_that_fails_or_does_not_end_in_time_keeps_nothing(
     database: Database, queue: TaskQueue, logs: Logs
 ) -> None:
@@ -538,7 +537,7 @@ def test_a_backup_that_fails_or_does_not_end_in_time_keeps_nothing(
     assert failed["status"] == "failed"
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_an_archive_missing_unreadable_or_a_platform_not_fresh_is_refused_unchanged(
     process_database_url: str, tmp_path: Path, logs: Logs
 ) -> None:
@@ -576,7 +575,7 @@ def test_an_archive_missing_unreadable_or_a_platform_not_fresh_is_refused_unchan
             assert session.scalar(select(func.count()).select_from(Project)) == 0
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_commands_end_two_on_a_folder_or_a_setting_that_lacks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

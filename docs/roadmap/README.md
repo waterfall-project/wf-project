@@ -24,7 +24,7 @@ that will be read again in five years.
 **The epics cover the whole horizon; the stories are detailed only one epic ahead.**
 Detailing today the stories of the last slice would cost the price of rewriting them:
 what the first increment teaches changes the cutting of the next. What is fixed for the
-whole horizon is the 212 requirements — not their cutting into work.
+whole horizon is the 230 requirements — not their cutting into work.
 
 ## Layout
 
@@ -57,9 +57,12 @@ deliberate departure is noted as such, with its reason.
 
 A requirement can be realised by several epics: one begins it, another finishes it,
 because its Vérif cites what a later epic builds. The table of an epic says so in its
-« Portée » column — `entière`, `début — close en EP-nn` or `fin — amorcée en EP-nn` —, and
-each story says which of its Vérif sentences waits for another epic. **A requirement is closed
-by one epic only**: the one that checks it in full.
+« Portée » column, in one of three forms and no other: `entière`; `début — close en EP-nn`,
+followed or not by `, amorcée aussi en EP-nn, …`; `fin — amorcée en EP-nn, …`, which names all the
+epics that carry a « début » for it. `make roadmap` confronts both ends, as well as the title of
+each row and the number of requirements stated above, with the specification (US-3490). Each story
+says which of its Vérif sentences waits for another epic. **A requirement is closed by one epic
+only**: the one that checks it in full.
 
 An F0 requirement that no story cites is either forgotten work or a requirement without a
 surface — and in that case the reason is written down. It is the same mechanism as the coverage of
@@ -155,9 +158,9 @@ closes. Four rules, which each slice follows:
 | [EP-18](EP-18-comptes-ecarts-revue-du-contrat.md) | Accounts: findings of the contract review | livré | EP-16 |
 | [EP-19](EP-19-livreurs-en-parallele.md) | Deliverers in parallel | livré | rien |
 | [EP-20](EP-20-migration-des-dependances.md) | Migration of the dependencies | livré | EP-19 |
-| [EP-21](EP-21-livreurs-en-parallele-suivi.md) | Deliverers in parallel: follow-up | livré | EP-19, EP-05 |
 | [EP-22](EP-22-kanban-recapitulatives-demarrees.md) | The Kanban lists the summary awaiting only its own lines | livré | EP-17 |
 | [EP-05](EP-05-referentiel.md) | Reference data of the company | livré | EP-16, EP-18, EP-19, EP-20 |
+| [EP-21](EP-21-livreurs-en-parallele-suivi.md) | Deliverers in parallel: follow-up | livré | EP-19, EP-05 |
 | [EP-04](EP-04-projets-et-revisions.md) | Projects, revisions and life cycle | livré | EP-05 |
 | [EP-06](EP-06-planification.md) | Planning | livré | EP-04 |
 | [EP-07](EP-07-chiffrage-et-devis.md) | Costing and estimate | livré | EP-06 |
@@ -181,9 +184,9 @@ closes. Four rules, which each slice follows:
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests and proof of the requirements | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projects, estimate, costs and indicators: rules and computations | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | livré | EP-08, EP-11, EP-13 |
-| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | en cours | EP-13 |
+| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | livré | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | livré | EP-13, EP-11, EP-42, EP-43 |
-| [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | à planifier | EP-13 |
+| [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | prêt | EP-13, EP-36 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | livré | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Ergonomics and supervision improvements, from the manual trials of December | livré | EP-13, EP-37, EP-31, EP-35 |

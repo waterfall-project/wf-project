@@ -875,3 +875,18 @@ def test_an_empty_structure_has_no_date_and_a_manual_task_needs_both_of_its_own(
     undated = Task(ident(1), None, "manual", Duration(Decimal(1), "d"), EIGHT_HOURS)
     with pytest.raises(ValueError, match="manual mode without its dates"):
         planned([undated])
+
+
+# --- WF-DAT-0100: dates carry no hour of the day --------------------------------------------------
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_two_tasks_of_four_hours_linked_finish_to_start_start_and_finish_the_same_day() -> None:
+    # « Deux tâches de quatre heures liées fin à début, sur un calendrier de huit heures,
+    # commencent et finissent le même jour. » The sentence holds no number to replay from a
+    # fixture: the engine dates the two tasks on a calendar of eight hours a day.
+    dated = planned([task(1, "4 h"), task(2, "4 h")], [link(1, 2)])
+    first, second = of(dated, 1), of(dated, 2)
+    assert (first.start, first.finish) == (day(0), day(0, 4))
+    assert (second.start, second.finish) == (day(0, 4), day(0, 8))
+    assert {first.start.day, first.finish.day, second.start.day, second.finish.day} == {MONDAY}

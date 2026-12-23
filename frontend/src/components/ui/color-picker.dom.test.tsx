@@ -108,7 +108,7 @@ describe("le sélecteur de couleur", () => {
     expect(onChange).toHaveBeenLastCalledWith("#abcdef");
   });
 
-  it("n'annonce la couleur libre qu'à la fermeture de la boîte du navigateur, pas à chaque mouvement du curseur [US-4300, #6153]", () => {
+  it("n'annonce la couleur libre qu'à la fermeture de la boîte du navigateur, pas à chaque mouvement du curseur [US-4300] [#6153]", () => {
     const { onChange } = renderPicker();
     const field = screen.getByLabelText<HTMLInputElement>("Choisir une couleur");
     // Le curseur de la boîte se déplace : le navigateur dit `input` à chaque pas.
@@ -126,7 +126,7 @@ describe("le sélecteur de couleur", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it("marque le champ du navigateur quand aucune couleur n'est choisie, et plus quand il y en a une [US-4300, #6154]", async () => {
+  it("marque le champ du navigateur quand aucune couleur n'est choisie, et plus quand il y en a une [US-4300] [#6154]", async () => {
     const user = userEvent.setup();
     renderPicker();
     const field = screen.getByLabelText("Choisir une couleur");

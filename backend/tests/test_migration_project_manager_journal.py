@@ -271,6 +271,11 @@ QUEUED_FOR_THE_JOURNAL = text(
     "SELECT count(*) FROM pg_locks WHERE relation = 'audit_entry'::regclass "
     "AND mode = 'AccessExclusiveLock' AND NOT granted"
 )
+# A write of the journal that waits: its row lock is asked and not granted.
+WRITE_WAITING_ON_THE_JOURNAL = text(
+    "SELECT count(*) FROM pg_locks WHERE relation = 'audit_entry'::regclass "
+    "AND mode = 'RowExclusiveLock' AND NOT granted"
+)
 # Past ``LOCK_WAIT`` (half a second) the demand gives way; the margin is the load of the machine.
 WRITE_BOUND_SECONDS = 3
 
@@ -316,6 +321,107 @@ def test_behind_a_reading_of_the_journal_that_lasts_the_upgrade_lets_the_journal
         migrating.result(timeout=60)
     assert waited < WRITE_BOUND_SECONDS
     assert_upgraded_whole(empty_engine)
+
+
+# The name the upgrade gives its second step that takes the exclusive lock of the journal.
+SECOND_STEP = "swap the ranks and stamp the contributors"
+# The checks of the journal in the conditions 0056 gives them: the three actions and the contributor
+# admitted, each validated.
+WIDENED_AND_VALIDATED = text(
+    "SELECT count(*) FROM pg_constraint WHERE conrelid = 'audit_entry'::regclass AND convalidated "
+    "AND ((conname = 'ck_audit_entry_action_known' "
+    "AND pg_get_constraintdef(oid) LIKE '%project_manager_add%') "
+    "OR (conname IN ('ck_audit_entry_object_kind_known', 'ck_audit_entry_object_labeled') "
+    "AND pg_get_constraintdef(oid) LIKE '%contributor%'))"
+)
+
+
+def refused_at(caplog: pytest.LogCaptureFixture, step: str) -> bool:
+    """Tell whether the upgrade has written a refused lock of the step named."""
+    return any("lock refused" in each and step in each for each in caplog.messages)
+
+
+def write_the_journal(engine: Engine) -> float:
+    """Write an entry of the journal behind what is queued for it; give the time it waited."""
+    started = time.monotonic()
+    with engine.begin() as writing:
+        writing.execute(text("SET LOCAL lock_timeout = '10s'"))
+        an_entry(writing, "project_create", "project", uuid4())
+    return time.monotonic() - started
+
+
+@pytest.mark.story("US-4780")
+def test_the_second_step_lets_the_journal_be_written_behind_a_reading_taken_once_validated(
+    empty_engine: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    # #5095: the reading of the journal is taken once the checks of 0056 are validated, so that the
+    # second step that takes its exclusive lock — the ranks swapped, the contributors stamped — is
+    # the one that waits behind it. The contributors are held first, which that step alone locks
+    # (its columns added): it is refused, its checks validated before it, without a reading of the
+    # journal that would stop the first step. The reading taken, the contributors let go, the step
+    # queues behind the reading alone; a write of the journal that comes after waits ``LOCK_WAIT``
+    # at most, not the end of the reading — whether the step has given way before the write is
+    # tried or after, the write ends within its bound while the reading holds.
+    # Once the reading ends, the step runs again and ends.
+    upgrade(empty_engine, "0055")
+    caplog.set_level("WARNING")
+    with empty_engine.begin() as connection:
+        an_entry(connection, "project_create", "project", uuid4())
+    with (
+        ThreadPoolExecutor(2) as pool,
+        empty_engine.connect() as holding,
+        empty_engine.connect() as reading,
+    ):
+        holding.execute(text("SELECT count(*) FROM contributor")).scalar_one()
+        migrating = pool.submit(upgrade, empty_engine, "0056")
+        until(
+            empty_engine,
+            lambda _watching: refused_at(caplog, SECOND_STEP),
+            "the second step refused behind the contributors held",
+        )
+        with empty_engine.connect() as watching:
+            assert watching.scalar(WIDENED_AND_VALIDATED) == len(CHECKS)
+        reading.execute(select(AuditEntry.id)).all()
+        holding.rollback()
+        until(
+            empty_engine,
+            lambda watching: watching.scalar(QUEUED_FOR_THE_JOURNAL) == 1,
+            "the second step queued behind the reading of the journal",
+        )
+        pool_write = pool.submit(write_the_journal, empty_engine)
+        # The step may give way at any moment — it is normal, ``LOCK_WAIT`` bounds its demand — so
+        # the write may be seen waiting behind it or already ended; the readings of the catalogue
+        # are not atomic. What is required either way: the write ends within its bound while the
+        # reading holds and the upgrade is not ended, so it did not wait for the reading.
+        until(
+            empty_engine,
+            lambda watching: (
+                pool_write.done() or watching.scalar(WRITE_WAITING_ON_THE_JOURNAL) >= 1
+            ),
+            "a write of the journal waiting behind the second step, or ended",
+        )
+        waited = pool_write.result(timeout=30)
+        assert not migrating.done()
+        with empty_engine.connect() as watching:
+            assert watching.scalar(VERSION) == "0055"
+        assert sorted(name for name in indexes(empty_engine) if name.endswith("_next")) == [
+            "ix_audit_entry_action_rank_next",
+            "ix_audit_entry_object_kind_rank_next",
+        ]
+        reading.rollback()
+        migrating.result(timeout=60)
+    assert waited < WRITE_BOUND_SECONDS
+    assert not any("lock refused" in each and "widen" in each for each in caplog.messages)
+    assert_upgraded_whole(empty_engine)
+    with empty_engine.connect() as connection:
+        assert connection.scalar(select(func.count()).select_from(AuditEntry)) == 2
+        columns = connection.scalars(
+            text(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'contributor' AND column_name LIKE '%\\_by'"
+            )
+        )
+        assert sorted(columns) == ["created_by", "updated_by"]
 
 
 @pytest.mark.story("US-2850")

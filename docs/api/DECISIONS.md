@@ -12275,14 +12275,15 @@ contrat change avant le code.
   confiées. Il garde la catégorie de l'ingénieur, comme le rôle la tient dans `resource_roles`, donc
   le même taux : sa ligne « Mise en service » de PRJ-306 est chiffrée en génie électrique, au taux
   qu'elle avait quand l'ingénieur l'occupait (#6184). Le jeu de référence ne change pas de taille : les cent cinquante rôles qu'il tire ont un effectif de un à
-  douze, et l'exemple des trois cents projets (`portfolio_workload*.json`) garde les capacités qu'il
-  avait (1 360 666,67 h), que le faux back porte en constante (`REFERENCE_CAPACITIES`) plutôt que
-  de les lire des rôles du témoin : **exception assumée**, que la description engendrée de ces
-  exemples dit — leurs capacités ne sont pas celles que `listResourceRoles` donne au témoin. Le
-  faux back charge ses trois cents projets sur les trois rôles du témoin, le service sur cent
-  cinquante rôles tirés (capacité tirée de l'ordre de vingt fois la charge de pointe des projets
-  tirés, mesurée par `backend/tests/test_witness_reference.py`) : cet écart préexiste et se suit à
-  part.
+  douze, et l'exemple des trois cents projets (`portfolio_workload*.json`) charge PRJ-001 sur ces trois
+  rôles, aux capacités ci-dessus, et les autres projets sur deux rôles qui leur sont propres, à la
+  mesure de leur charge (`wftools.mockroles`, US-4850, #6168) : `resource_roles_reference`, premier
+  exemple de `listResourceRoles`, donne les uns et les autres ; `resource_roles` reste ceux du
+  témoin, que charge le service. Les refus qui nomment les rôles d'un calendrier, d'un nœud ou d'une
+  catégorie ne citent que les rôles du témoin, comme le déclare la description de
+  `resource_roles_reference`. Le service tire, lui, cent cinquante rôles, d'une capacité de l'ordre
+  de vingt fois la charge de pointe des projets tirés, mesurée par
+  `backend/tests/test_witness_reference.py`.
 - **Le critère des trois zones se lit à la date du témoin.** Les lectures du témoin sont toutes
   datées au 2026-06-03 (horizon de juin à novembre 2026), et c'est là que le critère est tenu :
   un mois nominal, deux au-dessus de 100 % (juillet et novembre, l'ingénieur) et des mois en

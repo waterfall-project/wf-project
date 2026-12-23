@@ -16,17 +16,17 @@
 # and `RUN --mount`, where a named one would be pulled from Docker Hub.
 
 # Docker's client alone, from the static build of Docker, out of its archive.
-FROM mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 AS docker-client
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 AS docker-client
 ADD --checksum=sha256:3fb5d1f13014c18cc54945bc177c58a9056a482dada031e17d12cf2e6922c973 \
     https://download.docker.com/linux/static/stable/x86_64/docker-29.9.3.tgz /docker.tgz
 RUN tar --extract --gzip --file /docker.tgz --directory / docker/docker
 
 # uv, which installs the Python of the tools and is left out of the image.
-FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # The tag follows the version of @playwright/test frontend/pnpm-lock.yaml resolves, which
 # tools/tests/test_e2eimage.py holds: its browser is the one that version expects.
-FROM mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 AS work
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199 AS work
 LABEL org.opencontainers.image.source="https://github.com/waterfall-project/wf-project"
 LABEL org.opencontainers.image.description="The work image of the end-to-end paths of Waterfall"
 

@@ -20,6 +20,7 @@ import {
 import { queryOfCall } from "@/test/queries";
 
 import HomePage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(
   (): { answers: FakeAnswers; clients: FakeClient[]; unreachable: boolean } => ({
@@ -121,14 +122,6 @@ const EVERY_STATE = "created,pricing,in_progress,completed,lost,abandoned";
 const DEFAULT_STATES = "created,pricing,in_progress";
 const UNAUTHORIZED = { problem: { code: "SESSION_REQUIRED", status: 401 } } as const;
 
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /** The addresses the links of a page lead to. */
 function links(markup: string): string[] {
   return [...markup.matchAll(/href="([^"]*)"/g)].map(
@@ -175,7 +168,7 @@ beforeEach(() => {
   };
 });
 
-describe("the home of an account that cannot read any project [WF-IHM-0120] #2915", () => {
+describe("the home of an account that cannot read any project #2915", () => {
   /** Whether the home asked the API for the list of projects. */
   function askedList(): boolean {
     return server.clients.some((client) =>
@@ -316,7 +309,7 @@ describe("the home, the list of projects", () => {
     expect(text(html)).toContain("2 projects");
   });
 
-  it("asks Created, Pricing and In progress when the address names no state, every state for `states=all`, and the states, the sort, the search and the page it holds [WF-IHM-0130]", async () => {
+  it("asks Created, Pricing and In progress when the address names no state, every state for `states=all`, and the states, the sort, the search and the page it holds", async () => {
     await home();
     expect(listQuery()).toEqual({ is_contributor: "true", states: DEFAULT_STATES });
     server.clients = [];
@@ -347,7 +340,7 @@ describe("the home, the list of projects", () => {
     });
   });
 
-  it("says the filter by default while it applies, with Created, Pricing and In progress pressed, and lifts it by « Every state » [WF-IHM-0130]", async () => {
+  it("says the filter by default while it applies, with Created, Pricing and In progress pressed, and lifts it by « Every state »", async () => {
     const html = await home();
     // The menu of the states, closed, says how many it retains (`CheckMenu`, #2916); the chip of
     // the filter by default says which, and that they are the default.
@@ -355,7 +348,7 @@ describe("the home, the list of projects", () => {
     expect(text(html)).toContain("State: Created, Pricing, In progress (by default)");
   });
 
-  it("reads the project created today on the home by default, the example of the contract the fake back serves [WF-IHM-0130]", async () => {
+  it("reads the project created today on the home by default, the example of the contract the fake back serves", async () => {
     server.answers = { ...server.answers, "GET /projects": "projects_with_created" };
     const html = await home();
     expect(listQuery()).toEqual({ is_contributor: "true", states: DEFAULT_STATES });
@@ -394,7 +387,7 @@ describe("the home, the list of projects", () => {
     expect(text(html)).not.toMatch(/State: [^:]*\(by default\)/);
   });
 
-  it("presses every state, and says no default, for `states=all` [WF-IHM-0130]", async () => {
+  it("presses every state, and says no default, for `states=all`", async () => {
     const html = await home({ states: "all" });
     expect(text(html)).not.toMatch(/State: [^:]*\(by default\)/);
     expect(text(html)).toContain("Filter by state Every state");

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from waterfall.core.estimate.interface import shown
 from waterfall.core.indicators.shaping import instant
+from waterfall.core.revisions.interface import DRAFT
 
 if TYPE_CHECKING:
     from waterfall.core.estimate.interface import (
@@ -80,7 +81,7 @@ def estimate_document(found: EstimateIndicators) -> Document:
     return {
         "context": {
             "revision_id": str(found.revision_id),
-            "revision_status": "marked" if found.marked else "draft",
+            "revision_status": "marked" if found.marked else DRAFT,
             "computed_at": instant(found.computed_at),
             "scope": found.scope,
             "is_stored": False,

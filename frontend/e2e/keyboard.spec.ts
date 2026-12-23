@@ -14,13 +14,13 @@ import { edgesBetween, rowAt, scroller, withinBox } from "./scroll";
 // (EP-02/L2), which the journeys read by marks the generator writes
 // (`test_the_marks_the_journeys_read`, tools/tests/test_mockstructure.py): row 1, the studies of
 // the core, « Études »; row 12, the provision of its risk 751, whose quantity and unit disbursement
-// the server computes; six thousand rows in all.
+// the server computes; six thousand rows in all. The witness the service holds (US-1570) carries
+// the same marks, so the journeys read them there as well as at the fake back.
 //
 // Every gesture is a key: the grid is reached by Tab, as a user who never takes the mouse.
 //
-// The paths tagged `@shared` are played against the service too, on the witness it holds (US-1570).
-// One reads what it does not: the six thousandth row of the volume, which EP-13 gives it (#2696):
-// it keeps to the fake back.
+// The paths tagged `@shared` are played against the service too, on the witness it holds (US-1570),
+// whose structure is the same six thousand rows, to the six thousandth (#6646).
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const ESTIMATE = `/projects/${PROJECT}/revisions/${REVISION}/estimate`;
@@ -106,7 +106,9 @@ test("is one stop of the tabulation, and reaches the header by the arrows, which
   await expect(cellAt(grid, 1, at.label)).toBeFocused();
 });
 
-test("stops on the computed cells without entering them, and refuses a try", async ({ page }) => {
+test("stops on the computed cells without entering them, and refuses a try @shared", async ({
+  page,
+}) => {
   const { grid, at } = await tabIntoGrid(page);
   for (let row = 1; row < 12; row += 1) {
     await page.keyboard.press("ArrowDown");
@@ -138,7 +140,7 @@ test("stops on the computed cells without entering them, and refuses a try", asy
   await expect(cellAt(grid, 12, at.hours)).toHaveAttribute("aria-readonly", "true");
 });
 
-test("keeps the active cell in the window, clear of the header and the totals, from the first row to the six thousandth", async ({
+test("keeps the active cell in the window, clear of the header and the totals, from the first row to the six thousandth @shared", async ({
   page,
 }) => {
   const { grid, at } = await tabIntoGrid(page);

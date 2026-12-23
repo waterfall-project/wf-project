@@ -73,12 +73,14 @@ class Token:
     """A token of the source, as written, and where it starts.
 
     Its kind is ``name``, ``string``, ``value`` — a number, a regular expression, an element — or
-    ``punct``.
+    ``punct``. A string that is a text of a template literal gives in ``template`` where that
+    literal opens, which tells its texts from those of the literals nested in its substitutions.
     """
 
     kind: str
     text: str
     start: int
+    template: int | None = None
 
 
 class _Lexer:
@@ -94,8 +96,8 @@ class _Lexer:
         self._code(closing=False)
         return self.tokens
 
-    def _push(self, kind: str, start: int) -> None:
-        self.tokens.append(Token(kind, self.source[start : self.at], start))
+    def _push(self, kind: str, start: int, template: int | None = None) -> None:
+        self.tokens.append(Token(kind, self.source[start : self.at], start, template))
 
     def _operand_expected(self) -> bool:
         """Tell whether a ``/`` or a ``<`` here opens a regular expression or an element."""
@@ -155,17 +157,17 @@ class _Lexer:
     def _template(self) -> None:
         """Read a template literal: each of its texts a string, each ``${…}`` code."""
         source = self.source
-        start = self.at
+        start = opening = self.at
         self.at += 1
         while self.at < len(source):
             if source[self.at] == "\\":
                 self.at += 2
             elif source[self.at] == "`":
                 self.at += 1
-                self._push("string", start)
+                self._push("string", start, opening)
                 return
             elif source.startswith("${", self.at):
-                self._push("string", start)
+                self._push("string", start, opening)
                 self.at += 2
                 # What follows ``${`` is an operand, as after an opening brace.
                 self._push("punct", self.at - 2)
@@ -173,7 +175,7 @@ class _Lexer:
                 start = self.at
             else:
                 self.at += 1
-        self._push("string", start)
+        self._push("string", start, opening)
 
     def _regex(self) -> bool:
         """Pass a regular expression; tell whether one was there, on the line, to pass."""

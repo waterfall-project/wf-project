@@ -54,6 +54,7 @@ import psycopg
 from waterfall import __version__
 from waterfall.core.backups.interface import (
     MANIFEST,
+    PASSED,
     TakenBackup,
     add_backup,
     deposit_copy,
@@ -432,7 +433,7 @@ class BackupTask:
                     self._rotate(session)
                     deposit_copy(session, backup_id)
                     logger.info("backup.taken", backup_id=str(backup_id), size_bytes=size_bytes)
-                    return {"backup_id": str(backup_id), "verification": "passed"}
+                    return {"backup_id": str(backup_id), "verification": PASSED}
             except BaseException:
                 # Any exception that stops the work once the archive may be in the bucket — the
                 # deadline included — leaves no row to name it. Not the validation of the

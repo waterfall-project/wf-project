@@ -495,10 +495,11 @@ def test_a_request_whose_key_is_held_does_not_wait_for_the_keys_being_read(
     # Keycloak answers later than the client waits; the delays are shortened, that between two
     # readings below the time a reading takes.
     later = [0.0]
-    keycloak_of_test = Keycloak(
-        realm_settings, clock=lambda: time.monotonic() + later[0], timeout=0.5, keys_reread=0.4
-    )
-    with closing(keycloak_of_test) as keycloak:
+    with closing(
+        Keycloak(
+            realm_settings, clock=lambda: time.monotonic() + later[0], timeout=0.5, keys_reread=0.4
+        )
+    ) as keycloak:
         signed = realm.token(SUBJECT, KEY)
         assert keycloak.validate(signed).subject == SUBJECT
         realm.delay = 5.0
@@ -653,11 +654,7 @@ def test_a_person_admitted_meanwhile_is_found_and_the_log_says_nothing_of_it(
         (None, NotAdmitted.UNKNOWN_TO_PROVIDER),
         (provider_account(is_federated=False), NotAdmitted.LOCAL_ACCOUNT),
         (provider_account(email=""), NotAdmitted.NO_ADDRESS),
-        pytest.param(
-            provider_account(is_enabled=False),
-            NotAdmitted.DISABLED,
-            marks=pytest.mark.story("US-3570"),
-        ),
+        (provider_account(is_enabled=False), NotAdmitted.DISABLED),
     ],
     ids=["unknown to the provider", "local account", "no address", "disabled by the provider"],
 )

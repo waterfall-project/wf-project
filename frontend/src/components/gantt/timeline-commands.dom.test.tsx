@@ -373,7 +373,7 @@ describe("the commands of the timelines of a project", () => {
     );
   });
 
-  it("chooses the timeline by a row of tabs, the one shown current, and fills the creation alone [WF-IHM-0100-A]", () => {
+  it("chooses the timeline by a row of tabs, the one shown current, and fills the creation alone [US-2140]", () => {
     serve();
     render(choice(AVAILABLE));
     const row = screen.getByRole("navigation", { name: "Chronologie affichée" });

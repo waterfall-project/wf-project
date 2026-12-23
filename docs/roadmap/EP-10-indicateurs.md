@@ -104,7 +104,7 @@ EP-11 celle du plan de charge agrégé.
 | `WF-IND-0090-A` | Diagramme temps/temps | entière | US-1710 |
 | `WF-PLA-0060-A` | Inscription aux suivis | fin — amorcée en EP-06, EP-15 | US-1710 |
 | `WF-DAT-0030-A` | Identité de lignée des objets d’une révision | fin — amorcée en EP-04 | US-1710 |
-| `WF-RAE-0030-A` | Démarrage d’une tâche | fin — amorcée en EP-15, EP-09 | US-1710 |
+| `WF-RAE-0030-A` | Démarrage d’une tâche | fin — amorcée en EP-15, EP-09, EP-17 | US-1710 |
 | `WF-DAT-0130-A` | Contenu et invalidation du cache | entière | US-1720 |
 | `WF-ARC-0070-A` | Autorité du serveur | fin — amorcée en EP-04 | US-1730 |
 | `WF-QUA-0040-A` | Jeu de données de référence | début — close en EP-13, amorcée aussi en EP-05, EP-04, EP-06, EP-07, EP-09 | US-1740 |

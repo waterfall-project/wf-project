@@ -73,7 +73,7 @@ describe("the focus beside a chip lifted while a write is under way", () => {
     };
   }
 
-  it("goes to the cross of the next chip once the write answered and the address shows the chip gone [US-3900b, #5593]", async () => {
+  it("goes to the cross of the next chip once the write answered and the address shows the chip gone [US-3900b] [#5593]", async () => {
     const answer = written();
     page.search = "states=active&origins=local";
     const { rerender } = render(bar([STATES, ORIGINS]));
@@ -88,7 +88,7 @@ describe("the focus beside a chip lifted while a write is under way", () => {
     ).toHaveFocus();
   });
 
-  it("goes to the button of the filters when the only chip is lifted [US-3900b, #5593]", async () => {
+  it("goes to the button of the filters when the only chip is lifted [US-3900b] [#5593]", async () => {
     const answer = written();
     page.search = "states=active";
     const { rerender } = render(bar([STATES]));

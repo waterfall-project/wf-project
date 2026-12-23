@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { formatDecimal, TIME_ZONE } from "@/i18n/format";
 import { example } from "@/test/fixtures";
+import { textOfMarkup } from "@/test/page-stream";
 
 import { PortfolioValueView } from "./portfolio-value";
 import { CostStructureView, WorkloadView } from "./portfolio-views";
@@ -16,14 +18,14 @@ type Schemas = components["schemas"];
 
 /** What a view says in English, its tags left out, one space apart. */
 function text(view: ReactNode): string {
-  return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {view}
-    </NextIntlClientProvider>,
+  return textOfMarkup(
+    renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
+        {view}
+      </NextIntlClientProvider>,
+    ),
   )
-    .replace(/<[^>]*>/g, " ")
     .replace(/&lt;/g, "<")
-    .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ");
 }
 
@@ -45,7 +47,7 @@ describe("the shares of the portfolio, never « 0 % » when they are not nil (#6
     const said = text(
       <CostStructureView structure={{ ...structure, remaining_by_cost_type: remaining }} />,
     );
-    expect(said).toContain(`Provision 151,220,073.68 ${TINY}`);
+    expect(said).toContain(`Provision 151,220,053.68 ${TINY}`);
   });
 
   it("says a share of a nil total not computable, with its reason [WF-IND-0010-A] [WF-PTF-0080-A]", () => {
@@ -65,7 +67,7 @@ describe("the shares of the portfolio, never « 0 % » when they are not nil (#6
   });
 
   it("says a load too small to show below the smallest shown", () => {
-    // A variant of `portfolio_workload`: the load of the first month of the first role, 0.966,
+    // A variant of `portfolio_workload`: the load of the first month of the first role, 0.9637,
     // changed to 0.00003.
     const workload = example("portfolio_workload") as Schemas["PortfolioWorkload"];
     const [role, ...others] = workload.roles;
@@ -79,7 +81,7 @@ describe("the shares of the portfolio, never « 0 % » when they are not nil (#6
         workload={{ ...workload, roles: [{ ...role, months: [load, ...rest] }, ...others] }}
       />,
     );
-    expect(said).toContain(`636,241.09 h ${TINY}`);
+    expect(said).toContain(`${formatDecimal(month.hours, "en")} h ${TINY}`);
   });
 
   it("says a conversion rate too small to show below the smallest shown", () => {
@@ -96,7 +98,7 @@ describe("the sections of the views of the portfolio in cards (EP-25, US-2150)",
   /** The cards of section of a view, by their name, in English. */
   function cards(view: ReactNode): string[] {
     const markup = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         {view}
       </NextIntlClientProvider>,
     );
@@ -105,7 +107,7 @@ describe("the sections of the views of the portfolio in cards (EP-25, US-2150)",
     );
   }
 
-  it("sets each table of the cost structure in a card named by its title [WF-IHM-0100-A]", () => {
+  it("sets each table of the cost structure in a card named by its title [US-2150]", () => {
     const structure = example(
       "volume/portfolio_cost_structure",
     ) as Schemas["PortfolioCostStructure"];
@@ -116,7 +118,7 @@ describe("the sections of the views of the portfolio in cards (EP-25, US-2150)",
     ]);
   });
 
-  it("sets the value of the portfolio in a card named by its title [WF-IHM-0100-A]", () => {
+  it("sets the value of the portfolio in a card named by its title [US-2150]", () => {
     const value = example("volume/portfolio_value") as Schemas["PortfolioValue"];
     expect(cards(<PortfolioValueView value={value} />)).toEqual(["Portfolio value"]);
   });

@@ -18,6 +18,7 @@ a line of labour of 100 hours under ``Étude``. The example of the specification
 """
 
 import json
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -98,6 +99,23 @@ def _base_values(project: Costed, read: dict[str, dict[str, Any]]) -> None:
     reestimated = main[WIRING]["estimate_line"]["reestimated_amount"]
     assert carried["base"]["estimate_line"]["reestimated_amount"] == reestimated
     assert "label" not in carried["base"]["estimate_line"]
+    # The task that bears the line differs by its amounts alone, those of the project in its base:
+    # no date, duration nor progress, the values the grid of the planning marks.
+    study = read[STUDY]
+    assert (study["difference"], study["changes"]) == ("modified", ["other"])
+    # What the branch holds of the project: the lines entered of the task, not the provision line
+    # the main structure computes under it for a risk, which an own estimate does not bear.
+    borne = [
+        line
+        for each in main.values()
+        if each["parent_id"] == main[STUDY]["node_id"]
+        and (line := each["estimate_line"])
+        and not line["is_computed"]
+    ]
+    amounts = ("base_amount", "budgeted_amount", "reestimated_amount")
+    assert study["base"] == {
+        "task": {name: f"{sum(Decimal(line[name]) for line in borne):.2f}" for name in amounts}
+    }
     # A node unchanged carries no base, and no node the differences of a comparison.
     assert (read[UNTOUCHED]["difference"], read[UNTOUCHED]["base"]) == ("unchanged", None)
     assert all("deltas" not in each for each in read.values())

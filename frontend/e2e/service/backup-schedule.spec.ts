@@ -15,11 +15,15 @@
  * by the second path. The path puts back the schedule it found, whatever happened: the
  * platform backs up by it, and no other path must meet a backup at a strange hour.
  *
- * The backups: one is taken by the worker, as a manual one is, and the screen read lists it,
- * verified. The marking « Conserver » is kept by the service and read anew, « Ne plus conserver »
- * lifts it; the list is filtered by the origin and the marking, sorted by size, under the names of
- * the contract — the order of the screen is the order of the service, which the path reads at the
- * API, never recomputed.
+ * The backups: one is taken by the worker, as a manual one is, known by the task that took it, and
+ * the screen read lists it, verified. The marking « Conserver » is kept by the service and read
+ * anew, « Ne plus conserver » lifts it; the list is filtered by the origin and the marking, sorted
+ * by size, under the names of the contract — the order of the screen is checked row by row, on the
+ * size the service gives each backup shown, two rows at least when the page shows two. A filtered
+ * grid is judged against the answer of the service read at the same turn, the page read anew only
+ * when they disagree and that answer has changed (#7003). The platform is shared: other paths take
+ * backups beside this one (`administrator-path.spec.ts`), so the path asserts nothing of the list
+ * as a whole that a backup of theirs would change.
  *
  * The external copy: the installation declares its locations in a file its deployment mounts
  * (`external_backup_locations_file`), and the platform of the paths declares one, `mounted_share`,
@@ -32,15 +36,18 @@
  * service, then a scheduled backup — due at the minute the path sets, deposited by the command of
  * the planners (`waterfall-worker schedule`, which the platform runs every five minutes) — copied
  * by the worker: the copy is found in the folder of the location, read from the container of the
- * worker, the volume having no path on the host.
+ * worker, the volume having no path on the host. The folder the path wrote on the location, and it
+ * alone, is removed at its end, whatever happened: the location is a small volume that outlives the
+ * run on the platform of a slot, and a copy left there fills it until it refuses the next one
+ * (`storage_full`, #7006).
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import catalogue from "../../messages/fr.json" with { type: "json" };
 import type { components } from "../../src/api/generated/schema";
-import { BACKUP_DONE, BACKUP_INSTANT_GRAIN, SCHEDULED_BACKUP_COPIED, WORKING } from "../bounds";
+import { BACKUP_DONE, SCHEDULED_BACKUP_COPIED, WORKING } from "../bounds";
 import { menuButton, openFilters, pick } from "../check-menu";
 import { compileAnswered } from "../compile";
 import { untilHydrated } from "../hydration";
@@ -130,7 +137,7 @@ test("the schedule shipped is read without having been entered, set weekly from 
     });
     expect(shipped.external_copy).toBeUndefined();
 
-    await signIn(page, holder, BACKUPS);
+    await signIn(page, holder, GRID_ADDRESS);
     const section = page.getByRole("region", { name: "Planification", exact: true });
     await expect(section).toBeVisible();
     await untilHydrated(page);
@@ -227,14 +234,126 @@ async function listed(grid: Locator): Promise<string[]> {
 
 /**
  * The backups a grid lists once it holds rows: a page opened on a sort shows its header before
- * its rows, so a read taken on the header alone finds none (#5005). Read once, then compared to
- * the order of the service by prefix.
+ * its rows, so a read taken on the header alone finds none (#5005). Read once, then checked row
+ * by row on the size of each.
  */
 async function listedOnceFilled(grid: Locator): Promise<string[]> {
   await expect(
     grid.getByRole("link", { name: /^Télécharger la sauvegarde du / }).first(),
   ).toBeVisible({ timeout: WORKING });
   return listed(grid);
+}
+
+/**
+ * The grid of backups the path opens, at the page size it imposes (`limit=10`): the size does not
+ * depend on a `page_size` preference another path left on the shared platform.
+ */
+const GRID_PAGE = 10;
+const GRID_ADDRESS = `${BACKUPS}?limit=${String(GRID_PAGE)}`;
+
+/**
+ * The time `listedAs` has: a page read anew is a navigation, then its hydration, its filters and
+ * its rows. Six times `WORKING` keeps a margin for the navigation.
+ */
+const LISTED = 6 * WORKING;
+
+/**
+ * Wait until a grid shows the list the service answers for the filter its address carries, read by
+ * the identifiers. The platform is shared: another path may take a backup between the answer and
+ * the grid, so the grid is not required to equal the answer. It is required to be a state that only
+ * the filtered list satisfies (#5043): every row it shows is one the answer holds, or one that did
+ * not exist when the path began (`known` holds those that did, the backup of the path among them,
+ * which the caller's filter excludes or keeps). The list before the filter shows the backup of the
+ * path, the newest it knows: under a filter that excludes it, that grid does not satisfy the state.
+ * A grid of no row satisfies it only when the answer holds none and the grid says so — the empty
+ * row it shows under a filter —, never as it loads. It shows at least the rows of the answer the
+ * page holds.
+ *
+ * The answer is read at each turn (`read`), and judged with the rows of that turn (#7003). Another
+ * path may mark a backup, or the rotation remove one, once the grid is rendered: the grid does not
+ * read again by itself. The page is read anew only when the rows fail the answer and that answer
+ * is no longer the one last read before the grid was rendered — before the filter is chosen
+ * (`choose`), then before each reload. An answer unchanged leaves the grid to follow in place:
+ * while the answer has not changed, the reload never stands for a grid that does not update. An
+ * answer gone and back again (another at the rendering, then the former one) is not seen, and the
+ * wait ends at its timeout: an accepted case.
+ */
+async function listedAs(
+  grid: Locator,
+  filter: RegExp,
+  read: () => Promise<string[]>,
+  known: ReadonlySet<string>,
+  choose: () => Promise<unknown>,
+): Promise<void> {
+  const page = grid.page();
+  const empty = grid.getByText(catalogue.grid.empty);
+  const first = grid.getByRole("link", { name: /^Télécharger la sauvegarde du / }).first();
+  let rendered = String(await read());
+  await choose();
+  await expect(page).toHaveURL(filter, { timeout: WORKING });
+  let reloads = 0;
+  await expect
+    .poll(
+      async () => {
+        const rows = await listed(grid);
+        const answered = await read();
+        const agreed =
+          rows.length >= Math.min(answered.length, GRID_PAGE) &&
+          (rows.length === 0
+            ? await empty.isVisible()
+            : rows.every((one) => answered.includes(one) || !known.has(one)));
+        if (agreed) {
+          return "as the service answers";
+        }
+        const seen = `rows ${String(rows)}; answer ${String(answered)}; reloads ${String(reloads)}`;
+        if (String(answered) !== rendered) {
+          rendered = String(answered);
+          reloads += 1;
+          await page.reload();
+          await untilHydrated(page);
+          await openFilters(page);
+          await expect(first.or(empty)).toBeVisible({ timeout: WORKING });
+        }
+        return seen;
+      },
+      { timeout: LISTED, intervals: [2_000], message: `the rows of the list ${String(filter)}` },
+    )
+    .toBe("as the service answers");
+}
+
+/**
+ * Whether the backups shown are in the order of their size, read at the service for each row: the
+ * order of the screen is the order of the service, checked row by row, whatever backup another path
+ * took beside the list. A backup the rotation removed since the grid was read (`undefined`) has no
+ * size left to compare, and is passed over; two rows at least are compared when two are shown, so
+ * that an order is never judged on one row of several (#7009).
+ */
+async function bySize(
+  sizeOf: (id: string) => Promise<number | undefined>,
+  shown: string[],
+  order: "asc" | "desc",
+): Promise<void> {
+  const sizes = (await Promise.all(shown.map(sizeOf))).filter((size) => size !== undefined);
+  expect(sizes.length, "the rows of the sorted page, read at the service").toBeGreaterThanOrEqual(
+    Math.min(2, shown.length),
+  );
+  for (const [index, size] of sizes.entries()) {
+    const previous = sizes[index - 1];
+    if (previous !== undefined) {
+      expect(
+        order === "asc" ? previous <= size : previous >= size,
+        `row ${String(index + 1)}: ${String(size)} bytes after ${String(previous)}, sorted ${order}`,
+      ).toBe(true);
+    }
+  }
+}
+
+/** Whether a refusal of the start of a backup says one is running already, not a restoration. */
+function aBackupRuns(problem: Schemas["Problem"]): boolean {
+  return (
+    problem.code === "STATE_FORBIDS_OPERATION" &&
+    problem.params?.missing_condition === "no_backup_running"
+  );
 }
 
 /** The row of a backup in the grid, known by its download. */
@@ -250,8 +369,8 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
   page,
   playwright,
 }) => {
-  // A backup by the worker, its verification: a minute or more.
-  test.setTimeout(420_000);
+  // A backup by the worker, its verification: a minute or more, after one another path started.
+  test.setTimeout(2 * BACKUP_DONE + 240_000 + 2 * LISTED);
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   const administrator = await accountAdministrator(browser, calls);
   const holder = await localAccount(browser, administrator);
@@ -261,46 +380,63 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     expect(answer.status(), `GET backups${query}`).toBe(200);
     return ((await answer.json()) as { items: Backup[] }).items;
   };
+  const backup = async (id: string): Promise<Backup> => {
+    const answer = await calls.get(`${API}/backups/${id}`, { headers });
+    expect(answer.status(), `GET backups/${id}`).toBe(200);
+    return (await answer.json()) as Backup;
+  };
   try {
     await administrator.give(holder.id, KEEPER, PERMISSIONS);
     const before = new Set((await backups("?limit=100")).map((one) => one.backup_id));
 
-    // The backup of the path, taken by the worker, as « Sauvegarder maintenant » asks it.
-    const started = await calls.post(`${API}/backups`, { headers });
-    expect(started.status(), "POST backups").toBe(202);
-    const { task_id: task, submitted_at: submitted } = (await started.json()) as {
-      task_id: string;
-      submitted_at: string;
-    };
+    // The backup of the path, taken by the worker, as « Sauvegarder maintenant » asks it. Another
+    // path may have one running (`administrator-path.spec.ts`), which refuses the start (409,
+    // `no_backup_running` lacking, nothing queued): started again until queued. Any other answer
+    // fails the path at once (#7008): an error thrown by the callback of a poll is not retried.
+    let task: string | undefined;
     await expect
       .poll(
         async () => {
-          const read = await calls.get(`${API}/tasks/${task}`, { headers });
-          return ((await read.json()) as { status: string }).status;
+          const started = await calls.post(`${API}/backups`, { headers });
+          const status = started.status();
+          if (status === 202) {
+            task = ((await started.json()) as Schemas["BackgroundTaskRef"]).task_id;
+            return status;
+          }
+          const body = await started.text();
+          if (status !== 409 || !aBackupRuns(JSON.parse(body) as Schemas["Problem"])) {
+            throw new Error(`POST backups answered ${String(status)}: ${body}`);
+          }
+          return status;
+        },
+        { timeout: BACKUP_DONE, intervals: [5_000], message: "POST backups, queued" },
+      )
+      .toBe(202);
+    // The task names the backup it took where it gives its result (`result_url`,
+    // `/api/v1/backups/{backup_id}`): the backup of the path, whatever others take beside it.
+    let result: string | null | undefined;
+    await expect
+      .poll(
+        async () => {
+          const read = await calls.get(`${API}/tasks/${task ?? ""}`, { headers });
+          const ref = (await read.json()) as Schemas["BackgroundTaskRef"];
+          result = ref.result_url;
+          return ref.status;
         },
         { timeout: 240_000, intervals: [2_000] },
       )
       .toBe("succeeded");
-    // The contract links a backup to no task (`BackgroundTaskRef` names no backup, and the task has
-    // no result to read), so the backup is the manual one the list did not hold before, taken after
-    // the request, by the instant of the service (`submitted_at` of the task, the clock of the
-    // service on both sides, not that of the client). Another path of the project `service` takes
-    // one too (`administrator-path.spec.ts`, « Sauvegarder maintenant », a manual backup as every
-    // one asked by a user), and plays in parallel: the origin and that instant keep a backup asked
-    // before ours out; `backups.spec.ts` is
-    // `@platform-wide` and plays alone, after the others (`playwright.config.ts`, project
-    // `restoration`).
-    const taken = (await backups("?limit=100")).find(
-      (one) =>
-        !before.has(one.backup_id) &&
-        one.origin === "manual" &&
-        Date.parse(one.taken_at) >= Date.parse(submitted) - BACKUP_INSTANT_GRAIN,
-    );
-    expect(taken, "the backup of the path in the list").toBeDefined();
-    const id = taken?.backup_id ?? "";
-    expect(taken).toMatchObject({ origin: "manual", verification: "passed", is_retained: false });
+    const named = /^\/api\/v1\/backups\/([^/?]+)$/.exec(result ?? "")?.[1];
+    expect(named, `the backup the task names, ${String(result)}`).toBeDefined();
+    const id = named ?? "";
+    const known = new Set([...before, id]);
+    expect(await backup(id)).toMatchObject({
+      origin: "manual",
+      verification: "passed",
+      is_retained: false,
+    });
 
-    await signIn(page, holder, BACKUPS);
+    await signIn(page, holder, GRID_ADDRESS);
     await untilHydrated(page);
     const grid = page.getByRole("grid", { name: "Sauvegardes" });
     await expect(page.getByText("Maquette")).toHaveCount(0);
@@ -314,9 +450,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       page.getByRole("status").filter({ hasText: "est marquée à conserver" }),
     ).toBeVisible({ timeout: WORKING });
     await expect(row).toContainText("Marquée à conserver");
-    expect((await backups("?limit=100")).find((one) => one.backup_id === id)?.is_retained).toBe(
-      true,
-    );
+    expect((await backup(id)).is_retained).toBe(true);
     await page.reload();
     await untilHydrated(page);
     await expect(rowOf(page, id)).toContainText("Marquée à conserver");
@@ -324,14 +458,19 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     // Filtered by the marking, under the name of the contract: the backup is there marked, not
     // among those the rotation takes.
     await openFilters(page);
-    await page.getByRole("combobox", { name: "Conservation" }).selectOption({
-      label: "Marquées à conserver",
-    });
-    await expect(page).toHaveURL(/is_retained=true/, { timeout: WORKING });
-    await expect(rowOf(page, id)).toHaveCount(1);
-    expect(await listed(grid)).toEqual(
-      (await backups("?is_retained=true&limit=100")).map((one) => one.backup_id),
+    const identifiers = async (query: string): Promise<string[]> =>
+      (await backups(query)).map((one) => one.backup_id);
+    await listedAs(
+      grid,
+      /is_retained=true/,
+      () => identifiers("?is_retained=true&limit=100"),
+      known,
+      () =>
+        page.getByRole("combobox", { name: "Conservation" }).selectOption({
+          label: "Marquées à conserver",
+        }),
     );
+    await expect(rowOf(page, id)).toHaveCount(1);
     await page.getByRole("combobox", { name: "Conservation" }).selectOption({
       label: "Soumises à la rotation",
     });
@@ -343,46 +482,47 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     await expect(page).not.toHaveURL(/is_retained/, { timeout: WORKING });
 
     // Filtered by the origin: the backup of the path is a manual one, no scheduled one.
-    await pick(page, "Filtrer par déclenchement", "Planifiée");
-    await expect(page).toHaveURL(/origins=scheduled/, { timeout: WORKING });
+    await listedAs(
+      grid,
+      /origins=scheduled/,
+      () => identifiers("?origins=scheduled&limit=100"),
+      known,
+      () => pick(page, "Filtrer par déclenchement", "Planifiée"),
+    );
     await expect(page.locator(`a[href^="${BACKUPS}/${id}/content"]`)).toHaveCount(0);
-    for (const one of await listed(grid)) {
-      expect((await backups("?origins=scheduled&limit=100")).map((b) => b.backup_id)).toContain(
-        one,
-      );
-    }
     await pick(page, "Filtrer par déclenchement", "Planifiée");
     await pick(page, "Filtrer par déclenchement", "Manuelle");
     await expect(page).toHaveURL(/origins=manual/, { timeout: WORKING });
     await expect(menuButton(page, "Filtrer par déclenchement")).toContainText("Manuelle");
     await expect(rowOf(page, id)).toHaveCount(1);
 
-    // Sorted by size, in the order of the service, never recomputed here.
-    await page.goto(`${BACKUPS}?sort_by=size_bytes&sort_order=desc`);
+    // Sorted by size by the service: each row of the page no smaller (descending), then no larger
+    // (ascending), than the one before it, as the service gives the size of each.
+    await page.goto(`${BACKUPS}?limit=${String(GRID_PAGE)}&sort_by=size_bytes&sort_order=desc`);
     await untilHydrated(page);
     await expect(grid.getByRole("columnheader", { name: /^Taille/ })).toHaveAttribute(
       "aria-sort",
       "descending",
     );
-    const bySize = (await backups("?sort_by=size_bytes&sort_order=desc")).map(
-      (one) => one.backup_id,
-    );
-    const bySizeShown = await listedOnceFilled(grid);
-    expect(bySizeShown).toEqual(bySize.slice(0, bySizeShown.length));
-    await page.goto(`${BACKUPS}?sort_by=size_bytes&sort_order=asc`);
+    const sizeOf = async (one: string): Promise<number | undefined> => {
+      const answer = await calls.get(`${API}/backups/${one}`, { headers });
+      if (answer.status() === 404) {
+        return undefined;
+      }
+      expect(answer.status(), `GET backups/${one}`).toBe(200);
+      return ((await answer.json()) as Backup).size_bytes;
+    };
+    await bySize(sizeOf, await listedOnceFilled(grid), "desc");
+    await page.goto(`${BACKUPS}?limit=${String(GRID_PAGE)}&sort_by=size_bytes&sort_order=asc`);
     await untilHydrated(page);
     await expect(grid.getByRole("columnheader", { name: /^Taille/ })).toHaveAttribute(
       "aria-sort",
       "ascending",
     );
-    const ascending = (await backups("?sort_by=size_bytes&sort_order=asc")).map(
-      (one) => one.backup_id,
-    );
-    const ascendingShown = await listedOnceFilled(grid);
-    expect(ascendingShown).toEqual(ascending.slice(0, ascendingShown.length));
+    await bySize(sizeOf, await listedOnceFilled(grid), "asc");
 
     // Released: « Ne plus conserver », kept by the service as well.
-    await page.goto(BACKUPS);
+    await page.goto(GRID_ADDRESS);
     await untilHydrated(page);
     await rowOf(page, id)
       .getByRole("button", { name: /^Ne plus conserver la sauvegarde du / })
@@ -391,9 +531,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       page.getByRole("status").filter({ hasText: "n’est plus marquée à conserver" }),
     ).toBeVisible({ timeout: WORKING });
     await expect(rowOf(page, id)).not.toContainText("Marquée à conserver");
-    expect((await backups("?limit=100")).find((one) => one.backup_id === id)?.is_retained).toBe(
-      false,
-    );
+    expect((await backup(id)).is_retained).toBe(false);
 
     // The locations of the copy: the one the platform of the paths declares, and no other. The
     // test of an unknown one is refused (404); a copy set to a location it does not declare is
@@ -426,7 +564,7 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
       }),
     );
     expect((await calls.get(SCHEDULE, { headers })).status()).toBe(200);
-    await page.goto(BACKUPS);
+    await page.goto(GRID_ADDRESS);
     await untilHydrated(page);
     await page
       .getByRole("region", { name: "Planification", exact: true })
@@ -460,6 +598,44 @@ function onTheLocation(path: string): string[] {
     }
     throw error;
   }
+}
+
+/**
+ * Whether the worker has ended the copy of a backup: read back, the folder turned, then
+ * `backup_copy.made`. A copy refused is not tried again (`backup_copy.refused`): it throws at
+ * once with the record, which names the reason (`failure`). The log is read from the moment the
+ * backup was taken, on the clock of the containers, its two outputs, the worker writing its
+ * records on the error one.
+ */
+function copyMade(id: string, since: string): boolean {
+  const read = spawnSync("docker", ["logs", "--since", since, container("worker")], {
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+  });
+  expect(read.status, `docker logs of the worker: ${read.stderr}`).toBe(0);
+  const records = `${read.stdout}\n${read.stderr}`.split("\n").filter((line) => line.includes(id));
+  const refused = records.find((line) => line.includes("backup_copy.refused"));
+  if (refused !== undefined) {
+    throw new Error(`the copy was refused: ${refused}`);
+  }
+  return records.some((line) => line.includes("backup_copy.made"));
+}
+
+/**
+ * Remove the folder a path wrote on the location, that one alone, nothing to do when it wrote none.
+ * A removal that fails fails the path without throwing: it neither hides the failure of the path
+ * nor stops the rest of its end.
+ */
+function removeFromTheLocation(path: string): void {
+  let failure: unknown;
+  try {
+    execFileSync("docker", ["exec", container("worker"), "rm", "-r", "-f", `${FOLDER}/${path}`], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    failure = error;
+  }
+  expect.soft(failure, `${FOLDER}/${path} removed from the location`).toBeUndefined();
 }
 
 /**
@@ -508,7 +684,7 @@ test("the copy of a schedule to a declared location is chosen, its location test
     shipped = await current();
     const before = new Set((await scheduled()).map((one) => one.backup_id));
 
-    await signIn(page, holder, BACKUPS);
+    await signIn(page, holder, GRID_ADDRESS);
     await untilHydrated(page);
     const section = page.getByRole("region", { name: "Planification", exact: true });
     await section.getByRole("button", { name: "Modifier la planification" }).click();
@@ -559,7 +735,7 @@ test("the copy of a schedule to a declared location is chosen, its location test
 
     // The minute passed, the planners' command deposits the backup due; the worker takes it,
     // verifies it, and copies it.
-    let taken: (Backup & { taken_at: string }) | undefined;
+    let taken: Backup | undefined;
     await expect
       .poll(
         async () => {
@@ -573,9 +749,16 @@ test("the copy of a schedule to a declared location is chosen, its location test
       )
       .toBe("passed");
     const name = copyName(taken?.taken_at ?? "");
+    // The file stands there once renamed, before the worker reads it back and turns the folder: a
+    // removal then would have the copy refused. The end of the copy is awaited first.
     await expect
-      .poll(() => onTheLocation(folder), { timeout: BACKUP_DONE, intervals: [2_000] })
-      .toEqual([name]);
+      .poll(() => copyMade(taken?.backup_id ?? "", taken?.taken_at ?? ""), {
+        timeout: BACKUP_DONE,
+        intervals: [2_000],
+        message: "backup_copy.made in the log of the worker",
+      })
+      .toBe(true);
+    expect(onTheLocation(folder)).toEqual([name]);
   } finally {
     try {
       if (shipped !== undefined) {
@@ -590,6 +773,10 @@ test("the copy of a schedule to a declared location is chosen, its location test
         expect(withoutVersion(await current())).toEqual(whole);
       }
     } finally {
+      // Once the schedule is put back: a copy not begun yet reads it, and is not made. A path that
+      // failed before the end of the copy was told does not wait for one under way: the removal
+      // may have it refused, or come before it writes its file.
+      removeFromTheLocation(folder);
       withdrawRoles(holder.email);
       await calls.dispose();
     }

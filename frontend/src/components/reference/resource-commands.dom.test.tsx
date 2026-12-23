@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { editableDecimal } from "@/i18n/format";
 import type { ListPage } from "@/navigation/pages";
 import { expectAccessible } from "@/test/axe";
 import {
@@ -854,7 +855,7 @@ describe("the resource roles", () => {
     );
     // Les heures par mois, calculées, se lisent sans se saisir (WF-IHM-0030-A).
     const hours = within(form).getByRole("textbox", { name: "Heures par mois" });
-    expect(hours).toHaveValue((technician?.capacity.monthly_hours ?? "").replace(".", ","));
+    expect(hours).toHaveValue(editableDecimal(technician?.capacity.monthly_hours ?? "", "fr"));
     expect(hours).toHaveAttribute("readonly");
     expect(hours).toHaveAccessibleDescription(
       "Calculées\u00a0: effectif × heures hebdomadaires du calendrier × 52 ÷ 12, arrondi au centième. Elles ne se saisissent pas ; la valeur affichée est celle enregistrée, recalculée à l’enregistrement.",
