@@ -466,6 +466,11 @@ def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in
     downloaded = [s for s in found if "download-artifact" in s.get("uses", "")]
     assert [s["with"]["name"] for s in downloaded] == ["keycloak-image"]
     assert {s["if"] for s in [*downloaded, found[loaded]]} == {"inputs.tier == 'full'"}
+    # The archive is downloaded before it is loaded, and read where it was written.
+    assert found.index(downloaded[0]) < loaded
+    assert found[loaded]["env"] == {
+        "KEYCLOAK_ARCHIVE": f"{downloaded[0]['with']['path']}/keycloak-image.tar"
+    }
     # The check builds the image only when none was loaded, and tries the same things either way.
     for value, builds in (("", True), ("1", False)):
         printed = subprocess.run(

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # The image of Keycloak (US-0350): built from deploy/keycloak — the extension compiled and tested
-# in it; in the full tier by the job keycloak-image of ci.yml, loaded here (#7262) —, started on the service platform with its realm applied, and tried by the tests of
-# backend/tests/test_keycloak_*.py, the API that validates its tokens included. images.yml publishes
-# it, at each merge (US-0430).
+# in it; in the full tier by the job keycloak-image of ci.yml, loaded here (#7262) —, started on the
+# service platform with its realm applied, and tried by the tests of backend/tests/test_keycloak_*.py,
+# the API that validates its tokens included. images.yml publishes it, at each merge (US-0430).
 name: keycloak
 
 on:
