@@ -157,7 +157,7 @@ describe("the journal of audit", () => {
     expect(page).toContain('aria-label="Histoire de l’objet"');
   });
 
-  it("sets the table in a card without a title of section, and tells the count in the totals row alone, not under the title [WF-IHM-0100-A]", async () => {
+  it("sets the table in a card without a title of section, and tells the count in the totals row alone, not under the title [US-2100]", async () => {
     const page = await journal();
     // The card is bare: the title of the screen names the journal, no section of the card does.
     expect(page).toContain('data-slot="grid-card"');

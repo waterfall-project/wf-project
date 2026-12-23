@@ -656,7 +656,7 @@ describe("a period of the portfolio the server refuses", () => {
   });
 });
 
-describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A]", () => {
+describe("a filter of the list of the projects the server refuses", () => {
   const REFUSED = "The projects are not read: the server refuses the filters asked.";
 
   /**
@@ -702,7 +702,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     expect(markup).toContain("Filter by code");
   });
 
-  it("says the period of the last marking refused at its field, instead of the grid, the panel kept", async () => {
+  it("says the period of the last marking refused at its field, instead of the grid, the panel kept [US-4770]", async () => {
     refuse("portfolio_projects_marking_period_inverted");
     const markup = await render(ProjectsPage, {
       last_marked_at_from: "2026-04-01",
@@ -720,7 +720,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     expect(markup).toContain("Period of the last marked revision");
   });
 
-  it("leaves the filters to the period of the perimeter when the server refuses the period, the example of the contract [WF-IHM-0130-A] [US-4530]", async () => {
+  it("leaves the filters to the period of the perimeter when the server refuses the period, the example of the contract [US-4530]", async () => {
     // The service judges the filters of the columns before the period: a refusal of the period is
     // the one of an address whose bounds are right, as the example reads (#4164).
     refuse("portfolio_projects_period_inverted");
@@ -737,7 +737,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     expect(markup).not.toContain("Filter by code");
   });
 
-  it("asks no node of an address that names one that is not an identifier [WF-IHM-0130-A]", async () => {
+  it("asks no node of an address that names one that is not an identifier [US-2760]", async () => {
     await render(ProjectsPage, { org_node_id: "not-a-uuid" });
     expect(queryOf("GET /portfolio/projects")).not.toHaveProperty("org_node_id");
     expect(queryOf("GET /portfolio/value")).not.toHaveProperty("org_node_id");

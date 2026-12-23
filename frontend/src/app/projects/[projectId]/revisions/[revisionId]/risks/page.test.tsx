@@ -427,7 +427,7 @@ describe("the screen of the risks", () => {
     });
   });
 
-  it("asks the server the zones, the bounds of each column of figures and the period of the last review the address names, under the names of the contract [WF-IHM-0130-A]", async () => {
+  it("asks the server the zones, the bounds of each column of figures and the period of the last review the address names, under the names of the contract [WF-IHM-0130-A] [US-1020]", async () => {
     server.answers = { ...server.answers, [LIST]: "risks_filtered" };
     await risksAt({
       zones: "watch,unknown",
@@ -462,7 +462,7 @@ describe("the screen of the risks", () => {
     });
   });
 
-  it("says the filters the server refused at their field and reads no grid, the other filters kept [WF-IHM-0130-A]", async () => {
+  it("says the filters the server refused at their field and reads no grid, the other filters kept", async () => {
     const refusal = example("risks_period_inverted") as components["schemas"]["Problem"] & {
       status: 422;
     };

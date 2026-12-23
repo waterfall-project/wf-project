@@ -252,7 +252,7 @@ describe("the screen of the actual costs", () => {
     expect(grids.costs[0]?.query.sort).toEqual({ column: "amount", order: "desc" });
   });
 
-  it("asks the server for the filters of each column the address names: the texts, the bounds of the amount, a text on each column kept, by the names of the contract [WF-IHM-0130-A] [US-4620]", async () => {
+  it("asks the server for the filters of each column the address names: the texts, the bounds of the amount, a text on each column kept, by the names of the contract [US-4620]", async () => {
     await costsAt({
       document_number: "FA-2026",
       document_item: "10",
@@ -336,7 +336,7 @@ describe("the screen of the actual costs", () => {
     );
   });
 
-  it("asks the server for the filters and the sort of the journal of the imports, under the names of the contract, and reads the authors it offers from the journal unfiltered [WF-IHM-0130-A] [US-4620]", async () => {
+  it("asks the server for the filters and the sort of the journal of the imports, under the names of the contract, and reads the authors it offers from the journal unfiltered [US-4620]", async () => {
     await costsAt({
       imports_from: "2026-05-01T00:00:00Z",
       imports_to: "2026-06-01T00:00:00Z",
@@ -365,7 +365,7 @@ describe("the screen of the actual costs", () => {
     expect(calls).toContainEqual({ limit: "100" });
   });
 
-  it("offers the same authors on every page of the journal, the author of imports not on the page shown among them [WF-IHM-0130-A] [US-4620]", async () => {
+  it("offers the same authors on every page of the journal, the author of imports not on the page shown among them [US-4620]", async () => {
     server.answers = {
       ...server.answers,
       // The page shown, the second, has no import; the journal read for the authors has five.

@@ -118,7 +118,7 @@ async function open(page: Page, address: string, size: { width: number; height: 
 
 for (const screen of SCREENS) {
   for (const size of WINDOWS) {
-    test(`${screen.address}: sets each section, each table and each chart in a card, one under the other and inside the column, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+    test(`${screen.address}: sets each section, each table and each chart in a card, one under the other and inside the column, at ${String(size.width)} points [US-2150]`, async ({
       page,
     }) => {
       await open(page, screen.address, size);
@@ -155,7 +155,7 @@ for (const screen of SCREENS) {
     });
   }
 
-  test(`${screen.address}: the column of the screen is centred and bounded to 96rem [WF-IHM-0100-A]`, async ({
+  test(`${screen.address}: the column of the screen is centred and bounded to 96rem [US-2070] [US-2150]`, async ({
     page,
   }) => {
     await open(page, screen.address, { width: 2200, height: 900 });
@@ -170,7 +170,7 @@ for (const screen of SCREENS) {
 }
 
 for (const size of WINDOWS) {
-  test(`sets the filters of the perimeter in a card above the view, in reach, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets the filters of the perimeter in a card above the view, in reach, at ${String(size.width)} points [US-2150] [WF-IHM-0100-A]`, async ({
     page,
   }) => {
     await open(page, "/portfolio/performance", size);
@@ -187,7 +187,7 @@ for (const size of WINDOWS) {
     await expect(apply).toBeInViewport({ ratio: 1 });
   });
 
-  test(`sets the reading of the S-curve as cash-out, outlined, at the right of the title of its card, in reach, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets the reading of the S-curve as cash-out, outlined, at the right of the title of its card, in reach, at ${String(size.width)} points [US-2070] [WF-IHM-0100-A]`, async ({
     page,
   }) => {
     await open(page, "/portfolio/cost-curve", size);
@@ -214,7 +214,7 @@ for (const size of WINDOWS) {
     ).not.toBe("rgb(0, 0, 0)");
   });
 
-  test(`keeps the grid of the projects in its card, the totals row whole, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`keeps the grid of the projects in its card, the totals row whole, at ${String(size.width)} points [US-2150]`, async ({
     page,
   }) => {
     await open(page, "/portfolio/projects", size);

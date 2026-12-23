@@ -527,7 +527,7 @@ const NOTICED = 2.3;
 
 describe("the row of a table under the pointer", () => {
   describe.each(MODES)("in %s mode", (mode) => {
-    it.each(["card", "accent"])("is told from the %s [WF-IHM-0100-A]", (other) => {
+    it.each(["card", "accent"])("is told from the %s [US-2080]", (other) => {
       const a = lab(linear(colour("row-hover", mode)));
       const b = lab(linear(colour(other, mode)));
       const difference = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

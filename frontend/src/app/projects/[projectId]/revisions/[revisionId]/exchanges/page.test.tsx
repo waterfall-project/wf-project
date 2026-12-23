@@ -151,7 +151,7 @@ beforeEach(() => {
 });
 
 describe("the screen of the imports and exports", () => {
-  it("sets each section in a card — the report of the import shown, the import, the list of the imports, the export —, in the order of the screen [WF-IHM-0100-A]", async () => {
+  it("sets each section in a card — the report of the import shown, the import, the list of the imports, the export —, in the order of the screen [US-2130]", async () => {
     const markup = await exchangesAt({ import: IMPORT });
     const cards = [...markup.matchAll(/<section aria-label="([^"]*)" data-slot="section-card"/g)];
     expect(cards.map((card) => card[1])).toEqual([
@@ -393,7 +393,7 @@ describe("the screen of the imports and exports", () => {
     );
   });
 
-  it("asks the server for the filters and the sort of the list the address names, by the names of the contract, and keeps them in the links to the reports [WF-IHM-0130-A] [US-4620]", async () => {
+  it("asks the server for the filters and the sort of the list the address names, by the names of the contract, and keeps them in the links to the reports [US-4620]", async () => {
     const page = await exchangesAt({
       kind: "estimate",
       status: "applied",

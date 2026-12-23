@@ -151,7 +151,7 @@ test("the home lists the projects the user contributes to, a filter by default t
   await expect(chips).toContainText("Projets : Mes projets (par défaut)");
 });
 
-test("the home sorts its projects and filters them by state on the server, from the address (#522) @shared [WF-IHM-0130-A]", async ({
+test("the home sorts its projects and filters them by state on the server, from the address (#522) @shared [US-0660] [US-1030]", async ({
   browser,
   page: shared,
   playwright,
@@ -199,7 +199,7 @@ test("the home sorts its projects and filters them by state on the server, from 
   }
 });
 
-test("the home filters its projects by the period of their last modification on the server, from the address, the focus kept (#522) @shared [WF-IHM-0130-A]", async ({
+test("the home filters its projects by the period of their last modification on the server, from the address, the focus kept (#522) @shared", async ({
   browser,
   page: shared,
   playwright,

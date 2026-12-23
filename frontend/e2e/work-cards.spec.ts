@@ -5,10 +5,10 @@
  * image: the planning, the estimate, the remaining to commit and the task tree stay tight — their
  * card is as wide as the window leaves it, in no centred column —, the card fills the window, the
  * grid is as wide as the body of its card, the height of its rows is the one it had (`ROW`), and
- * the planning start date lies in the card, not under the title (WF-IHM-0100-A). That the screens
- * are walked entirely by the keyboard, their contrast measured in both modes and nothing lost at
- * 911 points — a zoom of 150 % — is proven by `accessibility.spec.ts`, which draws them from the
- * table of the functions.
+ * the planning start date lies in the card, not under the title. That the screens are walked
+ * entirely by the keyboard, their contrast measured in both modes and nothing lost at 911 points —
+ * a zoom of 150 % — is proven by `accessibility.spec.ts`, which draws them from the table of the
+ * functions.
  *
  * US-2140/L2 adds the actual costs — their grid in a card of work beside the journal of the
  * imports, a card of its own, the title saying no count of lines —, the timelines — the choice a
@@ -98,7 +98,7 @@ function measure(page: Page): Promise<Fit> {
 
 for (const address of GRIDS) {
   for (const size of WINDOWS) {
-    test(`${address}: the card of the grid is as wide as the window, the grid as wide as the card, its rows as tall as ever, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+    test(`${address}: the card of the grid is as wide as the window, the grid as wide as the card, its rows as tall as ever, at ${String(size.width)} points [US-2140]`, async ({
       page,
     }) => {
       const url = path(address);
@@ -144,7 +144,7 @@ for (const address of GRIDS) {
   }
 }
 
-test("the task tree is in a card as wide as the window, no centred column [WF-IHM-0100-A]", async ({
+test("the task tree is in a card as wide as the window, no centred column [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/task-tree`);
@@ -170,7 +170,7 @@ test("the task tree is in a card as wide as the window, no centred column [WF-IH
   );
 });
 
-test("the actual costs hold their grid in a card that fills the window, and the journal of the imports in a card of its own, the title saying no count [WF-IHM-0100-A]", async ({
+test("the actual costs hold their grid in a card that fills the window, and the journal of the imports in a card of its own, the title saying no count [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/actual-costs`);
@@ -208,7 +208,7 @@ test("the actual costs hold their grid in a card that fills the window, and the 
   await expect(page.getByRole("row", { name: /^Total général des lignes retenues/ })).toBeVisible();
 });
 
-test("the timelines are chosen by a row of tabs, the one that creates being the only filled command [WF-IHM-0100-A]", async ({
+test("the timelines are chosen by a row of tabs, the one that creates being the only filled command [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/timelines`);
@@ -239,7 +239,7 @@ test("the timelines are chosen by a row of tabs, the one that creates being the 
   expect(await fill(create), "the deletion is outlined, not filled").not.toBe(await fill(remove));
 });
 
-test("the Kanban columns are panels, each titled by the shape of its state [WF-IHM-0100-A]", async ({
+test("the Kanban columns are panels, each titled by the shape of its state [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/kanban`);
