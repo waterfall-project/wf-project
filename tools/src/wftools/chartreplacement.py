@@ -45,9 +45,9 @@ SETTLED = 60.0
 """The most seconds the requests are held after a replacement, waiting for enough of them."""
 HOLE = 10.0
 """The most seconds from the beginning of a look to the end of the next, within a window. A look is
-two ``kubectl get``, a fraction of a second each, and ``PAUSE`` follows it: two looks span about a
-second on a workstation. Ten times that leaves a slow runner its room, and is far less than what a
-passage lasts."""
+two ``kubectl get``, and ``PAUSE`` follows it: two looks spanned 0.3 to 0.4 s at most through the
+replacements of three passages (2026-12-23, a workstation of 32 processors). Twenty-five times that
+leaves a slow runner its room, and is still short beside a passage."""
 
 
 @dataclass(frozen=True, slots=True)
