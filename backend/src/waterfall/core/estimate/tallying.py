@@ -72,7 +72,8 @@ def line_tallies(session: Session, project_id: UUID, nodes: Subquery) -> dict[UU
             nodes.c.task_id,
             func.count(),
             func.bool_or(own),
-            func.sum(EstimateLine.hours),
+            # The hours of a line in a total, as ``counted_hours`` counts them (WF-DEV-0050).
+            func.coalesce(func.sum(EstimateLine.quantity * EstimateLine.hours), NOUGHT),
             func.coalesce(func.sum(EstimateLine.base_amount), NOUGHT),
             func.coalesce(func.sum(budgeted), NOUGHT),
             func.coalesce(func.sum(EstimateLine.reestimated_amount), NOUGHT),
@@ -100,7 +101,7 @@ def line_tallies(session: Session, project_id: UUID, nodes: Subquery) -> dict[UU
     found: dict[UUID, Tally] = {}
     for task_id, count, owned, hours, base, summed, reestimated, held, roles, earnable in rows:
         found[task_id] = Tally(
-            Amounts(Decimal(0) if hours is None else hours, base, summed, reestimated),
+            Amounts(hours, base, summed, reestimated),
             count,
             bool(owned),
             bool(held),

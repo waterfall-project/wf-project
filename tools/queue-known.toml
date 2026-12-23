@@ -953,3 +953,16 @@ message = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\
 runs = [50354504434]
 frequency = "1 passage, le 2026-12-18 (50354504434, job 155340843061, file d'`epic/EP-45`, pr-6765)"
 cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte"
+
+# Le parcours du retour par Ctrl+Z du planning, quand la base du job de service refuse la connexion
+# un instant : l'API répond 503 et la grille cède la place à l'écran d'indisponibilité (#7271).
+[[known]]
+class = "known flakiness"
+family = "planning, le retour par Ctrl+Z quand la base ne répond pas"
+issue = "#7271"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/planning-service\.spec\.ts:657\b'
+message = 'planning-service\.spec\.ts:671\b'
+runs = [51270439510]
+frequency = "1 passage, le 2026-12-23 (51270439510, job 158375065029, file d'`epic/EP-48`, pr-7265) ; même symptôme de l'API dans 46060334276 (#5177, un autre parcours)"
+cause = "hypothèse : PostgreSQL ou le runner ne répond plus un instant, la connexion dépasse les 2 s de `CONNECT_TIMEOUT` (`psycopg.errors.ConnectionTimeout`, trois fois en 0,1 s dans le journal de l'API), et la page montre « Composant indisponible : Base de données »"

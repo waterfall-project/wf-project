@@ -110,7 +110,7 @@ def _totals(rows: list[mockcore.Row]) -> JsonObject:
     return {
         "task_count": sum(1 for row in rows if row.kind == mockcore.TASK),
         "estimate_line_count": len(lines),
-        "hours": decimal(sum((row.hours for row in lines), Decimal(0))),
+        "hours": mockcore.hours_total(lines),
         **sum((row.amounts for row in lines), Amounts()).rendered(),
     }
 

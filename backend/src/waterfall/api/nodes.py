@@ -164,8 +164,9 @@ TASK = NodeKind.task.value
 # another is ignored and made again (US-2270). A field added to a node changes it, and a value
 # written otherwise: ``FORMAT_SHAPES`` and ``FORMAT_BODIES`` of the tests fail until it does. 2: the
 # summaries' physical progress computed (US-1680); 3: the manual task of a conflict (US-3300); 4:
-# the values of the base of a branch, a property of a node (`Node.base`, #6457).
-FORMAT = 4
+# the values of the base of a branch, a property of a node (`Node.base`, #6457); 5: the hours of the
+# totals count the quantity of each line (US-5350).
+FORMAT = 5
 
 
 class NodeQuery(BaseModel):

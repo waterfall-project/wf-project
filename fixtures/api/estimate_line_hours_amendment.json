@@ -1,5 +1,5 @@
 {
-  "summary": "Sur l'« Avenant 2 — reprise des essais », différentiel non fusionné de la révision courante, dont le devis se saisit quel que soit l'état du projet (WF-DEV-0050), les heures de la ligne « Mise en service et réception sur site », que l'avenant modifie déjà, saisies à 130 au lieu de 120, après le collage du bloc de la ligne saisie plus haut (paste_applied_amendment), qui l'a écrite d'abord : une version de plus que lui. La ligne reste modifiée (difference), et sa base, celle de la structure principale, reste celle de la lecture (80 h) ; son montant suit les heures. Avec elle, ses ancêtres, « Installation sur site », « Essais sur site » et « Mise en service de l'installation », les totaux de la structure, 5 000 lignes, 116328 h, 67 807 390,33 à l'année de référence, dont 70 574 301,24 budgétés, et le compteur du différentiel passé à 8 (WF-RIS-0030, WF-REV-0110, US-4920).",
+  "summary": "Sur l'« Avenant 2 — reprise des essais », différentiel non fusionné de la révision courante, dont le devis se saisit quel que soit l'état du projet (WF-DEV-0050), les heures de la ligne « Mise en service et réception sur site », que l'avenant modifie déjà, saisies à 130 au lieu de 120, après le collage du bloc de la ligne saisie plus haut (paste_applied_amendment), qui l'a écrite d'abord : une version de plus que lui. La ligne reste modifiée (difference), et sa base, celle de la structure principale, reste celle de la lecture (80 h) ; son montant suit les heures. Avec elle, ses ancêtres, « Installation sur site », « Essais sur site » et « Mise en service de l'installation », les totaux de la structure, 5 000 lignes, 116376 h, 67 807 390,33 à l'année de référence, dont 70 574 301,24 budgétés, et le compteur du différentiel passé à 8 (WF-RIS-0030, WF-REV-0110, US-4920).",
   "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
   "value": {
     "nodes": [
@@ -12,7 +12,7 @@
     ],
     "rescheduled": [],
     "reinflated": [],
-    "totals": {"task_count":1002,"estimate_line_count":5000,"hours":"116328","base_amount":"67807390.33","budgeted_amount":"70574301.24","reestimated_amount":"70726345.19"},
+    "totals": {"task_count":1002,"estimate_line_count":5000,"hours":"116376","base_amount":"67807390.33","budgeted_amount":"70574301.24","reestimated_amount":"70726345.19"},
     "structure_lock_version": 8
   }
 }

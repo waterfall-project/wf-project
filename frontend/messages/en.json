@@ -1833,7 +1833,7 @@
         "help": "Number of units of the line."
       },
       "hours": {
-        "help": "Effort of the line, in hours."
+        "help": "Unit effort of the line, in hours: that of one unit of its quantity. The total counts the effort of each line multiplied by its quantity."
       },
       "unitDisbursement": {
         "help": "Disbursement of one unit, apart from the effort."
@@ -1871,7 +1871,7 @@
         "help": "Start date of the task: computed by the server from its links and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
       },
       "finishDate": {
-        "help": "Finish date of the task: computed by the server from its duration and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
+        "help": "Finish date of the task: computed by the server from its duration and the calendar in automatic mode, entered, or deduced from the duration entered, in manual mode; that of a summary comes from its subordinates."
       },
       "progress": {
         "help": "Progress of the task: to do, in progress or done."
@@ -1924,7 +1924,7 @@
         "help": "Quantity of the line at the previous remaining to commit."
       },
       "previousHours": {
-        "help": "Effort of the line, in hours, at the previous remaining to commit."
+        "help": "Unit effort of the line, in hours, at the previous remaining to commit."
       },
       "previousUnitDisbursement": {
         "help": "Unit disbursement of the line at the previous remaining to commit."
@@ -1936,7 +1936,7 @@
         "help": "Quantity left to commit on the line."
       },
       "hours": {
-        "help": "Effort left to commit on the line, in hours."
+        "help": "Unit effort left to commit on the line, in hours: that of one unit of its quantity. The total counts the effort of each line multiplied by its quantity."
       },
       "unitDisbursement": {
         "help": "Unit disbursement of the line, re-estimated."
@@ -2332,7 +2332,7 @@
         "help": "The finish date of the task."
       },
       "hours": {
-        "help": "The load of the role on the task, in hours: the sum of its labour lines of that role, two lines under the same task counting as one, computed by the server on the basis chosen. Blank for a role."
+        "help": "The load of the role on the task, in hours: the sum, over its labour lines of that role, of the unit effort of each multiplied by its quantity, two lines under the same task counting as one, computed by the server on the basis chosen. Blank for a role."
       },
       "month": {
         "help": "The part of the load the server spreads over the month, in hours, on the basis and under the filter of the plan: for a role, the load the chart presents; for a task, its part. Blank for a month without load. The total of the month, at the foot, is the plan's."

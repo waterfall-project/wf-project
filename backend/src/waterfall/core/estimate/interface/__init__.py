@@ -555,6 +555,11 @@ from waterfall.core.estimate.reading import (
     LineView as LineView,
 )
 
+# ``reading`` (US-5350): the hours a line counts in a total.
+from waterfall.core.estimate.reading import (
+    counted_hours as counted_hours,
+)
+
 # ``repricing`` (US-1500/L2): a current revision priced again after a rate of the reference.
 from waterfall.core.estimate.repricing import (
     reprice_after_rate as reprice_after_rate,
