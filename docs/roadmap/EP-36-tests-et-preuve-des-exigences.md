@@ -596,6 +596,14 @@ Le 2026-12-23 au matin (décision de l'auteur, sur le bilan de 4 h 40) :
   suite.
 - #7246 — la section US-4730 corrigée ici : le test de `WF-INTF-0110-A#bd46` est d'US-4950.
 
+Le 2026-12-23 (décision de l'auteur), une montée de Dependabot refusée par l'essai de mise à jour :
+
+- #7231 — la nouvelle empreinte de l'image de PostgreSQL remplace son pod pendant la mise à jour, et
+  l'essai, qui admet ce remplacement, refuse les 19 à 20 requêtes que la base refuse le temps qu'il
+  dure : un lot ajouté, US-4860b #7268, sonnet, ≈ 80, pas avec US-4830f. Une montée de l'image de
+  PostgreSQL ou de Redis admet les refus de ce composant dans la fenêtre du remplacement, et eux
+  seuls ; le guide de la mise à jour dit l'interruption.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
