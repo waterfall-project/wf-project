@@ -32,6 +32,7 @@ TRIAL_MODULES = (
     "test_chartdata",
     "test_chartk3s",
     "test_chartload",
+    "test_chartreplacement",
     "test_chartreplay",
     "test_chartstateless",
     "test_charttransport_trial",
