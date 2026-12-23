@@ -135,7 +135,7 @@ describe("the journal of the imports", () => {
     expect(screen.getByRole("grid", { name: "Journal des imports" })).toBeVisible();
   });
 
-  it("asks the server to sort by each column, in the address under the prefix of the journal, the costs' sort left alone [WF-IHM-0130-A] [US-4620]", async () => {
+  it("asks the server to sort by each column, in the address under the prefix of the journal, the costs' sort left alone [US-4620]", async () => {
     page.search = "sort_by=amount&sort_order=asc";
     render(journal());
     const headings: [string, string][] = [
@@ -157,7 +157,7 @@ describe("the journal of the imports", () => {
     }
   });
 
-  it("asks the most recent first from the header of the date, and keeps the sort once shown [WF-IHM-0130-A] [US-4620]", async () => {
+  it("asks the most recent first from the header of the date, and keeps the sort once shown [US-4620]", async () => {
     render(
       journal("cost_imports", {
         query: { sort: { column: "actor", order: "asc" }, search: undefined, size: 10 },
@@ -175,7 +175,7 @@ describe("the journal of the imports", () => {
 });
 
 describe("the filters of the journal of the imports", () => {
-  it("write the bounds of a count under the prefix of the journal, back to the first page of the journal alone [WF-IHM-0130-A] [US-4620]", async () => {
+  it("write the bounds of a count under the prefix of the journal, back to the first page of the journal alone [US-4620]", async () => {
     page.search = "offset=20&imports_offset=10&sort_by=amount";
     render(journal());
     await userEvent.click(screen.getByRole("button", { name: /^Filtres/ }));
@@ -187,7 +187,7 @@ describe("the filters of the journal of the imports", () => {
     );
   });
 
-  it("write the period of the date of the import as instants, and lift it when emptied [WF-IHM-0130-A] [US-4620]", async () => {
+  it("write the period of the date of the import as instants, and lift it when emptied [US-4620]", async () => {
     page.search = "imports_from=2026-05-01T00:00:00Z&imports_to=2026-06-01T00:00:00Z";
     render(journal());
     await userEvent.click(screen.getByRole("button", { name: /^Filtres/ }));
@@ -200,7 +200,7 @@ describe("the filters of the journal of the imports", () => {
     expect(router.push).toHaveBeenLastCalledWith(PATHNAME, { scroll: false });
   });
 
-  it("choose the author among the accounts the journal names, and tell each filter on by a chip lifted by its parameters [WF-IHM-0130-A] [US-4620]", async () => {
+  it("choose the author among the accounts the journal names, and tell each filter on by a chip lifted by its parameters [WF-IHM-0060-A] [US-4620]", async () => {
     page.search = `imports_actor_id=${CAMILLE}&imports_rejected_count_min=1&imports_rejected_count_max=40`;
     render(journal());
     await userEvent.click(screen.getByRole("button", { name: /^Filtres/ }));
@@ -231,7 +231,7 @@ describe("the filters of the journal of the imports", () => {
     expect(screen.getByRole("textbox", { name: "Créées, du" })).toBeVisible();
   });
 
-  it("offer no filter state of their own when the address names none [WF-IHM-0130-A] [US-4620]", () => {
+  it("offer no filter state of their own when the address names none [US-4620]", () => {
     expect(NO_IMPORT_FILTERS.actor).toBeUndefined();
     const counts: ImportCount[] = ["created_count", "rejected_count"];
     for (const count of counts) {

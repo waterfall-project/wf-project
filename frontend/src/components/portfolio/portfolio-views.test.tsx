@@ -107,7 +107,7 @@ describe("the sections of the views of the portfolio in cards (EP-25, US-2150)",
     );
   }
 
-  it("sets each table of the cost structure in a card named by its title [WF-IHM-0100-A]", () => {
+  it("sets each table of the cost structure in a card named by its title [US-2150]", () => {
     const structure = example(
       "volume/portfolio_cost_structure",
     ) as Schemas["PortfolioCostStructure"];
@@ -118,7 +118,7 @@ describe("the sections of the views of the portfolio in cards (EP-25, US-2150)",
     ]);
   });
 
-  it("sets the value of the portfolio in a card named by its title [WF-IHM-0100-A]", () => {
+  it("sets the value of the portfolio in a card named by its title [US-2150]", () => {
     const value = example("volume/portfolio_value") as Schemas["PortfolioValue"];
     expect(cards(<PortfolioValueView value={value} />)).toEqual(["Portfolio value"]);
   });

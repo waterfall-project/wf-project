@@ -270,7 +270,7 @@ describe("the grid of the accounts", () => {
     expect(lastAddress()).toBe("/admin/users?sort_by=email&sort_order=desc");
   });
 
-  it("is filtered by access role under the name of the contract, choosing every role still filtering, back to the first page [WF-IHM-0130-A]", async () => {
+  it("is filtered by access role under the name of the contract, choosing every role still filtering, back to the first page [US-0360]", async () => {
     page.search = "offset=2";
     const { rerender } = render(userList(NO_QUERY, second));
     await openFilters();
@@ -286,7 +286,7 @@ describe("the grid of the accounts", () => {
     expect(lastAddress()).toBe(`/admin/users?access_role_ids=${every.join("%2C")}`);
   });
 
-  it("is filtered by state by boxes to check, both or none lifting the filter, [WF-IHM-0130-A]", async () => {
+  it("is filtered by state by boxes to check, both or none lifting the filter [US-0360]", async () => {
     // Every account by default: « Tous les états » checked.
     page.search = "offset=2";
     const { rerender } = render(userList(NO_QUERY, second));
@@ -807,7 +807,7 @@ describe("the grid of the access roles", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("tells its kind and the bounds of its holders by chips, each lifted by its parameters, the rest of the address kept [WF-IHM-0130-A] (#2916)", async () => {
+  it("tells its kind and the bounds of its holders by chips, each lifted by its parameters, the rest of the address kept [WF-IHM-0060-A] (#2916)", async () => {
     page.path = "/admin/access-roles";
     page.search = "sort_by=label&is_predefined=false&holder_count_min=2&holder_count_max=9";
     render(
@@ -914,7 +914,7 @@ describe("the grid of the access roles", () => {
     expect(screen.getByRole("grid", { name: "Rôles d’habilitation" })).toBeInTheDocument();
   });
 
-  it("is bounded on the number of its holders, nought included, under the names of the contract [WF-IHM-0130-A]", async () => {
+  it("is bounded on the number of its holders, nought included, under the names of the contract [US-0380]", async () => {
     page.path = "/admin/access-roles";
     render(roleList(false));
     const bounds = screen.getByRole("form", { name: "Bornes des rôles d’habilitation" });

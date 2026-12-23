@@ -99,7 +99,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the rows of a flat table picked one by one [WF-IHM-0040-A] [WF-IHM-0100-A] #2916", () => {
+describe("the rows of a flat table picked one by one [WF-IHM-0040-A] #2916", () => {
   it("adds a row by Ctrl and a click and takes it off by another, and counts them in the status", () => {
     render(grid({}));
     fireEvent.click(handle(0));
@@ -122,7 +122,7 @@ describe("the rows of a flat table picked one by one [WF-IHM-0040-A] [WF-IHM-010
     expect(selected()).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it("toggles the row of the active cell by Space alone, as a listbox that takes several does, and by Ctrl and Space too", async () => {
+  it("toggles the row of the active cell by Space alone, as a listbox that takes several does, and by Ctrl and Space too [WF-IHM-0100-A]", async () => {
     const user = userEvent.setup();
     render(grid({}));
     act(() => {
@@ -138,7 +138,7 @@ describe("the rows of a flat table picked one by one [WF-IHM-0040-A] [WF-IHM-010
     expect(selected()).toEqual([]);
   });
 
-  it("selects all the rows shown by Ctrl+A from the column of the handles, the box of the header then checked", async () => {
+  it("selects all the rows shown by Ctrl+A from the column of the handles, the box of the header then checked [WF-IHM-0100-A]", async () => {
     const user = userEvent.setup();
     render(grid({}));
     act(() => {
@@ -152,7 +152,7 @@ describe("the rows of a flat table picked one by one [WF-IHM-0040-A] [WF-IHM-010
     );
   });
 
-  it("extends the selection by Shift and an arrow, from the anchor", async () => {
+  it("extends the selection by Shift and an arrow, from the anchor [WF-IHM-0100-A]", async () => {
     const user = userEvent.setup();
     render(grid({}));
     act(() => {
@@ -193,7 +193,7 @@ describe("the rows of a flat table picked one by one [WF-IHM-0040-A] [WF-IHM-010
     expect(selected()).toEqual([2, 3, 4]);
   });
 
-  it("says it takes several rows, and gives the focus back to the active cell once the selection is cancelled", () => {
+  it("says it takes several rows, and gives the focus back to the active cell once the selection is cancelled [WF-IHM-0100-A]", () => {
     render(grid({}));
     expect(document.querySelector("[aria-multiselectable=true]")).not.toBeNull();
     act(() => {
@@ -281,7 +281,7 @@ describe("the rows of a flat table picked one by one [WF-IHM-0040-A] [WF-IHM-010
     expect(handle(0)).toHaveAttribute("draggable", "false");
   });
 
-  it("passes axe with a selection and its bar", async () => {
+  it("passes axe with a selection and its bar [WF-IHM-0100-A]", async () => {
     const { container } = render(grid({}));
     fireEvent.click(handle(0));
     fireEvent.click(handle(2), { ctrlKey: true });
@@ -310,7 +310,7 @@ describe("the grid that offers no selection [WF-IHM-0040-A] #2916", () => {
 });
 
 describe("the bar of a selection lies over the bar of the grid #2916", () => {
-  it("moves nothing: the frame of the rows keeps its height and the bar of the grid is hidden and inert meanwhile [WF-IHM-0100-A]", () => {
+  it("moves nothing: the frame of the rows keeps its height and the bar of the grid is hidden and inert meanwhile", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       top: 300,
     } as DOMRect);
@@ -456,7 +456,7 @@ describe("the box of all the rows #2916", () => {
 });
 
 describe("the bar of the selection over a bar that folds filters #2916", () => {
-  it("covers the line of the bar alone: the open panel and the chips stay visible and active, and the frame does not move [WF-IHM-0100-A]", async () => {
+  it("covers the line of the bar alone: the open panel and the chips stay visible and active, and the frame does not move", async () => {
     const user = userEvent.setup();
     const used = vi.fn();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
