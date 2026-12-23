@@ -571,6 +571,31 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
   libellés des courbes d'indicateurs sur les axes : un lot ajouté, US-4850e #7208, sonnet, ≈ 100,
   après US-4850d.
 
+Le 2026-12-23 (décision de l'auteur), deux constats venus d'EP-39, livré dans `main` par #7196 :
+
+- #7213 — l'essai de mise à jour admet, depuis US-5170d, le 500 de session perdue dans ses trois
+  passages, et la garde de #7063 n'y est plus tenue ; #7214 — `n_serves` non testé sous les anciens
+  noms d'images : un lot ajouté, US-4830f #7247, sonnet, ≈ 40, après la reprise de `main` par
+  `epic/EP-36` qui suit EP-39 ; `main` ayant le correctif de #7063, il retire l'admission et
+  `n_serves`.
+
+Le 2026-12-23 au matin (décision de l'auteur, sur le bilan de 4 h 40) :
+
+- US-3460c #7243 — la borne de 30 min de `back / tests`, reprise de `main` (US-5070c), ajoutée
+  par le pilote après un rejet de la file : fusionné.
+- #7221 — d'autres tests citent une exigence sans l'éprouver (puces des filtres, géométrie de la
+  grille) : un lot ajouté, US-3450d #7250, opus, ≈ 150, toute la famille en une fois ; la PR
+  vers `main` l'attend.
+- #7244 — les guides et `test_witness_two_platforms.py` disent encore 25 min pour `back / tests`,
+  et #7218 — à 360 points, les barres d'un long plan de charge ne montrent pas leur motif, limite
+  acceptée et écrite au guide (le tableau des valeurs donne les montants) : réglés à la reprise de
+  `main` qui suit EP-39.
+- #7219 (une graduation non ronde dans l'export du plan de charge), #7220 (des montants cherchés
+  dans la ligne de `risks-service.spec.ts`), #7239 (le nom d'un repère coupé dans l'image exportée) :
+  reportés à un EPIC à désigner ; #7240 (des libellés traversés par une courbe, lisibles) : sans
+  suite.
+- #7246 — la section US-4730 corrigée ici : le test de `WF-INTF-0110-A#bd46` est d'US-4950.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -1499,11 +1524,12 @@ L4 #7100 — les exemples du noyau calculés en SQL, par une extraction pure con
 exemples qui attendaient une fonction qu'EP-44 livre (#6608) sont retirés par US-4820 #6376, après
 la reprise de `main` qui a suivi EP-44 (décision de l'auteur du 2026-12-17). La liste et sa
 tolérance sont restées pour les sept exemples qui attendaient EP-45, arrivés par cette reprise, qu'il
-revenait à EP-45 de retirer (décision de l'auteur du 2026-12-19) ; leurs tests du harnais sont écrits
-par US-4730c #7163, après L4, qui ferme le premier critère et l'US (décision de l'auteur du 2026-12-22). Restent « en
-attente » les cinq exemples qu'EP-46 (US-5240, US-5250) et EP-48 (US-5350) n'ont pas encore livrés,
-que chacun de ces EPIC retire. Un exemple du noyau n'entre jamais dans la liste hors du harnais : la
-liste « en attente » n'en est pas une.
+revenait à EP-45 de retirer (décision de l'auteur du 2026-12-19) ; les tests du harnais de six d'entre
+eux, et de `WF-INTF-0100-A#f5da`, sont écrits par US-4730c #7163 — celui de `WF-INTF-0110-A#bd46` l'a
+été par US-4950 (#7246) —, après L4, qui ferme le premier critère et l'US (décision de l'auteur du
+2026-12-22). Restent « en attente » les cinq exemples qu'EP-46 (US-5240, US-5250) et EP-48 (US-5350)
+n'ont pas encore livrés, que chacun de ces EPIC retire. Un exemple du noyau n'entre jamais dans la
+liste hors du harnais : la liste « en attente » n'en est pas une.
 
 Le 2026-12-21 (décision de l'auteur, sur la conception proposée par le livreur d'US-4730/L2 dans
 #6591) : environ 2 200 lignes au lieu de 1 000, en trois lots, « Pas avec » entre eux et avec
