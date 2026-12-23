@@ -166,6 +166,7 @@ def hold_after(tally: Tally) -> None:
     Raise when they are not within ``SETTLED``: the load is not there.
     """
     before = tally.sent
+    known = len(tally.failed)
     deadline = time.monotonic() + SETTLED
     while tally.sent < before + chartload.LEAST:
         if time.monotonic() >= deadline:
@@ -173,8 +174,9 @@ def hold_after(tally: Tally) -> None:
                 f"only {tally.sent - before} requests were held in the {SETTLED:.0f} s after the "
                 f"replacement, {chartload.LEAST} at least"
             )
-            if tally.failed:
-                message += f"; {len(tally.failed)} requests failed, the first: {tally.failed[0]}"
+            since = tally.failed[known:]
+            if since:
+                message += f"; {len(since)} requests failed since, the first: {since[0]}"
             raise ProductionError(message)
         time.sleep(PAUSE)
 

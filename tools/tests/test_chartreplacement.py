@@ -230,9 +230,18 @@ def test_a_load_that_does_not_go_on_after_the_replacement_is_refused(
 def test_a_load_that_stops_after_failures_says_the_first_of_them(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(chartreplacement, "SETTLED", 0.0)
-    held = tally(("the first", 0.0, 0.1), ("the second", 0.2, 0.3))
-    with pytest.raises(ProductionError, match=r"; 2 requests failed, the first: the first$"):
+    held = tally((f"{DOWN}database", 0.0, 0.1))
+    clock = iter([0.0, 0.0, 2.0])
+    monkeypatch.setattr(chartreplacement, "SETTLED", 1.0)
+
+    def sleep(_: float) -> None:
+        held.record("the account answered 500")
+
+    monkeypatch.setattr(
+        chartreplacement, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=sleep)
+    )
+    said = r"; 1 requests failed since, the first: the account answered 500$"
+    with pytest.raises(ProductionError, match=said):
         chartreplacement.hold_after(held)
 
 
