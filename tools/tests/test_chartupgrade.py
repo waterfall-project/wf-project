@@ -600,6 +600,8 @@ class Cluster:
         return 0
 
     def read(self, command: list[str]) -> tuple[int, str]:
+        if "endpointslices" in command:
+            return 0, json.dumps({"items": []})
         if "psql" in command:
             return 0, self.sql(command[-1].removeprefix("--command="))
         if (said := self.job_or_exporter(command)) is not None:

@@ -47,14 +47,17 @@ class Tally:
 
     sent: int = 0
     failed: list[str] = field(default_factory=list[str])
+    spans: list[tuple[float, float]] = field(default_factory=list[tuple[float, float]])
+    """When each request of ``failed`` began and ended, on the clock of ``time.monotonic``."""
     lock: threading.Lock = field(default_factory=threading.Lock)
 
-    def record(self, failure: str | None) -> None:
+    def record(self, failure: str | None, began: float = 0.0, ended: float = 0.0) -> None:
         """Count a request, and keep what was wrong with it when something was."""
         with self.lock:
             self.sent += 1
             if failure is not None:
                 self.failed.append(failure)
+                self.spans.append((began, ended))
 
 
 def request_once(
@@ -82,7 +85,9 @@ def request_once(
 def hold_requests(attempt: Callable[[], str | None], stop: threading.Event, tally: Tally) -> None:
     """Make one request after the other, until ``stop`` is set, and tally each."""
     while not stop.is_set():
-        tally.record(attempt())
+        began = time.monotonic()
+        failure = attempt()
+        tally.record(failure, began, time.monotonic())
         stop.wait(PAUSE)
 
 
