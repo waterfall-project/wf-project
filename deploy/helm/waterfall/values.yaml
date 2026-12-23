@@ -201,7 +201,7 @@ postgresql:
   host: ""
   port: 5432
   adminUser: postgres
-  image: postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+  image: postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
   persistence:
     size: 10Gi
     className: ""
