@@ -20,7 +20,7 @@ from wftools.chartupgrade import Upgrade, Version
 from wftools.production import Browser, Platform, ProductionError
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
     from pathlib import Path
 
 pytestmark = pytest.mark.story("US-4860")
@@ -227,20 +227,53 @@ def test_a_load_that_does_not_go_on_after_the_replacement_is_refused(
         chartreplacement.hold_after(Tally(sent=chartload.LEAST))
 
 
-def test_the_looks_that_raise_are_not_lost(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+def test_a_load_that_stops_after_failures_says_the_first_of_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(chartreplacement, "SETTLED", 0.0)
+    held = tally(("the first", 0.0, 0.1), ("the second", 0.2, 0.3))
+    with pytest.raises(ProductionError, match=r"; 2 requests failed, the first: the first$"):
+        chartreplacement.hold_after(held)
+
+
+def raising_in_the_thread() -> tuple[Callable[[], Look], threading.Event, list[threading.Thread]]:
+    """Return a look that raises the second time alone, in the thread, its event and the thread."""
     raised = threading.Event()
+    threads: list[threading.Thread] = []
     count = iter(range(10**6))
 
     def looked() -> Look:
-        if next(count):
+        if next(count) == 1:
+            threads.append(threading.current_thread())
             raised.set()
             message = "unread"
             raise KeyError(message)
         return seen(0.0, {})
 
+    return looked, raised, threads
+
+
+def test_the_looks_that_raise_are_not_lost(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+    looked, raised, _ = raising_in_the_thread()
     with pytest.raises(KeyError, match="unread"), chartreplacement.watched(looked):
         assert raised.wait(5)
+
+
+def test_the_error_of_a_failed_passage_is_not_replaced_by_that_of_a_look(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+    looked, raised, threads = raising_in_the_thread()
+
+    def passage() -> None:
+        assert raised.wait(5)
+        message = "helm failed"
+        raise ProductionError(message)
+
+    with pytest.raises(ProductionError, match="helm failed"), chartreplacement.watched(looked):
+        passage()
+    assert not threads[0].is_alive()
 
 
 @dataclass

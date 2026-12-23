@@ -14,7 +14,7 @@ admitted; no other is.
 A look that fails is not kept, so a window says how far apart its looks were: two of them more than
 ``HOLE`` apart, from its first to its last, and it admits nothing, which the trial says — what was
 not seen could be an outage of another cause. What the thread that looks raises is raised at the end
-of the passage.
+of a passage that succeeded; the error of a failed passage comes out instead.
 """
 
 import json
@@ -130,9 +130,10 @@ def watched(looked: Callable[[], Look | None]) -> Generator[list[Look]]:
             yield looks
         finally:
             done.set()
-            # Raises what the thread raised, which would otherwise be lost.
-            watcher.result()
-            once()
+        # Reached when the block succeeded alone: what the thread raised, which would otherwise be
+        # lost, must not replace the error of the block.
+        watcher.result()
+        once()
 
 
 def windows_of(looks: list[Look]) -> list[Window]:
@@ -172,6 +173,8 @@ def hold_after(tally: Tally) -> None:
                 f"only {tally.sent - before} requests were held in the {SETTLED:.0f} s after the "
                 f"replacement, {chartload.LEAST} at least"
             )
+            if tally.failed:
+                message += f"; {len(tally.failed)} requests failed, the first: {tally.failed[0]}"
             raise ProductionError(message)
         time.sleep(PAUSE)
 
