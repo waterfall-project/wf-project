@@ -12,7 +12,7 @@
 # here and in extension/pom.xml together, and keycloak-config-cli with it.
 
 # The extension, compiled and tested here: no JVM is asked of the workstation. The JDK is 27, but
-# the extension targets Java 21 (extension/pom.xml), the Java that runs Keycloak 26.8.2.
+# the extension targets Java 21 (extension/pom.xml), the Java that runs Keycloak 26.8.3.
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
 FROM ${WATERFALL_MIRROR}maven:3-eclipse-temurin-27@sha256:3175c44b207d6698aecb9bbb5bf285b5b4efcf7f567d6f65d88cd218276a6ab2 AS extension
