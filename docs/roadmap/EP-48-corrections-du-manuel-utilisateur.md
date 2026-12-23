@@ -139,6 +139,14 @@ US-5360 pour leur suivi, EP-48 étant le seul EPIC ouvert après la livraison d'
 - US-5360d #7258, sonnet, ≈ 40 — #5887, `test_slots.py`, vue deux fois : la cause établie et
   corrigée.
 
+Le 2026-12-23 après-midi (décision de l'auteur) :
+
+- US-5360e #7287, sonnet, ≈ 40 — #7273, venu d'EP-36 : `chart` et `production` chargent l'image
+  de Keycloak que construit `keycloak-image`, sans rejouer le préchauffage de Maven.
+- #7279 — `test_slots_exclusive.py` exposé à la cause de #5887 : rattaché à US-5360c.
+- #7280 — `run_command` de `slots.py` peut perdre un signal juste avant `waitpid` : reporté à
+  un EPIC à désigner.
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
