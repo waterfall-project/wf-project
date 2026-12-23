@@ -806,6 +806,18 @@ runs = [47621477967]
 frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"
 cause = "hypothèse : sous la charge de la file, le SIGINT arrive à l'outil avant qu'il ait installé son relais, ou n'atteint pas le fils, qui dort alors ses 60 s"
 
+# L'essai du SIGINT reçu pendant la commande d'une mesure exclusive expire sous la charge de la file (#7279).
+[[known]]
+class = "known flakiness"
+family = "le SIGINT relayé de slots.py, l'essai attend son fils au-delà de 60 s"
+issue = "#7279"
+job = '^tools / check$'
+step = 'test-tools'
+test = 'tests/test_slots_exclusive\.py(?::\d+)? test_an_exclusive_run_interrupted_while_its_command_runs_frees_every_slot\[2\]$'
+message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
+frequency = "1 passage, le 2026-12-23 (51396323735, job 158803999433, file d'`epic/EP-48`, pr-7300)"
+cause = "hypothèse : le `KeyboardInterrupt` du fils est effacé par le finaliseur du fichier « ready » non fermé (#7279 ; même mécanisme que #5887), et le fils dort alors ses 60 s ; l'instant de la perte n'est pas dans le journal. Correctif prévu par US-5360c (#7257)"
+
 # La saisie d'une ligne entière du devis, dont la ligne suivante reste hors du viewport dans la file (#5859).
 [[known]]
 class = "known flakiness"
