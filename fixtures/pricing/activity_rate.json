@@ -1,0 +1,15 @@
+{
+  "summary": "Une catégorie de main-d'œuvre au taux par défaut de 100 en 2027, l'activité A à son taux propre de 120, l'activité B sans taux propre : le taux est de 120 pour A, de 100 pour B, et de 100 pour A une fois son taux propre retiré (WF-REF-0210). Une ligne de quantité 1 et de 10 heures vaut 1 200 sur un projet de A et 1 000 sur un projet sans activité ; un différentiel d'un projet de A se chiffre à 120 (WF-PRJ-0100).",
+  "examples": [
+    "WF-REF-0210-A#496c02d9857b",
+    "WF-REF-0210-A#7eb317379cc7",
+    "WF-PRJ-0100-A#2d53b9a4f262",
+    "WF-PRJ-0100-A#965a4dbdbbcf"
+  ],
+  "year": 2027,
+  "default_rate": "100.00",
+  "own_rate": "120.00",
+  "resolved": {"A": "120.00", "B": "100.00", "none": "100.00"},
+  "after_removal": "100.00",
+  "line": {"quantity": "1", "hours": "10", "amounts": {"A": "1200.00", "none": "1000.00"}}
+}

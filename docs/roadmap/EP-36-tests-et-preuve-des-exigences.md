@@ -1573,10 +1573,16 @@ US-4730/L4, douze exemples :
 
 | Exemple | Fonction à extraire | Tirée de |
 |---|---|---|
-| REF-0210#496c et #7eb3, PRJ-0100#2d53 | `resolve_rates` | `resolved_rates`, `cost_settings/interface/hourly_rates.py` |
-| PRJ-0100#965a, PRJ-0090#16d1 | `basis_from` | `basis_of`, `estimate/costing.py` |
-| REF-0100#9152 | `monthly_hours` | `_monthly_hours`, `resource_settings/interface/resource_roles.py` |
-| RIS-0080 (cinq), RIS-0050#805f | `severity_of` | `own_estimate_gap`, `estimate/severities.py`, version d'EP-45 |
+| REF-0210#496c et #7eb3, PRJ-0100#2d53 | `resolve_rates(rates, activity_id)`, `rates` les triplets catégorie, activité, montant d'une année | `resolved_rates`, `cost_settings/interface/hourly_rates.py` |
+| PRJ-0100#965a, PRJ-0090#16d1 | `basis_from(facts, revision_id, year, kept_inflation)` | `basis_of`, `estimate/costing.py` |
+| REF-0100#9152 | `monthly_hours(headcount, week)`, `week` les heures des sept jours | `_monthly_hours`, `resource_settings/interface/resource_roles.py` |
+| RIS-0080 (cinq), RIS-0050#805f | `severity_of(own, base, counted)` | `own_estimate_gap`, `estimate/severities.py`, version d'EP-45 |
+
+L'écart par catégorie, que lisent aussi les montants d'un différentiel (`amendment_amounts`), a une
+seule fonction, `_gaps_between`, tirée de `_category_gaps` ; celle-ci devient `_category_totals`, qui
+ne garde que la somme en SQL. Pour la grille des rôles, les bornes et le tri sur les heures
+mensuelles, la page et le total sont en Python ; les autres filtres et l'ordre des autres colonnes,
+libellé puis identifiant à égalité, restent au SQL, dont le tri stable en Python garde l'ordre.
 
 Dans RIS-0080#a891, les montants 1 000 et 1 030 viennent du chiffrage réel à deux dates ; le report
 de la tâche par le moteur reste au test sur base.
