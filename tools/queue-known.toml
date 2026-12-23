@@ -816,7 +816,7 @@ step = 'test-tools'
 test = 'tests/test_slots_exclusive\.py(?::\d+)? test_an_exclusive_run_interrupted_while_its_command_runs_frees_every_slot\[2\]$'
 message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
 frequency = "1 passage, le 2026-12-23 (51396323735, job 158803999433, file d'`epic/EP-48`, pr-7300)"
-cause = "hypothèse : le `KeyboardInterrupt` du fils est effacé par le finaliseur du fichier « ready » non fermé (#7279 ; même mécanisme que #5887), et le fils dort alors ses 60 s ; l'instant de la perte n'est pas dans le journal. Correctif prévu par US-5360c (#7257)"
+cause = "hypothèse : le `KeyboardInterrupt` du fils est effacé par le finaliseur du fichier « ready » non fermé (#7279 ; même mécanisme que #5887), et le fils dort alors ses 60 s ; l'instant de la perte n'est pas dans le journal. Correctif prévu par US-5360g (#7301)"
 
 # La saisie d'une ligne entière du devis, dont la ligne suivante reste hors du viewport dans la file (#5859).
 [[known]]
@@ -949,9 +949,9 @@ issue = "#6768"
 job = '^production / trial$'
 step = 'Run make check-production|production-trial'
 message = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
-runs = [50354504434]
-frequency = "1 passage, le 2026-12-18 (50354504434, job 155340843061, file d'`epic/EP-45`, pr-6765)"
-cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte"
+runs = [50354504434, 51408936676]
+frequency = "2 passages (50354504434, le 2026-12-18, job 155340843061, file d'`epic/EP-45`, pr-6765 ; 51408936676, le 2026-12-23, job 158848311381, file d'`epic/EP-48`, pr-7300)"
+cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte. Correction : US-5160b (#6825), dans `main`, qui arrive dans `epic/EP-48` par US-5350b (#7252)"
 
 # La base qui refuse la connexion un instant dans `service / paths` (#7271, #5177) : l'API journalise
 # `request.database_unreachable` (`ConnectionTimeout`) et répond 503. Ce journal est imprimé par une
