@@ -81,7 +81,7 @@ describe("the workload section", () => {
     expect(section({})).toMatch(/^<section aria-label="Project workload"/);
   });
 
-  it("sets its filters in its card, the choice of the basis within the section of the card [WF-IHM-0100-A]", () => {
+  it("sets its filters in its card, the choice of the basis within the section of the card [US-2130]", () => {
     const page = section({});
     const card = page.indexOf('data-slot="section-card"');
     expect(card).toBeGreaterThan(-1);

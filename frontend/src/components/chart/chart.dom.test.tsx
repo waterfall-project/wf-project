@@ -127,7 +127,7 @@ describe("the envelope of the charts", () => {
     expect(legend).toMatchObject([{ data: ["Projet"], selectedMode: false }]);
   });
 
-  it("draws at once, without animation, and names each of twenty curves at its end [WF-IHM-0100-A]", async () => {
+  it("draws at once, without animation, and names each of twenty curves at its end", async () => {
     const names = Array.from({ length: 20 }, (_, rank) => `Courbe ${(rank + 1).toString()}`);
     const many = (palette: ChartPalette): ChartOption => ({
       xAxis: { type: "category", data: ["a", "b"] },
@@ -831,7 +831,7 @@ describe("the size of an exported image [US-4640]", () => {
     expect(exported({ width: 500, height: 16_385 })).toMatchObject({ outcome: "height", drawn: 0 });
   });
 
-  it("draws under the head the plot moved down by the legend of the patterns, in the width of the image [WF-IHM-0070-A] [WF-IHM-0130-A]", () => {
+  it("draws under the head the plot moved down by the legend of the patterns, in the width of the image [WF-IHM-0070-A]", () => {
     const patterned = { ...palette, patterns: true };
     const option: ChartOption = {
       legend: { top: 0, data: ["Ingénieur mécanicien", "Dessinateur projeteur"] },
@@ -924,14 +924,14 @@ describe("the names laid over the points of a scatter (US-3810)", () => {
     { name: "R1 : zone rouge", value: ["2", "3"], size: 12 },
   ];
 
-  it("lays each name over its point in a named group [WF-IHM-0100-A]", async () => {
+  it("lays each name over its point in a named group [US-3810]", async () => {
     scaled();
     render(marked(first()));
     expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
     expect(position("R1 : zone rouge")).toEqual(["14px", "24px"]);
   });
 
-  it("lays the names again after a resize, the axes having moved [WF-IHM-0100-A]", async () => {
+  it("lays the names again after a resize, the axes having moved", async () => {
     const { scale, observers } = scaled();
     render(marked(first()));
     expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
@@ -944,7 +944,7 @@ describe("the names laid over the points of a scatter (US-3810)", () => {
     });
   });
 
-  it("lays the names again after a change of theme, which draws again [WF-IHM-0100-A]", async () => {
+  it("lays the names again after a change of theme, which draws again", async () => {
     const { scale } = scaled();
     render(marked(first()));
     expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();
@@ -955,7 +955,7 @@ describe("the names laid over the points of a scatter (US-3810)", () => {
     });
   });
 
-  it("lays the names again on the axes of the same drawing when the names alone change [WF-IHM-0100-A]", async () => {
+  it("lays the names again on the axes of the same drawing when the names alone change", async () => {
     const { scale } = scaled();
     const { rerender } = render(marked(first()));
     expect(await screen.findByRole("group", { name: "Risques du graphique" })).toBeTruthy();

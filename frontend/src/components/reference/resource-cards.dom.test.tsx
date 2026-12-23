@@ -134,7 +134,7 @@ afterEach(() => {
 
 describe("the cards of the settings of the resources", () => {
   it.each(CREATIONS)(
-    "sets the creation of « %s » at the right of the title of its card, filled, before its table [WF-IHM-0100-A]",
+    "sets the creation of « %s » at the right of the title of its card, filled, before its table [US-2080]",
     (title, creation) => {
       render(screenOf());
       const section = card(title);
@@ -153,7 +153,7 @@ describe("the cards of the settings of the resources", () => {
     },
   );
 
-  it("sets « Modifier les unités de durée » at the right of the title of its card, outlined [WF-IHM-0100-A]", () => {
+  it("sets « Modifier les unités de durée » at the right of the title of its card, outlined [US-2110]", () => {
     render(screenOf());
     const section = card("Unités de durée");
     const button = within(section).getByRole("button", { name: "Modifier les unités de durée" });
@@ -180,7 +180,7 @@ describe("the cards of the settings of the resources", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it("keeps the rule of the commands: one filled creation in each list, nothing filled in the units [WF-IHM-0100-A]", () => {
+  it("keeps the rule of the commands: one filled creation in each list, nothing filled in the units [US-2070]", () => {
     const { container } = render(screenOf());
     expectCommandRule(container);
     for (const [title] of CREATIONS) {
@@ -196,7 +196,7 @@ describe("the cards of the settings of the resources", () => {
     ).toHaveLength(0);
   });
 
-  it("keeps the creation of an empty list at the right of its title, in its card [WF-IHM-0100-A]", () => {
+  it("keeps the creation of an empty list at the right of its title, in its card [US-2080]", () => {
     const { container } = render(screenOf({ empty: true }));
     for (const [title, creation] of CREATIONS) {
       const section = card(title);
@@ -207,7 +207,7 @@ describe("the cards of the settings of the resources", () => {
     expectCommandRule(container);
   });
 
-  it("offers a session that only reads no command, and shows the units as figures [WF-IHM-0100-A]", () => {
+  it("offers a session that only reads no command, and shows the units as figures [US-0570]", () => {
     const { container } = render(screenOf({ editable: false }));
     expect(container.querySelector('[data-slot="section-card-principal"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Modifier les unités de durée" })).toBeNull();
@@ -215,7 +215,7 @@ describe("the cards of the settings of the resources", () => {
     expectCommandRule(container);
   });
 
-  it("puts the bar of the tree in the order of every grid: the filters, the columns, then the tree [WF-IHM-0100-A]", () => {
+  it("puts the bar of the tree in the order of every grid: the filters, the columns, then the tree [US-2080]", () => {
     render(screenOf());
     const columns = within(card("Arbre d’organisation")).getByRole("button", {
       name: /^Colonnes/,

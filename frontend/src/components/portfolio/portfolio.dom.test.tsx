@@ -397,7 +397,7 @@ describe("the filter of the list of the projects by zone", () => {
     expect(await lastAddress()).toBe(PATHNAME);
   });
 
-  it("is folded into the bar of the grid: a chip tells the zones asked, lifted by its cross [WF-IHM-0130-A] (#2916)", async () => {
+  it("is folded into the bar of the grid: a chip tells the zones asked, lifted by its cross [WF-IHM-0060-A] (#2916)", async () => {
     page.search = "states=in_progress&zones=watch,alert";
     render(
       inLanguage(
@@ -444,7 +444,7 @@ describe("the filters of the columns of the list of the projects", () => {
     ],
     ["the zones", "zones=alert", "Zone des indices : Alerte"],
   ])(
-    "are folded into the bar of the grid, %s told by its chip, the panel closed [WF-IHM-0130-A]",
+    "are folded into the bar of the grid, %s told by its chip, the panel closed [WF-IHM-0060-A] [US-2760]",
     (_filter, search, chip) => {
       page.search = search;
       const filters = readProjectFilters(new URLSearchParams(search));
@@ -465,7 +465,7 @@ describe("the filters of the columns of the list of the projects", () => {
     },
   );
 
-  it("offers the bounds of the columns of figures and says at its field a bound the server refused [WF-IHM-0130-A]", () => {
+  it("offers the bounds of the columns of figures and says at its field a bound the server refused [US-2760]", () => {
     const refused = example("portfolio_projects_bounds_inverted") as Problem;
     page.search = "reference_budget_min=10000&reference_budget_max=1000";
     render(
@@ -629,7 +629,7 @@ describe("the perimeter of a view of the portfolio", () => {
     });
   });
 
-  it("shows the states the server retained when the address asks none, and adds one to them [WF-IHM-0130-A]", async () => {
+  it("shows the states the server retained when the address asks none, and adds one to them", async () => {
     const { container } = render(perimeterBar("", { period: true, node: true }));
     await expectAccessible(container);
     const list = await openMenu("États retenus");
@@ -677,7 +677,7 @@ describe("the perimeter of a view of the portfolio", () => {
     expect(last).toBeChecked();
   });
 
-  it("checks « Par défaut » while the address names no state, unchecks it once a state is chosen, and checks it again when lifted [WF-IHM-0130-A] (#2916)", async () => {
+  it("checks « Par défaut » while the address names no state, unchecks it once a state is chosen, and checks it again when lifted (#2916)", async () => {
     let arrive: () => void = () => undefined;
     const navigation = new Promise<void>((resolve) => {
       arrive = resolve;
@@ -711,7 +711,7 @@ describe("the perimeter of a view of the portfolio", () => {
     expect(await lastAddress()).toBe(`${PATHNAME}?states=in_progress&sort_by=label`);
   });
 
-  it("lifts the states by « Par défaut », the server then choosing [WF-IHM-0130-A]", async () => {
+  it("lifts the states by « Par défaut », the server then choosing", async () => {
     render(perimeterBar("states=in_progress,pricing&sort_by=label"));
     const list = await openMenu("États retenus");
     await userEvent.click(within(list).getByRole("checkbox", { name: "Par défaut" }));

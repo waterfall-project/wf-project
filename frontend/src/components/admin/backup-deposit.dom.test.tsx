@@ -94,7 +94,7 @@ const DEPOSITED: FakeAnswers = {
 };
 
 describe("the deposit of a backup of another installation", () => {
-  it("stands in a card of its own, « Déposer » at the right of the field of the archive, outlined, none filled [WF-IHM-0100-A]", () => {
+  it("stands in a card of its own, « Déposer » at the right of the field of the archive, outlined, none filled [US-2070]", () => {
     serve({});
     const region = deposit();
     expect(region).toHaveAttribute("data-slot", "section-card");

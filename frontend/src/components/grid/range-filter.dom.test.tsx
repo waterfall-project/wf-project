@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 describe("the filter of a list on the bounds of its figures", () => {
-  it("writes each bound entered as the contract writes it, under the names of the column, back to the first page, the rest kept [WF-IHM-0130-A]", async () => {
+  it("writes each bound entered as the contract writes it, under the names of the column, back to the first page, the rest kept", async () => {
     page.search = "role_sort_by=label&role_offset=50&role_headcount_max=9";
     render(filter(roleColumns(NONE, { min: undefined, max: "9" })));
     const form = screen.getByRole("form", { name: "Bornes des rôles" });
@@ -203,7 +203,7 @@ describe("the filter of a list on the bounds of its figures", () => {
     expect(least()).toHaveValue("20,5");
   });
 
-  it("writes the year whose rate is bounded with the bounds, and lifts it with the last [WF-IHM-0130-A]", async () => {
+  it("writes the year whose rate is bounded with the bounds, and lifts it with the last", async () => {
     const scope: RangeScope = {
       name: "rate_year",
       label: "Année du taux",

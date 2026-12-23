@@ -36,7 +36,7 @@ function inFrench(build: (kit: ReturnType<typeof useChipKit>) => void, currency?
 
 describe("the chips of a period before the browser", () => {
   it.each(["day", "instant"] as const)(
-    "tell no bound of a period of %s, whose zone the server does not know [WF-IHM-0130-A]",
+    "tell no bound of a period of %s, whose zone the server does not know",
     (kind) => {
       const html = renderToStaticMarkup(
         inFrench((kit) => {
@@ -47,7 +47,7 @@ describe("the chips of a period before the browser", () => {
     },
   );
 
-  it("tells a period of days of planning as it is, whatever the zone [WF-IHM-0130-A]", () => {
+  it("tells a period of days of planning as it is, whatever the zone", () => {
     const html = renderToStaticMarkup(
       inFrench((kit) => {
         kit.period("period", "Pièces", "date", { from: "2026-04-01", to: undefined });
@@ -72,13 +72,13 @@ describe("the chips of the bounds of a column of figures", () => {
     return container.textContent.replace(/\s/g, " ");
   }
 
-  it("tell a size in bytes by its unit, an amount with its currency, a decimal as it is [WF-IHM-0130-A]", () => {
+  it("tell a size in bytes by its unit, an amount with its currency, a decimal as it is", () => {
     expect(told("bytes", { min: "1024", max: "2097152" })).toBe("de 1 kilooctet à 2 mégaoctets");
     expect(told("money", { min: "10.5", max: "20" }, "EUR")).toBe("de 10,50 € à 20,00 €");
     expect(told("decimal", { min: "1.25", max: "3" })).toBe("de 1,25 à 3");
   });
 
-  it("tell a side alone, the least or the most [WF-IHM-0130-A]", () => {
+  it("tell a side alone, the least or the most", () => {
     expect(told("decimal", { min: "2" })).toBe("2 au moins");
     expect(told("decimal", { max: "9" })).toBe("9 au plus");
     expect(told("decimal", {})).toBe("");

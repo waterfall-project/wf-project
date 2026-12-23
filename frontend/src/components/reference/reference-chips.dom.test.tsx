@@ -142,7 +142,7 @@ describe("the chips of the filters of the resource roles", () => {
   ] as const;
 
   it.each(CASES)(
-    "tell $name, and lift it by the parameters of the address that say it [WF-IHM-0130-A]",
+    "tell $name, and lift it by the parameters of the address that say it [WF-IHM-0060-A]",
     async ({ search, filters, chip, lifts }) => {
       page.search = `role_sort_by=code&${OFFSET}&${search}`;
       render(roleList(filters));
@@ -176,7 +176,7 @@ describe("the chips of the filters of the resource roles", () => {
     expect(screen.queryByText(/^État :/)).toBeNull();
   });
 
-  it("tell a node of organisation by its code and its label [WF-IHM-0130-A]", () => {
+  it("tell a node of organisation by its code and its label [WF-IHM-0060-A]", () => {
     page.search = `role_org_node_id=${NODE?.org_node_id ?? ""}`;
     render(roleList({ orgNode: NODE?.org_node_id }));
     const chips = screen.getByRole("list", { name: "Filtres actifs" });
@@ -184,7 +184,7 @@ describe("the chips of the filters of the resource roles", () => {
     expect(chips).toHaveTextContent(NODE?.label ?? "");
   });
 
-  it("fold the filters into a panel closed until « Filtres » opens it [WF-IHM-0130-A]", async () => {
+  it("fold the filters into a panel closed until « Filtres » opens it [WF-IHM-0060-A]", async () => {
     render(roleList({}));
     const toggle = screen.getByRole("button", { name: /^Filtres/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -193,7 +193,7 @@ describe("the chips of the filters of the resource roles", () => {
     expect(screen.getByRole("searchbox", { name: "Code du rôle" })).toBeVisible();
   });
 
-  it("clear every filter at once, the sort kept [WF-IHM-0130-A]", async () => {
+  it("clear every filter at once, the sort kept", async () => {
     page.search = "role_sort_by=code&role_code=AUT&role_is_active=true&role_offset=50";
     render(roleList({ code: "AUT", state: true }));
     await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
@@ -203,7 +203,7 @@ describe("the chips of the filters of the resource roles", () => {
 });
 
 describe("the chips of the filters of the other lists of the reference data", () => {
-  it("tell the code, the depth and the bounds of the depth of the tree, which are lifted by their own parameters [WF-IHM-0130-A]", async () => {
+  it("tell the code, the depth and the bounds of the depth of the tree, which are lifted by their own parameters [WF-IHM-0060-A]", async () => {
     page.search = "org_code=A&org_level=2&org_level_min=1&org_level_max=3";
     render(
       inFrench(
@@ -233,7 +233,7 @@ describe("the chips of the filters of the other lists of the reference data", ()
     expect(lastAddress()).toBe("/reference/resources?org_code=A");
   });
 
-  it("tell the state of the calendars, and offer no panel to a session that cannot read the deactivated ones [WF-IHM-0130-A]", async () => {
+  it("tell the state of the calendars, and offer no panel to a session that cannot read the deactivated ones [WF-IHM-0060-A] [US-2090]", async () => {
     page.search = "calendar_is_active=true";
     const list = (editable: boolean) =>
       inFrench(
@@ -260,7 +260,7 @@ describe("the chips of the filters of the other lists of the reference data", ()
     expect(screen.queryByRole("list", { name: "Filtres actifs" })).toBeNull();
   });
 
-  it("tell the types of the natures of cost and their state [WF-IHM-0130-A]", async () => {
+  it("tell the types of the natures of cost and their state [WF-IHM-0060-A]", async () => {
     page.search = "type_kinds=labor%2Cprovision&type_is_active=false";
     render(
       inFrench(
@@ -282,7 +282,7 @@ describe("the chips of the filters of the other lists of the reference data", ()
     expect(lastAddress()).toBe("/reference/resources?type_is_active=all");
   });
 
-  it("tell the nature of the categories of cost by its code and its label [WF-IHM-0130-A]", () => {
+  it("tell the nature of the categories of cost by its code and its label [WF-IHM-0060-A]", () => {
     const nature = NATURES[0];
     page.search = `category_cost_type_id=${nature?.id ?? ""}`;
     render(
@@ -310,7 +310,7 @@ describe("the chips of the filters of the grid of the hourly rates", () => {
   const years = grid.years;
   const last = years.at(-1)?.toString() ?? "";
 
-  it("tell the state and the bounds of the rate of the year the address names, lifted with that year [WF-IHM-0130-A]", async () => {
+  it("tell the state and the bounds of the rate of the year the address names, lifted with that year [WF-IHM-0060-A]", async () => {
     page.search = `is_active=true&rate_year=${last}&rate_min=10&rate_max=20.5`;
     render(
       inFrench(
