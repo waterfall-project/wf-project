@@ -1,0 +1,381 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The refusals a passage of the upgrade admits while a database is replaced (US-4860b)."""
+
+import json
+import threading
+import time
+from contextlib import contextmanager
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+from wftools import chartload, chartreplacement
+from wftools.chartload import Tally
+from wftools.chartreplacement import Look, Window
+from wftools.charttrial import Tools, Trial
+from wftools.chartupgrade import Upgrade, Version
+from wftools.production import Browser, Platform, ProductionError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator
+    from pathlib import Path
+
+pytestmark = pytest.mark.story("US-4860")
+
+DOWN = "the account does not name the first administrator, digest WATERFALL_COMPONENT_UNAVAILABLE;"
+OLD = frozenset({"postgres:18@sha256:old"})
+NEW = frozenset({"postgres:18@sha256:new"})
+
+
+def seen(at: float, images: dict[str, frozenset[str]], routed: str = "") -> Look:
+    pods = {uid: ("postgres", image) for uid, image in images.items()}
+    return Look(at, at + 0.5, pods, frozenset(routed.split()))
+
+
+REPLACED = [
+    seen(0.0, {"a": OLD}, "a"),
+    seen(10.0, {"a": OLD}, "a"),
+    seen(11.0, {"a": OLD}),
+    seen(12.0, {"b": NEW}),
+    seen(14.0, {"b": NEW}, "b"),
+    seen(15.0, {"b": NEW}, "b"),
+]
+
+
+def test_the_window_runs_from_the_last_look_led_to_the_old_pod_to_the_first_to_the_new() -> None:
+    assert chartreplacement.windows_of(REPLACED) == [Window("postgres", 10.0, 14.5, 2.5)]
+
+
+def test_looks_a_minute_apart_in_a_replacement_admit_nothing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    looks = [seen(0.0, {"a": OLD}, "a"), seen(60.0, {"b": NEW}, "b")]
+    windows = chartreplacement.windows_of(looks)
+    held = tally((f"{DOWN}database", 30.0, 30.1))
+    kept = chartreplacement.admit(held, windows, "the upgrade")
+    assert kept.failed == held.failed
+    said = capsys.readouterr().out
+    assert "two looks of the replacement are 60.5 s apart, 10 at most: no refusal" in said
+
+
+def test_a_hole_outside_the_replacement_does_not_count() -> None:
+    looks = [seen(0.0, {"a": OLD}, "a"), *[seen(at, {"a": OLD}, "a") for at in (60.0, 61.0)]]
+    looks += [seen(62.0, {"b": NEW}, "b"), seen(200.0, {"b": NEW}, "b")]
+    assert chartreplacement.windows_of(looks) == [Window("postgres", 61.0, 62.5, 1.5)]
+
+
+def test_a_replaced_redis_admits_the_refusals_of_the_cache_alone() -> None:
+    looks = [
+        Look(at, at + 0.5, {uid: ("redis", images)}, frozenset({uid}))
+        for at, uid, images in ((0.0, "a", OLD), (1.0, "b", NEW))
+    ]
+    windows = chartreplacement.windows_of(looks)
+    assert [window.component for window in windows] == ["redis"]
+    held = tally((f"{DOWN}cache", 0.5, 0.6), (f"{DOWN}database", 0.5, 0.6))
+    kept = chartreplacement.admit(held, windows, "the upgrade")
+    assert kept.failed == [f"{DOWN}database"]
+
+
+@pytest.mark.parametrize(
+    "looks",
+    [
+        [seen(0.0, {"a": OLD}, "a"), seen(1.0, {"b": OLD}, "b")],
+        [seen(0.0, {"a": OLD}, "a"), seen(1.0, {"b": NEW})],
+        [seen(0.0, {"a": OLD}), seen(1.0, {"b": NEW}, "b")],
+        [],
+    ],
+    ids=["the same image", "never led to the new pod", "never led to the old one", "no look"],
+)
+def test_a_replacement_not_seen_whole_or_without_a_new_image_gives_no_window(
+    looks: list[Look],
+) -> None:
+    assert chartreplacement.windows_of(looks) == []
+
+
+def tally(*failures: tuple[str, float, float]) -> Tally:
+    held = Tally()
+    for failure, began, ended in failures:
+        held.record(failure, began, ended)
+    return held
+
+
+def test_the_refusals_of_the_database_in_flight_during_the_window_are_admitted(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    held = tally(
+        (f"{DOWN}database", 9.0, 10.1),
+        (f"{DOWN}database", 12.0, 12.1),
+        (f"{DOWN}database", 14.4, 16.0),
+    )
+    kept = chartreplacement.admit(held, [Window("postgres", 10.0, 14.5)], "the upgrade")
+    assert kept.failed == []
+    assert kept.sent == 3
+    said = capsys.readouterr().out
+    assert "the upgrade replaced the pod of postgres for a new image: 3 of 3 requests" in said
+    assert "WATERFALL_COMPONENT_UNAVAILABLE;database during the 4.5 s" in said
+
+
+@pytest.mark.parametrize(
+    ("failure", "began", "ended"),
+    [
+        ("the account answered 500", 12.0, 12.1),
+        (f"{DOWN}cache", 12.0, 12.1),
+        ("the account does not name the first administrator: /login, 'Sign in'", 12.0, 12.1),
+        (f"{DOWN}database", 14.6, 14.7),
+        (f"{DOWN}database", 9.0, 9.9),
+    ],
+    ids=["a 500", "another component", "a session lost", "begun after", "ended before"],
+)
+def test_another_failure_or_a_refusal_outside_the_window_is_kept(
+    failure: str, began: float, ended: float
+) -> None:
+    kept = chartreplacement.admit(
+        tally((failure, began, ended)), [Window("postgres", 10.0, 14.5)], "the upgrade"
+    )
+    assert kept.failed == [failure]
+
+
+def test_without_a_replacement_for_a_new_image_every_failure_is_kept() -> None:
+    held = tally((f"{DOWN}database", 12.0, 12.1))
+    assert chartreplacement.admit(held, [], "the upgrade") is held
+
+
+def test_a_request_held_is_timed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(chartload, "PAUSE", 0.001)
+    held, stop = Tally(), threading.Event()
+
+    def attempt() -> str:
+        stop.set()
+        return "failed"
+
+    before = time.monotonic()
+    chartload.hold_requests(attempt, stop, held)
+    ((began, ended),) = held.spans
+    assert before <= began <= ended <= time.monotonic()
+
+
+def test_a_look_reads_the_ready_endpoints_and_the_pods() -> None:
+    slices = {
+        "items": [
+            {
+                "endpoints": [
+                    {"conditions": {"ready": True}, "targetRef": {"uid": "a"}},
+                    {"conditions": {"ready": False}, "targetRef": {"uid": "b"}},
+                ]
+            },
+            {"endpoints": None},
+        ]
+    }
+    pod = {
+        "metadata": {"uid": "a", "labels": {chartload.COMPONENT: "postgres"}},
+        "spec": {"containers": [{"image": "postgres:new"}]},
+    }
+    asked: list[list[str]] = []
+
+    def read(command: list[str]) -> tuple[int, str]:
+        asked.append(command)
+        return 0, json.dumps(slices if "endpointslices" in command else {"items": [pod]})
+
+    found = chartreplacement.look(read, ["kubectl"], "component")
+    assert found is not None
+    assert found.routed == {"a"}
+    assert found.pods == {"a": ("postgres", frozenset({"postgres:new"}))}
+    assert "kubernetes.io/service-name in (waterfall-postgres,waterfall-redis)" in asked[0]
+    assert chartreplacement.look(lambda _: (1, "refused"), ["kubectl"], "component") is None
+
+
+def test_the_looks_are_taken_before_during_and_after_the_block(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+    count = iter(range(10**6))
+
+    def looked() -> Look:
+        return seen(float(next(count)), {})
+
+    with chartreplacement.watched(looked) as looks:
+        assert len(looks) >= 1
+        while len(looks) < 3:
+            threading.Event().wait(0.001)
+    assert [look.began for look in looks] == [float(place) for place in range(len(looks))]
+
+
+def test_the_requests_are_held_until_enough_were_after_the_replacement(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+    held = Tally(sent=7)
+
+    def send() -> None:
+        while held.sent < 7 + chartload.LEAST:
+            held.record(None)
+
+    threading.Timer(0.01, send).start()
+    chartreplacement.hold_after(held)
+    assert held.sent == 7 + chartload.LEAST
+
+
+def test_a_load_that_does_not_go_on_after_the_replacement_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+    monkeypatch.setattr(chartreplacement, "SETTLED", 0.01)
+    with pytest.raises(ProductionError, match="only 0 requests were held in the 0 s after"):
+        chartreplacement.hold_after(Tally(sent=chartload.LEAST))
+
+
+def test_a_load_that_stops_after_failures_says_the_first_of_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    held = tally((f"{DOWN}database", 0.0, 0.1))
+    clock = iter([0.0, 0.0, 2.0])
+    monkeypatch.setattr(chartreplacement, "SETTLED", 1.0)
+
+    def sleep(_: float) -> None:
+        held.record("the account answered 500")
+
+    monkeypatch.setattr(
+        chartreplacement, "time", SimpleNamespace(monotonic=lambda: next(clock), sleep=sleep)
+    )
+    said = r"; 1 requests failed since, the first: the account answered 500$"
+    with pytest.raises(ProductionError, match=said):
+        chartreplacement.hold_after(held)
+
+
+def raising_in_the_thread() -> tuple[Callable[[], Look], threading.Event, list[threading.Thread]]:
+    """Return a look that raises the second time alone, in the thread, its event and the thread."""
+    raised = threading.Event()
+    threads: list[threading.Thread] = []
+    count = iter(range(10**6))
+
+    def looked() -> Look:
+        if next(count) == 1:
+            threads.append(threading.current_thread())
+            raised.set()
+            message = "unread"
+            raise KeyError(message)
+        return seen(0.0, {})
+
+    return looked, raised, threads
+
+
+def test_the_looks_that_raise_are_not_lost(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+    looked, raised, _ = raising_in_the_thread()
+    with pytest.raises(KeyError, match="unread"), chartreplacement.watched(looked):
+        assert raised.wait(5)
+
+
+def test_the_error_of_a_failed_passage_is_not_replaced_by_that_of_a_look(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(chartreplacement, "PAUSE", 0.001)
+    looked, raised, threads = raising_in_the_thread()
+
+    def passage() -> None:
+        assert raised.wait(5)
+        message = "helm failed"
+        raise ProductionError(message)
+
+    with pytest.raises(ProductionError, match="helm failed"), chartreplacement.watched(looked):
+        passage()
+    assert not threads[0].is_alive()
+
+
+@dataclass
+class Replaced:
+    """A cluster whose pod of PostgreSQL is replaced by the passage, looked at from outside."""
+
+    image: str
+    uid: str = "a"
+
+    def read(self, command: list[str]) -> tuple[int, str]:
+        if "endpointslices" in command:
+            endpoint = {"targetRef": {"uid": self.uid}}
+            return 0, json.dumps({"items": [{"endpoints": [endpoint]}]})
+        pod: dict[str, Any] = {
+            "metadata": {"uid": self.uid, "labels": {chartload.COMPONENT: "postgres"}},
+            "spec": {"containers": [{"image": "postgres:new" if self.uid == "b" else self.image}]},
+        }
+        return 0, json.dumps({"items": [pod]})
+
+
+def under_load(
+    cluster: Replaced,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    passed: int = chartload.LEAST,
+    after: str | None = None,
+) -> None:
+    """Run a passage that replaces the pod, a request refused by the database meanwhile.
+
+    ``passed`` requests are held through it, then ``chartload.LEAST`` while the trial waits after
+    the replacement, each of them failing with ``after`` when one is given.
+    """
+    held = Tally()
+
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        yield held
+
+    def no_sender(_trial: Trial) -> None:
+        return None
+
+    def passage() -> None:
+        now = time.monotonic()
+        for _ in range(passed):
+            held.record(None)
+        held.record(f"{DOWN}database", now, now)
+        cluster.uid = "b"
+
+    def wait(_seconds: float) -> None:
+        for _ in range(chartload.LEAST):
+            now = time.monotonic()
+            held.record(after, now, now)
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+    monkeypatch.setattr(Trial, "sender", no_sender)
+    # Requests are sent while ``hold_after`` waits, and only then.
+    monkeypatch.setattr(
+        chartreplacement, "time", SimpleNamespace(monotonic=time.monotonic, sleep=wait)
+    )
+    tools = Tools(["kind"], ["kubectl"], ["helm"])
+    trial = Trial(tools, lambda _: 0, cluster.read, folder, Platform("localhost", 1, 0))
+    version = Version("the base", "base", "base")
+    upgrade = Upgrade(trial, version, folder, {}, {})
+    upgrade.under_load(Browser(trial.sender()), passage, "the upgrade")
+
+
+def test_a_passage_that_changes_the_image_of_the_database_admits_its_refusals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    under_load(Replaced("postgres:old"), tmp_path, monkeypatch)
+    said = capsys.readouterr().out
+    assert "1 of 101 requests refused" in said
+    assert "101 requests were held through the upgrade, none failed but the 1 admitted" in said
+
+
+def test_a_refusal_of_a_request_held_after_the_replacement_fails_the_trial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(ProductionError, match="50 of 101 requests failed"):
+        under_load(Replaced("postgres:old"), tmp_path, monkeypatch, after=f"{DOWN}database")
+
+
+def test_the_requests_held_after_the_replacement_are_not_those_of_the_passage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(ProductionError, match="only 1 requests were held through the passage"):
+        under_load(Replaced("postgres:old"), tmp_path, monkeypatch, passed=0)
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_a_passage_that_keeps_the_image_of_the_database_admits_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(ProductionError, match="1 of 51 requests failed"):
+        under_load(Replaced("postgres:new"), tmp_path, monkeypatch)

@@ -605,8 +605,7 @@ class Cluster:
         if (said := self.job_or_exporter(command)) is not None:
             return 0, said
         if chartupgrade.DATA_PODS in command:
-            # The fixed pod of PostgreSQL, unless it is the one each passage renews: a listing
-            # never holds two pods of one name (#6083).
+            # PostgreSQL's fixed pod, unless each passage renews it: never two of one name (#6083).
             postgres = a_pod(
                 "waterfall-postgres-0",
                 OF_N,
@@ -626,7 +625,9 @@ class Cluster:
         raise AssertionError(command)
 
     def job_or_exporter(self, command: list[str]) -> str | None:
-        """Say the Job of the migrations, or the metrics of the exporter Prometheus reads."""
+        """Say the Job of the migrations, the endpoints, or the metrics of an exporter."""
+        if "endpointslices" in command:  # No Service leads anywhere: no replacement is seen.
+            return '{"items": []}'
         if chartupgrade.MIGRATE in command:
             return f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
         if chartupgrade.REDIS_METRICS in command:
@@ -770,8 +771,7 @@ def test_only_the_storage_is_spared_when_its_configuration_changes(
     tmp_path: Path, component: str
 ) -> None:
     """US-4410, #4089: Redis and PostgreSQL stay held, whatever their checksum."""
-    cluster = Cluster(renews=component, renews_configuration=True)
-    # Refused for the pod the passage made anew, the only one of its name in the listing (#6083).
+    cluster = Cluster(renews=component, renews_configuration=True)  # one pod a name, #6083
     refused = rf"waterfall-{component}-0 was restarted by the passage: \('uid-{component}-\d+'"
     with pytest.raises(ProductionError, match=refused):
         upgrade_on(cluster, tmp_path).hold({})

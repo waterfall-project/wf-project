@@ -22,10 +22,10 @@ under (#3726): a commit labels its images, whose digests are thus never those of
 
 On a cluster of kind made for it, as ``wftools.charttrial`` makes its own, N is installed, two
 instances of the API and two of the front, and the first administrator signs in. Then, the session
-of that administrator held through each passage by requests none of which may fail
-(``wftools.chartload``), whose cookies are the same from the first to the last — no one is signed
-out (WF-EXP-0030-A) —, and the pods of the data components, PostgreSQL, Redis and the storage, the
-same through all, none replaced nor restarted:
+of that administrator held through each passage by requests none of which may fail, but those a new
+image of PostgreSQL or Redis refuses (below) (``wftools.chartload``), whose cookies are the same
+from the first to the last — no one is signed out (WF-EXP-0030-A) —, and the pods of the data
+components, PostgreSQL, Redis and the storage, the same through all, none replaced nor restarted:
 
 - the upgrade to N+1: its migrations first, by the hook of the chart, then the instances one by
   one — every pod of the platform's images is of N+1, and was made after the migrations ended —;
@@ -57,8 +57,20 @@ Garage reads its configuration at its start only, so a passage that changes the 
 Garage or of its proxy — the ``checksum/configuration`` of the pod of the storage — replaces that
 pod, and the trial admits it (the author's decision of 2026-12-09, #5967). The reason is the one of
 the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps none. PostgreSQL and
-Redis have no such exception: their pods are held even if their own checksum changed. The
-supervision is not held so: a version that changes its rules or its dashboards restarts it, by
+Redis have no such exception: their pods are held even if their own checksum changed.
+
+A database of one instance cannot change its image without an interruption: a passage that changes
+the image of PostgreSQL or of Redis admits the requests that fail while its pod is replaced, and
+those alone (the author's decision of 2026-12-23, #7268): the refusal of that component,
+``WATERFALL_COMPONENT_UNAVAILABLE;database`` or ``;cache``, by a request in flight between the
+last moment the Service led to the old pod and the first it led to the new one, as observed
+(``wftools.chartreplacement``). A replacement whose looks leave too long a hole admits nothing.
+Requests are then held a while more, and the trial fails if too few are: any other failure, or a
+refusal of a request begun after the pod was back, still fails it, a session Redis lost included.
+The requests held after the passage do not count toward the least it must hold. A passage that
+changes neither image admits no failure.
+
+The supervision is not held so: a version that changes its rules or its dashboards restarts it, by
 design, and no request of a user goes through it.
 
 The cluster is deleted at the end, whatever the outcome; what the pods said is printed first when
@@ -77,10 +89,20 @@ import threading
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from wftools import REPOSITORY, chart, chartauthority, chartload, chartrun, charttrial, kubetools
+from wftools import (
+    REPOSITORY,
+    chart,
+    chartauthority,
+    chartload,
+    chartreplacement,
+    chartrun,
+    charttrial,
+    kubetools,
+)
 from wftools.images import (
     IMAGES,
     REGISTRY,
@@ -622,7 +644,8 @@ class Upgrade:
         """Hold that the pods of the data components are those there were, none restarted.
 
         A pod whose image the passage changed is an exception: the chart cannot change an image
-        without replacing its pod, and it is the change of the image that does. A pod of the
+        without replacing its pod, and it is the change of the image that does; what it refuses
+        meanwhile, ``under_load`` admits for PostgreSQL and Redis. A pod of the
         storage whose ``checksum/configuration`` changed is the other: Garage reads its
         configuration at its start only, so the passage that changes it replaces the pod (the
         author's decision of 2026-12-09, #5967). Nothing else is spared: #4089 protects the
@@ -751,17 +774,26 @@ class Upgrade:
     def under_load(self, browser: Browser, passage: Callable[[], None], what: str) -> None:
         """Run a passage under requests of the signed-in administrator, none of which may fail.
 
+        But the refusals of PostgreSQL or Redis while the passage replaces its pod for a new image,
+        which ``wftools.chartreplacement`` observes and admits.
+
         What the serving pods said at the first failure of a request is printed, the passage
         itself failed or not.
         """
         trial = self.trial
         said: list[str] = []
+        look = partial(chartreplacement.look, trial.read, trial.kubectl, DATA_PODS)
         try:
             with (
                 chartload.requests_held(trial.sender(), browser, trial.platform, ADMIN) as held,
                 self.witnessed(held) as said,
             ):
-                passage()
+                with chartreplacement.watched(look) as looks:
+                    passage()
+                    passed = held.sent  # those of the passage itself, not held after it
+                windows = chartreplacement.windows_of(looks)
+                if windows:
+                    chartreplacement.hold_after(held)
         finally:
             for witness in said:
                 print(
@@ -769,8 +801,11 @@ class Upgrade:
                     file=sys.stderr,
                     flush=True,
                 )
-        chartload.check_uninterrupted(held)
-        print(f"  {held.sent} requests were held through {what}, none failed", flush=True)
+        kept = chartreplacement.admit(held, windows, what)
+        chartload.check_uninterrupted(kept, passed)
+        admitted = len(held.failed) - len(kept.failed)
+        but = f" but the {admitted} admitted" if admitted else ""
+        print(f"  {held.sent} requests were held through {what}, none failed{but}", flush=True)
 
     def hold(self, values: Mapping[str, Any]) -> None:
         """Install N, upgrade to N+1, roll back to N, upgrade again, holding what each must do."""
