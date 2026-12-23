@@ -179,6 +179,18 @@ Reporté d'EP-38 le 2026-12-14 (décision de l'auteur), relevé à la revue loca
   la cause de l'instabilité #6309. À mesurer sur un jeu réaliste, puis borner : recalcul ciblé
   sur les révisions qui portent le rôle, ou hors de la transaction de la requête.
 
+Reporté d'EP-39 le 2026-12-22 (décision de l'auteur), relevé par la mesure d'US-5080b #6754 sur le
+jeu de référence régénéré (361 projets, 1 188 révisions marquées, 19 536 lignes de coût) :
+
+- #7161 — mesure : la saturation de #5158 sous les délais qu'US-5080 pose sur les sessions de l'API
+  (délai de verrou 10 s, d'instruction 30 s) : la grille du devis toujours non atteinte, comme en
+  0.4.0 ; deux `SELECT … FROM cost_structure … FOR UPDATE` d'un PATCH …/nodes/…/task annulés à
+  30 s (57014, reçus en 503) ; sept 503 `lock_not_obtained` sans marquage en cours ; un
+  `GET …/structures` refusé 503 après 5,2 s sans annulation ni verrou ; onze requêtes de 30 à 60 s
+  qui aboutissent (`GET …/subprojects` 60,3 s, `GET /portfolio/value` 32,7 s) ; la charge hors de
+  sa tolérance (33 entrées refusées sur 349). Le critère 3 d'US-5080 est tenu sur le témoin
+  seulement ; EP-40 le tient sur la référence, avec #5158.
+
 ## Conception
 
 À écrire au cadrage.

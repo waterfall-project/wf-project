@@ -182,7 +182,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
-| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | en cours | EP-13 |
+| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | livré | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | livré | EP-13, EP-11, EP-42, EP-43 |
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | livré | EP-08 |
@@ -345,7 +345,8 @@ des lots et les agents y renvoient, et aucun ne la recopie.
 Un lot porte le titre `[US-nnnn/Ln] …` ; `Ln` numérote les lots d'une même US, dans l'ordre
 où ils se livrent, sans réemploi. La part détachée d'un lot coupé en deux, à la demande du relecteur, prend le numéro du
 lot suivi de `b` : `[US-nnnn/Lnb]`, branche `lot/US-nnnn/Lnb`, ou `[US-nnnnb]` pour une US
-d'un seul lot. Une US réalisée par un seul lot n'a qu'une issue, `[US-nnnn]`,
+d'un seul lot. Un lot ajouté pour un constat prend la lettre suivante après le `b`, de `c` à `z`
+(`[US-nnnnc]`, `[US-nnnn/Lnd]`). Une US réalisée par un seul lot n'a qu'une issue, `[US-nnnn]`,
 qui est aussi celle du lot, et sa branche `lot/US-nnnn`. Les lots vivent sur GitHub et nulle
 part ailleurs : ils sont une façon de faire le travail, pas son intention, et le fichier de
 l'EPIC ne les recopie pas.

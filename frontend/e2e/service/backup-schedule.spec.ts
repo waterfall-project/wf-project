@@ -91,6 +91,7 @@ interface Backup {
   verification: "pending" | "passed" | "failed";
   is_retained: boolean;
   size_bytes: number;
+  taken_at: string;
 }
 
 const withoutVersion = (schedule: Schedule): Omit<Schedule, "lock_version"> => ({
@@ -671,10 +672,10 @@ test("the copy of a schedule to a declared location is chosen, its location test
     expect(answer.status(), "GET backup-schedule").toBe(200);
     return (await answer.json()) as Schedule;
   };
-  const scheduled = async (): Promise<(Backup & { taken_at: string })[]> => {
+  const scheduled = async (): Promise<Backup[]> => {
     const answer = await calls.get(`${API}/backups?origins=scheduled&limit=100`, { headers });
     expect(answer.status(), "GET backups, scheduled").toBe(200);
-    return ((await answer.json()) as { items: (Backup & { taken_at: string })[] }).items;
+    return ((await answer.json()) as { items: Backup[] }).items;
   };
   const folder = `parcours-${String(Date.now())}`;
   let shipped: Schedule | undefined;

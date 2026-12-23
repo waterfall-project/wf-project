@@ -16,7 +16,7 @@ dependencies = [
     "openpyxl>=3.1.5",
     "pillow>=13.0.0",
     "prometheus-client>=0.23",
-    "psycopg[binary]>=3.3.9",
+    "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.3",
     "pyjwt[crypto]>=2.15.1",
     "python-multipart>=0.0.34",
@@ -42,12 +42,12 @@ waterfall-authority = "waterfall.platform.authority_secrets:main"
 waterfall-check-components = "waterfall.platform.components_check:main"
 
 [build-system]
-requires = ["uv_build>=0.13.10,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "boto3-stubs-lite[s3]>=1.44.13",
+    "boto3-stubs-lite[s3]>=1.45.5",
     "datamodel-code-generator>=0.104.0",
     "grimp>=3.20",
     "import-linter>=2.17",
@@ -75,7 +75,7 @@ addopts = ["--strict-markers", "--strict-config", "-m", "not keycloak"]
 markers = [
     "requirement(identifier): the requirement this test covers, cited by its full identifier (WF-QUA-0010)",
     "story(identifier): the story whose own criterion this test carries, cited as US-nnnn (US-2440)",
-    "heavy: loads a platform of its own, two to five minutes in the chain; placed in a slice of a process of pytest-xdist, one per process (tests/sharding.py)",
+    "heavy: loads a platform of its own, two to five minutes in the chain, or reads a workbook at the bounds whole, near a minute; placed in a slice of a process of pytest-xdist, one per process (tests/sharding.py)",
     "keycloak: runs against the Keycloak of the service platform (make test-keycloak)",
 ]
 xfail_strict = true

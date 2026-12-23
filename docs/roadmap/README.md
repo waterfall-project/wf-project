@@ -184,7 +184,7 @@ closes. Four rules, which each slice follows:
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests and proof of the requirements | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projects, estimate, costs and indicators: rules and computations | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | livré | EP-08, EP-11, EP-13 |
-| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | en cours | EP-13 |
+| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | livré | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | livré | EP-13, EP-11, EP-42, EP-43 |
 | [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | à planifier | EP-13 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | livré | EP-08 |
@@ -348,7 +348,8 @@ of the lots and the agents point to it, and none copies it.
 A lot carries the title `[US-nnnn/Ln] …`; `Ln` numbers the lots of the same story, in the order
 they are delivered, without reuse. The detached part of a lot cut in two, at the reviewer's request, takes the number of the
 lot followed by `b`: `[US-nnnn/Lnb]`, branch `lot/US-nnnn/Lnb`, or `[US-nnnnb]` for a story
-of a single lot. A story realised by a single lot has only one issue, `[US-nnnn]`,
+of a single lot. A lot added for a finding takes the next letter after the `b`, from `c` to `z`
+(`[US-nnnnc]`, `[US-nnnn/Lnd]`). A story realised by a single lot has only one issue, `[US-nnnn]`,
 which is also that of the lot, and its branch `lot/US-nnnn`. The lots live on GitHub and nowhere
 else: they are a way of doing the work, not its intention, and the epic's file
 does not copy them.

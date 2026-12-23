@@ -1,15 +1,14 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# The images of Waterfall (US-0430): wf-project-frontend, wf-project-backend — the API, the
-# worker, its schedule and the migrations — and wf-project-keycloak, built at each push to main or
-# to an epic branch, that is at each merge, which the merge queue has already held to the chain,
-# and published on ghcr.io/waterfall-project,
-# tagged by commit, by branch, and on main by version, once: the tag of a version is immutable
-# (make images). Nothing is published from a pull request: none triggers this workflow. No secret
-# enters a build (WF-SEC-0010); the token that publishes is given to the login alone. The production
-# platform is then started on the images just published, bootstrapped and held (make
-# production-trial, US-0430).
+# The images of Waterfall (US-0430): wf-project-frontend, wf-project-backend — the API, the worker,
+# its schedule and the migrations — and wf-project-keycloak, built at each push to main or to an
+# epic branch, that is at each merge, which the merge queue has already held to the chain, and
+# published on ghcr.io/waterfall-project, tagged by commit, by branch, and on main by version, once:
+# the tag of a version is immutable (make images). Nothing is published from a pull request: none
+# triggers this workflow. No secret enters a build (WF-SEC-0010); the token that publishes is given
+# to the login alone. The production platform is then started on the images just published,
+# bootstrapped and held (make production-trial, US-0430).
 #
 # The publication of a version (US-2990/L4, WF-QUA-0050-A: « L'échec de l'un empêche la
 # publication. »), when a merge into main raises the version — never at the other merges, which
@@ -66,7 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -135,7 +134,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -176,7 +175,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/build-cache
       # make build-cache plays its builds through wftools.retried, which uv runs.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -235,7 +234,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -311,12 +310,12 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
       # The store of pnpm is read, never written: front-cache.yml writes it.
       - uses: ./.github/actions/pnpm-store
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -376,7 +375,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -409,7 +408,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -442,7 +441,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true
@@ -476,7 +475,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
           enable-cache: true

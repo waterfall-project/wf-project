@@ -1,0 +1,7 @@
+2026-12-09T09:00:00.0000001Z  FAIL  src/components/commands/shortcuts-guard.test.ts > the guard of the keys > holds
+2026-12-09T09:00:00.0000002Z TestTimeoutError: Test timed out in 5000ms.
+2026-12-09T09:00:00.0000003Z  ❯ src/components/commands/shortcuts-guard.test.ts:30:9
+2026-12-09T09:00:00.0000004Z 
+2026-12-09T09:00:00.0000005Z  Test Files  1 failed (40)
+2026-12-09T09:00:00.0000006Z make: *** [Makefile:588: coverage-front] Error 1
+2026-12-09T09:00:00.0000007Z ##[error]Process completed with exit code 2.

@@ -11,7 +11,8 @@ fails is tried on a cluster, by ``make chart-upgrade`` (wftools.chartupgrade). S
 marker ``chart`` (``make test-chart``): they need Helm, which the tools leave out.
 """
 
-from pathlib import PurePosixPath
+import re
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import pytest
@@ -99,3 +100,14 @@ def test_the_worker_stops_where_it_stands_its_task_taken_again(
 ) -> None:
     spec = deployments["worker"]["spec"]["template"]["spec"]
     assert all("lifecycle" not in container for container in spec["containers"])
+
+
+def test_the_drain_outlasts_the_idle_delay_of_the_api() -> None:
+    # [US-5130] (#5057) A connection that has served a response is closed by the API once idle for
+    # ``IDLE_SECONDS`` (``waterfall.api.drain``); the wait of the chart must be longer, or one
+    # connection would still be open at the stop. The delay is read from the source: the tools
+    # do not import the application.
+    source = (Path(chart.__file__).parents[3] / "backend/src/waterfall/api/drain.py").read_text()
+    found = re.search(r"^IDLE_SECONDS = (\d+)$", source, re.MULTILINE)
+    assert found
+    assert int(found[1]) < DRAIN

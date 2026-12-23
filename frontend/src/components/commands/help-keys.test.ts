@@ -95,11 +95,11 @@ describe("the helps of the commands of the catalogue", () => {
     ["fr", fr],
     ["en", en],
   ])("in %s, every help is read by a component", (_language, catalogue) => {
-    const unread = helpPaths(catalogue.commands as Helps).filter((path) => !isRead(path, text));
+    const unread = helpPaths(catalogue.commands).filter((path) => !isRead(path, text));
     expect(unread).toEqual([]);
   });
 
   it("holds the same helps in both languages", () => {
-    expect(helpPaths(en.commands as Helps).sort()).toEqual(helpPaths(fr.commands as Helps).sort());
+    expect(helpPaths(en.commands).sort()).toEqual(helpPaths(fr.commands).sort());
   });
 });

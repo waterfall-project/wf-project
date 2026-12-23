@@ -28,10 +28,11 @@ import {
   ACCOUNT_NOT_ADMITTED_DIGEST,
   SESSION_LOST_DIGEST,
   SESSION_REQUIRED_DIGEST,
+  SIGN_IN_REFUSED_DIGEST,
   SESSION_REVOKED_DIGEST,
   UNREACHABLE_DIGEST,
 } from "./failure";
-import { RESTORATION_POLL } from "./maintenance";
+import { RESTORATION_POLL, UNREAD_LIMIT, useRestorationPhase } from "./maintenance";
 import { ScreenSkeleton } from "./screen-skeleton";
 import { SCREEN } from "@/components/shell/page-header";
 import { SystemFailure } from "./system-failure";
@@ -57,6 +58,11 @@ const readLiveness = vi.hoisted(() =>
 );
 
 vi.mock("@/api/actions/backups", () => ({ readLiveness }));
+
+// The read of the task a restoration is followed by.
+const readBackgroundTask = vi.hoisted(() => vi.fn());
+
+vi.mock("@/api/actions/tasks", () => ({ readBackgroundTask }));
 
 /** Render in a language, as the shell hands its texts to a screen. */
 function inLanguage(children: ReactNode, locale: Locale = "fr") {
@@ -203,6 +209,23 @@ describe("the screen of failure", () => {
     await expectAccessible(container);
   });
 
+  it("says a read without a session after a sign-in the realm refused as that refusal, offers the sign-in page by a link, and goes nowhere by itself [WF-SEC-0020-A]", async () => {
+    const { container } = inLanguage(
+      <SystemFailure error={forwarded(SIGN_IN_REFUSED_DIGEST)} retry={vi.fn()} />,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Connexion refusée");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Le fournisseur d’identité a refusé la connexion",
+    );
+    expect(screen.getByRole("link", { name: "Se connecter" })).toHaveAttribute(
+      "href",
+      `/login?next=${encodeURIComponent("/portfolio/projects?as_of=2026-05-31")}`,
+    );
+    expect(loadDocument).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeVisible();
+    await expectAccessible(container);
+  });
+
   it("offers a read refused as of a session closed a sign-in that asks for the identifiers again, and goes nowhere by itself (#855) [WF-SEC-0020-A]", async () => {
     const { container } = inLanguage(
       <SystemFailure error={forwarded(SESSION_REVOKED_DIGEST)} retry={vi.fn()} />,
@@ -287,6 +310,144 @@ describe("the screen of failure", () => {
     expect(screen.getByRole("main")).toHaveTextContent("Service injoignable");
     await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
     expect(retry).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the follow-up of a restoration [US-5030]", () => {
+  const NOT_FOUND = {
+    kind: "refused",
+    problem: { code: "NOT_FOUND", status: 404 },
+    conflictingObjectId: null,
+  };
+
+  it("plans the next turn after a rejected probe, and ends on « Restauration terminée » [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      readLiveness
+        .mockRejectedValueOnce(new Error("network cut"))
+        .mockResolvedValueOnce("maintenance")
+        .mockResolvedValueOnce("ok");
+      inLanguage(<SystemFailure error={forwarded(UNREACHABLE_DIGEST)} retry={vi.fn()} />);
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
+      const said = await screen.findByRole("status", {
+        name: "Restauration de la plateforme en cours",
+      });
+      expect(said).toHaveTextContent("tous les utilisateurs ont été déconnectés");
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
+      expect(said).toHaveTextContent("Restauration terminée");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("plans the next turn after a single rejected read of the task too [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      readBackgroundTask.mockRejectedValueOnce(new Error("front redeployed"));
+      readLiveness
+        .mockResolvedValueOnce("ok")
+        .mockResolvedValueOnce("maintenance")
+        .mockResolvedValueOnce("ok");
+      const { result } = renderHook(() => useRestorationPhase("task-1"));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(result.current.kind).toBe("queued");
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
+      expect(result.current.kind).toBe("maintenance");
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
+      expect(result.current.kind).toBe("done");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("fails on a read of the task rejected for ever, as the API out of reach [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      readBackgroundTask.mockRejectedValue(new Error("front redeployed"));
+      const { result } = renderHook(() => useRestorationPhase("task-1"));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(result.current.kind).toBe("queued");
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL * (UNREAD_LIMIT - 1)));
+      expect(readBackgroundTask).toHaveBeenCalledTimes(UNREAD_LIMIT);
+      expect(result.current).toEqual({
+        kind: "failed",
+        problem: { code: "INTERNAL_ERROR", status: 500 },
+      });
+    } finally {
+      vi.useRealTimers();
+      readBackgroundTask.mockReset();
+    }
+  });
+
+  it("counts the reads that gave nothing in a row: a read of the task resets them [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      for (let i = 0; i < UNREAD_LIMIT - 1; i += 1) {
+        readBackgroundTask.mockResolvedValueOnce(NOT_FOUND);
+      }
+      readBackgroundTask.mockResolvedValueOnce({ kind: "done", data: example("task_running") });
+      for (let i = 0; i < UNREAD_LIMIT - 1; i += 1) {
+        readBackgroundTask.mockResolvedValueOnce(NOT_FOUND);
+      }
+      readBackgroundTask.mockResolvedValue({ kind: "done", data: example("task_running") });
+      const { result } = renderHook(() => useRestorationPhase("task-1"));
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL * (2 * UNREAD_LIMIT - 1)));
+      expect(readBackgroundTask.mock.calls.length).toBeGreaterThan(2 * UNREAD_LIMIT - 1);
+      expect(result.current.kind).toBe("queued");
+    } finally {
+      vi.useRealTimers();
+      readBackgroundTask.mockReset();
+    }
+  });
+
+  it.each([
+    ["refused", NOT_FOUND, { code: "NOT_FOUND", status: 404 }],
+    ["out of reach", { kind: "unreachable" }, { code: "INTERNAL_ERROR", status: 500 }],
+  ])(
+    "no longer reads a task %s as waiting for ever: it fails after a bounded number of reads [US-5030]",
+    async (_name, answer, problem) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        readBackgroundTask.mockResolvedValue(answer);
+        const { result } = renderHook(() => useRestorationPhase("task-1"));
+        await act(() => vi.advanceTimersByTimeAsync(0));
+        expect(result.current.kind).toBe("queued");
+        await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL * (UNREAD_LIMIT - 1)));
+        expect(readBackgroundTask).toHaveBeenCalledTimes(UNREAD_LIMIT);
+        expect(result.current).toEqual({ kind: "failed", problem });
+        await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL * 3));
+        expect(readBackgroundTask).toHaveBeenCalledTimes(UNREAD_LIMIT);
+      } finally {
+        vi.useRealTimers();
+        readBackgroundTask.mockReset();
+      }
+    },
+  );
+
+  it("keeps waiting on a task that is read, queued or running [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      readBackgroundTask.mockResolvedValue({
+        kind: "done",
+        data: example("task_running"),
+      });
+      const { result } = renderHook(() => useRestorationPhase("task-1"));
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL * (UNREAD_LIMIT + 2)));
+      expect(result.current.kind).toBe("queued");
+    } finally {
+      vi.useRealTimers();
+      readBackgroundTask.mockReset();
+    }
+  });
+
+  it("offers the sign-in link of a lost session before the probe has answered [US-5030]", () => {
+    readLiveness.mockReturnValueOnce(new Promise(() => undefined));
+    inLanguage(<SystemFailure error={forwarded(SESSION_LOST_DIGEST)} retry={vi.fn()} />);
+    expect(screen.getByRole("link", { name: "Se connecter" })).toHaveAttribute(
+      "href",
+      `/login?next=${encodeURIComponent("/portfolio/projects?as_of=2026-05-31")}`,
+    );
+    expect(loadDocument).not.toHaveBeenCalled();
   });
 });
 

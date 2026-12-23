@@ -135,13 +135,24 @@ services:
       retries: 30
 
   redis:
-    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     # Nothing durable is kept in Redis: the queue and the sessions are lost with it, not the data.
     # The shell of the container reads the password from the environment (`$$` keeps Compose from
-    # expanding it): the command line `docker inspect` shows names the variable, not its value.
+    # expanding it), and gives it to the server on its standard input, the configuration
+    # `redis-server -` reads, never in its arguments: neither `docker inspect` nor the list of the
+    # processes shows its value (US-5110, #4479). The shell then gives way to the server, process 1.
     # The entrypoint of the image no longer changes user when the command is `sh`, so the service fixes it.
     user: redis
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --save ''"]
+    # This Compose keeps the password of Redis as is, without the refusal of
+    # compose.prod.yaml and of the chart (#7047): it is only meant for values drawn by
+    # the repository (development, walkthroughs, CI), never an operator's own.
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - --save '' <<EOF
+        requirepass $$REDISCLI_AUTH
+        EOF
     environment:
       # `redis-cli` reads its password here, so the health check does not carry it in its text.
       REDISCLI_AUTH: ${WATERFALL_REDIS_PASSWORD:?export WATERFALL_REDIS_PASSWORD}
@@ -506,6 +517,9 @@ services:
       # Where Keycloak reaches that front, on the back channel (#681): from its container, the
       # front started on the workstation is on the host.
       WATERFALL_FRONT_BACKCHANNEL: ${WATERFALL_FRONT_BACKCHANNEL:-http://host.docker.internal:3000}
+      # The realm of this platform has a mail server, Mailpit: the login page offers « Mot de passe
+      # oublié », whose mail its tests read (US-5060).
+      WATERFALL_KEYCLOAK_RESET_PASSWORD: "true"
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?export WATERFALL_FRONT_CLIENT_SECRET}
       WATERFALL_SERVICE_CLIENT_SECRET: ${WATERFALL_SERVICE_CLIENT_SECRET:?export WATERFALL_SERVICE_CLIENT_SECRET}
       WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?export WATERFALL_INSTALLATION_CLIENT_SECRET}
@@ -577,14 +591,18 @@ services:
   # the API.
   contract-proxy:
     profiles: [e2e]
-    image: ${WATERFALL_MIRROR:-}node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+    build:
+      context: .
+      dockerfile: mock.Dockerfile
+      args:
+        PRISM_VERSION: ${PRISM_VERSION:?run make e2e-service}
+        WATERFALL_MIRROR: ${WATERFALL_MIRROR:-}
+    image: waterfall-prism:${PRISM_VERSION:?run make e2e-service}
     command:
       - node
       - /bench/contract-proxy.ts
       - http://api:8000
-      - npx
-      - --yes
-      - "@stoplight/prism-cli@${PRISM_VERSION:?run make e2e-service}"
+      - prism
       - proxy
       - /contract/waterfall.proxy.json
       - http://127.0.0.1:4012
@@ -596,11 +614,7 @@ services:
     volumes:
       - ../../docs/api/waterfall.proxy.json:/contract/waterfall.proxy.json:ro
       - ../../frontend/bench/contract-proxy.ts:/bench/contract-proxy.ts:ro
-      # npx keeps Prism in the npm cache, in a named volume: downloaded once, not at every start.
-      - contract-proxy-npm:/home/node
     user: "${WATERFALL_UID:-1000}:${WATERFALL_GID:-1000}"
-    environment:
-      npm_config_cache: /home/node/.npm
     depends_on:
       api:
         condition: service_healthy
@@ -773,7 +787,6 @@ volumes:
   openldap-data:
   openldap-config:
   keycloak-front-end-data:
-  contract-proxy-npm:
   # The authority of the supervision, its root, and the certificates it issues (supervision-authority).
   supervision-authority:
   supervision-trust:

@@ -321,9 +321,14 @@ administration API, as its service account (x-keycloak-client-environment). */}}
 {{- end -}}
 
 {{/* The application of the realm (compose.prod.yaml, keycloak-realm): Keycloak, its database and
-its administrator, the addresses of the front and the secrets of the clients, and the folder where
-the service of the restoration asks for it again (#955). */}}
+its administrator, the addresses of the front, « Mot de passe oublié » (keycloak.resetPassword,
+US-5060) and the secrets of the clients, and the folder where the service of the restoration asks
+for it again (#955). */}}
 {{- define "waterfall.realmEnvironment" -}}
+{{- $reset := .Values.keycloak.resetPassword -}}
+{{- if not (kindIs "bool" $reset) -}}
+{{- fail (printf "keycloak.resetPassword: true or false, not %q" (toString $reset)) -}}
+{{- end }}
 {{ include "waterfall.keycloakDatabase" . }}
 - name: KEYCLOAK_URL
   value: {{ include "waterfall.keycloakUrl" . | quote }}
@@ -336,6 +341,8 @@ the service of the restoration asks for it again (#955). */}}
   value: {{ include "waterfall.address" . | quote }}
 - name: WATERFALL_FRONT_BACKCHANNEL
   value: {{ printf "https://%s:3443" (include "waterfall.name" (list . "front")) | quote }}
+- name: WATERFALL_KEYCLOAK_RESET_PASSWORD
+  value: {{ $reset | toString | quote }}
 {{ include "waterfall.secretEnv" (list . "WATERFALL_FRONT_CLIENT_SECRET") }}
 {{ include "waterfall.secretEnv" (list . "WATERFALL_SERVICE_CLIENT_SECRET") }}
 {{ include "waterfall.secretEnv" (list . "WATERFALL_INSTALLATION_CLIENT_SECRET") }}
@@ -437,4 +444,16 @@ kept until the next, its log with it — the link of the bootstrap is in it. */}
 helm.sh/hook: {{ index . 0 }}
 helm.sh/hook-weight: {{ index . 1 | quote }}
 helm.sh/hook-delete-policy: before-hook-creation
+{{- end -}}
+
+{{/*
+The events of the hook of the bootstrap: the installation, and the upgrade as well when
+bootstrap.replay is true (US-5120). Anything but true or false stops the rendering.
+*/}}
+{{- define "waterfall.bootstrapEvents" -}}
+{{- $replay := .Values.bootstrap.replay -}}
+{{- if not (kindIs "bool" $replay) -}}
+{{- fail (printf "bootstrap.replay: true or false, not %q" (toString $replay)) -}}
+{{- end -}}
+{{- if $replay -}}post-install,post-upgrade{{- else -}}post-install{{- end -}}
 {{- end -}}

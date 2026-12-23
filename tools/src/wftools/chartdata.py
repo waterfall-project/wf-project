@@ -41,6 +41,10 @@ STORAGE = "storage"
 COMPONENTS = (POSTGRES, REDIS, STORAGE)
 
 
+REDIS_REFUSAL = "WATERFALL_REDIS_PASSWORD: letters and digits only, not empty; Redis does not start"
+"""What the shell of Redis says of a password that is not letters and digits (US-5110b)."""
+
+
 def host(component: str) -> str:
     """Return the name of the service of a component, as the pods of any namespace resolve it."""
     return f"{component}.{NAMESPACE}.svc.cluster.local"
@@ -213,10 +217,16 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
             "command": [
                 "sh",
                 "-c",
+                # The password on the standard input, as the chart gives it (US-5110),
+                # unquoted: letters and digits only, as in its URL.
                 (
-                    "exec redis-server --requirepass \"$REDISCLI_AUTH\" --save '' --port 0"
+                    'case "$REDISCLI_AUTH" in\n'
+                    f"  ''|*[!A-Za-z0-9]*) echo '{REDIS_REFUSAL}' >&2; exit 1 ;;\n"
+                    "esac\n"
+                    "exec redis-server - --save '' --port 0"
                     f" --tls-port 6379 --tls-cert-file {TLS}/tls.crt --tls-key-file {TLS}/tls.key"
                     f" --tls-ca-cert-file {TLS}/ca.crt --tls-auth-clients no"
+                    " <<EOF\nrequirepass $REDISCLI_AUTH\nEOF\n"
                 ),
             ],
             "env": [_env("REDISCLI_AUTH", given["WATERFALL_REDIS_PASSWORD"])],
@@ -225,7 +235,10 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
                 "command": [
                     "sh",
                     "-c",
-                    f"redis-cli --tls --cacert {TLS}/ca.crt -h localhost ping | grep -q PONG",
+                    (
+                        f"redis-cli --tls --cacert {TLS}/ca.crt --no-verify-hostname"
+                        " -h localhost ping | grep -q PONG"
+                    ),
                 ]
             },
         },

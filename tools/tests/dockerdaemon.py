@@ -30,3 +30,8 @@ def answers() -> bool:
 def mirrored(image: str) -> str:
     """Give an image of the Compose as Compose pulls it: behind ``WATERFALL_MIRROR``, if set."""
     return image.replace(MIRROR, os.environ.get("WATERFALL_MIRROR", ""))
+
+
+def without_mirror() -> dict[str, str]:
+    """Give the environment of the shell without ``WATERFALL_MIRROR``: the file's own images."""
+    return {name: value for name, value in os.environ.items() if name != "WATERFALL_MIRROR"}

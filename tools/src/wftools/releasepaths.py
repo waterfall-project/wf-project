@@ -9,7 +9,7 @@ The Compose of production — ``compose.prod.yaml`` and ``compose.prod.local.yam
 name ``waterfall.localhost`` — is started on its three images designated by their digests: the
 ``WATERFALL_DIGEST_*`` given, those of the publication, or else those of the images of
 ``WATERFALL_IMAGE_TAG`` built here, pushed to a registry of the run as the production trial
-pushes them (``production.local_images``). It runs on networks without a way out
+pushes them (``trialregistry.local_images``). It runs on networks without a way out
 (``compose.isolated.yaml``, #4123), with the accesses of ``compose.paths.yaml`` and nothing else
 changed. Before Keycloak, the API and the worker start, the reference set kept in
 ``REFERENCE_ARCHIVES`` is restored on it as ``make service-reference-restore`` restores it on the
@@ -333,7 +333,7 @@ def main(
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
         require_secrets(given)
         commands = (run or runner(given), read or reader(given))
-        added, pushed = production.local_images(given, tag, *commands, release.registry)
+        added, pushed = trialregistry.local_images(given, tag, *commands, release.registry)
         started = environment_of({**given, **added}, release, pushed)
         run, read = run or runner(started), read or reader(started)
         compose = compose_of(release)

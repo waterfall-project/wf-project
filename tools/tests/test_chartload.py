@@ -53,7 +53,13 @@ def test_a_request_that_ends_on_the_account_of_the_administrator_is_not_a_failur
             "'Compte', digest WATERFALL_X",
         ),
     ],
-    ids=["502", "503", "another account", "a page that says what it is", "an error streamed"],
+    ids=[
+        "502",
+        "503",
+        "another account",
+        "a page that says what it is",
+        "an error streamed",
+    ],
 )
 def test_a_request_that_does_not_end_on_the_account_is_a_failure_that_says_why(
     answer: Answer, said: str
@@ -64,6 +70,72 @@ def test_a_request_that_does_not_end_on_the_account_is_a_failure_that_says_why(
     failure = chartload.request_once(send, {}, PLATFORM, EMAIL)
     assert failure is not None
     assert said in failure
+
+
+@pytest.mark.story("US-5110")
+@pytest.mark.parametrize(
+    ("status", "digest"),
+    [
+        (500, "WATERFALL_COMPONENT_UNAVAILABLE;cache"),
+        (502, "WATERFALL_API_UNREACHABLE"),
+        (503, "WATERFALL_COMPONENT_UNAVAILABLE;cache"),
+    ],
+)
+def test_a_request_answered_another_status_says_it_and_the_error_its_page_streamed(
+    status: int, digest: str
+) -> None:
+    # The status stays in the failure, so that a 502 or 503 is never taken for a 500 of the front.
+    def send(*_: object) -> Answer:
+        return Answer(status, (), f'<script>{{\\"digest\\":\\"{digest}\\"}}</script>')
+
+    failure = chartload.request_once(send, {}, PLATFORM, EMAIL)
+    assert failure == f"the account answered {status}, digest {digest}"
+
+
+@pytest.mark.story("US-5170")
+@pytest.mark.parametrize("status", [307, 302, 308])
+def test_a_session_lost_is_the_redirection_to_the_sign_in_read_not_followed(status: int) -> None:
+    # The front leads a session the cookie names and Redis no longer knows to /login (#7063); the
+    # request stops there, and does not load the sign-in page.
+    sent: list[str] = []
+
+    def send(_method: str, url: str, *_: object) -> Answer:
+        sent.append(url)
+        return Answer(status, (("Location", "/login?next=%2Faccount"),), "")
+
+    failure = chartload.request_once(send, {"session": "gone"}, PLATFORM, EMAIL)
+    assert failure == f"the account led to the sign-in: {status} /login?next=%2Faccount"
+    assert sent == [f"{PLATFORM.address}/account"]
+
+
+@pytest.mark.story("US-5170")
+def test_another_redirection_is_followed_as_before() -> None:
+    def send(_method: str, url: str, *_: object) -> Answer:
+        if url.endswith("/account"):
+            return Answer(307, (("Location", "/auth/sign-in"),), "")
+        return Answer(200, (), "<title>Connexion</title>")
+
+    failure = chartload.request_once(send, {}, PLATFORM, EMAIL)
+    assert failure == (
+        f"the account does not name the first administrator: {PLATFORM.address}/auth/sign-in, "
+        "'Connexion'"
+    )
+
+
+@pytest.mark.story("US-5170")
+def test_a_redirection_to_the_login_of_another_host_is_followed_as_before() -> None:
+    sent: list[str] = []
+
+    def send(_method: str, url: str, *_: object) -> Answer:
+        sent.append(url)
+        if url.endswith("/account"):
+            return Answer(307, (("Location", "https://keycloak.example/login"),), "")
+        return Answer(200, (), "<title>Keycloak</title>")
+
+    failure = chartload.request_once(send, {}, PLATFORM, EMAIL)
+    assert failure is not None
+    assert failure.startswith(chartload.SIGNED_OUT)
+    assert sent[-1] == "https://keycloak.example/login"
 
 
 def test_a_connection_that_does_not_answer_is_a_failure_not_an_exception() -> None:

@@ -11,15 +11,54 @@ run it themselves, around themselves, by the fixture ``forget_generation``.
 
 import json
 import os
+import subprocess
 from typing import TYPE_CHECKING, Any, cast
 
+import imageguard
 import pytest
 
-from wftools import heavyturns, mockdata, mockvolumes
+from wftools import heavyturns, mockdata, mockvolumes, productionport
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Sequence
     from pathlib import Path
+
+# The modules of the tests that reach the trial of the production (``wftools.production``), directly
+# or by a module of the tools, by name of file: the fixture ``door_ports_free`` covers each, and a
+# test guards the list (#6875).
+TRIAL_MODULES = (
+    "test_bounded",
+    "test_caddyfile",
+    "test_chartdata",
+    "test_chartk3s",
+    "test_chartload",
+    "test_chartreplay",
+    "test_chartstateless",
+    "test_charttransport_trial",
+    "test_charttrial",
+    "test_chartupgrade",
+    "test_chartupgrade_console",
+    "test_chartupgrade_redis",
+    "test_chartupgrade_serving",
+    "test_chartversion",
+    "test_componentmetrics",
+    "test_door",
+    "test_isolated",
+    "test_kubeversions",
+    "test_production",
+    "test_production_door",
+    "test_production_events",
+    "test_production_restoration",
+    "test_productionport",
+    "test_publication",
+    "test_release",
+    "test_releasepaths",
+    "test_restoration_trial",
+    "test_restoretest",
+    "test_supervision",
+    "test_trialregistry",
+    "test_upgradeknown",
+)
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs
 # the plugin on tests written for its own tests.
@@ -75,6 +114,26 @@ def no_process_table(
 
 
 @pytest.fixture(autouse=True)
+def door_ports_free(
+    request: pytest.FixtureRequest,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """In the tests of the trial of the production, the host listens on no port.
+
+    The trial replaces a port of its door that the host holds (``productionport.choose``): its
+    address would depend on the host. The tables of listening sockets it reads are pointed at an
+    empty one; a test that needs a held port writes its own table. The other tools are not touched.
+    """
+    if request.path.stem not in TRIAL_MODULES:
+        return
+    # Its own directory: a test that lists the files of its ``tmp_path`` must not see the table.
+    empty = tmp_path_factory.mktemp("ports") / "tcp"
+    empty.write_text("  sl  local_address rem_address   st\n", encoding="ascii")
+    monkeypatch.setattr(productionport, "TABLES", (empty,))
+
+
+@pytest.fixture(autouse=True)
 def no_workstation_locks(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -84,6 +143,32 @@ def no_workstation_locks(
     that sets its own directory overrides it; ``user_runtime`` removes it to test the default.
     """
     monkeypatch.setenv(heavyturns.RUNTIME_VARIABLE, str(tmp_path_factory.mktemp("runtime")))
+
+
+@pytest.fixture(autouse=True, scope="session")
+def images_of_the_mirror() -> Iterator[None]:
+    """Refuse, before it starts, a ``docker`` command that pulls an image outside the mirror.
+
+    Every test is watched, whatever file it is in, and the fixtures of module scope too (the build
+    of test_openldap_entrypoint): see ``imageguard`` (#6310). A test that replaces
+    ``subprocess.run`` by its own mock starts nothing, and is not watched.
+
+    The set ``built`` lives the whole session of the worker: a tag a test built exempts the image
+    it names in every test that follows on the same worker, not only in its own (#6937).
+    """
+    real: Any = subprocess.run
+    built: set[str] = set()
+
+    def guarded(command: Sequence[Any] | str, *arguments: Any, **options: Any) -> Any:
+        words = [str(word) for word in command] if not isinstance(command, str) else []
+        why = imageguard.refused(words, built, options.get("cwd"))
+        assert why is None, why
+        built.update(imageguard.tagged(words))
+        return real(command, *arguments, **options)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(subprocess, "run", guarded)
+        yield
 
 
 @pytest.fixture

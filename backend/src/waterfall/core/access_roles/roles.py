@@ -11,7 +11,7 @@ of audit of the table of the roles are filtered and sorted as its other columns 
 by its name, which the module of the accounts gives (``author_order``).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from sqlalchemy import (
@@ -58,6 +58,7 @@ from waterfall.platform.errors import (
     UnprocessableError,
 )
 from waterfall.platform.identifiers import new_id
+from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -67,6 +68,10 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 ACCESS_ROLE_IN_USE = "ACCESS_ROLE_IN_USE"
+# The event a reading writes when it leaves out codes its caller does not know.
+UNKNOWN_PERMISSIONS = "access.permissions_unknown"
+
+logger = get_logger(__name__)
 
 type SortColumn = Literal[
     "label",
@@ -138,14 +143,41 @@ class RoleWrite:
     label: str
     permissions: Sequence[str]
     is_predefined: bool = False
+    # The codes the writer knows: a change keeps the others a role grants, which it cannot send.
+    known: Collection[str] | None = None
 
 
-def list_permissions(session: Session) -> list[CataloguePermission]:
-    """Read the catalogue, in its order."""
+def list_permissions(session: Session, known: Collection[str]) -> list[CataloguePermission]:
+    """Read the catalogue, in its order, without the codes ``known`` does not hold (#5142).
+
+    ``known`` is the codes of the contract the caller serves. During an update, the instances of
+    the version in place serve on the schema the next one has migrated, whose catalogue may hold a
+    code they do not know: it is left out, and named in one warning of the journal per reading,
+    rather than refused by the contract (500). A code withdrawn from the catalogue is another
+    matter: the catalogue no longer holds it (``RetiredPermissionCode``).
+    """
     rows = session.execute(
         select(Permission.code, Permission.kind, Permission.fbs_code).order_by(Permission.position)
     )
-    return [CataloguePermission(code, kind, fbs_code) for code, kind, fbs_code in rows]
+    read = [CataloguePermission(code, kind, fbs_code) for code, kind, fbs_code in rows]
+    unknown = [entry.code for entry in read if entry.code not in known]
+    if unknown:
+        logger.warning(UNKNOWN_PERMISSIONS, codes=unknown)
+    return [entry for entry in read if entry.code in known]
+
+
+def known_to(view: RoleView, known: Collection[str]) -> RoleView:
+    """Give a role without the permissions ``known`` does not hold, naming them in the journal.
+
+    During an update, a role may grant in the database a code the contract of the instance does
+    not know yet (#6735): it is left out of the reading, as the catalogue does
+    (``list_permissions``), rather than refused by the contract (500).
+    """
+    unknown = [code for code in view.permissions if code not in known]
+    if not unknown:
+        return view
+    logger.warning(UNKNOWN_PERMISSIONS, codes=unknown, access_role_id=str(view.access_role_id))
+    return replace(view, permissions=tuple(code for code in view.permissions if code in known))
 
 
 def _holder_counts() -> Select[UUID, int]:
@@ -389,8 +421,14 @@ def update_role(
     """Rename a role and set its permissions, if its version is the one read (412 otherwise).
 
     The change applies at once to every holder, whose permissions are read at each request
-    (WF-ADM-0090); one that would leave no administrator is refused (WF-ADM-0120).
+    (WF-ADM-0090); one that would leave no administrator is refused (WF-ADM-0120). The codes
+    the role grants and ``known`` does not hold, which the caller cannot send, are kept (#6735);
+    a change that does not say what its writer knows is refused, as it would erase them.
     """
+    known = change.known
+    if known is None:
+        msg = "a change of a role names the codes its writer knows (RoleWrite.known)"
+        raise ValueError(msg)
     with guard_last_administrator(session):
         role = _lock_role(session, role_id)
         before, previous_label = read_role(session, role_id).permissions, role.label
@@ -409,7 +447,8 @@ def update_role(
             raise PreconditionFailedError(
                 STALE_LOCK_VERSION, {"expected_lock_version": role.lock_version}
             )
-        _grant(session, role_id, change.permissions)
+        kept = [code for code in before if code not in known]
+        _grant(session, role_id, [*change.permissions, *kept])
     after = read_role(session, role_id)
     params: dict[str, AuditValue] = {
         "permissions_granted": [code for code in after.permissions if code not in before],

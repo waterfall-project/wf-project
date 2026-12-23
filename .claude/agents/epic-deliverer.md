@@ -186,8 +186,9 @@ relances la vérification.
    revue locale au vert, fais passer à l'agent de développement le palier complet de chaque
    côté touché (`make check-back TIER=full`, `make check-front TIER=full`). Pendant le
    développement et les tours de correction, seul le palier rapide tourne
-   (`make check BASE=origin/epic/EP-nn`). La file de fusion rejoue le palier complet sur le
-   résultat de la fusion.
+   (`make check BASE=origin/epic/EP-nn`, qui laisse à la CI les familles qu'un chemin de
+   `shared` réveille ; `CHECK_SHARED=all` les éprouve). La file de fusion rejoue le palier
+   complet sur le résultat de la fusion.
 7. **Pull request** vers `epic/EP-nn`, au gabarit du dépôt : critères fermés et tests qui
    les portent, taille réelle (`make lot-size BASE=origin/epic/EP-nn`) à côté de
    l'estimation, revue locale faite.

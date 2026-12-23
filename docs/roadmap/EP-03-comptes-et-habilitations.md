@@ -775,7 +775,9 @@ par une règle de cycle de vie du stockage, que tous ne savent pas tenir.
   les 64 premiers Kio ne tiennent pas — (422 `FILE_FORMAT_UNREADABLE`), le dépôt restant
   inachevé ; `startRestore` refuse un dépôt sans date comme une confirmation qui ne la nomme pas
   (400) ; la tâche porte la date confirmée, que le manifeste lu en entier doit dire, sinon elle
-  échoue avant la maintenance (`FILE_FORMAT_UNREADABLE`). `startRestore` qui nomme un dépôt ne
+  échoue avant la maintenance (`STATE_FORBIDS_OPERATION`, `params.missing_condition` à
+  `backup_verified`, comme toute archive qui ne passe pas la vérification : le contrat fait foi,
+  décision #679 ; corrigé par EP-39, US-5020, #4470). `startRestore` qui nomme un dépôt ne
   demande que
   `platform_restore` : un dépôt n'est pas une sauvegarde de la liste. Le
   stockage est appelé hors de toute transaction ; un achèvement coupé après l'assemblage (503) se

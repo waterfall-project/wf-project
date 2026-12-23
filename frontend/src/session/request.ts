@@ -16,13 +16,17 @@
  */
 import "server-only";
 
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import type { components } from "@/api/generated/schema";
 import { reach } from "@/api/problem";
 import { ACCOUNT_REFUSALS, accountRefusalOf } from "@/api/problem-kind";
 import { serverClient } from "@/api/server";
-import { asksIdentifiers } from "@/navigation/login";
+import { asksIdentifiers, loginHref, SCREEN_HEADER } from "@/navigation/login";
+
+import { SessionLost } from "./tokens";
 
 /** The account of the request, with its display preferences and its effective permissions. */
 export type Account = components["schemas"]["UserSelf"];
@@ -67,11 +71,53 @@ export function readAtOf(account: Account | undefined): number | undefined {
   return account === undefined ? undefined : readings.get(account);
 }
 
+/**
+ * Lead the browser to the sign-in page, which comes back to the screen asked for: the session its
+ * cookie names lives no more. The server answers 307, before any of the page is sent, and not the
+ * 500 the screen of failure of the root layout was served with (#7063) — a state the user is led
+ * out of is no failure of the server. The screen asked for is the one the proxy wrote down
+ * (`SCREEN_HEADER`); none, the sign-in goes home.
+ */
+async function leadToSignIn(): Promise<never> {
+  redirect(loginHref((await headers()).get(SCREEN_HEADER) ?? ""));
+}
+
+/**
+ * A read the root layout makes beside the session's, led by it when the session is lost (#7063).
+ * The layout reads the account, the installation and the rest at once (`Promise.all`), and the
+ * first to fail is what Next serves: the installation fails with `SessionLost` as the account's
+ * read is redirected, and it came first on the platform of service — the 500 of the screen of
+ * failure, not the 307. Its `SessionLost` waits for the state of the session, whose redirect it
+ * gives instead. The render says so where it reads, and the client of the API does not: an action
+ * keeps the `SessionLost` it says itself, as the sign-out does, whose silent sign-in it arms
+ * (#689). One narrow case stays as it was before (#7142): a token refreshed between the
+ * installation's read and the account's makes `/me` answer "open", and the `SessionLost` of the
+ * installation is rethrown (a 500); no code covers it.
+ */
+export async function ledBySession<T>(read: Promise<T>): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (error instanceof SessionLost) {
+      await requestSessionState();
+    }
+    throw error;
+  }
+}
+
 /** The state of the session of the request, read once per request, however many ask. */
 export const requestSessionState = cache(async (): Promise<SessionState> => {
   // Taken before the call: what the API answers is at least as fresh.
   const readAt = Date.now();
-  const answer = await reach(() => serverClient({ session: "optional" }).GET("/me"));
+  let answer;
+  try {
+    answer = await reach(() => serverClient({ session: "optional" }).GET("/me"));
+  } catch (error) {
+    if (error instanceof SessionLost) {
+      return await leadToSignIn();
+    }
+    throw error;
+  }
   if (answer?.data !== undefined) {
     readings.set(answer.data, readAt);
     return { kind: "open", account: answer.data };

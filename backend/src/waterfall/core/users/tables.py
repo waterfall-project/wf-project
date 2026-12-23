@@ -199,8 +199,9 @@ SHIPPED_SCHEDULE: dict[str, object] = {
 class IdentitySyncSchedule(Base):
     """When the platform reads the accounts of the identity provider (WF-ADM-0070, EP-13).
 
-    One row, written by the migrations at its shipped values. A restoration does not keep it: the
-    specification names it not among what a restoration keeps (WF-ADM-0160).
+    One row, written by the migrations at its shipped values. A restoration keeps it, as it keeps
+    the schedule of the backups: the periodicity of the reading of the accounts stays the one set
+    before the restoration (WF-ADM-0160, specification 1.0.8, #6747).
     """
 
     __tablename__ = "identity_sync_schedule"

@@ -9,23 +9,35 @@ Helm, kind and kubectl decide by themselves, without a cluster nor a download.
 
 import ast
 import base64
+import copy
 import hashlib
 import io
 import re
 import tarfile
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from wftools import chart, chartauthority, chartimages, chartk3s, charttrial, kubetools
+from wftools import (
+    chart,
+    chartauthority,
+    chartconsole,
+    chartdata,
+    chartimages,
+    chartk3s,
+    chartreplay,
+    charttrial,
+    kubetools,
+)
 from wftools.chartrun import TrialError
-from wftools.charttrial import Tools, Trial
+from wftools.charttrial import ADMIN, Tools, Trial, hold_the_rest
 from wftools.kubetools import Binary, ToolError
-from wftools.production import HIDDEN, Answer, Browser, Platform, ProductionError
+from wftools.production import Answer, Browser, Platform, ProductionError
+from wftools.productiondoor import DISGUISED, HIDDEN
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
 pytestmark = [pytest.mark.requirement("WF-ARC-0050-A"), pytest.mark.story("US-2800")]
 
@@ -171,7 +183,7 @@ def test_traefik_is_pulled_by_the_digest_of_its_artifact() -> None:
 def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[str] = []
+    seen: list[tuple[str, tuple[str, ...]]] = []
     metrics: list[str] = []
 
     def nothing(*_: object, **__: object) -> None:
@@ -186,8 +198,8 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
     def browser(sent: object) -> object:
         return sent
 
-    def hidden(_browser: object, platform: Platform) -> None:
-        seen.append(platform.domain)
+    def hidden(_browser: object, platform: Platform, paths: tuple[str, ...]) -> None:
+        seen.append((platform.domain, paths))
 
     def metrics_hidden(_browser: object, platform: Platform) -> None:
         metrics.append(platform.domain)
@@ -208,7 +220,7 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
         Tools(["kind"], ["kubectl"], ["helm"]), lambda _: 0, lambda _: (0, "x"), tmp_path, PLATFORM
     )
     trial.hold("a@b.test")
-    assert seen == ["waterfall.localhost"]
+    assert seen == [("waterfall.localhost", (*HIDDEN, *DISGUISED))]
     assert metrics == ["waterfall.localhost"]
 
 
@@ -225,10 +237,11 @@ CONSOLE = "/auth/admin/master/console/"
 
 
 def _answers(path: str, *steps: tuple[str, Answer]) -> dict[str, Answer]:
+    # The steps last: a path of the list another one is redirected to answers as the step says.
     base = PLATFORM.address
-    return {f"{base}{where}": answer for where, answer in steps} | {
-        f"{base}{other}": Answer(404, (), "") for other in HIDDEN if other != path
-    }
+    return {
+        f"{base}{other}": Answer(404, (), "") for other in (*HIDDEN, *DISGUISED) if other != path
+    } | {f"{base}{where}": answer for where, answer in steps}
 
 
 def _moved(to: str) -> Answer:
@@ -257,7 +270,7 @@ def test_the_console_behind_the_front_is_hidden_once_its_redirection_is_followed
         (where.replace("{bare}", bare) or path, _fill(answer, bare)) for where, answer in steps
     ]
     answers = _answers(path, *filled)
-    charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+    chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 def _fill(answer: Answer, bare: str) -> Answer:
@@ -315,7 +328,7 @@ def test_the_console_served_or_the_redirection_elsewhere_is_refused(
     filled = [(where or path, answer) for where, answer in steps]
     answers = _answers(path, *filled)
     with pytest.raises(ProductionError, match=rf"^{re.escape(path)} {ends}.*it is served$"):
-        charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+        chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 @pytest.mark.parametrize("path", HIDDEN)
@@ -330,13 +343,13 @@ def test_a_redirection_to_another_host_is_refused_whatever_it_ends_on(
     answers = _answers(path, (path, _moved(other)))
     answers[other] = ending
     with pytest.raises(ProductionError, match=r"at https://elsewhere\.example.*it is served$"):
-        charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+        chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 @pytest.mark.parametrize("path", HIDDEN)
 def test_a_soft_404_at_the_path_asked_is_accepted_without_any_redirection(path: str) -> None:
     answers = _answers(path, (path, Answer(200, (), SOFT)))
-    charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+    chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 LABEL_AT = 2
@@ -390,10 +403,12 @@ def test_every_command_of_the_trial_is_named_by_what_it_is_for() -> None:
 def test_the_images_are_loaded_by_the_tool_of_kind_and_by_none_on_k3s(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, distribution: str, kind: list[str] | None
 ) -> None:
-    seen: list[tuple[list[str] | None, str, str]] = []
+    seen: list[tuple[list[str] | None, str, str, bool]] = []
 
-    def load(_: object, tool: list[str] | None, name: str, tag: str) -> dict[str, str]:
-        seen.append((tool, name, tag))
+    def load(
+        _: object, tool: list[str] | None, name: str, tag: str, *, former: bool
+    ) -> dict[str, str]:
+        seen.append((tool, name, tag, former))
         return {"front": "sha256:x"}
 
     monkeypatch.setattr(chartimages, "load", load)
@@ -406,4 +421,280 @@ def test_the_images_are_loaded_by_the_tool_of_kind_and_by_none_on_k3s(
         distribution=distribution,
     )
     assert trial.load("cluster", "abc") == {"front": "sha256:x"}
-    assert seen == [(kind, "cluster", "abc")]
+    assert trial.load("cluster", "abc", former=True) == {"front": "sha256:x"}
+    assert seen == [(kind, "cluster", "abc", False), (kind, "cluster", "abc", True)]
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    ("path", "steps"),
+    [
+        ("//auth/admin/", [("//auth/admin/", _moved("/auth/admin")), ("/auth/admin", SOFT)]),
+        (
+            "/auth/realms/waterfall/%2e%2e/master/",
+            [
+                ("/auth/realms/waterfall/%2e%2e/master/", _moved("/auth/realms/master")),
+                ("/auth/realms/master", SOFT),
+            ],
+        ),
+        ("/auth/admin%3B/", [("/auth/admin%3B/", _moved("/auth/admin;")), ("/auth/admin;", SOFT)]),
+        ("/auth/realms/waterfall/..;/master/", [("/auth/realms/waterfall/..;/master/", 400)]),
+        ("/auth/resources/..\\admin/", [("/auth/resources/..\\admin/", 404)]),
+        (
+            "/auth/realms/waterfall/..;/master/",
+            [
+                ("/auth/realms/waterfall/..;/master/", _moved("/auth/realms/master")),
+                ("/auth/realms/master", SOFT),
+            ],
+        ),
+        (
+            "/auth/resources/..;/admin/master/console/",
+            [
+                ("/auth/resources/..;/admin/master/console/", _moved("/auth/admin/master/console")),
+                ("/auth/admin/master/console", SOFT),
+            ],
+        ),
+    ],
+    ids=[
+        "slashes resolved",
+        "dots escaped",
+        "escape decoded",
+        "refused by keycloak",
+        "404",
+        "dots with a parameter resolved by the controller",
+        "dots with a parameter before the console",
+    ],
+)
+def test_a_disguised_path_answered_by_the_front_or_refused_by_keycloak_is_not_served(
+    path: str, steps: list[tuple[str, Answer | int | str]]
+) -> None:
+    # « l'essai du chart le constate sur la console, le royaume master et leurs variantes » : the
+    # front reached by another spelling of the same path, or Keycloak refusing it (400 or 404).
+    filled = [(where, step if isinstance(step, Answer) else _ending(step)) for where, step in steps]
+    chartconsole.check_console_not_served(_console_browser(_answers(path, *filled)), PLATFORM)
+
+
+def _ending(step: int | str) -> Answer:
+    return Answer(step, (), "") if isinstance(step, int) else Answer(200, (), step)
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize("path", DISGUISED)
+def test_a_disguised_path_served_or_sent_to_the_console_fails_the_trial(path: str) -> None:
+    # Served as it is, or sent on to the console: either is the console served, and named.
+    served = _answers(path, (path, Answer(200, (), "console")))
+    named = rf"^{re.escape(path)} ends on 200 at "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        chartconsole.check_console_not_served(_console_browser(served), PLATFORM)
+    # The console as Keycloak serves it: "..;" is resolved, and only its marks tell it.
+    console = Answer(200, (("X-Robots-Tag", "none"),), SOFT)
+    moved = _answers(path, (path, _moved(CONSOLE)), (CONSOLE, console))
+    with pytest.raises(ProductionError, match=rf"{named}.*{CONSOLE}"):
+        chartconsole.check_console_not_served(_console_browser(moved), PLATFORM)
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    ("path", "plain"),
+    [
+        ("/auth/realms/waterfall/..;/master/", "/auth/realms/master"),
+        ("/auth/realms/waterfall/..;x/master/", "/auth/realms/master"),
+        ("/auth/realms/waterfall/.;/x", "/auth/realms/waterfall/x"),
+        ("/auth/realms/waterfall/..;", "/auth/realms"),
+        ("/auth/realms/master;a/.well-known", "/auth/realms/master;a/.well-known"),
+        ("/auth/realms/waterfall/a..;/x", "/auth/realms/waterfall/a..;/x"),
+    ],
+    ids=["..;", "..;x", ".;", "..; last", "parameter of a name", "dots inside a name"],
+)
+def test_dots_with_a_parameter_resolve_as_the_controller_resolves_them(
+    path: str, plain: str
+) -> None:
+    # #7000: Traefik 3.7 takes "..;" for "..", as Tomcat does, and routes the path it resolves; a
+    # parameter after a name is no dot segment, and stays.
+    assert chartconsole.resolved(path) == plain
+
+
+KEYCLOAK_PAGES = {
+    "header of keycloak": Answer(200, (("X-Robots-Tag", "none"),), SOFT),
+    "root of keycloak": Answer(
+        200, (), '<html class="login-pf" lang="en"><meta name="robots" content="noindex, nofollow">'
+    ),
+    "root of keycloak in single quotes": Answer(
+        200, (), "<html class='login-pf' lang='en'><meta name='robots' content='noindex'>"
+    ),
+}
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize("page", KEYCLOAK_PAGES.values(), ids=KEYCLOAK_PAGES.keys())
+@pytest.mark.parametrize(
+    ("path", "reached"),
+    [
+        ("/auth/realms/master", "/auth/realms/master"),
+        ("/auth/realms/waterfall/..;/master/", "/auth/realms/master"),
+    ],
+    ids=["at the path asked", "after the controller resolved it"],
+)
+def test_a_page_of_keycloak_with_noindex_fails_the_trial_on_the_path_asked(
+    path: str, reached: str, page: Answer
+) -> None:
+    # Keycloak says noindex on its pages too, the sign-in of master included: a 200 that bears its
+    # marks is the realm master served, even on the path asked for, as resolved. This path alone is
+    # asked, the page it reaches being another path of the list.
+    steps = [(path, page)] if path == reached else [(path, _moved(reached)), (reached, page)]
+    answers = _answers(path, *steps)
+    named = rf"^{re.escape(path)} ends on 200 at "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        chartconsole.check_console_not_served(_console_browser(answers), PLATFORM, (path,))
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    ("path", "reached"),
+    [
+        ("/auth/realms/master", "/auth/realms/master"),
+        ("/auth/realms/waterfall/..;/master/", "/auth/realms/master"),
+    ],
+    ids=["at the path asked", "after the controller resolved it"],
+)
+def test_the_screen_not_found_of_the_front_without_header_nor_mark_is_accepted(
+    path: str, reached: str
+) -> None:
+    # #7013: the front may lose or never carry any `X-Robots-Tag` (an ingress strips it), and bears
+    # no class of Keycloak: its noindex screen alone is accepted, at the path resolved.
+    screen = Answer(200, (), SOFT)
+    steps = [(path, screen)] if path == reached else [(path, _moved(reached)), (reached, screen)]
+    browser = _console_browser(_answers(path, *steps))
+    chartconsole.check_console_not_served(browser, PLATFORM, (path,))
+
+
+@pytest.mark.story("US-5060")
+def test_a_chart_older_than_us5060_is_held_on_the_console_alone_its_root_leading_to_it() -> None:
+    # #7000: the ingress of a chart older than US-5060 sends all of /auth/ to Keycloak, whose root
+    # leads to the console; it promised the console alone, which the base of an upgrade is held on.
+    console = Answer(200, (("X-Robots-Tag", "none"),), SOFT)
+    older = _console_browser(_answers("/auth/", ("/auth/", _moved(CONSOLE)), (CONSOLE, console)))
+    chartconsole.check_console_not_served(older, PLATFORM, HIDDEN)
+    named = rf"^/auth/ ends on 200 at {re.escape(PLATFORM.address)}{CONSOLE}, "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        chartconsole.check_console_not_served(older, PLATFORM)
+    assert chartconsole.console_said(HIDDEN) == (
+        "the console of Keycloak and its realm master are not served"
+    )
+    assert chartconsole.console_said(chartconsole.SPELT).endswith(
+        f", nor {len(DISGUISED)} spellings of them"
+    )
+
+
+def _replay_trial(tmp_path: Path) -> Trial:
+    tools = Tools(["kind"], ["kubectl"], ["helm"])
+    return Trial(tools, lambda _: 0, lambda _: (0, ""), tmp_path, PLATFORM)
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ({"api": {"replicas": 2}}, {"api": {"replicas": 2}, "bootstrap": {"replay": True}}),
+        (
+            {"bootstrap": {"other": 1}},
+            {"bootstrap": {"other": 1, "replay": True}},
+        ),
+    ],
+    ids=["no bootstrap key", "bootstrap key"],
+)
+def test_the_replay_upgrades_the_chart_with_bootstrap_replay_true_and_keeps_the_values(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    values: dict[str, Any],
+    expected: dict[str, Any],
+) -> None:
+    # The upgrade of the trial carries `bootstrap.replay` true, as the document gives it, without
+    # changing the values the trial goes on with.
+    given: list[Any] = []
+    trial = _replay_trial(tmp_path)
+
+    def upgrade(_: Trial, upgraded: Mapping[str, Any], *, force_conflicts: bool = False) -> None:
+        assert force_conflicts is True
+        given.append(upgraded)
+
+    def rolled_out(_: Trial) -> None:
+        return None
+
+    monkeypatch.setattr(Trial, "upgrade", upgrade)
+    monkeypatch.setattr(Trial, "rolled_out", rolled_out)
+
+    def hold(self: chartreplay.ReplayTrial, address: str) -> str:
+        assert address == ADMIN
+        self.upgrade()
+        return ""
+
+    monkeypatch.setattr(chartreplay.ReplayTrial, "hold", hold)
+    original = copy.deepcopy(values)
+    trial.hold_replay(values)
+    assert len(given) == 1
+    assert given[0]["bootstrap"]["replay"] is True
+    assert given[0] == expected
+    assert values == original
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_only_the_upgrade_of_the_replay_forces_the_conflicts_of_the_server_side_apply(
+    tmp_path: Path,
+) -> None:
+    # On the release applied server-side, Helm 4 refuses to take back `suspend`, held by
+    # `kubectl patch`; the upgrade of the replay asks for it, every other upgrade keeps the refusal.
+    commands: list[list[str]] = []
+
+    def run(command: list[str]) -> int:
+        commands.append(command)
+        return 0
+
+    tools = Tools(["kind"], ["kubectl"], ["helm"])
+    trial = Trial(tools, run, lambda _: (0, ""), tmp_path, PLATFORM)
+    trial.upgrade({})
+    trial.upgrade({}, force_conflicts=True)
+    assert "--force-conflicts" not in commands[0]
+    assert commands[1][-1] == "--force-conflicts"
+    assert commands[1][:-1] == commands[0]
+
+
+def _recorder(seen: list[str], name: str) -> Callable[..., None]:
+    def record(*_: object, **__: object) -> None:
+        seen.append(name)
+
+    return record
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+def test_the_replay_is_played_after_the_restore_test_and_before_the_removal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+    for name in (
+        "scale",
+        "hold_stateless",
+        "hold_restore_test",
+        "hold_replay",
+        "remove",
+        "prepare",
+        "provide",
+        "install",
+        "hold",
+        "hold_provided",
+    ):
+        monkeypatch.setattr(Trial, name, _recorder(seen, name))
+
+    def provided(values: Mapping[str, Any]) -> Mapping[str, Any]:
+        return values
+
+    def send(*_: object) -> Answer:
+        return Answer(200, (), "")
+
+    monkeypatch.setattr(chartdata, "provided_values", provided)
+    browser = Browser(send)
+    hold_the_rest(_replay_trial(tmp_path), {}, browser, ({}, {}, "t"))
+    assert seen.index("hold_restore_test") < seen.index("hold_replay") < seen.index("remove")

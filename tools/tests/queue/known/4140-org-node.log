@@ -1,0 +1,32 @@
+2026-11-20T22:12:32.8581718Z   1) [shared] › e2e/admin.spec.ts:572:1 › enters the node an account is attached to in its cell, among the active nodes of the chart, and removes it @shared 
+2026-11-20T22:12:32.8582449Z 
+2026-11-20T22:12:32.8582706Z     Error: expect(locator).toContainText(expected) failed
+2026-11-20T22:12:32.8583031Z 
+2026-11-20T22:12:32.8584042Z     Locator: getByRole('grid', { name: 'Comptes utilisateurs' }).getByRole('row').filter({ hasText: 'jeanne.3a39f41d8db2@waterfall.test' }).getByRole('combobox', { name: /^Rattachement de/ }).locator('option:checked')
+2026-11-20T22:12:32.8584853Z     Expected substring: "Service des achats"
+2026-11-20T22:12:32.8585133Z     Received string:    "Aucun"
+2026-11-20T22:12:32.8585441Z     Timeout: 10000ms
+2026-11-20T22:12:32.8585619Z 
+2026-11-20T22:12:32.8585703Z     Call log:
+2026-11-20T22:12:32.8586525Z       - Expect "toContainText" getByRole('grid', { name: 'Comptes utilisateurs' }).getByRole('row').filter({ hasText: 'jeanne.3a39f41d8db2@waterfall.test' }).getByRole('combobox', { name: /^Rattachement de/ }).locator('option:checked') with timeout 10000ms
+2026-11-20T22:12:32.8588641Z       - waiting for getByRole('grid', { name: 'Comptes utilisateurs' }).getByRole('row').filter({ hasText: 'jeanne.3a39f41d8db2@waterfall.test' }).getByRole('combobox', { name: /^Rattachement de/ }).locator('option:checked')
+2026-11-20T22:12:32.8589700Z         22 × locator resolved to <option value="" selected>Aucun</option>
+2026-11-20T22:12:32.8590282Z            - unexpected value "Aucun"
+2026-11-20T22:12:32.8590527Z 
+2026-11-20T22:12:32.8590536Z 
+2026-11-20T22:12:32.8590837Z       600 |   await expect(list).not.toHaveAttribute("aria-busy", "true");
+2026-11-20T22:12:32.8591416Z       601 |   if (inService) {
+2026-11-20T22:12:32.8591800Z     > 602 |     await expect(list.locator("option:checked")).toContainText("Service des achats");
+2026-11-20T22:12:32.8592297Z           |                                                  ^
+2026-11-20T22:12:32.8592618Z       603 |     await list.selectOption({ label: "Aucun" });
+2026-11-20T22:12:32.8592984Z       604 |     await expect(list.locator("option:checked")).toHaveText("Aucun");
+2026-11-20T22:12:32.8593288Z       605 |   }
+2026-11-20T22:12:32.8593608Z         at /home/runner/work/wf-project/wf-project/frontend/e2e/admin.spec.ts:602:50
+2026-11-20T22:12:32.8593856Z 
+2026-11-20T22:12:32.8594238Z     Error Context: test-results/admin-enters-the-node-an-a-e58b0-chart-and-removes-it-shared-shared/error-context.md
+2026-11-20T22:12:32.8597393Z   1 failed
+2026-11-20T22:12:32.8598168Z     [shared] › e2e/admin.spec.ts:572:1 › enters the node an account is attached to in its cell, among the active nodes of the chart, and removes it @shared 
+2026-11-20T22:12:32.8598710Z   9 skipped
+2026-11-20T22:12:32.8599092Z   71 passed (4.1m)
+2026-11-20T22:12:32.8753145Z make: *** [Makefile:850: e2e-service] Error 1
+2026-11-20T22:12:33.0165028Z ##[error]Process completed with exit code 2.

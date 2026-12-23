@@ -444,7 +444,39 @@ def read_external_locations(path: Path) -> ExternalLocations:
         raise ValueError(message) from None
 
 
-class ServiceSettings(Settings, KeycloakSettings, StorageSettings):
+MEBIBYTE = 1024 * 1024
+# The limit of the address space of the reading of a workbook deposited, by default (US-5100;
+# EP-39, "La lecture d'un classeur sous limite"): the highest peak of the process apart on the
+# workbooks at the bounds, its imports included, and the heaviest rows it gives the process that
+# serves, which the same limit bounds there (``workbook_reading``), rounded up to a step of 64 MiB.
+# Measured by ``make measure-workbooks`` (``apart``) on 2026-12-19. The peak address space of the
+# process apart (``VmPeak``), as ``RLIMIT_AS`` counts, not its resident size: ``q1``, the lists of
+# ``styles.xml`` together at their bounds, the heaviest, 291.8 MiB, of which 83 to 85 the process
+# ready, its imports done, as it reads the smallest workbook; the ``dxfs`` alone at their bound 248,
+# the text 219; ten million cells of numbers 89, the rows going by chunks (520 held whole). The
+# rows, weighed at what they occupy (#6832): those ten million numbers, 390.4 MiB (``rows``), the
+# heaviest — 384.7 of resident size measured in the process that serves, as they are held. 448 MiB,
+# the step above them: some 15 % over the rows, 54 % over ``q1``. Under 128 MiB, the process apart
+# could read no workbook.
+WORKBOOK_MEMORY = 448 * MEBIBYTE
+LEAST_WORKBOOK_MEMORY = 128 * MEBIBYTE
+
+
+class WorkbookSettings(BaseSettings):
+    """What a process that reads a workbook deposited reads: the limit of that reading (US-5100).
+
+    ``workbook_memory`` is the most address space, in bytes, the process apart that reads a
+    workbook may take (``RLIMIT_AS``): past it, the workbook is refused as a damaged one is, and the
+    process that serves goes on. Its default is measured (``WORKBOOK_MEMORY``); it is not below
+    ``LEAST_WORKBOOK_MEMORY``.
+    """
+
+    model_config = SettingsConfigDict(env_prefix=ENV_PREFIX, frozen=True, extra="ignore")
+
+    workbook_memory: int = Field(default=WORKBOOK_MEMORY, ge=LEAST_WORKBOOK_MEMORY)
+
+
+class ServiceSettings(Settings, KeycloakSettings, StorageSettings, WorkbookSettings):
     """What a service that reaches Keycloak reads: the API, and the worker after it.
 
     ``background_task_retention_days`` is how long the result of a task ended is kept, thirty days
@@ -534,6 +566,9 @@ class ApiSettings(ServiceSettings):
     is given (US-2840); none by default, and then the screen says the metrics unavailable. The
     thresholds of the alerts are those the rules of Prometheus are written with, which it presents
     (``OperatingParameters``).
+    ``database_lock_timeout``, ``database_statement_timeout`` and
+    ``database_idle_transaction_timeout`` bound, in seconds, the sessions of its requests: the wait
+    for a lock, a statement, a transaction idle (``SessionBounds``, US-5080); zero sets none.
     """
 
     api_processes: int = Field(default=1, ge=1)
@@ -552,6 +587,9 @@ class ApiSettings(ServiceSettings):
     storage_usage_threshold: Ratio = Decimal("0.85")
     error_rate_threshold: Ratio = Decimal("0.05")
     error_rate_window_seconds: int = Field(default=300, ge=1)
+    database_lock_timeout: int = Field(default=10, ge=0)
+    database_statement_timeout: int = Field(default=30, ge=0)
+    database_idle_transaction_timeout: int = Field(default=60, ge=0)
 
     def transport_faults(self) -> list[str]:
         """Add Prometheus, when given, which must be reached in ``https://`` (TFX-14)."""
@@ -609,8 +647,9 @@ class ReserveSettings(PlatformSettings):
     the projects to come, three by default, nought to inhibit the reserve (the filling then does
     nothing, the taking finds none and every creation makes its own partitions): a creation takes
     one with no DDL, and makes its own — waiting for a marking that runs — only when the reserve is
-    empty (US-2830/L4). The worker fills
-    the reserve up to it, and the schedule deposits the filling when the reserve holds fewer.
+    empty (US-2830/L4). The worker fills the reserve up to it, and the schedule deposits the
+    filling when the reserve holds fewer. At nought the filling leaves at once, before it takes any
+    lock: it does not even make whole the sets of a reserve that is no longer asked for (#5056).
     """
 
     partition_reserve_size: int = Field(default=3, ge=0)
@@ -915,6 +954,11 @@ def load_reference_restore_settings() -> ReferenceRestoreSettings:
     return _load(ReferenceRestoreSettings)
 
 
+def load_workbook_settings() -> WorkbookSettings:
+    """Read the limit of the reading of a workbook, as ``load_settings`` does (US-5100)."""
+    return _load(WorkbookSettings)
+
+
 def _named(location: tuple[int | str, ...]) -> str:
     """Name the variable of a fault; a fault between several settings names them itself."""
     if not location:
@@ -922,7 +966,7 @@ def _named(location: tuple[int | str, ...]) -> str:
     return f"{ENV_PREFIX}{'_'.join(str(part) for part in location).upper()}: "
 
 
-def _load[Kind: PlatformSettings](kind: type[Kind]) -> Kind:
+def _load[Kind: BaseSettings](kind: type[Kind]) -> Kind:
     # The values come from the environment, which pydantic-settings reads itself.
     from_environment: dict[str, Any] = {}
     try:

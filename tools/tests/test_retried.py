@@ -188,22 +188,20 @@ def test_a_reset_outside_the_copy_of_a_layer_is_not_tried_again(output: str) -> 
 
 @pytest.mark.story("US-4830")
 def test_the_cut_tried_again_is_the_one_the_queue_recognises() -> None:
-    """`retried.CUT` is in the entry of #7125; the run of #6310 keeps its own entry."""
+    """`retried.CUT` is in the entry of #7125, and in no other: the cut names no registry."""
     raw = tomllib.loads(queue.KNOWN.read_text("utf-8"))["known"]
     entry = next(e for e in raw if e["family"] == "la copie d'une couche d'image coupée")
     assert entry["message"] == retried.CUT.pattern
-    docker_hub = next(e for e in raw if e["family"] == "Docker Hub")
-    assert docker_hub["message"].endswith(f"|{retried.CUT.pattern}")
     catalogue = queue.read_catalogue()
-    for run, job, issue in (
-        (50947818626, "service / paths (4/5)", "#7125"),
-        (50947818626, "production / trial", "#7125"),
-        (48865881765, "tools / check", "#6310"),
+    for run, job in (
+        (50947818626, "service / paths (4/5)"),
+        (50947818626, "production / trial"),
+        (48865881765, "tools / check"),
     ):
         failure = queue.Failure(run, job, "a step", message=CUT)
         found = catalogue.classify(failure)[1]
         assert found is not None
-        assert found.issue == issue
+        assert found.issue == "#7125"
 
 
 def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixture[str]) -> None:

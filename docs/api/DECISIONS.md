@@ -17,7 +17,12 @@ contrat d'EP-35 ») et celui du collage d'EP-31 (« La version 1.3.0 : la repris
 `epic/EP-42`. `1.5.0` depuis la reprise de main dans EP-42, qui réunit les deux (« La version
 1.5.0 : la reprise d'EP-43 dans EP-42 »). `1.6.0` depuis le contrat d'EP-38 (US-4460, « La version
 1.6.0 : le contrat d'EP-38 »). `1.7.0` depuis le contrat d'EP-44 (US-4630/L3, « La version 1.7.0 : le
-contrat d'EP-44 »).
+contrat d'EP-44 ») dans `main`, et depuis celui d'EP-39 (US-5070, « La version 1.7.0 : le contrat
+d'EP-39 ») dans `epic/EP-39`. `1.8.0` depuis le contrat d'EP-45 (US-4910/L1, « La version 1.8.0 :
+le contrat d'EP-45 ») dans `main`, et depuis la reprise de main dans EP-39, qui réunit les deux
+`1.7.0` (« La version 1.8.0 : la reprise d'EP-44 dans EP-39 »), dans `epic/EP-39`. `1.9.0` depuis
+la reprise de main dans EP-39 après la livraison d'EP-45, qui réunit les deux `1.8.0` (« La version
+1.9.0 : la reprise d'EP-45 dans EP-39 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -15649,6 +15654,100 @@ d'un bloc copié d'un fichier exporté auparavant, et nomment les mêmes colonne
 écrit les en-têtes nouveaux depuis US-4660/L2, et la description, qui les nomme ici, a été accepté
 par l'auteur le 2026-12-12.
 
+### La version 1.7.0 : le contrat d'EP-39 (US-5070, #6667)
+
+Les modifications de la conception d'EP-39 (« Le contrat »), posées d'un bloc avant le code qui les
+sert, en un seul lot : la part de contrat de #4478, #4694 et #4663, chacune tranchée par l'auteur —
+#4663 le 2026-11-22, option (a), les deux autres au cadrage d'EP-39 du 2026-12-17 —, chacune dans
+l'entrée qui suit.
+
+**`info.version` passe de `1.6.0` à `1.7.0`.** Le lot ajoute un code au catalogue des problèmes
+(`RESTORE_TEST_FAILED`), un paramètre typé (`ProblemParams.reasons`), une énumération
+(`RestoreTestReason`) et un exemple, et précise deux descriptions ; aucune forme ne change ni n'est
+retirée. Écartés : `1.6.0` inchangée, quand un client qui lit `last_restore_test.problem` y
+trouvera un code qu'il ne connaissait pas sous le même numéro ; `2.0.0`, quand rien n'est retiré,
+le précédent de `1.1.0` valant (le front et le service se livrent ensemble, le contrat n'a aucun
+client extérieur). EP-44 porte aussi `1.7.0` sur sa branche : la seconde des deux à reprendre
+`main` passe à `1.8.0` et inscrit la reprise, comme EP-42 l'a fait d'EP-43 (« La version 1.5.0 »).
+Le service ne change pas de comportement par ce lot : US-5080 pose les délais des sessions que
+`ServiceUnavailable` décrit, US-5090 rend le code nouveau et l'écran d'état le traduit.
+
+### `getReadiness` : le réseau interne seul (US-5070, #4478)
+
+Décision de l'auteur au cadrage d'EP-39 (2026-12-17) : la sonde garde `version`, et sa description
+reprend la phrase de `getMetrics` — servie sur le réseau interne du cluster seul (TFX-09,
+WF-SEC-0010), l'entrée publique ne la route pas et répond 404 ; `security` est vide parce que les
+sondes de l'orchestrateur ne portent pas de jeton, et les versions qu'elle donne n'atteignent
+personne au dehors (CTA-11, revue du 2026-11-14). Aucune forme ne change, ni sa fixture
+(`readiness`). Écarté : retirer `version`, qui change une forme et sa fixture pour une sonde que
+l'entrée publique ne sert pas.
+
+### `ServiceUnavailable` : le verrou, la requête et la transaction bornés (US-5070, #4694)
+
+Décision de l'auteur au cadrage d'EP-39 (2026-12-17). La description de `ServiceUnavailable` ne
+citait que la restauration, le fournisseur d'identité et l'interblocage ; elle ajoute la base
+indisponible, `component` à `database`, pour une requête qui n'obtient pas l'un de ses verrous dans
+le délai borné, une requête que la base interrompt pour sa durée et une transaction qu'elle ferme
+pour son inactivité, rien n'étant écrit. La réponse est déjà celle d'US-3020/L1 (#924) pour le
+verrou des écritures d'administration ; US-5080 pose les trois délais aux sessions de l'API.
+Écarté : un code propre pour une requête interrompue, quand le contrat est figé et que la base qui
+ne répond pas à temps est le composant hors d'atteinte du tableau 12. Aucune forme ne change ;
+l'exemple reste `write_interrupted`, un 503 `COMPONENT_UNAVAILABLE` à `database` ayant déjà les
+siens (`installation_not_bootstrapped`).
+
+### `RESTORE_TEST_FAILED` : le motif d'un test de restauration échoué ou manqué (US-5070, #4663)
+
+Décision de l'auteur du 2026-11-22, option (a) de #4663 : un code nouveau du catalogue,
+`RESTORE_TEST_FAILED`, que seul `SystemStatus.last_restore_test.problem` porte — aucune opération
+ne le rend en réponse. Son `status` est `500`, comme le `INTERNAL_ERROR` qu'il remplace (US-2930/L2
+livrait l'option (b) en attendant) : le champ dit un échec, pas le refus d'une requête.
+`params.reasons`, déclaré dans `ProblemParams`, est une liste non vide et sans doublon de motifs,
+dans l'ordre où le test les rencontre, chacun une valeur de `RestoreTestReason`, énumération
+fermée : un motif par cause que le test sait nommer (`waterfall.restore.trial` et
+`waterfall.worker.inventory`, au code du 2026-12-18), et `overdue`.
+
+| Motif | Ce qui est arrivé | Au code du test |
+|---|---|---|
+| `backup_unreadable` | l'archive est absente du compartiment, ou un dump ne répond pas à son empreinte | `UNREADABLE` |
+| `manifest_without_inventory` | le manifeste ne dit pas ce qu'il contient (avant US-2930) : rien à comparer | `WITHOUT_INVENTORY` |
+| `not_restored` | les dumps ne remplacent pas les bases éphémères, ou la migration échoue | `NOT_RESTORED` |
+| `not_started` | l'API éphémère n'est pas prête, la base et le fournisseur d'identité disponibles | `NOT_STARTED` |
+| `not_counted` | les bases restaurées ne se comptent pas | `NOT_COUNTED` |
+| `projects_differ`, `marked_revisions_differ`, `cost_lines_differ`, `identity_accounts_differ` | un compte diffère de celui du manifeste | `<compte>_differ` de `COUNTED` |
+| `indicators_differ` | une révision échantillonnée a gardé d'autres indicateurs | `INDICATORS_DIFFER` |
+| `overdue` | le test n'a pas eu lieu à temps (#4643) | — (US-5090) |
+
+Une liste plutôt qu'un motif unique : le test en joint déjà plusieurs (la plateforme non démarrée,
+puis les comptes qui diffèrent). Écartés : un motif unique ; un statut 409 ou 422, quand le champ ne
+répond à aucune requête ; l'option (b), garder `INTERNAL_ERROR` et l'écrire dans la description,
+qui fait dire à l'écran « Erreur inattendue du service » pour un écart légitime ; l'option (c),
+`problem` nul avec `succeeded` faux, qui ne dit rien du motif. La description de
+`last_restore_test` dit le code et ses motifs, et cite l'exemple nouveau
+`system_status_restore_test_failed` (`getSystemStatus`, `restore_test_failed`) : le test du
+1er juin échoué, la plateforme éphémère comptant un projet de moins que le manifeste, `reasons` à
+`["projects_differ"]`. Le front a dès ce lot la phrase du code (`errors.RESTORE_TEST_FAILED`) et
+le libellé de chaque motif (`enums.RestoreTestReason`), que `make catalogs` exige de toute valeur
+codée par le contrat ; leur lecture sur l'écran d'état vient avec US-5090. Un motif nouveau est une
+modification du contrat.
+
+### La version 1.8.0 : la reprise d'EP-44 dans EP-39 (synchronisation, US-5070b, #6782)
+
+Les deux branches avaient monté le contrat chacune de son côté, de `1.6.0` à `1.7.0` : `main`, avec
+le contrat d'EP-44 (US-4630/L3, « La version 1.7.0 : le contrat d'EP-44 », #6322) ; `epic/EP-39`,
+avec le sien (US-5070, « La version 1.7.0 : le contrat d'EP-39 », #6667). La fusion des textes
+laissait `1.7.0`, un même numéro pour deux contrats différents.
+
+Décision de l'auteur du 2026-12-18 (conception d'EP-39, « Le contrat ») : EP-44 est entré dans
+`main` le premier (#6750), EP-39 est la seconde des deux à reprendre `main`, et le contrat fusionné
+vaut `1.8.0`. Les ajouts d'EP-39 (un code du catalogue des problèmes, un paramètre typé, une
+énumération, un exemple, deux descriptions précisées) sont mineurs par rapport au `1.7.0` de
+`main`, comme ceux d'EP-44 par rapport au `1.6.0`. Aucune forme n'est modifiée ni retirée par la
+reprise, et aucun exemple ne change par elle : les deux contrats ne touchent pas les mêmes schémas.
+Écartées : garder `1.7.0`, deux contrats sous le même numéro ; `2.0.0`, puisque rien n'est retiré.
+Les entrées historiques d'EP-44 et d'EP-39 gardent les numéros qu'elles disaient.
+La règle générale, que la conception d'EP-39 écrit : une version du contrat se fixe à l'entrée dans
+`main` ; un EPIC renumérote la sienne à sa reprise de `main` si `main` a avancé.
+
 ### La version 1.8.0 : le contrat d'EP-45 (US-4910/L1, #6436)
 
 Les modifications de la conception d'EP-45 (« Modifications du contrat », C2 à C7), posées
@@ -15847,6 +15946,25 @@ modifie déjà (120 heures au lieu de 80), saisies à 130 après le collage d'un
 nœud à une même version) : la ligne reste `modified`, sa base celle de la structure principale. Il
 porte le critère d'US-4920 « après la saisie d'une autre cellule de la même ligne, elle est toujours
 présentée modifiée », qu'aucun exemple n'éprouvait sur une ligne déjà modifiée.
+
+### La version 1.9.0 : la reprise d'EP-45 dans EP-39 (synchronisation)
+
+Les deux branches avaient monté le contrat chacune de son côté, de `1.7.0` à `1.8.0` : `main`, avec
+le contrat d'EP-45 (US-4910/L1, « La version 1.8.0 : le contrat d'EP-45 », #6436) ; `epic/EP-39`,
+avec la reprise d'EP-44 (US-5070b, « La version 1.8.0 : la reprise d'EP-44 dans EP-39 », #6782).
+La fusion des textes laissait `1.8.0`, un même numéro pour deux contrats différents.
+
+Décision appliquée de la règle que la conception d'EP-39 écrit (« Le contrat ») : EP-45 est entré
+dans `main` le premier (#7086), EP-39 renumérote le sien à sa reprise de `main`, et le contrat
+fusionné vaut `1.9.0`. Les ajouts d'EP-39 (un code du catalogue des problèmes, un paramètre typé,
+une énumération, un exemple, deux descriptions précisées) sont mineurs par rapport au `1.8.0` de
+`main`, comme ceux d'EP-45 par rapport au `1.7.0`. Aucune forme n'est modifiée ni retirée par la
+reprise, et aucun exemple ne change par elle : les deux contrats ne touchent pas les mêmes schémas,
+et chacun ajoute au catalogue des problèmes un code que l'autre ne connaît pas
+(`RESTORE_TEST_FAILED`, `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`). Écartées : garder `1.8.0`, deux
+contrats sous le même numéro ; `2.0.0`, puisque la reprise ne retire rien — la seule modification
+cassante, `createRevision` en tâche de fond (C1 d'EP-45), est déjà dans le `1.8.0` de `main`. Les
+entrées historiques d'EP-45 et d'EP-39 gardent les numéros qu'elles disaient.
 
 ## Organisation des fichiers
 

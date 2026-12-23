@@ -19,7 +19,7 @@ import pytest
 import yaml
 from test_chartprometheus import container, environment, named, rendered
 
-from wftools import REPOSITORY, chart, charttrial, transport
+from wftools import REPOSITORY, chart, chartplan, transport
 from wftools.chart import ChartError
 
 pytestmark = [pytest.mark.story("US-4410")]
@@ -353,7 +353,7 @@ def test_the_chart_opens_the_port_of_each_exporter_to_its_prometheus_alone() -> 
         port = [{"protocol": "TCP", "port": EXPORTERS[exporter]}]
         assert found["ingress"] == [{"from": [PROMETHEUS_PODS], "ports": port}], exporter
     # The trial of the chart holds that the API, another pod, does not reach them.
-    plan = charttrial.chart_plan(dict.fromkeys(charttrial.PODS, "10.244.0.9"))
+    plan = chartplan.chart_plan(dict.fromkeys(chartplan.PODS, "10.244.0.9"))
     for exporter, port in EXPORTERS.items():
         assert plan.closed[exporter] == (f"waterfall-{exporter}", port)
     # With the Prometheus of the chart, the peers of the operator are not read.
