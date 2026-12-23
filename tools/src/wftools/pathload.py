@@ -42,6 +42,8 @@ PG_BOUND = 5.0
 """The seconds a sample of PostgreSQL may take, inside its container as outside it."""
 
 NAMES = 6
+FAILURES = (OSError, ValueError, LookupError, subprocess.SubprocessError)
+"""What a sample that cannot be read raises; another error ends its thread, never the command."""
 """The names of processes a sample of the host keeps, the busiest first."""
 
 QUERY = """
@@ -67,7 +69,7 @@ def say(line: str) -> None:
 def busy_by_name(
     before: Mapping[int, int], processes: Mapping[int, tuple[str, int]], seconds: float, hertz: int
 ) -> str:
-    """Say the processors used since ``before``, in all then by name of process, the busiest first."""
+    """Say the processors used since ``before``, in all then by process name, the busiest first."""
     used: dict[str, int] = {}
     for pid, (name, ticks) in processes.items():
         used[name] = used.get(name, 0) + max(ticks - before.get(pid, 0), 0)
@@ -197,7 +199,7 @@ def repeat(sample: Callable[[], str], every: float, ended: threading.Event) -> N
     while not ended.wait(every):
         try:
             say(sample())
-        except Exception as error:  # noqa: BLE001 — the measure never fails the paths.
+        except FAILURES as error:
             say(f"sample failed: {type(error).__name__}")
 
 
@@ -214,7 +216,7 @@ def watch(ended: threading.Event, container: str | None) -> list[threading.Threa
             thread.start()
         if container:
             say(addresses())
-    except Exception as error:  # noqa: BLE001 — the measure never fails the paths.
+    except FAILURES as error:
         say(f"measure incomplete: {type(error).__name__}")
     return threads
 
