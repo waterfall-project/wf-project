@@ -604,6 +604,13 @@ Le 2026-12-23 (décision de l'auteur), une montée de Dependabot refusée par l'
   PostgreSQL ou de Redis admet les refus de ce composant dans la fenêtre du remplacement, et eux
   seuls ; le guide de la mise à jour dit l'interruption.
 
+Le 2026-12-23, lots ouverts par le pilote :
+
+- US-4830g #7266 — la reprise de `main` par `epic/EP-36` qui suit EP-39, opus : elle règle #7059,
+  #7186, #7244 et la phrase de #7218 ; US-4830f #7247 l'attend.
+- #7262 — `keycloak / check` échoue quand Maven Central ne répond pas au préchauffage de l'image,
+  deuxième panne de ce genre dans la file (après #5240) : un lot, US-4830h #7267, sonnet, ≈ 40.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
