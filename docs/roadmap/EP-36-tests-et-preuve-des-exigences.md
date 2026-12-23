@@ -571,6 +571,14 @@ Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
   libellés des courbes d'indicateurs sur les axes : un lot ajouté, US-4850e #7208, sonnet, ≈ 100,
   après US-4850d.
 
+Le 2026-12-23 (décision de l'auteur), deux constats venus d'EP-39, livré dans `main` par #7196 :
+
+- #7213 — l'essai de mise à jour admet, depuis US-5170d, le 500 de session perdue dans ses trois
+  passages, et la garde de #7063 n'y est plus tenue ; #7214 — `n_serves` non testé sous les anciens
+  noms d'images : un lot ajouté, US-4830f #7247, sonnet, ≈ 40, après la reprise de `main` par
+  `epic/EP-36` qui suit EP-39 ; `main` ayant le correctif de #7063, il retire l'admission et
+  `n_serves`.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
