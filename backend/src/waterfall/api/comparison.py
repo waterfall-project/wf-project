@@ -57,6 +57,7 @@ from waterfall.core.estimate.interface import (
     compare_revisions,
     compare_united,
     compared_places,
+    counted_hours,
     round_to_cent,
 )
 from waterfall.core.planning.interface import NodeFilters, list_records
@@ -131,7 +132,7 @@ def _united(item: dict[str, Any], ids: dict[str, UUID]) -> UnitedNode[str]:
             None if subproject is None else _identifier(ids, subproject),
             Decimal(line["budgeted_amount"]),
             Decimal(line["reestimated_amount"]),
-            Decimal(0) if hours is None else Decimal(hours),
+            counted_hours(Decimal(line["quantity"]), None if hours is None else Decimal(hours)),
             Decimal(line["base_amount"]),
         )
     return UnitedNode(

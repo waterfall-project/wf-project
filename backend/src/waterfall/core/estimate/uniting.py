@@ -136,7 +136,8 @@ def changes_of(kind: str, differing: Sequence[str]) -> tuple[str, ...]:
 class LineAmounts(NamedTuple):
     """What a line counts in the differences of amounts and in the totals: its keys, its figures.
 
-    ``hours`` none counted as nought, as the totals of a reading count them (``NodeTotals``).
+    ``hours`` its quantity times its hours, nought without, as the totals of a reading count them
+    (``counted_hours``, ``NodeTotals``).
     """
 
     cost_category_id: UUID
