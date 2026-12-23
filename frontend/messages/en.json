@@ -1833,7 +1833,7 @@
         "help": "Number of units of the line."
       },
       "hours": {
-        "help": "Effort of the line, in hours."
+        "help": "Unit effort of the line, in hours: that of one unit of its quantity. The total counts the effort of each line multiplied by its quantity."
       },
       "unitDisbursement": {
         "help": "Disbursement of one unit, apart from the effort."
@@ -1871,7 +1871,7 @@
         "help": "Start date of the task: computed by the server from its links and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
       },
       "finishDate": {
-        "help": "Finish date of the task: computed by the server from its duration and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
+        "help": "Finish date of the task: computed by the server from its duration and the calendar in automatic mode, entered, or deduced from the duration entered, in manual mode; that of a summary comes from its subordinates."
       },
       "progress": {
         "help": "Progress of the task: to do, in progress or done."
@@ -1924,7 +1924,7 @@
         "help": "Quantity of the line at the previous remaining to commit."
       },
       "previousHours": {
-        "help": "Effort of the line, in hours, at the previous remaining to commit."
+        "help": "Unit effort of the line, in hours, at the previous remaining to commit."
       },
       "previousUnitDisbursement": {
         "help": "Unit disbursement of the line at the previous remaining to commit."
@@ -1936,7 +1936,7 @@
         "help": "Quantity left to commit on the line."
       },
       "hours": {
-        "help": "Effort left to commit on the line, in hours."
+        "help": "Unit effort left to commit on the line, in hours: that of one unit of its quantity. The total counts the effort of each line multiplied by its quantity."
       },
       "unitDisbursement": {
         "help": "Unit disbursement of the line, re-estimated."

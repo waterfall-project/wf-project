@@ -288,7 +288,7 @@ mode manuel en tient lieu (`WF-PLA-0020-A`, motif). L'import MS Project, inchang
 
 ## US-5350 — Le total des heures d'une grille compte la quantité de chaque ligne
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-DEV-0050-A`
 - **opérations** : `listNodes`, `updateEstimateLine`
 - **issue** : #7094

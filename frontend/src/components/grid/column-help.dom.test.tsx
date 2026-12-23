@@ -91,6 +91,29 @@ describe("the tooltip of the header of a column", () => {
     );
   });
 
+  it.each([
+    ["fr", "Charge unitaire", "multipliée par sa quantité"],
+    ["en", "Unit effort", "multiplied by its quantity"],
+  ] as const)(
+    "says, in %s, that a line bears a unit effort and that the total counts its quantity [US-5350] [WF-DEV-0050-A]",
+    async (locale, unit, counted) => {
+      renderGrid(locale);
+      const { columns, grid } = CATALOGUES[locale];
+      const header = screen
+        .getAllByRole("columnheader")
+        .find((each) => each.textContent.startsWith(grid.columns.hours));
+      expect.assert(header !== undefined, "the grid has the column of the effort");
+      await userEvent.hover(header);
+      const tooltip = await helpTooltip(columns.estimate.hours.help);
+      expect(tooltip).toHaveTextContent(unit);
+      expect(tooltip).toHaveTextContent(counted);
+      // The grid of the remaining to commit says the same of its own column.
+      expect(columns.remaining.hours.help).toContain(unit);
+      expect(columns.remaining.hours.help).toContain(counted);
+      expect(columns.remaining.previousHours.help).toContain(unit);
+    },
+  );
+
   it("opens on the focus of the keyboard and speaks the language of the reader [WF-IHM-0140-A]", async () => {
     renderGrid("en");
     const header = screen.getByRole("columnheader", { name: /Amount \(reference year\)/ });

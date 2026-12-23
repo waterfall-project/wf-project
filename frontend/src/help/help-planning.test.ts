@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-/** What the help of the grid of the planning says of the date of a milestone (US-5340). */
+/**
+ * What the help of the grid of the planning says of the date of a milestone (US-5340), and of the
+ * finish of a task (US-5350).
+ */
 import { describe, expect, it } from "vitest";
 
 import en from "../../messages/en.json";
@@ -35,13 +38,18 @@ describe("the help of the grid of the planning", () => {
   });
 
   it.each([
-    ["fr", fr, "saisie en mode manuel"],
-    ["en", en, "entered in manual mode"],
+    ["fr", fr, "saisie en mode manuel", "saisie, ou déduite de la durée saisie, en mode manuel"],
+    [
+      "en",
+      en,
+      "entered in manual mode",
+      "entered, or deduced from the duration entered, in manual mode",
+    ],
   ] as const)(
-    "defines, in %s, both dates as entered in manual mode [US-5340]",
-    (_locale, catalogue, manual) => {
-      expect(catalogue.columns.planning.startDate.help).toContain(manual);
-      expect(catalogue.columns.planning.finishDate.help).toContain(manual);
+    "defines, in %s, the start as entered in manual mode, and the finish as entered or deduced from the duration entered [US-5340] [US-5350]",
+    (_locale, catalogue, start, finish) => {
+      expect(catalogue.columns.planning.startDate.help).toContain(start);
+      expect(catalogue.columns.planning.finishDate.help).toContain(finish);
     },
   );
 });

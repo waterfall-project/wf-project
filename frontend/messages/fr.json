@@ -1833,7 +1833,7 @@
         "help": "Nombre d’unités de la ligne."
       },
       "hours": {
-        "help": "Charge de la ligne, en heures."
+        "help": "Charge unitaire de la ligne, en heures : celle d’une unité de sa quantité. Le total compte la charge de chaque ligne multipliée par sa quantité."
       },
       "unitDisbursement": {
         "help": "Débours d’une unité, hors charge de travail."
@@ -1871,7 +1871,7 @@
         "help": "Date de début de la tâche : calculée par le serveur d’après ses liens et le calendrier en mode automatique, saisie en mode manuel ; celle d’une récapitulative vient de ses subordonnées."
       },
       "finishDate": {
-        "help": "Date de fin de la tâche : calculée par le serveur d’après sa durée et le calendrier en mode automatique, saisie en mode manuel ; celle d’une récapitulative vient de ses subordonnées."
+        "help": "Date de fin de la tâche : calculée par le serveur d’après sa durée et le calendrier en mode automatique, saisie, ou déduite de la durée saisie, en mode manuel ; celle d’une récapitulative vient de ses subordonnées."
       },
       "progress": {
         "help": "Avancement de la tâche : à faire, en cours ou terminée."
@@ -1924,7 +1924,7 @@
         "help": "Quantité de la ligne au reste à engager précédent."
       },
       "previousHours": {
-        "help": "Charge de la ligne, en heures, au reste à engager précédent."
+        "help": "Charge unitaire de la ligne, en heures, au reste à engager précédent."
       },
       "previousUnitDisbursement": {
         "help": "Débours unitaire de la ligne au reste à engager précédent."
@@ -1936,7 +1936,7 @@
         "help": "Quantité restant à engager sur la ligne."
       },
       "hours": {
-        "help": "Charge restant à engager sur la ligne, en heures."
+        "help": "Charge unitaire restant à engager sur la ligne, en heures : celle d’une unité de sa quantité. Le total compte la charge de chaque ligne multipliée par sa quantité."
       },
       "unitDisbursement": {
         "help": "Débours unitaire de la ligne, réestimé."
