@@ -1498,9 +1498,9 @@ L4 #7100 — les exemples du noyau calculés en SQL, par une extraction pure con
 `estimate.severities` (#6609) ; chacun retire ses entrées de la liste « en attente ». Les deux
 exemples qui attendaient une fonction qu'EP-44 livre (#6608) sont retirés par US-4820 #6376, après
 la reprise de `main` qui a suivi EP-44 (décision de l'auteur du 2026-12-17). La liste et sa
-tolérance restent pour les sept exemples qui attendent EP-45, arrivés par cette reprise ; EP-45 les
-retire (décision de l'auteur du 2026-12-19) ; leurs tests du harnais sont écrits par US-4730c #7163,
-après L4, qui ferme le premier critère et l'US (décision de l'auteur du 2026-12-22). Restent « en
+tolérance sont restées pour les sept exemples qui attendaient EP-45, arrivés par cette reprise, qu'il
+revenait à EP-45 de retirer (décision de l'auteur du 2026-12-19) ; leurs tests du harnais sont écrits
+par US-4730c #7163, après L4, qui ferme le premier critère et l'US (décision de l'auteur du 2026-12-22). Restent « en
 attente » les cinq exemples qu'EP-46 (US-5240, US-5250) et EP-48 (US-5350) n'ont pas encore livrés,
 que chacun de ces EPIC retire. Un exemple du noyau n'entre jamais dans la liste hors du harnais : la
 liste « en attente » n'en est pas une.
@@ -1603,7 +1603,7 @@ US-4730c, les sept exemples livrés par EP-45 ; la règle des grilles d'une bran
 Pour REV-0110#5fd3 et RIS-0030#16c9, chaque grille ne marque que les valeurs qu'elle montre : cette
 part des deux phrases est au front (`branch-marks.dom.test.tsx`). Le harnais éprouve ce dont elle
 dépend : ce qui diffère de la tâche repoussée n'est que du planning, ce qui diffère de la ligne n'est
-que du devis, et rien de propre à sa tâche ne diffère.
+que du devis, et sa tâche ne diffère que par ses montants, que la grille de planning ne montre pas.
 
 Les sept questions, tranchées selon la recommandation :
 

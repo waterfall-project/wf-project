@@ -10,8 +10,9 @@ union of the branch and of its base (``unite``), from
 Each grid marks a node only by the values it shows, which is the front's part of the two sentences
 (``frontend/src/components/grid/branch-marks.dom.test.tsx``). What it marks by is the core's, and
 held here: a task pushed differs by values of its planning alone, a line carried by values of its
-estimate alone, and the task that bears it by none of its own. The two structures read on a
-database are held by ``test_branch_reading.py``.
+estimate alone, and the task that bears it by its amounts alone, cumulated from its lines
+(``Amounts``), which the grid of the planning does not show. The two structures read on a database
+are held by ``test_branch_reading.py``.
 """
 
 from datetime import date
@@ -23,6 +24,7 @@ import pytest
 
 from waterfall.core.estimate.interface import UnitedNode, unite
 from waterfall.core.estimate.pricing import labour_base_amount
+from waterfall.core.planning.interface import Amounts
 from waterfall.core.planning.scheduling import (
     Calendar,
     Duration,
@@ -44,11 +46,18 @@ HOURS, REST = Decimal(8), Decimal(0)
 WEEK = Calendar((HOURS, HOURS, HOURS, HOURS, HOURS, REST, REST))
 RATE = Decimal("65.00")
 PUSHED, BEARER, LINE = "Réalisation", "Étude", "Câblage"
+AMOUNTS = ("base_amount", "budgeted_amount", "reestimated_amount")
 
 
 def _instant(instant: WorkInstant) -> dict[str, str]:
     """Write an instant of work as a node does."""
     return {"date": instant.day.isoformat(), "hours": str(instant.hours)}
+
+
+def _amounts_of(amounts: Amounts) -> dict[str, str]:
+    """Write the three amounts a node counts, as its facet does."""
+    written = (amounts.base, amounts.budgeted, amounts.reestimated)
+    return {name: str(amount) for name, amount in zip(AMOUNTS, written, strict=True)}
 
 
 def _structure(data: Example, side: str) -> list[UnitedNode[str]]:
@@ -73,6 +82,12 @@ def _structure(data: Example, side: str) -> list[UnitedNode[str]]:
     )
     start = date.fromisoformat(cast("str", data["planning_start"]))
     dated = schedule(Structure(tasks, (), start, CONSTANTS)).tasks
+    hours = cast("dict[str, str]", data["line"])[side]
+    amount = labour_base_amount(Decimal(1), Decimal(hours), RATE)
+    # Without a reference, in the year of reference, the three amounts of the line are one.
+    counted = Amounts(Decimal(hours), amount, amount, amount)
+    # A task counts its lines, as a reading cumulates them: « Étude » bears the line.
+    borne = {BEARER: Amounts() + counted, PUSHED: Amounts()}
     nodes: list[UnitedNode[str]] = []
     for task, (label, duration) in zip(tasks, durations.items(), strict=True):
         placed = dated[task.task_id]
@@ -81,19 +96,13 @@ def _structure(data: Example, side: str) -> list[UnitedNode[str]]:
             "start": _instant(placed.start),
             "finish": _instant(placed.finish),
             "duration": duration,
+            **_amounts_of(borne[label]),
         }
         nodes.append(UnitedNode(f"{side}-{label}", label, "task", None, (), {"task": facet}, None))
-    hours = cast("dict[str, str]", data["line"])[side]
     bearer = f"{side}-{BEARER}"
-    amount = labour_base_amount(Decimal(1), Decimal(hours), RATE)
-    line = {
-        "label": LINE,
-        "bearing_task_node_id": bearer,
-        "hours": hours,
-        "reestimated_amount": str(amount),
-    }
-    borne = {"estimate_line": line}
-    nodes.insert(1, UnitedNode(f"{side}-{LINE}", LINE, "estimate_line", bearer, (), borne, None))
+    line = {"label": LINE, "bearing_task_node_id": bearer, "hours": hours, **_amounts_of(counted)}
+    facets = {"estimate_line": line}
+    nodes.insert(1, UnitedNode(f"{side}-{LINE}", LINE, "estimate_line", bearer, (), facets, None))
     return nodes
 
 
@@ -117,13 +126,20 @@ def _check(data: Example) -> None:
     assert set(pushed.base) == {"task.finish", "task.duration"}
 
     carried = read[LINE]
-    assert (carried.difference, carried.changes) == ("modified", ("reestimated_amount", "other"))
+    assert (carried.difference, carried.changes) == (
+        "modified",
+        ("budgeted_amount", "reestimated_amount", "other"),
+    )
     assert union.nodes[carried.node_id].values["estimate_line"]["hours"] == hours["branch"]
     assert carried.base is not None
     assert carried.base["estimate_line.hours"] == hours["project"]
-    assert set(carried.base) == {"estimate_line.hours", "estimate_line.reestimated_amount"}
-    # Its task is modified by its content alone: no value of its own marks it in the planning.
-    assert (read[BEARER].changes, read[BEARER].base) == ((), {})
+    assert set(carried.base) == {f"estimate_line.{name}" for name in ("hours", *AMOUNTS)}
+    # Its task differs by its amounts alone, no date, duration nor progress: nothing the grid of the
+    # planning shows marks it.
+    bearer = read[BEARER]
+    assert (bearer.difference, bearer.changes) == ("modified", ("other",))
+    assert bearer.base is not None
+    assert set(bearer.base) == {f"task.{name}" for name in AMOUNTS}
 
 
 @pytest.mark.requirement("WF-RIS-0030-A")

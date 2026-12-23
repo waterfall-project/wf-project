@@ -30,6 +30,8 @@ from waterfall.core.estimate.importing import (
     Planned,
     Reference,
     accepted,
+    designated_task,
+    designations,
     entry_of,
     left_behind,
     matched,
@@ -173,9 +175,11 @@ def test_a_filtered_file_updates_the_line_carried_to_150_hours_creates_one_and_l
     for line, current in carried.lines:
         sent = entry_of(line, reference, found.rejected, current)
         assert sent is not None
+        task = designated_task(line, held, designations(held, read.tasks))
+        assert isinstance(task, UUID)
         assert line.task is not None
         draft = drafted(line.task, sent[0], current, named)
-        planned = accepted(held, (line, current), tasks[line.task], sent, draft)
+        planned = accepted(held, (line, current), task, sent, draft)
         assert isinstance(planned, Planned)
         found.planned.append(planned)
     found.left, found.removed = left_behind(held, read, carried.taken)

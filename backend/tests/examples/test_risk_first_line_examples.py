@@ -47,9 +47,9 @@ def test_a_risk_declared_with_a_line_of_200_at_30_percent_has_a_provision_of_60(
 ) -> None:
     # « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa
     # déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette
-    # ligne ajoutée sous la tâche désignée. » That the declaration writes the line under the task of
-    # the own estimate of the lineage designated, and records the two amounts at once, is held on
-    # the base, by
+    # ligne ajoutée sous la tâche désignée. » The line added, alone, is held here; that it is under
+    # the task designated — the declaration writes it under the task of the own estimate of the
+    # lineage designated — and that the two amounts are recorded at once is held on the base, by
     # ``test_a_line_of_200_at_30_percent_gives_a_severity_of_200_and_a_provision_of_60``
     # (``test_risks_first_line.py``).
     data = example("WF-RIS-0010-A#777af2ed0c32")
@@ -73,8 +73,6 @@ def test_a_risk_declared_with_a_line_of_200_at_30_percent_has_a_provision_of_60(
     facet = {"estimate_line": {"label": line["label"]}}
     added = UnitedNode("own-line", line["label"], "estimate_line", designated, (), facet, None)
     union = unite(tasks("main"), [*tasks("own"), added], CONSTANTS)
-    read = union.placed("own-line")
-    assert (read.difference, read.parent_id) == ("added", designated)
     assert [each for each in union.order if union.placed(each).difference == "added"] == [
         "own-line"
     ]
