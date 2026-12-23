@@ -180,7 +180,7 @@ describe("the state of the platform and its backups", () => {
     },
   );
 
-  it("says a list of alerts that is empty in a card of section [WF-IHM-0100-A]", () => {
+  it("says a list of alerts that is empty in a card of section [US-2310]", () => {
     rendered(<AlertList alerts={[]} />, "en");
     const sentence = screen.getByText("No current alert.");
     expect(sentence.closest('[data-slot="section-card"]')).not.toBeNull();

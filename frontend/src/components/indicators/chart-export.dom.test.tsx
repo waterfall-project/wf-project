@@ -173,7 +173,7 @@ describe("the export of a chart", () => {
     expect(option.grid).toMatchObject({ top: 24 + 12 + lines.length * 24 + 6 + 16 + 14 });
   });
 
-  it("bears in the image of a cost curve the legend of the screen, naming the amendment mark, under the head [US-4680] [WF-IHM-0130-A]", async () => {
+  it("bears in the image of a cost curve the legend of the screen, naming the amendment mark, under the head [US-4680]", async () => {
     const user = userEvent.setup();
     const curves = example("cost_curve_amendment") as CurveSeries;
     render(

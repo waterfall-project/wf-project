@@ -358,7 +358,7 @@ describe("the filter of the list on the projects the user contributes to (US-213
 });
 
 describe("the filter of the list by state", () => {
-  it("says the states by default, Créé, Chiffrage and En cours, by a chip, lifted by naming every state (WF-IHM-0130-A, #2916)", async () => {
+  it("says the states by default, Créé, Chiffrage and En cours, by a chip, lifted by naming every state (WF-IHM-0130-A, #2916) [WF-IHM-0060-A]", async () => {
     page.search = "sort_by=code";
     render(
       inFrench(
@@ -379,7 +379,7 @@ describe("the filter of the list by state", () => {
     expect(await lastAddress()).toBe("/?sort_by=code&states=all");
   });
 
-  it("tells a state chosen and the period of the last modification, each lifted with the rest kept (WF-IHM-0130-A, #2916)", async () => {
+  it("tells a state chosen and the period of the last modification, each lifted with the rest kept (WF-IHM-0130-A, #2916) [WF-IHM-0060-A]", async () => {
     page.search = "states=lost&from=2026-03-01T00%3A00%3A00.000Z&sort_by=code";
     render(
       inFrench(

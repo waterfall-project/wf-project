@@ -17,7 +17,7 @@ import {
 const BACKUP = "01926f3a-7c00-7000-8000-000000000907";
 
 describe("what the list of the backups reads of its address", () => {
-  it("reads each filter under the name of the contract, and asks the server for it, with the sort and the page [WF-IHM-0130-A]", () => {
+  it("reads each filter under the name of the contract, and asks the server for it, with the sort and the page", () => {
     const filters = readBackupFilters(
       new URLSearchParams(
         "from=2026-05-31T22:00:00Z&to=2026-06-30T22:00:00Z&origins=scheduled,manual&verifications=failed&is_retained=true&size_bytes_min=1000000000&size_bytes_max=1313656012",

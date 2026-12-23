@@ -706,7 +706,7 @@ describe("the risk matrix as a bubble chart", () => {
 });
 
 describe("the labels of the severity of a risk", () => {
-  it("say the base of the project, not the reference budget, in both languages: the severity is a share of the base the server sets (WF-REF-0160) [WF-REF-0160-A]", () => {
+  it("say the base of the project, not the reference budget, in both languages: the severity is a share of the base the server sets (WF-REF-0160) [US-0740]", () => {
     for (const [language, base, budget] of [
       ["en", /base of the project/, /reference budget/i],
       ["fr", /assiette du projet/, /budget de référence/i],

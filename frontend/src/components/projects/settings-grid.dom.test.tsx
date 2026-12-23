@@ -185,7 +185,7 @@ describe("the grids of the settings of a project", () => {
     },
   );
 
-  it("ask the server for the search of the work breakdown on its labels and its kinds, under the names of its grid [WF-IHM-0130-A]", async () => {
+  it("ask the server for the search of the work breakdown on its labels and its kinds, under the names of its grid", async () => {
     page.search = "contributor_kinds=contributor";
     render(settings());
     await userEvent.type(
@@ -292,7 +292,7 @@ describe("the grids of the settings of a project", () => {
 });
 
 describe("the chips of the filters of the settings of a project", () => {
-  it("tell the kinds of the work breakdown, lifted with the rest of the address kept [WF-IHM-0130-A] (#2916)", async () => {
+  it("tell the kinds of the work breakdown, lifted with the rest of the address kept [WF-IHM-0060-A] (#2916)", async () => {
     page.search = "contributor_kinds=contributor&breakdown_kinds=deliverable";
     render(
       settings(
@@ -305,7 +305,7 @@ describe("the chips of the filters of the settings of a project", () => {
     expect(lastAddress()).toBe(`${PATH}?contributor_kinds=contributor`);
   });
 
-  it("tell the actual costs of the sub-projects, and clear them [WF-IHM-0130-A] (#2916)", async () => {
+  it("tell the actual costs of the sub-projects, and clear them [WF-IHM-0060-A] (#2916)", async () => {
     page.search = "subproject_search=SP&subproject_has_actual_costs=false";
     render(settings(<SubprojectList subprojects={subprojects} actualCosts={false} />));
     const chips = screen.getByRole("list", { name: "Filtres actifs" });
@@ -314,7 +314,7 @@ describe("the chips of the filters of the settings of a project", () => {
     expect(lastAddress()).toBe(`${PATH}?subproject_search=SP`);
   });
 
-  it("tell the capacities and the accounts of the contributors, counted on the button of the filters [WF-IHM-0130-A] (#2916)", async () => {
+  it("tell the capacities and the accounts of the contributors, counted on the button of the filters [WF-IHM-0060-A] (#2916)", async () => {
     page.search = "contributor_kinds=contributor&contributor_is_active=false";
     render(
       settings(

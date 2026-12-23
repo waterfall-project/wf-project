@@ -139,7 +139,7 @@ describe("the shell", () => {
     ["fr", "Compte de Camille Martin, "],
     ["en", "Account of Camille Martin, "],
   ] as const)(
-    "names the button of the account with the initials its avatar shows [WF-IHM-0100-A], in %s",
+    "names the button of the account with the initials its avatar shows [US-1170], in %s",
     (locale, start) => {
       shell({ locale });
       const account = bar().getByRole("button", { name: new RegExp(`^${start}`) });
@@ -150,13 +150,13 @@ describe("the shell", () => {
     },
   );
 
-  it("passes the accented initials of the avatar to the name of the button [WF-IHM-0100-A]", () => {
+  it("passes the accented initials of the avatar to the name of the button [US-1170]", () => {
     shell({ account: { ...account, first_name: "Éric", last_name: "Moreau" } });
     const button = bar().getByRole("button", { name: "Compte de Éric Moreau, ÉM" });
     expect(button.querySelector("[aria-hidden='true']")?.textContent).toBe("ÉM");
   });
 
-  it("names the button of an account without initials by the account alone, with no comma left hanging [WF-IHM-0100-A]", () => {
+  it("names the button of an account without initials by the account alone, with no comma left hanging", () => {
     shell({ account: { ...account, first_name: "", last_name: "" } });
     const button = bar().getByRole("button", { name: "Compte de" });
     expect(button.getAttribute("aria-label")).not.toContain(",");

@@ -88,7 +88,7 @@ describe("the filters of the actual costs on each column [US-4620]", () => {
     ["Poste", "document_item"],
     ["Motif de l’exclusion", "excluded_reason"],
   ] as const)(
-    "write a text of %s in the address, back to the first page [WF-IHM-0130-A]",
+    "write a text of %s in the address, back to the first page [US-4620]",
     async (label, parameter) => {
       page.search = "offset=50&sort_by=amount";
       render(costs(rowsOf("actual_costs")));
@@ -100,7 +100,7 @@ describe("the filters of the actual costs on each column [US-4620]", () => {
     },
   );
 
-  it("write the bounds of the amount as the contract writes an amount, and tell them by a chip [WF-IHM-0130-A]", async () => {
+  it("write the bounds of the amount as the contract writes an amount, and tell them by a chip [WF-IHM-0060-A] [US-4620]", async () => {
     page.search = "amount_min=100.00";
     render(costs(rowsOf("actual_costs")));
     expect(screen.getByRole("list", { name: "Filtres actifs" })).toHaveTextContent(/Montant : /);
@@ -112,7 +112,7 @@ describe("the filters of the actual costs on each column [US-4620]", () => {
     );
   });
 
-  it("offer a text filter on each column kept, written as `passthrough[<column>]`, and tell it by a chip lifted by it [WF-IHM-0130-A]", async () => {
+  it("offer a text filter on each column kept, written as `passthrough[<column>]`, and tell it by a chip lifted by it [WF-IHM-0060-A] [US-4620]", async () => {
     page.search = "passthrough[Fournisseur]=Atelier";
     render(costs(rowsOf("actual_costs")));
     const chips = screen.getByRole("list", { name: "Filtres actifs" });
@@ -136,7 +136,7 @@ describe("the filters of the actual costs on each column [US-4620]", () => {
     );
   });
 
-  it("keep the header and the field of the columns kept the address names when no line is retained, so that the filter can be emptied [WF-IHM-0130-A] (#6495)", async () => {
+  it("keep the header and the field of the columns kept the address names when no line is retained, so that the filter can be emptied [US-4620] (#6495)", async () => {
     page.search = "passthrough[Atelier]=zzz&sort_by=passthrough.Fournisseur&sort_order=asc";
     render(costs(rowsOf("actual_costs_empty")));
     const headers = within(screen.getByRole("grid", { name: "Coûts réels" })).getAllByRole(

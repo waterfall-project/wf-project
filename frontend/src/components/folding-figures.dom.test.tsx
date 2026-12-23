@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe("the cards of figures folded into a summary", () => {
-  it("are folded below 1024 points, where the totals of the grid must stay in view [WF-IHM-0100-A]", () => {
+  it("are folded below 1024 points, where the totals of the grid must stay in view [US-0710]", () => {
     windowOf(false);
     const { container } = render(
       <FoldingFigures title="Key figures">
@@ -49,7 +49,7 @@ describe("the cards of figures folded into a summary", () => {
     expect(container.querySelector("details")).not.toHaveAttribute("open");
   });
 
-  it("are open from 1024 points up [WF-IHM-0100-A]", () => {
+  it("are open from 1024 points up", () => {
     windowOf(true);
     const { container } = render(
       <FoldingFigures title="Key figures">
@@ -59,7 +59,7 @@ describe("the cards of figures folded into a summary", () => {
     expect(container.querySelector("details")).toHaveAttribute("open");
   });
 
-  it("are set anew at the breakpoint without the cards being mounted again [WF-IHM-0100-A]", () => {
+  it("are set anew at the breakpoint without the cards being mounted again", () => {
     const resize = windowOf(false);
     const { container } = render(
       <FoldingFigures title="Key figures">
@@ -79,7 +79,7 @@ describe("the cards of figures folded into a summary", () => {
     expect(details).not.toHaveAttribute("open");
   });
 
-  it("come open in the server's HTML, so that the grid does not move at hydration [WF-IHM-0100-A]", () => {
+  it("come open in the server's HTML, so that the grid does not move at hydration", () => {
     vi.stubGlobal("window", undefined);
     const html = renderToString(
       <FoldingFigures title="Key figures">
@@ -90,7 +90,7 @@ describe("the cards of figures folded into a summary", () => {
     expect(html).toContain("<details open");
   });
 
-  it("are folded after hydrating in a narrow window [WF-IHM-0100-A]", () => {
+  it("are folded after hydrating in a narrow window [US-0710]", () => {
     const element = (
       <FoldingFigures title="Key figures">
         <p>Total</p>
@@ -117,7 +117,7 @@ describe("the cards of figures folded into a summary", () => {
     }
   });
 
-  it("keep what the reader chose while the width does not cross the breakpoint [WF-IHM-0100-A]", () => {
+  it("keep what the reader chose while the width does not cross the breakpoint", () => {
     windowOf(false);
     const { container, rerender } = render(
       <FoldingFigures title="Key figures">
