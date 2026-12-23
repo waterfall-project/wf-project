@@ -735,7 +735,7 @@ test("the copy of a schedule to a declared location is chosen, its location test
 
     // The minute passed, the planners' command deposits the backup due; the worker takes it,
     // verifies it, and copies it.
-    let taken: (Backup & { taken_at: string }) | undefined;
+    let taken: Backup | undefined;
     await expect
       .poll(
         async () => {
