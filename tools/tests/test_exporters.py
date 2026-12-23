@@ -32,8 +32,8 @@ JOBS = {"postgres": "postgres-exporter", "redis": "redis-exporter"}
 IMAGES = {
     "postgres-exporter": "prometheuscommunity/postgres-exporter:v0.21.1@sha256:"
     "3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7",
-    "redis-exporter": "oliver006/redis_exporter:v1.99.0@sha256:"
-    "2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad",
+    "redis-exporter": "oliver006/redis_exporter:v1.100.0@sha256:"
+    "726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9",
 }
 LICENCES = {"postgres-exporter": "Apache-2.0", "redis-exporter": "MIT"}
 """Read on 2026-12-09 from the LICENSE of each project at the version pinned."""

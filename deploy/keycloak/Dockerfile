@@ -100,7 +100,7 @@ FROM ${WATERFALL_MIRROR}adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe082
 
 # Keycloak runs as its own unprivileged user, 1000, that of its image, said again at the end of the
 # stage: the image never runs as root, whatever its base sets.
-FROM ${WATERFALL_MIRROR}keycloak/keycloak:26.8.2-3@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3 AS production
+FROM ${WATERFALL_MIRROR}keycloak/keycloak:26.8.3-0@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222 AS production
 COPY --from=extension /build/target/waterfall-keycloak-extension.jar /opt/keycloak/providers/
 COPY themes/ /opt/keycloak/themes/
 # Liquibase, which migrates the schema of Keycloak at its start, otherwise asks config.liquibase.com
