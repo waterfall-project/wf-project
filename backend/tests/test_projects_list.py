@@ -114,6 +114,7 @@ def test_the_list_is_refused_as_an_unknown_object_to_a_session_that_may_not_cons
 
 
 @pytest.mark.requirement("WF-CYC-0010-A")
+@pytest.mark.requirement("WF-IHM-0130-A")
 def test_without_states_the_projects_in_progress_alone_are_listed(
     api: ContractClient, stage: Scene
 ) -> None:
@@ -208,6 +209,7 @@ def test_the_period_holds_on_the_last_change_its_start_included_and_its_end_excl
     assert listed(api, stage.manager, empty)["meta"]["total"] == 0
 
 
+@pytest.mark.story("US-0920")
 def test_a_period_whose_end_precedes_its_start_is_refused_naming_the_start(
     api: ContractClient, stage: Scene
 ) -> None:
