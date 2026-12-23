@@ -38,3 +38,7 @@ overrides:
   # 8.3.2 (in its last version too). Caret: stays in the major version, which keeps its CommonJS
   # build.
   uuid: "^11.1.1"
+  # GHSA-rfgr-cjwv-66j6 (versions 7.0.0 to 7.8.5), fixed in 7.8.6; pulled by postman-collection,
+  # under Prism, which pins 7.6.3 (7.7.1 in its last version). Scoped to it: the semver 6.3.2 of
+  # Babel is not affected, and stays in its major version. Caret: stays in the major version.
+  "postman-collection>semver": "^7.8.6"
