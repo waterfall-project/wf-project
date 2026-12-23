@@ -375,7 +375,7 @@ chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, 
 # (make images first) and the chart of the branch, rolled back, upgraded again; not executed, and said
 # so, when the base carries no chart (wftools.chartupgrade). A heavy run, as chart-trial is.
 chart-upgrade: export WATERFALL_CHART_CLUSTER ?= waterfall-upgrade-s$(call slot-value,WATERFALL_SLOT)
-chart-upgrade: kube-tools ## Upgrade the chart from the version N (the last published with a chart, or BASE) to the branch under requests none of which may fail, roll back to N on the schema of N+1, upgrade again and see no migration run twice, on a throwaway cluster of kind
+chart-upgrade: kube-tools ## Upgrade the chart from the version N (the last published with a chart, or BASE) to the branch under requests none of which may fail but those a new image of PostgreSQL or Redis refuses, roll back to N on the schema of N+1, upgrade again and see no migration run twice, on a throwaway cluster of kind
 	@$(heavy) $(WFTOOLS).chartupgrade "$(BASE)"
 
 # Keycloak answers before its realm is applied: the application starts once it does, anew at each
