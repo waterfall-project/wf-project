@@ -1,0 +1,14 @@
+2026-12-23T07:19:00.0000001Z   1) [shared] › e2e/planning-service.spec.ts:657:1 › shows the tree read anew by the time the grid is idle after Ctrl+Z 
+2026-12-23T07:19:00.0000002Z 
+2026-12-23T07:19:00.0000003Z     Error: expect(locator).not.toHaveAttribute(expected) failed
+2026-12-23T07:19:00.0000004Z 
+2026-12-23T07:19:00.0000005Z     Locator: getByRole('treegrid', { name: 'Grille de planning' })
+2026-12-23T07:19:00.0000006Z     Error: element(s) not found
+2026-12-23T07:19:00.0000007Z 
+2026-12-23T07:19:00.0000008Z         at settled (/home/runner/work/wf-project/wf-project/frontend/e2e/planning-service.spec.ts:671:42)
+2026-12-23T07:19:00.0000009Z 
+2026-12-23T07:19:00.0000010Z   1 failed
+2026-12-23T07:19:00.0000011Z     [shared] › e2e/planning-service.spec.ts:657:1 › shows the tree read anew by the time the grid is idle after Ctrl+Z
+2026-12-23T07:19:00.0000012Z   95 passed (7.3m)
+2026-12-23T07:19:00.0000013Z make: *** [Makefile:1105: e2e-service] Error 1
+2026-12-23T07:19:00.0000014Z ##[error]Process completed with exit code 2.
