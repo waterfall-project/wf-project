@@ -42,9 +42,10 @@ PG_BOUND = 5.0
 """The seconds a sample of PostgreSQL may take, inside its container as outside it."""
 
 NAMES = 6
+"""The names of processes a sample of the host keeps, the busiest first."""
+
 FAILURES = (OSError, ValueError, LookupError, subprocess.SubprocessError)
 """What a sample that cannot be read raises; another error ends its thread, never the command."""
-"""The names of processes a sample of the host keeps, the busiest first."""
 
 QUERY = """
 SELECT current_setting('max_connections'),
@@ -204,20 +205,23 @@ def repeat(sample: Callable[[], str], every: float, ended: threading.Event) -> N
 
 
 def watch(ended: threading.Event, container: str | None) -> list[threading.Thread]:
-    """Start the threads of the samples; what cannot be read is said, and left out."""
+    """Start the threads of the samples; each one that cannot be read is said, and left out."""
     threads: list[threading.Thread] = []
     try:
         say(f"processors {os.cpu_count()}")
         threads.append(threading.Thread(target=repeat, args=(Host().sample, HOST_EVERY, ended)))
-        if container:
-            database = Database(container)
-            threads.append(threading.Thread(target=repeat, args=(database.sample, PG_EVERY, ended)))
-        for thread in threads:
-            thread.start()
-        if container:
-            say(addresses())
     except FAILURES as error:
         say(f"measure incomplete: {type(error).__name__}")
+    if container:
+        database = Database(container)
+        threads.append(threading.Thread(target=repeat, args=(database.sample, PG_EVERY, ended)))
+    for thread in threads:
+        thread.start()
+    if container:
+        try:
+            say(addresses())
+        except FAILURES as error:
+            say(f"measure incomplete: {type(error).__name__}")
     return threads
 
 

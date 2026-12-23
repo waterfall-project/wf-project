@@ -943,10 +943,11 @@ cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'
 
 # La base qui refuse la connexion un instant dans `service / paths` (#7271, #5177) : l'API journalise
 # `request.database_unreachable` (`ConnectionTimeout`) et répond 503. Ce journal est imprimé par une
-# étape suivante, que `message` ne lit pas (il ne voit que le bloc de Playwright de l'échec) : le
-# symptôme n'y est pas reconnaissable quel que soit le parcours, et l'entrée reste bornée aux deux
-# parcours et aux deux passages où il a été lu. Un autre passage reste « à classer » : y chercher
-# `database_unreachable` dans le journal du job avant de l'ajouter ici.
+# étape suivante, que `message` ne lit pas (il ne voit que le bloc de Playwright de l'échec,
+# #7299) : le symptôme n'y est pas reconnaissable quel que soit le parcours, et l'entrée reste bornée
+# aux deux parcours et aux deux passages où il a été lu. Un autre passage reste « à classer » : y
+# chercher `database_unreachable` dans le journal du job avant de l'ajouter ici. Le refus n'a pas
+# été reproduit : le retrait ou le maintien de la mesure `E2E_LOAD` est suivi par #7298.
 [[known]]
 class = "known flakiness"
 family = "la base refuse la connexion un instant dans service / paths"
@@ -956,4 +957,4 @@ test = 'e2e/planning-service\.spec\.ts:657\b|e2e/risks-service\.spec\.ts:16\b'
 message = 'planning-service\.spec\.ts:671\b|Test timeout of 90000ms exceeded'
 runs = [46060334276, 51270439510]
 frequency = "2 passages (46060334276, le 2026-11-27, file d'`epic/EP-13`, pr-5171, `risks-service.spec.ts:16` ; 51270439510, le 2026-12-23, job 158375065029, file d'`epic/EP-48`, pr-7265, `planning-service.spec.ts:657`)"
-cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s. L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"
+cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s toutes origines confondues (Keycloak, worker, `psql` des parcours et de la mesure compris, pas le seul pool de l'API). L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"

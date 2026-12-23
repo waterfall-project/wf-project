@@ -2,19 +2,19 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The measure beside the paths against the service: what it reads, and that it fails nothing."""
 
+import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
-from typing import TYPE_CHECKING
+import time
+from pathlib import Path
 
 import pytest
 
 from wftools import REPOSITORY, pathload
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 pytestmark = pytest.mark.story("US-5360")
 
@@ -116,6 +116,96 @@ def test_the_exit_code_is_the_commands_and_the_measure_fails_nothing(tmp_path: P
 
     assert done.returncode == 3
     assert "measure incomplete: CalledProcessError" in done.stdout
+
+
+def test_a_runner_without_pressure_leaves_the_database_watched(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """[US-5360] #7271: the sample of the host that cannot start does not take the other with it."""
+    ended = threading.Event()
+    host = pathload.Host
+
+    def answer(command: tuple[str, ...], **_: object) -> subprocess.CompletedProcess[str]:
+        if command[1] == "exec":
+            ended.set()
+            return subprocess.CompletedProcess(command, 0, "260|12|100|service idle:12\n", "")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", answer)
+    monkeypatch.setattr(pathload, "Host", lambda: host(tmp_path))
+    monkeypatch.setattr(pathload, "PG_EVERY", 0.01)
+
+    (database,) = pathload.watch(ended, "postgres")
+    database.join(timeout=30)
+
+    said = capsys.readouterr().out
+    assert "measure incomplete: FileNotFoundError" in said
+    assert "total=12/260 opened=- | service idle:12" in said
+
+
+def test_a_stop_sent_to_the_measure_reaches_the_command(tmp_path: Path) -> None:
+    """[US-5360] #7271: a SIGTERM of the measure is passed on, and the exit code follows."""
+    ready = tmp_path / "ready"
+    # Ready once the file is closed, then asleep in slices (#5887).
+    script = (
+        "import signal, sys, time\n"
+        "signal.signal(signal.SIGTERM, lambda *_: sys.exit(7))\n"
+        f"open({str(ready)!r}, 'w').close()\n"
+        "end = time.monotonic() + 60\n"
+        "while time.monotonic() < end:\n"
+        "    time.sleep(0.05)\n"
+    )
+    environment = {k: v for k, v in os.environ.items() if k != "E2E_SERVICE_DATABASE"}
+    run = subprocess.Popen(
+        (sys.executable, "-m", "wftools.pathload", "--", sys.executable, "-c", script),
+        env=environment,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert run.stdout is not None
+        # The measure says its first line once its own handler is set: a stop sent before would
+        # end it instead of being passed on.
+        assert "processors" in run.stdout.readline()
+        deadline = time.monotonic() + 30
+        while not ready.exists():
+            assert time.monotonic() < deadline, "the command never said it was ready"
+            time.sleep(0.02)
+        run.send_signal(signal.SIGTERM)
+        run.communicate(timeout=30)
+    finally:
+        run.kill()
+        run.wait()
+
+    assert run.returncode == 7
+
+
+def test_the_command_is_not_given_the_environment_of_the_tools() -> None:
+    """[US-5360] #7271: neither VIRTUAL_ENV nor the directory of the tools first in PATH."""
+    own = str(Path(sys.executable).parent)
+    environment = {
+        **{k: v for k, v in os.environ.items() if k != "E2E_SERVICE_DATABASE"},
+        "VIRTUAL_ENV": str(Path(own).parent),
+        "PATH": f"{own}{os.pathsep}{os.environ['PATH']}",
+    }
+    script = (
+        "import json, os; print(json.dumps([os.environ.get('VIRTUAL_ENV'), os.environ['PATH']]))"
+    )
+
+    done = subprocess.run(
+        (sys.executable, "-m", "wftools.pathload", "--", sys.executable, "-c", script),
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
+
+    (given,) = [line for line in done.stdout.splitlines() if not line.startswith("load ")]
+    virtual, path = json.loads(given)
+    assert virtual is None
+    assert own not in path.split(os.pathsep)
+    assert path.split(os.pathsep) == [p for p in os.environ["PATH"].split(os.pathsep) if p != own]
 
 
 @pytest.mark.parametrize(("given", "watched"), [([], False), (["E2E_LOAD=1"], True)])

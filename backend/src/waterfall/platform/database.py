@@ -210,8 +210,10 @@ class UtcDateTime(TypeDecorator[datetime]):
 # ``max_connections`` counts fifteen per process.
 # No overflow (#7271): SQLAlchemy closes a connection of the overflow as soon as it is given back,
 # so each burst opened it anew, each opening bounded by ``CONNECT_TIMEOUT``. The load measured in
-# ``service / paths`` showed bursts of openings on a saturated processor (up to 60 in five seconds);
-# that this is what made a connection refused is supported by it, not observed at the refusal.
+# ``service / paths`` showed bursts of openings on a saturated processor: up to 60 in five seconds,
+# from every session of the server — Keycloak, the worker, the ``psql`` of the paths and of the
+# measure included, not the pool of the API alone. That the overflow is what made a connection
+# refused is a hypothesis the load supports, not observed at the refusal.
 POOL_SIZE = 13
 POOL_OVERFLOW = 0
 OBSERVATION_CONNECTIONS = 2
