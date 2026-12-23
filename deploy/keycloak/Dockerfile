@@ -25,10 +25,10 @@ COPY extension/pom.xml ./
 # while this layer came back CACHED, and `mvn package` downloaded everything again, with no retry, and
 # took a 429 (#4790, runs 45722567147 and 45876627630). The layer is replayed, and exposed to Central,
 # when it changes (pom.xml, or an instruction above it) and when the cache of GitHub Actions evicted
-# it (#5240). The merge queue reads only the cache of its own ref and of main, where the index of
-# `keycloak` holds the old layer with the cache mount: it replays this one on every run of a branch
-# where this layer differs from main's (pom.xml, or an instruction above it), and finds it CACHED
-# only once this layer is main's, that is once this Dockerfile and this pom.xml are in main. On
+# it (#5240). The merge queue reads only the cache of its own ref and of main: it replays this layer
+# on the runs of a branch where it differs from main's (pom.xml, or an instruction above it), a
+# change of main the branch has not taken back included (#7262). Of its jobs, keycloak-image alone
+# then asks Central for keycloak / check and the paths; chart and production build it too. On
 # epic/EP-13 the job `cache` of images.yml replays it too from one run to the next, by a mechanism of
 # BuildKit not established. The price: locally, the repository is no longer kept from one pom.xml to
 # the next, as the old cache mount kept it.

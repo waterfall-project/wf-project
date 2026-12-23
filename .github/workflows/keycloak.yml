@@ -2,13 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # The image of Keycloak (US-0350): built from deploy/keycloak — the extension compiled and tested
-# in it —, started on the service platform with its realm applied, and tried by the tests of
+# in it; in the full tier by the job keycloak-image of ci.yml, loaded here (#7262) —, started on the service platform with its realm applied, and tried by the tests of
 # backend/tests/test_keycloak_*.py, the API that validates its tokens included. images.yml publishes
 # it, at each merge (US-0430).
 name: keycloak
 
 on:
   workflow_call:
+    inputs:
+      tier:
+        required: true
+        type: string
 
 # Reading packages is what pulling the mirror of the images of Docker Hub is (ci.yml, mirror).
 permissions:
@@ -56,7 +60,20 @@ jobs:
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
           cache-dependency-glob: backend/uv.lock
+      - if: inputs.tier == 'full'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: keycloak-image
+          path: ${{ runner.temp }}
+      - if: inputs.tier == 'full'
+        run: make load-keycloak
+        env:
+          KEYCLOAK_ARCHIVE: ${{ runner.temp }}/keycloak-image.tar
+      # In the full tier, the image is loaded and neither make nor Compose builds it (#7262). Posed
+      # on this step, not on the job, whose `env:` holds the secrets that wftools.images searches.
       - run: make check-keycloak
+        env:
+          WATERFALL_KEYCLOAK_LOADED: ${{ inputs.tier == 'full' && '1' || '' }}
       # What the platform said, when it failed to start or to apply the realm.
       - if: failure()
         run: make service-logs SERVICES="keycloak keycloak-front-end keycloak-database openldap"

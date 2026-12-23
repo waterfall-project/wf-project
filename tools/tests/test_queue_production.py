@@ -21,8 +21,9 @@ def test_the_expired_warm_up_of_a_production_trial_is_known_as_the_one_of_keyclo
 
 
 def test_the_expired_warm_up_of_the_check_of_keycloak_is_followed_by_its_own_issue() -> None:
-    # Run 51250623693 (job 158313913071, 2026-12-23): `make check-keycloak` builds the same image,
-    # and its layer `[extension 4/6]` expired at three attempts (#7262).
+    # The failure of run 51250623693 (job 158313913071, 2026-12-23), where the layer `[extension
+    # 4/6]` of `make check-keycloak` expired at three attempts (#7262). The text played is the same
+    # excerpt of the run of 2026-11-27, under the run and the job of 2026-12-23.
     text = (REPOSITORY / "tools" / "tests" / "queue" / "keycloak-warm-up-expired.log").read_text(
         encoding="utf-8"
     )
