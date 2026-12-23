@@ -102,7 +102,7 @@ from waterfall.platform.decimals import rounded_to
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, UnprocessableError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
 
     from sqlalchemy.orm import Session
 
@@ -547,6 +547,63 @@ def _completed(held: Aimed, tasks: Iterable[UUID]) -> UUID | None:
     return next((each for each in tasks if held.tasks[each].progress == COMPLETED), None)
 
 
+@dataclass(frozen=True, slots=True)
+class Matched:
+    """The lines read matched with those of the structure by their lineage.
+
+    ``lines`` each line alone on its lineage, in the order of the file, with the line of the
+    structure it updates, none for one it creates; ``taken`` the lineages of the structure the file
+    carries, those of a line rejected among them; ``rejected`` the lines of a lineage doubled.
+    """
+
+    lines: list[tuple[ReadLine, EstimateLine | None]]
+    taken: set[UUID]
+    rejected: list[dict[str, Any]]
+
+
+def matched(held: Aimed, read: WorkbookRead) -> Matched:
+    """Match each line read with the line of the structure of its lineage; one without creates.
+
+    Pure: the numeric examples replay it (WF-INTF-0100), as ``accepted`` and ``left_behind``.
+    """
+    taken: set[UUID] = {
+        lineage
+        for each in read.rejected
+        if (lineage := lineage_of(each.lineage)) is not None and lineage in held.lines
+    }
+    alone, doubled, twice = alone_on_lineage(read.lines)
+    taken |= twice & held.lines.keys()
+    lines: list[tuple[ReadLine, EstimateLine | None]] = []
+    for line in alone:
+        lineage = lineage_of(line.lineage)
+        current = held.lines.get(lineage) if lineage is not None and lineage not in taken else None
+        if current is not None and lineage is not None:
+            taken.add(lineage)
+        lines.append((line, current))
+    return Matched(lines, taken, doubled)
+
+
+def left_behind(
+    held: Aimed, read: WorkbookRead, taken: Collection[UUID], confirmed: Confirmed | None = None
+) -> tuple[list[UUID], list[UUID]]:
+    """Give the lines of the structure the file no longer carries, then those of them it removes.
+
+    A filtered file leaves alone what it does not carry: it designates part of a differential.
+    ``taken`` the lineages the file carries (``Matched``), ``confirmed`` as ``analyse`` reads it.
+    """
+    if read.scope is not None:
+        return [], []
+    left = {line.node_id: lineage for lineage, line in held.lines.items() if lineage not in taken}
+    removed = [
+        node
+        for node, lineage in left.items()
+        if not started(held, node)
+        and node not in held.provisions
+        and (confirmed is None or str(lineage) in confirmed.removed)
+    ]
+    return list(left), removed
+
+
 def analyse(
     session: Session, held: Aimed, read: WorkbookRead, confirmed: Confirmed | None = None
 ) -> Analysis:
@@ -559,41 +616,16 @@ def analyse(
     reference = reference_of(session, held.project_id)
     named = designations(held, read.tasks)
     found = Analysis(rejected=[reader_rejection(each) for each in read.rejected])
-    taken: set[UUID] = {
-        lineage
-        for each in read.rejected
-        if (lineage := lineage_of(each.lineage)) is not None and lineage in held.lines
-    }
-    alone, doubled, twice = alone_on_lineage(read.lines)
-    found.rejected += doubled
-    taken |= twice & held.lines.keys()
+    carried = matched(held, read)
+    found.rejected += carried.rejected
     # Nothing is written here, so what the pricing of each line reads is read once for all of them.
     with remembering(session):
-        for line in alone:
-            lineage = lineage_of(line.lineage)
-            current = (
-                held.lines.get(lineage) if lineage is not None and lineage not in taken else None
-            )
-            if current is not None and lineage is not None:
-                taken.add(lineage)
-                if ignored_provision(held, current, found):
-                    continue
+        for line, current in carried.lines:
+            if current is not None and ignored_provision(held, current, found):
+                continue
             judging = Judging(locking=confirmed is not None)
             plan(session, (line, current), held, (reference, named), (found, judging))
-    # A filtered file leaves alone what it does not carry: it designates part of a differential.
-    found.left = (
-        []
-        if read.scope is not None
-        else [line.node_id for lineage, line in held.lines.items() if lineage not in taken]
-    )
-    lineages = {line.node_id: str(lineage) for lineage, line in held.lines.items()}
-    found.removed = [
-        node
-        for node in found.left
-        if not started(held, node)
-        and node not in held.provisions
-        and (confirmed is None or lineages[node] in confirmed.removed)
-    ]
+    found.left, found.removed = left_behind(held, read, carried.taken, confirmed)
     if confirmed is not None:
         found.planned = [
             each
@@ -623,11 +655,32 @@ def plan(
     sent = entry_of(line, reference, found.rejected, current)
     if sent is None:
         return
-    entry, role_id = sent
-    draft = judged(session, line, held, (task, entry, current), judging)
+    draft = judged(session, line, held, (task, sent[0], current), judging)
     if isinstance(draft, list):
         found.rejected.extend(draft)
         return
+    planned = accepted(held, read, task, sent, draft)
+    if isinstance(planned, Planned):
+        found.planned.append(planned)
+    else:
+        found.rejected.append(planned)
+
+
+def accepted(
+    held: Aimed,
+    read: tuple[ReadLine, EstimateLine | None],
+    task: UUID,
+    sent: tuple[LineEntry, UUID | None],
+    draft: Draft,
+) -> Planned | dict[str, Any]:
+    """Give what a line judged writes, and the columns it changes; or its rejection.
+
+    ``read`` the line and the one it updates, none for one it creates; ``sent`` its entry and its
+    role (``entry_of``), ``draft`` the line as its entry leaves it. Rejected on the main structure
+    under a completed task, or when it leaves one (#1767).
+    """
+    line, current = read
+    entry, role_id = sent
     fields: tuple[str, ...] = ()
     if current is not None:
         before = held.bearers[current.node_id]
@@ -638,9 +691,8 @@ def plan(
     completed = _completed(held, concerned)
     if completed is not None:
         params = {"missing_condition": TASK_NOT_COMPLETED, "tasks": [named_task(held, completed)]}
-        found.rejected.append(rejection(line, STATE_FORBIDS_OPERATION, params))
-        return
-    found.planned.append(Planned(line, task, entry, current, role_id, draft.label, fields))
+        return rejection(line, STATE_FORBIDS_OPERATION, params)
+    return Planned(line, task, entry, current, role_id, draft.label, fields)
 
 
 def judge_hours(session: Session, held: Aimed, reference: Reference, found: Analysis) -> None:

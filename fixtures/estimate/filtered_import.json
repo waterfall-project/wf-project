@@ -1,0 +1,18 @@
+{
+  "summary": "Le devis filtré d'un différentiel réimporté sur lui (WF-INTF-0100) : le différentiel porte « Câblage » et ses lignes « Pose » de 130 heures et « Repérage » de 15 heures, « Essais » et sa ligne « Mesures » de 40 heures. Le fichier ne porte que « Pose », passée de 130 à 150 heures, et « Raccordement » de 20 heures, sans identifiant, sous « Câblage ». L'import met à jour « Pose », crée « Raccordement », et ne touche ni « Repérage », ni « Essais », ni « Mesures ».",
+  "examples": ["WF-INTF-0100-A#f5dac2104252"],
+  "scope": "Filtré : ce que l'avenant « Avenant 2 » ajoute et modifie",
+  "role": "TECH",
+  "tasks": ["Câblage", "Essais"],
+  "lines": [
+    {"label": "Pose", "task": "Câblage", "hours": "130"},
+    {"label": "Repérage", "task": "Câblage", "hours": "15"},
+    {"label": "Mesures", "task": "Essais", "hours": "40"}
+  ],
+  "file": [
+    {"label": "Pose", "task": "Câblage", "hours": "150", "identified": true},
+    {"label": "Raccordement", "task": "Câblage", "hours": "20", "identified": false}
+  ],
+  "differences": [["updated", "Pose", ["hours"]], ["added", "Raccordement", []]],
+  "absent": ["Repérage", "Mesures"]
+}
