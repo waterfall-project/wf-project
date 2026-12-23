@@ -12,7 +12,7 @@
 # the major version of the server of the platform, 18 (#982).
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
-FROM ${WATERFALL_MIRROR}python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS python
+FROM ${WATERFALL_MIRROR}python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS python
 
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app
@@ -20,7 +20,7 @@ WORKDIR /app
 # uv is copied from its own image, pinned by the digest of its index like the base (the image of the
 # end-to-end paths, deploy/e2e/Dockerfile, does the same), where `pip install` took it from PyPI
 # with no hash to check.
-FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # The environment of the distribution, without its development dependencies, the package installed
 # in it rather than linked to its sources, on the Python of the base image. uv stays in this stage.

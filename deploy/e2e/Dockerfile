@@ -22,7 +22,7 @@ ADD --checksum=sha256:3fb5d1f13014c18cc54945bc177c58a9056a482dada031e17d12cf2e69
 RUN tar --extract --gzip --file /docker.tgz --directory / docker/docker
 
 # uv, which installs the Python of the tools and is left out of the image.
-FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # The tag follows the version of @playwright/test frontend/pnpm-lock.yaml resolves, which
 # tools/tests/test_e2eimage.py holds: its browser is the one that version expects.
