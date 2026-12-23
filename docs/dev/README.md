@@ -1091,7 +1091,9 @@ symbols of the points, and the legend that shows them — are drawn only if the 
 layout reads the preference with the account and passes it through `ChartPatternsProvider`
 (`chart/patterns.tsx`); `Chart` alone reads it and puts it in the palette (`ChartPalette.patterns`)
 the option receives, which makes the export follow the preference of whoever exports. The Gantt
-and the timelines keep their marks (`readPalette` without the preference).
+and the timelines keep their marks (`readPalette` without the preference). At 360 points, the bars
+of a workload plan of some forty months are too narrow to show their pattern; the table of the
+values, under the chart, gives the amounts of each role (accepted limit, #7218).
 
 The workload plan of the project (`…/workload`, FBS-4.4.4) is wired to the service (EP-07,
 US-1520): the page no longer carries the notice of the mock-up (`MockupNotice`), `getProjectWorkload`

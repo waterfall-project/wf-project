@@ -1092,6 +1092,9 @@ compte », désactivé par défaut) : la mise en page racine lit la préférence
 passe par `ChartPatternsProvider` (`chart/patterns.tsx`) ; `Chart` la lit seul et la met dans la
 palette (`ChartPalette.patterns`) que reçoit l'option, ce qui fait suivre l'export à la préférence
 de qui exporte. Le Gantt et les chronologies gardent leurs marques (`readPalette` sans préférence).
+À 360 points, les barres d'un plan de charge d'une quarantaine de mois sont trop étroites pour
+montrer leur motif ; le tableau des valeurs, sous le graphique, donne les montants de chaque rôle
+(limite acceptée, #7218).
 
 Le plan de charge du projet (`…/workload`, FBS-4.4.4) est branché sur le service (EP-07, US-1520) :
 la page ne porte plus la note de la maquette (`MockupNotice`), `getProjectWorkload` rend la charge,
