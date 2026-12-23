@@ -4142,7 +4142,11 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   `download.createReadStream()`, never `download.path()`, which Playwright refuses to a remote
   browser. `wftools.e2eimage run` is made for the chain: root in the image, Docker's socket at its
   path on a runner, `DOCKER_HOST` unread. On a workstation, without `E2E_IMAGE`, the paths play on
-  the workstation, with the browser of `make e2e-chromium`. `front-image.yml` builds and starts the
+  the workstation, with the browser of `make e2e-chromium`. With `E2E_LOAD`, which `service.yml`
+  sets, `wftools.pathload` plays `playwright test` and prints beside it, on lines that open with
+  `load ` and carry the time in UTC, the load of the runner (every two seconds) and the connections
+  to PostgreSQL (every five, against `max_connections`), without any text of a statement; it does
+  not change the outcome of the paths (#7271). `front-image.yml` builds and starts the
   production image of the front, which `images.yml` publishes only after the merge, at both tiers
   (`make check-front-image`): the `front-image` family wakes on what makes it —
   `frontend/Dockerfile` and its `.dockerignore`, `next.config.ts`, `package.json`, `pnpm-lock.yaml`,

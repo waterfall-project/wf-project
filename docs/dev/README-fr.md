@@ -4185,7 +4185,11 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   jamais par `download.path()`, que Playwright refuse à un navigateur distant. `wftools.e2eimage
   run` est fait pour la chaîne : root dans l'image, la socket de Docker à son chemin d'un runner,
   `DOCKER_HOST` non lu. Sur un poste, sans `E2E_IMAGE`, les parcours se jouent sur le poste, avec
-  le navigateur de `make e2e-chromium`. `front-image.yml` construit et démarre l'image de
+  le navigateur de `make e2e-chromium`. Avec `E2E_LOAD`, que `service.yml` pose, `wftools.pathload`
+  joue `playwright test` et imprime à côté, sur des lignes qui commencent par `load ` et portent
+  l'heure UTC, la charge du runner (toutes les deux secondes) et les connexions à PostgreSQL
+  (toutes les cinq, contre `max_connections`), sans texte de requête ; il ne change pas l'issue des
+  parcours (#7271). `front-image.yml` construit et démarre l'image de
   production du front, que `images.yml` ne publie qu'après la fusion, aux deux paliers
   (`make check-front-image`) : la famille `front-image` se réveille sur ce qui la fait —
   `frontend/Dockerfile` et son `.dockerignore`, `next.config.ts`, `package.json`, `pnpm-lock.yaml`,

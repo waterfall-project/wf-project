@@ -15,6 +15,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from psycopg import errors
+from sqlalchemy import event
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
@@ -129,6 +130,31 @@ def test_a_pool_spent_for_longer_than_its_timeout_is_the_database_out_of_reach(
             each.close()
     assert is_unreachable(spent.value)
     assert elapsed < POOL_TIMEOUT + 1
+
+
+@pytest.mark.story("US-5360")
+def test_a_second_burst_of_requests_opens_no_connection_the_first_one_opened(
+    database: Database,
+) -> None:
+    # #7271: thirteen connections held together then given back are all kept, so that the next burst
+    # opens none; with an overflow, those of the overflow would be closed and opened again, each
+    # within CONNECT_TIMEOUT.
+    opened: list[object] = []
+
+    def burst() -> None:
+        held = [database.engine.connect() for _ in range(POOL_SIZE + POOL_OVERFLOW)]
+        for each in held:
+            each.close()
+
+    assert POOL_SIZE + POOL_OVERFLOW == 13
+
+    def record(connection: object, _record: object) -> None:
+        opened.append(connection)
+
+    burst()
+    event.listen(database.engine, "connect", record)
+    burst()
+    assert opened == []
 
 
 def driver_failure(driver: psycopg.Error) -> OperationalError:
