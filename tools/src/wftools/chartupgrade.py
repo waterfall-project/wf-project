@@ -23,9 +23,9 @@ under (#3726): a commit labels its images, whose digests are thus never those of
 On a cluster of kind made for it, as ``wftools.charttrial`` makes its own, N is installed, two
 instances of the API and two of the front, and the first administrator signs in. Then, the session
 of that administrator held through each passage by requests none of which may fail, but those a new
-image of PostgreSQL or Redis refuses (below) (``wftools.chartload``), whose cookies are the same from the first to the last — no one is signed
-out (WF-EXP-0030-A) —, and the pods of the data components, PostgreSQL, Redis and the storage, the
-same through all, none replaced nor restarted:
+image of PostgreSQL or Redis refuses (below) (``wftools.chartload``), whose cookies are the same
+from the first to the last — no one is signed out (WF-EXP-0030-A) —, and the pods of the data
+components, PostgreSQL, Redis and the storage, the same through all, none replaced nor restarted:
 
 - the upgrade to N+1: its migrations first, by the hook of the chart, then the instances one by
   one — every pod of the platform's images is of N+1, and was made after the migrations ended —;

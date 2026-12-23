@@ -23,6 +23,7 @@ from wftools import chart, chartload
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping
+    from typing import Any
 
     from wftools.chartload import Tally
 
@@ -72,17 +73,21 @@ def look(
     if code != 0:
         return None
     ended = time.monotonic()
+    listed: list[dict[str, Any]] = json.loads(listing)["items"]
+    sliced: list[dict[str, Any]] = json.loads(slices)["items"]
+    endpoints: list[dict[str, Any]] = []
+    for item in sliced:
+        endpoints += item.get("endpoints") or []
     pods = {
         item["metadata"]["uid"]: (
             item["metadata"].get("labels", {}).get(chartload.COMPONENT, ""),
             frozenset(container["image"] for container in item["spec"]["containers"]),
         )
-        for item in json.loads(listing)["items"]
+        for item in listed
     }
     routed = frozenset(
         endpoint["targetRef"]["uid"]
-        for item in json.loads(slices)["items"]
-        for endpoint in item.get("endpoints") or []
+        for endpoint in endpoints
         if endpoint.get("conditions", {}).get("ready", True) and "targetRef" in endpoint
     )
     return Look(began, ended, pods, routed)
@@ -121,11 +126,8 @@ def windows_of(looks: list[Look]) -> list[Window]:
     """
     found: list[Window] = []
     for component in REFUSALS:
-        old = {
-            uid: images
-            for uid, (of, images) in (looks[0].pods if looks else {}).items()
-            if of == component
-        }
+        first = [(uid, pod) for look in looks[:1] for uid, pod in look.pods.items()]
+        old = {uid: images for uid, (of, images) in first if of == component}
         start = None
         for seen in looks:
             if seen.routed & old.keys():

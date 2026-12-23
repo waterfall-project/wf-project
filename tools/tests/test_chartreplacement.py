@@ -14,8 +14,8 @@ import pytest
 from wftools import chartload, chartreplacement
 from wftools.chartload import Tally
 from wftools.chartreplacement import Look, Window
-from wftools.chartupgrade import Upgrade, Version
 from wftools.charttrial import Tools, Trial
+from wftools.chartupgrade import Upgrade, Version
 from wftools.production import Browser, Platform, ProductionError
 
 if TYPE_CHECKING:
@@ -208,9 +208,7 @@ class Replaced:
         return 0, json.dumps({"items": [pod]})
 
 
-def under_load(
-    cluster: Replaced, folder: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def under_load(cluster: Replaced, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Run a passage that replaces the pod, a request refused by the database meanwhile."""
     held = Tally(sent=chartload.LEAST)
 
