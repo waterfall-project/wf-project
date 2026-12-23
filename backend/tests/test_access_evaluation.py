@@ -70,7 +70,7 @@ import asked_work_breakdown
 import asked_workload
 import pytest
 from access_rows import ADMINISTRATION, role
-from fastapi import Depends
+from fastapi import Depends, params
 from fastapi.routing import APIRoute
 from realm import KEY, TestRealm
 from sqlalchemy import insert, select
@@ -632,6 +632,15 @@ BY_COMMAND = {"requestExport"}
 BY_KIND = asked_imports.BY_KIND
 
 
+def depends_of(route: APIRoute) -> list[params.Depends]:
+    """Give the dependencies of a route that ``Depends`` declares, the guards among them.
+
+    FastAPI types a dependency of a route as a ``Depends`` or a type form (0.168): the guards are
+    declared by ``Depends``.
+    """
+    return [depends for depends in route.dependencies if isinstance(depends, params.Depends)]
+
+
 def asked(route: APIRoute) -> tuple[str, ...]:
     """Give the permissions a route asks for, by its dependencies, on a project or not.
 
@@ -639,7 +648,7 @@ def asked(route: APIRoute) -> tuple[str, ...]:
     """
     return tuple(
         permission
-        for depends in route.dependencies
+        for depends in depends_of(route)
         if isinstance(depends.dependency, Requires | RequiresProject)
         for permission in (
             *depends.dependency.permissions,
@@ -656,7 +665,7 @@ def named(route: APIRoute) -> tuple[str, ...]:
     """
     return tuple(
         permission
-        for depends in route.dependencies
+        for depends in depends_of(route)
         if isinstance(depends.dependency, Requires | RequiresProject)
         for permission in (*depends.dependency.permissions, *depends.dependency.one_of[:1])
     )
@@ -664,7 +673,7 @@ def named(route: APIRoute) -> tuple[str, ...]:
 
 def on_project(route: APIRoute) -> str | None:
     """Give the quality on its project a route asks for, if it evaluates one."""
-    for depends in route.dependencies:
+    for depends in depends_of(route):
         guard = depends.dependency
         if isinstance(guard, RequiresProject):
             if guard.manager:
@@ -680,7 +689,7 @@ def inactive(route: APIRoute) -> str | None:
     return next(
         (
             depends.dependency.permission
-            for depends in route.dependencies
+            for depends in depends_of(route)
             if isinstance(depends.dependency, RequiresForInactive)
         ),
         None,
@@ -692,7 +701,7 @@ def by_field(route: APIRoute) -> dict[str, str] | None:
     return next(
         (
             dict(depends.dependency.permissions)
-            for depends in route.dependencies
+            for depends in depends_of(route)
             if isinstance(depends.dependency, RequiresByField)
         ),
         None,
@@ -789,7 +798,7 @@ def test_an_operation_guarded_by_the_nature_of_its_structure_declares_the_own_es
     held = {
         name: depends.dependency.own_estimate
         for name, route in routes.items()
-        for depends in route.dependencies
+        for depends in depends_of(route)
         if isinstance(depends.dependency, RequiresByNature)
     }
     assert held == asked_rebases.OWN_ESTIMATE
@@ -814,7 +823,7 @@ def test_every_writing_judged_field_by_field_declares_the_permission_of_each_fie
     assert {name: fields for name, fields in held.items() if fields is not None} == BY_FIELD
     declared = operations(contract)
     for name in BY_FIELD:
-        dependencies = [depends.dependency for depends in routes[name].dependencies]
+        dependencies = [depends.dependency for depends in depends_of(routes[name])]
         reading = [i for i, each in enumerate(dependencies) if isinstance(each, Requires)]
         guard = [i for i, each in enumerate(dependencies) if isinstance(each, RequiresByField)]
         assert reading, name
@@ -911,7 +920,7 @@ def test_every_list_that_asks_for_deactivated_objects_checks_its_reading_first(
     for name, route in served_routes(services).items():
         if name not in INACTIVE:
             continue
-        dependencies = [depends.dependency for depends in route.dependencies]
+        dependencies = [depends.dependency for depends in depends_of(route)]
         reading = [i for i, each in enumerate(dependencies) if isinstance(each, Requires)]
         guard = [i for i, each in enumerate(dependencies) if isinstance(each, RequiresForInactive)]
         assert reading, name
