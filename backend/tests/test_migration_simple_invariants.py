@@ -141,13 +141,16 @@ def plans(engine: Engine) -> set[UUID]:
 
 
 def a_key_twice_tells(connection: Connection, project: UUID, created: UUID) -> None:
-    """Check that a key added again to a partition, of the same definition, still counts."""
+    """Check that a key added twice to a partition counts twice, though both read alike."""
     with connection.begin_nested() as doubled:
-        key = f"ALTER TABLE node_p_{created.hex} ADD UNIQUE (project_id, id, kind)"
-        connection.execute(text(key))
-        more = partition_parts(connection, created)
-        # The constraint and its index.
-        assert len(more) == len(partition_parts(connection, project)) + 2
+        key = "ALTER TABLE node_p_{} ADD UNIQUE (project_id, id, kind)"
+        connection.execute(text(key.format(project.hex)))
+        connection.execute(text(key.format(created.hex)))
+        once = partition_parts(connection, created)
+        assert partition_parts(connection, project) == once
+        connection.execute(text(key.format(created.hex)))
+        # The constraint and its index, which differ from the first by their made up names alone.
+        assert len(partition_parts(connection, created)) == len(once) + 2
         doubled.rollback()
 
 
