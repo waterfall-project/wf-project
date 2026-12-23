@@ -15877,6 +15877,19 @@ Exemples engendrés par `wftools.mockmilestonedated` — à part de `mockgesture
 mille lignes : `task_milestone_dated`, « Fin du lot 3.2 » passé en mode manuel avec son seul début,
 le 24 mai 2027 ; `task_milestone_dates_refused`, un début le 24 et une fin le 28 envoyés ensemble.
 
+### Le total des heures d'une grille compte la quantité (US-5350, #7095)
+
+Décision de l'auteur du 2026-12-19, portée par la spécification 1.0.16 (WF-DEV-0050, #7091). Le
+contrat disait `NodeTotals.hours` la somme des heures des lignes retenues, sans dire lesquelles : le
+service sommait la charge unitaire, 10 h là où le plan de charge et le fichier du devis en comptent
+30 pour une ligne de quantité 3 (#6892). Désormais, `NodeTotals.hours` est la somme, sur les lignes
+retenues, de leur quantité multipliée par leur charge, une ligne sans charge comptant zéro ;
+`EstimateLineFacet.hours` se dit charge unitaire, et ne change pas. La règle vaut partout où
+`NodeTotals` est rendu — la lecture d'une structure, la réponse d'une écriture, la comparaison
+(`totals`, `base_totals`) —, et l'écart `NodeTotalsDelta.hours` la suit. Aucune forme ne change, et
+la version reste celle de l'entrée d'US-5340. Écartés : aucun total pour une grandeur unitaire ; une
+colonne « Heures totales » de plus ; laisser la comparaison sommer la charge unitaire.
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

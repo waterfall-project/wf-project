@@ -1712,6 +1712,9 @@ NodeTotals:
     lines included: it is not the reference budget, reduced by the provisions according to
     WF-RIS-0050. Under a filter of the line, `task_count` is 0: the tasks that bear the retained
     lines are not counted (#2699).
+    `hours` is the sum, over the retained lines, of their quantity multiplied by their effort
+    (`EstimateLineFacet.quantity`, `EstimateLineFacet.hours`), as the workload plan counts them; a
+    line without effort counts zero (WF-DEV-0050; #7095).
   properties:
     task_count: { type: integer, minimum: 0 }
     estimate_line_count: { type: integer, minimum: 0 }
@@ -2292,8 +2295,9 @@ EstimateLineFacet:
     hours:
       anyOf: [{ $ref: ../common.yaml#/Hours }, { type: 'null' }]
       description: >-
-        The effort of a labour line; null for a line without a role, which carries none
-        (WF-DEV-0020).
+        The unit effort of a labour line, as entered: that of one unit of its quantity. The totals
+        count it multiplied by the quantity (`NodeTotals.hours`, WF-DEV-0050; #7095). Null for a
+        line without a role, which carries none (WF-DEV-0020).
     unit_disbursement:
       anyOf: [{ $ref: ../common.yaml#/Money }, { type: 'null' }]
       description: >-

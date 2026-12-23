@@ -288,7 +288,9 @@ def test_a_task_sums_the_lines_under_it_and_the_totals_all_of_them(
         assert Decimal(node["task"][amount]) == sums[node["node_id"]]
     totals = answer["totals"]
     assert Decimal(totals[amount]) == sum(Decimal(n["estimate_line"][amount]) for n in lines(items))
-    hours = [Decimal(node["estimate_line"]["hours"] or 0) for node in lines(items)]
+    # The hours of a line are those of one unit: the total counts its quantity (US-5350).
+    borne = [node["estimate_line"] for node in lines(items)]
+    hours = [Decimal(line["quantity"]) * Decimal(line["hours"] or 0) for line in borne]
     assert Decimal(totals["hours"]) == sum(hours)
 
 
