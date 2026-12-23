@@ -290,6 +290,25 @@ test("draws the risk matrix of the portfolio as a bubble chart in place of the t
   expect(download?.suggestedFilename()).toBe("matrice-des-risques-portefeuille-2026-06-03.png");
 });
 
+test("says it is the mock-up on the list of the projects and on the aggregated workload against the fake back alone @shared [US-5360] (#5156)", async ({
+  page,
+}) => {
+  // Against the fake back one note on each screen, against the service none. The note is read once
+  // what the server rendered beside it is shown, never on a screen still loading.
+  const notes = page.getByRole("main").getByText(/^Maquette\s:/);
+  const expected = inService ? 0 : 1;
+  await page.goto(`${PROJECTS}?${AS_OF}`);
+  await expect(page.getByRole("grid", { name: "Projets du portefeuille" })).toBeVisible({
+    timeout: WORKING,
+  });
+  await expect(notes).toHaveCount(expected);
+  await page.goto(`${WORKLOAD}?${AS_OF}`);
+  await expect(page.getByRole("table", { name: "Charge par rôle et par mois" })).toBeVisible({
+    timeout: WORKING,
+  });
+  await expect(notes).toHaveCount(expected);
+});
+
 const SERVICE_ONLY =
   "the service reads the slice of the portfolio the witness holds, which the fake back does not";
 

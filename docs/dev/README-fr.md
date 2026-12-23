@@ -3518,8 +3518,10 @@ Sur un écran de `make dev`, il n'applique donc ni filtre, ni recherche, ni tri,
 (`limit` et `offset` partent bien, mais la barre se calcule sur le `meta` de l'exemple, qui conclut
 à une seule page), ni `kinds`, ni `fields`, ni `include_inactive` — et il ne garde rien. Un écran
 qui en dépend se juge mal en maquette (#1399) : juger ces gestes revient aux tests du front, qui
-éprouvent la requête que l'écran fait, et au service. Les écrans de listes et de grilles le disent
-par `MockupNotice` avec `lists` (`mockup.notFiltered`), en une seule note sous l'en-tête. Les écrans
+éprouvent la requête que l'écran fait, et au service. Un écran de liste ou de grille le dit
+par `MockupNotice` avec `lists` (`mockup.notFiltered`), en une seule note sous l'en-tête. La liste des
+projets du portefeuille et le plan de charge agrégé la portent, contre le faux back seulement : le
+composant lit `isMockAuthentication` et ne rend rien contre le service (US-5360). Les autres écrans
 dont le service est livré ne portent pas la note, même si `make dev` les sert par Prism et que les
 mêmes limites s'y appliquent : l'administration (EP-03), le référentiel (EP-05) et, d'EP-04,
 l'accueil connecté (US-0920/L2), les révisions (US-0960, US-0970) et les paramètres du projet

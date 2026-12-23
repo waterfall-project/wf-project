@@ -3487,9 +3487,11 @@ screen of `make dev` it therefore applies no filter, no search, no sort, no pagi
 `offset` are sent, but the bar is computed on the `meta` of the example, which concludes to a single
 page), no `kinds`, no `fields`, no `include_inactive` — and it keeps nothing. A screen that depends
 on them is badly judged on the mock-up (#1399): judging these gestures falls to the front tests,
-which test the request the screen makes, and to the service. The screens of lists and grids say it
+which test the request the screen makes, and to the service. A screen of a list or of a grid says it
 through `MockupNotice` with `lists` (`mockup.notFiltered`), in a single note under the header. The
-screens whose service is delivered do not show the note, even though `make dev` serves them through
+list of the projects of the portfolio and the aggregated workload show it, against the fake back
+only: the component reads `isMockAuthentication` and renders nothing against the service (US-5360).
+The other screens whose service is delivered do not show the note, even though `make dev` serves them through
 Prism and the same limits apply: administration (EP-03), the reference data (EP-05) and, from EP-04,
 the connected home (US-0920/L2), the revisions (US-0960, US-0970) and the settings of the project
 (US-1000), then, from EP-06, the timelines (US-1400), the exchanges (US-1430), the task tree
