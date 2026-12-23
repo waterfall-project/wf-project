@@ -77,10 +77,10 @@ BINARIES = {
         # The version of Prometheus the Compose and the chart run (prom/prometheus).
         Binary(
             "promtool",
-            "3.16.0",
-            "https://github.com/prometheus/prometheus/releases/download/v3.16.0/prometheus-3.16.0.linux-amd64.tar.gz",
-            "68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34",
-            "prometheus-3.16.0.linux-amd64/promtool",
+            "3.17.0",
+            "https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-amd64.tar.gz",
+            "9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427",
+            "prometheus-3.17.0.linux-amd64/promtool",
         ),
         # The version of Alertmanager the Compose and the chart run: its configuration is checked.
         Binary(

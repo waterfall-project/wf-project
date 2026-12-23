@@ -20,7 +20,7 @@ WORKDIR /app
 # uv is copied from its own image, pinned by the digest of its index like the base (the image of the
 # end-to-end paths, deploy/e2e/Dockerfile, does the same), where `pip install` took it from PyPI
 # with no hash to check.
-FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # The environment of the distribution, without its development dependencies, the package installed
 # in it rather than linked to its sources, on the Python of the base image. uv stays in this stage.
