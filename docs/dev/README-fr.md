@@ -3877,9 +3877,10 @@ passages que la mesure retient, et les minutes-runner, la
 somme des durées des jobs. Sans `BRANCH`, toutes les branches comptent ; `SINCE` garde les passages
 créés ce jour-là ou après (en UTC), `LAST` les n plus récents ; sans l'un ni l'autre, les 50
 derniers. Chaque échec se classe contre `tools/queue-known.toml`, une entrée par instabilité connue
-— des motifs de job, d'étape, de test ou de message, sa famille, l'issue qui la suit, sa fréquence,
-sa cause établie ou son hypothèse — : instabilité connue, infrastructure, ou régression, qui ne
-s'écrit qu'après la relecture du passage et le nomme. Ce qu'aucune entrée ne reconnaît sort « à
+— des motifs de job, d'étape, de test, de message ou de journal entier du job (`log`), sa famille,
+l'issue qui la suit, sa fréquence, sa cause établie ou son hypothèse — : instabilité connue,
+infrastructure, ou régression, qui ne s'écrit qu'après la relecture du passage et le nomme. Ce
+qu'aucune entrée ne reconnaît sort « à
 classer » (`to classify`) : l'outil ne décide jamais seul. `gate`, qui échoue parce qu'un autre job
 a échoué, ne compte que s'il échoue seul. Le fichier porte aussi la référence — 370 passages et 88
 échecs du 2026-11-05 au 2026-11-12, dont 68 dans `service / paths` ; 16 minutes de mur en médiane

@@ -141,9 +141,10 @@ un même test. Une instabilité ne se rejoue donc pas en silence.
   - une **entrée dans `tools/queue-known.toml`**, ou, si elle existe, le passage ajouté à ses
     `runs` et sa `frequency` mise à jour. L'entrée suit l'en-tête du fichier : classe
     `known flakiness` (ou `infrastructure` pour un registre, un miroir, un téléchargement),
-    `family`, `issue`, motifs `job`, `test` et `message`, `cause` ouverte par « hypothèse : »
-    tant qu'elle n'est pas établie. Elle part dans un commit de la branche du lot, avant la
-    remise en file : `make queue-report` classe alors le passage suivant au lieu de le laisser
+    `family`, `issue`, motifs `job`, `test` et `message` — `log` pour un symptôme écrit hors du
+    bloc de l'échec, comme le journal de l'API —, `cause` ouverte par « hypothèse : » tant qu'elle
+    n'est pas établie. Elle part dans un commit de la branche du lot, avant la remise en file :
+    `make queue-report` classe alors le passage suivant au lieu de le laisser
     « à classer ».
 - **Vue deux fois**, dans deux passages, quelle que soit la branche, l'instabilité n'est plus
   remise en file sans correction prévue. Le livreur la met en avant dans son relevé
