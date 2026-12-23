@@ -118,7 +118,7 @@ describe("the tooltip of the header of a column", () => {
     ["fr", "charge unitaire", "multipliée par sa quantité"],
     ["en", "unit effort", "multiplied by its quantity"],
   ] as const)(
-    "says, in %s, that the load of a role counts the quantity of each line [US-5350] [WF-DEV-0050-A]",
+    "says, in %s, that the load of a role counts the quantity of each line [US-5350] [WF-DEV-0050-A] [WF-DEV-0090-A]",
     (locale, unit, counted) => {
       const { help } = CATALOGUES[locale].columns.workloadDetail.hours;
       expect(help).toContain(unit);
