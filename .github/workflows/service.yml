@@ -221,6 +221,9 @@ jobs:
           TIER: full
           E2E_BUILT: "1"
           E2E_IMAGE: ${{ inputs.image }}
+          # The load of the runner and the connections to PostgreSQL, printed beside the paths on
+          # lines that open with `load ` (wftools.pathload), until #7271 is understood.
+          E2E_LOAD: "1"
           SHARD: ${{ matrix.part }}
       # What Playwright kept of a path that failed (named by its index: a part has a slash) —
       # traces, screenshots, error-context.md — which is lost with the runner otherwise (#3447).

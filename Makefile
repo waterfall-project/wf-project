@@ -1086,8 +1086,11 @@ service-harness-env = E2E_CONTRACT_PROXY=$$($(COMPOSE_SERVICE) ps --quiet contra
 	WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
 	NODE_EXTRA_CA_CERTS=$(KEYCLOAK_AUTHORITY) && \
 	export E2E_CONTRACT_PROXY E2E_SERVICE_DATABASE E2E_SERVICE_CACHE E2E_SERVICE_DIRECTORY E2E_SERVICE_WORKER E2E_SERVICE_RESTORE WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS
+# With E2E_LOAD, which the chain sets (service.yml), the load of the runner and the connections to
+# PostgreSQL are printed beside the paths, in the log of the job (wftools.pathload, #7271).
+e2e-load = $(if $(E2E_LOAD),uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.pathload --)
 service-harness-play = mkdir -p $(FRONT)/.e2e && : > $(FRONT_LOG) && \
-	{ ( cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $$part $(TESTS); } ); played=$$?; \
+	{ ( cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) $(e2e-load) pnpm exec playwright test $$part $(TESTS); } ); played=$$?; \
 	echo 'Searching the logs of the platform and of the front for the secrets and tokens known (WF-OBS-0020, US-2900).'; \
 	$(service-logs-secrets); found=$$?; \
 	echo 'Checking the records of the services of Waterfall for their fields (WF-OBS-0020, US-2900).'; \
