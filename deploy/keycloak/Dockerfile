@@ -15,7 +15,7 @@
 # the extension targets Java 21 (extension/pom.xml), the Java that runs Keycloak 26.8.3.
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
-FROM ${WATERFALL_MIRROR}maven:3-eclipse-temurin-27@sha256:3175c44b207d6698aecb9bbb5bf285b5b4efcf7f567d6f65d88cd218276a6ab2 AS extension
+FROM ${WATERFALL_MIRROR}maven:3-eclipse-temurin-27@sha256:d83a21e811015316979636601b39ad091a98b3dd544268e4ebb3521401daa6b4 AS extension
 WORKDIR /build
 COPY extension/pom.xml ./
 # Maven Central is asked here and nowhere else, whenever this layer is replayed (below). The local
