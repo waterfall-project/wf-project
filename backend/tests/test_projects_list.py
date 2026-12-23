@@ -160,7 +160,7 @@ def test_the_list_proposes_only_the_six_states_of_the_cycle_of_life(
     assert kept["meta"]["states"] == STATES
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.story("US-0920")
 def test_the_search_holds_on_the_label_and_on_the_code_without_regard_to_case_or_accents(
     api: ContractClient, stage: Scene
 ) -> None:
@@ -175,7 +175,7 @@ def test_the_search_holds_on_the_label_and_on_the_code_without_regard_to_case_or
     assert listed(api, stage.manager, f"{EVERY_STATE}&search=%25")["items"] == []
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.story("US-0920")
 def test_a_project_renamed_is_found_by_its_new_label_alone(
     api: ContractClient, stage: Scene
 ) -> None:
@@ -188,6 +188,7 @@ def test_a_project_renamed_is_found_by_its_new_label_alone(
     assert listed(api, stage.manager, f"{EVERY_STATE}&search=modernisation")["items"] == []
 
 
+@pytest.mark.story("US-0920")
 @pytest.mark.requirement("WF-IHM-0130-A")
 def test_the_period_holds_on_the_last_change_its_start_included_and_its_end_excluded(
     api: ContractClient, stage: Scene
@@ -207,7 +208,6 @@ def test_the_period_holds_on_the_last_change_its_start_included_and_its_end_excl
     assert listed(api, stage.manager, empty)["meta"]["total"] == 0
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 def test_a_period_whose_end_precedes_its_start_is_refused_naming_the_start(
     api: ContractClient, stage: Scene
 ) -> None:
@@ -225,7 +225,7 @@ def test_a_period_whose_end_precedes_its_start_is_refused_naming_the_start(
     ]
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.requirement("WF-IHM-0060-A")
 def test_the_list_sorts_on_each_column_in_both_directions_and_breaks_ties_by_identifier(
     api: ContractClient, stage: Scene
 ) -> None:
@@ -260,7 +260,7 @@ def test_the_list_sorts_on_each_column_in_both_directions_and_breaks_ties_by_ide
     assert alpha["code"] == "A-1"
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.story("US-0920")
 def test_the_list_without_a_sort_puts_the_projects_changed_last_first_and_pages_do_not_overlap(
     api: ContractClient, stage: Scene
 ) -> None:

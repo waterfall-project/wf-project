@@ -128,7 +128,7 @@ def test_comparing_revisions_refuses_a_nul_character_in_a_bare_text_parameter(
     refuse(api, reader, paths["compareRevisions"], parameter)
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.story("US-1980")
 def test_listing_projects_refuses_a_nul_character_in_the_states(
     api: ContractClient, reader: Person, paths: dict[str, str]
 ) -> None:
