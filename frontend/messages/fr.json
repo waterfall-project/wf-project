@@ -2332,7 +2332,7 @@
         "help": "La date de fin de la tâche."
       },
       "hours": {
-        "help": "La charge du rôle sur la tâche, en heures : la somme de ses lignes de main-d’œuvre de ce rôle, deux lignes sous la même tâche comptant pour une seule, calculée par le serveur sur la base choisie. Vide pour un rôle."
+        "help": "La charge du rôle sur la tâche, en heures : la somme, sur ses lignes de main-d’œuvre de ce rôle, de la charge unitaire de chacune multipliée par sa quantité, deux lignes sous la même tâche comptant pour une seule, calculée par le serveur sur la base choisie. Vide pour un rôle."
       },
       "month": {
         "help": "La part de la charge que le serveur répartit sur le mois, en heures, sur la base et sous le filtre du plan : pour un rôle, la charge que l’histogramme présente ; pour une tâche, sa part. Vide pour un mois sans charge. Le total du mois, en pied, est celui du plan."

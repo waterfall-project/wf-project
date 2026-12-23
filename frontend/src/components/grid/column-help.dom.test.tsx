@@ -114,6 +114,18 @@ describe("the tooltip of the header of a column", () => {
     },
   );
 
+  it.each([
+    ["fr", "charge unitaire", "multipliée par sa quantité"],
+    ["en", "unit effort", "multiplied by its quantity"],
+  ] as const)(
+    "says, in %s, that the load of a role counts the quantity of each line [US-5350] [WF-DEV-0050-A]",
+    (locale, unit, counted) => {
+      const { help } = CATALOGUES[locale].columns.workloadDetail.hours;
+      expect(help).toContain(unit);
+      expect(help).toContain(counted);
+    },
+  );
+
   it("opens on the focus of the keyboard and speaks the language of the reader [WF-IHM-0140-A]", async () => {
     renderGrid("en");
     const header = screen.getByRole("columnheader", { name: /Amount \(reference year\)/ });
