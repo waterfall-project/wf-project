@@ -159,6 +159,7 @@ def test_one_version_of_uv_in_every_workflow_and_in_the_image_of_the_paths() -> 
     assert {image.group(1)} == chain
 
 
+@pytest.mark.story("US-4840")
 @pytest.mark.story("US-5150")
 def test_chrome_and_edge_are_in_a_layer_of_the_image_by_the_hash_of_their_packages() -> None:
     # Playwright looks for the channels where the packages of the vendors put them; the packages

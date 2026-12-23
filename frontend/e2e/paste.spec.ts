@@ -659,8 +659,8 @@ test("a block from a spreadsheet whose columns are in another order than the gri
   // comes in moving the 16 px radios of the centred dialog, or an opening animation of the Radix
   // dialog. So the click is made after the reading and made again until the radio is checked. The
   // check waited once, for the default delay of `expect` (10 s on the chain); it now waits 2 s at
-  // each try, the tries bounded together by `WORKING`, 15 s. Without this fix, the wait for the
-  // report and the click made again, 20 runs out of 20 passed too: the cause is not proved.
+  // each try, the tries bounded together by `WORKING`, 15 s. With and without this fix (the wait
+  // for the report and the click made again), 20 runs out of 20 passed: the cause is not proved.
   await expect(dialog.getByRole("status")).not.toContainText("Lecture du compte rendu", {
     timeout: WORKING,
   });
