@@ -129,6 +129,16 @@ Un constat de la revue d'US-5340, tranché par l'auteur le 2026-12-22 :
 - #7194 — l'infobulle de la colonne « Fin » du planning ne dit pas que la durée saisie donne la fin
   d'une tâche manuelle : rattaché à US-5350, qui écrit les mêmes catalogues.
 
+Trois lots ajoutés au ménage des issues ouvertes, le 2026-12-23 (décision de l'auteur), rattachés à
+US-5360 pour leur suivi, EP-48 étant le seul EPIC ouvert après la livraison d'EP-36 :
+
+- US-5360b #7256, sonnet, ≈ 30 — #5156 : la note « Maquette » ne s'affiche plus contre le vrai
+  service sur `/portfolio/projects` ;
+- US-5360c #7257, sonnet, ≈ 30 — `tools/queue-known.toml` perd les entrées de treize instabilités
+  fermées sans récurrence du 2026-12-11 au 2026-12-23 ;
+- US-5360d #7258, sonnet, ≈ 40 — #5887, `test_slots.py`, vue deux fois : la cause établie et
+  corrigée.
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
