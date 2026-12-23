@@ -61,6 +61,20 @@ def wait_for(path: Path) -> None:
         time.sleep(0.02)
 
 
+def ready_then_sleep(ready: Path, seconds: int) -> str:
+    """Return the end of the script of a child that waits for a signal: ready, then sleep."""
+    return (
+        # Closed by hand: a file left to its finalizer swallows the exception of a signal handled
+        # while it is finalized, and the command would sleep on (#5887, #5790).
+        f"open({str(ready)!r}, 'w').close()\n"
+        # In slices: a signal that comes just before a sleep starts does not interrupt it, and
+        # would only be handled at its end.
+        f"end = time.monotonic() + {seconds}\n"
+        "while time.monotonic() < end:\n"
+        "    time.sleep(0.05)\n"
+    )
+
+
 def test_two_of_three_heavy_runs_pass_together_at_two_slots(tmp_path: Path) -> None:
     """US-1090: with N = 2, three heavy runs: two pass together, the third waits for one to end."""
     runs = [
@@ -156,11 +170,8 @@ def test_the_signals_reach_the_command_and_its_code_is_returned(tmp_path: Path) 
     """US-1090: a signal the tool receives is relayed; the code of the command is returned."""
     ready = tmp_path / "ready"
     script = (
-        "import signal, sys, time\n"
-        "signal.signal(signal.SIGTERM, lambda *_: sys.exit(7))\n"
-        f"open({str(ready)!r}, 'w')\n"
-        "time.sleep(30)\n"
-    )
+        "import signal, sys, time\nsignal.signal(signal.SIGTERM, lambda *_: sys.exit(7))\n"
+    ) + ready_then_sleep(ready, 30)
     run = start(tmp_path, [sys.executable, "-c", script])
     wait_for(ready)
     run.send_signal(signal.SIGTERM)
@@ -234,7 +245,7 @@ def test_a_signal_before_the_child_exists_is_relayed_to_it(monkeypatch: pytest.M
 def test_a_sigint_sent_to_the_tool_alone_reaches_the_child(tmp_path: Path) -> None:
     """US-1090: the tool relays every signal, SIGINT included; the child frees the slot."""
     ready = tmp_path / "ready"
-    script = f"import time\nopen({str(ready)!r}, 'w')\ntime.sleep(60)\n"
+    script = "import time\n" + ready_then_sleep(ready, 60)
     run = start(tmp_path, [sys.executable, "-c", script])
     try:
         wait_for(ready)
