@@ -119,10 +119,14 @@ def requests_held(
             worker.join()
 
 
-def check_uninterrupted(tally: Tally) -> None:
-    """Hold that requests were held through the passage, and that none failed."""
-    if tally.sent < LEAST:
-        message = f"only {tally.sent} requests were held through the passage, {LEAST} at least"
+def check_uninterrupted(tally: Tally, passed: int | None = None) -> None:
+    """Hold that requests were held through the passage, and that none failed.
+
+    ``passed`` is how many the passage itself held, when the tally counts some held after it too.
+    """
+    through = tally.sent if passed is None else passed
+    if through < LEAST:
+        message = f"only {through} requests were held through the passage, {LEAST} at least"
         raise ProductionError(message)
     if tally.failed:
         first = tally.failed[0]

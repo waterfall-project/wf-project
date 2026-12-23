@@ -64,12 +64,13 @@ the image of PostgreSQL or of Redis admits the requests that fail while its pod 
 those alone (the author's decision of 2026-12-23, #7268): the refusal of that component,
 ``WATERFALL_COMPONENT_UNAVAILABLE;database`` or ``;cache``, by a request in flight between the
 last moment the Service led to the old pod and the first it led to the new one, as observed
-(``wftools.chartreplacement``). Requests are then held a while more, and serve again: any other
-failure, or a refusal of a request begun after the pod was back, still fails the trial, a session
-Redis lost included. A passage that changes neither image admits no failure.
+(``wftools.chartreplacement``). A replacement whose looks leave too long a hole admits nothing.
+Requests are then held a while more, and the trial fails if too few are: any other failure, or a
+refusal of a request begun after the pod was back, still fails it, a session Redis lost included.
+The requests held after the passage do not count toward the least it must hold. A passage that
+changes neither image admits no failure.
 
-The
-supervision is not held so: a version that changes its rules or its dashboards restarts it, by
+The supervision is not held so: a version that changes its rules or its dashboards restarts it, by
 design, and no request of a user goes through it.
 
 The cluster is deleted at the end, whatever the outcome; what the pods said is printed first when
@@ -789,6 +790,7 @@ class Upgrade:
             ):
                 with chartreplacement.watched(look) as looks:
                     passage()
+                    passed = held.sent  # those of the passage itself, not held after it
                 windows = chartreplacement.windows_of(looks)
                 if windows:
                     chartreplacement.hold_after(held)
@@ -800,7 +802,7 @@ class Upgrade:
                     flush=True,
                 )
         kept = chartreplacement.admit(held, windows, what)
-        chartload.check_uninterrupted(kept)
+        chartload.check_uninterrupted(kept, passed)
         admitted = len(held.failed) - len(kept.failed)
         but = f" but the {admitted} admitted" if admitted else ""
         print(f"  {held.sent} requests were held through {what}, none failed{but}", flush=True)

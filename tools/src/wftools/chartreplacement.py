@@ -10,16 +10,24 @@ lead to the new one — to the moment that look ended —, on the clock of the r
 is assumed of how long it lasts, and the times of Kubernetes, truncated to the second, are not
 read. A request that was in flight during the window and said that component unavailable is
 admitted; no other is.
+
+A look that fails is not kept, so a window says how far apart its looks were: two of them more than
+``HOLE`` apart, from its first to its last, and it admits nothing, which the trial says — what was
+not seen could be an outage of another cause. What the thread that looks raises is raised at the end
+of the passage.
 """
 
 import json
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from wftools import chart, chartload
+from wftools.production import ProductionError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping
@@ -35,6 +43,11 @@ PAUSE = 0.2
 """The seconds between two looks."""
 SETTLED = 60.0
 """The most seconds the requests are held after a replacement, waiting for enough of them."""
+HOLE = 10.0
+"""The most seconds from the beginning of a look to the end of the next, within a window. A look is
+two ``kubectl get``, a fraction of a second each, and ``PAUSE`` follows it: two looks span about a
+second on a workstation. Ten times that leaves a slow runner its room, and is far less than what a
+passage lasts."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +69,9 @@ class Window:
     component: str
     start: float
     end: float
+    apart: float = 0.0
+    """The longest time two consecutive looks of the window span, from the beginning of the first to
+    the end of the second."""
 
 
 def look(
@@ -108,14 +124,15 @@ def watched(looked: Callable[[], Look | None]) -> Generator[list[Look]]:
             once()
 
     once()
-    watcher = threading.Thread(target=watch, daemon=True)
-    watcher.start()
-    try:
-        yield looks
-    finally:
-        done.set()
-        watcher.join()
-        once()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        watcher = pool.submit(watch)
+        try:
+            yield looks
+        finally:
+            done.set()
+            # Raises what the thread raised, which would otherwise be lost.
+            watcher.result()
+            once()
 
 
 def windows_of(looks: list[Look]) -> list[Window]:
@@ -129,23 +146,33 @@ def windows_of(looks: list[Look]) -> list[Window]:
         first = [(uid, pod) for look in looks[:1] for uid, pod in look.pods.items()]
         old = {uid: images for uid, (of, images) in first if of == component}
         start = None
-        for seen in looks:
+        for place, seen in enumerate(looks):
             if seen.routed & old.keys():
-                start = seen.began
+                start = place
             elif start is not None and any(
                 of == component and images not in old.values() and uid in seen.routed
                 for uid, (of, images) in seen.pods.items()
             ):
-                found.append(Window(component, start, seen.ended))
+                apart = max(b.ended - a.began for a, b in pairwise(looks[start : place + 1]))
+                found.append(Window(component, looks[start].began, seen.ended, apart))
                 break
     return found
 
 
 def hold_after(tally: Tally) -> None:
-    """Keep the requests held until ``chartload.LEAST`` more were: the platform serves again."""
-    target = tally.sent + chartload.LEAST
+    """Keep the requests held until ``chartload.LEAST`` more were: the platform serves again.
+
+    Raise when they are not within ``SETTLED``: the load is not there.
+    """
+    before = tally.sent
     deadline = time.monotonic() + SETTLED
-    while tally.sent < target and time.monotonic() < deadline:
+    while tally.sent < before + chartload.LEAST:
+        if time.monotonic() >= deadline:
+            message = (
+                f"only {tally.sent - before} requests were held in the {SETTLED:.0f} s after the "
+                f"replacement, {chartload.LEAST} at least"
+            )
+            raise ProductionError(message)
         time.sleep(PAUSE)
 
 
@@ -155,6 +182,14 @@ def admit(tally: Tally, windows: list[Window], passage: str) -> Tally:
         return tally
     admitted: set[int] = set()
     for window in windows:
+        if window.apart > HOLE:
+            print(
+                f"  {passage} replaced the pod of {window.component} for a new image, but two "
+                f"looks of the replacement are {window.apart:.1f} s apart, {HOLE:.0f} at most: no "
+                "refusal is admitted",
+                flush=True,
+            )
+            continue
         digest = f"WATERFALL_COMPONENT_UNAVAILABLE;{REFUSALS[window.component]}"
         refused = {
             place
@@ -169,7 +204,8 @@ def admit(tally: Tally, windows: list[Window], passage: str) -> Tally:
         print(
             f"  {passage} replaced the pod of {window.component} for a new image: {len(refused)} "
             f"of {tally.sent} requests refused with {digest} during the "
-            f"{window.end - window.start:.1f} s of the replacement are admitted",
+            f"{window.end - window.start:.1f} s of the replacement, its looks {window.apart:.1f} s "
+            "apart at most, are admitted",
             flush=True,
         )
     return chartload.Tally(
