@@ -86,6 +86,8 @@ export interface CommandProps {
    * command a row of 32 points has no room to write.
    */
   readonly iconOnly?: boolean | undefined;
+  /** The button, for what gives the focus back to it — a notice of the screen dismissed. */
+  readonly buttonRef?: Ref<HTMLButtonElement> | undefined;
 }
 
 /**
@@ -102,6 +104,11 @@ function faceOf(label: string, iconOnly: boolean | undefined) {
   return iconOnly === true
     ? { name: label, className: cn(UNAVAILABLE, "size-6 gap-0 px-0"), text: null }
     : { name: undefined, className: UNAVAILABLE, text: label };
+}
+
+/** The ref of the button: that of what it opens, or the one the screen gives it. */
+function refOf(disclosure: Disclosure | undefined, given: Ref<HTMLButtonElement> | undefined) {
+  return disclosure?.ref ?? given;
 }
 
 /** A command that opens what it asks before it runs. */
@@ -250,6 +257,7 @@ export function Command({
   running = false,
   variant,
   iconOnly,
+  buttonRef,
 }: CommandProps) {
   const id = useId();
   const unmetText = useUnmet();
@@ -308,7 +316,7 @@ export function Command({
           {...(!offer.is_available && unmet === undefined ? { "aria-disabled": true } : {})}
           aria-expanded={disclosure?.expanded}
           aria-controls={disclosure?.expanded === true ? disclosure.controls : undefined}
-          ref={disclosure?.ref}
+          ref={refOf(disclosure, buttonRef)}
           aria-label={face.name}
           className={face.className}
           onClick={run}

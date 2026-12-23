@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 
 import { chooseStructure } from "./banner";
 import { MARKING, WORKING } from "./bounds";
+import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { SEEDED } from "./planning-seed";
@@ -275,7 +276,7 @@ test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 6
   }
 });
 
-test("declares a risk without a cost line: its severity is null [US-4990] [WF-RIS-0010-A]", async ({
+test("declares a risk without a cost line: its severity is null @shared [US-4990] [WF-RIS-0010-A]", async ({
   page,
   browser,
   playwright,
@@ -295,8 +296,10 @@ test("declares a risk without a cost line: its severity is null [US-4990] [WF-RI
     );
     await openHydrated(page, risks);
     const row = page.getByRole("row").filter({ hasText: "Retard sans ligne" });
-    await expect(row).toContainText("0,00");
-    await expect(row).not.toContainText("200,00");
+    const register = page.getByRole("grid", { name: "Registre des risques" });
+    const at = await columnsOf(register, { severity: /Gravité$/ });
+    // The cell of the severity, and zero whole: no digit before it nor after it.
+    await expect(row.getByRole("gridcell").nth(at.severity)).toHaveText(/^\D*0,00\D*$/);
   } finally {
     await calls.dispose();
   }

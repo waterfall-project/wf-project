@@ -331,9 +331,15 @@ Problem:
         (`PROJECT_HORIZON_EXCEEDED`, WF-PLA-0150): the task involved, by its node and its label
         (`node_id`, `label`), the node null for a task that the file or the differential
         creates, or for a task of a base that its differential no longer holds, named by the
-        label of the base (#4669); for a merge (`mergeCostStructure`,
-        `StructureMergeReport.refusals`; #788), the task of the merged structure that finishes
-        last, excluding summary tasks, which draw their dates from their subordinates
+        label of the base (#4669); for the opening of a revision (`createRevision`), a background
+        task, this problem is the one the failed task carries (`BackgroundTaskRef.problem`,
+        `task_open_horizon_exceeded`), the task involved in its `params.task`: the task of the
+        copy that finishes last, excluding summary tasks, in the first structure of the copy found
+        beyond the horizon, named by its node in the copy (of a base, as its differential holds
+        it), a node that the rolled back transaction has not created; for a merge
+        (`mergeCostStructure`, `StructureMergeReport.refusals`; #788), the task of the merged
+        structure that finishes last, excluding summary tasks, which draw their dates from their
+        subordinates
         (WF-PLA-0040), the first in plan order in case of a tie — and, for an entry that moves a
         date (`updateTaskFacet`, `setPredecessors`, `createNode`, `moveNodes`; EP-15/US-0460),
         the task the entry writes: the one whose duration, dates or predecessors are entered,

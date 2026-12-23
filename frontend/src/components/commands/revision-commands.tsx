@@ -95,6 +95,8 @@ export function CreateRevisionCommand({
   const [read, setRead] = useState<Outcome<unknown>>();
   // A task succeeded that designates no revision: the lack is told, not a service out of reach.
   const [noResult, setNoResult] = useState(false);
+  // The button of the command, which takes the focus back once that notice is dismissed.
+  const command = useRef<HTMLButtonElement>(null);
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
@@ -134,6 +136,7 @@ export function CreateRevisionCommand({
     <>
       <ConfirmedCommand
         offer={offer}
+        buttonRef={command}
         variant={variant}
         label={t("create")}
         help={helps("project.create_revision.help")}
@@ -166,6 +169,9 @@ export function CreateRevisionCommand({
           sentence={t("openedNoResult")}
           onClear={() => {
             setNoResult(false);
+          }}
+          onDismissed={() => {
+            command.current?.focus();
           }}
         />
       ) : null}
