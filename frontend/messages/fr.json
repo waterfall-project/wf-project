@@ -676,7 +676,6 @@
     "filter": "Filtrer par état",
     "everyState": "Tous les états",
     "filters": {
-      "toggle": "Filtres des colonnes",
       "zone": "Filtrer par zone",
       "zoneChip": "Zone de la matrice",
       "everyZone": "Toutes les zones",

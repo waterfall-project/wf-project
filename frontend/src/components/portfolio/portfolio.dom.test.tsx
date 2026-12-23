@@ -785,7 +785,7 @@ describe("the perimeter of a view of the portfolio", () => {
   it("offers the horizon and the threshold of a view", async () => {
     render(
       perimeterBar("", { period: false, node: false }, NODES, {
-        horizon: undefined,
+        horizon: null,
         threshold: "0.5",
       }),
     );
