@@ -3842,7 +3842,7 @@ measure keeps, and the runner
 minutes, the sum of the durations of the jobs. Without `BRANCH`, every branch counts; `SINCE` keeps
 the runs created on that day or after (in UTC), `LAST` the n most recent; without either, the last
 50. Each failure is classified against `tools/queue-known.toml`, one entry per known flakiness —
-patterns of job, step, test or message, its family, the issue that follows it, its frequency, its
+patterns of job, step, test, message or whole log of the job (`log`), its family, the issue that follows it, its frequency, its
 established cause or its hypothesis —: known flakiness, infrastructure, or regression, which is only
 written after the run has been read again, and names it. What no entry recognizes comes out « à
 classer » (`to classify`): the tool never decides alone. `gate`, which fails because another job

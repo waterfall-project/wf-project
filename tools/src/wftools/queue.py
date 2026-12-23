@@ -158,7 +158,10 @@ class Run:
 
 @dataclass(frozen=True, slots=True)
 class Failure:
-    """What failed in a job: a test or a path, or the job itself when its log names none."""
+    """What failed in a job: a test or a path, or the job itself when its log names none.
+
+    ``log`` is the job's whole cleaned log, the same string for every failure of the job.
+    """
 
     run: int
     job: str
@@ -170,6 +173,7 @@ class Failure:
     where: str = ""
     message: str = ""
     evidence: str = ""
+    log: str = field(default="", repr=False, compare=False)
 
     @property
     def test(self) -> str:
@@ -191,6 +195,7 @@ class Known:
     test: re.Pattern[str] | None = None
     lines: tuple[int, int] | None = None
     message: re.Pattern[str] | None = None
+    log: re.Pattern[str] | None = None
     runs: frozenset[int] = frozenset()
 
     def recognizes(self, failure: Failure) -> bool:
@@ -208,7 +213,8 @@ class Known:
         ):
             return False
         text = f"{failure.where}\n{failure.message}\n{failure.evidence}"
-        return self.message is None or self.message.search(text) is not None
+        searched = ((self.message, text), (self.log, failure.log))
+        return all(pattern is None or pattern.search(within) for pattern, within in searched)
 
 
 @dataclass(slots=True)
@@ -553,7 +559,8 @@ def failures_of(run: int, job: Job, log: str) -> list[Failure]:
     """Return what failed in a job, read from its log: its tests, or the job itself."""
     lines = clean(log)
     target, message, evidence = outcome(lines)
-    base = Failure(run=run, job=job.name, step=job.failed_step, target=target)
+    whole = "\n".join(lines)
+    base = Failure(run=run, job=job.name, step=job.failed_step, target=target, log=whole)
     tests = [*playwright(lines, base), *pytest(lines, base), *vitest(lines, base)]
     once = list({(test.file, test.line, test.name): test for test in reversed(tests)}.values())
     return once[::-1] or [replace(base, message=message, evidence=evidence)]
@@ -607,6 +614,7 @@ ENTRY_KEYS = frozenset(
         "test",
         "lines",
         "message",
+        "log",
         "runs",
     )
 )
@@ -683,9 +691,11 @@ def read_entry(entry: dict[str, object], where: str) -> Known:
         test=_pattern(entry, "test", where),
         lines=_lines(entry, where),
         message=_pattern(entry, "message", where),
+        log=_pattern(entry, "log", where),
         runs=runs,
     )
-    if not (known.job or known.step or known.test or known.message or known.runs):
+    patterns = (known.job, known.step, known.test, known.message, known.log)
+    if not (any(patterns) or known.runs):
         message = f"{where}: the entry recognizes nothing"
         raise QueueError(message)
     return known
