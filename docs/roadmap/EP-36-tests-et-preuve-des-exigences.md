@@ -1482,7 +1482,7 @@ EP-40 et EP-39.
 
 ## US-4730 — Aucun exemple chiffré sans test, et une constante changée fait échouer un exemple
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-QUA-0020-A`
 - **opérations** : aucune
 - **issue** : #6371
@@ -1523,10 +1523,12 @@ L4 #7100 — les exemples du noyau calculés en SQL, par une extraction pure con
 `estimate.severities` (#6609) ; chacun retire ses entrées de la liste « en attente ». Les deux
 exemples qui attendaient une fonction qu'EP-44 livre (#6608) sont retirés par US-4820 #6376, après
 la reprise de `main` qui a suivi EP-44 (décision de l'auteur du 2026-12-17). La liste et sa
-tolérance restent pour les sept exemples qui attendent EP-45, arrivés par cette reprise ; EP-45 les
-retire (décision de l'auteur du 2026-12-19) ; les tests du harnais de six d'entre eux, et de
-`WF-INTF-0100-A#f5da`, sont écrits par US-4730c #7163 — celui de `WF-INTF-0110-A#bd46` l'a été par
-US-4950 (#7246) —, après L4, qui ferme le premier critère et l'US (décision de l'auteur du 2026-12-22). Un exemple du noyau n'entre jamais dans la
+tolérance sont restées pour les sept exemples qui attendaient EP-45, arrivés par cette reprise, qu'il
+revenait à EP-45 de retirer (décision de l'auteur du 2026-12-19) ; les tests du harnais de six d'entre
+eux, et de `WF-INTF-0100-A#f5da`, sont écrits par US-4730c #7163 — celui de `WF-INTF-0110-A#bd46` l'a
+été par US-4950 (#7246) —, après L4, qui ferme le premier critère et l'US (décision de l'auteur du
+2026-12-22). Restent « en attente » les cinq exemples qu'EP-46 (US-5240, US-5250) et EP-48 (US-5350)
+n'ont pas encore livrés, que chacun de ces EPIC retire. Un exemple du noyau n'entre jamais dans la
 liste hors du harnais : la liste « en attente » n'en est pas une.
 
 Le 2026-12-21 (décision de l'auteur, sur la conception proposée par le livreur d'US-4730/L2 dans
@@ -1612,6 +1614,22 @@ libellé puis identifiant à égalité, restent au SQL, dont le tri stable en Py
 
 Dans RIS-0080#a891, les montants 1 000 et 1 030 viennent du chiffrage réel à deux dates ; le report
 de la tâche par le moteur reste au test sur base.
+
+US-4730c, les sept exemples livrés par EP-45 ; la règle des grilles d'une branche est déjà pure :
+
+| Exemple | Fonction | Module | Ce que le SQL garde |
+|---|---|---|---|
+| REV-0100#67dd, #36fa et #3d1b | `amount_between(own, base, natures, codes)`, d'`amendment_amounts` | `estimate/severities.py` | la somme de chaque catégorie, les natures qui comptent, les codes des types |
+| REV-0110#5fd3, RIS-0030#16c9 | `unite` | `estimate/uniting.py` | la lecture de la branche et de sa base |
+| RIS-0010#777a | `priced`, `severity_of`, `provision_of`, puis `unite` | `estimate/costing.py`, `estimate/severities.py`, `risks/reading.py`, `estimate/uniting.py` | la tâche de la lignée désignée, l'écriture de la ligne, de la gravité et de la provision |
+| INTF-0100#f5da | `matched(held, read)`, `left_behind(held, read, taken, confirmed)`, d'`analyse` ; `accepted(held, read, task, sent, draft)`, de `plan` | `estimate/importing.py` | la structure visée, le référentiel, les heures des tâches |
+| INTF-0100#f5da | `drafted(task_label, entry, current, named)`, de `judged_line`, `Named` ce que la saisie nomme | `estimate/entries.py` | le rôle, la catégorie, le sous-projet |
+| INTF-0100#f5da | `lines_written(held, planned, removed)`, jusque-là `_lines` | `estimate/applying.py` | l'écriture des lignes |
+
+Pour REV-0110#5fd3 et RIS-0030#16c9, chaque grille ne marque que les valeurs qu'elle montre : cette
+part des deux phrases est au front (`branch-marks.dom.test.tsx`). Le harnais éprouve ce dont elle
+dépend : ce qui diffère de la tâche repoussée n'est que du planning, ce qui diffère de la ligne n'est
+que du devis, et sa tâche ne diffère que par ses montants, que la grille de planning ne montre pas.
 
 Les sept questions, tranchées selon la recommandation :
 

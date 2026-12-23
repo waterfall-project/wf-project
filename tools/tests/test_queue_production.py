@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The expired Maven warm-up of Keycloak, seen in the ``production / trial`` job of the queue."""
+"""The expired Maven warm-up of Keycloak, in the jobs of the queue that build its image."""
 
 from wftools import REPOSITORY, queue
 
@@ -18,3 +18,15 @@ def test_the_expired_warm_up_of_a_production_trial_is_known_as_the_one_of_keyclo
     for failure in found:
         kind, entry = catalogue.classify(failure)
         assert (kind, entry.issue if entry else None) == (queue.INFRASTRUCTURE, "#5240")
+
+
+def test_the_expired_warm_up_of_the_check_of_keycloak_is_followed_by_its_own_issue() -> None:
+    # Run 51250623693 (job 158313913071, 2026-12-23): `make check-keycloak` builds the same image,
+    # and its layer `[extension 4/6]` expired at three attempts (#7262).
+    text = (REPOSITORY / "tools" / "tests" / "queue" / "keycloak-warm-up-expired.log").read_text(
+        encoding="utf-8"
+    )
+    job = queue.Job(9, "keycloak / check", "failure", None, None, "Run make check-keycloak")
+    (failure,) = queue.failures_of(51250623693, job, text)
+    kind, entry = queue.read_catalogue().classify(failure)
+    assert (kind, entry.issue if entry else None) == (queue.INFRASTRUCTURE, "#7262")

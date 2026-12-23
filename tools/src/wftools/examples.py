@@ -26,10 +26,9 @@ Each example of the listing is a test case of the core (WF-QUA-0020): a test of 
 (``OUT_OF_HARNESS``), with its reason and the EPIC that proves it otherwise, because it is no
 calculation of the core — exploitation, observability, front. An example neither cited nor
 declared fails the check, and so does one both cited and declared (US-4730). An example of the
-core that has no test of the harness yet — only the base computes it, or its EPIC has not
-delivered it — waits for one in ``PENDING``, which names the lot or the story that gives it, and
-which only shrinks: no key ``FROZEN_PENDING`` does not hold, none cited by a test, none out of the
-harness.
+core that has no test of the harness yet, because its EPIC has not delivered it, waits for one in
+``PENDING``, which names the lot or the story that gives it, and which only shrinks: no key
+``FROZEN_PENDING`` does not hold, none cited by a test, none out of the harness.
 """
 
 import argparse
@@ -220,9 +219,9 @@ An example that is a calculation of the core never enters it: it receives its te
 class Pending:
     """An example of the core waiting for its test of the harness: why, and who gives it.
 
-    No exemption: the example is a calculation of the core, which only the base computes today, or
-    which its EPIC has yet to deliver; the lot or the story named gives it its test, extracting the
-    rule pure if need be, then takes it out of the list (US-4730).
+    No exemption: the example is a calculation of the core, which its EPIC has yet to deliver;
+    the lot or the story named gives it its test, extracting the rule pure if need be, then takes it
+    out of the list (US-4730).
     """
 
     key: str
@@ -230,67 +229,33 @@ class Pending:
     lot: str
 
 
-# The examples of EP-45 whose rule is delivered and that no test of the harness replays yet
-# (#7163, decision of the author of 2026-12-22).
-_DELIVERED = "US-4730c"
-_EP45_REVISIONS = "livré par EP-45 (US-4890 / US-4940), attend son test du harnais"
 # The examples of a later EPIC, each naming its story, which takes it out of the list.
 _US_5240 = "attend EP-46 (US-5240)"
 
 PENDING: tuple[Pending, ...] = (
     Pending("WF-DEV-0050-A#f73bfc1507bd", "attend EP-48 (US-5350)", "US-5350"),
     Pending("WF-DEV-0110-A#d1020d3e1e20", "attend EP-46 (US-5250)", "US-5250"),
-    Pending(
-        "WF-INTF-0100-A#f5dac2104252",
-        "livré par EP-45 (US-4950), attend son test du harnais",
-        _DELIVERED,
-    ),
     Pending("WF-INTF-0120-A#0acc6d0fed79", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#0c67e94dfea3", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#2cc539057c1a", _US_5240, "US-5240"),
-    Pending("WF-REV-0100-A#36fafebe6e72", _EP45_REVISIONS, _DELIVERED),
-    Pending("WF-REV-0100-A#3d1b134491e4", _EP45_REVISIONS, _DELIVERED),
-    Pending("WF-REV-0100-A#67dd85188af3", _EP45_REVISIONS, _DELIVERED),
-    Pending(
-        "WF-REV-0110-A#5fd32f978e68",
-        "livré par EP-45 (US-4880), attend son test du harnais",
-        _DELIVERED,
-    ),
-    Pending(
-        "WF-RIS-0010-A#777af2ed0c32",
-        "livré par EP-45 (US-4990), attend son test du harnais",
-        _DELIVERED,
-    ),
-    Pending(
-        "WF-RIS-0030-A#16c960903e70",
-        "livré par EP-45 (US-4920), attend son test du harnais",
-        _DELIVERED,
-    ),
 )
 """The examples of the core that wait for their test, each naming who gives it (US-4730).
 
 Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
 may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine whose rule was pure
-or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence, and
-US-4730/L4 the twelve of the rates, the activity, the capacity, the probability and the severity.
-The entries "livré par EP-45" are rules EP-45 delivered, which US-4730c gives their test; those
-"attend EP-46" and "attend EP-48" are not delivered yet, and each of these EPICs takes out its own.
+or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence,
+US-4730/L4 the twelve of the rates, the activity, the capacity, the probability and the severity,
+and US-4730c the seven EP-45 delivered. Those left are not delivered yet: "attend EP-46" and "attend
+EP-48", and each of these EPICs takes out its own.
 """
 
 FROZEN_PENDING: frozenset[str] = frozenset(
     {
         "WF-DEV-0050-A#f73bfc1507bd",
         "WF-DEV-0110-A#d1020d3e1e20",
-        "WF-INTF-0100-A#f5dac2104252",
         "WF-INTF-0120-A#0acc6d0fed79",
         "WF-INTF-0120-A#0c67e94dfea3",
         "WF-INTF-0120-A#2cc539057c1a",
-        "WF-REV-0100-A#36fafebe6e72",
-        "WF-REV-0100-A#3d1b134491e4",
-        "WF-REV-0100-A#67dd85188af3",
-        "WF-REV-0110-A#5fd32f978e68",
-        "WF-RIS-0010-A#777af2ed0c32",
-        "WF-RIS-0030-A#16c960903e70",
     }
 )
 """The keys the pending list may hold: those US-4730/L1 froze, and those a decision of the author

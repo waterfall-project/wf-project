@@ -145,6 +145,35 @@ def own_estimate_gap(session: Session, project_id: UUID, structure_id: UUID) -> 
     return severity_of(own, base, counted)
 
 
+def amount_between(
+    own: Mapping[UUID, Decimal],
+    base: Mapping[UUID, Decimal],
+    natures: Mapping[UUID, Nature],
+    codes: Mapping[UUID, str],
+) -> BranchAmount:
+    """Give the amount of a differential, signed, in total and by cost type (US-4940).
+
+    ``own`` and ``base`` are the totals of the differential and of its base by category,
+    re-estimated, inflation included; ``natures`` the nature of each category that counts, those of
+    a provision left out (``_counted_natures``); ``codes`` the code of each cost type, by which they
+    are ordered. Pure: the numeric examples replay it (WF-REV-0100).
+    """
+    labels = {each.cost_type_id: each.label for each in natures.values()}
+    by_type: dict[UUID, Decimal] = {}
+    for category, gap in _gaps_between(own, base).items():
+        if (nature := natures.get(category)) is not None:
+            by_type[nature.cost_type_id] = by_type.get(nature.cost_type_id, NOUGHT) + gap
+    held = tuple(
+        TypeGap(type_id, labels[type_id], gap)
+        for type_id, gap in sorted(
+            by_type.items(),
+            key=lambda each: (each[0] not in codes, codes.get(each[0], ""), each[0]),
+        )
+        if gap != 0
+    )
+    return BranchAmount(sum((each.amount for each in held), NOUGHT), held)
+
+
 def amendment_amounts(
     session: Session, project_id: UUID, revision_id: UUID, structure_ids: Collection[UUID]
 ) -> dict[UUID, BranchAmount]:
@@ -163,30 +192,17 @@ def amendment_amounts(
     if not bases:
         return {}
     totals = _category_totals(session, project_id, {*bases.keys(), *bases.values()})
-    gaps = {
-        structure_id: _gaps_between(totals.get(structure_id, {}), totals.get(base_id, {}))
+    sides = {
+        structure_id: (totals.get(structure_id, {}), totals.get(base_id, {}))
         for structure_id, base_id in bases.items()
     }
-    categories = {category for each in gaps.values() for category in each}
+    categories = {category for own, base in sides.values() for category in own.keys() | base.keys()}
     natures = _counted_natures(session, project_id, revision_id, categories)
     codes = cost_type_codes(session, {each.cost_type_id for each in natures.values()})
-    labels = {each.cost_type_id: each.label for each in natures.values()}
-    amounts: dict[UUID, BranchAmount] = {}
-    for structure_id, by_category in gaps.items():
-        by_type: dict[UUID, Decimal] = {}
-        for category, gap in by_category.items():
-            if (nature := natures.get(category)) is not None:
-                by_type[nature.cost_type_id] = by_type.get(nature.cost_type_id, NOUGHT) + gap
-        held = tuple(
-            TypeGap(type_id, labels[type_id], gap)
-            for type_id, gap in sorted(
-                by_type.items(),
-                key=lambda each: (each[0] not in codes, codes.get(each[0], ""), each[0]),
-            )
-            if gap != 0
-        )
-        amounts[structure_id] = BranchAmount(sum((each.amount for each in held), NOUGHT), held)
-    return amounts
+    return {
+        structure_id: amount_between(own, base, natures, codes)
+        for structure_id, (own, base) in sides.items()
+    }
 
 
 def risk_base(
