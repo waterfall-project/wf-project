@@ -108,6 +108,7 @@ class Registry:
 # The workflows and the image.
 
 
+@pytest.mark.story("US-4840")
 @pytest.mark.story("US-5150")
 def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
     # The two ways #2913 failed: the package of make downloaded from archive.ubuntu.com, and the
