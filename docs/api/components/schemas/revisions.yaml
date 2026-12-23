@@ -1716,8 +1716,11 @@ NodeTotals:
     (`EstimateLineFacet.quantity`, `EstimateLineFacet.hours`); a line without effort counts zero
     (WF-DEV-0050; #7095). The products are summed exact, as the column « Heures totales » of the
     workbook of the estimate holds them. The workload plan counts the same product, but rounds that
-    of each line to the hundredth, a half to the nearest even: its total may differ from this one
-    below the hundredth for each line — 2.5 units of 10.25 h are 25.625 here and 25.62 in the plan.
+    of each line to the hundredth, a half to the nearest even: for the lines the plan counts, on the
+    same figures, the two totals may differ below the hundredth for each line — 2.5 units of
+    10.25 h are 25.625 here and 25.62 in the plan. The plan may count other lines or figures: on a
+    remaining it leaves out the lines of a completed task, and on the reference budget it reads the
+    reference quantity and effort of a line that holds them.
   properties:
     task_count: { type: integer, minimum: 0 }
     estimate_line_count: { type: integer, minimum: 0 }

@@ -131,16 +131,21 @@ def test_a_line_presents_its_unit_hours_and_the_totals_count_its_quantity_as_the
 def test_the_total_of_the_grid_keeps_the_exact_product_that_the_workload_rounds_by_line(
     site: Site, clock: Clock
 ) -> None:
-    # Two units and a half of ten hours and a quarter: the grid sums the exact product, the plan of
-    # workload rounds that of each line to the hundredth, a half to the nearest even.
+    # Two lines of two units and a half of ten hours and a quarter: the grid sums the exact
+    # products, the plan of workload rounds that of each line to the hundredth, a half to the
+    # nearest even, before it sums them.
     clock(DAY)
     wiring = under(site.tree, "Installation", "Câblage")
     written = site.lines.made(
         wiring, label="Pose", quantity="2.5", resource_role_id=str(site.worker), hours="10.25"
     )
-    assert written["totals"]["hours"] == hours_of(site.tree) == "25.625"
+    assert written["totals"]["hours"] == "25.625"
+    written = site.lines.made(
+        wiring, label="Repose", quantity="2.5", resource_role_id=str(site.worker), hours="10.25"
+    )
+    assert written["totals"]["hours"] == hours_of(site.tree) == "51.25"
     site.referenced()
-    assert loaded(site.plan("reference_budget")) == Decimal("25.62")
+    assert loaded(site.plan("reference_budget")) == Decimal("51.24")
 
 
 def test_the_total_of_the_remaining_counts_the_quantity_and_the_previous_figures_stay_unit(

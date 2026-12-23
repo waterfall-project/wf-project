@@ -15891,9 +15891,12 @@ la version reste celle de l'entrée d'US-5340. Écartés : aucun total pour une 
 colonne « Heures totales » de plus ; laisser la comparaison sommer la charge unitaire.
 
 Les produits sont sommés exacts, comme la colonne « Heures totales » du fichier du devis les porte.
-Le plan de charge, lui, arrondit au centième celui de chaque ligne, au pair le plus proche : les deux
-totaux peuvent différer en deçà du centième par ligne — 2,5 unités de 10,25 h font 25,625 h au pied de
-la grille et 25,62 h au plan de charge. Aucun calcul n'est changé.
+Le plan de charge, lui, arrondit au centième celui de chaque ligne, au pair le plus proche : pour les
+lignes qu'il compte, aux mêmes grandeurs, les deux totaux peuvent différer en deçà du centième par
+ligne — 2,5 unités de 10,25 h font 25,625 h au pied de la grille et 25,62 h au plan de charge. Il peut
+compter d'autres lignes ou d'autres grandeurs : au reste à engager il écarte les lignes des tâches
+terminées, et sur le budget de référence il lit la quantité et la charge de référence d'une ligne qui
+les porte. Aucun calcul n'est changé.
 
 ## Organisation des fichiers
 
