@@ -11,8 +11,10 @@ import type { ChartOption } from "@/components/chart/chart";
 import { ChartPatternsProvider } from "@/components/chart/patterns";
 import { CurrencyProvider } from "@/currency/context";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { formatMoney } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { roomForCharts } from "@/test/chart-room";
+import { drawnTexts } from "@/test/chart-texts";
 import { example } from "@/test/fixtures";
 
 import { SpendingChart } from "./spending-chart";
@@ -79,6 +81,17 @@ describe("the spending projection chart", () => {
       SPENDING.monthly_totals.map((each) => [`${each.month}-01T00:00:00Z`, each.amount]),
     );
     expect(option.yAxis).toMatchObject([{ min: 0 }]);
+  });
+
+  it("writes in its drawing the total of each month at the top of its bar, in money [WF-DEV-0100-A] [US-5360]", async () => {
+    spending(false, "EUR");
+    const image = screen.getByRole("img", {
+      name: /^Stacked bars of the spending of each cost type/,
+    });
+    const totals = SPENDING.monthly_totals.map((each) => formatMoney(each.amount, "en", "EUR"));
+    await waitFor(() => {
+      expect(drawnTexts(image)).toEqual(expect.arrayContaining(totals));
+    });
   });
 
   it("gives each cost type a pattern when the account asks for them [WF-IHM-0130-A]", async () => {

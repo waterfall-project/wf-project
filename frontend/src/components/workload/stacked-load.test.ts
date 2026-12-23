@@ -5,7 +5,14 @@ import { describe, expect, it, vi } from "vitest";
 import type { ChartPalette } from "@/components/chart/chart";
 import { example } from "@/test/fixtures";
 
-import { alignedLoad, type LoadRole, monthTooltip, stackedRoles } from "./stacked-load";
+import {
+  alignedLoad,
+  type LoadRole,
+  monthTooltip,
+  monthTotals,
+  stackedRoles,
+  totalsLayout,
+} from "./stacked-load";
 
 const PALETTE: ChartPalette = {
   series: ["rgb(1, 1, 1)", "rgb(2, 2, 2)", "rgb(3, 3, 3)"],
@@ -77,6 +84,30 @@ describe("the series of the roles of a stack of bars", () => {
         expect(hours).toBe(given.get(String(instant)));
       }
     }
+  });
+});
+
+describe("the totals of the months", () => {
+  const months = (count: number) =>
+    Array.from({ length: count }, (_, rank) => ({
+      month: `2027-${String(rank)}`,
+      value: "1650.00",
+    }));
+  const written = (value: string) => `${value} h`;
+
+  it("stand level while they fit side by side, upright and in a room of their length beyond [US-5360]", () => {
+    expect(totalsLayout(months(6), written)).toEqual({ upright: false, room: 18 });
+    expect(totalsLayout(months(24), written)).toEqual({ upright: true, room: 61 });
+    expect(totalsLayout([], written)).toEqual({ upright: false, room: 18 });
+  });
+
+  it("are the labels of a series whose symbol has no size, which ECharts needs to draw them [US-5360]", () => {
+    expect(monthTotals(PALETTE, "Total", months(6), "en")).toMatchObject({
+      symbol: "circle",
+      symbolSize: 0,
+      // Under the pointer, a size of zero scaled up would be no number: nothing is scaled.
+      emphasis: { scale: false },
+    });
   });
 });
 

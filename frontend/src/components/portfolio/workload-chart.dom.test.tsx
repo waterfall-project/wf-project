@@ -10,8 +10,10 @@ import type { components } from "@/api/generated/schema";
 import type { ChartOption, ChartPalette, ChartProps } from "@/components/chart/chart";
 import { ChartPatternsProvider } from "@/components/chart/patterns";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { formatDecimal } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { roomForCharts } from "@/test/chart-room";
+import { drawnTexts } from "@/test/chart-texts";
 import { example } from "@/test/fixtures";
 
 import { WorkloadView } from "./portfolio-views";
@@ -95,6 +97,9 @@ function drawn() {
 
 roomForCharts();
 
+/** The name of the drawing: the sentence that says what the chart shows. */
+const DRAWING = CATALOGUES.en.portfolio.workload.description;
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -136,29 +141,42 @@ describe("the aggregated workload in a stack of bars", () => {
     expect(option?.useUTC).toBe(true);
   });
 
+  it("writes in its drawing the total of each month at the top of its bar, and the capacity above them, readable [WF-PTF-0060-A] [US-5360]", () => {
+    aggregated();
+    const texts = drawnTexts(screen.getByRole("img", { name: DRAWING }));
+    for (const { hours } of WORKLOAD.monthly_totals) {
+      expect(texts).toContain(formatDecimal(hours, "en"));
+    }
+    expect(texts).toContain("Capacity: 1,360,666.67 h per month");
+    // Its label is not faded away with the line it hangs on, which is not drawn.
+    const label = [...document.querySelectorAll("text")].find(
+      (each) => each.textContent === "Capacity: 1,360,666.67 h per month",
+    );
+    expect(label?.getAttribute("fill-opacity") ?? "1").toBe("1");
+  });
+
   it("draws the capacity of the perimeter the server rendered as a dashed line, and says it [WF-PTF-0060-A]", () => {
     aggregated();
     const { series } = drawn();
-    const capacity = series[4] as LineSeriesOption;
-    expect(capacity.data).toEqual([]);
-    const FUNCTION: unknown = expect.any(Function);
-    expect(capacity.markLine?.data).toEqual([
+    const [line, said] = series.slice(4) as LineSeriesOption[];
+    expect(line?.data).toEqual([]);
+    expect(line?.markLine?.data).toEqual([
       {
         yAxis: WORKLOAD.capacity_monthly_hours,
-        name: "Capacity: 1,360,666.67 h per month",
-        label: { formatter: FUNCTION },
         lineStyle: { color: PALETTE.mark, type: "dashed" },
       },
     ]);
-    const [line] = capacity.markLine?.data as { label: { formatter: () => string } }[];
-    expect(line?.label.formatter()).toBe("Capacity: 1,360,666.67 h per month");
+    // Said above the plot, on an axis of its own, away from the totals of the months.
+    expect(said).toMatchObject({ yAxisIndex: 1, data: [] });
+    const label = said?.markLine?.label?.formatter as () => string;
+    expect(label()).toBe("Capacity: 1,360,666.67 h per month");
     expect(screen.getByText("Capacity of the perimeter: 1,360,666.67 h per month.")).toBeVisible();
   });
 
   it("extends the axis to the capacity, which ECharts would cut off, and to the tallest bar when it is higher [WF-PTF-0060-A]", () => {
     aggregated();
     const { option } = drawn();
-    const { max } = option?.yAxis as { max: (range: { max: number }) => number };
+    const { max } = [option?.yAxis].flat()[0] as { max: (range: { max: number }) => number };
     // The tallest total of the example, 1,135,130.22 h, is under the capacity, 1,360,666.67 h.
     expect(max({ max: 1_135_130.19 })).toBe(Number(WORKLOAD.capacity_monthly_hours));
     expect(max({ max: 2_000_000 })).toBe(2_000_000);
@@ -308,33 +326,29 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
   it("binds the axis by the load and says the capacity by a label at the top, no line out of the field [US-4330]", () => {
     aggregated(LIGHT);
     const { option, series } = drawn();
-    const { max } = option?.yAxis as { max: number };
+    const { max } = [option?.yAxis].flat()[0] as { max: number };
     // Every bar is visible: the axis stops a little above the tallest, 22,189.02 h.
     expect(max).toBeGreaterThan(22_189.02);
     expect(max).toBeLessThan(22_189.02 * 2);
     // The lowest bar, 1,900 h, is still readable: more than 5 % of the axis (#5644).
     expect(1900 / max).toBeGreaterThan(0.05);
-    const mark = (series[4] as LineSeriesOption).markLine?.data?.[0] as {
-      yAxis: number;
-      label: { formatter: () => string };
-      lineStyle: { opacity?: number; type?: string };
-    };
-    expect(mark.label.formatter()).toBe("Capacity: 1,360,666.67 h per month");
-    expect(mark.yAxis).toBe(max);
-    expect(mark.lineStyle.opacity).toBe(0);
-    expect(mark.lineStyle.type).toBeUndefined();
+    const [line, said] = series.slice(4) as LineSeriesOption[];
+    expect(line?.markLine?.data).toEqual([]);
+    const label = said?.markLine?.label?.formatter as () => string;
+    expect(label()).toBe("Capacity: 1,360,666.67 h per month");
+    expect(max).toBeGreaterThan(0);
+    expect(said?.markLine?.lineStyle).toEqual({ width: 0 });
   });
 
-  it("leaves the label of the capacity a band of its own, under the legend and above the bars [US-4330]", () => {
+  it("leaves the label of the capacity a band of its own, under the legend and above the totals [US-4330] [US-5360]", () => {
     aggregated(LIGHT);
-    const far = drawn().option?.grid as { top: number };
-    // The legend takes the first 48 px (two lines of roles at most); the label, above the line at
-    // the top of the axis, takes the band under it, so that it covers neither the legend nor the
-    // total of the tallest month, which stays under the line.
-    expect(far.top).toBeGreaterThanOrEqual(48 + 16);
-    // Where the capacity is drawn as a line, the chart keeps its own margin.
-    aggregated();
-    expect((drawn().option?.grid as { top: number }).top).toBe(48);
+    const { option, series } = drawn();
+    const { top } = option?.grid as { top: number };
+    const [, said] = series.slice(4) as LineSeriesOption[];
+    const [, above] = said?.markLine?.label?.distance as number[];
+    // From the plot up: the room of the totals, the label of the capacity, then the legend.
+    expect(above).toBeGreaterThanOrEqual(18);
+    expect(top - (above ?? 0)).toBeGreaterThanOrEqual(40 + 16);
   });
 
   it.each([
@@ -350,12 +364,9 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
         screen.getByRole("button", { name: locale === "en" ? "Export as PNG" : /PNG/ }),
       );
       const option = canvas.options[0] as ChartOption;
-      const line = (option.series as LineSeriesOption[]).find(
-        (each) => each.markLine !== undefined,
-      );
-      const mark = line?.markLine?.data?.[0] as { label: { formatter: () => string } };
-      expect(mark.label.formatter()).toBe(label);
-      expect((option.yAxis as { max: number }).max).toBeLessThan(50_000);
+      const said = (option.series as LineSeriesOption[]).find((each) => each.yAxisIndex === 1);
+      expect((said?.markLine?.label?.formatter as () => string)()).toBe(label);
+      expect(([option.yAxis].flat()[0] as { max: number }).max).toBeLessThan(50_000);
       expect((option.grid as { top: number }).top).toBeGreaterThanOrEqual(64);
     },
   );

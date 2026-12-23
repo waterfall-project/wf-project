@@ -33,9 +33,11 @@ import {
 import { CalculationDate } from "@/components/context/indicator";
 import {
   alignedLoad,
+  LEGEND_BAND,
   monthTooltip,
   monthTotals,
   stackedRoles,
+  totalsLayout,
 } from "@/components/workload/stacked-load";
 import { useCurrency } from "@/currency/context";
 import { formatLocale, formatMoney, formatMonth } from "@/i18n/format";
@@ -111,11 +113,12 @@ export function SpendingChart({ spending, provenance }: SpendingChartProps) {
       // strings of the API, only aligned.
       const stacked = alignedLoad(types, "amount");
       const monthly = totals.map(({ month, amount }) => ({ month, value: amount }));
+      const { room } = totalsLayout(monthly, money);
       return {
         useUTC: true,
         textStyle: { fontFamily: palette.font, color: palette.text },
         legend: { top: 0, data: types.map((type) => type.label) },
-        grid: { left: 80, right: 24, top: 48, bottom: 32 },
+        grid: { left: 80, right: 24, top: LEGEND_BAND + room, bottom: 32 },
         xAxis: timeAxis(palette, formatLocale(locale), months, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),

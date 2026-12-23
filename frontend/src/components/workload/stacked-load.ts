@@ -68,10 +68,29 @@ export function stackedRoles(palette: ChartPalette, roles: readonly LoadRole[]) 
   });
 }
 
+/** The band the legend takes at the top of a stack of bars, in pixels. */
+export const LEGEND_BAND = 40;
+
+/**
+ * How the totals of the months are written, so that neighbours never cover each other, and the
+ * room they take above the plot when the tallest bar reaches its top. Level, unless they would not
+ * fit side by side on the narrowest chart; upright then, and smaller.
+ */
+export function totalsLayout(
+  totals: readonly { readonly value: string }[],
+  amount: (value: string) => string,
+): { readonly upright: boolean; readonly room: number } {
+  const longest = Math.max(0, ...totals.map((total) => amount(total.value).length));
+  // About 7 px a character, on a plot of 450 px; 5.8 px a character of the smaller size.
+  const upright = totals.length * longest * 7 > 450;
+  return { upright, room: upright ? Math.ceil(longest * 5.8) + 8 : 18 };
+}
+
 /**
  * The total of each month, as the server gives it, at the top of its bar: a series of its own,
- * without a line nor a symbol, whose only mark is the label of its points — out of the legend,
- * which names the roles alone —, and listed last by the tooltip of the month.
+ * without a line, its symbol of no size — ECharts draws no label on a point without a symbol —,
+ * whose only mark is the label of its points — out of the legend, which names the roles alone —,
+ * and listed last by the tooltip of the month.
  */
 export function monthTotals(
   palette: ChartPalette,
@@ -80,13 +99,19 @@ export function monthTotals(
   locale: Locale,
   amount: (value: string) => string = (value) => formatDecimal(value, locale),
 ): LineSeriesOption {
+  const { upright } = totalsLayout(totals, amount);
   return {
     type: "line",
     name,
     color: palette.text,
-    symbol: "none",
+    symbol: "circle",
+    symbolSize: 0,
+    // The tooltip of a month highlights its points: a size of zero cannot be scaled up.
+    emphasis: { scale: false },
     lineStyle: { opacity: 0 },
     silent: true,
+    // Over the line of a capacity, which its labels may cross.
+    z: 10,
     // It stays as it is while a role under the pointer fades the others.
     blur: { label: { opacity: 1 } },
     data: totals.map((total) => [planningInstant(total.month), total.value]),
@@ -94,6 +119,10 @@ export function monthTotals(
       show: true,
       position: "top",
       color: palette.text,
+      ...(upright
+        ? { rotate: 90, align: "left" as const, verticalAlign: "middle" as const, fontSize: 10 }
+        : // A halo, to read across the line of a capacity.
+          { textBorderColor: palette.background, textBorderWidth: 2 }),
       formatter: (point) => {
         const [, value] = pointOf(point.value);
         return typeof value === "string" ? amount(value) : "";
