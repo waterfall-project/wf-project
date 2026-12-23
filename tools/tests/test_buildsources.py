@@ -101,7 +101,8 @@ def test_the_overrides_of_the_front_that_touch_prism_are_those_of_its_lock() -> 
     workspace = yaml.safe_load(text("frontend/pnpm-workspace.yaml"))
     package = json.loads((PRISM / "package.json").read_text(encoding="utf-8"))
     front = workspace["overrides"]
-    # The front scopes semver to postman-collection: its Babel keeps semver 6, which the flaw spares.
+    # The front scopes semver to postman-collection: its Babel keeps semver 6, which the flaw
+    # spares.
     names = {"lodash": "lodash", "uuid": "uuid", "semver": "postman-collection>semver"}
     assert package["overrides"] == {name: front[key] for name, key in names.items()}
     lock = json.loads((PRISM / "package-lock.json").read_text(encoding="utf-8"))
