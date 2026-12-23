@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe("the filters of a list of the reference data", () => {
-  it("filter on the state, the address changed under the name of the grid, back to its first page [WF-REF-0150-A]", async () => {
+  it("filter on the state, the address changed under the name of the grid, back to its first page [US-2090]", async () => {
     page.search = "role_offset=50&calendar_offset=50";
     const { rerender } = render(
       inFrench(

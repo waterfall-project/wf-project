@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe("the cards of figures folded into a summary", () => {
-  it("are folded below 1024 points, where the totals of the grid must stay in view", () => {
+  it("are folded below 1024 points, where the totals of the grid must stay in view [US-0710]", () => {
     windowOf(false);
     const { container } = render(
       <FoldingFigures title="Key figures">
@@ -90,7 +90,7 @@ describe("the cards of figures folded into a summary", () => {
     expect(html).toContain("<details open");
   });
 
-  it("are folded after hydrating in a narrow window", () => {
+  it("are folded after hydrating in a narrow window [US-0710]", () => {
     const element = (
       <FoldingFigures title="Key figures">
         <p>Total</p>

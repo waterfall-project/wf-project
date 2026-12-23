@@ -200,7 +200,7 @@ describe("the filters of the journal of the imports", () => {
     expect(router.push).toHaveBeenLastCalledWith(PATHNAME, { scroll: false });
   });
 
-  it("choose the author among the accounts the journal names, and tell each filter on by a chip lifted by its parameters [WF-IHM-0060-A] [US-4620]", async () => {
+  it("choose the author among the accounts the journal names, and tell each filter on by a chip lifted by its parameters [US-4620]", async () => {
     page.search = `imports_actor_id=${CAMILLE}&imports_rejected_count_min=1&imports_rejected_count_max=40`;
     render(journal());
     await userEvent.click(screen.getByRole("button", { name: /^Filtres/ }));

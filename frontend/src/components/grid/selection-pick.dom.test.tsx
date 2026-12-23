@@ -162,7 +162,7 @@ describe("the rows of a flat table picked one by one [WF-IHM-0040-A] #2916", () 
     expect(selected()).toEqual([1, 2, 3]);
   });
 
-  it("says in its status that none is selected after a removal, and that all are, and tells the box of the header on Space", async () => {
+  it("says in its status that none is selected after a removal, and that all are, and tells the box of the header on Space [WF-IHM-0100-A]", async () => {
     const user = userEvent.setup();
     render(grid({}));
     const status = screen.getByRole("status");
