@@ -583,17 +583,6 @@ class Upgrade:
             if held.failed and not said:
                 said.append(self.witness())
 
-    def n_serves(self, *listings: Mapping[str, tuple[str, frozenset[str]]]) -> bool:
-        """Say whether a pod of the listings serves the front of N, which may lack #7063.
-
-        A pod that runs the front of N, and only images of N: one that mixes them with those of
-        the branch is not a pod of N.
-        """
-        of = self.version
-        n = designations(self.images_n, of.tag, former=of.former)
-        front = designations({"front": self.images_n["front"]}, of.tag, former=of.former)
-        return any(front <= images <= n for pods in listings for _, images in pods.values())
-
     def under_load(
         self, browser: Browser, passage: Callable[[], None], what: str
     ) -> frozenset[str]:
@@ -609,7 +598,6 @@ class Upgrade:
         """
         trial = self.trial
         before = upgradeknown.templates(self.data_listing("list the pods of Redis"))
-        serving_before = self.pods() if self.known else {}
         said: list[str] = []
         look = partial(chartreplacement.look, trial.read, trial.kubectl, DATA_PODS)
         try:
@@ -635,9 +623,7 @@ class Upgrade:
         after = upgradeknown.templates(self.data_listing("list the pods of Redis"))
         if renewed := upgradeknown.renewed(self.known, before, after):
             # After ``admit``, not before: the tally ``unexplained`` rebuilds has no times.
-            kept = upgradeknown.unexplained(
-                kept, n_serves=self.n_serves(serving_before, self.pods())
-            )
+            kept = upgradeknown.unexplained(kept)
         chartload.check_uninterrupted(kept, passed)
         but = f" but the {admitted} admitted" if admitted else ""
         print(f"  {held.sent} requests were held through {what}, none failed{but}", flush=True)
