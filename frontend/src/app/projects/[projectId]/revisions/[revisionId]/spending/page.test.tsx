@@ -172,7 +172,7 @@ describe("the screen of the spending projection of a project", () => {
     expect(options(page, "basis")).toEqual(["Remaining of the current revision"]);
   });
 
-  it("presents the values of the chart in a table and the grid under it, the totals the API's, nothing summed [WF-DEV-0100-A] [WF-IHM-0130-A]", async () => {
+  it("presents the values of the chart in a table and the grid under it, the totals the API's, nothing summed [WF-DEV-0100-A] [US-2050]", async () => {
     const plan = example("spending") as {
       total: string;
       cost_types: { label: string; total: string; categories: { label: string }[] }[];

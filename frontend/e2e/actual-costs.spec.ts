@@ -335,7 +335,7 @@ test("imports the actual costs of a project the run creates, then excludes a lin
   }
 });
 
-test("keeps the filters and the sort of the three tables in the address, that the page reads again when it is opened anew @shared [WF-IHM-0130-A] [US-4620]", async ({
+test("keeps the filters and the sort of the three tables in the address, that the page reads again when it is opened anew @shared [US-4620]", async ({
   page,
 }) => {
   test.slow();

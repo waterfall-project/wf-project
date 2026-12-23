@@ -119,7 +119,7 @@ describe("the screen of the revisions, rendered", () => {
     expectCommandRule(container);
   });
 
-  it("sets the report of the import its address names in a card of a section, above the history, as the screen of the imports and exports does [WF-IHM-0100-A] #3410", async () => {
+  it("sets the report of the import its address names in a card of a section, above the history, as the screen of the imports and exports does [US-2130] #3410", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/imports/{import_id}": "import_analysed",

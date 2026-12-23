@@ -453,7 +453,7 @@ describe("the settings of the costs", () => {
     expect(text(page)).toContain("Types de nature Tous les types");
   });
 
-  it("ask each list of the server by the names of the contract, as the address asks it under the names of its grid [WF-IHM-0130-A]", async () => {
+  it("ask each list of the server by the names of the contract, as the address asks it under the names of its grid", async () => {
     await costsAt({
       type_search: "MO",
       type_sort_by: "kind",

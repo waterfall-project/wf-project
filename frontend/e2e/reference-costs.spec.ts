@@ -402,7 +402,7 @@ test("adds the column of a year to the grid of the hourly rates, empty, and refu
   await expect(grid.getByRole("columnheader", { name: "2026", exact: true })).toHaveCount(1);
 });
 
-test("sorts the grid of the hourly rates by the rate of a year, filters the categories, and bounds the rates by the server [WF-IHM-0060-A] [WF-IHM-0130-A] @shared", async ({
+test("sorts the grid of the hourly rates by the rate of a year, filters the categories, and bounds the rates by the server [WF-IHM-0060-A] @shared", async ({
   page,
 }) => {
   test.slow();
@@ -441,7 +441,7 @@ test("sorts the grid of the hourly rates by the rate of a year, filters the cate
 
 // The roles are read on `/reference/resources`, served since US-0850: the path asserts addresses
 // alone, with the identifiers of the witness, which the fixtures hold; it writes nothing.
-test("filters the roles by calendar, bounds their monthly hours and filters their code by the server [WF-IHM-0060-A] [WF-IHM-0130-A] @shared", async ({
+test("filters the roles by calendar, bounds their monthly hours and filters their code by the server [WF-IHM-0060-A] @shared", async ({
   page,
 }) => {
   test.slow();

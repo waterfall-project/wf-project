@@ -69,7 +69,7 @@ async function open(page: Page, size: { width: number; height: number }) {
 }
 
 for (const size of WINDOWS) {
-  test(`sets the creation of a node, of a role and of a calendar filled at the right of the title of its card, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets the creation of a node, of a role and of a calendar filled at the right of the title of its card, at ${String(size.width)} points [US-2080]`, async ({
     page,
   }) => {
     await open(page, size);
@@ -85,7 +85,7 @@ for (const size of WINDOWS) {
     }
   });
 
-  test(`sets « Modifier les unités de durée » outlined at the right of the title of its card, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets « Modifier les unités de durée » outlined at the right of the title of its card, at ${String(size.width)} points [US-2110]`, async ({
     page,
   }) => {
     await open(page, size);
@@ -103,7 +103,7 @@ for (const size of WINDOWS) {
     );
   });
 
-  test(`orders the bar of the tree: its filters, its columns, then « Arbre », at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`orders the bar of the tree: its filters, its columns, then « Arbre », at ${String(size.width)} points [US-2080]`, async ({
     page,
   }) => {
     await open(page, size);

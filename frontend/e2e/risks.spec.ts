@@ -173,7 +173,7 @@ test("draws the matrix at once over the whole width between the cards and the gr
   await expect(matrix.getByRole("img", { name: "Alerte" })).toHaveCount(3);
 });
 
-test("keeps the register within its pane at 1366 points, the trend column among the others: no horizontal scroll @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+test("keeps the register within its pane at 1366 points, the trend column among the others: no horizontal scroll @shared [US-3140] (#5558)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -191,7 +191,7 @@ test("keeps the register within its pane at 1366 points, the trend column among 
   expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open over them @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open over them @shared [US-3140] (#5558)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });

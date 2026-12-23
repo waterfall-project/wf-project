@@ -98,7 +98,7 @@ function measure(page: Page): Promise<Fit> {
 
 for (const address of GRIDS) {
   for (const size of WINDOWS) {
-    test(`${address}: the card of the grid is as wide as the window, the grid as wide as the card, its rows as tall as ever, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+    test(`${address}: the card of the grid is as wide as the window, the grid as wide as the card, its rows as tall as ever, at ${String(size.width)} points [US-2140]`, async ({
       page,
     }) => {
       const url = path(address);
@@ -144,7 +144,7 @@ for (const address of GRIDS) {
   }
 }
 
-test("the task tree is in a card as wide as the window, no centred column [WF-IHM-0100-A]", async ({
+test("the task tree is in a card as wide as the window, no centred column [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/task-tree`);
@@ -170,7 +170,7 @@ test("the task tree is in a card as wide as the window, no centred column [WF-IH
   );
 });
 
-test("the actual costs hold their grid in a card that fills the window, and the journal of the imports in a card of its own, the title saying no count [WF-IHM-0100-A]", async ({
+test("the actual costs hold their grid in a card that fills the window, and the journal of the imports in a card of its own, the title saying no count [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/actual-costs`);
@@ -208,7 +208,7 @@ test("the actual costs hold their grid in a card that fills the window, and the 
   await expect(page.getByRole("row", { name: /^Total général des lignes retenues/ })).toBeVisible();
 });
 
-test("the timelines are chosen by a row of tabs, the one that creates being the only filled command [WF-IHM-0100-A]", async ({
+test("the timelines are chosen by a row of tabs, the one that creates being the only filled command [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/timelines`);
@@ -239,7 +239,7 @@ test("the timelines are chosen by a row of tabs, the one that creates being the 
   expect(await fill(create), "the deletion is outlined, not filled").not.toBe(await fill(remove));
 });
 
-test("the Kanban columns are panels, each titled by the shape of its state [WF-IHM-0100-A]", async ({
+test("the Kanban columns are panels, each titled by the shape of its state [US-2140]", async ({
   page,
 }) => {
   const url = path(`${REVISION}/kanban`);

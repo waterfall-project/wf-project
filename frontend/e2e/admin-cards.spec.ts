@@ -114,7 +114,7 @@ async function expectAtTitle(card: Locator, command: Locator, what: string) {
 }
 
 for (const size of WINDOWS) {
-  test(`sets the accounts in a card whose creation is filled at the right of its title, as tall as its content, and the reading of the identity provider in a card of its own, its command outlined at the right of its title, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets the accounts in a card whose creation is filled at the right of its title, as tall as its content, and the reading of the identity provider in a card of its own, its command outlined at the right of its title, at ${String(size.width)} points [US-2100]`, async ({
     page,
   }) => {
     await open(page, "/admin/users", size);
@@ -149,7 +149,7 @@ for (const size of WINDOWS) {
     await expect(page.getByRole("button", { name: /état et commandes/ })).toHaveCount(0);
   });
 
-  test(`sets the roles in a card whose « Nouveau rôle » is filled at the right of its title, and opens a dialog, no field in line, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets the roles in a card whose « Nouveau rôle » is filled at the right of its title, and opens a dialog, no field in line, at ${String(size.width)} points [US-2100]`, async ({
     page,
   }) => {
     await open(page, "/admin/access-roles", size);
@@ -167,7 +167,7 @@ for (const size of WINDOWS) {
     await expect(create).toBeFocused();
   });
 
-  test(`keeps the header of the matrix of the permissions and its column « Fonction » in view as it scrolls, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`keeps the header of the matrix of the permissions and its column « Fonction » in view as it scrolls, at ${String(size.width)} points [US-2100]`, async ({
     page,
   }) => {
     await open(page, "/admin/access-roles", size);
@@ -234,7 +234,7 @@ for (const address of ["/admin/users", "/admin/access-roles"] as const) {
 }
 
 for (const size of WINDOWS) {
-  test(`sets « Sauvegarder maintenant » filled at the right of the title of the card of the backups, and the deposit of another installation in a card, « Déposer » at the right of its field, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets « Sauvegarder maintenant » filled at the right of the title of the card of the backups, and the deposit of another installation in a card, « Déposer » at the right of its field, at ${String(size.width)} points [US-2100]`, async ({
     page,
   }) => {
     await open(page, "/admin/backups", size);
@@ -264,7 +264,7 @@ for (const size of WINDOWS) {
     expect(cards[0].bottom, "the list above the deposit").toBeLessThanOrEqual(cards[1].y);
   });
 
-  test(`sets the journal of audit tight in a card without a title of section, which fills the window, no count under its title, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`sets the journal of audit tight in a card without a title of section, which fills the window, no count under its title, at ${String(size.width)} points [US-2100]`, async ({
     page,
   }) => {
     await open(page, "/admin/audit-log", size);
@@ -289,7 +289,7 @@ for (const size of WINDOWS) {
     expect(grown, "the page does not scroll").toBeLessThanOrEqual(1);
   });
 
-  test(`shows the column « Projet » of the journal of audit whole, none of its cells cut, at ${String(size.width)} points [WF-IHM-0100-A]`, async ({
+  test(`shows the column « Projet » of the journal of audit whole, none of its cells cut, at ${String(size.width)} points [US-2100]`, async ({
     page,
   }) => {
     await open(page, "/admin/audit-log", size);

@@ -15,7 +15,7 @@ const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 
 test.use({ colorScheme: "light" });
 
-test("leads from the estimate to the spending projection on the reference budget, drawn in stacked bars, its values in a table @shared [WF-DEV-0100-A] [WF-IHM-0130-A]", async ({
+test("leads from the estimate to the spending projection on the reference budget, drawn in stacked bars, its values in a table @shared [WF-DEV-0100-A] [US-2050]", async ({
   page,
 }) => {
   // Two bounds of a screen of grid (`WORKING`): the estimate of the witness, then the projection.
