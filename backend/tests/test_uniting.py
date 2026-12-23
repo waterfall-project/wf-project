@@ -19,7 +19,6 @@ from waterfall.core.estimate.interface import PlacedNode, UnitedNode
 from waterfall.core.estimate.uniting import changes_of, unite
 from waterfall.core.planning.interface import UnitConstants
 
-REQUIREMENT = "WF-REV-0080-A"
 # The constants of the units by default: eight hours a day, forty a week, twenty days a month.
 CONSTANTS = UnitConstants(Decimal(8), Decimal(40), Decimal(20))
 
@@ -101,7 +100,7 @@ def placed(
     return {union.nodes[each].lineage_id: union.placed(each) for each in union.order}
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_what_changes_without_the_node_changing_is_not_compared() -> None:
     # The identifiers, the counter, the row, the rank, the level, the lists of what is computed
     # or enterable, the overdue finish and whether a line accepts a re-estimate: a node of another
@@ -119,7 +118,7 @@ def test_what_changes_without_the_node_changing_is_not_compared() -> None:
     }
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_label_follows_its_identifier_and_never_marks_alone() -> None:
     # A subproject renamed, its identifier kept, changes nothing of the line; another subproject
     # changes it by ``subproject``, its label with it in the base.
@@ -143,7 +142,7 @@ def test_a_label_follows_its_identifier_and_never_marks_alone() -> None:
     assert (moved["t"].difference, moved["t"].changes, moved["t"].base) == ("modified", (), {})
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_bearing_task_of_a_line_is_compared_by_its_lineage_and_named_as_returned() -> None:
     # The same task bears the line in each revision under two identifiers: unchanged. Another
     # one: ``other``, the base naming the node the union returns for it, its label with it.
@@ -178,7 +177,7 @@ def test_the_bearing_task_of_a_line_is_compared_by_its_lineage_and_named_as_retu
     )
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_predecessor_is_compared_by_its_lineage_its_type_and_its_lag() -> None:
     # The same predecessor under another identifier and another row: unchanged. Its lag changed:
     # ``other``, the base naming the node the union returns for it, at its number in the union.
@@ -201,7 +200,7 @@ def test_a_predecessor_is_compared_by_its_lineage_its_type_and_its_lag() -> None
     )
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_risk_a_node_comes_from_is_compared_as_it_is() -> None:
     # A risk keeps its identifier in every revision (WF-RIS-0020): another one is ``other``.
     base = [task("a-1", "t"), line("a-2", "l", "a-1", origin_risk_id="r-1")]
@@ -209,7 +208,7 @@ def test_the_risk_a_node_comes_from_is_compared_as_it_is() -> None:
     assert (found["l"].changes, found["l"].base) == (("other",), {"origin_risk_id": "r-1"})
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_each_value_is_named_by_the_change_it_makes_other_last() -> None:
     # The values WF-REV-0080 names, by kind, in the order of ``NodeChange``, any other ``other``; a
     # node of another kind by its parent alone.
@@ -223,7 +222,7 @@ def test_each_value_is_named_by_the_change_it_makes_other_last() -> None:
     assert changes_of("risk", ["label"]) == ("other",)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 @pytest.mark.story("US-4920")
 def test_a_rename_and_hours_are_other_with_the_values_of_the_base() -> None:
     # The read of a branch is the comparison of two revisions (US-4920, #6457, which revisits

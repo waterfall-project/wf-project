@@ -19,7 +19,7 @@ import { rowAt } from "./scroll";
 // entries undone and redone are `undo.spec.ts`'s, the estimate exported and imported back without a
 // difference `exchanges.spec.ts`'s: this path is the course that leads to En cours.
 
-test("the project manager of the run prices a project — a quantity entered, its amount computed by the service — and takes it In progress: the revision marked, designated as the reference, the code entered @shared [WF-INTF-0010-A] [WF-CYC-0020-A]", async ({
+test("the project manager of the run prices a project — a quantity entered, its amount computed by the service — and takes it In progress: the revision marked, designated as the reference, the code entered (FBS-4.1, FBS-4.4) @shared [WF-INTF-0010-A] [WF-CYC-0020-A]", async ({
   page,
   browser,
   request,

@@ -139,7 +139,7 @@ describe("the tabs of what the grid reads", () => {
   });
 
   it.each(["fr", "en"] as const)(
-    "have an accessible name that begins with their visible text, in %s (WCAG 2.5.3) [US-4200] [WF-IHM-0100-A]",
+    "have an accessible name that begins with their visible text, in %s (WCAG 2.5.3) [US-4200]",
     (locale) => {
       banner(choices("structures", MAIN), "", locale);
       for (const one of screen.getAllByRole("tab")) {

@@ -132,9 +132,12 @@ describe("the predecessors entered into the planning of an own estimate in arrea
       expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES, PREDECESSORS]);
     });
     const node = read.items[MOUNTING];
-    expect(node?.lock_version).not.toBe(BEFORE);
-    expect(client.calls[3]?.path).toContain(node?.node_id);
-    expect(client.calls[3]?.body).toEqual({ predecessors: [], lock_version: node?.lock_version });
+    if (node === undefined) {
+      throw new Error("the example has no row of the mounting");
+    }
+    expect(node.lock_version).not.toBe(BEFORE);
+    expect(client.calls[3]?.path).toContain(node.node_id);
+    expect(client.calls[3]?.body).toEqual({ predecessors: [], lock_version: node.lock_version });
     expect(await screen.findByText(/a été mis à jour\./)).toBeVisible();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
   });

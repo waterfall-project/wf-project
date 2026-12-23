@@ -11,11 +11,14 @@ import { type Risk, RiskDetail, type RiskDetailProps } from "@/components/risks/
 import type { RiskSheetProps } from "@/components/risks/risk-sheet";
 import type { RisksGridProps } from "@/components/risks/risks-grid";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import type { PageSearchParams } from "@/navigation/context";
 import { streamUntil } from "@/test/page-stream";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
 import RisksPage, { generateMetadata } from "./page";
+import { namesOfRole, text } from "@/test/markup";
+import { plain } from "@/test/page-stream";
 
 const server = vi.hoisted(
   (): {
@@ -162,36 +165,6 @@ const SUBPROJECTS = "GET /projects/{project_id}/subprojects";
 const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
 const NODES = `${STRUCTURES}/{structure_id}/nodes` as const;
 
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * The comments React writes into the markup it streams, and only those: the separator of two texts
- * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`,
- * `<!--/$-->`) and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain
- * strings, with no pattern: they remove no other text.
- */
-const REACT_MARKERS = [
-  "<!-- -->",
-  "<!--$-->",
-  "<!--$?-->",
-  "<!--$!-->",
-  "<!--/$-->",
-  "<!--&-->",
-  "<!--/&-->",
-];
-
-/** The markup given, the markers of React cut out of it. */
-function withoutReactMarkers(markup: string): string {
-  return REACT_MARKERS.reduce((text, marker) => text.split(marker).join(""), markup);
-}
-
 /** Render the screen of the risks in English, at the query given. */
 async function risksAt(search: PageSearchParams = {}) {
   const page = await RisksPage({
@@ -201,13 +174,13 @@ async function risksAt(search: PageSearchParams = {}) {
   // The coverage and the matrix stream apart from the grid: the markup is read once every
   // boundary is settled, each written in its place whatever its size.
   const stream = await renderToReadableStream(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       {page as ReactNode}
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },
   );
   await stream.allReady;
-  return withoutReactMarkers(await new Response(stream).text()).replace(/&#x27;/g, "'");
+  return plain(await new Response(stream).text());
 }
 
 /** The calls the page made to an operation. */
@@ -333,7 +306,7 @@ describe("the screen of the risks", () => {
       searchParams: Promise.resolve({ states: "open" }),
     });
     const streamed = await streamUntil(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         {page as ReactNode}
       </NextIntlClientProvider>,
       'role="grid"',
@@ -454,7 +427,7 @@ describe("the screen of the risks", () => {
     });
   });
 
-  it("asks the server the zones, the bounds of each column of figures and the period of the last review the address names, under the names of the contract [WF-IHM-0130-A]", async () => {
+  it("asks the server the zones, the bounds of each column of figures and the period of the last review the address names, under the names of the contract [WF-IHM-0130-A] [US-1020]", async () => {
     server.answers = { ...server.answers, [LIST]: "risks_filtered" };
     await risksAt({
       zones: "watch,unknown",
@@ -478,7 +451,7 @@ describe("the screen of the risks", () => {
     expect(grids.risks[0]?.risks.totals).toEqual(answer.totals);
   });
 
-  it("asks the server the trends and the sort by the trend the address names, under the names of the contract [US-3160, WF-RIS-0040-A]", async () => {
+  it("asks the server the trends and the sort by the trend the address names, under the names of the contract [US-3160] [WF-RIS-0040-A]", async () => {
     await risksAt({ trends: "up,unknown,new", sort_by: "trend", sort_order: "desc" });
     expect(queryOf(LIST)).toEqual({
       revision_id: REVISION,
@@ -489,7 +462,7 @@ describe("the screen of the risks", () => {
     });
   });
 
-  it("says the filters the server refused at their field and reads no grid, the other filters kept [WF-IHM-0130-A]", async () => {
+  it("says the filters the server refused at their field and reads no grid, the other filters kept", async () => {
     const refusal = example("risks_period_inverted") as components["schemas"]["Problem"] & {
       status: 422;
     };
@@ -668,10 +641,8 @@ describe("the screen of the risks", () => {
       "10% to under 30% 0 0 0 0",
       "0% to under 10% 0 0 0 0",
     ]);
-    const zones = (row: string) =>
-      [...row.matchAll(/role="img" aria-label="(\w+)"/g)].map((m) => m[1]);
-    expect(zones(rows[0] ?? "")).toEqual(["Watch", "Watch", "Alert", "Alert"]);
-    expect(zones(rows[3] ?? "")).toEqual(["Nominal", "Nominal", "Nominal", "Watch"]);
+    expect(namesOfRole(rows[0] ?? "", "img")).toEqual(["Watch", "Watch", "Alert", "Alert"]);
+    expect(namesOfRole(rows[3] ?? "", "img")).toEqual(["Nominal", "Nominal", "Nominal", "Watch"]);
   });
 
   it("shows the detail of the risk the address names, read in the revision: its notes, its provision line, the history of its reviews [WF-RIS-0040-A]", async () => {
@@ -727,7 +698,7 @@ describe("the screen of the risks", () => {
   it("says the category of a provision that is no longer admitted, as the server says (aucune exigence : propre à l'US (US-0660, #1532))", () => {
     const risk = example("risk_dismissed_category_deactivated") as Risk;
     const detail = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         <RiskDetail
           risk={risk}
           reviews={[]}

@@ -17,7 +17,7 @@ import { addOwnTask, identifyRisk } from "../risk-seed";
 // of what is written (`risks-service.spec.ts`, `amendment-service.spec.ts`), so the path plays the
 // service alone.
 
-test("the project manager of the run declares a risk on a project she creates, prices its own estimate, reviews it, declares it occurred, then prepares an amendment and contractualises it: the merge makes its revision the reference (FBS-4.6) [WF-INTF-0010-A] [US-2650]", async ({
+test("the project manager of the run declares a risk on a project she creates, prices its own estimate, reviews it, declares it occurred, then prepares an amendment and contractualises it: the merge makes its revision the reference (FBS-4.1, FBS-4.6) [WF-INTF-0010-A] [US-2650]", async ({
   page,
   browser,
   playwright,

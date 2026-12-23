@@ -150,7 +150,8 @@ describe("the sign-in route on the identity provider", () => {
   );
 
   it("says the sign-in could not be made when Redis is out of reach, rather than fail bare, and forgets the cookie of the session, which the page would read Redis for (#687)", async () => {
-    // A Redis nobody serves: the connection is refused.
+    // A Redis nobody serves: the connection is refused, and the route says so on the console.
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await closeStore();
     vi.stubEnv("WATERFALL_REDIS_URL", "redis://127.0.0.1:1/0");
     try {
@@ -164,12 +165,15 @@ describe("the sign-in route on the identity provider", () => {
       expect(response.headers.getSetCookie()).toEqual([
         "__Host-wf_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
       ]);
+      expect(error).toHaveBeenCalledWith("A sign-in could not be started", expect.anything());
     } finally {
       await closeStore();
+      error.mockRestore();
     }
   });
 
   it("offers again, when Redis is out of reach, a sign-in that asks for the identifiers, as the one asked did (#855)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await closeStore();
     vi.stubEnv("WATERFALL_REDIS_URL", "redis://127.0.0.1:1/0");
     try {
@@ -179,8 +183,10 @@ describe("the sign-in route on the identity provider", () => {
       expect(response.headers.get("Location")).toBe(
         `/login/unavailable?next=${encodeURIComponent("/account?tab=1")}&reauthenticate=1`,
       );
+      expect(error).toHaveBeenCalledWith("A sign-in could not be started", expect.anything());
     } finally {
       await closeStore();
+      error.mockRestore();
     }
   });
 

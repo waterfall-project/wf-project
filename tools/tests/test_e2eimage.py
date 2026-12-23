@@ -108,6 +108,7 @@ class Registry:
 # The workflows and the image.
 
 
+@pytest.mark.story("US-4840")
 @pytest.mark.story("US-5150")
 def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
     # The two ways #2913 failed: the package of make downloaded from archive.ubuntu.com, and the
@@ -131,6 +132,35 @@ def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
             assert forbidden not in text, f"{name} names {forbidden}"
 
 
+def pinned(step: dict[str, Any]) -> str | None:
+    """Return the version a setup step pins, None if it pins none."""
+    settings: dict[str, Any] = step.get("with") or {}
+    version = settings.get("version")
+    return None if version is None else str(version)
+
+
+@pytest.mark.story("US-4840")
+def test_one_version_of_uv_in_every_workflow_and_in_the_image_of_the_paths() -> None:
+    # #6631, #6620: a job that reads the help of another uv than its neighbours fails on it. The
+    # version is the same on every setup-uv step, and the image of the paths carries it too.
+    versions: set[tuple[str, str | None]] = {
+        (path.name, pinned(step))
+        for path in WORKFLOWS.glob("*.yml")
+        for job in yaml.safe_load(path.read_text(encoding="utf-8")).get("jobs", {}).values()
+        for step in job.get("steps", [])
+        if str(step.get("uses", "")).startswith("astral-sh/setup-uv@")
+    }
+    assert versions
+    unpinned = sorted(name for name, version in versions if version is None)
+    assert not unpinned, f"setup-uv without a version in {unpinned}"
+    chain = {version for _, version in versions}
+    assert len(chain) == 1, sorted(versions)
+    image = re.search(r"^FROM ghcr\.io/astral-sh/uv:([0-9.]+)@sha256:", dockerfile(), re.MULTILINE)
+    assert image is not None
+    assert {image.group(1)} == chain
+
+
+@pytest.mark.story("US-4840")
 @pytest.mark.story("US-5150")
 def test_chrome_and_edge_are_in_a_layer_of_the_image_by_the_hash_of_their_packages() -> None:
     # Playwright looks for the channels where the packages of the vendors put them; the packages
@@ -355,6 +385,59 @@ def test_keycloak_is_built_once_per_run_and_loaded_by_the_parts() -> None:
         check=False,
     )
     assert "-f deploy/compose/compose.keycloak-loaded.yaml" in printed.stdout, printed.stderr
+
+
+@pytest.mark.story("US-4830")
+def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in_the_fast_one() -> (
+    None
+):
+    # [US-4830h] #7262: in the queue, `keycloak / check` asks Maven Central nothing.
+    ci = workflow("ci.yml")["jobs"]
+    built, checked = ci["keycloak-image"], ci["keycloak"]
+    # In the full tier the image is built whenever either of the two that load it runs.
+    assert " ".join(built["if"].split()) == (
+        "needs.changes.outputs.tier == 'full' && (needs.changes.outputs.service == 'true' "
+        "|| needs.changes.outputs.keycloak == 'true')"
+    )
+    # Skipped in the fast tier, the build must not skip the check; failed, it must, and the gate,
+    # which judges both, is red.
+    assert "keycloak-image" in checked["needs"]
+    assert " ".join(checked["if"].split()) == (
+        "!cancelled() && needs.changes.outputs.keycloak == 'true' "
+        "&& needs.mirror.result == 'success' "
+        "&& (needs.changes.outputs.tier == 'fast' || needs.keycloak-image.result == 'success')"
+    )
+    assert {"keycloak-image", "keycloak", "mirror"} <= set(ci["gate"]["needs"])
+    assert checked["with"] == {"tier": "${{ needs.changes.outputs.tier }}"}
+    job = workflow("keycloak.yml")["jobs"]["check"]
+    found = job["steps"]
+    loaded = next(i for i, step in enumerate(found) if step.get("run") == "make load-keycloak")
+    played = next(i for i, step in enumerate(found) if step.get("run") == "make check-keycloak")
+    assert loaded < played
+    assert found[played]["env"] == {
+        "WATERFALL_KEYCLOAK_LOADED": "${{ inputs.tier == 'full' && '1' || '' }}"
+    }
+    downloaded = [s for s in found if "download-artifact" in s.get("uses", "")]
+    assert [s["with"]["name"] for s in downloaded] == ["keycloak-image"]
+    assert {s["if"] for s in [*downloaded, found[loaded]]} == {"inputs.tier == 'full'"}
+    # The archive is downloaded before it is loaded, and read where it was written.
+    assert found.index(downloaded[0]) < loaded
+    assert found[loaded]["env"] == {
+        "KEYCLOAK_ARCHIVE": f"{downloaded[0]['with']['path']}/keycloak-image.tar"
+    }
+    # The check builds the image only when none was loaded, and tries the same things either way.
+    for value, builds in (("", True), ("1", False)):
+        printed = subprocess.run(
+            ["make", "-n", "--no-print-directory", "check-keycloak"],
+            cwd=REPOSITORY,
+            env=os.environ | slots.variables(0) | {"WATERFALL_KEYCLOAK_LOADED": value},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        assert ("docker build" in printed) is builds, printed
+        assert "pytest -m keycloak " in printed
+        assert "pytest -m openldap " in printed
 
 
 def test_the_image_carries_the_python_of_the_tools_at_a_pinned_patch() -> None:

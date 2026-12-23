@@ -25,6 +25,7 @@ import { PLANNING_FIELDS, PLANNING_KINDS } from "@/components/grid/planning";
 import type { PlanningGridProps } from "@/components/grid/planning-grid";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import {
   example,
   type FakeAnswer,
@@ -44,6 +45,7 @@ import RevisionPage from "./[projectId]/revisions/[revisionId]/page";
 import PlanningPage, {
   generateMetadata as planningMetadata,
 } from "./[projectId]/revisions/[revisionId]/planning/page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(
   (): {
@@ -207,14 +209,6 @@ function failure(correlation: string): Response {
   );
 }
 
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /** The call that read the nodes of the structure. */
 function nodesCall() {
   return callOf("/nodes");
@@ -240,7 +234,7 @@ function callOf(end: string) {
 /** A page in English, as the shell hands it its texts. */
 function inEnglish(page: ReactNode) {
   return (
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>
   );
@@ -848,7 +842,7 @@ describe("the banner of the reading context on the witness path", () => {
     });
     const html = renderToStaticMarkup(inEnglish(page));
     expect(html.startsWith(BANNER)).toBe(true);
-    expect(text(html)).toMatch(/^Extension de la ligne d&#x27;essais Help Code PRJ-002/);
+    expect(text(html)).toMatch(/^Extension de la ligne d'essais Help Code PRJ-002/);
   });
 
   it("names the revision on the grid of a revision, by the button of its banner [WF-IHM-0020-A]", async () => {

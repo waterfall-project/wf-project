@@ -97,10 +97,11 @@ from waterfall.platform.errors import (
 from waterfall.platform.installation import COMPONENT_UNAVAILABLE
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Generator, Mapping
+    from collections.abc import Collection, Generator, Iterable, Mapping
 
     from sqlalchemy.orm import Session
 
+    from waterfall.core.estimate.interface import IndicatorLine
     from waterfall.core.projects.interface import Viewer
     from waterfall.platform.audit import Act
 
@@ -390,6 +391,18 @@ def _earned_value(
     if not completing and not reopening:
         return NOUGHT, NOUGHT, {}
     lines = lines_for_indicators(session, evaluation.project_id, evaluation.revision_id)
+    return earned_by(lines, completing, reopening)
+
+
+def earned_by(
+    lines: Iterable[IndicatorLine], completing: Collection[str], reopening: Collection[str]
+) -> tuple[Decimal, Decimal, Mapping[str, Decimal]]:
+    """Give the earned value the tasks completed bring, the one the reopened withdraw, the detail.
+
+    Pure: ``lines`` those of the revision, provisions left out, ``completing`` and ``reopening`` the
+    tasks by their lineage; a line of a task a risk created earns nothing. The numeric examples of
+    WF-RIS-0060 replay it (US-4730).
+    """
     by_task: dict[str, Decimal] = {}
     added = removed = NOUGHT
     for each in lines:

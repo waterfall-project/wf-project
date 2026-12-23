@@ -233,7 +233,7 @@ describe("the risk matrix as a bubble chart", () => {
     for (const bubble of filled(bubbles)) expect(gridZ).toBeLessThan((bubble as { z: number }).z);
   });
 
-  it("gives the bubbles of each zone the colour of the zone the server rendered, all of them round: the zone is told without its colour by its name and its stroke [WF-RIS-0040-A, WF-IHM-0070-A, US-3810] [US-4350]", () => {
+  it("gives the bubbles of each zone the colour of the zone the server rendered, all of them round: the zone is told without its colour by its name and its stroke [WF-RIS-0040-A] [US-3810] [US-4350]", () => {
     project(IDENTIFIED);
     const { bubbles } = drawn();
     expect(bubbles.map((each) => [each.name, each.symbol, each.color])).toEqual([
@@ -259,7 +259,7 @@ describe("the risk matrix as a bubble chart", () => {
     expect(tooltip.formatter({ data: { id: AUTOMATON } })).toBe("");
   });
 
-  it("sizes the diameter of a bubble in proportion to the severity in amount, the heaviest risk the largest bubble, none under the minimum [WF-RIS-0040-A, US-3810] [US-4350]", () => {
+  it("sizes the diameter of a bubble in proportion to the severity in amount, the heaviest risk the largest bubble, none under the minimum [US-3810] [US-4350]", () => {
     // 1 000, 2 000 and 3 000: the heaviest is 40, the second two thirds of it, the lightest a third
     // of it, 13.33, above the minimum of 12.
     project(IDENTIFIED);
@@ -290,7 +290,7 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
-  it("draws an opportunity by the absolute value of its severity, in the band under the matrix, never under the minimum nor off the chart [US-3140, US-3160, WF-RIS-0040-A] [US-4350]", () => {
+  it("draws an opportunity by the absolute value of its severity, in the band under the matrix, never under the minimum nor off the chart [US-3140] [US-3160] [US-4350]", () => {
     // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn in the middle of
     // the band of the opportunities, under the matrix (WF-RIS-0080).
     const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
@@ -322,7 +322,7 @@ describe("the risk matrix as a bubble chart", () => {
     }
   });
 
-  it("does not take a share written « -0.0000 » for an opportunity: at the foot of the matrix, not in the band [US-3140, US-3160, WF-RIS-0040-A] [US-4350]", () => {
+  it("does not take a share written « -0.0000 » for an opportunity: at the foot of the matrix, not in the band [US-3140] [US-3160] [US-4350]", () => {
     const base = example("risk_matrix_opportunity") as RiskMatrix;
     const nought: RiskMatrix = {
       ...base,
@@ -340,7 +340,7 @@ describe("the risk matrix as a bubble chart", () => {
     expect(bubbles.find((each) => each.id === written?.risk_id)?.value[1]).toBe(0);
   });
 
-  it("gives each bubble an accessible name, its risk and its zone, over the drawing and out of the way of the pointer, the same for the portfolio [US-3810, WF-RIS-0040-A]", () => {
+  it("gives each bubble an accessible name, its risk and its zone, over the drawing and out of the way of the pointer, the same for the portfolio [US-3810]", () => {
     project();
     const bubble = screen.getByRole("img", { name: "Risque de reprise du câblage, Watch zone" });
     expect(bubble).toHaveAttribute("data-slot", "chart-mark");
@@ -706,7 +706,7 @@ describe("the risk matrix as a bubble chart", () => {
 });
 
 describe("the labels of the severity of a risk", () => {
-  it("say the base of the project, not the reference budget, in both languages: the severity is a share of the base the server sets (WF-REF-0160) [WF-REF-0160-A]", () => {
+  it("say the base of the project, not the reference budget, in both languages: the severity is a share of the base the server sets (WF-REF-0160) [US-0740]", () => {
     for (const [language, base, budget] of [
       ["en", /base of the project/, /reference budget/i],
       ["fr", /assiette du projet/, /budget de référence/i],

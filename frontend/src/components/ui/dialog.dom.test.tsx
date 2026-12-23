@@ -47,7 +47,7 @@ describe("DialogContent", () => {
 });
 
 describe("DialogContent, outside", () => {
-  it("scrolls to nothing a field outside the dialog takes the focus to [WF-IHM-0100-A]", async () => {
+  it("scrolls to nothing a field outside the dialog takes the focus to", async () => {
     const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {
       /* nothing to scroll in jsdom */
     });
@@ -78,7 +78,7 @@ describe("DialogContent, outside", () => {
 });
 
 describe("AlertDialogContent", () => {
-  it("says it is modal [WF-IHM-0100-A]", async () => {
+  it("says it is modal", async () => {
     render(
       <AlertDialog open>
         <AlertDialogContent>

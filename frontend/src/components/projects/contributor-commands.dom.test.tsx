@@ -273,7 +273,7 @@ describe("the modification of the contributors of a project", () => {
     });
   });
 
-  it("lets a non-contributor who may write the settings inscribe a project manager when none has an active account [WF-PRJ-0060]", async () => {
+  it("lets a non-contributor who may write the settings inscribe a project manager when none has an active account", async () => {
     // Quand le compte du dernier chef de projet est désactivé, un utilisateur non contributeur,
     // qui porte le paramétrage du projet et « consulter tous les projets », voit la commande
     // `manage_contributors` disponible et y inscrit un chef de projet.
@@ -452,7 +452,7 @@ describe("the modification of the contributors of a project", () => {
     expect(within(await modify()).getAllByRole("combobox")).toHaveLength(5);
   });
 
-  it("keeps its command waiting while a write of the dialog closed is under way, then opens on the counter the answer brings (#661, #734)", async () => {
+  it("keeps its command waiting while a write of the dialog closed is under way, then opens on the counter the answer brings (#661, #734) [US-4810]", async () => {
     const { timing, release } = held();
     const client = serve({}, timing);
     render(list());
@@ -471,9 +471,9 @@ describe("the modification of the contributors of a project", () => {
     expect(command).toHaveFocus();
     expect(command).toHaveAttribute("aria-disabled", "true");
     expect(command).toHaveAttribute("aria-busy", "true");
-    expect(command).toHaveAccessibleDescription(
-      `${CATALOGUES.fr.reference.form.writing} ${CATALOGUES.fr.commands.project.manage_contributors.help}`,
-    );
+    // The focus given back opens no tooltip (US-4810): the condition alone describes the command.
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(command).toHaveAccessibleDescription(CATALOGUES.fr.reference.form.writing);
     await userEvent.click(command);
     expect(screen.queryByRole("dialog")).toBeNull();
     release();
@@ -565,7 +565,7 @@ describe("the modification of the contributors of a project", () => {
     );
   });
 
-  it("writes the list read with the participant added, which the project terminal accepts [US-3580, WF-CYC-0100-A]", async () => {
+  it("writes the list read with the participant added, which the project terminal accepts [US-3580] [WF-CYC-0100-A]", async () => {
     const client = serve();
     render(list(AVAILABLE, WHOLE, WHOLE, true));
     const form = await modify();
@@ -966,7 +966,7 @@ describe("the modification of the contributors of a project", () => {
       ).toBeInTheDocument();
     });
 
-    it("keeps the proposals of the server above the search, and offers a participant alone on a terminal project [US-3590, US-3580]", async () => {
+    it("keeps the proposals of the server above the search, and offers a participant alone on a terminal project [US-3590] [US-3580]", async () => {
       serve({ [SEARCH]: "contributor_candidates" });
       render(list(AVAILABLE, WHOLE, WHOLE, true));
       const form = await modify();

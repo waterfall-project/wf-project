@@ -8,6 +8,7 @@ import { CurrencyProvider } from "@/currency/context";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import { example } from "@/test/fixtures";
+import { textOfMarkup } from "@/test/page-stream";
 
 import { type EstimateIndicators, EstimateSummary, type MissingRates } from "./estimate-summary";
 
@@ -21,10 +22,8 @@ const estimator = (example("me_estimator") as { permissions: Permission[] }).per
  * no-break spaces of the formats included.
  */
 function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
+  return textOfMarkup(markup)
     .replace(/Calculé le|Computed on/g, "")
-    .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ")
     .trim();
 }

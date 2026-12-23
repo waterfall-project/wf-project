@@ -612,7 +612,7 @@ describe("the first entry into an own estimate in arrears", () => {
 });
 
 describe("the opening of an own estimate a marking pruned", () => {
-  it("recomposes it at once, without a body or a question, and reads no report when it is up to date [US-3140] [WF-RIS-0030]", async () => {
+  it("recomposes it at once, without a body or a question, and reads no report when it is up to date [US-3140]", async () => {
     const client = serve({ [RECOMPOSE]: "structure_recomposed" });
     entry({ structureId: PRUNED, late: false, recompose: true });
     await waitFor(() => {
@@ -627,14 +627,14 @@ describe("the opening of an own estimate a marking pruned", () => {
     expect(client.calls).toHaveLength(1);
   });
 
-  it("does not recompose an own estimate that lists no `recompose` available [US-3140] [WF-RIS-0030]", async () => {
+  it("does not recompose an own estimate that lists no `recompose` available [US-3140]", async () => {
     const client = serve({});
     entry({ structureId: PRUNED, late: false, recompose: false });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(client.calls).toEqual([]);
   });
 
-  it("recomposes an own estimate that stays in arrears, then updates it without a question, and the entry that follows goes [US-3140] [WF-RIS-0030] [WF-RIS-0070-A]", async () => {
+  it("recomposes an own estimate that stays in arrears, then updates it without a question, and the entry that follows goes [US-3140] [WF-RIS-0070-A]", async () => {
     const client = serve({
       [RECOMPOSE]: "structure_recomposed_late",
       [REPORT]: "structure_rebase_report_risk_clean",
@@ -653,7 +653,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     expect(client.calls).toHaveLength(3);
   });
 
-  it("tells the refusal of the recomposition, and reads and updates nothing [US-3140] [WF-RIS-0030]", async () => {
+  it("tells the refusal of the recomposition, and reads and updates nothing [US-3140]", async () => {
     const client = serve({
       [RECOMPOSE]: {
         problem: {
@@ -668,7 +668,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     expect(screen.queryByText(/Préparation du risque/)).toBeNull();
   });
 
-  it("presents at the opening what the update keeps after a recomposition that leaves the own estimate in arrears [US-3140] [WF-RIS-0030] [WF-RIS-0070-A]", async () => {
+  it("presents at the opening what the update keeps after a recomposition that leaves the own estimate in arrears [US-3140] [WF-RIS-0070-A]", async () => {
     const client = serve({
       [RECOMPOSE]: "structure_recomposed_late",
       [REPORT]: "structure_rebase_report_risk",

@@ -4,7 +4,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/generated/schema";
-import type { Settled } from "@/api/problem";
+import type { Dated, Settled } from "@/api/problem";
 import { useKeptWriter } from "@/components/grid/settings";
 
 import { timelinePreferences } from "@/components/gantt/colors";
@@ -21,14 +21,19 @@ const RED = "#dc2626";
 const GREEN = "#16a34a";
 const ORANGE = "#ea580c";
 
-const LOST: Settled = { kind: "unreachable", sent: true };
-const NOT_SENT: Settled = { kind: "unreachable" };
-const DONE: Settled = { kind: "done", data: null };
-const REFUSED: Settled = {
+const LOST: Dated = { kind: "unreachable", sent: true };
+const NOT_SENT: Dated = { kind: "unreachable" };
+const DONE: Dated = { kind: "done", data: null };
+const REFUSED: Dated = {
   kind: "refused",
   problem: { code: "VALIDATION_FAILED", status: 422 },
   conflictingObjectId: null,
 };
+
+/** An answer dated by the server of Next. */
+function dated(answer: Dated, at: number): Dated {
+  return { ...answer, at };
+}
 
 /**
  * The colours of a frieze and their writer, over a service whose every write waits to be ended by
@@ -81,6 +86,12 @@ function frieze() {
       act(() => {
         result.current.setColours({});
         result.current.writer.writeNow(timelinePreferences(undefined, {}));
+      });
+    },
+    /** The page read anew, which brings this colour, read then, as the screen hands it over. */
+    read: (colour: string, readAt = Date.now()) => {
+      act(() => {
+        result.current.reread({ [TASK]: colour }, readAt, result.current.writer.pending());
       });
     },
     /** The colour of the task on the screen, which the image and the next write read. */
@@ -279,5 +290,83 @@ describe("the colours a task tree holds against those its account keeps [WF-PLA-
       await Promise.resolve();
     });
     expect(result.current.colours).toBeUndefined();
+  });
+});
+
+describe("the colours held over a page read anew [US-4820]", () => {
+  it("takes what the page brings once no change waits, and goes back to it on a refusal [US-4820]", async () => {
+    const at = frieze();
+    at.read(RED);
+    expect(at.shown()).toBe(RED);
+    at.paint(GREEN);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(RED);
+  });
+
+  it("keeps a change in flight over the page read anew, and goes back to that reading if it is refused [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.read(ORANGE);
+    expect(at.shown()).toBe(RED);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(ORANGE);
+  });
+
+  it("leaves the colours written when the page read anew says the same as before the write [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, DONE);
+    at.read(RED);
+    expect(at.shown()).toBe(RED);
+    // Put back elsewhere to what the page had read first: it differs from what the account held.
+    at.read(SAND);
+    expect(at.shown()).toBe(SAND);
+  });
+
+  it("ignores a page read before its write ended, a change made elsewhere included [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, dated(DONE, 2000));
+    at.read(SAND, 1000);
+    expect(at.shown()).toBe(RED);
+    // The account holds what was written whole: a third colour read before it is gone from it.
+    at.read(ORANGE, 2000);
+    expect(at.shown()).toBe(RED);
+    at.read(ORANGE, 2001);
+    expect(at.shown()).toBe(ORANGE);
+  });
+
+  it("ignores a page read before a write lost after it left [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, dated(LOST, 2000));
+    at.read(SAND, 1000);
+    expect(at.shown()).toBe(RED);
+    at.read(SAND, 3000);
+    expect(at.shown()).toBe(SAND);
+  });
+
+  it("takes a page read before a write the account refused [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, dated(REFUSED, 2000));
+    at.read(ORANGE, 1000);
+    expect(at.shown()).toBe(ORANGE);
+  });
+
+  it("settles by the page read anew what a write lost left unknown [US-4820]", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, LOST);
+    at.read(SAND);
+    expect(at.shown()).toBe(SAND);
+  });
+
+  it("ignores a page read without a session, which bears no date: it says nothing of the account [US-4820]", () => {
+    const { result } = renderHook(() => useKeptColours({ [TASK]: SAND }));
+    act(() => {
+      result.current.reread(undefined, undefined, false);
+    });
+    expect(result.current.colours).toEqual({ [TASK]: SAND });
   });
 });

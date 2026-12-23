@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe("the button « Exporter » of a monthly breakdown table [US-4270]", () => {
-  it("asks the detail of the spending projection with the reading the screen holds, on the marked revision of its basis [WF-IHM-0130-A]", async () => {
+  it("asks the detail of the spending projection with the reading the screen holds, on the marked revision of its basis", async () => {
     const client = serve({ [PROJECT_EXPORT]: { example: "task_export_queued", status: 202 } });
     const view = projectBreakdownExportView(example("revision") as Revision, "spending_detail", {
       basis: "marked_remaining",
@@ -90,7 +90,7 @@ describe("the button « Exporter » of a monthly breakdown table [US-4270]", () 
     });
   });
 
-  it("asks the detail of the workload of a project with its basis and its node of organisation [WF-IHM-0130-A]", async () => {
+  it("asks the detail of the workload of a project with its basis and its node of organisation", async () => {
     const client = serve({ [PROJECT_EXPORT]: { example: "task_export_queued", status: 202 } });
     const revision = example("revision") as Revision;
     const view = projectBreakdownExportView(revision, "workload_detail", {
@@ -117,7 +117,7 @@ describe("the button « Exporter » of a monthly breakdown table [US-4270]", () 
     });
   });
 
-  it("asks the detail of the aggregated workload of the portfolio, which has no revision, with the parameters of its view [WF-IHM-0130-A]", async () => {
+  it("asks the detail of the aggregated workload of the portfolio, which has no revision, with the parameters of its view", async () => {
     const client = serve({
       [PORTFOLIO_EXPORT]: { example: "task_portfolio_export_queued", status: 202 },
     });
@@ -141,7 +141,7 @@ describe("the button « Exporter » of a monthly breakdown table [US-4270]", () 
     });
   });
 
-  it("is offered to whoever the revision lists the export to, and to no one else [WF-IHM-0090]", () => {
+  it("is offered to whoever the revision lists the export to, and to no one else", () => {
     const revision = structuredClone(example("revision") as Revision);
     const unlisted = {
       ...revision,

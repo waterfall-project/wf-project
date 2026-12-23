@@ -91,7 +91,7 @@ afterEach(() => {
 });
 
 describe("the separator of the table and of the Gantt", () => {
-  it("is a vertical separator named « Largeur du Gantt », valued by the width, over the whole height of the frame, not in a header [WF-IHM-0100-A] [US-3730]", () => {
+  it("is a vertical separator named « Largeur du Gantt », valued by the width, over the whole height of the frame, not in a header [US-3730]", () => {
     renderPlanning();
     const handle = separator();
     expect(handle).toHaveAttribute("aria-orientation", "vertical");

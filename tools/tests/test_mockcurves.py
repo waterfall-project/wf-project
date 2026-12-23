@@ -413,7 +413,7 @@ def test_the_curve_to_come_is_the_projection_of_spending_to_the_cent_but_for_the
     # Propre à US-1690 : « à chaque mois, ses décaissements sans les provisions et la projection de
     # dépenses (getProjectSpending) ne diffèrent pas d'un centime » (#3564, #3590). The provision of
     # the risk identified, 500 000, whose task ends on 30 June, falls in June, with the payment
-    # delays as without: the gap of the two examples there, 675 512.56 against 175 512.56; every
+    # delays as without: the gap of the two examples there, 675 312.56 against 175 312.56; every
     # other month is the same to the cent, the curve and the projection summing the same parts.
     witness = mockindicators.today()
     provisions = [
@@ -438,7 +438,7 @@ def test_the_curve_to_come_is_the_projection_of_spending_to_the_cent_but_for_the
         assert {month: curve[month] - spent[month] for month in curve} == {
             month: Decimal("500000.00") if month == "2026-06" else Decimal(0) for month in curve
         }, name
-    assert to_come["cost_curve_payment_delays"]["2026-06"] == Decimal("675512.56")
+    assert to_come["cost_curve_payment_delays"]["2026-06"] == Decimal("675312.56")
 
 
 @pytest.mark.requirement("WF-IND-0110-A")

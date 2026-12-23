@@ -31,6 +31,7 @@ from waterfall.core.estimate.reading import totals_of
 from waterfall.core.estimate.recalling import remembering
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import BearingTask, FacetWrite, WorkInstant, facets
+from waterfall.core.planning.tables import Task
 from waterfall.core.revisions.interface import mark_revision
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -517,6 +518,38 @@ def test_the_hours_of_a_task_are_judged_on_the_roles_a_load_gave_its_other_lines
             )
         ).all()
     assert sorted(map(str, held)) == sorted(map(str, roles))
+
+
+@pytest.mark.story("US-4780")
+def test_a_role_judged_under_a_load_with_no_line_pending_does_not_flush_the_session(
+    changing: Changing,
+) -> None:
+    # Under a load of lines, the session is flushed before the hours of a task are judged only if
+    # a line is pending in it (#4403, #4677): a load that judges a role with none keeps its single
+    # flush, whatever else the session holds. A line changed first is the counter-example: the same
+    # judgment then flushes once.
+    database = changing.stage.database
+    every_day = add_role(database, "ALL", (8, 8, 8, 8, 8, 8, 8))
+    project_id = UUID(changing.stage.project["project_id"])
+    entry = LineEntry(resource_role_id=every_day, sent=frozenset({"resource_role_id"}))
+    with database.transaction() as session, remembering(session):
+        flushed(changing, session)
+        # As the load reads: no autoflush, the flush before the judgment is the load's own choice.
+        session.autoflush = False
+        bearer = changing.write(session, changing.nodes[0]["node_id"]).bearer
+        line = session.scalars(
+            select(EstimateLine).where(EstimateLine.node_id == UUID(changing.nodes[1]["node_id"]))
+        ).one()
+        # Something else is pending, which a flush would write: only a line makes it flush.
+        task_id = UUID(changing.task["node_id"])
+        task = session.scalars(select(Task).where(Task.node_id == task_id)).one()
+        task.label = "Câblage revu"
+        writing.judged_priced(session, (project_id, bearer), entry, line)
+        assert changing.flushes == []
+        changing.change(session, changing.nodes[0]["node_id"], "2")
+        writing.judged_priced(session, (project_id, bearer), entry, line)
+        assert changing.flushes == [1]
+        session.rollback()
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")

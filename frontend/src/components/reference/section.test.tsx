@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { ReferenceCard } from "./section";
 
 describe("ReferenceCard", () => {
-  it("says an empty section in one sentence in place of its body, under its title [WF-IHM-0100-A]", () => {
+  it("says an empty section in one sentence in place of its body, under its title [US-2310]", () => {
     const html = renderToStaticMarkup(
       <ReferenceCard title="Alertes" icon={Bell} empty="Aucune alerte en cours.">
         <table />
@@ -23,7 +23,7 @@ describe("ReferenceCard", () => {
     expect(html).not.toContain("<table");
   });
 
-  it("shows its body when the section has something to list [WF-IHM-0100-A]", () => {
+  it("shows its body when the section has something to list", () => {
     const html = renderToStaticMarkup(
       <ReferenceCard title="Alertes" icon={Bell}>
         <table />

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""A command of Docker is tried again when ghcr.io does not answer (#4894)."""
+"""A command of Docker is tried again when a registry fails it for a moment (#4894, #7125)."""
 
 import os
 import re
@@ -41,6 +41,37 @@ NOT_FOUND = (
 NOT_FOUND_ELSEWHERE = (
     'failed to resolve reference "docker.io/library/redis:8-alpine": not found\n',
     'failed to resolve reference "ghcr.io/waterfall-project/back:sha-3175c44": not found\n',
+)
+# The message of BuildKit at the build of the image of `worker`, run 51129132163 (#7197).
+BUILT = (
+    "ghcr.io/waterfall-project/mirror/python:3.14-slim-trixie@sha256:"
+    "f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604"
+)
+BUILT_NOT_FOUND = (
+    f"target worker: failed to solve: {BUILT}: failed to resolve source metadata for {BUILT}: "
+    f"{BUILT}: not found\n"
+)
+BUILT_NOT_FOUND_ELSEWHERE = (
+    (
+        "failed to resolve source metadata for docker.io/library/redis:8-alpine: "
+        "docker.io/library/redis:8-alpine: not found\n"
+    ),
+    (
+        "failed to resolve source metadata for ghcr.io/waterfall-project/back:sha-3175c44: "
+        "ghcr.io/waterfall-project/back:sha-3175c44: not found\n"
+    ),
+    f"{BUILT}: failed to resolve source metadata for docker.io/library/redis:8-alpine: not found\n",
+    f"failed to resolve source metadata for {BUILT}: denied\n",
+    f"failed to resolve source metadata for {BUILT}: denied\ndocker.io/library/redis: not found\n",
+)
+# The message of the run 50947818626 (#7125), which names no registry.
+CUT = (
+    "failed to copy: read tcp 10.0.131.73:33236->185.199.108.154:443: read: "
+    "connection reset by peer\n"
+)
+NOT_CUT = (
+    "read tcp 10.0.0.2:40112->10.0.0.1:5432: read: connection reset by peer\n",
+    "failed to copy: context canceled\nread tcp 10.0.0.2:1->10.0.0.1:2: connection reset by peer\n",
 )
 COMMAND = ["docker", "build", "."]
 
@@ -93,6 +124,25 @@ def test_a_not_found_outside_the_mirror_is_not_tried_again() -> None:
         assert played.waits == []
 
 
+@pytest.mark.story("US-4830")
+def test_a_not_found_of_the_mirror_said_by_buildkit_is_tried_again() -> None:
+    """At the build of an image BuildKit words the 404 of the mirror otherwise (#7197)."""
+    played = Played((1, BUILT_NOT_FOUND), (0, ""))
+    assert retried.retried(COMMAND, played.run, played.wait) == 0
+    assert played.runs == 2
+    assert played.waits == [retried.PAUSE]
+
+
+@pytest.mark.story("US-4830")
+@pytest.mark.parametrize("output", BUILT_NOT_FOUND_ELSEWHERE)
+def test_a_not_found_said_by_buildkit_outside_the_mirror_is_not_tried_again(output: str) -> None:
+    """Another registry, another path of ghcr.io, or another refusal is the command's."""
+    played = Played((1, output))
+    assert retried.retried(COMMAND, played.run, played.wait) == 1
+    assert played.runs == 1
+    assert played.waits == []
+
+
 def test_the_not_found_tried_again_is_the_one_the_queue_recognises() -> None:
     """`retried.NOT_FOUND` is the pattern of the entry of #5471 in the TOML, word for word."""
     entry = next(
@@ -102,8 +152,56 @@ def test_the_not_found_tried_again_is_the_one_the_queue_recognises() -> None:
     )
     assert entry["message"] == retried.NOT_FOUND.pattern
     assert re.search(entry["message"], NOT_FOUND) is not None
-    for output in NOT_FOUND_ELSEWHERE:
+    assert re.search(entry["message"], BUILT_NOT_FOUND) is not None
+    for output in (*NOT_FOUND_ELSEWHERE, *BUILT_NOT_FOUND_ELSEWHERE):
         assert re.search(entry["message"], output) is None
+    catalogue = queue.read_catalogue()
+    for run, job, message in (
+        (46743346733, "service / paths (4/4)", NOT_FOUND),
+        (47062353256, "service / paths (4/4)", NOT_FOUND),
+        (51129132163, "service / paths (2/5)", BUILT_NOT_FOUND),
+    ):
+        failure = queue.Failure(run, job, "a step", message=message)
+        found = catalogue.classify(failure)[1]
+        assert found is not None
+        assert found.issue == "#5471"
+
+
+@pytest.mark.story("US-4830")
+def test_a_connection_reset_while_a_layer_is_copied_is_tried_again() -> None:
+    """The line of #7125 names no registry: the command is played again all the same."""
+    played = Played((1, CUT), (0, ""))
+    assert retried.retried(COMMAND, played.run, played.wait) == 0
+    assert played.runs == 2
+    assert played.waits == [retried.PAUSE]
+
+
+@pytest.mark.story("US-4830")
+@pytest.mark.parametrize("output", NOT_CUT)
+def test_a_reset_outside_the_copy_of_a_layer_is_not_tried_again(output: str) -> None:
+    """Without "failed to copy: read tcp" on the line of the reset, the failure is the command's."""
+    played = Played((1, output))
+    assert retried.retried(COMMAND, played.run, played.wait) == 1
+    assert played.runs == 1
+    assert played.waits == []
+
+
+@pytest.mark.story("US-4830")
+def test_the_cut_tried_again_is_the_one_the_queue_recognises() -> None:
+    """`retried.CUT` is in the entry of #7125, and in no other: the cut names no registry."""
+    raw = tomllib.loads(queue.KNOWN.read_text("utf-8"))["known"]
+    entry = next(e for e in raw if e["family"] == "la copie d'une couche d'image coupée")
+    assert entry["message"] == retried.CUT.pattern
+    catalogue = queue.read_catalogue()
+    for run, job in (
+        (50947818626, "service / paths (4/5)"),
+        (50947818626, "production / trial"),
+        (48865881765, "tools / check"),
+    ):
+        failure = queue.Failure(run, job, "a step", message=CUT)
+        found = catalogue.classify(failure)[1]
+        assert found is not None
+        assert found.issue == "#7125"
 
 
 def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixture[str]) -> None:
@@ -120,6 +218,7 @@ def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixt
     [
         (TIMEOUT, "ghcr.io did not answer"),
         (NOT_FOUND, 'ghcr.io answered "not found" to a reference of the mirror'),
+        (CUT, "the connection was reset while a layer was copied"),
     ],
 )
 def test_the_message_says_which_failure_was_recognised(

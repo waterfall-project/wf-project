@@ -180,13 +180,13 @@ plus qu'un à la fois (`WATERFALL_SLOTS`, `docs/dev/agents.md`, « Le pilote »)
 petits et sans dépendance entre eux pour la plupart, prennent le créneau quand EP-38 et EP-44 le
 laissent.
 
-**Les modèles** (règle de l'auteur pour ce cadrage, 2026-12-12). Les agents qwen4-roc tiennent,
-pour tous les lots d'EP-36, la place de ceux en Sonnet : `python-developer-qwen4-roc` et
-`typescript-developer-qwen4-roc` développent, et font les tours de correction ;
-`python-reviewer-qwen4-roc` et `typescript-reviewer-qwen4-roc` relisent, la pull request d'un lot
-développé en Opus comprise. Opus garde ses raisons — celles du README, « Lots » — et l'escalade,
-une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `qwen4-roc` ou `opus`, et c'est lui
-que le livreur suit d'abord.
+**Les modèles** (décision de l'auteur du 2026-12-16, qui remplace la règle du cadrage du
+2026-12-12). Les lots d'EP-36 se font avec les agents en Sonnet — `python-developer` et
+`typescript-developer` développent, et font les tours de correction ; `python-reviewer` et
+`typescript-reviewer` relisent, la pull request d'un lot développé en Opus comprise —, les agents
+qwen4-roc n'étant plus disponibles. Opus garde ses raisons — celles du README, « Lots » — et
+l'escalade, une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `sonnet` ou `opus`, et
+c'est lui que le livreur suit d'abord.
 
 ## Définition de fini
 
@@ -399,6 +399,232 @@ Soldés par le recadrage du 2026-12-12 (décisions de l'auteur du même jour), s
   `test_planning_depth_stored.py` — reporté → EP-38, dont ce sont les fichiers, absents de `main` ;
   revient sur la décision « reporté → EP-36 » de leurs issues.
 
+Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #6378 :
+
+- #6518 — outil : la famille `tools` ne se réveille pas sur `frontend/e2e/`, alors que
+  `test_the_service_durations_follow_the_files_the_service_projects_play` le lit ; un parcours de
+  service ajouté sans sa durée passe la file et fait rougir la pull request suivante (#6510, sur
+  `epic/EP-38`). La famille se réveille au plus juste sur ce que le test lit, sans faire payer
+  `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
+  réveillent.
+
+Constats de la revue d'US-4830/L2, tranchés le 2026-12-16 (décision de l'auteur) :
+
+- #6594 — le premier critère d'US-4840 (#5909) est tenu par US-4830/L2 #6378 (#6593), qui
+  fait lire `frontend/e2e/**/*.spec.ts` à `[families.tools]` et le fait tenir par
+  `test_families.py` : US-4840 le note tenu et ne garde que #4984 et #6062 ; le « Pas avec »
+  US-4830/L2 / US-4840 tombe. #5909 est fermé.
+- #6595 — outil : `test_shard.py` ne voit `SHARD` que dans les étapes du job `tests` de
+  `tools.yml` ; il lit aussi l'`env` du workflow et de chaque job, et le refuse partout —
+  US-4840 #6364.
+
+
+Constats et instabilités tranchés le 2026-12-16 au soir (décision de l'auteur) ; un lot ajouté,
+US-4830b #6604, sonnet, sans dépendance :
+
+- #6487 — outil : `service / paths (1/4)` annulé à sa borne de 25 min sans échec, vu trois fois
+  (deux dans la file d'`epic/EP-38`, une dans celle d'`epic/EP-36`), passé d'EP-38 à EP-36 :
+  rééquilibrer les morceaux sur les durées mesurées, mesurer le démarrage de la plateforme, un
+  cinquième morceau ou un démarrage resserré, mesure à l'appui — US-4840 #6364 ;
+- #6584, #6585, #6586, #6588 — tests : la cardinalité des fichiers engendrés, une seule
+  mémoïsation du générateur, une coquille, la garde des écrivains éprouvée par un vrai cycle —
+  US-4830b #6604 ;
+- #6583 — fermé sans suite : la garde de `make sources` arrête le lot qui dépasse 1 000 lignes ;
+- #6599 — fermé sans suite : instabilité locale, sur poste chargé, jamais vue en CI ni en file.
+
+Constat bloquant tranché le 2026-12-17 (décision de l'auteur) ; un lot ajouté, US-4830c #6625,
+sonnet, prioritaire, avant tout autre lot de l'EPIC :
+
+- #6620 — outil : la CI prend la dernière version de uv (0.13.17), qui ajoute `--tls-ca-store`,
+  absent de la table `_UV` du garde ; le test PLC-07 de `tools/tests/test_guardforms.py` rougit
+  toute pull request qui joue les tests des outils, sur toutes les branches (US-4730/L1 #6590,
+  US-4840 #6364, et US-4630/L2 d'EP-44). L'option entre dans la table, et `setup-uv` est
+  épinglé à `0.13.17` dans les cinq workflows, sans `required-version`, que le poste en 0.13.7
+  ne tiendrait pas — US-4830c #6625. Le commit, seul, se reprend tel quel dans `epic/EP-44` par
+  la pull request d'US-4630/L2 (#6621), et dans EP-45 par la première qui rencontre l'échec.
+
+Constats des revues et des relevés du 2026-12-17, tranchés le même jour (décision de l'auteur) ;
+deux lots ajoutés :
+
+- #6645, #6652, #6646 — le reste à engager du témoin servi 200 € sous son exemple (la cause
+  d'abord), le parcours qui affirme alors la valeur servie, et les parcours du volume de
+  `grid.spec.ts` et `keyboard.spec.ts` joués contre le service — US-4750b #6660, opus, « Pas
+  avec » US-3410 et US-4740 ;
+- #6631, #6615, #6616, #6617, #6618 — la version de uv en un seul lieu, tenue par un test, et
+  l'image de l'e2e sur 0.13.17 ; `dry_run` qui retire `TESTS` ; les versions de Chrome et d'Edge
+  au journal de la part `browsers` ; deux tests qui éprouvent ce qu'ils disent — US-4840b #6661,
+  sonnet ;
+- #6608 — les deux exemples « en attente » qui attendent EP-44 le nomment ; US-4820 #6376, après
+  la reprise de `main` qui suit la livraison d'EP-44, écrit leur test si besoin, les retire, puis
+  la liste et sa tolérance ;
+- #6609 — la conception d'US-4730/L2 couvre aussi `resource_settings`, `cost_settings` et
+  `estimate.severities`, et la propriété négative de PRJ-0090#16d1 ; #6610, #6611, #6612 —
+  US-4730/L2 #6591 ;
+- #6635 — la garde des sauts lit la place d'un nom — US-4740 #6369 ;
+- #6633 — instabilité vue une fois en CI : surveillée, un lot à la seconde.
+
+Constats des revues d'US-3430/L1 et L2, tranchés le 2026-12-18 (décision de l'auteur) :
+
+- #6707 — les lectures du nom d'un `role="img"` de `remaining/page.test.tsx` et de
+  `risks/page.test.tsx` passent par `namesOfRole` — US-4770 #6366 ;
+- #6721 — un test de câblage de la garde du projet `dom`, sur le modèle de
+  `setup-node-wiring.test.ts` — US-4770 #6366, estimé ≈ 650.
+
+Constats et question du 2026-12-18 au soir (décision de l'auteur) :
+
+- #6749 — le service ignore en silence une gravité et un montant de provision au lieu de les
+  refuser : WF-IHM-0030-A veut qu'une saisie d'une valeur calculée soit « refusée en nommant ce
+  dont elle dépend ». Un lot ajouté, US-3360b #6760, sonnet, après US-3360 et la reprise de
+  `main` : `createRisk`, `updateRisk` et `updateRiskProvision` refusent ces champs par
+  `FIELD_NOT_ACCEPTED`, le contrat le dit, le test cite l'exigence. US-3360 se livre avec ses deux
+  autres tests. Hors EPIC : US-4990 (EP-45) étend `createRisk` ; le conflit se règle à la reprise
+  de `main` d'`epic/EP-45` ;
+- #6756 — `risks.spec.ts:233`, le panneau d'un risque, au-delà de sa borne de 30 s, vue deux fois
+  en file (EP-42, puis le rejet de #6751) : un lot ajouté, US-4740b #6761, opus, après la reprise
+  de `main`, « Pas avec » US-4760 ; il établit la cause sur la trace. US-4740 en dépend : sa PR
+  ne retourne en file qu'après lui ;
+- #6748 — un cas fabriqué du contrôle des fonctions sans portée : corrigé dans US-4740 même ;
+- #6205 — la révision sans `export_estimate` dérivée de l'exemple servi (`reshaped`, US-4770) :
+  validée après coup.
+
+**Une reprise de `main`, après la livraison d'EP-44** (décision de l'auteur du 2026-12-18) :
+`epic/EP-36` a plus de deux cents commits de retard sur `main`. Elle les reprend en une seule fois,
+dès qu'EP-44 est fusionné dans `main` — et non avant, pour n'en faire qu'une —, par un lot de
+synchronisation lancé seul ; US-4820 #6376, qui attend EP-44, part ensuite.
+
+**Les sept exemples d'EP-45 arrivés par la reprise** (décision de l'auteur du 2026-12-19, question
+du pilote sur #4596, PR #6789) : la spécification 1.0.15, entrée dans `main`, porte sept exemples
+numériques dont le code n'est que sur `epic/EP-45` — `WF-REV-0110-A#5fd3` (US-4880),
+`WF-REV-0100-A` ×3 (US-4890, US-4940), `WF-RIS-0030-A#16c9` (US-4920), `WF-INTF-0110-A#bd46`
+(US-4950), `WF-RIS-0010-A#777a` (US-4990). La synchronisation les ajoute à la liste « en attente »
+et à son gel, chacune avec la raison « attend EP-45 (US-nnnn) », et porte la borne à 39 ; aucun lot
+d'EP-36 n'écrit leur test, qui n'aurait rien à éprouver. US-4730/L2 #6591 et US-4820 #6376 gardent
+ces sept entrées, la liste et sa tolérance ; EP-45 les retire à sa reprise de `main` après la
+livraison d'EP-36 (précédent : #6608). #6774, les mineurs de la seconde revue d'US-3460b, est
+fermé sans suite.
+#6732 (`aria-disabled` du test de l'envoi d'un rôle) est fermé sans suite ; #6723
+(`org-gestures.dom.test.tsx`, vu une fois en CI) est surveillé, un lot à la seconde (décision de
+l'auteur du 2026-12-19).
+#6861, #6878, #6879 — trois mineurs des revues d'US-4740b et d'US-3360b (le préambule d'un test de
+`risk-lifecycle.dom.test.tsx`, une ligne de 148 colonnes de `paths/risks.yaml`, le nom d'un test de
+`test_risks_computed_refused.py`), qu'aucun lot ouvert ne touche : un lot ajouté, US-3360c #6922,
+sonnet, sans dépendance, après les lots que débloque US-4740 (décision de l'auteur du 2026-12-19).
+Le 2026-12-22 (décision de l'auteur, sur le bilan de la nuit) :
+- #7119, #7121 — le focus rendu à la fermeture de la barre latérale en écran étroit, et quand le
+  lien de page suivi disparaît : un lot ajouté, US-4810c #7136, sonnet, sans attente, « Pas avec »
+  US-4810b ;
+- #7124 — le défaut de #6060 sur les natures de coût : un lot ajouté, US-4800b #7137, sonnet ;
+- #7125 — une copie de couche coupée que `wftools.retried` ne rejoue pas : un lot ajouté,
+  US-4830d #7138, sonnet ;
+- #7109 — le critère #5043 d'US-4760 reformulé ici ; #7126 — les renvois « constaté par EP-nn »
+  d'EP-23, d'EP-07, d'EP-09 et d'EP-33 corrigés ici : aucun test d'EP-06 ne cite les phrases que
+  ces fichiers lui prêtaient ;
+- #7059 — la marge de la sauvegarde n'existe que sur `epic/EP-39` : la reprise de `main` par
+  `epic/EP-36` qui suit EP-39 garde la version d'EP-36 du parcours (lecture de `result_url`) et
+  retire `BACKUP_INSTANT_GRAIN` de `frontend/e2e/bounds.ts` ;
+- #7111, #7120 (vus une fois, en local) et #7117 (horloges entre répliques) : sans suite.
+- #7157 — `branch-marks.spec.ts`, venu d'EP-45, garde une copie de l'ancienne `reachByKeyboard` :
+  un lot ajouté, US-4760c #7165, sonnet, ≈ 50, après US-4730b ;
+- #7155 — au-delà de quatre rôles, les barres du plan de charge reprennent la couleur et le motif
+  du premier (Vérif de `WF-IHM-0070-A`) : un lot ajouté, US-4850b #7166, sonnet, ≈ 80, après
+  US-4850 ;
+- #7153 — `test_migration_simple_invariants`, une contrainte de partition nommée `_key1`, vue une
+  fois en local : surveillé, un lot s'il paraît dans la CI ou la file.
+- #7131 — vingt-deux titres du front qui citent une exigence dans un crochet à plusieurs éléments,
+  que `make requirements` ne lit pas, et #7140 — une marque d'exigence posée dans un `pytest.param`
+  ou rangée dans un nom, ignorée sans erreur : un lot ajouté, US-3450b #7141, opus, ≈ 230, après
+  US-3450.
+- #7170 — la barre latérale ouverte par Ctrl+B en écran étroit rend le focus à son bouton, et
+  non à l'élément d'où l'on vient : un lot ajouté, US-4810d #7180, sonnet, ≈ 40, après US-4810c.
+- #7172 — avec les motifs, la pastille de la légende d'un graphique en barres ne laisse pas
+  reconnaître le motif de chaque rôle en niveaux de gris, vu sur un banc hors de l'application : un
+  lot ajouté, US-4850c #7188, sonnet, ≈ 80, après US-4850b ; il établit d'abord le défaut sur
+  l'écran réel et dans l'export, et s'arrête sans code s'il n'y paraît pas.
+- #6098 — le collage en mode « Insérer », instabilité de la file vue une quatrième fois (premier
+  passage de #7176) : un lot ajouté par le pilote, US-3410b #7183, sonnet, ≈ 35, qui reprend le
+  correctif d'`epic/EP-39` (US-5010e, PR #7026).
+- #7177 — des citations voisines de celles qu'a jugées US-3450b, qui n'éprouvent pas ce qu'elles
+  citent, et #7178 — une exigence entre parenthèses dans un titre du front, ni comptée ni refusée :
+  un lot ajouté, US-3450c #7190, opus, ≈ 120, après US-3450b ; la parenthèse est dite mention,
+  jamais citation, et `make requirements` ne la refuse pas.
+- #7182, #7185 — la barre latérale en écran étroit perd le focus quand l'élément d'où l'on vient ne
+  peut plus le recevoir, ou quand elle est rouverte avant l'arrivée de la page suivie : rattachés à
+  US-4810d #7180, porté à ≈ 60 ; #7184 (un lien qui ne change que la requête, lecture du code
+  seulement) : sans suite.
+- #7179 — « figure dans la matrice » de WF-RIS-0040-A : la matrice est la table des décomptes, le
+  nuage place l'opportunité à part ; la précision va à la prochaine version de la spécification
+  (libellé `specification`), sans code.
+- #7186 — le commentaire du choix du mode « Insérer » de `paste.spec.ts` est reformulé à la reprise
+  de `main` par `epic/EP-36` qui suit EP-39 ; le clic refait jusqu'à cocher est laissé, #6098 rouvert
+  s'il revient.
+- #7150 — `reference-costs.spec.ts:610`, le dialogue d'une nature non ouvert en 15 s, vu une fois
+  en local : surveillé, un lot qui établit la cause s'il paraît dans la CI ou la file.
+- #7197 — un « not found » du miroir ghcr.io écrit par BuildKit, que `wftools.retried` ne rejoue
+  pas (file, troisième occurrence de la famille de #5471) : un lot ajouté, US-4830e #7206, sonnet,
+  ≈ 40.
+- #7198 — le critère #3909 d'US-3380 nomme ici `e2e/reach-by-keyboard.ts`.
+- #7199, #7200, #7202 — en niveaux de gris, le rond et le losange d'un même tour ; sans les
+  motifs, une légende sur plusieurs lignes qui recouvre le tracé ; à 360 points, les barres d'un
+  plan de charge de quarante mois effacées par leur bordure : un lot ajouté, US-4850d #7207,
+  sonnet, ≈ 150, après US-4850c.
+- #7201, #7203 — une capacité très au-dessus des barres du portefeuille ni tracée ni nommée ; des
+  libellés des courbes d'indicateurs sur les axes : un lot ajouté, US-4850e #7208, sonnet, ≈ 100,
+  après US-4850d.
+
+Le 2026-12-23 (décision de l'auteur), deux constats venus d'EP-39, livré dans `main` par #7196 :
+
+- #7213 — l'essai de mise à jour admet, depuis US-5170d, le 500 de session perdue dans ses trois
+  passages, et la garde de #7063 n'y est plus tenue ; #7214 — `n_serves` non testé sous les anciens
+  noms d'images : un lot ajouté, US-4830f #7247, sonnet, ≈ 40, après la reprise de `main` par
+  `epic/EP-36` qui suit EP-39 ; `main` ayant le correctif de #7063, il retire l'admission et
+  `n_serves`.
+
+Le 2026-12-23 au matin (décision de l'auteur, sur le bilan de 4 h 40) :
+
+- US-3460c #7243 — la borne de 30 min de `back / tests`, reprise de `main` (US-5070c), ajoutée
+  par le pilote après un rejet de la file : fusionné.
+- #7221 — d'autres tests citent une exigence sans l'éprouver (puces des filtres, géométrie de la
+  grille) : un lot ajouté, US-3450d #7250, opus, ≈ 150, toute la famille en une fois ; la PR
+  vers `main` l'attend.
+- #7244 — les guides et `test_witness_two_platforms.py` disent encore 25 min pour `back / tests`,
+  et #7218 — à 360 points, les barres d'un long plan de charge ne montrent pas leur motif, limite
+  acceptée et écrite au guide (le tableau des valeurs donne les montants) : réglés à la reprise de
+  `main` qui suit EP-39.
+- #7219 (une graduation non ronde dans l'export du plan de charge), #7220 (des montants cherchés
+  dans la ligne de `risks-service.spec.ts`), #7239 (le nom d'un repère coupé dans l'image exportée) :
+  reportés à un EPIC à désigner ; #7240 (des libellés traversés par une courbe, lisibles) : sans
+  suite.
+- #7246 — la section US-4730 corrigée ici : le test de `WF-INTF-0110-A#bd46` est d'US-4950.
+
+Le 2026-12-23 (décision de l'auteur), une montée de Dependabot refusée par l'essai de mise à jour :
+
+- #7231 — la nouvelle empreinte de l'image de PostgreSQL remplace son pod pendant la mise à jour, et
+  l'essai, qui admet ce remplacement, refuse les 19 à 20 requêtes que la base refuse le temps qu'il
+  dure : un lot ajouté, US-4860b #7268, sonnet, ≈ 80, pas avec US-4830f. Une montée de l'image de
+  PostgreSQL ou de Redis admet les refus de ce composant dans la fenêtre du remplacement, et eux
+  seuls ; le guide de la mise à jour dit l'interruption.
+
+Le 2026-12-23, lots ouverts par le pilote :
+
+- US-4830g #7266 — la reprise de `main` par `epic/EP-36` qui suit EP-39, opus : elle règle #7059,
+  #7186, #7244 et la phrase de #7218 ; US-4830f #7247 l'attend.
+- #7262 — `keycloak / check` échoue quand Maven Central ne répond pas au préchauffage de l'image,
+  deuxième panne de ce genre dans la file (après #5240) : un lot, US-4830h #7267, sonnet, ≈ 40.
+
+Le 2026-12-23 après-midi (décision de l'auteur, avant la PR vers `main`) :
+
+- #7260 (les citations de WF-IHM-0130-A et WF-IHM-0100-A sous `src/app` et `e2e`), #7275 et
+  #7276 (trois tests sans citation) : un lot ajouté, US-3450e #7288, opus, ≈ 120, au barème
+  d'US-3450d, lancé tout de suite.
+- #7273 — `chart` et `production` encore exposés au silence de Maven Central : le lot passe à
+  EP-48, US-5360e #7287, pour ne pas retarder la PR vers `main`.
+- #7261 (d'autres citations à tort, le tri sur `updated_at` sans test) et #7284 (les deux
+  tolérances de l'essai de mise à jour réunies) : reportés à un EPIC à désigner.
+- #7277 — une montée de l'image de Redis fait échouer l'essai par ses sessions perdues : sans suite,
+  option (a) ; chaque montée s'annonce par une entrée de `tools/upgrade-known.toml`.
+- #7278 — WF-EXP-0030-A ne prévoit pas l'interruption d'une montée de PostgreSQL ou de Redis :
+  formulation acceptée, issue `specification`.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -477,9 +703,20 @@ Au recadrage, trois US changent du code de production, par des défauts que l'au
   de calcul — sept, celles que l'US nomme — : il remplace une constante nommée du noyau le temps du
   test et attend l'échec d'un exemple qu'il nomme ; il ne réécrit aucune source. Le choix de la
   constante et de l'exemple, par famille, revient au lot.
+  **Deux lots** (décision de l'auteur du 2026-12-16, #6371) : le relevé compte 52 exemples du
+  noyau sans test du harnais, dont ≈ 25 ne se calculent qu'en SQL. US-4730/L1 #6590 donne leur
+  test aux exemples qui ont une fonction pure, et pose une liste « en attente », nommée dans
+  `wftools.examples`, que `check-fixtures` tolère et qui ne peut que décroître ; les autres
+  reçoivent le leur par l'extraction des parties pures du noyau, sans changer de comportement, en
+  trois lots — US-4730/L2 #6591, L3 #7099 et L4 #7100 (décision de l'auteur du 2026-12-21). La
+  conception de cette extraction est dans la section US-4730.
+  Les totaux d'une comparaison (IHM-0160) : un calcul du noyau s'ils sont au contrat, sinon hors
+  du harnais avec le test du front qui les prouve.
 - La suite des outils (US-4830). Deux gestes, dans cet ordre, deux lots. D'abord une fixture de
-  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois,
-  dans un répertoire de la session ; les tests qui lançaient le générateur la lisent, et ceux qui
+  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois par
+  processus de test, mémoïsés en mémoire — un engendrement par travailleur sous xdist, sans
+  coordination entre travailleurs ni fichier écrit (décision de l'auteur du 2026-12-13, question
+  de #6377) ; les tests qui lançaient le générateur la lisent, et ceux qui
   doivent le lancer eux-mêmes — parce qu'ils en changent une entrée — le disent. Les contrôles
   « held by the check of `make mock-data-up-to-date` » deviennent un seul test paramétré sur une
   exécution du contrôle. Ensuite `tools.yml` joue la suite en plusieurs jobs, sur le modèle de la
@@ -619,6 +856,13 @@ l'auteur du 2026-12-12) :
   dit. Écarté : les seuls développeurs, les relecteurs restant en Sonnet ; aucun lot en Opus
   d'emblée. Les fichiers des agents et le README, « Lots », ne changent pas : la règle vaut pour
   cet EPIC, par le champ « Modèle » de ses issues.
+- **US-4730 en deux lots** (décision de l'auteur du 2026-12-16, #6371). Écarté : tout dans un lot,
+  plus de 1 500 lignes et une refonte du noyau non conçue — la conception du 2026-12-21 en fait
+  quatre, L2 en donnant trois (section US-4730) ; déclarer hors du harnais les calculs
+  du noyau prouvés sur base, qui ne tiendrait plus `WF-QUA-0020-A` (des tests sans base).
+- **Le 2026-12-16 : retour aux agents en Sonnet** (décision de l'auteur), la règle précédente
+  abrogée : les agents qwen4-roc ne sont plus disponibles (question d'US-4780/L2, #6380). Le champ
+  « Modèle » des issues passe de `qwen4-roc` à `sonnet` ; les lots en Opus ne changent pas.
 - **Recadrage : `epic/EP-36` n'attend ni EP-38 ni EP-44.** Écarté : dépendre d'EP-38, ou des deux —
   les lots d'EP-36 n'écrivent presque aucun de leurs fichiers, et deux seulement attendent. Précise
   « le recadrage d'EP-36 suit EP-38 » du fichier d'EP-38 : le recadrage le suit, non la livraison.
@@ -655,7 +899,7 @@ l'auteur du 2026-12-12) :
 
 ## US-3360 — Trois phrases de Vérif closes sans preuve reçoivent le test du back qui les cite
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DAT-0100-A`, `WF-DAT-0070-A`, `WF-IHM-0030-A`
 - **opérations** : `createNode`, `setPredecessors`, `updateTaskFacet`, `listNodes`, `createRisk`,
   `updateRisk`, `updateRiskProvision`
@@ -680,7 +924,9 @@ RMP-09 de #4455).
 - `WF-IHM-0030-A` — « La gravité et la provision d'un risque ne sont pas saisissables. » : la part
   que le service en doit : ni la déclaration d'un risque ni sa modification n'acceptent une gravité
   ou un montant de provision — un corps qui en porte un est refusé, et rien n'est écrit — ; un test
-  du back le tient et cite l'exigence.
+  du back le tient et cite l'exigence. Le service ne rendant pas ce refus (#6749), le critère passe
+  au lot US-3360b #6760, qui le pose (production du back et contrat) et écrit le test ; US-3360 se
+  livre avec les deux autres (décision de l'auteur du 2026-12-18).
 - propre à l'US : `make requirements` compte les trois tests sous leur exigence, dans la famille
   du back.
 - écart : `WF-DAT-0100-A` — « La somme des montants budgétés d’une révision est identique quel que soit l’ordre de sommation. » : constaté par EP-07, inchangé.
@@ -709,7 +955,7 @@ d'EP-09 sont corrigés par US-3490, qui nomme cette US.
 
 ## US-3370 — Trois parcours joués contre le service affirment ce que leur titre cite : l'arborescence et son export, le filtre du plan de charge, le journal des imports
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A`, `WF-PLA-0120-A`, `WF-DEV-0070-A`, `WF-CRE-0050-A`,
   `WF-CRE-0030-A`
 - **opérations** : `listNodes`, `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`,
@@ -770,6 +1016,12 @@ n'inscrit rien au journal ou réintègre une ligne exclue fasse échouer le parc
 coûts réels cite aussi WF-CRE-0040-A et WF-CRE-0020-A, qu'il prouve déjà : rien n'y change. La
 règle du jeu de données de référence vaut : un parcours se rejoue contre le service sans réécriture
 de ses attendus de lecture, et c'est elle que le parcours de l'arborescence retrouve.
+Le nœud du filtre : le Bureau d'études électricité du témoin (BE-ELEC) a pour descendant l'Atelier
+de câblage (AT-CABL), où travaille le monteur câbleur : filtré sur BE-ELEC, le plan garde donc les
+trois rôles du témoin, comme sans filtre, et ne prouve rien. Le parcours choisit en plus l'Atelier de
+câblage et affirme alors, contre le service, que l'ingénieur électricien et le technicien de mise en
+service ont disparu de la table des valeurs et que le monteur câbleur y reste, sa capacité lue dans
+sa ligne.
 
 **Hors périmètre.** Un parcours de `e2e/service/` qui filtre le plan de charge. Le parcours
 « importe des coûts réels » d'US-2990 (EP-13), sur la plateforme de la version.
@@ -778,7 +1030,7 @@ de ses attendus de lecture, et c'est elle que le parcours de l'arborescence retr
 
 ## US-3380 — Des parcours qui remettent ce qu'ils écrivent, échouent tôt et ne passent pas à vide
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`
 - **opérations** : `getReferenceSettings`, `updateReferenceSettings`, `getPortfolioRisks`
 - **issue** : #4608
@@ -798,8 +1050,8 @@ dise qu'une chose a été éprouvée (#4445, #3909 ; FTE-08 et FTE-09 de #4448).
   forme pour ce qu'un geste ouvre (FTE-08, c) : un test « ce qu'un geste ouvre » compare le nombre
   de déclencheurs qu'il a joués à celui que son écran doit offrir, épinglé par écran, et échoue
   quand il en trouve moins — zéro compris ; un écran qui n'en a aucun le déclare.
-- propre à l'US (#3909) : `reachByKeyboard`, dans `e2e/revisions.spec.ts`, compare la position du
-  focus — rangée et colonne — à celle de la cible, et échoue dès qu'elle est dépassée ou que le
+- propre à l'US (#3909) : `reachByKeyboard`, dans `e2e/reach-by-keyboard.ts` (qu'emploient
+  `revisions.spec.ts` et `branch-marks.spec.ts`), compare la position du focus — rangée et colonne — à celle de la cible, et échoue dès qu'elle est dépassée ou que le
   focus sort d'une cellule, au lieu d'attendre la borne de `toPass`.
 - propre à l'US (FTE-09, le portefeuille) : le parcours de la matrice des risques du portefeuille
   ne lit plus `path[fill-opacity='0.85']`, un détail du rendu d'ECharts : il compte les risques par
@@ -823,7 +1075,7 @@ US-3390.
 
 ## US-3390 — Le Gantt nomme la flèche de chaque liaison, et le parcours la trouve par son nom
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0090-A`
 - **opérations** : `listNodes`
 - **issue** : #4616
@@ -855,7 +1107,7 @@ deux langues.
 
 ## US-3400 — Le test des relectures du Kanban ne dépend plus de la charge du poste, et éprouve le refus que son titre promet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du front
 - **opérations** : aucune en propre
 - **issue** : #4599
@@ -882,15 +1134,16 @@ chaîne d'un lot qui ne touche pas le Kanban (#4000, trois occurrences du 2026-1
 correction est le modèle. Les deux constats touchent le même fichier : un seul lot. Relu au
 recadrage du 2026-12-12 : la cause est écrite dans #4000 depuis le 2026-11-22 — une `act` synchrone
 fermée avec du travail encore dans sa file —, deux attentes sont déjà dans `main` (e054413ad,
-d2a2acea0), et le correctif de la branche `fix/4000-kanban-yield` n'a pas été poussé : le lot le
-refait. Aucune occurrence relevée depuis le 2026-11-22 ; le critère des cinquante passages reste.
+d2a2acea0), et le correctif (`frontend/src/test/render-without-yield.ts`, de7cd52d7) est entré
+par US-2650/L2 dans `main` et cette branche : le lot ne le refait pas. Aucune occurrence relevée
+depuis le 2026-11-22 ; le critère des cinquante passages reste.
 Le fichier compte 999 lignes : la relecture en sort avant tout ajout.
 
 ---
 
 ## US-3410 — L'en-tête du reste à engager est prouvé par ses largeurs, et deux parcours instables ont leur cause
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — parcours du front
 - **opérations** : aucune en propre
 - **issue** : #4600
@@ -926,7 +1179,7 @@ décision de l'auteur du 2026-11-21 — aucun écran ne la demande aujourd'hui.
 
 ## US-3420 — Cinq tests de composants éprouvent ce que leur titre promet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0170-A`
 - **opérations** : `createAccessRole`
 - **issue** : #4603
@@ -967,7 +1220,7 @@ tests d'un composant qu'EP-32 (US-3350) touche pour le tracé d'un lien : des te
 
 ## US-3430 — Les tests de pages lisent le texte rendu par les aides du harnais, et le projet `node` refuse la sortie d'erreur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — harnais des tests du front
 - **opérations** : aucune
 - **issue** : #4602
@@ -1004,7 +1257,7 @@ tout corriger (2026-11-21).
 
 ## US-3440 — Les catalogues et les parcours tenus par deux gardes, et trois commentaires remis au jour
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — gardes des sources du front
 - **opérations** : aucune
 - **issue** : #4609
@@ -1045,7 +1298,7 @@ sauté « non exécuté » (US-2440) : la garde des sauts vaut pour tout parcour
 
 ## US-3450 — `make requirements` refuse une citation qu'il ne lit pas, et les citations fautives sont corrigées
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outil du dépôt
 - **opérations** : aucune
 - **issue** : #4615
@@ -1089,7 +1342,7 @@ dont il parle ».
 
 ## US-3460 — Les tests du back : des marqueurs justes, des aides partagées, un fichier vide retiré
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du back
 - **opérations** : aucune en propre
 - **issue** : #4611
@@ -1163,7 +1416,7 @@ voulu, pour rendre les trois codes du contrat là où le modèle engendré n'en 
 
 ## US-3480 — L'API, le worker et le témoin n'importent un module du noyau que par son interface, et import-linter le tient
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outil du dépôt
 - **opérations** : aucune
 - **issue** : #4618
@@ -1191,6 +1444,12 @@ hors de l'interface dans `main` au recadrage du 2026-12-12 : `api/numbering.py`,
 `api/cost_types.py`, `witness/tasks.py`, `witness/filling.py`. EP-38, en cours, écrit des fichiers
 de `core/planning/scheduling`, non son interface. `waterfall.restore`,
 `waterfall.bootstrap` et les migrations n'importent aujourd'hui aucun fichier privé du noyau.
+À la réalisation : le contrat est de type `forbidden`, imports directs seuls, vers `waterfall.core`
+entier sauf `waterfall.core.*.interface`. Il a relevé six imports de plus que les quatre :
+`witness/reference_check.py` lisait le fichier `scope` de l'interface du portefeuille, et cinq routes
+(`index_history`, `milestone_tracking`, `project_indicators`, `remaining_indicators`, `workload`)
+importaient par son nom une fonction qui porte celui de son fichier, qu'import-linter lit comme le
+fichier : elles l'appellent par le module de l'interface.
 
 **Hors périmètre.** Les imports entre modules du noyau, déjà tenus.
 
@@ -1198,7 +1457,7 @@ de `core/planning/scheduling`, non son interface. `waterfall.restore`,
 
 ## US-3490 — La roadmap : les renvois de portée et les titres sont contrôlés, et une phrase de Vérif renvoyée nomme son porteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outil du dépôt et fichiers de la roadmap
 - **opérations** : aucune
 - **issue** : #4613
@@ -1252,7 +1511,7 @@ EP-40 et EP-39.
 
 ## US-4730 — Aucun exemple chiffré sans test, et une constante changée fait échouer un exemple
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-QUA-0020-A`
 - **opérations** : aucune
 - **issue** : #6371
@@ -1285,13 +1544,151 @@ par une relecture (#3877, le lot US-2780/L2 qu'EP-11 n'a pas livré ; #4021).
 dépendances — US-2780/L1, US-2670/L2, les lots du back d'EP-08 — sont toutes dans `main`. EP-11
 clôt toujours l'exigence (décision de l'auteur du 2026-12-12).
 
+**Lots** (décision de l'auteur du 2026-12-16, #6371). US-4730/L1 #6590 — le contrôle et sa liste
+hors du harnais, les sept épreuves par constante, #4021, les exemples du noyau à fonction pure, la
+liste « en attente » ; ferme le deuxième critère et celui de #4021. US-4730/L2 #6591, L3 #7099 et
+L4 #7100 — les exemples du noyau calculés en SQL, par une extraction pure conçue d'abord —
+`core/risks`, `core/revisions`, et aussi `resource_settings`, `cost_settings` et
+`estimate.severities` (#6609) ; chacun retire ses entrées de la liste « en attente ». Les deux
+exemples qui attendaient une fonction qu'EP-44 livre (#6608) sont retirés par US-4820 #6376, après
+la reprise de `main` qui a suivi EP-44 (décision de l'auteur du 2026-12-17). La liste et sa
+tolérance sont restées pour les sept exemples qui attendaient EP-45, arrivés par cette reprise, qu'il
+revenait à EP-45 de retirer (décision de l'auteur du 2026-12-19) ; les tests du harnais de six d'entre
+eux, et de `WF-INTF-0100-A#f5da`, sont écrits par US-4730c #7163 — celui de `WF-INTF-0110-A#bd46` l'a
+été par US-4950 (#7246) —, après L4, qui ferme le premier critère et l'US (décision de l'auteur du
+2026-12-22). Restent « en attente » les cinq exemples qu'EP-46 (US-5240, US-5250) et EP-48 (US-5350)
+n'ont pas encore livrés, que chacun de ces EPIC retire. Un exemple du noyau n'entre jamais dans la
+liste hors du harnais : la liste « en attente » n'en est pas une.
+
+Le 2026-12-21 (décision de l'auteur, sur la conception proposée par le livreur d'US-4730/L2 dans
+#6591) : environ 2 200 lignes au lieu de 1 000, en trois lots, « Pas avec » entre eux et avec
+US-4820 (`tools/src/wftools/examples.py`). US-4730/L2 #6591 (≈ 750) prend les neuf exemples dont
+la règle est déjà pure ou se sépare simplement de la session, et #6610 à #6612. US-4730/L3 #7099
+(≈ 850) : la mise à jour, la fusion et la survenance. US-4730/L4 #7100 (≈ 730) : les taux — la
+règle gardée aussi en SQL pour la grille, un test sur base comparant les deux —, l'activité, la
+capacité d'un rôle, tout en Python, la probabilité, éprouvée sans base, et la gravité, une
+fonction pure sur les totaux par catégorie d'EP-45. Une phrase qui dit une
+non-écriture garde cette part au test sur base, nommé en commentaire. L3 et L4 attendent la
+reprise de `main` après EP-45, US-4730b #7101, qu'attend aussi US-4810b #7079.
+
+Le 2026-12-22 (décision de l'auteur, sur les trois questions du livreur d'US-4730b dans #7101) :
+- les six exemples nouveaux de la spécification 1.0.16 entrent dans la liste « en attente » et son
+  gel, la borne passant de 28 à 34 : cinq attendent EP-46 (US-5240, US-5250) ou EP-48 (US-5350), et
+  chacun de ces EPIC retire les siens ; `WF-INTF-0100-A#f5da` (EP-45, US-4950) est tenu au nom
+  d'US-4730c ;
+- un lot ajouté, US-4730c #7163 (opus, ≈ 300), après L4, « Pas avec » L2 et L3 : les tests du
+  harnais des six exemples d'EP-45 encore « en attente » (`WF-REV-0100-A` ×3, `WF-REV-0110-A#5fd3`,
+  `WF-RIS-0010-A#777a`, `WF-RIS-0030-A#16c9`) et de `WF-INTF-0100-A#f5da` ; il ferme le premier
+  critère et passe l'US `fini`, à la place de L4 ;
+- la borne de `service / paths` est confirmée à 35 min ; US-4730b retire la phrase de
+  `service.yml` qui en renvoyait la valeur à US-4840.
+
+**Conception de l'extraction** (validée par l'auteur le 2026-12-21, #6591). Une fonction extraite
+reste dans le module où vit sa règle, et le code qui la portait l'appelle : la règle n'est pas
+recopiée. Le SQL garde les lectures et les écritures. Le harnais importe les modules internes du
+noyau : aucune `interface` ne s'élargit. Les chemins sont relatifs à `backend/src/waterfall/core/`.
+
+US-4730/L2, neuf exemples ; les trois premiers sur des fonctions déjà pures :
+
+| Exemple | Fonction | Module | Ce que le SQL garde |
+|---|---|---|---|
+| CRE-0020#8ccc | `read_lines`, `imputed` | `costs/extraction.py`, `costs/analysing.py` | les sous-projets connus, l'écriture des lignes |
+| RIS-0010#bd03 | `provision_moves` | `planning/provisioning.py` | la lecture de l'arbre, le déplacement de la ligne |
+| RIS-0030#e3d0 | `unite` | `estimate/uniting.py` | la lecture des deux structures |
+| REV-0040#3381 | `correctable`, de `reference_correctable` | `revisions/interface/reference.py` | les instants de la dernière désignation et du dernier marquage, les coûts réels |
+| RIS-0010#6984 | `evaluation_copied`, de `copy_evaluations` | `risks/following.py` | la lecture des évaluations, la structure copiée vide |
+| RIS-0010#4394 | `provision_line`, de `create_provision` | `estimate/provisioning.py` | la base de calcul de la révision, l'écriture de la ligne |
+| RIS-0050#8bab | `occurred_costs`, de `occurred_amounts` | `risks/reading.py` | les parts figées et les lignes |
+| RIS-0050#a695 | `frozen_share`, de `_frozen`, puis `occurred_costs` | `risks/applying.py` | la somme des lignes ajoutées, l'écriture de la part |
+| RIS-0050#ba9e | `shares_written`, de `write_shares`, puis `coverage_from` | `risks/sharing.py` | les évaluations, les parts de la référence d'avant, leur somme (`reserve_of`) |
+
+Pour les totaux que nomment RIS-0010#bd03 et RIS-0050#ba9e — le devis, le budget de référence —,
+`total_amount` (`estimate/indicating.py`, jusque-là privée) et `budgets_of`, tirée de
+`reference_budgets` (`estimate/remaining/comparing.py`). `references_before`, tirée
+d'`earlier_references` (`indicators/curving.py`), sert le test d'IND-0100#c055 (#6610).
+
+US-4730/L3, dix exemples — RIS-0070#812c, PLA-0170#f074, REV-0050#1779 et #9693, RAE-0010#ad83,
+RIS-0060#1640, #474d, #7001 et #9bb0, RIS-0050#f300. REV-0050#9693 enchaîne la mise à jour du
+différentiel, puis la fusion :
+
+| Fonction à extraire | Tirée de |
+|---|---|
+| `found_lines(where, lines, labels)`, `Line` et `Update` | `_found`, `_Line` et `_Update`, `estimate/interface/rebasing.py`, rendus publics à la signature d'EP-45 |
+| `carry_fields(row, source, names)` | `_write`, `estimate/interface/rebasing.py` : la ligne mise à jour, que la fusion de REV-0050#9693 lit |
+| `plan_of(main, amendment, links, start, risk_id=None)`, `links` les liaisons des deux structures | `merge_plan`, `planning/merging.py` |
+| `carry_columns(plan, tree, act)`, `complete_kept(plan, tree, act, day)` | `_carried` et `finish`, `planning/merging_writing.py` |
+| `lines_merged(where, rows)` | `merge_lines`, `estimate/interface/merging.py` |
+| `designated(row, source, line, started)`, `created_line(source, node_id, act, *, occurrence)`, `current_entry(row, source, line)` | `_designated`, `_created` et `_current`, `estimate/merged.py` |
+| `earned_by(lines, completing, reopening)` | `_earned_value`, `risks/occurring.py` |
+| `completed_named(plan, day)` | `task_differences`, `planning/merging.py` |
+
+`found_lines`, `carry_fields` et `lines_merged` vivent dans un fichier du paquet `interface`, comme
+`correctable` (L2) : `interface/__init__.py` ne les ré-exporte pas, et le harnais les importe du
+fichier.
+
+US-4730/L4, douze exemples :
+
+| Exemple | Fonction à extraire | Tirée de |
+|---|---|---|
+| REF-0210#496c et #7eb3, PRJ-0100#2d53 | `resolve_rates(rates, activity_id)`, `rates` les triplets catégorie, activité, montant d'une année | `resolved_rates`, `cost_settings/interface/hourly_rates.py` |
+| PRJ-0100#965a, PRJ-0090#16d1 | `basis_from(facts, revision_id, year, kept_inflation)` | `basis_of`, `estimate/costing.py` |
+| REF-0100#9152 | `monthly_hours(headcount, week)`, `week` les heures des sept jours | `_monthly_hours`, `resource_settings/interface/resource_roles.py` |
+| RIS-0080 (cinq), RIS-0050#805f | `severity_of(own, base, counted)` | `own_estimate_gap`, `estimate/severities.py`, version d'EP-45 |
+
+L'écart par catégorie, que lisent aussi les montants d'un différentiel (`amendment_amounts`), a une
+seule fonction, `_gaps_between`, tirée de `_category_gaps` ; celle-ci devient `_category_totals`, qui
+ne garde que la somme en SQL. Pour la grille des rôles, les bornes et le tri sur les heures
+mensuelles, la page et le total sont en Python ; les autres filtres et l'ordre des autres colonnes,
+libellé puis identifiant à égalité, restent au SQL, dont le tri stable en Python garde l'ordre.
+
+Dans RIS-0080#a891, les montants 1 000 et 1 030 viennent du chiffrage réel à deux dates ; le report
+de la tâche par le moteur reste au test sur base.
+
+US-4730c, les sept exemples livrés par EP-45 ; la règle des grilles d'une branche est déjà pure :
+
+| Exemple | Fonction | Module | Ce que le SQL garde |
+|---|---|---|---|
+| REV-0100#67dd, #36fa et #3d1b | `amount_between(own, base, natures, codes)`, d'`amendment_amounts` | `estimate/severities.py` | la somme de chaque catégorie, les natures qui comptent, les codes des types |
+| REV-0110#5fd3, RIS-0030#16c9 | `unite` | `estimate/uniting.py` | la lecture de la branche et de sa base |
+| RIS-0010#777a | `priced`, `severity_of`, `provision_of`, puis `unite` | `estimate/costing.py`, `estimate/severities.py`, `risks/reading.py`, `estimate/uniting.py` | la tâche de la lignée désignée, l'écriture de la ligne, de la gravité et de la provision |
+| INTF-0100#f5da | `matched(held, read)`, `left_behind(held, read, taken, confirmed)`, d'`analyse` ; `accepted(held, read, task, sent, draft)`, de `plan` | `estimate/importing.py` | la structure visée, le référentiel, les heures des tâches |
+| INTF-0100#f5da | `drafted(task_label, entry, current, named)`, de `judged_line`, `Named` ce que la saisie nomme | `estimate/entries.py` | le rôle, la catégorie, le sous-projet |
+| INTF-0100#f5da | `lines_written(held, planned, removed)`, jusque-là `_lines` | `estimate/applying.py` | l'écriture des lignes |
+
+Pour REV-0110#5fd3 et RIS-0030#16c9, chaque grille ne marque que les valeurs qu'elle montre : cette
+part des deux phrases est au front (`branch-marks.dom.test.tsx`). Le harnais éprouve ce dont elle
+dépend : ce qui diffère de la tâche repoussée n'est que du planning, ce qui diffère de la ligne n'est
+que du devis, et sa tâche ne diffère que par ses montants, que la grille de planning ne montre pas.
+
+Les sept questions, tranchées selon la recommandation :
+
+1. **Trois lots.** Écarté : un seul, ou deux, L2 et L3 ensemble (≈ 1 600 lignes).
+2. **La gravité** : une fonction pure sur les totaux par catégorie, après EP-45, qui fait vraiment
+   120 + 80 et 300 − 100 ; l'addition au sein d'une catégorie reste en SQL, tenue sur base.
+   Écarté : une fonction sur les deux totaux, le test faisant lui-même la somme ; tout sommer en
+   Python, environ 10 000 montants lus à chaque écriture d'un devis propre.
+3. **La capacité d'un rôle** : tout en Python, l'expression SQL disparaît ; la grille se borne, se
+   trie et se pagine en Python, sur 150 rôles au plus. Écarté : garder le SQL pour les bornes et le
+   tri, la règle écrite deux fois.
+4. **Les taux** : la règle reste aussi en SQL pour la grille des taux et `rate_followers`, un test
+   sur base comparant les deux.
+5. **PRJ-0090#16d1** s'éprouve sans base, par deux preuves : la base de calcul du devis est la même
+   à 0 % et à 100 % ; une garde lit le source et refuse `win_probability` dans `estimate`,
+   `planning`, `costs`, `risks` et `indicators`, hors la clé de cache
+   d'`indicators/contributions.py`, exceptée avec son motif. Écarté : le déclarer hors du harnais,
+   où un calcul du noyau n'entre pas.
+6. **PRJ-0100#965a** se prouve par la base de calcul seule, qui ne reçoit aucune structure : un
+   différentiel se chiffre à l'activité de son projet. Le cas complet reste tenu sur base.
+7. **Une non-écriture** (« la structure principale est inchangée ») reste au test sur base, que le
+   test du harnais nomme en commentaire ; il éprouve le reste de la phrase.
+
 **Hors périmètre.** La reprise des doublons du noyau (US-2780/L4 d'EP-11, retiré : EP-35 et EP-34).
 
 ---
 
 ## US-4740 — Chaque fonction de WF-INTF-0010-A a un parcours contre le service qui la cite
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0010-A`
 - **opérations** : aucune en propre
 - **issue** : #6369
@@ -1322,7 +1719,7 @@ nomme, et elle devient un constat.
 
 ## US-4750 — Les gardes `NO_VOLUME_IN_SERVICE` disent ce que le service sert aujourd'hui
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — parcours du front
 - **opérations** : aucune en propre
 - **issue** : #6368
@@ -1351,7 +1748,7 @@ conception ordonne les deux.
 
 ## US-4760 — Les parcours relevés par les revues nettoient ce qu'ils créent, attendent ce qu'ils lisent et disent ce qu'ils font
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — parcours du front
 - **opérations** : aucune en propre
 - **issue** : #6367
@@ -1371,8 +1768,9 @@ laisse rien derrière lui (#4712, #4972, #5011, #5015, #5019, #5043, #5173, #517
 - propre à l'US (#4972) : `accountAdministrator.retire` (`e2e/service/realm.ts`) saute la
   désactivation d'un compte déjà inactif et l'anonymisation d'un compte déjà anonymisé.
 - propre à l'US (#5043) : le parcours des sauvegardes attend, avant de lire sa grille filtrée, un
-  état que seule la liste filtrée satisfait — le nombre de liens de téléchargement égal à la
-  longueur de la réponse du service —, et affirme ce nombre avant sa boucle.
+  état que seule la liste filtrée satisfait — la plateforme étant partagée, au moins `min(n, 10)`
+  liens de téléchargement pour une réponse du service de longueur `n` —, et exige ce nombre
+  dans son attente (#7002).
 - propre à l'US (#4712) : le parcours du manager forme l'en-tête attendu d'une vue par la règle de
   pluriel du catalogue, et passe sur une vue à un projet.
 - propre à l'US (#5853) : dans `risks-prepared-service.spec.ts`, la charge de la ligne modifiée se
@@ -1397,6 +1795,16 @@ laisse rien derrière lui (#4712, #4972, #5011, #5015, #5019, #5043, #5173, #517
 **Notes de réalisation.** Chaque issue fait foi pour ses lieux. `risks.spec.ts` porte aussi #5028,
 en observation : ce lot n'y touche pas l'export PNG.
 
+Le 2026-12-20, après la fusion (décision de l'auteur) : la plateforme des parcours de service
+est partagée, donc le parcours des sauvegardes ne suppose pas de liste vide. La grille filtrée
+tient au moins `min(n, 10)` lignes (#7002), et le tri par taille se prouve entre les lignes
+affichées, non sur les dix plus grosses sauvegardes (#7010, accepté). US-4760b #7011 reprend le
+parcours : il retire la copie qu'il écrit sur le partage de 64 Mo (#7006), relit la réponse du
+service dans son attente (#7003, #7004), ne reprend le `POST` que sur le 409 attendu (#7008) et
+juge le tri sur deux lignes lues au moins (#7009). Le 2026-12-21, il reçoit #7059, relevé dans
+EP-39 : la précision de `taken_at` établie, la marge d'une seconde qui retrouve la sauvegarde du
+parcours ramenée à 0 ou sa troncature citée.
+
 **Hors périmètre.** La marge basse du nuage recopiée par `risks-prepared-service.spec.ts`
 (#5861) : US-4820.
 
@@ -1404,7 +1812,7 @@ en observation : ce lot n'y touche pas l'export PNG.
 
 ## US-4770 — Les tests du front relevés par les revues éprouvent ce qu'ils annoncent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du front
 - **opérations** : aucune en propre
 - **issue** : #6366
@@ -1452,7 +1860,7 @@ nomme aussi pour deux commentaires collés, se corrige ici.
 
 ## US-4780 — Six comportements du back que rien n'éprouvait reçoivent leur test
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du back
 - **opérations** : aucune en propre
 - **issue** : #6370
@@ -1472,7 +1880,7 @@ ou de rendre un autre test instable (#4677, #5052, #5060, #5095, #5109, #5130).
   migration 0056 validées, constate qu'une écriture du journal aboutit pendant que la seconde étape
   attend, puis l'état final.
 - propre à l'US (#5052) : deux tests de `test_partition_reserve.py` éprouvent la prise concurrente
-  d'un jeu que le remplissage supprime, et des jeux incomplets sur plusieurs parentes, clé
+  d'un jeu que le remplissage complète (#6992), et des jeux incomplets sur plusieurs parentes, clé
   étrangère entre tables partitionnées comprise ; le test de complétion compare les déclencheurs et
   les contraintes de la partition complétée à ceux d'un jeu neuf.
 - propre à l'US (#5060) : un test de `core/planning` copie deux fois la même révision, le tirage
@@ -1492,7 +1900,7 @@ réserve. #5130 et #5095 touchent le journal d'audit et une migration.
 
 ## US-4790 — Six tests du back disent ce qu'ils comparent, et l'un ne dépend plus de l'heure
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du back
 - **opérations** : aucune en propre
 - **issue** : #6365
@@ -1525,7 +1933,7 @@ parce que la file franchit minuit (#4396, #4547, #4765, #5110, #5858, #6004).
 
 ## US-4800 — Trois défauts mineurs du back : un conflit dans l'enveloppe, des statuts lus à leur définition, une table liée à son type
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — défauts mineurs du back, reportés par l'auteur
 - **opérations** : aucune en propre
 - **issue** : #6372
@@ -1555,7 +1963,7 @@ la conception dit lesquelles chacune touche.
 
 ## US-4810 — Quatre défauts mineurs du front : un refus gardé, une fin d'historique dite, le focus rendu sans info-bulle, la session orpheline
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — défauts mineurs du front, reportés par l'auteur
 - **opérations** : aucune en propre
 - **issue** : #6373
@@ -1581,11 +1989,18 @@ laissés dans le front soient corrigés, **afin qu'** un refus affiché ne s'eff
 **Notes de réalisation.** Le corps de #6089 est celui d'un autre constat ; son titre et la
 décision du 2026-12-10 font foi. #6135 touche la session : l'authentification.
 
+Le 2026-12-21 (décision de l'auteur), deux mineurs relevés dans EP-45 par US-4910b sont reportés
+ici : US-4810b #7079, sonnet, après EP-45 dans `main` et sa reprise par `epic/EP-36` — l'avis
+`SentenceNotice` d'une ouverture sans résultat rend le focus à sa fermeture (#7077), et
+`Problem.params` cite `task_open_horizon_exceeded` (#7078). Le même jour, il reçoit #7064 : le
+parcours « declares a risk without a cost line » [US-4990] (`risks-service.spec.ts`) est joué
+contre le service. EP-45 est dans `main` depuis le 2026-12-21 (#7086).
+
 ---
 
 ## US-4820 — La frise suit une relecture de la page, et le nuage des risques tient ses marges d'un seul lieu
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — défauts mineurs des graphiques, reportés par l'auteur
 - **opérations** : aucune en propre
 - **issue** : #6376
@@ -1615,7 +2030,7 @@ pull request.
 
 ## US-4830 — La suite des outils engendre le faux back une fois, et se joue en plusieurs jobs
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — chaîne et outils du dépôt
 - **opérations** : aucune
 - **issue** : #6363
@@ -1627,8 +2042,8 @@ check` ne soit plus annulé à son délai sans test en échec (#5924).
 **Critères d'acceptation.**
 
 - propre à l'US (décision de l'auteur du 2026-12-12, d'après la mesure du 2026-12-08) : le témoin
-  et les données du faux back sont engendrés une fois par session de tests, dans une fixture
-  partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
+  et les données du faux back sont engendrés une fois par session de tests — une fois par
+  processus, sous xdist par travailleur —, dans une fixture partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
   lisent.
 - propre à l'US : les vérifications « held by the check of make mock-data-up-to-date » des tests du
   témoin et de la chronologie tiennent en une seule exécution du contrôle.
@@ -1648,7 +2063,7 @@ dans chaque job.
 
 ## US-4840 — La chaîne des parcours de service : une durée par parcours, mesurée, et des navigateurs installés malgré un miroir en synchronisation
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — chaîne et outils du dépôt
 - **opérations** : aucune
 - **issue** : #6364
@@ -1660,10 +2075,11 @@ suivant, ni la file rejetée pour un miroir (#4984, #5909, #6062).
 
 **Critères d'acceptation.**
 
-- propre à l'US (#5909) : la famille `tools` de `tools/paths.toml` compte les fichiers de
-  `frontend/e2e/` que `test_e2eparts.py` lit ; `test_families.py` le tient, et un lot de front qui
-  ajoute un parcours de service sans son entrée dans `tools/e2e-service-durations.json` fait
-  échouer `tools / check` sur sa propre pull request.
+- propre à l'US (#5909) : tenu par US-4830/L2 #6378 (décision de l'auteur du 2026-12-16, #6594) —
+  la famille `tools` de `tools/paths.toml` compte les spécifications de `frontend/e2e/` que
+  `test_e2eparts.py` lit, `test_families.py` le tient, et un lot de front qui ajoute un parcours
+  de service sans son entrée dans `tools/e2e-service-durations.json` fait échouer `tools / check`
+  sur sa propre pull request. US-4840 n'y revient pas.
 - propre à l'US (#4984) : la durée de `service/administrator-path.spec.ts` est celle d'un passage
   de `service / paths` qui le joue, rafraîchie par `make e2e-durations`.
 - propre à l'US (#6062, décision de l'auteur du 2026-12-09) : l'`apt-get update` de `make
@@ -1677,7 +2093,7 @@ US-4750 et US-3410 relancent aussi `make e2e-durations` : le fichier des durées
 
 ## US-4850 — Le faux back ne perd pas un lien en silence, et ses 300 projets ont leurs rôles
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outils du dépôt
 - **opérations** : aucune en propre
 - **issue** : #6375
@@ -1701,12 +2117,15 @@ et des rôles se recoupent (#5863, #6168, #6183).
 **Notes de réalisation.** #6168 change des exemples de `fixtures/api/`, que les tests du front
 lisent : le calculé devient l'attendu, et la spécification arbitre (README, « Le jeu de données de
 référence »). Aucun exemple actuel n'est touché par #5863.
+Les rôles propres sont deux (`wftools.mockroles`) ; ils ne s'ajoutent pas à `resource_roles`, que le
+chargeur du témoin lit et que le service rend, mais à `resource_roles_reference`, engendré, premier
+exemple de `listResourceRoles`.
 
 ---
 
 ## US-4860 — Les essais des outils du chart, des images et de la supervision tiennent ce qu'ils annoncent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — outils du dépôt
 - **opérations** : aucune
 - **issue** : #6374

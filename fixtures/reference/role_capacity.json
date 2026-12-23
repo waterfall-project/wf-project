@@ -1,0 +1,17 @@
+{
+  "summary": "Un rôle sur un calendrier de 35 heures par semaine : deux personnes disposent de 2 × 35 × 52 / 12, soit 303,33 heures par mois, et un effectif de 0,5 de 75,83 (WF-REF-0100).",
+  "examples": ["WF-REF-0100-A#91525288dcb7"],
+  "weekly_hours": {
+    "monday": "7.00",
+    "tuesday": "7.00",
+    "wednesday": "7.00",
+    "thursday": "7.00",
+    "friday": "7.00",
+    "saturday": "0.00",
+    "sunday": "0.00"
+  },
+  "roles": [
+    {"headcount": "2", "monthly_hours": "303.33"},
+    {"headcount": "0.5", "monthly_hours": "75.83"}
+  ]
+}

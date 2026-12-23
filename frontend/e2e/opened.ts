@@ -56,6 +56,75 @@ export interface Opener {
   readonly shell: boolean;
 }
 
+/**
+ * The least that a gesture opens on each screen, by screen code (FTE-08, #4448): the triggers and
+ * the editors `openers` must find, which the test of what a gesture opens plays; it fails on fewer,
+ * none included. A number holds at both widths of the window; the two widths are given when they
+ * differ. A screen that offers no trigger says so by 0: a screen absent from the table fails, so
+ * that a screen that loses triggers, or that nobody counted, is noticed. A screen that gains some
+ * is not: the floor is a lower bound, not an equality, because the triggers a session grants and
+ * the rows a grid shows vary with the data and the permissions of the run, and an equality would
+ * fail on a variation that is no regression. Filled with what the path found on
+ * the fake back, whose session grants every command (2026-12-19): a count may rise, never fall
+ * below this without the table saying why.
+ */
+export const OPENED_FLOOR: Readonly<
+  Record<string, number | { readonly 1366: number; readonly 911: number }>
+> = {
+  "FBS-1.1": 7,
+  "FBS-1.2": 4,
+  "FBS-1.3": 0,
+  "FBS-1.4": 3,
+  "FBS-1.5": 1,
+  "FBS-1.6": 1,
+  "FBS-2.1": 2,
+  "FBS-2.2": 1,
+  "FBS-2.3": 1,
+  "FBS-2.4": 1,
+  "FBS-2.5": 1,
+  "FBS-2.6": 1,
+  "FBS-2.7": 1,
+  "FBS-3.1": 10,
+  "FBS-3.2": 11,
+  "FBS-3.3": 1,
+  "FBS-3.4": 1,
+  "FBS-3.5": 0,
+  "FBS-4": 2,
+  "FBS-4.1": 4,
+  "FBS-4.2": 12,
+  "FBS-4.3": 7,
+  "FBS-4.3.1": 3,
+  "FBS-4.3.4": 1,
+  "FBS-4.3.5": 0,
+  "FBS-4.4": 4,
+  "FBS-4.4.4": 2,
+  "FBS-4.4.5": 2,
+  "FBS-4.5": { 1366: 4, 911: 5 },
+  "FBS-4.5.3": 0,
+  "FBS-4.6": 2,
+  "FBS-4.7": 2,
+  "FBS-4.8": 5,
+  "FBS-4.9": 0,
+  account: 0,
+  "account-avatar": 0,
+  "login-unavailable": 0,
+  "not-found": 0,
+  "planning-differential": 7,
+  "estimate-differential": 5,
+  "revisions-comparison": 0,
+  "exchanges-report": 1,
+  "revisions-report": 0,
+};
+
+/** The floor of a screen at the width of a window, or `undefined` for a screen the table lacks. */
+export function floorOf(code: string, width: number): number | undefined {
+  const floor = OPENED_FLOOR[code];
+  if (typeof floor === "number" || floor === undefined) {
+    return floor;
+  }
+  return width === 1366 ? floor[1366] : floor[911];
+}
+
 /** The triggers of a dialog or of a menu, enabled, but a cell of a grid. */
 const TRIGGERS =
   ':is([aria-haspopup="dialog"], [aria-haspopup="menu"]):not(td, th, [data-reason], :disabled, [aria-disabled="true"])';

@@ -26,10 +26,20 @@ function withoutComments(markup: string): string {
     out += markup.slice(from, open);
     const close = markup.indexOf("-->", open + 4);
     if (close < 0) {
-      return out;
+      throw new Error("The markup holds a comment that is never closed.");
     }
     from = close + 3;
   }
+}
+
+/** An attribute as React writes it, its escapes read back: quotes, ampersand, angles. */
+export function unescaped(value: string): string {
+  return value
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
 }
 
 /** The text of the markup, its tags and comments cut and replaced by one space each. */

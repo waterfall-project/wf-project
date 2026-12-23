@@ -27,11 +27,13 @@ from waterfall.core.estimate.remaining.kanban import (
     StartableTasks,
     startable_tasks,
 )
+from waterfall.core.estimate.remaining.reviewing import holding_tasks
 
 __all__ = [
     "KanbanTask",
     "NotStartedTask",
     "StartableTasks",
+    "holding_tasks",
     "open_lines",
     "startable_tasks",
     "zeroed_lines",

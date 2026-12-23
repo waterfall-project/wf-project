@@ -92,6 +92,12 @@ step = "Run make e2e-service"
 run = 48388884141
 
 [[extract]]
+log = "known/4140-org-node.log"
+job = "service / paths (2/4)"
+step = "Run make check-service"
+run = 44825307872
+
+[[extract]]
 log = "known/1026-address-case.log"
 job = "back / tests (1/2)"
 step = "Run make coverage-back"
@@ -114,12 +120,6 @@ log = "known/2932-nodes-move.log"
 job = "back / tests (1/2)"
 step = "Run make coverage-back"
 run = 42449690648
-
-[[extract]]
-log = "known/4765-midnight.log"
-job = "back / tests (2/6)"
-step = "Run make coverage-back"
-run = 45085607399
 
 [[extract]]
 log = "known/6200-reading-missed.log"
@@ -182,6 +182,12 @@ step = "Run make check-chart"
 run = 46587771018
 
 [[extract]]
+log = "known/7262-maven-keycloak.log"
+job = "keycloak / check"
+step = "Run make check-keycloak"
+run = 51250623693
+
+[[extract]]
 log = "known/4894-ghcr-timeout.log"
 job = "service / paths (4/4)"
 step = "Run make e2e-service"
@@ -192,6 +198,12 @@ log = "known/5471-ghcr-not-found.log"
 job = "service / paths (4/4)"
 step = "Run make e2e-service"
 run = 46743346733
+
+[[extract]]
+log = "known/7125-layer-copy.log"
+job = "service / paths (4/5)"
+step = "Run make check-service"
+run = 50947818626
 
 [[extract]]
 log = "known/5135-pull-suspended.log"
@@ -216,12 +228,6 @@ log = "known/6487-paths-cancelled.log"
 job = "service / paths (1/4)"
 step = "Run make check-service"
 run = 49203707472
-
-[[extract]]
-log = "known/5155-back-cancelled.log"
-job = "back / tests (1/7)"
-step = "Run make check-back-tests"
-run = 50695970950
 
 [[extract]]
 log = "known/6768-trial-port.log"

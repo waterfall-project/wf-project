@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { GridCard } from "./grid-card";
 
 describe("GridCard", () => {
-  it("holds the date above the grid in its body, a card of the page [WF-IHM-0100-A]", () => {
+  it("holds the date above the grid in its body, a card of the page [US-2310]", () => {
     const html = renderToStaticMarkup(
       <GridCard fill>
         <p>Date de début de planning</p>
@@ -30,14 +30,14 @@ describe("GridCard", () => {
     expect(grid, "the grid is below the date").toBeGreaterThan(date);
   });
 
-  it("has no title, no header and no region of its own: its screen names it [WF-IHM-0100-A]", () => {
+  it("has no title, no header and no region of its own: its screen names it [US-2310]", () => {
     const html = renderToStaticMarkup(<GridCard>{"A chart"}</GridCard>);
     expect(html).not.toContain('data-slot="card-header"');
     expect(html).not.toContain('data-slot="card-title"');
     expect(html).not.toContain("<section");
   });
 
-  it("takes the room its screen leaves it only when it is told to [WF-IHM-0100-A]", () => {
+  it("takes the room its screen leaves it only when it is told to [US-2310]", () => {
     expect(renderToStaticMarkup(<GridCard fill>{"x"}</GridCard>)).toContain("min-h-0 flex-1");
     expect(renderToStaticMarkup(<GridCard>{"x"}</GridCard>)).not.toContain("min-h-0 flex-1");
   });

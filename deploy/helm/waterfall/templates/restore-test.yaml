@@ -344,8 +344,9 @@ spec:
               subPath: certificates/restore-test-keycloak
               readOnly: true
         # The API, on the database restored, as its owner, on the loopback (WATERFALL_HOST, which
-        # the image sets to every address of the container, is given here as 127.0.0.1), in TLS. Neither Redis nor the storage: its readiness, which the test asks alone,
-        # needs its database, and says whether Keycloak answers.
+        # the image sets to every address of the container, is given here as 127.0.0.1), in TLS.
+        # Neither Redis nor the storage: its readiness, which the test asks alone, needs its
+        # database, and says whether Keycloak answers.
         - name: api
           image: {{ include "waterfall.image" (list . "waterfall") }}
           imagePullPolicy: {{ .Values.images.pullPolicy }}

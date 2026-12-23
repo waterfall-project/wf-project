@@ -16,6 +16,7 @@ import {
   type Problem,
 } from "@/test/fixtures";
 import { roomForCharts } from "@/test/chart-room";
+import { withoutExportEstimate } from "@/test/revision-without-export";
 
 import SpendingPage from "./page";
 
@@ -125,6 +126,15 @@ describe("the button « Exporter » of the spending projection", () => {
         { kind: "spending_detail", revision_id: REVISION, reading: { basis: "current_remaining" } },
       ]);
     });
+  });
+
+  it("has no button when the revision does not list export_estimate, the caller being unable to read the table [US-4770]", async () => {
+    serve();
+    withoutExportEstimate(client);
+    await show();
+    // The table is shown, and the button is not: the page offers what the revision served lists.
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
   });
 
   it("has no button when the projection is refused to the caller", async () => {

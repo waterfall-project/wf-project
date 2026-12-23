@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import type { components } from "@/api/generated/schema";
 import type { Problem } from "@/api/problem";
 
 import {
@@ -11,7 +12,11 @@ import {
   type FakeAnswers,
   fakeClient,
   held,
+  reshaped,
 } from "./fixtures";
+
+type Project = components["schemas"]["Project"];
+type Revision = components["schemas"]["Revision"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -134,6 +139,50 @@ describe("fakeClient", () => {
         authorization: null,
       },
     ]);
+  });
+
+  it("serves the example of a route changed by the test, the other routes as they are [US-4770]", async () => {
+    const client = fakeClient({
+      "GET /projects/{project_id}": "project",
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision",
+    });
+    reshaped(client, "GET /projects/{project_id}", (body) => ({ ...body, code: "CHANGED" }));
+    const project = await client.GET("/projects/{project_id}", {
+      params: { path: { project_id: PROJECT } },
+    });
+    expect(project.data).toEqual({ ...(example("project") as object), code: "CHANGED" });
+    const revision = await client.GET("/projects/{project_id}/revisions/{revision_id}", {
+      params: { path: { project_id: PROJECT, revision_id: REVISION } },
+    });
+    expect(revision.data).toEqual(example("revision"));
+  });
+
+  it("types the change by the body its route declares, and keeps the media type of the answer [US-4770]", async () => {
+    // A change returns the body its route declares: a body of another route, or an object of no
+    // schema, is not an answer of it.
+    type Change<R extends Parameters<typeof reshaped>[1]> = Parameters<typeof reshaped<R>>[2];
+    expectTypeOf<Change<"GET /projects/{project_id}">>().toEqualTypeOf<
+      (body: Project) => Project
+    >();
+    expectTypeOf<() => Revision>().not.toExtend<Change<"GET /projects/{project_id}">>();
+    expectTypeOf<() => { x: number }>().not.toExtend<
+      Change<"GET /projects/{project_id}/revisions/{revision_id}">
+    >();
+    const kept = fakeClient({ "GET /projects/{project_id}": "project" });
+    reshaped(kept, "GET /projects/{project_id}", (body) => body);
+    const { response } = await kept.GET("/projects/{project_id}", {
+      params: { path: { project_id: PROJECT } },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json");
+  });
+
+  it("refuses to reshape an answer that is not application/json, the error envelope included [US-4770]", async () => {
+    const refused = fakeClient({ "GET /projects/{project_id}": NOT_FOUND });
+    reshaped(refused, "GET /projects/{project_id}", (body) => body);
+    await expect(
+      refused.GET("/projects/{project_id}", { params: { path: { project_id: PROJECT } } }),
+    ).rejects.toThrow(/no JSON body to reshape/);
   });
 
   it("records the query the client serialized", async () => {

@@ -105,6 +105,9 @@ def test_the_opening_of_a_revision_answers_its_task_whose_result_is_the_revision
     failed = _example("task_open_horizon_exceeded")
     assert (failed["status"], failed["problem"]["code"]) == ("failed", "PROJECT_HORIZON_EXCEEDED")
     assert "#6456" in _decision("`createRevision` en tâche de fond")
+    # `Problem.params` cites the failed opening with the other refusals of the horizon (#7078).
+    params = _component("common.yaml", "Problem")["properties"]["params"]
+    assert "`task_open_horizon_exceeded`" in _flat(params["description"])
     # The dating refusals are the task's, not the request's: the 422 keeps the value outside the
     # rules, and says that both codes are those of `problem`.
     refusal = create["responses"]["422"]

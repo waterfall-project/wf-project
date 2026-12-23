@@ -48,6 +48,7 @@ function treeOf(depth = 2, colors?: Colors, nodes = core) {
         projectId={PROJECT_ID}
         nodes={hangTree(nodes.filter((node) => node.level <= depth))}
         colors={colors}
+        readAt={Date.now()}
       />
     </NextIntlClientProvider>
   );
@@ -291,7 +292,7 @@ describe("the selection of the tasks of the tree [US-4630]", () => {
     expect(item(/^1 Études/)).toHaveAttribute("aria-selected", "false");
   });
 
-  it("shows the selection without the colour alone: a check before the label, on a coloured task too (WF-IHM-0070)", async () => {
+  it("shows the selection without the colour alone: a check before the label, on a coloured task too [WF-IHM-0070-A]", async () => {
     const user = userEvent.setup();
     renderTree(2, { [lineage(8)]: NAVY });
     expect(box(/^8 Poste/).querySelector("svg")).toBeNull();
@@ -465,5 +466,36 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
     const { container } = renderTree(1, { [lineage(1)]: NAVY, project: SAND });
     await user.click(box(/^1 Études/));
     await expectAccessible(container);
+  });
+});
+
+describe("the tree of a page read anew [US-4820]", () => {
+  it("takes the colours the page brings, without being mounted again [US-4820]", () => {
+    const view = renderTree(2, { [lineage(1)]: SAND });
+    const tree = screen.getByRole("tree", { name: "Arborescence" });
+    view.rerender(treeOf(2, { [lineage(1)]: NAVY }));
+    expect(screen.getByRole("tree", { name: "Arborescence" })).toBe(tree);
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: NAVY });
+    view.rerender(treeOf(2));
+    expect(box(/^1 Études/).style.backgroundColor).toBe("");
+  });
+
+  it("keeps a colour not yet written over the page read anew [US-4820]", async () => {
+    const user = userEvent.setup();
+    const view = renderTree(2, { [lineage(1)]: SAND });
+    await user.click(box(/^1 Études/));
+    await user.click(screen.getByRole("button", { name: "Couleur" }));
+    await user.click(await screen.findByRole("radio", { name: "Rouge" }));
+    await user.keyboard("{Escape}");
+    expect(recorded()).toEqual([]);
+    view.rerender(treeOf(2, { [lineage(1)]: NAVY }));
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: "#dc2626" });
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: "#dc2626" });
   });
 });

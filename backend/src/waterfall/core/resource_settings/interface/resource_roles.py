@@ -8,7 +8,7 @@ minimal reference (``active_role_exists``) and the planning (``role_calendars``,
 
 A role hangs under a node fixed at its creation, is attached to a category of labour and to a
 calendar, and carries one capacity, without a date: its headcount, from which its hours a month
-follow, calculated as it is read (``_monthly_hours``, US-2410). Its code is
+follow, calculated as it is read (``monthly_hours``, US-2410). Its code is
 unique among the roles, deactivated ones included. It is created active, under an active node,
 and reactivated only under one: its creation and its activation run under the lock of the tree,
 which the cascade of a node holds too (``org_nodes``), so that no role stays active under a node
@@ -24,14 +24,12 @@ décide").
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import (
     ColumnElement,
-    Numeric,
     SQLColumnExpression,
-    case,
     func,
     insert,
     or_,
@@ -40,6 +38,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Bundle
 
 from waterfall.core.resource_settings.interface.extensions import (
     CalendarChange,
@@ -65,7 +64,7 @@ from waterfall.platform.errors import (
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Generator, Sequence
+    from collections.abc import Callable, Collection, Generator, Iterable, Sequence
     from datetime import datetime
     from uuid import UUID
 
@@ -96,14 +95,14 @@ HEADCOUNT_DECIMALS = 2
 # hundredth.
 WEEKS_A_YEAR = 52
 MONTHS_A_YEAR = 12
-HUNDREDTHS = 100
+HUNDREDTH = Decimal("0.01")
 # The unique index of the code, named as the naming convention names it.
 CODE_INDEX = "uq_resource_role_code"
 # The first version of a role, as the examples of the contract have it.
 FIRST_VERSION = 1
 
 # ``monthly_hours`` stays a key of the sort, as the contract keeps it: it is no column any more, it
-# is calculated (``_monthly_hours``).
+# is calculated (the function ``monthly_hours``).
 type RoleColumn = Literal[
     "label",
     "code",
@@ -123,7 +122,7 @@ class Capacity:
     """The single capacity of a role, without a date, as it is read (WF-REF-0100).
 
     Its headcount is the one value written; its hours a month are calculated from it and from the
-    calendar of the role (``_monthly_hours``).
+    calendar of the role (the function ``monthly_hours``).
     """
 
     monthly_hours: Decimal
@@ -270,32 +269,24 @@ def _command(*, is_active: bool, node_is_active: bool) -> RoleCommand:
     return RoleCommand("reactivate", () if node_is_active else (NODE_ACTIVE_CONDITION,))
 
 
-def _monthly_hours() -> ColumnElement[Decimal]:
-    """Give the hours a month of a role, in SQL: what its view reads, its filters and its sort.
+def monthly_hours(headcount: Decimal, week: Iterable[Decimal]) -> Decimal:
+    """Give the hours a month of a role, from its headcount and the hours of its calendar's days.
 
-    Its headcount times the weekly hours of its calendar — the sum of its seven days — times 52,
-    divided by 12, to the hundredth, a half to the even as the hours of the workload
-    (``docs/api/DECISIONS.md``, "La capacité d'un rôle"); the statement joins the calendar of the
-    role. Nothing else calculates them: the workload and the images of a marked revision read the
-    view. The division comes last, so that no fraction is cut short: ``scaled`` is the hours in
-    hundredths times 12, and its remainder by 12 tells whether the hundredth rounds down, up, or —
-    at a half, a remainder of 6 — to the even. The headcount and the hours are never negative.
+    Its headcount times its weekly hours — the sum of the seven days — times 52, divided by 12, to
+    the hundredth, a half to the even as the hours of the workload (``docs/api/DECISIONS.md``, "La
+    capacité d'un rôle"). Nothing else calculates them: the view of a role, its bounds and its sort
+    read this value, and the workload and the images of a marked revision read the view. The
+    division comes last and once, so that no fraction is cut short: the product is exact, its
+    columns holding nineteen digits at most. Pure: the numeric examples replay it (WF-REF-0100).
     """
-    weekly = sum((getattr(Calendar, day) for day in DAYS[1:]), getattr(Calendar, DAYS[0]))
-    scaled = ResourceRole.headcount * weekly * (WEEKS_A_YEAR * HUNDREDTHS)
-    remainder = func.mod(scaled, MONTHS_A_YEAR)
-    whole = (scaled - remainder) / MONTHS_A_YEAR
-    half = MONTHS_A_YEAR // 2
-    rounded = case(
-        (remainder > half, whole + 1),
-        (remainder < half, whole),
-        else_=whole + func.mod(whole, 2),
-    )
-    return func.round(rounded / HUNDREDTHS, 2, type_=Numeric(asdecimal=True))
+    hours = headcount * sum(week, Decimal(0)) * WEEKS_A_YEAR / MONTHS_A_YEAR
+    return hours.quantize(HUNDREDTH, rounding=ROUND_HALF_EVEN)
 
 
-def _view(row: Row[ResourceRole, str, bool, str, Decimal], *, may_change: bool) -> RoleView:
-    role, node_label, node_is_active, calendar_label, hours = row
+def _view(
+    row: Row[ResourceRole, str, bool, str, Sequence[Decimal]], *, may_change: bool
+) -> RoleView:
+    role, node_label, node_is_active, calendar_label, week = row
     commands = (
         (_command(is_active=role.is_active, node_is_active=node_is_active),) if may_change else ()
     )
@@ -308,7 +299,7 @@ def _view(row: Row[ResourceRole, str, bool, str, Decimal], *, may_change: bool) 
         cost_category_id=role.cost_category_id,
         calendar_id=role.calendar_id,
         calendar_label=calendar_label,
-        capacity=Capacity(hours, role.headcount),
+        capacity=Capacity(monthly_hours(role.headcount, week), role.headcount),
         is_active=role.is_active,
         commands=commands,
         created_at=role.created_at,
@@ -319,10 +310,11 @@ def _view(row: Row[ResourceRole, str, bool, str, Decimal], *, may_change: bool) 
     )
 
 
-def _described() -> Select[ResourceRole, str, bool, str, Decimal]:
-    """Select a role with its node's label and state, its calendar's label and its hours a month."""
+def _described() -> Select[ResourceRole, str, bool, str, Sequence[Decimal]]:
+    """Select a role with its node's label and state, its calendar's label and its seven days."""
+    week: Bundle[Sequence[Decimal]] = Bundle("week", *(getattr(Calendar, day) for day in DAYS))
     return (
-        select(ResourceRole, OrgNode.label, OrgNode.is_active, Calendar.label, _monthly_hours())
+        select(ResourceRole, OrgNode.label, OrgNode.is_active, Calendar.label, week)
         .join(OrgNode, OrgNode.id == ResourceRole.org_node_id)
         .join(Calendar, Calendar.id == ResourceRole.calendar_id)
         .execution_options(populate_existing=True)
@@ -366,6 +358,7 @@ def read_role(session: Session, role_id: UUID, *, may_change: bool) -> RoleView:
 
 
 def _criteria(filters: RoleFilters) -> list[ColumnElement[bool]]:
+    """Keep what the filters keep, but the bounds of the hours a month (``_within_hours``)."""
     criteria: list[ColumnElement[bool]] = [ResourceRole.is_active.in_(filters.states)]
     if filters.search is not None:
         criteria.append(
@@ -382,16 +375,18 @@ def _criteria(filters: RoleFilters) -> list[ColumnElement[bool]]:
         criteria.append(ResourceRole.cost_category_id == filters.cost_category_id)
     if filters.calendar_id is not None:
         criteria.append(ResourceRole.calendar_id == filters.calendar_id)
-    bounds = (
-        (_monthly_hours(), filters.monthly_hours_min, filters.monthly_hours_max),
-        (ResourceRole.headcount, filters.headcount_min, filters.headcount_max),
-    )
-    for column, low, high in bounds:
-        if low is not None:
-            criteria.append(column >= low)
-        if high is not None:
-            criteria.append(column <= high)
+    if filters.headcount_min is not None:
+        criteria.append(ResourceRole.headcount >= filters.headcount_min)
+    if filters.headcount_max is not None:
+        criteria.append(ResourceRole.headcount <= filters.headcount_max)
     return criteria
+
+
+def _within_hours(view: RoleView, filters: RoleFilters) -> bool:
+    """Tell whether the hours a month of a role are within the bounds asked, each included."""
+    low, high = filters.monthly_hours_min, filters.monthly_hours_max
+    hours = view.capacity.monthly_hours
+    return (low is None or hours >= low) and (high is None or hours <= high)
 
 
 def list_roles(
@@ -402,32 +397,33 @@ def list_roles(
     *,
     may_change: bool,
 ) -> RolePage:
-    """Read a page of the roles the filters keep, in the order of the sort, and count them all."""
+    """Read a page of the roles the filters keep, in the order of the sort, and count them all.
+
+    The hours a month are calculated in Python alone (``monthly_hours``): their bounds, their sort
+    and the page, which follows both, are made there, on every role the other filters keep — 150 at
+    most (US-4730). The database keeps the order of the columns it holds, the equals by label then
+    identifier; the sort by the hours, stable in both directions, keeps that order for its equals.
+    """
     keys: dict[RoleColumn, SQLColumnExpression[Any]] = {
         "label": ResourceRole.label,
         "code": ResourceRole.code,
         "org_node": OrgNode.label,
         "cost_category": sort.category_label(ResourceRole.cost_category_id),
         "calendar": Calendar.label,
-        "monthly_hours": _monthly_hours(),
         "headcount": ResourceRole.headcount,
         # False sorts first: the active, then the deactivated, in the ascending order.
         "is_active": ~ResourceRole.is_active,
     }
-    key = keys[sort.column]
-    order = (key.desc() if sort.descending else key, ResourceRole.label, ResourceRole.id)
-    criteria = _criteria(filters)
-    # The calendar joined: the hours a month, which a filter may bound, are calculated from it.
-    counted = (
-        select(func.count())
-        .select_from(ResourceRole)
-        .join(Calendar, Calendar.id == ResourceRole.calendar_id)
-    )
-    total = session.scalars(counted.where(*criteria)).one()
-    rows = session.execute(
-        _described().where(*criteria).order_by(*order).limit(window.limit).offset(window.offset)
-    )
-    return RolePage([_view(row, may_change=may_change) for row in rows], total)
+    order: list[SQLColumnExpression[Any]] = [ResourceRole.label, ResourceRole.id]
+    if sort.column != "monthly_hours":
+        key = keys[sort.column]
+        order.insert(0, key.desc() if sort.descending else key)
+    rows = session.execute(_described().where(*_criteria(filters)).order_by(*order))
+    views = [_view(row, may_change=may_change) for row in rows]
+    kept = [each for each in views if _within_hours(each, filters)]
+    if sort.column == "monthly_hours":
+        kept.sort(key=lambda each: each.capacity.monthly_hours, reverse=sort.descending)
+    return RolePage(kept[window.offset : window.offset + window.limit], len(kept))
 
 
 def _too_precise(headcount: Decimal) -> bool:

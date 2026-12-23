@@ -243,12 +243,12 @@ def make_environment() -> dict[str, str]:
     """Return the environment of the caller as a make of its own reads it, slot 0 given.
 
     What the caller's make carries — its variables (MAKEFLAGS), its depth (MAKELEVEL) — and what a
-    test passes as a variable (E2E_BUILT, E2E_DEV_SERVER, SHARD) does not leak in (#5176).
+    test passes as a variable (E2E_BUILT, E2E_DEV_SERVER, SHARD, TESTS) does not leak in (#5176).
     """
     return {
         name: value
         for name, value in os.environ.items()
-        if name not in {"E2E_BUILT", "E2E_DEV_SERVER", "SHARD", "MAKEFLAGS", "MAKELEVEL"}
+        if name not in {"E2E_BUILT", "E2E_DEV_SERVER", "SHARD", "TESTS", "MAKEFLAGS", "MAKELEVEL"}
     } | slots.variables(0)
 
 

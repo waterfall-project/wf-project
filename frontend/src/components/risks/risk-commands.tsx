@@ -37,6 +37,7 @@ import { useEffect, useState } from "react";
 import type { components } from "@/api/generated/schema";
 import { useUnmet } from "@/components/commands/command";
 import { commandIcon, REVISION_COMMAND_ICONS } from "@/components/commands/icons";
+import { useReadOnReturn } from "@/components/grid/return-reading";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { useSaid } from "@/components/notices/said";
 import { Reactivations } from "@/components/reference/reactivation";
@@ -148,32 +149,35 @@ export function IdentifyRisk({
 }
 
 /**
- * Read the risk anew when the commands are shown — at the mount of the detail, and again when the
- * screen is shown after a tab was left or a page restored from the memory of the browser. The
- * reading is launched at the mount, not awaited: a write that goes out before it returns still
- * carries the counter read before. An entry in the own estimate of the risk, made meanwhile,
- * advances `Risk.lock_version` and answers no counter of the risk (#1626, the contract does not
- * change). The gesture is a navigation in the same tab — the detail leads to the own estimate, one
- * enters a cell, one comes back —, which fires neither `visibilitychange` nor `pageshow` and which
- * the router of Next restores from its cache, with the counter read before: the reading at the
- * mount is the one that holds it. That write is refused with 412, and the offer to read the page
- * anew resolves it (WF-IHM-0110). One reading per mount: the page read anew keeps the commands
- * mounted, so nothing loops.
+ * Read the risk anew when the commands are shown from a page kept — mounted on the way back by the
+ * history, or shown again from the memory of the browser —, and when the screen is shown after a
+ * tab was left. An entry in the own estimate of the risk advances `Risk.lock_version` and answers
+ * no counter of the risk (#1626, the contract does not change). The gesture is a navigation in the
+ * same tab — the detail leads to the own estimate, one enters a cell, one comes back by the
+ * history —, which fires no `visibilitychange` and which the router of Next restores from its
+ * cache, with the counter read before: the reading on the way back (`useReadOnReturn`) is the one
+ * that holds it. A write refused with 412 all the same is resolved by the offer to read the page
+ * anew (WF-IHM-0110).
+ *
+ * A detail opened by a link reads nothing anew at its mount: the router of Next keeps no dynamic
+ * page across a link (`staleTimes.dynamic`, fixed at 0 in `next.config.ts`, and no link of the
+ * front prefetches a page whole), so the page the detail comes with was just read. Read anew
+ * there, it read the whole tree of the project a second time, the router dropped its cache and
+ * the links of the shell asked their pages again, while the steps of the sheet went on to the
+ * next risk; the measures are in #6756.
  */
 function useRereadWhenShown(): void {
   const router = useRouter();
+  useReadOnReturn();
   useEffect(() => {
-    router.refresh();
     const reread = () => {
       if (document.visibilityState === "visible") {
         router.refresh();
       }
     };
     document.addEventListener("visibilitychange", reread);
-    window.addEventListener("pageshow", reread);
     return () => {
       document.removeEventListener("visibilitychange", reread);
-      window.removeEventListener("pageshow", reread);
     };
   }, [router]);
 }
@@ -187,7 +191,7 @@ function useRereadWhenShown(): void {
  * before (défaut n° 24 de `typescript.md`). The risk the commands present is the answer while it is
  * newer than the risk read, so that the commands a review changes — a risk dismissed no longer
  * declared occurred — follow it before the page is read anew. The dialogs and the statuses are
- * those of the risk shown alone. The risk is read anew when the commands are shown (#1626).
+ * those of the risk shown alone. The risk is read anew when the commands are shown again (#1626).
  */
 export function RiskCommands({
   projectId,

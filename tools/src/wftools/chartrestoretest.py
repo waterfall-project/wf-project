@@ -56,7 +56,19 @@ PROBE = (
     "print('reached:' + ','.join(reached))\n"
 )
 """What a pod of the namespace runs against the pod of the test: the ports it reaches."""
-LISTENING = "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=3).close()"
+
+
+def listening(address: str, *ports: int) -> str:
+    """Give the program that fails unless every port of the address accepts a connection."""
+    return (
+        "import socket\n"
+        f"for port in {ports!r}:\n"
+        f"    socket.create_connection(({address!r}, port), timeout=3).close()\n"
+    )
+
+
+LOOPBACK = "127.0.0.1"
+LISTENING = listening(LOOPBACK, 8000)
 """What the container of the API of the test runs: whether it listens, on its loopback."""
 CONFINED = "trial-restore-test-confined"
 """The pod that probes under the NetworkPolicy of the test, bearing the labels of its pod: it
@@ -83,7 +95,7 @@ LISTEN = (
     "    server.accept()[0].close()\n"
 )
 """What the decoy runs: it accepts every connection on the port of PostgreSQL."""
-LISTENS = "import socket; socket.create_connection(('127.0.0.1', 5432), timeout=3).close()"
+LISTENS = listening(LOOPBACK, 5432)
 """Whether the decoy listens, asked inside it."""
 TESTED = (
     "SELECT succeeded FROM restore_test WHERE finished_at >= '{since}' "
@@ -102,11 +114,7 @@ STAND_IN_LISTEN = (
     "        key.fileobj.accept()[0].close()\n"
 )
 """What the stand-in runs: it accepts every connection on the ports of the test."""
-STANDS_IN = (
-    "import socket\n"
-    f"for port in {PORTS!r}:\n"
-    "    socket.create_connection(('127.0.0.1', port), timeout=3).close()\n"
-)
+STANDS_IN = listening(LOOPBACK, *PORTS)
 """Whether the stand-in listens on all of them, asked inside it."""
 CONFINEMENT = "confinement"
 """The first init container of the pod of the test: it waits for the policy to bind the pod."""
@@ -252,8 +260,8 @@ class RestoreTestTrial:
         restoretest_trial.deposited_backup(
             self.sql, self.schedule("trial-schedule-backup"), self.read, self.clock
         )
-        decoy = self.decoy()
         try:
+            decoy = self.decoy()
             for command in self.schedule("trial-schedule-restore-test"):
                 _output(self.read, command, "the schedule of the test")
             pod = self.running()
@@ -350,10 +358,28 @@ class RestoreTestTrial:
 
         A test that lasts seconds is over before it is looked at: a pod that succeeded is taken,
         not asked into (nothing runs in it), its labels and its spec being all that is read.
+
+        One that is deleted before it is looked at (``ttlSecondsAfterFinished: 0``), failed or not,
+        is never listed: the trial fails at once when neither the Job of the test nor a pod of it
+        remains, rather than waiting ``TEST_PATIENCE`` (#6214). The scheduler makes the Job before
+        its own Job completes, which ``hold`` waits for: a Job there with no pod yet is a pod not
+        yet made, waited for.
+
+        So a schedule that made no Job — its creation refused once — fails the trial here at once,
+        saying so (« the schedule made none »): a failure meant (#6214), the next periodic schedule
+        is not waited for.
         """
         deadline = self.clock.now() + TEST_PATIENCE
         while self.clock.now() < deadline:
-            for pod in self.pods():
+            pods = self.pods()
+            # Asked after the pods, so that a pod made meanwhile is told apart from one gone.
+            if not pods and not self.left():
+                message = (
+                    "neither the Job of the test nor a pod of it remains: it ended and was"
+                    " deleted before the trial saw its pod, or the schedule made none"
+                )
+                raise TrialError(message)
+            for pod in pods:
                 name = pod["metadata"]["name"]
                 probe = [*self.kubectl, "exec", name, "-c", "api", "--", "python3", "-c", LISTENING]
                 phase = pod.get("status", {}).get("phase")
@@ -387,17 +413,25 @@ class RestoreTestTrial:
             reason = output.strip()
             print(f"  {name}: kubectl could not read what its {CONFINEMENT} printed: {reason}")
 
+    def address(self, name: str) -> str:
+        """Return the address of a pod of the trial; fail on none, a probe of which reaches none."""
+        found = _output(
+            self.read,
+            [*self.kubectl, "get", "pod", name, "--output", "jsonpath={.status.podIP}"],
+            f"read the address of {name}",
+        )
+        if not found:
+            message = f"the pod {name} has no address, so no probe of it would prove anything"
+            raise TrialError(message)
+        return found
+
     def decoy(self) -> str:
         """Start a pod of the namespace listening on the port of PostgreSQL; return its address."""
         self.started(DECOY, None, LISTEN)
         deadline = self.clock.now() + PATIENCE
         while self.clock.now() < deadline:
             if self.read([*self.kubectl, "exec", DECOY, "--", "python3", "-c", LISTENS])[0] == 0:
-                found = _output(
-                    self.read,
-                    [*self.kubectl, "get", "pod", DECOY, "--output", "jsonpath={.status.podIP}"],
-                    "read the address of the decoy",
-                )
+                found = self.address(DECOY)
                 print(f"  a decoy of the namespace listens on 5432 at {found}")
                 return found
             self.clock.pause(PAUSE)
@@ -495,8 +529,8 @@ class RestoreTestTrial:
         )
         template = cast("dict[str, Any]", json.loads(described)["spec"]["template"])
         wait = cast("dict[str, Any]", template["spec"]["initContainers"][0])
-        decoy = self.decoy()
         try:
+            decoy = self.decoy()
             self.at_once(WITNESS, _labels(template), decoy, [])
             self.at_once(FIRST_SECOND, _labels(template), decoy, [wait])
             try:
@@ -598,11 +632,7 @@ class RestoreTestTrial:
                 message = f"the stand-in of the test did not listen in {PATIENCE:.0f} s"
                 raise TrialError(message)
             self.clock.pause(PAUSE)
-        address = _output(
-            self.read,
-            [*self.kubectl, "get", "pod", STAND_IN, "--output", "jsonpath={.status.podIP}"],
-            "read the address of the stand-in",
-        )
+        address = self.address(STAND_IN)
         probe = [
             *self.kubectl,
             "exec",
@@ -624,16 +654,19 @@ class RestoreTestTrial:
             raise TrialError(message)
         print(f"  a pod of the namespace reaches none of the ports {PORTS} of a pod of the test")
 
+    def left(self) -> str:
+        """Return the names of the Job and of the pods of the test there are."""
+        return _output(
+            self.read,
+            [*self.kubectl, "get", "jobs,pods", "--selector", TESTER, "--output", "name"],
+            "list the Job and the pod of the test",
+        )
+
     def gone(self) -> None:
         """Wait for the Job of the test and its pod to be deleted once the test has ended."""
         deadline = self.clock.now() + TEST_PATIENCE + PATIENCE
         while self.clock.now() < deadline:
-            left = _output(
-                self.read,
-                [*self.kubectl, "get", "jobs,pods", "--selector", TESTER, "--output", "name"],
-                "list the Job and the pod of the test",
-            )
-            if not left:
+            if not self.left():
                 print("  neither the Job of the test nor its pod remains")
                 return
             self.clock.pause(PAUSE)

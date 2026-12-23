@@ -14,6 +14,7 @@ import { Check, ChevronRight } from "lucide-react";
 import { ContextMenu as ContextMenuPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
+import { givingFocusBack } from "./focus-return";
 import { cn } from "./utils";
 
 const SURFACE =
@@ -34,12 +35,14 @@ export function ContextMenuTrigger(props: ComponentProps<typeof ContextMenuPrimi
 /** The entries of a context menu, over the page, where it was opened. */
 export function ContextMenuContent({
   className,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof ContextMenuPrimitive.Content>) {
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
+        onCloseAutoFocus={givingFocusBack(onCloseAutoFocus)}
         className={cn(SURFACE, "max-h-(--radix-context-menu-content-available-height)", className)}
         {...props}
       />

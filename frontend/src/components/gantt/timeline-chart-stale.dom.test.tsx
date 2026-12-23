@@ -45,6 +45,7 @@ function friezeOf(kept: Record<string, number>, colors: Record<string, string>) 
         kept={kept}
         colors={colors}
         provenance={{ project: "Projet", code: "PRJ-001", revision: "Révision en cours" }}
+        readAt={undefined}
         scheduledAt="2026-06-03T08:30:00Z"
         scope="timelines:test"
       />

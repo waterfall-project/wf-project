@@ -447,6 +447,7 @@ def test_a_limit_of_memory_that_is_no_quantity_of_bytes_stops_the_rendering() ->
 
 
 @pytest.mark.chart
+@pytest.mark.story("US-4860")
 def test_every_suffix_kubernetes_reads_as_bytes_is_given_its_three_quarters() -> None:
     # A limit the cluster accepts must not fail `helm upgrade`: the binary and decimal suffixes up
     # to the exa, and the exponent form.
@@ -456,6 +457,9 @@ def test_every_suffix_kubernetes_reads_as_bytes_is_given_its_three_quarters() ->
         ("1E", "750000000000000000"),
         ("1P", "750000000000000"),
         ("2e9", "1500000000"),
+        # [US-4860] #6142: an exponent in upper case, and a decimal with an exponent.
+        ("1E9", "750000000"),
+        ("1.5e3", "1125"),
     ):
         assert go_limits(rendered(given("grafana.resources", memory)))["grafana"] == expected
 

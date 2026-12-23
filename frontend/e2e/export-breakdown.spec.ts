@@ -27,7 +27,7 @@ const SCREENS = [
 ] as const;
 
 for (const { address, kind } of SCREENS) {
-  test(`exports the table of ${address} from its header without leaving the screen [US-4270] [WF-IHM-0130-A]`, async ({
+  test(`exports the table of ${address} from its header without leaving the screen [US-4270]`, async ({
     page,
   }) => {
     test.slow();

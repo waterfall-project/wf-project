@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends
 from waterfall.api.authentication import Transaction
 from waterfall.api.evaluation import RequiresProject
 from waterfall.api.project_indicators import READ
-from waterfall.core.indicators.interface import milestone_tracking
+from waterfall.core.indicators import interface as indicators_interface
 from waterfall.platform.database import utc_now
 
 router = APIRouter(tags=["indicators"])
@@ -28,4 +28,4 @@ router = APIRouter(tags=["indicators"])
 )
 def get_milestone_tracking(project_id: UUID, session: Transaction) -> dict[str, Any]:
     """Give the forecast finishes of the milestones inscribed in the time/time tracking."""
-    return milestone_tracking(session, project_id, utc_now())
+    return indicators_interface.milestone_tracking(session, project_id, utc_now())

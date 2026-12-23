@@ -359,6 +359,7 @@ def test_a_body_that_cannot_be_read_is_refused_before_the_caller_is_evaluated(
         ("PATCH", True, {"label": "Pilote"}),
     ],
 )
+@pytest.mark.story("US-0390")
 def test_an_operation_asked_without_its_permission_is_refused_naming_it(
     api: ContractClient,
     database: Database,

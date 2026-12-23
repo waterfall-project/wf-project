@@ -1,0 +1,11 @@
+{
+  "summary": "Une ligne de main-d'œuvre de quantité 1 dont le classeur porte une charge de 7,333 heures, au taux de 100 : la ligne importée porte 7,33 heures, et son montant est celui de 7,33 heures, 733,00, non 733,30 (WF-INTF-0100).",
+  "examples": ["WF-INTF-0100-A#8bcab71299b2"],
+  "role": "ING",
+  "quantity": "1",
+  "workbook_hours": "7.333",
+  "hourly_rate": "100.00",
+  "hours": "7.33",
+  "amount": "733.00",
+  "amount_of_the_workbook": "733.30"
+}

@@ -83,7 +83,7 @@ describe("the commands that open a dialog", () => {
     .map((source) => ({ ...source, dialogs: dialogsOf(source.text), says: sayings(source.text) }))
     .filter(({ dialogs }) => dialogs > 0);
 
-  it("a source that renders a dialog says it opens one, or is listed as opened otherwise [WF-IHM-0100-A]", () => {
+  it("a source that renders a dialog says it opens one, or is listed as opened otherwise", () => {
     const silent = found
       .filter(({ name, dialogs, says }) => says < dialogs && !(name in OTHERWISE_OPENED))
       .map(
@@ -98,7 +98,7 @@ describe("the commands that open a dialog", () => {
     expect(sayings('/* aria-haspopup="dialog" */ // aria-haspopup="dialog"')).toBe(0);
   });
 
-  it("the list holds only sources that render more dialogs than they say [WF-IHM-0100-A]", () => {
+  it("the list holds only sources that render more dialogs than they say", () => {
     const stale = Object.keys(OTHERWISE_OPENED).filter(
       (name) => !found.some((source) => source.name === name && source.says < source.dialogs),
     );

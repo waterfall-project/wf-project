@@ -11,6 +11,7 @@
  * Pure, and neither server nor client: the page reads, the filters write.
  */
 import type { components, operations } from "@/api/generated/schema";
+import { filterHref } from "@/components/grid/filters";
 import { type Period, readPeriod } from "@/components/grid/period";
 import { CONTRACT_ADDRESS, type GridSort, pagedList } from "@/components/grid/query";
 import type { SearchParameters } from "@/navigation/context";
@@ -48,6 +49,12 @@ export const EXCHANGES_LIST: PagedList = pagedList(
   KIND_PARAMETER,
   ...IMPORT_FILTER_PARAMETERS,
 );
+
+/** The first page of the list, from the address of any of its pages, the rest of it kept. */
+export function firstPageOf(address: string): string {
+  const [pathname = "", query] = address.split("?", 2);
+  return filterHref(pathname, new URLSearchParams(query), EXCHANGES_LIST.page, undefined);
+}
 
 /** The filters of the list the address asks, besides the nature of file. */
 export interface ImportListFilters {

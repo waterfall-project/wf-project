@@ -81,7 +81,7 @@ describe("the spending projection chart", () => {
     expect(option.yAxis).toMatchObject([{ min: 0 }]);
   });
 
-  it("gives each cost type a pattern when the account asks for them [WF-IHM-0130-A]", async () => {
+  it("gives each cost type a pattern when the account asks for them [US-2160]", async () => {
     spending(true);
     const option = await shownOption();
     const decals = (option.series as BarSeriesOption[])
@@ -91,7 +91,7 @@ describe("the spending projection chart", () => {
     expect(new Set(decals).size).toBe(decals.length);
   });
 
-  it("reads its values in a table: each month of each cost type, then the total of each month [WF-IHM-0130-A]", async () => {
+  it("reads its values in a table: each month of each cost type, then the total of each month [US-2050]", async () => {
     spending();
     await userEvent.click(screen.getByText("Values of the chart"));
     const table = screen.getByRole("table");
@@ -131,7 +131,7 @@ describe("the spending projection chart", () => {
     );
   });
 
-  it("writes the top of a bar and the tooltip of a month as its table does, in money [WF-IHM-0130-A]", async () => {
+  it("writes the top of a bar and the tooltip of a month as its table does, in money", async () => {
     spending(false, "EUR");
     const option = await shownOption();
     await userEvent.click(screen.getByText("Values of the chart"));
@@ -151,7 +151,7 @@ describe("the spending projection chart", () => {
     expect(tooltip).toContain(`<b>${written.at(-1) ?? ""}</b>`);
   });
 
-  it("is accessible, with its table folded out [WF-IHM-0130-A]", async () => {
+  it("is accessible, with its table folded out [WF-IHM-0100-A]", async () => {
     const { container } = spending();
     await shownOption();
     await userEvent.click(screen.getByText("Values of the chart"));

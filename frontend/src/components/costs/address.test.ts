@@ -9,7 +9,7 @@ import { COSTS_LIST, costsQuery, keptColumns, readCostFilters } from "./address"
 import { IMPORTS_LIST, IMPORTS_PERIOD, importsQuery, readImportFilters } from "./import-address";
 
 describe("what the list of the costs reads of its address", () => {
-  it("holds every parameter the list asks of the server, but its page: a filter under way reads another list [WF-IHM-0130-A]", () => {
+  it("holds every parameter the list asks of the server, but its page: a filter under way reads another list", () => {
     const filters = readCostFilters(
       new URLSearchParams(
         "in_tracked_scope=false&from=2026-04-01&to=2026-04-30&document_number=FA&document_item=1&excluded_reason=x&amount_min=1.00&amount_max=2.00&passthrough[Centre]=A",
@@ -90,7 +90,7 @@ describe("what the journal of the imports reads of its address", () => {
     expect(importsQuery({ offset: 0, filters, sort: undefined })).toEqual({});
   });
 
-  it("caps a bound of a count at nine digits, so that it stays a safe integer [WF-IHM-0130-A] [US-4620]", () => {
+  it("caps a bound of a count at nine digits, so that it stays a safe integer [US-4620]", () => {
     const filters = readImportFilters(
       new URLSearchParams(
         "imports_created_count_max=999999999&imports_updated_count_max=9007199254740993&imports_rejected_count_min=1000000000",

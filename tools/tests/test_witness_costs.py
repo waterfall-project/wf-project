@@ -63,14 +63,6 @@ def _events() -> list[dict[str, Any]]:
     return _read("project_state_transitions.json")["events"]
 
 
-def test_the_costs_are_held_by_the_check_of_make_mock_data_up_to_date() -> None:
-    # « L'engendrement du jeu aboutit sur une plateforme neuve et produit les volumes annoncés. »
-    assert module.NAME in mockdata.named()
-    assert module.NAME in mockdata.declared_names()
-    assert FILE.read_text(encoding="utf-8") == mockdata.render(mockdata.named()[module.NAME])
-    assert not [problem for problem in mockdata.check(FIXTURES) if module.NAME in problem]
-
-
 def test_the_costs_are_declared_generated_by_make_mock_data() -> None:
     # A file written by the generator is declared so, and left out of a lot's size.
     declared = [

@@ -344,7 +344,7 @@ describe("the form of the risk matrix", () => {
   });
 });
 
-describe("the forms of settings a role does not read [WF-REF-0140] [US-3630]", () => {
+describe("the forms of settings a role does not read [US-3630]", () => {
   it("shows no matrix, and opens no field of it, for settings that carry none", () => {
     const { container } = render(inFrench(<RiskSettings settings={withoutRole} />));
     expect(container.querySelector("table")).toBeNull();

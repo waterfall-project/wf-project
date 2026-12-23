@@ -1,0 +1,9 @@
+{
+  "summary": "Un même projet à 0 % puis à 100 % de probabilité de gain : une ligne de 1 000 consommée l'année suivant l'année de référence, à 3 % d'inflation, vaut 1 030 dans les deux cas (WF-PRJ-0090).",
+  "examples": ["WF-PRJ-0090-A#16d1304bee60"],
+  "probabilities": ["0", "1"],
+  "reference_year": 2026,
+  "inflation_rate": "0.03",
+  "base_amount": "1000.00",
+  "reestimated_amount": "1030.00"
+}

@@ -27,7 +27,7 @@ from waterfall.core.revisions.interface.reference import (
     revision_has_tasks_and_lines,
 )
 from waterfall.core.revisions.interface.shared import AMENDMENT
-from waterfall.core.revisions.tables import CostStructure, Revision
+from waterfall.core.revisions.tables import DRAFT, CostStructure, Revision
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
@@ -117,9 +117,9 @@ def state_of(
         has_tasks_and_lines=revision_has_tasks_and_lines(session, project_id, revision_id),
         reference_correctable=standing.correctable,
         has_main_task=main_structure_has_task(session, project_id, revision_id),
-        rate_update_available=status == "draft"
+        rate_update_available=status == DRAFT
         and rate_update_available(session, project_id, revision_id),
-        provision_category_active=status != "draft" or provision_category_active(session),
+        provision_category_active=status != DRAFT or provision_category_active(session),
         source=revision_id == standing.opening,
         unmerged_differential=bool(unmerged),
     )

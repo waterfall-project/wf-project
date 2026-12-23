@@ -7,12 +7,14 @@ import { describe, expect, it, vi } from "vitest";
 import { SCREEN } from "@/components/shell/page-header";
 import { UNREACHABLE_DIGEST } from "@/components/system/failure";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { SIGN_IN_REFUSED_COOKIE } from "@/session/tokens";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 import { cookieJar } from "@/test/session";
 
 import GlobalError from "./global-error";
 import NotFound from "./not-found";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(
   (): { client: FakeClient | undefined; cookies: Record<string, string> } => ({
@@ -30,14 +32,6 @@ vi.mock("next/navigation", async (original) => ({
   useSearchParams: () => new URLSearchParams("states=active"),
 }));
 
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /**
  * The screen not found, for a request whose session the API reads as it answers `getMe`, in a
  * browser that holds these cookies.
@@ -50,7 +44,7 @@ async function notFound(
   server.cookies = cookies;
   const screen = await NotFound();
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
       {screen}
     </NextIntlClientProvider>,
   );

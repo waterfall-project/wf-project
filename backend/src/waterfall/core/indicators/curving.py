@@ -72,7 +72,7 @@ from waterfall.core.risks.interface import OccurrenceStep, occurrence_steps
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
-    from datetime import date
+    from datetime import date, datetime
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -178,9 +178,28 @@ def earlier_references(session: Session, basis: Basis) -> tuple[tuple[InForce, .
     marks and designates at once (``basis.designated_at``) is the last, its designation not yet
     inscribed — added once: a journal that says it already, its last, is kept as it is (#4262). A
     project that has had a single reference has none before it, and its curves are drawn as they
-    always were.
+    always were. ``references_before`` judges the history read here.
     """
-    history = reference_history(session, basis.project_id)
+
+    def lines_of(revision_id: UUID) -> tuple[IndicatorLine, ...]:
+        return tuple(lines_for_indicators(session, basis.project_id, revision_id))
+
+    return references_before(reference_history(session, basis.project_id), basis, lines_of)
+
+
+def references_before(
+    designated: Iterable[tuple[UUID, datetime]],
+    basis: Basis,
+    lines_of: Callable[[UUID], tuple[IndicatorLine, ...]],
+) -> tuple[tuple[InForce, ...], date | None]:
+    """Give the references before the one of the basis, and the day this one stands from.
+
+    Pure: ``designated`` the references the project had, in order, each with its marking
+    (``reference_history``); ``lines_of`` gives the lines of one, asked once for each reference
+    before the last and never when there is none. A numeric example of WF-IND-0100 replays it
+    (US-4730, #6610).
+    """
+    history = list(designated)
     if basis.designated_at is not None and (not history or history[-1][0] != basis.revision_id):
         history.append((basis.revision_id, basis.designated_at))
     if len(history) <= 1 or history[-1][0] != basis.reference_id:
@@ -189,7 +208,7 @@ def earlier_references(session: Session, basis: Basis) -> tuple[tuple[InForce, .
     earlier: list[InForce] = []
     for revision_id, marked_at in history[:-1]:
         if revision_id not in kept:
-            kept[revision_id] = tuple(lines_for_indicators(session, basis.project_id, revision_id))
+            kept[revision_id] = lines_of(revision_id)
         earlier.append(InForce(current_day(marked_at), kept[revision_id]))
     return tuple(earlier), current_day(history[-1][1])
 

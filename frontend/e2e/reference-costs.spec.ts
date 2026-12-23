@@ -7,7 +7,8 @@
  *
  * The fake back serves the first example of each read of the reference data — the grid of the
  * volumes, a hundred and fifty categories of labour over fifteen years, the natures, the
- * organisation, the roles and the calendars of the witness —, and the first example of
+ * organisation and the calendars of the witness, its roles and the two of the other projects of
+ * the portfolio (US-4850) —, and the first example of
  * `setHourlyRate` whatever was written: the first rate of 2015 of the mechanical engineering of
  * level 1, the third row of the grid, which has none before 2016. What the screens ask of each is
  * proven by the tests of the pages and of the grid. The service keeps what is entered and answers
@@ -174,10 +175,11 @@ test("reads the settings of the resources, the risks and the indicators outside 
   // among them only then (WF-REF-0150), whatever the fake back answers without the parameter.
   await page.goto("/reference/resources?role_is_active=all");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres de ressources");
-  // The header, the five roles, the totals; the header, the two calendars, the totals.
+  // The header, the five roles of the witness and the two of the other projects of the portfolio
+  // (US-4850), the totals; the header, the two calendars, the totals.
   await expect(
     page.getByRole("grid", { name: "Rôles de ressources" }).getByRole("row"),
-  ).toHaveCount(7);
+  ).toHaveCount(9);
   await expect(page.getByRole("grid", { name: "Calendriers" }).getByRole("row")).toHaveCount(4);
   await expect(page.getByRole("treegrid", { name: "Arbre d’organisation" })).toBeVisible();
 
@@ -400,7 +402,7 @@ test("adds the column of a year to the grid of the hourly rates, empty, and refu
   await expect(grid.getByRole("columnheader", { name: "2026", exact: true })).toHaveCount(1);
 });
 
-test("sorts the grid of the hourly rates by the rate of a year, filters the categories, and bounds the rates by the server [WF-IHM-0060-A] [WF-IHM-0130-A] @shared", async ({
+test("sorts the grid of the hourly rates by the rate of a year, filters the categories, and bounds the rates by the server [WF-IHM-0060-A] @shared", async ({
   page,
 }) => {
   test.slow();
@@ -439,7 +441,7 @@ test("sorts the grid of the hourly rates by the rate of a year, filters the cate
 
 // The roles are read on `/reference/resources`, served since US-0850: the path asserts addresses
 // alone, with the identifiers of the witness, which the fixtures hold; it writes nothing.
-test("filters the roles by calendar, bounds their monthly hours and filters their code by the server [WF-IHM-0060-A] [WF-IHM-0130-A] @shared", async ({
+test("filters the roles by calendar, bounds their monthly hours and filters their code by the server [WF-IHM-0060-A] @shared", async ({
   page,
 }) => {
   test.slow();

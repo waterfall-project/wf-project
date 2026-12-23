@@ -54,12 +54,7 @@ export function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          if (!event.defaultPrevented) {
-            givingFocusBack();
-          }
-        }}
+        onCloseAutoFocus={givingFocusBack(onCloseAutoFocus)}
         className={cn(
           "z-50 w-72 rounded-md border bg-popover p-3 text-popover-foreground shadow-md outline-hidden",
           className,

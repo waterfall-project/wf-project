@@ -99,8 +99,7 @@ jobs:
     # In the merge queue, though, the setup alone (the platform and the witness loaded) takes 16
     # to 18 minutes, and parts were cancelled at 25 without a failing test (#6487: three runs of
     # the sync PR #6651; #6792, run 50426226064: setup 16 minutes, 93 paths passed, cancelled at
-    # 25 min 17 s): 35 leaves the paths their time there. The final value is for US-4840 (EP-36)
-    # to settle once it reaches main.
+    # 25 min 17 s): 35 leaves the paths their time there.
     timeout-minutes: 35
     # The work image of the paths is read from the registry, where it may be private.
     permissions:
@@ -141,7 +140,7 @@ jobs:
       # Prism serves the variant of the contract the repository tools derive, in Python.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.17"
+          version: "0.14.0"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache

@@ -56,7 +56,7 @@ describe("the facts at the head of a project", () => {
     expect(facts.textContent).not.toMatch(/undefined|NaN/);
   });
 
-  it("say « Non renseigné » of each fact a role that only plans does not read, never undefined nor NaN [WF-ADM-0110] [US-3630]", () => {
+  it("say « Non renseigné » of each fact a role that only plans does not read, never undefined nor NaN [US-3630]", () => {
     const project = example("project_planning_only") as components["schemas"]["Project"];
     render(
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">

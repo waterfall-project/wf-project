@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { SCREEN } from "@/components/shell/page-header";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 
 import SignInUnavailablePage from "./page";
 
@@ -14,7 +15,7 @@ import SignInUnavailablePage from "./page";
 async function rendered(query: Record<string, string | string[]>): Promise<string> {
   const page: ReactNode = await SignInUnavailablePage({ searchParams: Promise.resolve(query) });
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
       {page}
     </NextIntlClientProvider>,
   );

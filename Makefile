@@ -25,7 +25,7 @@ COMPOSE_DEV := docker compose -f deploy/compose/compose.dev.yaml
 # Prism is named at the version pinned below: the proxy of `make e2e-service` runs it too. The
 # platform runs under the project of the slot of the worktree (WATERFALL_SERVICE_PROJECT, below).
 # WATERFALL_KEYCLOAK_LOADED=1 says the image of Keycloak was loaded (load-keycloak): the platform then
-# starts it as it is and never builds it again (ci.yml builds it, service.yml loads it, #4790).
+# starts it as it is and never builds it again (ci.yml builds it, service.yml and keycloak.yml load it).
 COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/compose/compose.service.yaml \
 	$(if $(WATERFALL_KEYCLOAK_LOADED),-f deploy/compose/compose.keycloak-loaded.yaml)
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
@@ -83,7 +83,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 	test-tools test-openldap lint-tools typecheck-tools sources fixtures check-fixtures requirements \
 	requirements-release screens implementations readmes reuse lint-workflows \
 	lint-shell check slot slot-release e2e-down slots test-services test-services-down \
-	check-all check-repo check-repo-tools check-spec \
+	check-all check-repo check-repo-tools check-repo-tools-static check-repo-tools-tests check-spec \
 	check-contract check-back check-back-static check-back-tests coverage-back-merge lint-back typecheck-back imports-back test-back check-front \
 	check-front-code check-front-e2e check-front-image \
 	install-front lint-front typecheck-front test-front build-front prerendered-front generate-client client-up-to-date generate-server-models server-models-up-to-date catalogs \
@@ -281,8 +281,10 @@ dev-down: ## Stop the development platform
 # stealing, as a few tests of the witness take minutes each and would otherwise wait behind a
 # worker's queue: on four cores, eleven minutes become under five. A heavy run, which takes its
 # share of the processors, unless it selects a single file (TESTS).
-test-tools: install-front ## Run the tests of the repository tools (TESTS=<file> runs one file); one of them bundles the contract with the Redocly of the front
-	@cd $(TOOLS) && $(capped) $(heavy) uv run --frozen pytest -n $(WATERFALL_PROCESSORS) --dist worksteal $(TESTS)
+TOOLS_PART = $(if $(TOOLS_SHARD),--shard=$(TOOLS_SHARD))
+
+test-tools: install-front ## Run the tests of the repository tools (TESTS=<file> runs one file; TOOLS_SHARD=i/N one part of them, as the chain spreads them); one of them bundles the contract with the Redocly of the front
+	@cd $(TOOLS) && $(capped) $(heavy) uv run --frozen pytest -n $(WATERFALL_PROCESSORS) --dist worksteal $(TOOLS_PART) $(TESTS)
 
 # The entrypoint of the directory, tried in Docker on throwaway volumes: a minute of starts that the
 # tools leave out (the marker openldap), run by the keycloak family, which deploy/openldap wakes.
@@ -307,7 +309,7 @@ sources: ## No suppression comment, no source file over 1,000 lines (US-0050)
 fixtures: ## Regenerate the listing of the numeric examples of the document
 	@$(WFTOOLS).examples --write
 
-check-fixtures: ## The listing is up to date, and every fixture cites an existing example
+check-fixtures: ## The listing is up to date, every fixture cites an existing example, each example has its test or its declaration out of the harness
 	@$(WFTOOLS).examples
 
 requirements: ## Report which F0 requirements the tests cover (WF-QUA-0010)
@@ -373,7 +375,7 @@ chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, 
 # (make images first) and the chart of the branch, rolled back, upgraded again; not executed, and said
 # so, when the base carries no chart (wftools.chartupgrade). A heavy run, as chart-trial is.
 chart-upgrade: export WATERFALL_CHART_CLUSTER ?= waterfall-upgrade-s$(call slot-value,WATERFALL_SLOT)
-chart-upgrade: kube-tools ## Upgrade the chart from the version N (the last published with a chart, or BASE) to the branch under requests none of which may fail, roll back to N on the schema of N+1, upgrade again and see no migration run twice, on a throwaway cluster of kind
+chart-upgrade: kube-tools ## Upgrade the chart from the version N (the last published with a chart, or BASE) to the branch under requests none of which may fail but those a new image of PostgreSQL or Redis refuses, roll back to N on the schema of N+1, upgrade again and see no migration run twice, on a throwaway cluster of kind
 	@$(heavy) $(WFTOOLS).chartupgrade "$(BASE)"
 
 # Keycloak answers before its realm is applied: the application starts once it does, anew at each
@@ -607,11 +609,11 @@ lint-compose: ## Validate the Compose files
 build-keycloak: ## Build the image of Keycloak: the extension compiled and tested, the themes, the realm (deploy/keycloak)
 	@$(RETRIED) docker build --build-arg WATERFALL_MIRROR $(call build-cache-from,keycloak) --tag $(WATERFALL_KEYCLOAK_IMAGE) deploy/keycloak
 
-# The image of Keycloak built once in the run of the chain, by one job (keycloak-image, in ci.yml,
-# #4790): the Maven downloads of its build are made there and nowhere else. save-keycloak writes it
-# to KEYCLOAK_ARCHIVE, which the job uploads; load-keycloak reads it in each part of the paths
-# (service.yml), which then start the platform with WATERFALL_KEYCLOAK_LOADED=1, so that Compose
-# does not build it again.
+# The image of Keycloak built once in a run of the full tier, by one job (keycloak-image, in ci.yml,
+# #4790): the parts of the paths and keycloak / check make no Maven download. save-keycloak writes it to
+# KEYCLOAK_ARCHIVE, which the job uploads; load-keycloak reads it in each part of the paths
+# (service.yml) and in keycloak.yml (#7262), which then start the platform with
+# WATERFALL_KEYCLOAK_LOADED=1, so that neither make (check-keycloak) nor Compose builds it again.
 KEYCLOAK_ARCHIVE ?= $(or $(RUNNER_TEMP),/tmp)/keycloak-image.tar
 
 save-keycloak: ## Write the image of Keycloak, built by build-keycloak, to KEYCLOAK_ARCHIVE
@@ -699,7 +701,14 @@ check-all: check-repo check-repo-tools check-spec check-contract check-back chec
 check-repo: reuse lint-workflows lint-shell lint-docker lint-compose sources check-fixtures \
 	requirements screens implementations readmes ## Checks that run on any change
 
-check-repo-tools: lint-tools typecheck-tools test-tools ## The tools of the repository: lint, types, tests
+# The chain runs the tools apart, as the back (tools.yml): check-repo-tools-static on one runner,
+# check-repo-tools-tests TOOLS_SHARD=i/N on each of the others (three in the chain, 1/3 to 3/3). Not SHARD: the tests
+# run make themselves (back, paths), where SHARD means another thing, and the variable of the job reaches them.
+check-repo-tools: check-repo-tools-static check-repo-tools-tests ## The tools of the repository: lint, types, tests
+
+check-repo-tools-static: lint-tools typecheck-tools ## The tools of the repository but their tests: lint, types
+
+check-repo-tools-tests: test-tools ## The tests of the tools, TOOLS_SHARD=i/N one part of them
 
 check-spec: build-doc-strict ## The projection builds without warning and is up to date
 	@git diff --exit-code --stat -- $(SPEC)/waterfall-spec.md \
@@ -733,8 +742,8 @@ imports-back: ## The boundaries of the core (WF-ARC-0010)
 # one process per core (pytest-xdist), eight at most — each takes a database of Redis of its own,
 # which has sixteen. The tests of Keycloak (test-keycloak) stay on one: one of them restarts it.
 # `--dist worksteal` hands each process a contiguous slice and steals from the tail of a slice, never
-# its head: the heavy tests, placed at the heads and the middles of the slices
-# (backend/tests/sharding.py), run one per process, where `load` would send them in a batch to the
+# its head: the heavy tests, placed at the heads of the slices off the witness, and in the second
+# half of the part, at the middles, on it (backend/tests/sharding.py), run one per process, where `load` would send them in a batch to the
 # same one (#5155).
 PYTEST_WORKERS = -n $(WATERFALL_PROCESSORS) --maxprocesses 8 --dist worksteal
 BACK_PART = $(if $(SHARD),--shard=$(SHARD))
@@ -865,7 +874,7 @@ check-roadmap: roadmap ## The roadmap and the requirements agree (US-0070)
 check-measures: ## The measure reports of the versions held to the objectives and to the previous version (US-2300)
 	@$(WFTOOLS).measures
 
-check-keycloak: build-keycloak test-keycloak test-openldap ## The image of Keycloak builds, its realm applies and its extension answers (US-0350); the entrypoint of the directory seeds its volumes
+check-keycloak: $(if $(WATERFALL_KEYCLOAK_LOADED),,build-keycloak) test-keycloak test-openldap ## The image of Keycloak builds, its realm applies and its extension answers (US-0350); the entrypoint of the directory seeds its volumes
 
 # The production image of the front, which the chain publishes after a merge alone (images.yml),
 # built and started at a pull request that changes what makes it (wftools.frontimage, US-0430).

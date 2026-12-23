@@ -1,0 +1,21 @@
+{
+  "summary": "La survenance d'un risque, sur un projet dont l'autre tâche est budgétée à 900 : son devis propre ajoute deux lignes de 120 et 80, budgétées à zéro, sa provision de 60 retirée, et le reste à engager augmente de 140 ; ou il porte de 100 à 130 le montant réestimé d'une ligne budgétée à 100 ; ou il abandonne une tâche non démarrée budgétée à 100, terminée le jour de la survenance, dont la valeur acquise est de 100 (WF-RIS-0060).",
+  "examples": [
+    "WF-RIS-0060-A#1640209a578f",
+    "WF-RIS-0060-A#474d7bce167a",
+    "WF-RIS-0060-A#700192196e52",
+    "WF-RIS-0060-A#9bb09779ea42"
+  ],
+  "other_task": "900.00",
+  "added": {
+    "severity": "200.00",
+    "probability": "0.30",
+    "lines": ["120.00", "80.00"],
+    "written": [["0.00", "120.00"], ["0.00", "80.00"]],
+    "remaining_increase": "140.00",
+    "reference_budget": "900.00",
+    "earned_value": "0.00"
+  },
+  "modified": {"budgeted": "100.00", "own_estimate": "130.00", "reestimated": "130.00"},
+  "abandoned": {"task": "Réalisation", "budgeted": "100.00", "remaining": "0.00", "earned_value": "100.00"}
+}

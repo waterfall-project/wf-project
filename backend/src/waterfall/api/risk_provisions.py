@@ -21,7 +21,7 @@ from waterfall.api.contract.models import Risk, RiskProvisionUpdate
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.nodes import Writing
 from waterfall.api.projects import viewer_of
-from waterfall.api.risks import CHANGE, CONSULT, described, id_of
+from waterfall.api.risks import CHANGE, CONSULT, computed_asked_of, described, id_of
 from waterfall.core.planning.interface import Writer
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.risks.interface import OMITTED, RiskProvisionChange, update_risk_provision
@@ -48,7 +48,7 @@ Entering = Annotated[Entry, Depends(entry_of)]
 @router.put(
     "/projects/{project_id}/risks/{risk_id}/provision",
     operation_id="updateRiskProvision",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE))],
+    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(computed_asked_of)],
     response_model=Risk,
     response_model_exclude_unset=True,
 )
@@ -63,7 +63,8 @@ def put_risk_provision(
 
     A subproject sent as ``null`` takes the provision out of its subproject, a task as ``null``
     gives the line back to the first task of the first level; a category sent as ``null`` is a
-    category not sent.
+    category not sent. The severity and the provision amount are refused, naming what they depend
+    on (WF-IHM-0030).
     """
     sent = body.model_fields_set
     category = id_of(body.provision_cost_category_id)

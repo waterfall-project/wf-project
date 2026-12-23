@@ -246,6 +246,7 @@ def test_the_description_given_at_the_opening_is_kept_on_the_current_revision(
 
 
 @pytest.mark.requirement("WF-REV-0010-A")
+@pytest.mark.story("US-4800")
 def test_a_second_current_revision_is_refused_while_the_first_is_not_marked(
     api: ContractClient, stage: Scene
 ) -> None:

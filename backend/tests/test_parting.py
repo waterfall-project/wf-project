@@ -211,7 +211,6 @@ def test_a_task_weighed_once_gives_each_of_its_lines_the_parts_it_has_alone() ->
     )
 
 
-@pytest.mark.requirement("WF-DEV-0090-A")
 def test_the_lines_of_a_sum_weigh_each_task_once_for_a_date_of_calculation(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

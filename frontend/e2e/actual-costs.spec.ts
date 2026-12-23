@@ -214,7 +214,7 @@ test("reads the actual costs of a project the run creates, none imported yet: no
   await expect(page.getByRole("note")).toHaveCount(0);
 });
 
-test("imports the actual costs of a project the run creates, then excludes a line from the tracked scope: the totals move from the tracked scope to the excluded, the sort and the filter asked of the service @shared [WF-CRE-0040-A] [WF-CRE-0030-A] [WF-CRE-0020-A] [WF-CRE-0050-A]", async ({
+test("imports the actual costs of a project the run creates, then excludes a line from the tracked scope: the totals move from the tracked scope to the excluded, the sort and the filter asked of the service (FBS-4.7) @shared [WF-INTF-0010-A] [WF-CRE-0040-A] [WF-CRE-0030-A] [WF-CRE-0020-A] [WF-CRE-0050-A]", async ({
   page,
   browser,
   playwright,
@@ -234,12 +234,14 @@ test("imports the actual costs of a project the run creates, then excludes a lin
       data: { code: `${code}/10001`, label: "Lot câblage" },
     });
     expect(made.status(), "POST subprojects").toBe(201);
-    await importActualCosts(calls, seeded, [
+    // The same four lines are imported again, over the same period, once one is excluded.
+    const extracted = [
       [code, "FA-0001", "2026-03-02", 1000],
       [code, "FA-0002", "2026-03-09", 250.5],
       [code, "FA-0003", "2026-03-16", 100],
       [`${code}/10001`, "FA-0004", "2026-03-23", 10],
-    ]);
+    ] as const;
+    await importActualCosts(calls, seeded, extracted);
 
     const address = `${seeded.revision}/actual-costs`;
     await openHydrated(page, address);
@@ -261,6 +263,22 @@ test("imports the actual costs of a project the run creates, then excludes a lin
     const imported = await totals.locator("time").getAttribute("datetime");
     expect(imported, "the date of the last import").not.toBeNull();
     expect(Math.abs(Date.now() - Date.parse(imported ?? ""))).toBeLessThan(10 * 60_000);
+    // The journal holds the import, dated today, with its counts: four lines created, none updated,
+    // unchanged or rejected (WF-CRE-0050-A). The counts are the last four cells of its row.
+    const journal = page.getByRole("grid", { name: "Journal des imports" });
+    const entry = journal.getByRole("row").filter({ has: page.locator("time") });
+    await expect(entry).toHaveCount(1, { timeout: WORKING });
+    const entered = await entry.locator("time").getAttribute("datetime");
+    expect(entered, "the date of the entry of the journal").not.toBeNull();
+    expect(new Date(entered ?? "").toDateString(), "the entry is dated today").toBe(
+      new Date().toDateString(),
+    );
+    expect(entered, "the entry is the last import the totals say").toBe(imported);
+    const counts = await entry.getByRole("gridcell").allInnerTexts();
+    expect(
+      counts.slice(-4).map((text) => text.trim()),
+      "created, updated, unchanged and rejected lines",
+    ).toEqual(["4", "0", "0", "0"]);
 
     // The sort by amount and the filter on the lines of no subproject, asked of the service.
     await grid.getByRole("columnheader", { name: "Montant" }).getByRole("button").click();
@@ -298,12 +316,26 @@ test("imports the actual costs of a project the run creates, then excludes a lin
       { timeout: WORKING },
     );
     await expect(grid.getByRole("row", { name: /FA-0003/ })).toContainText("Exclue");
+    // A second import of the same period, the four lines again: the line stays excluded and the
+    // totals do not move (WF-CRE-0030-A). The journal holds two imports once it is read anew.
+    await importActualCosts(calls, seeded, extracted);
+    await openHydrated(page, address);
+    await expect(journal.getByRole("row").filter({ has: page.locator("time") })).toHaveCount(2, {
+      timeout: WORKING,
+    });
+    await expect(grid.getByRole("row", { name: /FA-0003/ })).toContainText("Exclue", {
+      timeout: WORKING,
+    });
+    await expect(totals).toHaveText(
+      /^Totaux des lignes retenues\s*Périmètre suivi\s*1\s260,50\s€\s*Exclu du périmètre suivi\s*100,00\s€\s*Total général\s*1\s360,50\s€\s*Dernier import/,
+      { timeout: WORKING },
+    );
   } finally {
     await calls.dispose();
   }
 });
 
-test("keeps the filters and the sort of the three tables in the address, that the page reads again when it is opened anew @shared [WF-IHM-0130-A] [US-4620]", async ({
+test("keeps the filters and the sort of the three tables in the address, that the page reads again when it is opened anew @shared [US-4620]", async ({
   page,
 }) => {
   test.slow();

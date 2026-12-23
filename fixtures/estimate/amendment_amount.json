@@ -1,0 +1,34 @@
+{
+  "summary": "Le montant d'un différentiel, sur un projet dont l'autre tâche est chiffrée à 900 : deux lignes ajoutées de 120 et 80 donnent 200 ; une ligne ajoutée de 300 et une tâche retirée de 60 et 40, 200 ; une ligne portée de 100 à 130, 30 (WF-REV-0100). Les montants sont par catégorie de coût ; « natures » dit le type de coût de chacune, et « by_cost_type » l'écart de chaque type, dans l'ordre de leurs codes, un type sans écart omis.",
+  "examples": [
+    "WF-REV-0100-A#67dd85188af3",
+    "WF-REV-0100-A#36fafebe6e72",
+    "WF-REV-0100-A#3d1b134491e4"
+  ],
+  "natures": {
+    "Études": "Main-d'œuvre",
+    "Matériel": "Matériel",
+    "Câbles": "Matériel",
+    "Transport": "Prestations",
+    "Montage": "Prestations"
+  },
+  "codes": {"Main-d'œuvre": "LAB", "Matériel": "MAT", "Prestations": "SUB"},
+  "added": {
+    "base": {"Études": "900.00"},
+    "own": {"Études": "900.00", "Matériel": "120.00", "Transport": "80.00"},
+    "amount": "200.00",
+    "by_cost_type": [["Matériel", "120.00"], ["Prestations", "80.00"]]
+  },
+  "replaced": {
+    "base": {"Études": "900.00", "Montage": "60.00", "Câbles": "40.00"},
+    "own": {"Études": "900.00", "Matériel": "300.00"},
+    "amount": "200.00",
+    "by_cost_type": [["Matériel", "260.00"], ["Prestations", "-60.00"]]
+  },
+  "modified": {
+    "base": {"Études": "900.00", "Câbles": "100.00"},
+    "own": {"Études": "900.00", "Câbles": "130.00"},
+    "amount": "30.00",
+    "by_cost_type": [["Matériel", "30.00"]]
+  }
+}

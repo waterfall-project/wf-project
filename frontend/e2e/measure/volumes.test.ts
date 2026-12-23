@@ -53,7 +53,7 @@ describe("the revisions of a project", () => {
 });
 
 describe("the indicators kept at a past date", () => {
-  it("are read at the day each revision was marked, the reading of a past date [WF-DAT-0040]", async () => {
+  it("are read at the day each revision was marked, the reading of a past date", async () => {
     const asked: string[] = [];
     const api = {
       timed: (path: string) => {
@@ -70,7 +70,7 @@ describe("the indicators kept at a past date", () => {
     expect(asked).toHaveLength(6);
   });
 
-  it("leave out the revisions that kept none, refused 409, and fail when none kept any [WF-DAT-0040]", async () => {
+  it("leave out the revisions that kept none, refused 409, and fail when none kept any", async () => {
     const api = {
       timed: (path: string) =>
         Promise.resolve({ seconds: 0.1, status: path.includes("2026-07-06") ? 409 : 200 }),
@@ -85,7 +85,7 @@ describe("the indicators kept at a past date", () => {
     );
   });
 
-  it("refuse a revision with no marking instant [WF-DAT-0040]", async () => {
+  it("refuse a revision with no marking instant", async () => {
     const api = {} as unknown as Caller;
     await expect(
       keptReads(api, "p", [{ revision_id: "x", status: "draft", marked_at: null }], 2),

@@ -64,7 +64,6 @@ def named(backups: dict[str, UUID], *names: str) -> list[UUID]:
     return [backups[name] for name in names]
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 def test_without_a_filter_nor_a_sort_the_backups_are_listed_by_date_the_latest_first(
     api: ContractClient, reader: dict[str, str], backups: dict[str, UUID]
 ) -> None:
@@ -84,7 +83,6 @@ def test_the_period_runs_from_its_start_included_to_its_end_excluded(
     assert listed(api, reader, "to=2026-10-01T01:00:00Z")[0] == []
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 def test_the_origins_and_the_verifications_are_lists_and_the_mark_a_boolean(
     api: ContractClient, reader: dict[str, str], backups: dict[str, UUID]
 ) -> None:
@@ -145,7 +143,6 @@ def test_each_column_sorts_and_a_tie_is_broken_by_the_date_the_latest_first(
     assert ids == named(backups, *expected)
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 def test_a_period_whose_end_precedes_its_start_is_refused_at_its_end_the_start_named(
     api: ContractClient, reader: dict[str, str]
 ) -> None:
@@ -159,7 +156,6 @@ def test_a_period_whose_end_precedes_its_start_is_refused_at_its_end_the_start_n
     assert fault["params"]["minimum"].startswith("2026-06-03T14:00:00")
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 def test_bounds_of_the_size_inverted_are_refused_at_the_upper_one_the_lower_one_named(
     api: ContractClient, reader: dict[str, str]
 ) -> None:
@@ -176,7 +172,6 @@ def test_bounds_of_the_size_inverted_are_refused_at_the_upper_one_the_lower_one_
     ]
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 @pytest.mark.parametrize(
     ("query", "pointer", "code"),
     [
@@ -199,7 +194,6 @@ def test_a_malformed_filter_is_refused_at_its_own_parameter(
     ]
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 @pytest.mark.usefixtures("backups")
 def test_a_bound_beyond_the_integers_of_the_database_keeps_what_it_would(
     api: ContractClient, reader: dict[str, str]

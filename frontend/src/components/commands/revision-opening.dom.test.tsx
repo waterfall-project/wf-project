@@ -214,7 +214,7 @@ describe("the opening of the current revision", () => {
     expectGivenBack(openCommand());
   });
 
-  it("takes the alert of an opening without result away when the notice is dismissed [WF-ARC-0090-A]", async () => {
+  it("takes the alert of an opening without result away when the notice is dismissed by the keyboard, and gives the focus back to the command [WF-ARC-0090-A]", async () => {
     serve({
       [CREATE]: { example: "task_open_queued", status: 202 },
       [TASK]: "task_succeeded",
@@ -222,8 +222,10 @@ describe("the opening of the current revision", () => {
     show(followed());
     await openRevision();
     await tick();
-    await userEvent.click(await screen.findByRole("button", { name: "Fermer l’avis" }));
+    (await screen.findByRole("button", { name: "Fermer l’avis" })).focus();
+    await userEvent.keyboard("{Enter}");
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(openCommand()).toHaveFocus();
   });
 
   it("takes the alert of an opening without result away when the command is run again [WF-ARC-0090-A]", async () => {

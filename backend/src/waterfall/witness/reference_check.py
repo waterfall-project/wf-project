@@ -34,11 +34,12 @@ from waterfall import schema
 from waterfall.core.costs.interface import count_cost_lines
 from waterfall.core.estimate.interface import portfolio_totals
 from waterfall.core.portfolio.interface import (
+    PortfolioAsked,
     PortfolioListing,
+    PortfolioReading,
     read_portfolio_projects,
     read_portfolio_value,
 )
-from waterfall.core.portfolio.interface.scope import PortfolioAsked, PortfolioReading
 from waterfall.core.projects.interface import Viewer, count_projects, projects_present
 from waterfall.core.resource_settings.interface import node_labels, roles_present
 from waterfall.core.revisions.interface import (

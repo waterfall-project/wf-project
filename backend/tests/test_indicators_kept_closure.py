@@ -7,112 +7,50 @@ open: the document kept of a revision marked without any actual cost carries the
 computable, as the computation gave it; the project that has no current revision reads, after an
 import of actual costs, the indicators of the day changed and the documents kept of its last marked
 revision whole; a revision marked that holds no document is refused its project indicators by name
-as an offer's is (the decision of #3612). The project is the one of ``test_indicators_stored``.
+as an offer's is (the decision of #3612). The project is the one of ``day_indicators_support``.
 """
 
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+import day_indicators_support
+import indicators_support
 import pytest
-from actual_costs_import_support import declare
 from costs_support import load_import
 from day_indicators_support import (
-    Planned,
-    completed,
     dated,
     indicators,
     indicators_answer,
-    priced,
-    subproject,
 )
-from fastapi.testclient import TestClient
-from imports_trial import import_worker
-from indicators_support import clock_setter
+from indicators_support import ONE_DAY, document, kept, marked_now
 from nodes_support import refusal
 from planning_support import DAY
 from projects_support import PROJECTS, Scene
-from projects_support import scene as make_scene
 from sqlalchemy import delete, text
 from sqlalchemy.orm import Session
-from support import ContractClient
-from test_indicators_stored import ONE_DAY, document, kept, marked_now
 
-from waterfall.api.app import create_app
-from waterfall.api.authentication import Services
 from waterfall.core.costs.interface import PROJECT
 from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.platform.database import utc_now
-from waterfall.platform.keycloak_admin import KeycloakAdmin
 
 if TYPE_CHECKING:
     from day_indicators_support import Priced
     from indicators_support import Clock
-    from openapi_core import OpenAPI
-    from realm import TestRealm
-    from sqlalchemy import Engine
+    from support import ContractClient
 
-    from waterfall.platform.database import Database
-    from waterfall.platform.keycloak import Keycloak
-    from waterfall.platform.queue import TaskQueue
-    from waterfall.platform.settings import ServiceSettings
-    from waterfall.platform.storage import Bucket
     from waterfall.worker.runner import Worker
 
 OFFER: tuple[int, str, dict[str, Any]] = (409, "STATE_FORBIDS_OPERATION", {})
 
-
-@pytest.fixture
-def import_services(
-    database: Database,
-    keycloak: Keycloak,
-    realm_settings: ServiceSettings,
-    queue: TaskQueue,
-    backups_bucket: Bucket,
-) -> Services:
-    """Give the services of the API on the database, the queue and the bucket of the test."""
-    administration = KeycloakAdmin(keycloak, realm_settings)
-    return Services(database, keycloak, administration, queue, backups_bucket)
-
-
-@pytest.fixture
-def api(contract: OpenAPI, import_services: Services) -> ContractClient:
-    """Give a client of the service that deposits in the queue and the bucket of the test."""
-    app = create_app(import_services)
-    return ContractClient(TestClient(app, raise_server_exceptions=False), contract)
-
-
-@pytest.fixture
-def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRealm) -> Scene:
-    """Give a platform, its sessions, the mapping of the extractions declared, and a project."""
-    made = make_scene(api, owner, database, realm)
-    declare(database)
-    return made
-
-
-@pytest.fixture
-def worker(database: Database, queue: TaskQueue, backups_bucket: Bucket) -> Worker:
-    """Give a worker on the queue of the test, which runs the imports and the markings."""
-    return import_worker(database, queue, backups_bucket)
-
-
-@pytest.fixture
-def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
-    """Give the means to set the day the indicators are computed on."""
-    return clock_setter(monkeypatch)
-
-
-@pytest.fixture
-def lot(api: ContractClient, stage: Scene) -> str:
-    """Give a subproject of the project, which the line of the wiring bears."""
-    return subproject(api, stage, "10001", "Lot 10001")
-
-
-@pytest.fixture
-def project(api: ContractClient, stage: Scene, lot: str) -> Priced:
-    """Give a project In progress of budget 1 000, the studies, 400, completed on ``DAY``."""
-    found = priced(api, stage, [Planned("Études", "400"), Planned("Câblage", "600", lot)])
-    completed(found.tree, "Études", DAY)
-    return found
+# The fixtures of the project under way, read by name: ``lot`` and ``project`` are given by
+# ``day_indicators_support``, the others by ``indicators_support``.
+api = indicators_support.api
+clock = indicators_support.clock
+import_services = indicators_support.import_services
+lot = day_indicators_support.lot
+project = day_indicators_support.project
+stage = indicators_support.stage
+worker = indicators_support.worker
 
 
 def project_path(stage: Scene) -> str:
@@ -195,6 +133,7 @@ def test_a_marked_revision_that_holds_no_document_is_refused_its_project_indicat
     review = project.tree.revision["revision_id"]
     marked_now(stage, clock, project.tree.revision)
     assert kept(stage.database, review)
+    assert indicators(api, stage, named(review))["context"]["is_stored"] is True
     # The table refuses the deletion of a marked row (trigger): the owner lifts it for the test.
     with Session(stage.owner) as session, session.begin():
         session.execute(text("ALTER TABLE revision_indicator DISABLE TRIGGER USER"))

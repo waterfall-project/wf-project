@@ -399,7 +399,7 @@ describe("the grid of the risks", () => {
     });
   });
 
-  it("shows the trend of a risk by an icon of its own — up, down, stable, new — with its name and its tooltip, and nothing for a risk without one [US-3160, WF-RIS-0040-A, WF-IHM-0070-A]", () => {
+  it("shows the trend of a risk by an icon of its own — up, down, stable, new — with its name and its tooltip, and nothing for a risk without one [US-3160] [WF-RIS-0040-A] [WF-IHM-0070-A]", () => {
     const rows = risksOf("risks");
     const [, second, third] = rows.items;
     const trends = ["up", "down", "stable", "new"] as const;
@@ -433,7 +433,7 @@ describe("the grid of the risks", () => {
     expect(within(cell("Indisponibilité de l'automaticien", TREND)).queryByRole("img")).toBeNull();
   });
 
-  it("asks the server to sort by the trend, the column offering its sort [US-3160, WF-RIS-0040-A]", async () => {
+  it("asks the server to sort by the trend, the column offering its sort [US-3160] [WF-RIS-0040-A]", async () => {
     renderRisks();
     const header = within(grid()).getByRole("columnheader", { name: /Tendance/ });
     await userEvent.click(within(header).getByRole("button"));
