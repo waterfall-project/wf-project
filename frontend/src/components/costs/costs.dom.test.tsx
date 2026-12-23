@@ -319,7 +319,7 @@ describe("the totals of the actual costs", () => {
 });
 
 describe("the filters of the actual costs, in the bar of the grid", () => {
-  it("tell the scope, the sub-project and the period of the documents by chips, each lifted by its parameters [WF-IHM-0130-A] (#2916)", async () => {
+  it("tell the scope, the sub-project and the period of the documents by chips, each lifted by its parameters [WF-IHM-0060-A] (#2916)", async () => {
     page.search = `sort_by=amount&in_tracked_scope=false&subproject_id=${COMMAND}&from=2026-04-01&to=2026-04-30`;
     const address = new URLSearchParams(page.search);
     const filters = readCostFilters(address);

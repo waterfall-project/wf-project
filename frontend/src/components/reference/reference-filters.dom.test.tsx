@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe("the filters of a list of the reference data", () => {
-  it("filter on the state, the address changed under the name of the grid, back to its first page [WF-IHM-0130-A]", async () => {
+  it("filter on the state, the address changed under the name of the grid, back to its first page [US-2090]", async () => {
     page.search = "role_offset=50&calendar_offset=50";
     const { rerender } = render(
       inFrench(
@@ -138,7 +138,7 @@ describe("the filters of a list of the reference data", () => {
     expect(menuSummary("État")).toBe("Désactivés");
   });
 
-  it("filter on an object chosen, back to the first page, and keep one the list does not offer, to be cleared [WF-IHM-0130-A]", async () => {
+  it("filter on an object chosen, back to the first page, and keep one the list does not offer, to be cleared", async () => {
     page.search = "role_offset=50";
     render(
       inFrench(

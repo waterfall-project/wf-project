@@ -323,7 +323,7 @@ describe("the risk matrix on a scale by levels", () => {
     }
   });
 
-  it("bears its legend and its band in the exported PNG image [US-4350] [WF-IHM-0130-A]", () => {
+  it("bears its legend and its band in the exported PNG image [US-4350]", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     project();
     exports.options = [];

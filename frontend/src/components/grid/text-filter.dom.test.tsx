@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe("the filter of a list on a text", () => {
-  it("filters the tree on the code entered, lifted when emptied [WF-IHM-0130-A]", async () => {
+  it("filters the tree on the code entered, lifted when emptied", async () => {
     page.search = "org_search=BE";
     render(filter(undefined));
     expect(field()).toHaveAttribute("maxlength", "20");

@@ -110,7 +110,7 @@ const CASES = [
 
 describe("the chips of the filters of the backups", () => {
   it.each(CASES)(
-    "tell $name, and lift it by the parameters of the address that say it [WF-IHM-0130-A]",
+    "tell $name, and lift it by the parameters of the address that say it [WF-IHM-0060-A]",
     async ({ search, chip, lifts }) => {
       page.search = `sort_by=taken_at&offset=50&${search}`;
       render(list());
@@ -126,7 +126,7 @@ describe("the chips of the filters of the backups", () => {
     },
   );
 
-  it("fold the filters into a panel closed until « Filtres » opens it [WF-IHM-0130-A]", async () => {
+  it("fold the filters into a panel closed until « Filtres » opens it [WF-IHM-0060-A]", async () => {
     render(list());
     const toggle = screen.getByRole("button", { name: /^Filtres/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -135,7 +135,7 @@ describe("the chips of the filters of the backups", () => {
     expect(screen.getByRole("group", { name: "Filtres" })).toBeVisible();
   });
 
-  it("clear every filter at once, the sort kept [WF-IHM-0130-A]", async () => {
+  it("clear every filter at once, the sort kept", async () => {
     page.search = "sort_by=taken_at&origins=manual&is_retained=false";
     render(list());
     await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));

@@ -265,7 +265,7 @@ describe("the gestures of the cards of the Kanban", () => {
       expect(document.querySelector("li[tabindex='0']")).toBe(document.activeElement);
     });
 
-    it("describes every card by the help of the board, which says that Enter opens the menu of its gestures [WF-IHM-0100-A]", () => {
+    it("describes every card by the help of the board, which says that Enter opens the menu of its gestures", () => {
       serve({});
       board();
       const help = card("Montage des armoires sur site").getAttribute("aria-describedby");
@@ -291,7 +291,7 @@ describe("the gestures of the cards of the Kanban", () => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
 
-    it("does not bring the focus back to the card when the menu is left by a click outside it [WF-IHM-0100-A]", async () => {
+    it("does not bring the focus back to the card when the menu is left by a click outside it", async () => {
       serve({});
       board();
       const label = "Montage des armoires sur site";
@@ -407,7 +407,7 @@ describe("the gestures of the cards of the Kanban", () => {
     ).toBeNull();
   });
 
-  it("carries a card dropped on a column by the gesture it lists, which asks its date first, and the focus follows the card [WF-RAE-0030-A] [WF-IHM-0100-A]", async () => {
+  it("carries a card dropped on a column by the gesture it lists, which asks its date first, and the focus follows the card [WF-RAE-0030-A] [US-0540]", async () => {
     const client = serve({ [PROGRESS]: "task_started" });
     board();
     drag("dragStart", card("Montage des armoires sur site"));
@@ -433,7 +433,7 @@ describe("the gestures of the cards of the Kanban", () => {
     expect(column("Démarrées").className).not.toContain("outline-dashed");
   });
 
-  it("makes a card draggable only when it lists a gesture that sends a state, and never while one is written [WF-IHM-0100-A]", async () => {
+  it("makes a card draggable only when it lists a gesture that sends a state, and never while one is written [US-0540]", async () => {
     const wait = held();
     serve({ [PROGRESS]: "task_started" }, wait.until);
     const columns = columnsOfExample("startable_tasks");
@@ -456,7 +456,7 @@ describe("the gestures of the cards of the Kanban", () => {
     });
   });
 
-  it("chooses the card dragged, which a drag with no click on it leaves unchosen, and the focus follows it to its column [WF-IHM-0100-A]", async () => {
+  it("chooses the card dragged, which a drag with no click on it leaves unchosen, and the focus follows it to its column [US-0540]", async () => {
     serve({ [PROGRESS]: "task_started" });
     board();
     await userEvent.click(card("Pupitres opérateurs"));
@@ -474,7 +474,7 @@ describe("the gestures of the cards of the Kanban", () => {
     expect(card("Montage des armoires sur site")).toHaveAttribute("aria-current", "true");
   });
 
-  it("does nothing for a card dropped while a gesture is written [WF-IHM-0100-A]", async () => {
+  it("does nothing for a card dropped while a gesture is written", async () => {
     const wait = held();
     const client = serve({ [PROGRESS]: "task_started" }, wait.until);
     board();
@@ -495,7 +495,7 @@ describe("the gestures of the cards of the Kanban", () => {
     });
   });
 
-  it("is not draggable when it asks its date, nor when it lists the remaining to commit alone [WF-IHM-0100-A]", async () => {
+  it("is not draggable when it asks its date, nor when it lists the remaining to commit alone [US-0540]", async () => {
     serve({});
     const columns = columnsOfExample("startable_tasks");
     const only = columns.not_started.map((each) =>
@@ -513,7 +513,7 @@ describe("the gestures of the cards of the Kanban", () => {
     expect(card("Montage des armoires sur site")).toHaveAttribute("draggable", "false");
   });
 
-  it("keeps the date asked on a card when another is dropped or carried, and says so on that other [WF-IHM-0100-A]", async () => {
+  it("keeps the date asked on a card when another is dropped or carried, and says so on that other [US-0540]", async () => {
     const client = serve({ [PROGRESS]: "task_started" });
     board();
     const user = userEvent.setup();
@@ -541,7 +541,7 @@ describe("the gestures of the cards of the Kanban", () => {
     expect(written(client)).toEqual([]);
   });
 
-  it("asks the date of a card when the card that asked its own has left the reading [WF-IHM-0100-A]", async () => {
+  it("asks the date of a card when the card that asked its own has left the reading [US-0540]", async () => {
     serve({ [PROGRESS]: "task_started" });
     const columns = columnsOfExample("startable_tasks");
     const { again } = board(columns);
@@ -561,7 +561,7 @@ describe("the gestures of the cards of the Kanban", () => {
     ).toBeInTheDocument();
   });
 
-  it("carries a card by a type of its own, not as text [WF-IHM-0100-A]", () => {
+  it("carries a card by a type of its own, not as text", () => {
     serve({ [PROGRESS]: "task_started" });
     board();
     const carried = drag("dragStart", card("Mise en service"));
