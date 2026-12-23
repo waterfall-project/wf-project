@@ -611,6 +611,20 @@ Le 2026-12-23, lots ouverts par le pilote :
 - #7262 — `keycloak / check` échoue quand Maven Central ne répond pas au préchauffage de l'image,
   deuxième panne de ce genre dans la file (après #5240) : un lot, US-4830h #7267, sonnet, ≈ 40.
 
+Le 2026-12-23 après-midi (décision de l'auteur, avant la PR vers `main`) :
+
+- #7260 (les citations de WF-IHM-0130-A et WF-IHM-0100-A sous `src/app` et `e2e`), #7275 et
+  #7276 (trois tests sans citation) : un lot ajouté, US-3450e #7288, opus, ≈ 120, au barème
+  d'US-3450d, lancé tout de suite.
+- #7273 — `chart` et `production` encore exposés au silence de Maven Central : le lot passe à
+  EP-48, US-5360e #7287, pour ne pas retarder la PR vers `main`.
+- #7261 (d'autres citations à tort, le tri sur `updated_at` sans test) et #7284 (les deux
+  tolérances de l'essai de mise à jour réunies) : reportés à un EPIC à désigner.
+- #7277 — une montée de l'image de Redis fait échouer l'essai par ses sessions perdues : sans suite,
+  option (a) ; chaque montée s'annonce par une entrée de `tools/upgrade-known.toml`.
+- #7278 — WF-EXP-0030-A ne prévoit pas l'interruption d'une montée de PostgreSQL ou de Redis :
+  formulation acceptée, issue `specification`.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
