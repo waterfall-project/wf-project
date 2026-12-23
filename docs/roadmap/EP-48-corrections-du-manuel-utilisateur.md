@@ -160,6 +160,12 @@ Le 2026-12-23 au soir (décision de l'auteur), sur la revue d'US-5360f :
   sonnet, ≈ 40, après US-5360f, pas avec US-5360c ; un motif `log` cherché dans le journal entier
   du job.
 
+Le 2026-12-23 au soir (décision de l'auteur), à la reprise des captures du manuel sur `epic/EP-36` :
+
+- US-5360i #7306, sonnet, ≈ 15 — `accountButton` du harnais des parcours contre le service
+  (`frontend/e2e/service/realm.ts`) ne reconnaît le bouton du compte qu'en français ; les captures
+  anglaises du manuel demandent de le retoucher à la main. Après la reprise de `main` (US-5350b).
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
