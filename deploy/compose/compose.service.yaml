@@ -89,7 +89,7 @@ services:
   # Read-only, as root, who reads the data whatever their owner. `make service-up` prints its log
   # when the platform does not start.
   postgres-volume:
-    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     entrypoint: ["/bin/sh", "/postgres-volume.sh"]
     command: ["Drop the data of the service platform: make service-down WATERFALL_RESET_DATA=yes."]
     volumes:
@@ -102,7 +102,7 @@ services:
     # <major>/docker of the volume, the layout of the images since 18. The health check asks by
     # TCP: the server of the first initialisation, which stops before the real one starts, listens
     # on the socket alone (US-1130).
-    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     # One partition of each partitioned table per project: the restoration drops the schema, and
     # pg_restore makes it again, in one transaction that locks every one of them. The default of 64
     # locks per transaction refuses it ("out of shared memory") from a few hundred projects.
@@ -180,7 +180,7 @@ services:
   # Lets the role of the service, which the migrations create, sign in with its password, at
   # each start of the platform, then stops: the API and the worker connect as it.
   service-database-role:
-    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     user: postgres
     command: ["psql", "--no-psqlrc", "--set=ON_ERROR_STOP=1", "--file=/service-database-role.sql"]
     environment:
@@ -199,7 +199,7 @@ services:
   # The role of the backup, created when missing, and its password, at each start of the platform,
   # then stops (#895): the worker dumps the databases as it.
   backup-database-role:
-    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     user: postgres
     command: ["psql", "--no-psqlrc", "--set=ON_ERROR_STOP=1", "--file=/backup-database-role.sql"]
     environment:
@@ -422,7 +422,7 @@ services:
 
   # The database of Keycloak, on the same server, created with its role when missing (#215).
   keycloak-database:
-    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     user: postgres
     command: ["psql", "--no-psqlrc", "--set=ON_ERROR_STOP=1", "--file=/keycloak-database.sql"]
     environment:
