@@ -961,10 +961,11 @@ cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'
 # étape suivante, hors du bloc de Playwright : `log` le lit dans le journal entier du job, quel que
 # soit le parcours (#7299). Les deux termes sont pris dans le même événement, une ligne du journal.
 # Aucun parcours n'arrête la base (`e2e/service/components.ts` : Redis, l'annuaire, le worker, la
-# restauration), et les journaux de deux jobs qui ont joué la restauration et le mode dégradé
-# (48511428358, 48555973231) ne portent aucun `database_unreachable`. Limite : tout échec d'un job
-# dont le journal porte ce refus est classé ici, une régression du même job comprise ; la relire
-# quand le parcours en échec ne tient pas à la base. Le refus n'a pas été reproduit : le retrait ou
+# restauration), et les journaux de deux jobs `service / paths (4/4)` qui ont joué la restauration
+# et le mode dégradé (149031549859, passage 48511428358 ; 149186435537, passage 48555973231) ne
+# portent aucun `database_unreachable`. Limite : tout échec d'un job dont le journal porte ce refus
+# est classé ici, une régression du même job comprise ; la relire quand le parcours en échec ne
+# tient pas à la base. Le refus n'a pas été reproduit : le retrait ou
 # le maintien de la mesure `E2E_LOAD` est suivi par #7298.
 [[known]]
 class = "known flakiness"

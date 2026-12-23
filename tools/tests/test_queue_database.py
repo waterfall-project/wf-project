@@ -60,6 +60,8 @@ def test_a_refusal_in_the_api_log_is_recognized_on_another_path() -> None:
         # The two terms in two events are not the refusal.
         REFUSED.replace("request.database_unreachable", "request.failed")
         + 'api-1  | {"event": "request.database_unreachable"}\n',
+        # Another reason of psycopg is not the refusal.
+        REFUSED.replace("ConnectionTimeout)", "AdminShutdown)"),
     ],
 )
 def test_a_job_whose_log_lacks_the_refusal_is_not_recognized(api_log: str) -> None:
