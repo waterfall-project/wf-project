@@ -45,7 +45,7 @@ x-api-processes: &api-processes ${WATERFALL_API_PROCESSES:-1}
 
 x-waterfall-image: &waterfall-image ${WATERFALL_REGISTRY:-ghcr.io/waterfall-project}/wf-project-backend@${WATERFALL_DIGEST_WATERFALL:?set WATERFALL_DIGEST_WATERFALL in .env}
 x-keycloak-image: &keycloak-image ${WATERFALL_REGISTRY:-ghcr.io/waterfall-project}/wf-project-keycloak@${WATERFALL_DIGEST_KEYCLOAK:?set WATERFALL_DIGEST_KEYCLOAK in .env}
-x-postgres-image: &postgres-image ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+x-postgres-image: &postgres-image ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
 
 # The API, the worker and the schedule connect as the role of the service, which holds only what the
 # tables grant it, waterfall_service (#701); the migrations and the bootstrap, as waterfall, the
