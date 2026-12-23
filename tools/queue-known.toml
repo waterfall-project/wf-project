@@ -681,18 +681,6 @@ runs = [49203707472]
 frequency = "1 passage, le 2026-12-14 (49203707472, file d'`epic/EP-38`, pr-6483, `service / paths (1/4)`, job 151367699403, annulé à 25 min 05 s, 110 passés et 6 sautés en 13,4 min, sans échec)"
 cause = "hypothèse : le morceau 1/4 (dont `e2e/undo.spec.ts`, 5 min) finit d'ordinaire en 20 à 21 min, près de sa borne de 25 min, que la charge de la file fait franchir"
 
-# Le délai du job des outils : le générateur des données du faux back, refait par une trentaine de
-# tests (#5924). US-4830/L2 (#6593) le corrige dans epic/EP-36 ; à retirer quand main l'aura repris.
-[[known]]
-class = "known flakiness"
-family = "délai de tools / check"
-issue = "#5924"
-job = "^tools / check$"
-message = 'The operation was canceled\.'
-runs = [47929445358, 47917076536, 47958977712, 47974914950, 51163402107, 51171330424]
-frequency = "6 passages : 4 les 2026-12-07 et 2026-12-08, au délai de 20 minutes, porté à 30 depuis (#5918) ; 2 le 2026-12-22 (51163402107 et 51171330424, palier rapide de pr-7216), annulés au délai de 30 minutes, le second après 4 611 tests réussis en 29 min 11 s, un test de ce lot refaisant alors lui aussi le générateur (346 s sur le poste, corrigé dans le lot) ; le même soir, 28 min 13 s de pytest sur une autre branche (51162229657)"
-cause = "établie : une trentaine de tests refont chacun le générateur des données du faux back, et la suite touche le délai du job (#5924)"
-
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
 # projet et échoue au même endroit. En dernier, pour que l'inventaire nomme d'abord ce qu'il a relevé.
 

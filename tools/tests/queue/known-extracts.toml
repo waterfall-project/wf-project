@@ -50,6 +50,12 @@ step = "Run make e2e-service"
 run = 46060334276
 
 [[extract]]
+log = "known/7271-planning-ctrl-z.log"
+job = "service / paths (4/5)"
+step = "Run make check-service"
+run = 51270439510
+
+[[extract]]
 log = "known/5346-keyboard-grid.log"
 job = "service / paths (2/4)"
 step = "Run make e2e-service"
