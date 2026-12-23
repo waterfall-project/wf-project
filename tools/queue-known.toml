@@ -629,16 +629,6 @@ cause = "hypothèse : sous la charge de la file, le chargement du modèle témoi
 
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
 
-[[known]]
-class = "known flakiness"
-family = "délai de back / tests"
-issue = "#5155"
-job = "^back / tests"
-message = 'The operation was canceled\.'
-runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926, 50695970950, 51197124673]
-frequency = "8 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683), 1 le 2026-12-21 (50695970950, file d'`epic/EP-45`, pr-7032, `back / tests (1/7)` annulé à 99 % au délai de 25 minutes, sans échec ; le même morceau en 24 min 3 s au palier rapide de la pull request), 1 le 2026-12-22 (51197124673, file d'`epic/EP-36`, pr-7225, `back / tests (1/7)` annulé à 98 % au délai de 25 minutes, sans échec ; la borne de 30 minutes d'US-5070c, #6802, est dans `main` et arrive à la reprise)"
-cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
-
 # Le morceau 1/4 des parcours de service annulé à la borne de 25 min de son job, tous ses parcours
 # passés (#6487) : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne
 # au passage relevé. Depuis US-4840, `service / paths` se joue en cinq morceaux sur des durées
