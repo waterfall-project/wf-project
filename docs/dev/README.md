@@ -549,8 +549,10 @@ its own, which `/login` would read first (#887); the browser also takes it from 
 or `http://127.0.0.1`, where the paths and the workstation run, like any `Secure` cookie.
 `/login?next=…` draws a `state`, a nonce and a PKCE verifier (S256), keeps them in Redis with the
 target screen — already passed through `returnTarget` — for fifteen minutes at most, gives the
-browser a cookie bound to this `state` (`wf_sign_in_<state>`, limited to `/auth/callback`, fifteen
-minutes), and sends it to the sign-in page of Keycloak. `/auth/callback` requires this cookie — a
+browser a cookie bound to this `state` (`__Host-wf_sign_in_<state>`, with the `Path=/` its prefix
+demands, fifteen minutes: a neighbouring subdomain cannot set one for the `state` of a return it
+holds, US-5040), and sends it to the sign-in page of Keycloak. `/auth/callback` requires this
+cookie — a
 return carried to another browser opens no session there and starts the sign-in again, without
 touching the request (RFC 9700, §4.7) —, takes up the request by its `state`, once only, exchanges
 the code, checks the nonce of the identity token, opens the session — its tokens in Redis for the
@@ -558,7 +560,7 @@ duration Keycloak gives its session, `refresh_expires_in` — and leads to the t
 whole address; an unknown `state`, already used or too old, starts the sign-in again; a sign-in
 the realm refuses — an error on return, a refused code, a wrong nonce — leads to the home page
 without a session, never to `/login`, which the Keycloak session would loop, and leaves a short
-cookie (`wf_sign_in_refused`, a few minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) that a
+cookie (`__Host-wf_sign_in_refused`, a few minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) that a
 successful sign-in forgets (#2914). Keycloak or Redis unreachable, or Keycloak mute beyond the
 timeout, `/login` and `/auth/callback` lead to `/login/unavailable`, forgetting the
 `__Host-wf_session` cookie — the page would otherwise re-read Redis for it —, which says the service
@@ -584,10 +586,13 @@ longer lives — or when there is no cookie at all (WF-SEC-0020, #2914) —, the
 link (`decode`); it is `requestBearer` that decides, once for the screens, the reads of the shell —
 the account of the layout, the installation that decides the language — excepted: `serverClient({
 session: "optional" })` has them leave without a token, so that the page of a service out of reach
-(`/login/unavailable`) renders instead of leading to the sign-in, which would loop. Only with the
-`wf_sign_in_refused` cookie, left by a sign-in the realm refused, does a request without a session
-cookie leave without a token, and a 401 from the API (`SignedOut`), like the refusal of a living
-token, offers the sign-in by a link without leading there by itself: leading there would loop. On a
+(`/login/unavailable`) renders instead of leading to the sign-in, which would loop. Only the
+`__Host-wf_sign_in_refused` cookie, left by a sign-in the realm refused, changes the screen of a request
+without a session cookie, which does not leave either (`SignInRefused`): the screen says the
+identity provider refused the sign-in (`failure.signInRefused`, the failure screen as well as « not
+found ») and offers to start again by a link, without leading there by itself: leading there would
+loop; a write is `signed_out`, as the 401 of the API would say (US-5040). A 401 from the API
+(`SignedOut`), the refusal of a living token, likewise offers the sign-in by a link. On a
 401 `SESSION_REVOKED` only — a token of a sign-in earlier than the closing of the sessions of the
 account —, this link, the failure screen (`failure.revoked`) as well as the notice of an action,
 leads to `/login?next=…&reauthenticate=1`, which `/login` sends to the realm with `prompt=login`:
@@ -1086,7 +1091,9 @@ symbols of the points, and the legend that shows them — are drawn only if the 
 layout reads the preference with the account and passes it through `ChartPatternsProvider`
 (`chart/patterns.tsx`); `Chart` alone reads it and puts it in the palette (`ChartPalette.patterns`)
 the option receives, which makes the export follow the preference of whoever exports. The Gantt
-and the timelines keep their marks (`readPalette` without the preference).
+and the timelines keep their marks (`readPalette` without the preference). At 360 points, the bars
+of a workload plan of some forty months are too narrow to show their pattern; the table of the
+values, under the chart, gives the amounts of each role (accepted limit, #7218).
 
 The workload plan of the project (`…/workload`, FBS-4.4.4) is wired to the service (EP-07,
 US-1520): the page no longer carries the notice of the mock-up (`MockupNotice`), `getProjectWorkload`
@@ -3489,10 +3496,10 @@ there (#1265).
 - `make dev`: the front (`http://localhost:3000`) against the fake back, through
   `deploy/compose/compose.dev.yaml`. The front knows only the address of the API,
   `WATERFALL_API_ADDRESS`: from EP-03 on, the same variable designates the real service.
-  `make dev-down` stops it. The fake back keeps the npm cache, where `npx` put prism, in
-  the named volume `mock-npm`, mounted on the directory of user 1000 of the image, who
-  owns it: prism is downloaded only at the first start.
-  `docker volume rm waterfall-dev_mock-npm`, the platform stopped, forgets it.
+  `make dev-down` stops it. The fake back is built from `deploy/compose/mock.Dockerfile`, prism
+  installed from the lock file `deploy/compose/prism/package-lock.json`, and listens on the
+  loopback of the workstation alone (`127.0.0.1:4010`); the front stays reachable from another
+  workstation (#481, below).
 - The front opens at `localhost` and at `127.0.0.1`. To open it from another workstation, at
   the address of this one on the network, declare it in `WATERFALL_DEV_ORIGINS` (hosts
   separated by commas), on the call or in `deploy/compose/.env`, which git ignores:
@@ -3537,7 +3544,7 @@ its side; a failure of the chain is therefore reproduced by the same command.
 
 | Command                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make check BASE=origin/epic/EP-nn`                                     | the checks of what the change touches, uncommitted files included: to run before pushing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `make check BASE=origin/epic/EP-nn`                                     | the checks of what the change touches, uncommitted files included: to run before pushing. The local tier does not pay every family for a path of `shared` (`tools/paths.toml`): it wakes only `check-repo-tools` and the families of the other paths, says so on the error output, and leaves the rest to the CI, whose selection does not change; `make check CHECK_SHARED=all BASE=…` keeps the whole local tier (US-5160d) |
 | `make check-all`                                                        | every family of checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `make check-<famille>`                                                  | one family: `repo`, `spec`, `contract`, `back`, `front`, `front-image`, `roadmap`, `keycloak`, `service`, `production`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `make changes BASE=…`                                                 | the families a change touches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -3551,7 +3558,7 @@ its side; a failure of the chain is therefore reproduced by the same command.
 | `make service-purge`                                                    | deposits by hand the purge of what expired on the service platform, started (`waterfall-worker schedule`, in the container of the `scheduler` service, with a purge interval of one second, which sets the purge alone: a reading of the accounts whose last is older than a day is deposited too): the worker runs it — reports of imports past their term, deposits past their term, exports of more than twenty-four hours, the history of the sessions older than `WATERFALL_UNDO_RETENTION_HOURS` hours (12 by default), tasks ended for more than `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS` days (30 by default), and the objects that no row designates any more under `uploads/` and `exports/`; no purge is deposited while another is queued or running |
 | `make measure-core`                                                     | measures the core in process (`backend/measure/`, US-2210, EP-26), without HTTP or Keycloak, on the database of the service platform of the slot, which it first resets — stopped, its data dropped (`service-down WATERFALL_RESET_DATA=yes`), then started, bootstrapped and the witness loaded (`service-up`, `service-install`, `service-witness`), the secrets of `service-up` expected in the environment —: a whole read of PRJ-001 alone, then with `kinds=task`; the same under a profile, by stage (read, body, serialisation), with PostgreSQL's share; by several threads and by several processes; the ratio of an entry — a label, a duration that redates — to a read; the opening of a revision; the last marked revision read whole from its rows, then kept and read from what is kept, whole and projected, the size kept and the volume a platform of the volumes of §4.6.2 would keep, and the marking of the current revision followed by the keeping of its main structure (US-2270); the comparison of the current revision with the marked one it copies — which it checks —, whole from the rows of both structures (before option 1 of #3168, the quantity its threshold is read on), whole from the reading kept of the base (after option 1, as the grid of the estimate asks it) and on its tasks from the rows (`kinds=task`, as the grid of the planning asks it), split into the part of its two readings, of the union — by subtraction, the two timed in an alternating order, their spreads given and a union under nought said — and of the body, and the count of the nodes that differ, by kind and by mark, out of those of the union (US-2390, option 3 of #3168); what the entries of the cache of the indicators of the day cost, one by scope, in the Redis of the slot (`WATERFALL_REDIS_PASSWORD`, `WATERFALL_REDIS_PORT`) — their size, the reading of the scope of the project against that of every scope, cold and hot, that of every scope extrapolated linearly to 10, 50 and 100 subprojects (US-2420, #3628); the merge of a differential the measure opens itself, a duration entered in it, into the current revision, then the occurrence of an identified risk of the project, read without an objective (US-2650/L2, EP-08); the units of duration written, the hours of a day moved on by half an hour, and a rate of the year of the current revision raised by a cent, for a category of labour its lines employ (which prices again only the current revisions of that year that keep no rate of it), then the default calendar designated again after another, as the path of the resources puts it back, and the hours of its Monday moved by half an hour, read without an objective (US-3090/L4); the branches (US-4870, EP-45), on PRJ-001 and on the project of twenty risks `waterfall-api load-branches` writes beside the witness, through the interfaces, loaded after it only when `ONLY` names `branches` (without `ONLY`, the part plays last and says that project missing: the measure of a version stays that of the witness alone) — the marking, the opening of a revision after it, the recomposition of a pruned own estimate, the opening of a revision after the merge of an amendment, the update of a whole own estimate and the opening of its grid, each with its rows written by table and by structure, and how long the marking holds its row locks on a task or a node, from its first lock to the end of the transaction, set against the 10 s delay of the API (#6753) —, the opening decomposed: the replay of each structure by kind, then, in passes of their own opened as the owner of the tables (`WATERFALL_POSTGRES_PASSWORD`) that take the role of the service again, the part of each trigger, of each foreign key and of the statements by table, read in the plans of `auto_explain`; `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45, without an objective. The identifiers of the structures are read from the database; every write is rolled back, so the next measure starts from the same witness. The report is written readable, and as JSON with `JSON=<file>`; `RUNS=<n>` sets the identical runs of the whole read, of the cell entered and of the revision opened (five: their spread says what a difference must exceed to be a gain), each after one run that warms and is not counted; the profile and the waves of reads by threads and processes make one pass, which the report says, and the waves warm each worker and give each one read; `ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches"` plays one part only. The entries rolled back leave dead tuples in the witness's tables, which a long series can show: the next measure starts again from a reloaded witness. It takes the workstation for itself alone (`$(exclusive)`, "The workstation for a measure alone"): every heavy run of the other deliverers waits for it to end. It never fails on a duration and the chain does not run it. The package is typed and linted like `src/waterfall` (Ruff, Pyright), and absent from the back's image and from its coverage |
 | `make measure-reference`                                                | assembles `docs/measures/reference.json` from the JSON of `make measure-core` (`CORE=<file>`) and that of `make measure` (`JOURNEY=<file>`), no duration touched, with the target of the API for opening a grid, the commit measured and the date taken ("The reference, and the gain of a lot"); refuses a missing `CORE` or `JOURNEY` |
-| `make measure-workbooks`                                                | measures what a workbook engendered costs its reader (`backend/measure/workbooks.py`, US-3190/L2b, EP-33, "Les bornes des classeurs"), on the workbooks it engenders alone — those of `backend/tests/workbook_bombs.py`, of the writers of the exports, of the support of the tests and the prototypes of the specification —, never a file deposited: without `VECTOR`, the vectors of these workbooks (shared strings, elements of a string, text, lists of `styles.xml`, defined names, rows and cells) and the time the judgment of the archive adds on the export of 10,000 lines and the extraction of 18,000 lines; `VECTOR=<vector> COUNTS="<count>…"`, the peak of the reading of an estimate swollen along one vector, each point in a fresh process (peak resident size, and `tracemalloc` apart). One JSON line per point; it takes the workstation for itself alone (`$(exclusive)`), never fails on a figure and the chain does not run it |
+| `make measure-workbooks`                                                | measures what a workbook engendered costs its reader (`backend/measure/workbooks.py`, US-3190/L2b, EP-33, "Les bornes des classeurs"), on the workbooks it engenders alone — those of `backend/tests/workbook_bombs.py`, of the writers of the exports, of the support of the tests and the prototypes of the specification —, never a file deposited: without `VECTOR`, the vectors of these workbooks (shared strings, elements of a string, text, lists of `styles.xml`, defined names, rows and cells) and the time the judgment of the archive adds on the export of 10,000 lines and the extraction of 18,000 lines, the members read into a tree, the peak of each, the elements counted and the peak of the workbooks checked at the bounds (`counts`, US-3190/L3), and the peaks of the process apart that reads each workbook under its limit, its address space (`VmPeak`, which `RLIMIT_AS` bounds) and its resident size, and the bytes the rows it gives weigh in the process that serves, at what they occupy there and not what they ask (`rows`, #6832), which the same limit bounds there, with, for comparison, the address space of a bare interpreter (`apart`, US-5100): the highest `VmPeak` peak of the process apart on the workbooks at the bounds, and the heaviest rows, rounded up to the step of 64 MiB above, is the default of `WATERFALL_WORKBOOK_MEMORY`, which the command lets one derive again; `VECTOR=<vector> COUNTS="<count>…"`, the peak of the reading of an estimate swollen along one vector, each point in a fresh process (peak resident size, and `tracemalloc` apart). One JSON line per point; it takes the workstation for itself alone (`$(exclusive)`), never fails on a figure and the chain does not run it |
 | `make service-up`, `make service-down`                                  | starts, stops the service platform (`deploy/compose/compose.service.yaml`: PostgreSQL, Redis, the Garage object storage and its buckets, the migrations, the API, the worker and the scheduler of its tasks, the restoration service, Keycloak behind its HTTPS front end and its realm, applied again at each start by `keycloak-realm`, which stays started to reapply it after a restoration, OpenLDAP, Mailpit); it requires its secrets in the environment (below), and `service-down WATERFALL_RESET_DATA=yes` also deletes its databases, its storage, its directory and the authority of its front end; `service-up` refuses a PostgreSQL volume of another major than 18, printing the refusal of `postgres-volume`, which says this remedy (US-1130)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `make keycloak-authority`                                               | copies out of the platform the root of the authority of Keycloak's front end, into `deploy/compose/.authority/root.crt`, which git ignores; `service-up` and `test-keycloak` do it at each start                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `make e2e-service`                                                      | the paths of the Playwright project `service` (`frontend/e2e/service/`), and those of `shared` (the tag `@shared`), against the real service, through Prism as a proxy (« An end-to-end path »); same secrets as `service-up`, and the browser of `make e2e-chromium`; it loads the witness after the bootstrap, as `make service-witness` does; `TESTS=<arguments of playwright test>`: a single file also plays `installation` and, if it carries a `@realm-wide` or `@platform-wide` path, the projects its own depends on (`service`, `shared`, `shared-serial`); `TESTS="--no-deps --project=shared --project=realm e2e/reference-resources.spec.ts e2e/service/reference-manager.spec.ts"` plays only those files, without `installation` (on an installation already played); `SHARD=i/N` (N of 2 at least, not with `TESTS`) plays only the i-th of N parts, on its own platform: the first N-1 share `service` and `shared` by measured duration (`tools/e2e-service-durations.json`), the last plays `shared-serial`, `realm` and `restoration`, alone                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -3822,7 +3829,7 @@ refused;
 `REPLACE_DEPENDENCY='<old>=<new>'` replaces the mention of the old lot in « Dépend de » of every
 row that holds it, except the row of the new lot itself, removes with it the ` #n` that follows it
 (the issue of the old lot never stays on the new one), says how many rows changed and refuses when
-none holds the old one. `LOT` recognises `US-0820b`, `US-1270/L2b` and a cell `lot unique (#1840)`
+none holds the old one. `LOT` recognises `US-0820b`, `US-1270/L2b` (the letter runs from `b` to `z`: `US-5010c`, `US-1120/L2c`) and a cell `lot unique (#1840)`
 or `lot unique — en dernier`. The columns are found by their header; the target refuses, non-zero
 code and body unchanged, a line it does not find, an empty value or one with a line break, and a
 row of the table shorter than its header; a `|` in a value is escaped. It takes a variable only
@@ -4482,7 +4489,9 @@ The full tier aims at under eight minutes in the queue for its longest job
   image (`mcr.microsoft.com/playwright`) at the version of `@playwright/test` that
   `frontend/pnpm-lock.yaml` resolves, pinned by its digest, with `make`, the Python of
   `tools/.python-version` as `python3`, pnpm at the version of `packageManager` and Docker's client:
-  Chromium and its system packages are there, nothing comes from the Ubuntu mirror, whose throughput
+  Chromium and its system packages are there, and Chrome and Edge in a layer of their own (the
+  packages of Google and of Microsoft of one version, by their hash, extracted: the job `browsers`
+  installs nothing, #5165); nothing comes from the Ubuntu mirror, whose throughput
   and answers are not ours (#472, #2913). It is built for amd64 alone, the architecture of the
   runners and of the workstations. It is published on `ghcr.io/waterfall-project/e2e`, tagged by
   the hash of its directory, and asked of the registry (`make e2e-image`), whenever `e2e` or
@@ -4598,9 +4607,11 @@ Rules of the workflows:
   digest, like pandoc in `spec.yml`.
 - Dependabot proposes every month, one pull request per ecosystem, the updates of what it
   follows: the Actions — those of the workflows and those of the local actions,
-  `.github/actions/*` —, uv (`/backend`, `/tools`), npm (`/frontend`), Maven (the Keycloak
+  `.github/actions/*` —, uv (`/backend`, `/tools`), npm (`/frontend`, with `/deploy/compose/prism`,
+  the lock of Prism for the images of the fake back, in the same pull request), Maven (the Keycloak
   extension) and the images of Docker Hub by their manifest, `deploy/images` (above) — with
-  `deploy/e2e`, the work image of the paths, which has no prefix —; the minor and patch updates
+  `deploy/e2e`, the work image of the paths, which has no prefix, and `/backend`, from which the
+  image of the back copies uv, the image of the same digest as `deploy/e2e`'s —; the minor and patch updates
   of an ecosystem come grouped, each major in its own, under the prefix `Chaîne :`. The
   `org.keycloak` and `jakarta.ws.rs-api` dependencies of the extension are ignored: they
   follow the Keycloak image. The TypeScript major has no ignore rule: the author closes its
@@ -4609,10 +4620,47 @@ Rules of the workflows:
   request: an action or an image pinned in a directory that no entry of
   `.github/dependabot.yml` names (a test of the tools holds that those of the actions and of
   `deploy/e2e` are, and that an action has the same digest everywhere), the front's
-  `packageManager`, the uv and the PostgreSQL client of the `wf-project-backend`
+  `packageManager`, the PostgreSQL client of the `wf-project-backend`
   image (and its key, `backend/pgdg.asc`), the runners and the pandoc of the chain, and
   `maven.compiler.release` of the extension's `pom.xml`, which stays at 21 on purpose (the
   Java of the Keycloak image, not the build JDK): it is bumped when that image changes Java.
+- **A security update that Dependabot says is impossible** (`security_update_not_possible`,
+  #3724): the fixed version of a transitive dependency is outside what its parent admits (it
+  happened to `vite`, `undici`, `minimatch`, `lodash`, `uuid`), and Dependabot gives up without
+  proposing anything. The gesture is a pnpm `override`, in `frontend/pnpm-workspace.yaml`, under
+  `overrides`: the fixed version, with a caret to stay in the major the parent supports, and a
+  **comment** that says the advisory it closes (`GHSA-…`), the parent that pulls the dependency and
+  why that parent does not follow; then `pnpm install`, which rewrites the lock. It is **removed
+  when the parent follows**: at each raise of the parent (`pnpm why <package>` says who pulls what),
+  it is tried without the `override`, and dropped if the lock stays on the fixed version. An
+  `override` that touches the tree of Prism (`lodash`, `uuid`) is copied into `overrides` of
+  `deploy/compose/prism/package.json`, which the images of the fake back install by `npm ci`: a test
+  of the tools (`test_buildsources.py`) holds that the two lists say the same. What is not for an
+  `override` is an alert whose fixed version would break the parent: alert 68, `@faker-js/faker`,
+  stays open, because an `override` to faker 10 would break Prism (`postman-collection` loads it as
+  CommonJS, and faker 10 is ESM alone); it waits for a raise of Prism, and is noted in the issue
+  rather than worked around.
+- **Chrome and Edge of the work image** (`deploy/e2e/Dockerfile`, #5165): two `.deb` packages of
+  one version, which nothing raises — Dependabot does not read these addresses, and the image is
+  rebuilt only when a file of `deploy/e2e` changes. WF-CMP-0010-A asks for the last two major
+  versions: the author reads the two versions again at each major version of Chrome and Edge,
+  about every four weeks, and at Dependabot's monthly pull request at the latest. Chrome: the
+  `Version` line of `google-chrome-stable` in
+  `https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages`, which gives the
+  `Filename` and the `SHA256` too. Edge: the latest of
+  `https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-stable/`, its hash in
+  `dists/stable/main/binary-amd64/Packages` of the same repository. The two `ADD --checksum` change
+  address and hash; the image's tag is the hash of the directory, so the pull request that changes
+  them rebuilds the image. Microsoft's repository keeps its old files; Google's lists the current
+  version alone, and that it keeps the old ones is not established: a hash whose file is gone
+  fails the build, which says so. The two packages do not go through the mirror (`make mirror`),
+  which holds images alone. A line `# published chrome <version> <date>` (likewise for `edge`)
+  precedes each package: the date its version was published, the `Last-Modified` of the file at
+  the vendor's (`curl -sI <address of the package>`). The job `browsers` reads it with no network
+  (`make browser-age`, `wftools.browserage`, #7050) and writes a `::warning::` when it is more than
+  eight weeks old — two major versions of Chrome —, when the version of the package is not that of
+  the line, or when the line is missing: raise the date with the version. The warning never fails
+  the job.
 - A path of a part or of the service that fails uploads what Playwright kept
   (`frontend/test-results/`: traces, screenshots, `error-context.md`) as an artifact, on
   failure only, for seven days, under the name `test-results-e2e-<n>` or
@@ -4975,9 +5023,10 @@ took N s"). That deadline leaves the test that waits two minutes for its own wor
 past it, the test fails with what the loading said and how it ended (the exit status its watcher
 writes: a failure, `SIGALRM` at the deadline, `SIGKILL`), the loading stops, and the end of pytest
 no longer waits for it. The delay of a test covers the whole item, its teardown included: a
-teardown that follows a freeze may freeze in turn, and the delay of the job (25 minutes, for parts
-of 8 to 21 minutes: some 4 minutes of margin with a loading of 570 seconds, under 1 if the
-loading takes its whole deadline of 780) remains the net.
+teardown that follows a freeze may freeze in turn, and the delay of the job (30 minutes, for parts
+of 8 to 21 minutes: some 9 minutes of margin with a loading of 570 seconds, 5 and a half if the
+loading takes its whole deadline of 780; a part of the queue took 24 min 21 s of pytest, #6788,
+which leaves under 6) remains the net.
 
 A pytest killed (`SIGTERM`, `SIGKILL`) without reaching its end leaves the database
 `waterfall_witness_*` (and its copies), the roles `waterfall_witness_*_signing` and
@@ -5172,11 +5221,12 @@ to end. `E2E_API_PORT` and `E2E_FRONT_PORT`, set in the environment, prevail ove
 — the front of the paths takes as many as it has workers, starting from it (below), forty at most in
 a block; a port that is not an integer from 1 to 65535 is refused. `make e2e-chromium` installs
 Chromium, the browser of the paths; `make e2e-browsers` installs every one of the specification
-(Chromium, Chrome, Edge, Firefox, WebKit) — on a workstation: the work image of the chain carries
-Chrome and Edge, so that the part `browsers` installs nothing (US-4840) — and `make e2e-compat`, the
-part `browsers` of the chain (`E2E_PART=browsers`), plays on them the paths tagged `@browsers` — grids, Gantt, curves — at 1366
+(Chromium, Chrome, Edge, Firefox, WebKit), and `make e2e-compat`, the part `browsers` of the chain (`E2E_PART=browsers`), plays on them the paths tagged `@browsers` — grids, Gantt, curves — at 1366
 points, and in the project `mobile`, at 360 points, those tagged `@mobile`: the views of the
-indicators, readable and with no input (WF-CMP-0010-A, US-0290).
+indicators, readable and with no input (WF-CMP-0010-A, US-0290). Both targets are a workstation's: in
+the chain, the work image carries the five browsers already — Chrome and Edge in a layer of
+`deploy/e2e/Dockerfile`, extracted from the packages of one version whose hash is checked (#5165) —
+and the job `browsers` runs `make e2e-compat` alone, installing nothing.
 `make e2e SHARD=i/N` plays only the i-th of N shards of the paths, spread by measured
 duration (`tools/e2e-durations.json`, which `make e2e-durations` refreshes), like each of the
 chain's runners (« The chain »; `SHARD` does not combine with `TESTS=<file>`, which the recipe

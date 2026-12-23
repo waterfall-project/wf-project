@@ -48,15 +48,18 @@ def load(
     kind: list[str] | None,
     name: str,
     tag: str,
+    *,
+    former: bool = False,
 ) -> dict[str, str]:
     """Load the images of the tag, built on the workstation, into the cluster.
 
-    ``kind`` is the command of kind, or ``None`` for a cluster of k3s. Return the digest of each,
-    as the runtime of the node holds it: the chart designates them so (#3726), and the kubelet
-    finds them by it.
+    ``kind`` is the command of kind, or ``None`` for a cluster of k3s; ``former`` says the images
+    of a commit were published under the names before the renaming (#5178). Return the digest of
+    each, as the runtime of the node holds it: the chart designates them so (#3726), and the
+    kubelet finds them by it.
     """
     run = commands[0]
-    references = {image.name: published_reference(image, tag) for image in IMAGES}
+    references = {image.name: published_reference(image, tag, former=former) for image in IMAGES}
     for reference in references.values():
         if run(["docker", "image", "inspect", "--format", "{{.Id}}", reference]):
             message = f"{reference} is not built here: make images first"
@@ -109,10 +112,10 @@ def digest(
     began = waiting.clock()
     while (code := (answer := read(find))[0]) != 0:
         if (waited := waiting.clock() - began) >= FIND_WAIT:
-            message = (
-                f"find {named} in the cluster failed ({code}) in {waited:.0f} s: "
-                f"{answer[1].strip()}"
-            )
+            said = answer[1].strip()
+            message = f"find {named} in the cluster failed ({code}) in {waited:.0f} s"
+            if said:
+                message = f"{message}: {said}"
             raise TrialError(message)
         waiting.sleep(FIND_STEP)
     return found.group(0)

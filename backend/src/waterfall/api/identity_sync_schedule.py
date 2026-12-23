@@ -8,8 +8,9 @@ Read under the permission to read the accounts, written under the one to change 
 asks for a reading on demand (WF-ADM-0100). A new installation reads the shipped schedule, which
 the migrations write: the reading never misses it. A writing is judged whole, every field in
 default named at once (422); then written under the counter the writer read (412). The setting
-applies from the next scheduled reading; one in progress is not interrupted, and a restoration does
-not keep the schedule (#4126). The shape of the body is the validation's; its values, the rule's.
+applies from the next scheduled reading; one in progress is not interrupted, and a restoration
+keeps the schedule, as that of the backups (WF-ADM-0160, #6747). The shape of the body is the
+validation's; its values, the rule's.
 """
 
 from typing import Annotated

@@ -66,6 +66,13 @@ spec:
               value: {{ .Values.api.indicatorsCacheTtl | quote }}
             - name: WATERFALL_API_PROCESSES
               value: {{ .Values.api.processes | quote }}
+            # The bounds of the sessions of its requests (US-5080).
+            - name: WATERFALL_DATABASE_LOCK_TIMEOUT
+              value: {{ .Values.api.databaseTimeouts.lock | quote }}
+            - name: WATERFALL_DATABASE_STATEMENT_TIMEOUT
+              value: {{ .Values.api.databaseTimeouts.statement | quote }}
+            - name: WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT
+              value: {{ .Values.api.databaseTimeouts.idleInTransaction | quote }}
             # The capacities of the spaces, of which the metrics say what is left (#4229).
             {{- include "waterfall.capacities" . | nindent 12 }}
             - name: WATERFALL_PORT

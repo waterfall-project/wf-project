@@ -24,6 +24,7 @@ import { seedEstimate } from "./estimate-seed";
 import { openHydrated } from "./hydration";
 import { applyReport, awaitReport, takeInProgress } from "./in-progress";
 import { inService, test } from "./mode";
+import { APPLY_IMPORT, APPLYING_TASK, beginning, FOLLOWING, PANEL } from "./names";
 import { employRole, wiringService } from "./own-project";
 import { seedPlanning } from "./planning-seed";
 import { API } from "./service/realm";
@@ -31,23 +32,8 @@ import { API } from "./service/realm";
 const gap = catalogue.exchanges.report.calendarGap;
 const rules = catalogue.enums.ImportDurationRule;
 
-/**
- * A pattern anchored at the start of a text of the catalogue, up to its first placeholder, escaped:
- * what the name of a control begins with, whatever follows (#3969). `rest` is a pattern too. A
- * no-break space of the catalogue (`«\u00a0`) is read by the browser as a plain space in a name:
- * the pattern takes any white space there.
- */
-function beginning(text: string, rest = ""): RegExp {
-  const [start = ""] = text.split("{", 1);
-  const escaped = start.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
-  return new RegExp(`^${escaped.replaceAll(/[\u00a0\u202f]/g, String.raw`\s`)}${rest}`);
-}
-
-const tracker = catalogue.tasks;
-// The button of the tracker, once a task is followed: its name goes on with a no-break space and a
-// colon.
-const FOLLOWING = beginning(tracker.toggle, String.raw`\s:`);
 const REPORT = beginning(catalogue.exchanges.report.title);
+const tracker = catalogue.tasks;
 // Any report, not the import's alone: the reports of the update, the merge and the occurrence open
 // with the same two words (`Compte rendu`), which no key of the catalogue holds apart; so the
 // pattern keeps what the title of the import's report begins with, up to its second word.
@@ -196,14 +182,14 @@ test("imports a file in two steps: the report lists the lines rejected with thei
 
   // Nothing is applied before the confirmation; confirmed, the application is a task followed.
   const read = page.waitForRequest((request) => request.postData()?.includes(APPLICATION) === true);
-  await report.getByRole("button", { name: "Appliquer l’import" }).click();
+  await report.getByRole("button", { name: APPLY_IMPORT }).click();
   const confirmation = report.getByRole("form", { name: confirmTitle });
   await confirmation.getByRole("button", { name: confirm }).click();
   await expect(confirmation).toHaveCount(0);
   await page.getByRole("button", { name: FOLLOWING }).click();
-  const panel = page.getByRole("dialog", { name: "Tâches et messages" });
+  const panel = page.getByRole("dialog", { name: PANEL });
   const tasks = panel.getByRole("region", { name: "Tâches de fond" });
-  const application = "Application d’un import « devis-avenant-2-reprise-des-essais.xlsx »";
+  const application = `${APPLYING_TASK} « devis-avenant-2-reprise-des-essais.xlsx »`;
   await expect(tasks.getByText(application)).toBeVisible();
   await expect(tasks.getByRole("progressbar", { name: application })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -231,7 +217,7 @@ test("offers no choice of the duration rule on the report of an import without a
   await expect(report.getByText("5 lignes lues.")).toBeVisible();
   await expect(report.getByRole("radio")).toHaveCount(0);
   await expect(report.getByText(gap.title)).toHaveCount(0);
-  await expect(report.getByRole("button", { name: "Appliquer l’import" })).toBeVisible();
+  await expect(report.getByRole("button", { name: APPLY_IMPORT })).toBeVisible();
 });
 
 test("refuses in the form a file larger than an import takes, before anything is sent", async ({
@@ -475,14 +461,7 @@ test("exports the estimate as an Excel file, downloads it, sees a file that is n
   await expect(page).toHaveURL(/[?&]import=[0-9a-f-]{36}/, { timeout: WORKING });
   const opened = new URL(page.url()).searchParams.get("import") ?? "";
   const report = page.getByRole("region", { name: `Compte rendu de l’import « ${filename} »` });
-  // The analysis is a task of the background: the report comes when the screen is read anew.
-  await expect(async () => {
-    if ((await report.getByText(/lues?\./).count()) === 0) {
-      await page.reload();
-      await page.waitForLoadState("domcontentloaded");
-    }
-    await expect(report.getByText(/lues?\./)).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: WORKING, intervals: [500, 1_000, 2_000] });
+  await awaitReport(page, report);
   await expect(report.getByText("Aucun écart avec les données existantes")).toBeVisible();
   await expect(report.getByRole("table", { name: "Lignes rejetées" })).toHaveCount(0);
   const address = `${API}/projects/${seeded.ids.project}/imports/${opened}`;
@@ -555,17 +534,7 @@ test("imports a planning typed at seven hours a day: the calendar gap is on the 
     durations: report.getByRole("radio", { name: rules.keep_durations }),
     dates: report.getByRole("radio", { name: rules.keep_dates }),
   };
-  const reportRead = async () => {
-    // The analysis is a task of the background: the report comes when the screen is read anew.
-    await expect(async () => {
-      if ((await report.getByText(/lignes lues\./).count()) === 0) {
-        await page.reload();
-        await page.waitForLoadState("domcontentloaded");
-      }
-      await expect(report.getByText(/lignes lues\./)).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: WORKING, intervals: [500, 1_000, 2_000] });
-  };
-  await reportRead();
+  await awaitReport(page, report);
 
   // The gap is on the report, before any confirmation: the hours a day of the file (7) and of the
   // installation (8), the calendar of the file said ignored, the tasks on another calendar named.
@@ -583,7 +552,7 @@ test("imports a planning typed at seven hours a day: the calendar gap is on the 
   for (const label of ["Peinture", "Fabrication"]) {
     await expect(own.getByRole("cell", { name: label, exact: true })).toBeVisible();
   }
-  await expect(report.getByRole("button", { name: "Appliquer l’import" })).toBeVisible();
+  await expect(report.getByRole("button", { name: APPLY_IMPORT })).toBeVisible();
   const detail = async (): Promise<Schemas["ImportDetail"]> => {
     const read = await request.get(address, { headers: seeded.headers });
     expect(read.status(), "GET import").toBe(200);
@@ -602,7 +571,7 @@ test("imports a planning typed at seven hours a day: the calendar gap is on the 
   await expect(async () => {
     expect((await detail()).report?.calendar_gap?.duration_rule).toBe("keep_dates");
   }).toPass({ timeout: WORKING });
-  await reportRead();
+  await awaitReport(page, report);
   // The import went through a new analysis: it is analysed again, with the new report.
   expect((await detail()).status).toBe("analysed");
   await expect(keep.dates).toBeChecked();
@@ -674,7 +643,7 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
   const { download, result } = await exportDownloaded(page, exports);
   // The background tasks of the shell, in its panel, where the import is followed.
   const tasks = page
-    .getByRole("dialog", { name: "Tâches et messages" })
+    .getByRole("dialog", { name: PANEL })
     .getByRole("region", { name: "Tâches de fond" });
   // The task of the export, which the shell has followed: its reads are not the application's.
   const exported = /^\/tasks\/([0-9a-f-]{36})\/result/.exec(result)?.[1];
@@ -699,14 +668,7 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
   await expect(page).toHaveURL(/[?&]import=[0-9a-f-]{36}/, { timeout: WORKING });
   const opened = new URL(page.url()).searchParams.get("import") ?? "";
   const report = page.getByRole("region", { name: `Compte rendu de l’import « ${filename} »` });
-  // The analysis is a task of the background: the report comes when the screen is read anew.
-  await expect(async () => {
-    if ((await report.getByText(/lues?\./).count()) === 0) {
-      await page.reload();
-      await page.waitForLoadState("domcontentloaded");
-    }
-    await expect(report.getByText(/lues?\./)).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: WORKING, intervals: [500, 1_000, 2_000] });
+  await awaitReport(page, report);
   await expect(report.getByText("Aucun écart avec les données existantes")).toBeVisible();
   await expect(report.getByRole("table", { name: "Lignes rejetées" })).toHaveCount(0);
   const address = `${API}/projects/${seeded.ids.project}/imports/${opened}`;
@@ -746,7 +708,7 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
     }
     await route.fallback();
   });
-  await report.getByRole("button", { name: "Appliquer l’import" }).click();
+  await report.getByRole("button", { name: APPLY_IMPORT }).click();
   const confirmation = report.getByRole("form", { name: confirmTitle });
   await confirmation.getByRole("button", { name: confirm }).click();
   await expect(confirmation).toHaveCount(0);
@@ -762,7 +724,7 @@ test("exports the remaining to commit as an Excel file, imports it back in two s
   await page.getByRole("button", { name: FOLLOWING }).click();
   const application = tasks
     .getByRole("listitem")
-    .filter({ hasText: `Application d’un import « ${filename} »` });
+    .filter({ hasText: `${APPLYING_TASK} « ${filename} »` });
   await expect(application.getByText(/^(En cours|En attente)$/)).toBeVisible();
   await expect(application.getByText("Réussie")).toHaveCount(0);
 

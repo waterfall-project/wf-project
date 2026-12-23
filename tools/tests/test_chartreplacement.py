@@ -12,12 +12,14 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from wftools import chartload, chartreplacement
-from wftools.chartload import Tally
+from wftools import chartload, chartreplacement, upgradeknown
+from wftools.chartload import LED_TO_SIGN_IN, Tally
 from wftools.chartreplacement import Look, Window
 from wftools.charttrial import Tools, Trial
-from wftools.chartupgrade import Upgrade, Version
+from wftools.chartupgrade import Upgrade
+from wftools.chartversion import Version
 from wftools.production import Browser, Platform, ProductionError
+from wftools.upgradeknown import Known
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -291,6 +293,10 @@ class Replaced:
 
     image: str
     uid: str = "a"
+    refused: str = "database"
+    """The component the refusal of the passage says unavailable."""
+    known: tuple[Known, ...] = ()
+    """The gaps a version announces, given to the trial."""
 
     def read(self, command: list[str]) -> tuple[int, str]:
         if "endpointslices" in command:
@@ -311,7 +317,7 @@ def under_load(
     passed: int = chartload.LEAST,
     after: str | None = None,
 ) -> None:
-    """Run a passage that replaces the pod, a request refused by the database meanwhile.
+    """Run a passage that replaces the pod, a request refused meanwhile.
 
     ``passed`` requests are held through it, then ``chartload.LEAST`` while the trial waits after
     the replacement, each of them failing with ``after`` when one is given.
@@ -329,7 +335,7 @@ def under_load(
         now = time.monotonic()
         for _ in range(passed):
             held.record(None)
-        held.record(f"{DOWN}database", now, now)
+        held.record(f"{DOWN}{cluster.refused}", now, now)
         cluster.uid = "b"
 
     def wait(_seconds: float) -> None:
@@ -346,7 +352,7 @@ def under_load(
     tools = Tools(["kind"], ["kubectl"], ["helm"])
     trial = Trial(tools, lambda _: 0, cluster.read, folder, Platform("localhost", 1, 0))
     version = Version("the base", "base", "base")
-    upgrade = Upgrade(trial, version, folder, {}, {})
+    upgrade = Upgrade(trial, version, folder, {"front": "sha256:n"}, {}, cluster.known)
     upgrade.under_load(Browser(trial.sender()), passage, "the upgrade")
 
 
@@ -379,3 +385,41 @@ def test_a_passage_that_keeps_the_image_of_the_database_admits_nothing(
 ) -> None:
     with pytest.raises(ProductionError, match="1 of 51 requests failed"):
         under_load(Replaced("postgres:new"), tmp_path, monkeypatch)
+
+
+@dataclass
+class ReplacedRedis(Replaced):
+    """The same, of Redis, its pod rendered anew as well: what an entry of the known gaps names."""
+
+    def read(self, command: list[str]) -> tuple[int, str]:
+        code, output = super().read(command)
+        if "endpointslices" in command:
+            return code, output
+        labels = {chartload.COMPONENT: "redis", upgradeknown.TEMPLATE: self.uid}
+        item = json.loads(output)["items"][0]
+        item["metadata"] |= {"name": f"redis-{self.uid}", "labels": labels}
+        item["status"] = {"phase": "Running"}
+        return code, json.dumps({"items": [item]})
+
+
+@pytest.mark.story("US-5110")
+def test_the_refusals_of_the_window_are_admitted_before_the_entry_judges_what_remains(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The other order fails here: the entry would take the refusal of the cache as its own, and
+    # rebuild the tally without the times the window is read against.
+    def signed_in(*_: object) -> None:
+        return None
+
+    monkeypatch.setattr(upgradeknown, "sign_in_again", signed_in)
+    lost = f"{LED_TO_SIGN_IN}: 307 /login"
+    entry = Known("0.4.0", "redis", "#1", "the command of Redis changes")
+    under_load(
+        ReplacedRedis("redis:old", refused="cache", known=(entry,)),
+        tmp_path,
+        monkeypatch,
+        after=lost,
+    )
+    said = capsys.readouterr().out
+    assert "1 of 101 requests refused with WATERFALL_COMPONENT_UNAVAILABLE;cache" in said
+    assert "101 requests were held through the upgrade, none failed but the 1 admitted" in said

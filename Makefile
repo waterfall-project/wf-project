@@ -87,7 +87,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 	check-contract check-back check-back-static check-back-tests coverage-back-merge lint-back typecheck-back imports-back test-back check-front \
 	check-front-code check-front-e2e check-front-image \
 	install-front lint-front typecheck-front test-front build-front prerendered-front generate-client client-up-to-date generate-server-models server-models-up-to-date catalogs \
-	coverage-back coverage-front roadmap check-roadmap check-measures e2e e2e-durations e2e-measure e2e-compat e2e-browsers e2e-chromium e2e-image mirror mirror-sync lot-size measure-reference tracking merge-queue merge-queue-check queue-cancel queue-report \
+	coverage-back coverage-front roadmap check-roadmap check-measures e2e e2e-durations e2e-measure e2e-compat e2e-browsers e2e-chromium e2e-image mirror mirror-sync lot-size measure-reference tracking merge-queue merge-queue-check queue-cancel queue-report browser-age \
 	lint-docker changes gate \
 	check-tools clean
 
@@ -269,7 +269,7 @@ mock-data-up-to-date: ## The versioned volumes and witness readings and writes a
 	@$(WFTOOLS).mockdata --check
 
 mock: mock-spec ## Serve the fake back on http://localhost:4010 (MOCK_PORT), from the contract's examples
-	@$(PRISM) mock $(MOCK_SPEC) --host 0.0.0.0 --port $(MOCK_PORT)
+	@$(PRISM) mock $(MOCK_SPEC) --host 127.0.0.1 --port $(MOCK_PORT)
 
 dev: mock-spec ## Start the front against the fake back (http://localhost:3000)
 	@PRISM_VERSION=$(PRISM_VERSION) $(COMPOSE_DEV) up --build
@@ -503,12 +503,14 @@ measure-core-run: measure-fresh-witness
 # (US-3190/L3); VECTOR=<vector> COUNTS="<count>..." the peak of the reading along one vector. It takes
 # the workstation for itself alone, as measure-core does, and never fails on a figure.
 .PHONY: measure-workbooks
-measure-workbooks: ## Measure what a workbook engendered costs its reader (US-3190/L2b, L3), the workstation for itself alone: the vectors of the workbooks engendered, the time of the judgment of the archive, the members parsed into a tree, the peak of each; VECTOR=<vector> COUNTS="<count>..." the peak resident size along one vector, READER=openpyxl by openpyxl alone, behind the bounds
+measure-workbooks: ## Measure what a workbook engendered costs its reader (US-3190/L2b, L3, US-5100), the workstation for itself alone: the vectors of the workbooks engendered, the time of the judgment of the archive, the members parsed into a tree, the peak of each, the elements counted and the peak of the workbooks checked (counts), the peaks of the process apart that reads each under its limit (apart); VECTOR=<vector> COUNTS="<count>..." the peak resident size along one vector, READER=openpyxl by openpyxl alone, behind the bounds
 	@cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks \
 		$(if $(VECTOR),sweep $(VECTOR) $(COUNTS) $(if $(READER),--reader $(READER)),books)
 	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks preread)
 	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks members)
 	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks peaks)
+	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks counts)
+	@$(if $(VECTOR),,cd $(BACK) && $(exclusive) PYTHONPATH=tests PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.workbooks apart)
 
 # The witness freshly loaded, for a measure: the platform of the slot stopped and its data dropped,
 # started again, bootstrapped (its link discarded) and the witness loaded.
@@ -675,6 +677,7 @@ test-keycloak: ## Start Keycloak on the service platform, apply its realm, and t
 	@$(COMPOSE_SERVICE) up --detach --wait --force-recreate --no-deps keycloak-realm
 	@cd $(BACK) && uv sync --frozen
 	@WATERFALL_TEST_KEYCLOAK_CONTAINER=$$($(COMPOSE_SERVICE) ps --quiet keycloak) && export WATERFALL_TEST_KEYCLOAK_CONTAINER && \
+		WATERFALL_TEST_KEYCLOAK_REALM_CONTAINER=$$($(COMPOSE_SERVICE) ps --quiet keycloak-realm) && export WATERFALL_TEST_KEYCLOAK_REALM_CONTAINER && \
 		cd $(BACK) && WATERFALL_TEST_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) \
 		WATERFALL_TEST_KEYCLOAK_BACKCHANNEL=https://127.0.0.1:$${WATERFALL_KEYCLOAK_PORT:-8443}/auth \
 		SSL_CERT_FILE=$(KEYCLOAK_AUTHORITY) \
@@ -685,8 +688,9 @@ test-keycloak: ## Start Keycloak on the service platform, apply its realm, and t
 
 # --- The chain: one target per family of checks (tools/paths.toml) -----------------
 
-check: ## Run the checks of what the change touches (BASE=origin/main by default)
-	@targets=$$($(WFTOOLS).changes "$(BASE)" --targets) \
+# CHECK_SHARED=all: a path of tools/paths.toml `shared` wakes every family here too, as in the chain.
+check: ## Run the checks of what the change touches (BASE=origin/main; CHECK_SHARED=all for the chain's selection)
+	@targets=$$($(WFTOOLS).changes "$(BASE)" --targets $(if $(filter all,$(CHECK_SHARED)),,--local)) \
 		|| { echo "  the family selection failed: no check ran" >&2; exit 1; }; \
 	for target in $$targets; do \
 		echo "== $$target"; $(MAKE) --no-print-directory $$target || exit 1; \
@@ -925,7 +929,9 @@ roadmap: ## Confront the stories of docs/roadmap with the requirements of the do
 # The paths of the chain play in Chromium alone (e2e-chromium); the browsers of the specification
 # (WF-CMP-0010-A, US-0290) are Chrome and Edge, the channels of Chromium that Playwright installs
 # from the vendors' packages — which a workstation may refuse without its administrator —, Firefox
-# and WebKit, which stands for Safari. Only the part `browsers` of the chain plays them (e2e-compat).
+# and WebKit, which stands for Safari. Only the part `browsers` of the chain plays them
+# (e2e-compat), in the work image, which carries them (deploy/e2e, #5165): this target is a
+# workstation's.
 e2e-chromium: install-front ## Install Chromium, the browser the end-to-end paths run in
 	@$(PNPM) exec playwright install $(PLAYWRIGHT_INSTALL) chromium
 
@@ -973,8 +979,16 @@ e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2
 # answer ends it, an error too: `run-server` serves only the path drawn, so that something listens
 # on the port is all a request to `/` can tell, and a probe of the path itself would be
 # Playwright's to answer.
+# The path is drawn in the shell and handed to the server by the environment, never by an argument:
+# `ps` shows the arguments of `docker run` and of `node` to every user of the host, which `--network
+# host` makes the loopback of (#5336). The shell gives it to the one command that needs it,
+# E2E_BROWSER_PATH, which wftools.e2eimage passes to Docker by name; and Playwright's `run-server`
+# reads `--path` from its arguments alone, so that Node adds it to its own list, after it started,
+# before it hands the list to Playwright's command line: what `ps` reads, the arguments Node was
+# started with, holds no path. The first argument left is the name of the command, as Playwright's.
+e2e-run-server = process.argv.push("--path", "/" + process.env.E2E_BROWSER_PATH); process.argv.splice(1, 0, "cli"); require(require("path").resolve("node_modules/@playwright/test/cli.js"))
 e2e-port-free = python3 -c 'import socket, sys; sys.exit(socket.socket().connect_ex(("127.0.0.1", $(E2E_BROWSER_PORT))) == 0)'
-e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); $(e2e-in-image) node node_modules/@playwright/test/cli.js run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --path /$$secret --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
+e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); E2E_BROWSER_PATH=$$secret $(e2e-in-image) node -e '$(e2e-run-server)' run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
 
 # The paths play against the front built for production (US-0590): built first by build-front, which
 # Next's cache (.next/cache) shortens after the first time, then started by the harness, told it is
@@ -1006,11 +1020,11 @@ e2e-measure: export E2E_BUILT = 1
 e2e-measure: install-front $(call e2e-build) ## The measure of the second of §4.6.2 alone, against the front built for production (US-0110)
 	@$(PNPM_HEAVY) exec playwright test
 
-# The paths tagged @browsers — the grids, the Gantt and the curves — on Chrome, Edge, Firefox and WebKit
-# at 1366 points, and those tagged @mobile — the indicators, read and never written — at 360 points
-# (E2E_PART=browsers, frontend/playwright.config.ts, US-0290): the part `browsers` of the chain, whose
-# image carries the browsers (deploy/e2e, US-4840), where a workstation installs them first
-# (make e2e-browsers). Against the front built for production, as the paths.
+# The paths tagged @browsers — the grids, the Gantt and the curves — on Chrome, Edge, Firefox and
+# WebKit at 1366 points, and those tagged @mobile — the indicators, read and never written — at
+# 360 points (E2E_PART=browsers, frontend/playwright.config.ts, US-0290): the part `browsers` of
+# the chain, in the work image that carries them; a workstation installs them first (make
+# e2e-browsers). Against the front built for production, as the paths.
 e2e-compat: export E2E_PART = browsers
 e2e-compat: export E2E_BUILT = 1
 e2e-compat: export E2E_WORKERS = $(WORKERS)
@@ -1110,7 +1124,8 @@ e2e-service: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end pat
 	@$(if $(SHARD),$(WFTOOLS).e2eparts service-part $(SHARD) > /dev/null)
 	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
 	@$(MAKE) --no-print-directory service-up
-	@$(COMPOSE_SERVICE) up --detach --wait contract-proxy
+	@$(WFTOOLS).rediscommand $$($(COMPOSE_SERVICE) ps --quiet redis)
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait contract-proxy
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
 	@mkdir -p $(FRONT)/.e2e && \
 		E2E_INSTALLATION_LINK=$$($(call run-logged,install,$(INSTALL_LOG),2> $(INSTALL_LOG))) && \
@@ -1148,7 +1163,7 @@ reference-held = held=$$($(COMPOSE_SERVICE) exec --no-TTY postgres psql --userna
 e2e-reference: install-front $(call e2e-build,$(E2E_DEV_SERVER)) ## End-to-end paths of the project `reference` (frontend/e2e/reference/) against the service platform that holds the reference set — make service-reference-restore first —, neither installed nor loaded again, through Prism as a proxy, on the front built for production (needs the secrets of service-up and a browser, make e2e-browsers); TESTS=<arguments of playwright test>, e.g. a file of frontend/e2e/reference/
 	@$(MAKE) --no-print-directory mock-spec MOCK_SPEC=$(PROXY_SPEC)
 	@$(MAKE) --no-print-directory service-up
-	@$(COMPOSE_SERVICE) up --detach --wait contract-proxy
+	@$(RETRIED) $(COMPOSE_SERVICE) up --build --detach --wait contract-proxy
 	@$(reference-held)
 	@mkdir -p $(FRONT)/.e2e && \
 		$(service-harness-env) && \
@@ -1443,6 +1458,9 @@ merge-queue: ## Create the merge queue ruleset of an epic's branch from .github/
 
 merge-queue-check: ## Check that an active ruleset with a merge queue targets an epic's branch (EPIC=EP-nn)
 	@$(WFTOOLS).mergequeue check "$(EPIC)"
+
+browser-age: ## Warn when the Chrome or the Edge of the work image of the paths is more than eight weeks old (wftools.browserage, #7050)
+	@$(WFTOOLS).browserage
 
 queue-cancel: ## Cancel the runs of the chain that the merge queue made stale, in the merge queue only (wftools.queuecancel, US-2800/L7)
 	@$(WFTOOLS).queuecancel

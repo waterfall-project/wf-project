@@ -24,8 +24,9 @@ entry is stale when, among the outcomes of the run, a test it names passed, or, 
 it recognised nothing in a run of the whole suite; a test it names that this part did not run
 (``SHARD``) is not judged, nor is an entry without tests, whose failures may all lie in another
 part, and an entry ``intermittent`` — the collateral of another failure, which lands on whichever
-test runs then — is never stale. A part where no test passed nor failed — all skipped, or none —
-holds nothing: it fails.
+test runs then — is never stale: it names the tests, or the files, where it was seen, so that it
+does not take in every failure its pattern finds (#5149). A part where no test passed nor failed
+— all skipped, or none — holds nothing: it fails.
 """
 
 import json
@@ -169,6 +170,10 @@ def _refusal(data: dict[str, Any]) -> str | None:
         (message is not None and not isinstance(message, str), "its message is a pattern"),
         (not isinstance(data.get("intermittent", False), bool), "intermittent is true or false"),
         (not tests and not message, "it names its tests, or the message of their failure"),
+        (
+            data.get("intermittent") is True and not tests,
+            "an intermittent entry names the tests it was seen in",
+        ),
     )
     return next((said for refused, said in refusals if refused), None)
 
@@ -229,11 +234,26 @@ def judge(run: Sequence[Outcome], known: Sequence[Known], *, whole: bool = True)
     return verdict
 
 
-def report_of(verdict: Verdict, known: Sequence[Known], version: str, part: str) -> list[str]:
+@dataclass(frozen=True, slots=True)
+class Ran:
+    """A run of a part of the family: its part, the report it wrote, what pytest returned.
+
+    ``whole`` says the run is of the whole suite, not of a part of it (``SHARD``).
+    """
+
+    part: str
+    report: Path
+    code: int
+    whole: bool = True
+
+
+def report_of(
+    verdict: Verdict, known: Sequence[Known], version: str, part: str, listed: Path = KNOWN
+) -> list[str]:
     """Write what the verdict says, entry by entry, then failure by failure.
 
     Each entry with what it recognised, then the new failures, the first ones with the end of their
-    message, then the entries that no longer fail.
+    message, then the entries that no longer fail, which leave ``listed``, the list read.
     """
     lines = [
         f"  known, {entry.reason}: {verdict.recognised[index]} failure(s) of {version} ({part})"
@@ -244,28 +264,30 @@ def report_of(verdict: Verdict, known: Sequence[Known], version: str, part: str)
         if number < SHOWN:
             lines += [f"    {line}" for line in outcome.message.splitlines()[-LINES:]]
     lines += [
-        f"  no longer fails, {entry.reason}: {said}; its entry leaves {KNOWN.name}"
+        f"  no longer fails, {entry.reason}: {said}; its entry leaves {listed.name}"
         for entry, said in verdict.stale
     ]
     return lines
 
 
-def judged(version: str, part: str, report: Path, code: int, *, whole: bool = True) -> bool:
+def judged(version: str, ran: Ran, *, known: Path = KNOWN) -> bool:
     """Judge the outcomes a run of a part wrote against the known failures of N, and say it.
 
-    pytest that did not run its tests to their end — interrupted, a usage refused, nothing
-    collected — fails whatever its report holds, which may miss the tests it did not run. So does a
-    run where no test passed nor failed: its tests skipped, it proved nothing. ``whole`` says the
-    run is of the whole suite, not of a part of it (``SHARD``).
+    ``known`` is the list of the known failures, that of the repository unless given. pytest that
+    did not run its tests to their end — interrupted, a usage refused, nothing collected — fails
+    whatever its report holds, which may miss the tests it did not run. So does a run where no test
+    passed nor failed: its tests skipped, it proved nothing.
     """
-    if code not in JUDGED:
+    part = ran.part
+    if ran.code not in JUDGED:
         print(
-            f"{TOOL}: pytest did not run the tests of {part} to their end ({code})", file=sys.stderr
+            f"{TOOL}: pytest did not run the tests of {part} to their end ({ran.code})",
+            file=sys.stderr,
         )
         return False
     try:
-        entries = load(KNOWN.read_text(encoding="utf-8"))
-        run = outcomes(report.read_text(encoding="utf-8"))
+        entries = load(known.read_text(encoding="utf-8"))
+        run = outcomes(ran.report.read_text(encoding="utf-8"))
     except (KnownError, OSError) as error:
         print(f"{TOOL}: {error}", file=sys.stderr)
         return False
@@ -276,8 +298,8 @@ def judged(version: str, part: str, report: Path, code: int, *, whole: bool = Tr
     held = [each for each in entries if each.version == version and each.part == part]
     if others := sorted({each.version for each in entries if each.version != version}):
         print(f"  the known failures of {', '.join(others)} are not judged: N is {version}")
-    verdict = judge(run, held, whole=whole)
-    print("\n".join(report_of(verdict, held, version, part)), flush=True)
+    verdict = judge(run, held, whole=ran.whole)
+    print("\n".join(report_of(verdict, held, version, part, known)), flush=True)
     if not verdict.passed:
         print(
             f"{TOOL}: {part}: {len(verdict.new)} new failure(s) of {version} on the schema of the "

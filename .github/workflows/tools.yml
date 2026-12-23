@@ -9,8 +9,15 @@ name: tools
 on:
   workflow_call:
 
+# Reading packages is what pulling the mirror of the images of Docker Hub is (ci.yml, mirror).
 permissions:
   contents: read
+  packages: read
+
+# The tests that run a container (the door, the egress, the Caddyfile) pull Docker Hub's images from
+# the mirror (tools/tests/dockerdaemon.py), as the jobs of the other families do (#6310).
+env:
+  WATERFALL_MIRROR: ghcr.io/waterfall-project/mirror/
 
 jobs:
   check:
@@ -21,9 +28,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.17"
+          version: "0.14.0"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -61,18 +68,23 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: frontend/package.json
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
       # The store of pnpm is read, never written: front-cache.yml writes it.
       - uses: ./.github/actions/pnpm-store
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.17"
+          version: "0.14.0"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
           cache-dependency-glob: tools/uv.lock
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - run: make check-repo-tools-tests
         env:
           # Not SHARD: the tests run make themselves (back, paths), where SHARD means another thing.

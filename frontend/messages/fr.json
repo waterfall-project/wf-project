@@ -3055,6 +3055,10 @@
       "title": "Session requise",
       "explanation": "L’écran demande une session ouverte : connectez-vous, vous y reviendrez ensuite."
     },
+    "signInRefused": {
+      "title": "Connexion refusée",
+      "explanation": "Le fournisseur d’identité a refusé la connexion : recommencez, et si le refus se répète, contactez un administrateur."
+    },
     "revoked": {
       "title": "Session fermée",
       "explanation": "Votre session a été fermée — déconnexion, désactivation du compte ou retrait de ses rôles : connectez-vous en saisissant à nouveau vos identifiants, vous reviendrez ensuite à l’écran."
@@ -3927,6 +3931,7 @@
     "COMPONENT_UNAVAILABLE": "Un composant du service est indisponible.",
     "WRITE_INTERRUPTED": "L’écriture a été interrompue par un accès concurrent ; rien n’a été enregistré. Réessayez.",
     "INTERNAL_ERROR": "Erreur inattendue du service.",
+    "RESTORE_TEST_FAILED": "Le test de restauration a échoué ou n’a pas eu lieu à temps.",
     "ACCOUNT_DEACTIVATED": "Ce compte est désactivé ; contactez un administrateur.",
     "ACCOUNT_NOT_ADMITTED": "Ce compte n’est pas admis dans Waterfall ; contactez un administrateur.",
     "EMAIL_MISSING": "Le fournisseur d’identité ne tient aucune adresse pour cette personne.",
@@ -3965,6 +3970,7 @@
     "maximum": "Valeur maximale : {maximum}.",
     "pendingUploadsMaximum": "Nombre maximal d’imports en attente : {maximum}.",
     "component": "Composant indisponible : {component}.",
+    "restore_test_reasons": "{count, plural, one {Motif} other {Motifs}} : {reasons}.",
     "expected_format": "Format attendu : {format}.",
     "expected_version": "Version attendue : {version}.",
     "columns": "{count, plural, one {Colonne exigée sans intitulé} other {Colonnes exigées sans intitulé}} : {columns}.",
@@ -4257,6 +4263,19 @@
       "delete_failed": "Effacement refusé",
       "storage_full": "Espace épuisé",
       "timed_out": "Délai dépassé"
+    },
+    "RestoreTestReason": {
+      "backup_unreadable": "Sauvegarde illisible",
+      "manifest_without_inventory": "Manifeste sans inventaire",
+      "not_restored": "Sauvegarde non restaurée",
+      "not_started": "Plateforme de test non démarrée",
+      "not_counted": "Données restaurées non comptées",
+      "projects_differ": "Nombre de projets différent",
+      "marked_revisions_differ": "Nombre de révisions marquées différent",
+      "cost_lines_differ": "Nombre de lignes de coût différent",
+      "identity_accounts_differ": "Nombre de comptes du fournisseur d’identité différent",
+      "indicators_differ": "Indicateurs différents de la sauvegarde",
+      "overdue": "Test non fait à temps"
     },
     "AuditParams": {
       "to_state": {

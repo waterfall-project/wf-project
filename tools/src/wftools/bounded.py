@@ -34,13 +34,18 @@ RESTORE_TEST_OVERRIDE = "WATERFALL_RESTORE_TEST_OVERRIDE"
 """Where ``restore-test.sh`` reads the file that bounds its ephemeral platform, when it is given."""
 
 
-TAGS = re.compile(r"(?<=\s)!(?:reset|override)\s+")
-"""The tags of Compose that merge files (`!reset`, `!override`), which a plain reader refuses."""
+TAGS = re.compile(r"(?<=[:-])([ \t]+)!(?:reset|override)(?![\w-])[ \t]*")
+"""The tags of Compose that merge files (`!reset`, `!override`), which a plain reader refuses.
+
+A tag is one only behind the `:` of a key or the `-` of an item, and the line it ends is kept: a
+`!reset` inside a string is a word of it, and the value an `!override` takes may follow on the
+next line (#5105).
+"""
 
 
-def _load(text: str) -> dict[str, Any]:
+def load(text: str) -> dict[str, Any]:
     """Read a file of Compose, without the tags that say how another file merges with it."""
-    document: Any = yaml.safe_load(TAGS.sub("", text))
+    document: Any = yaml.safe_load(TAGS.sub(r"\1", text))
     return cast("dict[str, Any]", document) if isinstance(document, dict) else {}
 
 
@@ -48,7 +53,7 @@ def services(files: Sequence[Path]) -> list[str]:
     """Return the names of the services the files of Compose declare, in every profile."""
     names: set[str] = set()
     for path in files:
-        document = _load(path.read_text(encoding="utf-8"))
+        document = load(path.read_text(encoding="utf-8"))
         names.update(document.get("services", {}))
     return sorted(names)
 

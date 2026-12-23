@@ -5,10 +5,11 @@
 A part is the i-th of N of the tests, one in N in the order of their collection, each kind counted
 apart (``--shard i/N``, back.yml): the tests on the witness, and the heavy ones off it and on it,
 are spread over all the parts to within one. A test marked ``heavy`` loads a platform of its own,
-two to five minutes on a runner of the chain. pytest-xdist (``--dist worksteal``) hands each of its
-W processes a contiguous slice of the part, cut as it cuts them (``slices``: each in turn takes the
-tests left divided by the processes left, so the slices do not shrink and L, not a multiple of W,
-leaves the longest at the end), and steals from the tail of the longest, never its head.
+two to five minutes on a runner of the chain, or reads a workbook at the bounds whole, near a
+minute. pytest-xdist (``--dist worksteal``) hands each of its W processes a contiguous slice of the
+part, cut as it cuts them (``slices``: each in turn takes the tests left divided by the processes
+left, so the slices do not shrink and L, not a multiple of W, leaves the longest at the end), and
+steals from the tail of the longest, never its head.
 
 The rule: a heavy test off the witness takes the head of a slice, the k-th that of slice k modulo
 W, from the first: it starts at once, while the template of the witness loads. A heavy test on the
@@ -48,8 +49,10 @@ LOADS_THE_WITNESS = "witness_loaded"
 def heavy(item: pytest.Item) -> bool:
     """Tell whether a test is heavy: marked so, or loading the witness itself (``witness_loaded``).
 
-    It loads a platform of its own, over a minute. A test that asks for ``witness_loaded`` is heavy
-    marked or not: a migration test that forgot the mark ended a part past its delay (#6530).
+    It loads a platform of its own, over a minute, or reads a workbook at the bounds whole, near a
+    minute (the two uses of the mark, as in pyproject.toml). A test that asks for
+    ``witness_loaded`` is heavy marked or not: a migration test that forgot the mark ended a part
+    past its delay (#6530).
     """
     names = cast("list[str]", getattr(item, "fixturenames", []))
     return item.get_closest_marker("heavy") is not None or LOADS_THE_WITNESS in names

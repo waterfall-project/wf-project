@@ -192,8 +192,8 @@ Problem:
         declared and typed by `ProblemParams` — `state` and `state_enum`,
         `subordinate_node_ids`, `missing_rates`, `resource_roles`, `projects`, `tasks`,
         `estimate_lines`, `risks`, `subproject`, `columns`, `missing_columns`,
-        `missing_condition`, `missing_permission`, `expected_lock_version`, `component` and
-        `max_length` —,
+        `missing_condition`, `missing_permission`, `expected_lock_version`, `component`,
+        `reasons` and `max_length` —,
         the others remain open; all are described here: `missing_permission` (a `PermissionCode`),
         `missing_condition` (a `CommandCondition`), `conflicting_object_id` and
         `conflicting_object_label` (the object, and its label, that a later modification has
@@ -238,7 +238,9 @@ Problem:
         parameter as `/query/lock_version`, #2232; and, in `params`, the twenty uploads for
         an import an account keeps pending, `20`, when
         `missing_condition` names `pending_uploads_below_limit`, `uploadFile`, WF-DAT-0120;
-        #4423), `component` (a `PlatformComponent`, WF-EXP-0040),
+        #4423), `component` (a `PlatformComponent`, WF-EXP-0040), `reasons` (the reasons of a
+        failed or missed restore test, each a `RestoreTestReason`, `RESTORE_TEST_FAILED`,
+        WF-EXP-0060),
         `expected_format` (an `ExchangeKind`) and `expected_version` (a string) for an import
         file whose format or version is not recognised (`FILE_FORMAT_UNREADABLE`, WF-INTF-0070)
         — absent for an uploaded backup whose archive cannot be read (`uploadFile`,
@@ -909,6 +911,11 @@ ErrorCode:
     # every operation declares; J-07, US-0702/L1).
     - COMPONENT_UNAVAILABLE
     - INTERNAL_ERROR
+    # Also 500, never the response of an operation: the reason for a failed or missed restore
+    # test, which only `SystemStatus.last_restore_test.problem` carries (WF-EXP-0060, #4663).
+    # The field says a failure, not the refusal of a request. `params.reasons` names each reason,
+    # one at least (`RestoreTestReason`).
+    - RESTORE_TEST_FAILED
     # Also 503, without parameter: a write that the database interrupted to resolve a deadlock
     # between two transactions (SQLSTATE `40P01`), under the `ServiceUnavailable` that every
     # guarded operation declares. Nothing is written, the service replays nothing, and the same
@@ -974,6 +981,15 @@ ProblemParams:
       allOf: [{ $ref: schemas/platform.yaml#/PlatformComponent }]
       description: >-
         The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040).
+    reasons:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      description: >-
+        Why the latest restore test failed, or that it did not take place in time, one reason or
+        more, in the order the test met them (`RESTORE_TEST_FAILED`,
+        `SystemStatus.last_restore_test`, WF-EXP-0060; #4663).
+      items: { $ref: schemas/platform.yaml#/RestoreTestReason }
     max_length:
       type: integer
       minimum: 1

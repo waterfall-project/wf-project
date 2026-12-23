@@ -92,7 +92,9 @@ describe("the sign-in route on the identity provider", () => {
     // The cookie of the session the browser held is forgotten here, where the sign-out leads
     // (#724).
     expect(response.headers.getSetCookie()).toEqual([
-      `wf_sign_in_${query.get("state") ?? ""}=1; Path=/auth/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=900`,
+      // Under the prefix __Host-, which demands the whole front: no neighbouring subdomain sets it
+      // (US-5040).
+      `__Host-wf_sign_in_${query.get("state") ?? ""}=1; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=900`,
       "__Host-wf_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
     ]);
   });

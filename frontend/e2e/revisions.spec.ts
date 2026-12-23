@@ -20,6 +20,7 @@ import { LOADED, MARKING, WORKING } from "./bounds";
 import { columnsOf, hideColumns, showColumns } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
+import { FOLLOWING_ONE, MARKING_TASK, PANEL } from "./names";
 import { SECOND_TASK_DAYS, seedPlanning } from "./planning-seed";
 import { reachByKeyboard } from "./reach-by-keyboard";
 import { rowAt, scrollToFoot } from "./scroll";
@@ -433,12 +434,12 @@ test("a finish pushed from the planning is read modified, with the date of the b
   await marking.getByRole("textbox", { name: "Nom de version" }).fill("v1.0");
   await marking.getByRole("button", { name: "Marquer", exact: true }).click();
   await expect(commands.getByRole("form")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Tâches et messages\s: 1 tâche suivie/ }).click();
+  await page.getByRole("button", { name: FOLLOWING_ONE }).click();
   const task = page
-    .getByRole("dialog", { name: "Tâches et messages" })
+    .getByRole("dialog", { name: PANEL })
     .getByRole("region", { name: "Tâches de fond" })
     .getByRole("listitem")
-    .filter({ hasText: "Marquage d’une révision « v1.0 »" });
+    .filter({ hasText: `${MARKING_TASK} « v1.0 »` });
   await expect(task.getByText("Réussie")).toBeVisible({ timeout: MARKING });
   await task.getByRole("button", { name: "Recharger l’écran" }).click();
   const opened = page.url();

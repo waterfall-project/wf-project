@@ -9,16 +9,19 @@ is not published. The trial (``make check-production``, US-2800) therefore start
 lives for the run (``deploy/compose/compose.registry.local.yaml``, on 127.0.0.1 and a port Docker
 picks), pushes the three images to it, reads the digest each push says, and starts the platform
 from that registry (``WATERFALL_REGISTRY``) by those digests, as an operator does from ghcr.io.
+Digests given, the publication's, it starts no registry, and runs the images of ghcr.io by them
+(``digests_of``, ``local_images``, moved here from ``wftools.production``, #4988).
 """
 
 import re
 from typing import TYPE_CHECKING
 
 from wftools import REPOSITORY
-from wftools.images import IMAGES, Image, reference
+from wftools.images import DIGEST, IMAGES, Image, digest_variable, reference
+from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping, Sequence
 
     Run = Callable[..., int]
     Read = Callable[[list[str]], tuple[int, str]]
@@ -43,20 +46,37 @@ def compose(project: str) -> list[str]:
 
 
 def start(run: Run, read: Read, project: str = PROJECT) -> str:
-    """Start the registry; return the address Docker reaches it at, ``localhost:<port>``."""
+    """Start the registry; return the address Docker reaches it at, ``localhost:<port>``.
+
+    A registry that does not start, or that gives no port, is stopped before the error is raised:
+    its container, published on the loopback, would else stay and mask the next run (#4987).
+    """
     if code := run([*compose(project), "up", "--detach", "--wait", "--quiet-pull"]):
+        stop(run, project)
         message = f"the registry of the trial does not start (exit {code})"
         raise RegistryError(message)
     code, said = read([*compose(project), "port", "registry", str(PORT)])
     if code != 0 or not (found := ADDRESS.search(said.strip())):
+        stop(run, project)
         message = f"the registry of the trial gives no port: {said.strip()!r}"
         raise RegistryError(message)
     return f"localhost:{found['port']}"
 
 
-def stop(run: Run, project: str = PROJECT) -> None:
-    """Remove the registry, and what it holds."""
+def targets(where: str, tag: str) -> list[str]:
+    """Return the local tags a push to the registry puts on the images, ``where`` being its path."""
+    return [f"{where}/{image.package}:{tag}" for image in IMAGES]
+
+
+def stop(run: Run, project: str = PROJECT, tags: Sequence[str] = ()) -> None:
+    """Remove the registry, and what it holds, and the local ``tags`` its pushes put on images.
+
+    Removing a tag of an image that has others only untags it; one that was never put is no error
+    that matters here.
+    """
     run([*compose(project), "down", "--volumes"])
+    if tags:
+        run(["docker", "rmi", *tags])
 
 
 def pushed(image: Image, tag: str, address: str, read: Read) -> str:
@@ -81,3 +101,48 @@ def publish(tag: str, address: str, read: Read) -> dict[str, str]:
 def location(address: str) -> str:
     """Return what ``WATERFALL_REGISTRY`` says to the Compose: where the images of the trial are."""
     return f"{address}/{NAMESPACE}"
+
+
+def digests_of(environment: Mapping[str, str], pushed: Mapping[str, str]) -> dict[str, str]:
+    """Return the variable that designates each image by its digest: the three given, or none.
+
+    Given, they are the publication's; none given, those of the images the trial pushed to its own
+    registry, by name of image. Two of three would run images of two origins.
+    """
+    given = {digest_variable(image): environment.get(digest_variable(image)) for image in IMAGES}
+    if any(given.values()) and not all(given.values()):
+        message = f"give the digests of the three images, or none: {', '.join(given)}"
+        raise ProductionError(message)
+    found = {
+        variable: value or pushed.get(image.name, "")
+        for (variable, value), image in zip(given.items(), IMAGES, strict=True)
+    }
+    for variable, value in found.items():
+        if not DIGEST.fullmatch(value):
+            message = f"{variable} is not the digest of an image (sha256:…): {value!r}"
+            raise ProductionError(message)
+    return found
+
+
+def local_images(
+    given: Mapping[str, str],
+    tag: str,
+    run: Run,
+    read: Read,
+    project: str = PROJECT,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return what the trial adds to its environment, and the digest of each image it pushed.
+
+    Digests given: nothing is added, they are those of ghcr.io's. None: the images of the tag,
+    built here, are pushed to the registry of the trial, under ``project``, which Compose reads them
+    from by the digests the pushes said.
+    """
+    if any(given.get(digest_variable(image)) for image in IMAGES):
+        return {}, {}
+    address = start(run, read, project)
+    try:
+        digests = publish(tag, address, read)
+    except RegistryError:
+        stop(run, project, targets(location(address), tag))
+        raise
+    return {"WATERFALL_REGISTRY": location(address)}, digests

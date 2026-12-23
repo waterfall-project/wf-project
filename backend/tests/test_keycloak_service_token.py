@@ -1,26 +1,33 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The token of the service account of the API on the Keycloak of the platform: its renewal.
+"""The token of the service account of the API on the Keycloak of the platform, renewed and usable.
 
 Run by ``make test-keycloak``, with the variables of ``test_keycloak_authentication.py``, whose
 helpers it takes. The token the API holds is renewed when the realm refuses it before its time
 (#670), and shortly before it expires.
+
+``keycloak_admin`` is left out of the measure of the back and measured by ``make test-keycloak``
+(``coverage-keycloak.toml``): the refusal of a token the realm lends in no usable form — the branch
+that raises ``IdentityProviderError`` in ``_service_token`` — is held here too, so that this measure
+runs it (US-5160, #5039). The realm itself always lends a usable token; the answers it would not are
+played on its back channel.
 """
 
 import time
 from contextlib import closing
 from typing import TYPE_CHECKING, Any
 
+import httpx2
 import keycloak_support
 import pytest
 from test_keycloak_authentication import NOBODY
 from test_keycloak_platform import DIRECTORY_EMAIL, served_settings
 
-from waterfall.platform.keycloak import Keycloak
+from waterfall.platform.keycloak import IdentityProviderError, Keycloak
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 
 if TYPE_CHECKING:
-    import httpx2
+    from collections.abc import Iterator
 
     from waterfall.platform.settings import ServiceSettings
 
@@ -107,3 +114,67 @@ def test_the_token_of_the_service_account_is_renewed_shortly_before_it_expires(
         now[0] += 1
         assert client.read_account(NOBODY) is None
         assert counting.tokens == 2
+
+
+class Lending(Keycloak):
+    """The client of the realm, whose answer to a request for a token is the one it is given."""
+
+    def __init__(self, settings: ServiceSettings, body: bytes) -> None:
+        """Lend what ``body`` says, with the status 200, to each request for a token."""
+        super().__init__(settings)
+        self.body = body
+
+    def send(self, method: str, path: str, **options: Any) -> httpx2.Response:
+        """Answer the request for a token with the body; send any other to the realm."""
+        if path != f"{self.protocol}/token":
+            return super().send(method, path, **options)
+        request = httpx2.Request(method, f"https://keycloak.test{path}")
+        return httpx2.Response(200, content=self.body, request=request)
+
+
+@pytest.fixture
+def keycloak_lending(
+    settings: ServiceSettings, request: pytest.FixtureRequest
+) -> Iterator[Keycloak]:
+    """Give a client of the realm that lends the body the test is parametrized with."""
+    client = Lending(settings, request.param)
+    yield client
+    client.close()
+
+
+@pytest.mark.story("US-5160")
+@pytest.mark.parametrize(
+    "keycloak_lending",
+    [
+        b"{}",
+        b"not a document",
+        b'["a token"]',
+        b'{"expires_in": 300}',
+        b'{"access_token": "", "expires_in": 300}',
+        b'{"access_token": 7, "expires_in": 300}',
+        b'{"access_token": "a-token"}',
+        b'{"access_token": "a-token", "expires_in": true}',
+        b'{"access_token": "a-token", "expires_in": "300"}',
+        b'{"access_token": "a-token", "expires_in": NaN}',
+        b'{"access_token": "a-token", "expires_in": Infinity}',
+    ],
+    ids=[
+        "empty document",
+        "not a document",
+        "not an object",
+        "no token",
+        "empty token",
+        "token not a string",
+        "no lifetime",
+        "lifetime a boolean",
+        "lifetime a string",
+        "lifetime not a number",
+        "lifetime infinite",
+    ],
+    indirect=True,
+)
+def test_a_token_the_realm_lends_in_no_usable_form_is_a_defect_of_the_platform(
+    keycloak_lending: Keycloak, settings: ServiceSettings
+) -> None:
+    with pytest.raises(IdentityProviderError, match="answered no usable token"):
+        KeycloakAdmin(keycloak_lending, settings).close_sessions(NOBODY)

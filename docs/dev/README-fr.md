@@ -557,7 +557,9 @@ premier (#887) ; le navigateur le prend aussi de `http://localhost` ou `http://1
 tournent les parcours et le poste, comme tout témoin `Secure`. `/login?next=…` tire un `state`, un
 nonce et un vérificateur PKCE (S256), les garde dans Redis avec l'écran visé — déjà passé par
 `returnTarget` — quinze minutes au plus, donne au navigateur un témoin lié à ce `state`
-(`wf_sign_in_<state>`, limité à `/auth/callback`, quinze minutes), et l'envoie à la page de
+(`__Host-wf_sign_in_<state>`, `Path=/` que son préfixe exige, quinze minutes : un sous-domaine
+voisin ne peut en poser un pour le `state` d'un retour qu'il détient, US-5040), et l'envoie à la
+page de
 connexion de Keycloak. `/auth/callback` exige ce témoin — un retour porté à un autre navigateur n'y
 ouvre aucune session et recommence la connexion, sans toucher à la demande (RFC 9700, §4.7) —,
 reprend la demande par son `state`, une seule fois, échange le code, vérifie le nonce du jeton
@@ -565,7 +567,7 @@ d'identité, ouvre la session — ses jetons dans Redis pour la durée que Keycl
 `refresh_expires_in` — et mène à l'écran visé, son adresse entière ; un `state` inconnu, déjà
 employé ou trop vieux recommence la connexion ; une connexion que le royaume refuse — une erreur au
 retour, un code refusé, un nonce faux — mène à l'accueil sans session, jamais à `/login`, que la
-session de Keycloak bouclerait, et laisse un témoin court (`wf_sign_in_refused`, quelques minutes,
+session de Keycloak bouclerait, et laisse un témoin court (`__Host-wf_sign_in_refused`, quelques minutes,
 `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) qu'une connexion réussie efface (#2914). Keycloak ou
 Redis injoignable, ou Keycloak muet au-delà du délai, `/login` et `/auth/callback` mènent à
 `/login/unavailable` en oubliant le témoin `__Host-wf_session` — la page relirait sinon Redis pour
@@ -591,9 +593,12 @@ lien (`decode`) ; c'est `requestBearer` qui en décide, une fois pour les écran
 coquille — le compte de la mise en page, l'installation qui décide la langue — exceptées :
 `serverClient({ session: "optional" })` les fait partir sans jeton, pour que la page « service
 injoignable » (`/login/unavailable`) se rende au lieu de mener à la connexion, qui bouclerait. Seul
-le témoin `wf_sign_in_refused`, laissé par une connexion que le royaume a refusée, fait partir sans
-jeton une requête sans témoin de session, et un 401 de l'API (`SignedOut`), comme le refus d'un
-jeton vivant, offre la connexion par un lien sans y mener seul : y mener bouclerait. Sur un 401
+le témoin `__Host-wf_sign_in_refused`, laissé par une connexion que le royaume a refusée, change l'écran
+d'une requête sans témoin de session, qui ne part pas davantage (`SignInRefused`) : l'écran dit que
+le fournisseur d'identité a refusé la connexion (`failure.signInRefused`, l'écran de panne comme
+« Introuvable ») et offre de recommencer par un lien, sans y mener seul : y mener bouclerait ; une
+écriture est `signed_out`, comme le dirait le 401 de l'API (US-5040). Un 401 de l'API
+(`SignedOut`), refus d'un jeton vivant, offre de même la connexion par un lien. Sur un 401
 `SESSION_REVOKED` seulement — un jeton d'une connexion antérieure à la fermeture des sessions du
 compte —, ce lien, l'écran de panne (`failure.revoked`) comme l'avis d'une action, mène à
 `/login?next=…&reauthenticate=1`, que `/login` envoie au royaume avec `prompt=login` : Keycloak,
@@ -1087,6 +1092,9 @@ compte », désactivé par défaut) : la mise en page racine lit la préférence
 passe par `ChartPatternsProvider` (`chart/patterns.tsx`) ; `Chart` la lit seul et la met dans la
 palette (`ChartPalette.patterns`) que reçoit l'option, ce qui fait suivre l'export à la préférence
 de qui exporte. Le Gantt et les chronologies gardent leurs marques (`readPalette` sans préférence).
+À 360 points, les barres d'un plan de charge d'une quarantaine de mois sont trop étroites pour
+montrer leur motif ; le tableau des valeurs, sous le graphique, donne les montants de chaque rôle
+(limite acceptée, #7218).
 
 Le plan de charge du projet (`…/workload`, FBS-4.4.4) est branché sur le service (EP-07, US-1520) :
 la page ne porte plus la note de la maquette (`MockupNotice`), `getProjectWorkload` rend la charge,
@@ -3520,10 +3528,9 @@ ses parcours contre le front de production, et pose les deux variables à son fr
 - `make dev` : le front (`http://localhost:3000`) contre le faux back, par
   `deploy/compose/compose.dev.yaml`. Le front ne connaît que l'adresse de l'API,
   `WATERFALL_API_ADDRESS` : à partir d'EP-03, la même variable désigne le vrai service.
-  `make dev-down` l'arrête. Le faux back garde le cache de npm, où `npx` a mis prism, dans
-  le volume nommé `mock-npm`, monté sur le répertoire de l'utilisateur 1000 de l'image, qui
-  en est propriétaire : prism n'est téléchargé qu'au premier démarrage.
-  `docker volume rm waterfall-dev_mock-npm`, la plateforme arrêtée, l'oublie.
+  `make dev-down` l'arrête. Le faux back se construit de `deploy/compose/mock.Dockerfile`, prism
+  installé du verrou `deploy/compose/prism/package-lock.json`, et n'écoute que sur la boucle locale
+  du poste (`127.0.0.1:4010`) ; le front reste joignable depuis un autre poste (#481, ci-dessous).
 - Le front s'ouvre à `localhost` et à `127.0.0.1`. Pour l'ouvrir depuis un autre poste, à
   l'adresse de celui-ci sur le réseau, la déclarer dans `WATERFALL_DEV_ORIGINS` (des hôtes
   séparés par des virgules), à l'appel ou dans `deploy/compose/.env`, que git ignore :
@@ -3569,7 +3576,7 @@ commande.
 
 | Commande                                                                | Ce qu'elle fait                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make check BASE=origin/epic/EP-nn`                                     | les contrôles de ce que la modification touche, fichiers non commités compris : à lancer avant de pousser                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `make check BASE=origin/epic/EP-nn`                                     | les contrôles de ce que la modification touche, fichiers non commités compris : à lancer avant de pousser. Le palier local ne paie pas toutes les familles pour un chemin de `shared` (`tools/paths.toml`) : il ne réveille que `check-repo-tools` et celles des autres chemins, le dit sur la sortie d'erreur, et laisse le reste à la CI, dont la sélection ne change pas ; `make check CHECK_SHARED=all BASE=…` garde le palier local entier (US-5160d) |
 | `make check-all`                                                        | toutes les familles de contrôles                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `make check-<famille>`                                                  | une famille : `repo`, `spec`, `contract`, `back`, `front`, `front-image`, `roadmap`, `keycloak`, `service`, `production`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `make changes BASE=…`                                                   | les familles qu'une modification touche                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -3583,7 +3590,7 @@ commande.
 | `make service-purge`                                                    | dépose à la main la purge de ce qui a expiré sur la plateforme de service démarrée (`waterfall-worker schedule`, dans le conteneur du service `scheduler`, avec un intervalle de purge d'une seconde, qui ne règle que la purge : une lecture des comptes dont la dernière a plus d'un jour est déposée aussi) : le worker l'exécute — comptes rendus d'import échus, dépôts échus, exports de plus de vingt-quatre heures, historique des sessions de plus de `WATERFALL_UNDO_RETENTION_HOURS` heures (12 par défaut), tâches terminées depuis plus de `WATERFALL_BACKGROUND_TASK_RETENTION_DAYS` jours (30 par défaut), et les objets que plus aucune ligne ne désigne sous `uploads/` et `exports/` ; aucune purge n'est déposée tant qu'une autre est en file ou en cours |
 | `make measure-core`                                                     | lance la mesure du cœur dans le processus (`backend/measure/`, US-2210, EP-26), sans HTTP ni Keycloak, sur la base de la plateforme de service du créneau, qu'elle remet d'abord à zéro — arrêtée, ses données supprimées (`service-down WATERFALL_RESET_DATA=yes`), puis démarrée, amorcée et le témoin chargé (`service-up`, `service-install`, `service-witness`), les secrets de `service-up` attendus dans l'environnement — : une lecture entière de PRJ-001 seule, puis avec `kinds=task` ; la même sous profil, par étape (lecture, corps, sérialisation), avec la part de PostgreSQL ; par plusieurs fils et par plusieurs processus ; le rapport d'une saisie — un libellé, une durée qui redate — à une lecture ; l'ouverture d'une révision ; la dernière révision marquée lue entière depuis ses lignes, puis gardée et lue depuis ce qui est gardé, entière et projetée, la taille gardée et le volume qu'en garderait une plateforme aux volumes du §4.6.2, et le marquage de la révision en cours suivi de la garde de sa structure principale (US-2270) ; la comparaison de la révision en cours à la révision marquée qu'elle copie — ce qu'elle vérifie —, entière depuis les lignes des deux structures (avant l'option 1 de #3168, la quantité sur laquelle se lit son seuil), entière depuis la lecture gardée de la base (après l'option 1, comme la grille du devis la demande) et sur ses tâches depuis les lignes (`kinds=task`, comme la grille du planning la demande), découpée en la part de ses deux lectures, de l'union — par soustraction, les deux chronométrées dans un ordre qui alterne, leurs dispersions données et une union sous zéro signalée — et du corps, et le compte des nœuds qui diffèrent, par nature et par marque, sur ceux de l'union (US-2390, l'option 3 de #3168) ; ce que coûtent les entrées du cache des indicateurs du jour, une par maille, dans le Redis du créneau (`WATERFALL_REDIS_PASSWORD`, `WATERFALL_REDIS_PORT`) — leur taille, la lecture de la maille du projet contre celle de toutes les mailles, à froid et à chaud, celle de toutes extrapolée linéairement à 10, 50 et 100 sous-projets (US-2420, #3628) ; la fusion d'un différentiel que la mesure ouvre elle-même, une durée saisie dedans, dans la révision en cours, puis la survenance d'un risque identifié du projet, relevées sans objectif (US-2650/L2, EP-08) ; les unités de durée écrites, les heures d'un jour avancées d'une demi-heure, et un taux de l'année de la révision en cours relevé d'un centime, pour une catégorie de main-d'œuvre que ses lignes emploient (ce qui ne rechiffre que les révisions en cours de l'année qui n'en gardent pas le taux), puis le calendrier par défaut désigné de nouveau après un autre, comme le parcours des ressources le remet, et les heures de son lundi déplacées d'une demi-heure, relevés sans objectif (US-3090/L4) ; les branches (US-4870, EP-45), sur PRJ-001 et sur le projet de vingt risques que `waterfall-api load-branches` écrit à côté du témoin, par les interfaces, chargé après lui seulement quand `ONLY` nomme `branches` (sans `ONLY`, la part se joue en dernier et dit ce projet absent : la mesure d'une version reste celle du témoin seul) — le marquage, l'ouverture d'une révision après lui, la recomposition d'un devis propre élagué, l'ouverture d'une révision après la fusion d'un avenant, la mise à jour d'un devis propre entier et l'ouverture de sa grille, chacun avec ses lignes écrites par table et par structure, et combien de temps le marquage tient ses verrous de ligne sur une tâche ou un nœud, de son premier verrou à la fin de la transaction, rapporté au délai de 10 s de l'API (#6753) —, l'ouverture décomposée : le rejeu de chaque structure par nature, puis, dans des passages à part ouverts comme propriétaire des tables (`WATERFALL_POSTGRES_PASSWORD`) qui reprennent le rôle du service, la part de chaque déclencheur, de chaque clé étrangère et des instructions par table, lue dans les plans d'`auto_explain` ; `make measure-core ONLY=branches JSON=docs/measures/branches/<nom>.json` rejoue le rapport d'EP-45, sans objectif. Les identifiants des structures se lisent dans la base ; chaque écriture est annulée, la mesure suivante part du même témoin. Le rapport s'écrit lisible, et en JSON avec `JSON=<fichier>` ; `RUNS=<n>` règle les passages identiques de la lecture entière, de la saisie et de l'ouverture de révision (cinq : leur dispersion dit ce qu'un écart doit dépasser pour être un gain), chacun après un passage d'échauffement qu'on ne compte pas ; le profil et les vagues de lectures par fils et par processus n'ont qu'un passage, ce que le rapport dit, et les vagues échauffent chaque fil et chaque processus et assurent une lecture à chacun ; `ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches"` n'en joue qu'une part. Les saisies annulées laissent des tuples morts dans les tables du témoin, ce qu'une longue série peut montrer : la mesure suivante repart d'un témoin rechargé. Elle prend le poste pour elle seule (`$(exclusive)`, « Le poste pour une mesure seule ») : toutes les exécutions lourdes des autres livreurs attendent sa fin. Elle n'échoue jamais sur une durée et la chaîne ne la joue pas. Le paquet est typé et analysé comme `src/waterfall` (Ruff, Pyright), absent de l'image du back et de la couverture |
 | `make measure-reference`                                                | assemble `docs/measures/reference.json` depuis le JSON de `make measure-core` (`CORE=<fichier>`) et celui de `make measure` (`JOURNEY=<fichier>`), sans toucher une durée, avec la cible de l'API pour ouvrir une grille, le commit mesuré et la date de prise (« La référence, et le gain d'un lot ») ; refuse l'absence de `CORE` ou de `JOURNEY` |
-| `make measure-workbooks`                                                | mesure ce qu'un classeur engendré coûte à son lecteur (`backend/measure/workbooks.py`, US-3190/L2b, EP-33, « Les bornes des classeurs »), sur les seuls classeurs qu'elle engendre — ceux de `backend/tests/workbook_bombs.py`, des writers d'export, des supports de tests et les prototypes de la spécification —, jamais un fichier déposé : sans `VECTOR`, les vecteurs de ces classeurs (chaînes partagées, éléments d'une chaîne, texte, listes de `styles.xml`, noms définis, lignes et cellules) et le temps qu'ajoute le jugement de l'archive sur l'export de 10 000 lignes et l'extraction de 18 000 lignes ; `VECTOR=<vecteur> COUNTS="<nombre>…"`, le pic de la lecture d'un devis enflé le long d'un vecteur, chaque point dans un processus neuf (taille résidente de crête, et `tracemalloc` à part). Une ligne JSON par point ; elle prend le poste pour elle seule (`$(exclusive)`), n'échoue jamais sur un chiffre et la chaîne ne la joue pas |
+| `make measure-workbooks`                                                | mesure ce qu'un classeur engendré coûte à son lecteur (`backend/measure/workbooks.py`, US-3190/L2b, EP-33, « Les bornes des classeurs »), sur les seuls classeurs qu'elle engendre — ceux de `backend/tests/workbook_bombs.py`, des writers d'export, des supports de tests et les prototypes de la spécification —, jamais un fichier déposé : sans `VECTOR`, les vecteurs de ces classeurs (chaînes partagées, éléments d'une chaîne, texte, listes de `styles.xml`, noms définis, lignes et cellules) et le temps qu'ajoute le jugement de l'archive sur l'export de 10 000 lignes et l'extraction de 18 000 lignes, les membres lus en arbre, le pic de chacun, les éléments comptés et le pic des classeurs vérifiés aux bornes (`counts`, US-3190/L3), et les pics du processus à part qui lit chaque classeur sous sa limite, son espace d'adressage (`VmPeak`, que borne `RLIMIT_AS`) et sa taille résidente, et le poids des lignes qu'il rend au processus qui sert, à ce qu'elles y occupent et non à ce qu'elles demandent (`rows`, #6832), que la même limite y borne, avec, pour comparaison, l'espace d'adressage d'un interpréteur nu (`apart`, US-5100) : la plus haute crête `VmPeak` du processus à part sur les classeurs aux bornes, et les lignes les plus lourdes, arrondies au palier de 64 Mio au-dessus, est la valeur par défaut de `WATERFALL_WORKBOOK_MEMORY`, que la commande permet de refaire ; `VECTOR=<vecteur> COUNTS="<nombre>…"`, le pic de la lecture d'un devis enflé le long d'un vecteur, chaque point dans un processus neuf (taille résidente de crête, et `tracemalloc` à part). Une ligne JSON par point ; elle prend le poste pour elle seule (`$(exclusive)`), n'échoue jamais sur un chiffre et la chaîne ne la joue pas |
 | `make service-up`, `make service-down`                                  | démarre, arrête la plateforme de service (`deploy/compose/compose.service.yaml` : PostgreSQL, Redis, le stockage objet Garage et ses compartiments, les migrations, l'API, le worker et le planificateur de ses tâches, le service de la restauration, Keycloak derrière son frontal HTTPS et son royaume, appliqué de nouveau à chaque démarrage par `keycloak-realm`, qui reste démarré pour le réappliquer après une restauration, OpenLDAP, Mailpit) ; elle exige ses secrets dans l'environnement (ci-dessous), et `service-down WATERFALL_RESET_DATA=yes` supprime aussi ses bases, son stockage, son annuaire et l'autorité de son frontal ; `service-up` refuse un volume PostgreSQL d'une autre majeure que 18, en affichant le refus de `postgres-volume`, qui dit ce remède (US-1130)                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `make keycloak-authority`                                               | copie hors de la plateforme la racine de l'autorité du frontal de Keycloak, dans `deploy/compose/.authority/root.crt`, que git ignore ; `service-up` et `test-keycloak` le font à chaque démarrage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `make e2e-service`                                                      | les parcours du projet Playwright `service` (`frontend/e2e/service/`), et ceux de `shared` (l'étiquette `@shared`), contre le vrai service, par Prism en mandataire (« Un parcours de bout en bout ») ; mêmes secrets que `service-up`, et le navigateur de `make e2e-chromium` ; il charge le témoin après l'amorçage, comme `make service-witness` ; `TESTS=<arguments de playwright test>` : un fichier seul joue aussi `installation`, et, s'il porte un parcours `@realm-wide` ou `@platform-wide`, les projets dont dépend le sien (`service`, `shared`, `shared-serial`) ; `TESTS="--no-deps --project=shared --project=realm e2e/reference-resources.spec.ts e2e/service/reference-manager.spec.ts"` ne joue que ces fichiers, sans `installation` (sur une installation déjà jouée) ; `SHARD=i/N` (N d'au moins 2, pas avec `TESTS`) ne joue que le i-ième de N morceaux, sur sa plateforme : les N-1 premiers se partagent `service` et `shared` par durée mesurée (`tools/e2e-service-durations.json`), le dernier joue `shared-serial`, `realm` et `restoration`, seuls                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -3857,7 +3864,7 @@ qu'avec `FIRST_LOT` : un `lot unique` n'a pas d'issue propre), et une US déjà 
 `REPLACE_DEPENDENCY='<ancien>=<nouveau>'` remplace la mention de l'ancien lot dans « Dépend de » de
 toutes les lignes où elle paraît, sauf celle du lot nouveau lui-même, retire avec elle le ` #n` qui
 la suit (l'issue de l'ancien lot ne reste jamais sur le nouveau), dit combien de lignes ont changé
-et refuse quand aucune ne porte l'ancien. `LOT` reconnaît `US-0820b`, `US-1270/L2b` et une cellule
+et refuse quand aucune ne porte l'ancien. `LOT` reconnaît `US-0820b`, `US-1270/L2b` (la lettre va de `b` à `z` : `US-5010c`, `US-1120/L2c`) et une cellule
 `lot unique (#1840)` ou `lot unique — en dernier`. Les colonnes se repèrent par leur en-tête ; la
 cible refuse, code non nul et corps inchangé, une ligne qu'elle ne trouve pas, une valeur vide ou à
 saut de ligne et une ligne du tableau plus courte que son en-tête ; un `|` d'une valeur est
@@ -4526,7 +4533,9 @@ Le palier complet vise moins de huit minutes dans la file pour son travail le pl
   Playwright (`mcr.microsoft.com/playwright`) à la version de `@playwright/test` que résout
   `frontend/pnpm-lock.yaml`, épinglée par son empreinte, avec `make`, le Python de
   `tools/.python-version` en `python3`, pnpm à la version de `packageManager` et le client de
-  Docker : Chromium et ses paquets système y sont, rien ne vient du miroir d'Ubuntu, dont le débit
+  Docker : Chromium et ses paquets système y sont, comme Chrome et Edge, d'une couche à eux (les
+  paquets de Google et de Microsoft d'une version, par leur empreinte, extraits : le travail
+  `browsers` n'installe rien, #5165) ; rien ne vient du miroir d'Ubuntu, dont le débit
   et la réponse ne sont pas les nôtres (#472, #2913). Elle est construite pour amd64 seulement,
   l'architecture des runners et des postes. Elle est publiée sur `ghcr.io/waterfall-project/e2e`,
   étiquetée par l'empreinte de son répertoire, et demandée au registre (`make e2e-image`), dès
@@ -4649,9 +4658,11 @@ Règles des workflows :
   empreinte, comme pandoc dans `spec.yml`.
 - Dependabot propose chaque mois, par une pull request par écosystème, les mises à jour de
   ce qu'il suit : les Actions — celles des workflows et celles des actions locales,
-  `.github/actions/*` —, uv (`/backend`, `/tools`), npm (`/frontend`), Maven (l'extension de
+  `.github/actions/*` —, uv (`/backend`, `/tools`), npm (`/frontend`, avec `/deploy/compose/prism`,
+  le verrou de Prism des images du faux back, dans la même pull request), Maven (l'extension de
   Keycloak) et les images de Docker Hub par leur manifeste, `deploy/images` (plus haut) — avec
-  `deploy/e2e`, l'image de travail des parcours, qui n'a pas de préfixe — ; les mineures et les
+  `deploy/e2e`, l'image de travail des parcours, qui n'a pas de préfixe, et `/backend`, d'où
+  l'image du back copie uv, de l'image de la même empreinte que celle de `deploy/e2e` — ; les mineures et les
   correctifs d'un écosystème arrivent groupés, chaque majeure dans la sienne, sous le préfixe
   `Chaîne :`. Les dépendances `org.keycloak` et `jakarta.ws.rs-api` de l'extension sont
   ignorées : elles suivent l'image de Keycloak. La majeure de TypeScript n'a pas de règle
@@ -4660,11 +4671,48 @@ Règles des workflows :
   Dependabot : une action ou une image épinglée dans un répertoire qu'aucune entrée de
   `.github/dependabot.yml` ne nomme (un test des outils tient que ceux des actions et de
   `deploy/e2e` le sont, et qu'une action a la même empreinte partout), `packageManager` du
-  front, l'uv et le client PostgreSQL de l'image `wf-project-backend`
+  front, le client PostgreSQL de l'image `wf-project-backend`
   (et sa clé, `backend/pgdg.asc`), les runners et le pandoc de la chaîne, et
   `maven.compiler.release` du `pom.xml` de l'extension,
   qui reste à 21 exprès (le Java de l'image de Keycloak, pas le JDK de construction) : il se
   relève quand cette image change de Java.
+- **Une mise à jour de sécurité que Dependabot dit impossible** (`security_update_not_possible`,
+  #3724) : la version corrigée d'une dépendance transitive est hors de ce que son parent admet
+  (c'est arrivé à `vite`, `undici`, `minimatch`, `lodash`, `uuid`), et Dependabot abandonne sans
+  rien proposer. Le geste est un `override` de pnpm, dans `frontend/pnpm-workspace.yaml`, sous
+  `overrides` : la version corrigée, avec un accent circonflexe pour rester dans la majeure que le
+  parent supporte, et un **commentaire** qui dit l'avis qu'il ferme (`GHSA-…`), le parent qui tire
+  la dépendance et pourquoi celui-ci ne suit pas ; puis `pnpm install`, qui réécrit le verrou. Il se
+  **retire quand le parent suit** : à chaque montée du parent (`pnpm why <paquet>` dit qui tire quoi),
+  on l'essaie sans l'`override`, et on le supprime si le verrou reste sur la version corrigée. Un
+  `override` qui touche l'arbre de Prism (`lodash`, `uuid`) se recopie dans `overrides` de
+  `deploy/compose/prism/package.json`, que les images du faux back installent par `npm ci` : un test
+  des outils (`test_buildsources.py`) tient que les deux listes disent la même chose. N'en relève pas une
+  alerte dont la version corrigée casserait le parent : l'alerte 68, `@faker-js/faker`, reste
+  ouverte, parce qu'un `override` vers faker 10 casserait Prism (`postman-collection` le charge en
+  CommonJS, et faker 10 est en ESM seul) ; elle attend une montée de Prism, et se note dans
+  l'issue plutôt que de se contourner.
+- **Chrome et Edge de l'image de travail** (`deploy/e2e/Dockerfile`, #5165) : deux paquets `.deb`
+  d'une version, que rien ne relève — Dependabot ne lit pas ces adresses, et l'image ne se
+  reconstruit que lorsqu'un fichier de `deploy/e2e` change. WF-CMP-0010-A demande les deux
+  dernières versions majeures : l'auteur relève les deux versions à chaque majeure de Chrome et
+  d'Edge, soit environ toutes les quatre semaines, et à la pull request mensuelle de Dependabot au
+  plus tard. Chrome : la ligne `Version` de `google-chrome-stable` dans
+  `https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages`, qui donne aussi
+  le `Filename` et le `SHA256`. Edge : le plus récent de
+  `https://packages.microsoft.com/repos/edge/pool/main/m/microsoft-edge-stable/`, son empreinte
+  dans `dists/stable/main/binary-amd64/Packages` du même dépôt. Les deux `ADD --checksum` changent
+  d'adresse et d'empreinte ; l'étiquette de l'image est le hachage du répertoire, de sorte que la
+  pull request qui les change fait reconstruire l'image. Le dépôt de Microsoft garde ses anciens
+  fichiers ; celui de Google ne liste que la version courante, et qu'il garde les anciens n'est pas
+  établi : une empreinte dont le fichier a disparu fait échouer la construction, qui le dit. Ces
+  deux paquets ne passent pas par le miroir (`make mirror`), qui ne porte que des images. Une ligne
+  `# published chrome <version> <date>` (de même pour `edge`) précède chaque paquet : la date de
+  publication de sa version, le `Last-Modified` du fichier chez l'éditeur
+  (`curl -sI <adresse du paquet>`). Le travail `browsers` la lit sans réseau (`make browser-age`,
+  `wftools.browserage`, #7050) et émet un `::warning::` quand elle a plus de huit semaines — deux
+  majeures de Chrome —, quand la version du paquet n'est pas celle de la ligne, ou quand la ligne
+  manque : on relève la date avec la version. L'avertissement ne fait jamais échouer le travail.
 - Un parcours de bout en bout ou de service qui échoue verse ce que Playwright a gardé
   (`frontend/test-results/` : traces, captures, `error-context.md`) en artefact, sur échec
   seulement, pour sept jours, sous le nom `test-results-e2e-<n>` ou `test-results-service-<n>`
@@ -5028,9 +5076,10 @@ travail, sous la sienne : passé ce délai, le test échoue avec ce que le charg
 façon dont il s'est terminé (code de sortie que son surveillant écrit : échec, `SIGALRM` à
 l'échéance, `SIGKILL`), le chargement s'arrête et la fin de pytest ne l'attend plus. Le délai d'un
 test couvre l'item entier, démontage compris : un démontage qui suit un gel peut se figer à son
-tour, et le délai du travail (25 minutes, pour des parts de 8 à 21 minutes : environ 4 minutes de
-marge avec un chargement de 570 secondes, moins d'une si le chargement prend toute son échéance
-de 780) reste le filet.
+tour, et le délai du travail (30 minutes, pour des parts de 8 à 21 minutes : environ 9 minutes de
+marge avec un chargement de 570 secondes, 5 et demie si le chargement prend toute son échéance
+de 780 ; une part de la file a pris 24 min 21 s de pytest, #6788, ce qui en laisse moins de 6)
+reste le filet.
 
 Un pytest tué (`SIGTERM`, `SIGKILL`) avant sa fin laisse la base `waterfall_witness_*` (et ses
 copies), les rôles `waterfall_witness_*_signing` et `waterfall_witness_*_service` et le répertoire
@@ -5226,11 +5275,13 @@ et `E2E_FRONT_PORT`, posés dans l'environnement, l'emportent sur ceux du créne
 parcours en prend autant qu'il a de workers, à partir de lui (ci-dessous), quarante au plus dans
 un bloc ; un port qui n'est pas un entier de 1 à 65535 est refusé. `make e2e-chromium` installe
 Chromium, le navigateur des parcours ; `make e2e-browsers` installe tous ceux de la spécification
-(Chromium, Chrome, Edge, Firefox, WebKit) — sur un poste : l'image de travail de la chaîne porte
-Chrome et Edge, et la part `browsers` n'installe rien (US-4840) — et `make e2e-compat`, la part
-`browsers` de la chaîne (`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
+(Chromium, Chrome, Edge, Firefox, WebKit), et `make e2e-compat`, la part `browsers` de la chaîne
+(`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
 1366 points, et dans le projet `mobile`, à 360 points, ceux étiquetés `@mobile` : les vues
-d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290).
+d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290). Les deux cibles sont celles d'un
+poste : dans la chaîne, l'image de travail porte déjà les cinq navigateurs — Chrome et Edge dans
+une couche de `deploy/e2e/Dockerfile`, extraits des paquets d'une version dont l'empreinte est
+vérifiée (#5165) — et le travail `browsers` ne lance que `make e2e-compat`, sans rien installer.
 `make e2e SHARD=i/N` ne joue que le i-ième de N morceaux des parcours, répartis par durée
 mesurée (`tools/e2e-durations.json`, que rafraîchit `make e2e-durations`) — `SHARD` ne se combine pas
 avec `TESTS=<fichier>`, que la recette refuse : le fichier peut être dans un autre morceau ;

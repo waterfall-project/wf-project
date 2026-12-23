@@ -25,6 +25,10 @@
 # relecture du passage, qu'elle nomme par `runs`. `family`, `issue` (l'issue qui la suit),
 # `frequency` et `cause` sont dus ; la cause s'ouvre par « établie : » ou « hypothèse : ».
 #
+# Chaque entrée a son extrait de journal, sous tests/queue/ (réduit à ce que l'outil en lit),
+# nommé par tests/queue/known-extracts.toml : test_queue_known.py refuse une entrée qu'aucun extrait
+# ne reconnaît, et dit laquelle. Une entrée s'écrit avec son extrait (US-5150, #5222).
+#
 # L'inventaire est celui de la conception d'EP-24 (« La chaîne : ce qui est mesuré »), relevé
 # sur les passages du 2026-11-05 au 2026-11-12. Une ligne de parcours bouge avec son fichier :
 # l'intervalle `lines` est celui des passages relevés, et le lot qui corrige une famille
@@ -420,10 +424,14 @@ cause = "établie : un 503 de GitHub Releases au téléchargement de pandoc ; US
 class = "infrastructure"
 family = "Docker Hub"
 issue = "#6310"
-message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests|failed to copy: read tcp [^\n]*connection reset by peer'
-runs = [48865881765]
-frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 1 le 2026-12-11 : l'image de Caddy des tests de `tools / check` (#6310)"
-cause = "établie : le registre de Docker Hub refuse ou interrompt un pull ; US-1900/L2 tire les images d'un miroir. La conception laissait `keycloak / check` à classer : trois de ses cinq échecs sont ce pull, lu au journal"
+# Pas `tools / check`, ni `tools / tests`, son nom depuis US-4830/L2 : ses tests tirent leurs images
+# du miroir depuis US-5160c ; un pull de Docker Hub qui y échoue de nouveau est un défaut du miroir ou
+# du test, « à classer ». La copie d'une couche coupée, dont le message ne nomme pas le registre, est à
+# l'entrée de #7125, d'où qu'elle vienne.
+job = '^(?!tools / (?:check|tests\b))'
+message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests'
+frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 3 de `tools / check`, où les tests tournaient alors (depuis US-4830/L2, `tools / tests`), qui ne sont plus couverts (US-5160c) : le 2026-12-11 (48865881765, l'image de Caddy des tests de #6310) et le 2026-12-19 (50478558892, file d'`epic/EP-39`, pr-6835, `tests/test_door.py`, `python:3.14-slim-trixie` : 502 Bad Gateway de `registry-1.docker.io`) et le 2026-12-19 aussi (50550553150, file d'`epic/EP-39`, pr-6936, `tests/test_egress.py`, `grafana/grafana:13.3.2` : « failed to copy: httpReadSeeker: failed open: unexpected status » de `registry-1.docker.io`)"
+cause = "établie : le registre de Docker Hub refuse ou interrompt un pull ; US-1900/L2 tire les images d'un miroir, et depuis US-5160c les tests des outils, ceux de `tools / tests` depuis US-4830/L2, y tirent les leurs : un pull de Docker Hub qui y échoue est un défaut du miroir ou du test, `job` l'exclut. La conception laissait `keycloak / check` à classer : trois de ses cinq échecs sont ce pull, lu au journal"
 
 [[known]]
 class = "infrastructure"
@@ -464,21 +472,19 @@ message = '''Failed to fetch https?://(?:deb\.debian\.org|apt\.postgresql\.org)/
 frequency = "aucun passage relevé du 2026-11-05 au 2026-11-12 ; source nommée par #3015"
 cause = "hypothèse : la construction d'une image tire apt faute de cache de couches, et la source ne répond pas ; dépendance absente de l'inventaire d'US-1900"
 
-# Le miroir de sécurité d'Ubuntu en cours de synchronisation (#6062) : la couche Chrome et Edge de
-# l'image de l'e2e (deploy/e2e/Dockerfile, US-4840) lance `apt-get update` par `playwright-core
-# install --with-deps`, et apt refuse l'index dont la taille ne suit pas. Le passage relevé est
-# d'avant US-4840, où `make e2e-browsers` le jouait dans le job `e2e / browsers` ; l'image se
-# construit désormais dans `e2e-image` (palier rapide) ou `e2e-image-publish` (palier complet), de
-# ci.yml, par `make e2e-image`.
+# Le miroir de sécurité d'Ubuntu en cours de synchronisation (#6062) : `make e2e-browsers` lançait
+# `apt-get update` dans le conteneur de l'e2e, et apt refusait l'index dont la taille ne suit pas.
+# L'image porte Chrome et Edge, sans apt (US-4840, US-5150) : l'entrée ne classe que ce passage.
 [[known]]
 class = "infrastructure"
 family = "apt, security.ubuntu.com en synchronisation"
 issue = "#6062"
-job = '^e2e-image(?:-publish)?$'
-step = 'e2e-image'
+job = '^e2e / browsers$'
+step = 'e2e-browsers'
 message = 'security\.ubuntu\.com/\S+\s+File has unexpected size .*Mirror sync in progress'
-frequency = "1 passage le 2026-12-09 (48361154037, file d'`epic/EP-42`, pr-6059, `e2e / browsers`, `make e2e-browsers`, apt-get update), avant que US-4840 ne mette Chrome et Edge dans l'image"
-cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchronisation (`File has unexpected size`), et `apt-get update` échoue ; la construction de l'image, qui le lance, se rejoue par wftools.e2eimage (#2530)"
+runs = [48361154037]
+frequency = "1 passage le 2026-12-09 (48361154037, file d'`epic/EP-42`, pr-6059, e2e / browsers, `make e2e-browsers`, apt-get update)"
+cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchronisation (`File has unexpected size`), et `apt-get update` échoue sans reprise"
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
 # `keycloak-image`, et du job `production / trial`, dont `make check-production` construit la même
@@ -488,10 +494,13 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 # « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
 # reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
 # commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
-# `$attempt`. Ces entrées précèdent celle de #4790 : un journal où un essai a expiré et un autre a été
-# refusé est classé ici, le silence vu. La seconde entrée classe le passage du 2026-11-28, d'avant la
-# borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne au passage
-# relevé (un job annulé sans sortie ne se distingue pas d'un autre).
+# `$attempt`. Ces entrées précèdent celle de #4790 : un journal dont le dernier essai a expiré est
+# classé ici ; un journal où un essai a expiré puis un autre a été refusé est classé sous #4790, la
+# ligne « within … » du premier tombant hors des 30 lignes que l'outil lit avant le `##[error]`
+# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde
+# entrée classe le passage du 2026-11-28, d'avant la borne : le job annulé n'a pas de message,
+# l'étape seule le reconnaît, et `runs` le borne au passage relevé (un job annulé sans sortie ne
+# se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
@@ -641,6 +650,20 @@ message = 'Timeout \(>(?:900|1000)\.0s\) from pytest-timeout|cannot exit pipelin
 runs = [47147569575, 47284741926, 47301581940, 47309576933, 47310062149, 47315613630]
 frequency = "6 passages : le 2026-12-03 (47147569575, file d'`epic/EP-30`, pr-5617, `back / tests (4/6)`, le test passé en 254 s sur le poste) ; 47284741926 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)`, chargement du gabarit 607 s) et 47310062149 (file d'`epic/EP-30`, pr-5683, `back / tests (5/6)` et `(1/6)`, test_witness_projects) ; 47315613630 (palier rapide de pr-5683) ; 47301581940 (palier rapide de pr-5688, test_witness.py, morceau de 1312 tests en 1287,67 s) ; 47309576933 (palier rapide de pr-5688, `back / tests (3/6)` test_witness_indicators.py et `(4/6)` test_witness_lines.py, chargement du gabarit de 619 à 634 s) ; depuis US-3090/L2b (#5697), un seul test, test_witness_two_platforms.py, au délai propre de 1000 s"
 cause = "hypothèse : sous la charge de la file, le chargement du modèle témoin, fait deux fois par test_witness_two_platforms.py, prend de 300 à 606 s par plateforme et le test dépasse son délai de pytest-timeout, 1000 s (900 s pour les anciens tests des passages de runs)"
+
+# La même famille sous une autre forme : le gabarit du témoin, partagé par un morceau de
+# `back / tests`, pas chargé à son délai (`deadline_of`), et tous les tests du morceau sur le témoin
+# en erreur à leur mise en place (tests/witness_template.py).
+[[known]]
+class = "infrastructure"
+family = "le gabarit du témoin pas chargé à son délai dans la file"
+issue = "#5629"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_witness'
+message = 'the template of the witness was not loaded by its deadline'
+runs = [50450463311]
+frequency = "1 passage : le 2026-12-19 (50450463311, file d'`epic/EP-39`, pr-6798, `back / tests (6/7)`, 88 erreurs à la mise en place, le chargement commencé à 05:46:49 et coupé à son délai à 06:02:54)"
+cause = "hypothèse : sous la charge de la file, le chargement du gabarit du témoin dépasse le délai que lui donne le morceau, comme celui des deux plateformes de #5629"
 
 # Le délai d'un job, dépassé : la chaîne trop longue, que US-1910 raccourcit.
 
@@ -830,7 +853,7 @@ class = "known flakiness"
 family = "le SIGINT relayé de slots.py, l'essai attend son fils au-delà de 60 s"
 issue = "#5790"
 job = '^tools / (?:check|tests(?: \(\d+/\d+\))?)$'
-test = 'tests/test_slots\.py::test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
+test = 'tests/test_slots\.py\S* test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
 message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
 runs = [47621477967]
 frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"

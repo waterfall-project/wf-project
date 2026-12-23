@@ -4,8 +4,12 @@
 # Redis (compose.prod.yaml, redis): nothing durable is kept in it, the queue and the sessions are
 # lost with it, not the data; no volume, nothing saved. In TLS alone (TFX-04, TFX-10): no port in the
 # clear (--port 0), the certificate of its Secret, which the hook of certificates.yaml writes
-# (US-2850); no certificate asked of its clients, who sign in with the password (US-2840). An upgrade
-# does not restart it: the sessions it holds stay (WF-EXP-0030-A).
+# (US-2850); no certificate asked of its clients, who sign in with the password (US-2840). Its password
+# reaches it on its standard input, the configuration `redis-server -` reads, never in its
+# arguments: the shell expands the here-document itself, then gives way to the server, process 1
+# (US-5110, #4479). An upgrade does not restart it: the sessions it holds stay (WF-EXP-0030-A) —
+# but the 0.4.0, which changed this command and the image, and says that every user signs in again
+# once (docs/releases/0.4.0.md, tools/upgrade-known.toml).
 {{- if .Values.redis.enabled }}
 {{- $name := include "waterfall.name" (list . "redis") }}
 apiVersion: v1
@@ -45,23 +49,35 @@ spec:
           image: {{ include "waterfall.thirdParty" (list . .Values.redis.image) }}
           imagePullPolicy: IfNotPresent
           {{- include "waterfall.containerSecurity" (dict) | nindent 10 }}
+          # The password is written unquoted in the configuration line: letters and digits only,
+          # as in its URL (values.yaml, secrets). The Secret of the operator is not read at the
+          # rendering: the container refuses a password that is not, before the server starts
+          # (US-5110b).
           command:
             - sh
             - -c
-            - exec redis-server --requirepass "$REDISCLI_AUTH" --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no
+            - |
+              case "$REDISCLI_AUTH" in
+                ''|*[!A-Za-z0-9]*) echo 'WATERFALL_REDIS_PASSWORD: letters and digits only, not empty; Redis does not start' >&2; exit 1 ;;
+              esac
+              exec redis-server - --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no <<EOF
+              requirepass $REDISCLI_AUTH
+              EOF
           env:
             {{- include "waterfall.secretEnv" (list . "WATERFALL_REDIS_PASSWORD" "REDISCLI_AUTH") | nindent 12 }}
           ports:
             - name: redis
               containerPort: 6379
+          # redis-cli 8 checks the name of the certificate, which localhost is not: the chain is
+          # still checked against the root, the name alone is not, on the loopback of the pod (#6010).
           readinessProbe:
             exec:
-              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt -h localhost ping | grep -q PONG]
+              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG]
             periodSeconds: 2
             timeoutSeconds: 3
           livenessProbe:
             exec:
-              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt -h localhost ping | grep -q PONG]
+              command: [sh, -c, redis-cli --tls --cacert /tls/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG]
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 3

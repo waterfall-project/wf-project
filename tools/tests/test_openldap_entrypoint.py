@@ -12,6 +12,7 @@ between its copy and the removal is removed, and nothing is emptied. A docker da
 test skips without one (#4321).
 """
 
+import os
 import subprocess
 import uuid
 from typing import TYPE_CHECKING
@@ -73,7 +74,12 @@ class Volumes:
 @pytest.fixture(scope="module")
 def image() -> Iterator[str]:
     name = f"waterfall-openldap-us1270-l1-{uuid.uuid4().hex[:8]}"
-    subprocess.run(["docker", "build", "--quiet", "--tag", name, str(OPENLDAP)], check=True)
+    # The base of the Dockerfile is pulled from the mirror where the chain poses it (#6310).
+    mirror = f"WATERFALL_MIRROR={os.environ.get('WATERFALL_MIRROR', '')}"
+    subprocess.run(
+        ["docker", "build", "--quiet", "--build-arg", mirror, "--tag", name, str(OPENLDAP)],
+        check=True,
+    )
     yield name
     subprocess.run(["docker", "rmi", name], check=False, capture_output=True)
 

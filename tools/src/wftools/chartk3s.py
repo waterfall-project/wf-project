@@ -47,8 +47,10 @@ Locally, the delay from the first successful ``/readyz`` to the node being liste
 runners of the chain, the logs hold no successful ``/readyz``: the delay is taken from the last
 failed one to the node being listed Ready, 2.2 s in the passage that held (45934597996), and the
 node was still missing 2.1 s after it in three passages that failed (45913572822, 45935509708,
-45937624908). Nothing seen exceeds 2.5 s, so 60 s leaves a margin of more than twenty times
-without hiding a node that never comes.
+45937624908). The only completed measurement on the chain is thus 2.2 s; the three failed passages
+give lower bounds of 2.1 s only, not a maximum. 60 s is an order of magnitude above them, without
+hiding a node that never comes: whoever would reduce it has a measurement of 2.2 s to start from,
+and no upper bound.
 """
 
 

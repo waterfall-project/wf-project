@@ -1,0 +1,25 @@
+2026-11-12T09:00:00.0000001Z   1) [chromium] › e2e/projects.spec.ts:60:5 › the home lists the projects the user contributes to 
+2026-11-12T09:00:00.0000002Z 
+2026-11-12T09:00:00.0000003Z     Error: expect(locator).toHaveCount(expected) failed
+2026-11-12T09:00:00.0000004Z 
+2026-11-12T09:00:00.0000005Z         at /__w/wf-project/wf-project/frontend/e2e/projects.spec.ts:60:10
+2026-11-12T09:00:00.0000006Z 
+2026-11-12T09:00:00.0000007Z   2) [chromium] › e2e/reference-resources.spec.ts:90:5 › creates a role in its form, moves a node under an active one 
+2026-11-12T09:00:00.0000008Z 
+2026-11-12T09:00:00.0000009Z     Error: expect(locator).toHaveCount(expected) failed
+2026-11-12T09:00:00.0000010Z 
+2026-11-12T09:00:00.0000011Z         at /__w/wf-project/wf-project/frontend/e2e/reference-resources.spec.ts:90:10
+2026-11-12T09:00:00.0000012Z 
+2026-11-12T09:00:00.0000013Z   3) [chromium] › e2e/reference-settings.spec.ts:70:5 › modifies the risk matrix and the thresholds of the indices 
+2026-11-12T09:00:00.0000014Z 
+2026-11-12T09:00:00.0000015Z     Error: expect(locator).toHaveCount(expected) failed
+2026-11-12T09:00:00.0000016Z 
+2026-11-12T09:00:00.0000017Z         at /__w/wf-project/wf-project/frontend/e2e/reference-settings.spec.ts:70:10
+2026-11-12T09:00:00.0000018Z 
+2026-11-12T09:00:00.0000019Z   3 failed
+2026-11-12T09:00:00.0000020Z     [chromium] › e2e/projects.spec.ts:60:5 › the home lists the projects the user contributes to
+2026-11-12T09:00:00.0000021Z     [chromium] › e2e/reference-resources.spec.ts:90:5 › creates a role in its form, moves a node under an active one
+2026-11-12T09:00:00.0000022Z     [chromium] › e2e/reference-settings.spec.ts:70:5 › modifies the risk matrix and the thresholds of the indices
+2026-11-12T09:00:00.0000023Z   4 passed (3.2m)
+2026-11-12T09:00:00.0000024Z make: *** [Makefile:588: e2e-service] Error 1
+2026-11-12T09:00:00.0000025Z ##[error]Process completed with exit code 2.

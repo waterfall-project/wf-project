@@ -9,7 +9,7 @@ import test_chartupgrade as upgraded
 from test_chartupgrade import Cluster, upgrade_on
 
 from wftools import chartupgrade
-from wftools.chartupgrade import UpgradeError
+from wftools.chartversion import UpgradeError
 
 loaded = upgraded.loaded
 

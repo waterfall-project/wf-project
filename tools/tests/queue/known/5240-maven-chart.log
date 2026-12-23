@@ -1,0 +1,5 @@
+2026-12-01T09:00:00.0000001Z Maven Central did not give the dependencies at attempt 1
+2026-12-01T09:00:00.0000002Z Maven Central did not give the dependencies at attempt 2
+2026-12-01T09:00:00.0000003Z Maven Central did not give the dependencies at attempt 3
+2026-12-01T09:00:00.0000004Z make: *** [Makefile:588: check-chart] Error 1
+2026-12-01T09:00:00.0000005Z ##[error]Process completed with exit code 2.

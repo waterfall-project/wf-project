@@ -30,7 +30,7 @@ UNREACHABLE = (1, "ERROR: dial tcp: lookup ghcr.io: no such host")
 POSTGRES = mirror.Mirrored("postgres", "18-trixie", DIGEST)
 MAILPIT = mirror.Mirrored("axllent/mailpit", "v1.33.0", DIGEST)
 # The families whose jobs pull from the mirror.
-PULLING_JOBS = ("back", "front", "front-image", "keycloak", "production", "service")
+PULLING_JOBS = ("back", "front", "front-image", "keycloak", "production", "service", "tools")
 # The workflows that build or run Compose on the mirror, and so pose its prefix.
 BUILDING = (
     "back.yml",
@@ -39,6 +39,7 @@ BUILDING = (
     "images.yml",
     "production.yml",
     "service.yml",
+    "tools.yml",
 )
 
 

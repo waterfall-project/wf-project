@@ -65,6 +65,9 @@ def _estimate(tasks: list[Task], scope: Scope) -> Estimate:
     )
 
 
+# The workbook is read in the process of the test (``read_here``): the reading apart of US-5100
+# speaks to its process through a pair of sockets, which this directory closes.
+@pytest.mark.usefixtures("read_here")
 @pytest.mark.requirement("WF-INTF-0110-A")
 def test_a_differential_exported_filtered_presents_the_line_added_and_the_line_carried_to_130(
     example: Callable[[str], Example],

@@ -463,7 +463,7 @@ def test_a_journal_refused_thirteen_times_over_a_clock_of_a_second_a_try_gives_t
     clock = RefusalClock(monkeypatch, ("0056_audit_project_managers.py",), stop_after=13)
     upgrade(empty_engine, "0055")
     caplog.set_level("WARNING")
-    with ThreadPoolExecutor(1) as pool:
+    with ThreadPoolExecutor(1) as pool, clock:
         with empty_engine.connect() as reading, reading.begin():
             reading.execute(select(AuditEntry.id)).all()
             migrating = pool.submit(upgrade, empty_engine, "0056")

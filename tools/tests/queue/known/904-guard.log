@@ -1,0 +1,7 @@
+2026-11-05T09:00:00.0000001Z  FAIL  src/i18n/text-guard.test.ts > the text guard > refuses the text written in the JSX
+2026-11-05T09:00:00.0000002Z AssertionError: expected 3 to be 4
+2026-11-05T09:00:00.0000003Z  ❯ src/i18n/text-guard.test.ts:88:9
+2026-11-05T09:00:00.0000004Z 
+2026-11-05T09:00:00.0000005Z  Test Files  1 failed (40)
+2026-11-05T09:00:00.0000006Z make: *** [Makefile:588: coverage-front] Error 1
+2026-11-05T09:00:00.0000007Z ##[error]Process completed with exit code 2.
