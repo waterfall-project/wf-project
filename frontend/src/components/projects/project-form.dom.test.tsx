@@ -345,7 +345,7 @@ describe("the creation of a project", () => {
   });
 });
 
-describe("the card of the project on its settings [WF-IHM-0100-A]", () => {
+describe("the card of the project on its settings [US-2130]", () => {
   it("sets the attributes in the card « Projet », « Modifier le projet » at the right of its title, outlined (US-2130)", () => {
     const { container } = render(
       inFrench(<ProjectIdentity activities={[]} changesActivity={false} project={witness} />),

@@ -38,12 +38,12 @@ def _decision(title: str) -> str:
 
 
 @pytest.mark.story("US-5340")
-def test_the_version_is_1_9_0_and_each_modification_has_its_entry() -> None:
-    # A minor version: neither 1.8.0 kept nor 2.0.0, the entry says why (#7095).
-    assert _read("openapi.yaml")["info"]["version"] == "1.9.0"
-    version = _decision("La version 1.9.0 : le contrat d'EP-48")
-    assert "`1.8.0` à `1.9.0`" in version
-    assert "`1.8.0` inchangée" in version
+def test_the_version_is_1_10_0_and_each_modification_has_its_entry() -> None:
+    # A minor version: neither 1.9.0 kept nor 2.0.0, the entry says why (#7095).
+    assert _read("openapi.yaml")["info"]["version"] == "1.10.0"
+    version = _decision("La version 1.10.0 : le contrat d'EP-48")
+    assert "`1.9.0` à `1.10.0`" in version
+    assert "`1.9.0` inchangée" in version
     assert "`2.0.0`" in version
     entry = _decision("La date saisie sur un jalon en mode manuel")
     assert "#7095" in entry

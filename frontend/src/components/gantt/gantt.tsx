@@ -76,13 +76,13 @@ import {
   type GanttLayout,
   type GanttRow,
   type GanttTask,
-  percent,
 } from "./layout";
 import {
   centredOffset,
   DAY,
   fittedLevel,
   levelsWith,
+  percent,
   revealedOffset,
   SCALE_LEVELS,
   scaleTicks,
@@ -91,12 +91,11 @@ import {
   visibleSpan,
   zoomed,
 } from "./scale";
-import { BarOf, barName, LinkPart } from "./bars";
+import { BarOf, barName } from "./bars";
 import { BranchLegend, branchName } from "./branch-bar";
+import { LinkPart } from "./gantt-link";
 import { StartMark } from "./start-mark";
 import { useKeptZoom } from "./zoom";
-
-export { percent };
 
 /** The Gantt of the grid around: its layout, the level of its scale, where its drawing scrolls. */
 export interface GanttView {
@@ -824,9 +823,8 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
   return (
     <div className="relative overflow-hidden" data-gantt="">
       <svg
-        role={named ? "img" : undefined}
+        role={named ? "group" : undefined}
         aria-hidden={named ? undefined : true}
-        aria-label={label}
         className="pointer-events-none block h-7 w-full overflow-visible"
         style={drawingStyle(view)}
       >
@@ -840,7 +838,11 @@ export function GanttCell({ row }: { readonly row: GanttRow }) {
         {layout.links(row.node_id).map((link, at) => (
           <LinkPart key={at} link={link} />
         ))}
-        {bar === undefined ? null : <BarOf bar={bar} name={label} />}
+        {named ? (
+          <g role="img" aria-label={label}>
+            <BarOf bar={bar} name={label} />
+          </g>
+        ) : null}
       </svg>
       <FoldToggle
         rowKey={row.node_id}

@@ -753,14 +753,16 @@ describe("« Engendrer le planning » on a project without revision", () => {
     expect(command).not.toHaveAttribute("aria-busy", "true");
   });
 
-  it("takes the alert of an opening without result away when the notice is dismissed [WF-ARC-0090-A]", async () => {
+  it("takes the alert of an opening without result away when the notice is dismissed by the keyboard, and gives the focus back to the command [WF-ARC-0090-A]", async () => {
     serve({ [CREATE]: OPENING[CREATE], [TASK]: "task_succeeded" });
     open(generate());
     const command = screen.getByRole("button", { name: "Engendrer le planning" });
     await userEvent.click(command);
     await tick();
-    await userEvent.click(await screen.findByRole("button", { name: "Fermer l’avis" }));
+    (await screen.findByRole("button", { name: "Fermer l’avis" })).focus();
+    await userEvent.keyboard("{Enter}");
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(command).toHaveFocus();
   });
 
   it("takes the alert of an opening without result away when the command is run again [WF-ARC-0090-A]", async () => {

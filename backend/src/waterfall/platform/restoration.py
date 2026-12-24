@@ -6,9 +6,10 @@ The rows kept — the journal of audit (#894), the backups (#893), a few tasks �
 into a schema of their own in the same database, which the replacement of the schema ``public``
 does not touch: a restoration taken up after an interruption finds them there, and does not read
 again a database already half replaced. So are the rights of the role of the service, which the
-dump of another installation names otherwise, and, last, the task of the restoration that kept them:
-a restoration that finds what another kept and never wrote back takes it over (#985). Each module
-keeps and writes back its own table through these functions, by its table: no text here names one.
+dump of another installation names otherwise, and those of the routines, which the dump is restored
+without (#4475), and, last, the task of the restoration that kept them: a restoration that finds
+what another kept and never wrote back takes it over (#985). Each module keeps and writes back its
+own table through these functions, by its table: no text here names one.
 """
 
 from typing import TYPE_CHECKING, Any
@@ -24,6 +25,7 @@ from sqlalchemy import (
     case,
     delete,
     exists,
+    func,
     insert,
     inspect,
     select,
@@ -33,6 +35,7 @@ from sqlalchemy import (
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from waterfall.platform.database import Base
+from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -40,27 +43,57 @@ if TYPE_CHECKING:
 
     from sqlalchemy.sql import FromClause
 
+logger = get_logger(__name__)
+
 SCHEMA = "restoring"
+# The authors of a schedule, accounts the restored database may not hold (``replace_by_kept``).
+AUTHORS = frozenset({"created_by", "updated_by"})
 # The rights of the role of the service of the database on the tables of ``public``, as statements:
-# its own name, ``<database>_service``, is the one the installation gives it (migration 0002).
-GRANTS = Table("service_grant", MetaData(schema=SCHEMA), Column("statement", Text))
+# its own name, ``<database>_service``, is the one the installation gives it (migration 0002). And
+# the rights on the routines of ``public``, whoever holds them (#4475): the dump is restored without
+# its rights, and a routine then gives ``EXECUTE`` to ``PUBLIC``, as PostgreSQL does by default.
+# A statement on a routine says it too (``routine``, as ``to_regprocedure`` reads it): the routine
+# the restored database lacks has none to give rights to, and the statement is skipped. The grant
+# option (``WITH GRANT OPTION``) is not kept: no routine of the repository has it.
+GRANTS = Table(
+    "service_grant", MetaData(schema=SCHEMA), Column("statement", Text), Column("routine", Text)
+)
 # The task of the restoration whose keeping this is: the mark, written last, that all is kept.
 MARK = Table("restoration", MetaData(schema=SCHEMA), Column("task_id", Uuid(as_uuid=True)))
 SERVICE_GRANTS = """
 WITH service AS (SELECT current_database() || '_service' AS name)
-SELECT format('GRANT USAGE ON SCHEMA public TO %I', name) AS statement FROM service
+SELECT format('GRANT USAGE ON SCHEMA public TO %I', name) AS statement, NULL::text AS routine
+FROM service
 UNION ALL
-SELECT format('GRANT %s ON public.%I TO %I', granted.privilege_type, class.relname, service.name)
+SELECT format('GRANT %s ON public.%I TO %I', granted.privilege_type, class.relname, service.name),
+    NULL
 FROM pg_class AS class CROSS JOIN LATERAL aclexplode(class.relacl) AS granted, service
 WHERE class.relnamespace = 'public'::regnamespace AND granted.grantee = service.name::regrole
 UNION ALL
 SELECT format(
     'GRANT %s (%I) ON public.%I TO %I',
     granted.privilege_type, attribute.attname, class.relname, service.name
-)
+), NULL
 FROM pg_attribute AS attribute JOIN pg_class AS class ON class.oid = attribute.attrelid
 CROSS JOIN LATERAL aclexplode(attribute.attacl) AS granted, service
 WHERE class.relnamespace = 'public'::regnamespace AND granted.grantee = service.name::regrole
+UNION ALL
+SELECT format(
+    'REVOKE ALL ON ROUTINE public.%I(%s) FROM PUBLIC',
+    routine.proname, pg_get_function_identity_arguments(routine.oid)
+), format('public.%I(%s)', routine.proname, oidvectortypes(routine.proargtypes))
+FROM pg_proc AS routine
+WHERE routine.pronamespace = 'public'::regnamespace AND routine.proacl IS NOT NULL
+AND NOT EXISTS (SELECT FROM aclexplode(routine.proacl) AS granted WHERE granted.grantee = 0)
+UNION ALL
+SELECT format(
+    'GRANT %s ON ROUTINE public.%I(%s) TO %s',
+    granted.privilege_type, routine.proname, pg_get_function_identity_arguments(routine.oid),
+    granted.grantee::regrole
+), format('public.%I(%s)', routine.proname, oidvectortypes(routine.proargtypes))
+FROM pg_proc AS routine CROSS JOIN LATERAL aclexplode(routine.proacl) AS granted
+WHERE routine.pronamespace = 'public'::regnamespace
+AND granted.grantee NOT IN (0, routine.proowner)
 """
 
 
@@ -98,7 +131,7 @@ def begin_keeping(connection: Connection) -> None:
 
 
 def keep_grants(connection: Connection, restoration: UUID) -> None:
-    """Keep the rights of the role of the service, then mark all kept, by ``restoration``."""
+    """Keep the rights of the service and the routines', then mark all kept, by ``restoration``."""
     connection.execute(text(f"CREATE TABLE {SCHEMA}.{GRANTS.name} AS {SERVICE_GRANTS}"))
     MARK.create(connection)
     connection.execute(insert(MARK).values(task_id=restoration))
@@ -200,9 +233,31 @@ def referred(table: Table, name: str) -> Column[Any]:
 
 
 def end_keeping(connection: Connection) -> None:
-    """Give the role of the service its rights back, then drop what was kept."""
-    for statement in connection.scalars(select(GRANTS.c.statement)).all():
-        connection.execute(text(statement))
+    """Give the role of the service its rights back, and the routines theirs, then drop the kept.
+
+    A routine whose rights were set — ``EXECUTE`` taken from ``PUBLIC``, given to the role of the
+    service — has them again, which the migrations do not set again: those that made it ran before
+    the backup (#4475). One whose rights were never set keeps the default of PostgreSQL. A routine
+    the restored database lacks is skipped, and said so: one warning per statement skipped, and
+    a routine has two (its ``REVOKE`` and its ``GRANT``).
+    """
+    # A keeping written by the code from before the rights of the routines has no column
+    # ``routine`` (#6776): its statements are all replayed, none being said to name a routine.
+    columns = inspect(connection).get_columns(GRANTS.name, schema=SCHEMA)
+    if any(column["name"] == "routine" for column in columns):
+        kept_grants = connection.execute(select(GRANTS.c.statement, GRANTS.c.routine)).all()
+    else:
+        kept_grants = [(row[0], None) for row in connection.execute(select(GRANTS.c.statement))]
+    for statement, routine in kept_grants:
+        if routine is not None and connection.scalar(select(func.to_regprocedure(routine))) is None:
+            logger.warning("restoration.routine_absent", routine=routine)
+            continue
+        # Sent with no parameter read (#6777, #6867): ``text`` would read a ``:word`` of a quoted
+        # name as a bound parameter, and SQLAlchemy hands psycopg an empty tuple of parameters, on
+        # which psycopg reads a ``%`` as a placeholder; ``no_parameters`` makes it call
+        # ``cursor.execute(statement)`` with none. For this call only: the option set on the
+        # connection would stay on the caller's.
+        connection.exec_driver_sql(statement, execution_options={"no_parameters": True})
     connection.execute(DropSchema(SCHEMA, cascade=True))
 
 

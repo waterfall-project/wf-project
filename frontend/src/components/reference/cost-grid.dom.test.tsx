@@ -173,7 +173,7 @@ describe("the grid of the categories of cost", () => {
     },
   );
 
-  it("says in its totals how many categories the server retains, never the rows of the page [WF-IHM-0130-A]", async () => {
+  it("says in its totals how many categories the server retains, never the rows of the page", async () => {
     const { container } = render(
       inFrench(
         <CostGrid

@@ -1,0 +1,10 @@
+{
+  "summary": "Un risque déclaré avec une ligne de coût de 200 sous « Réalisation » et une probabilité de 30 %, sur un projet dont l'étude est chiffrée à 1 000 : une gravité de 200, une provision de 60, et la ligne présentée ajoutée sous la tâche désignée (WF-RIS-0010).",
+  "examples": ["WF-RIS-0010-A#777af2ed0c32"],
+  "tasks": ["Étude", "Réalisation"],
+  "project": {"Études": "1000.00"},
+  "line": {"label": "Location de grue", "task": "Réalisation", "amount": "200.00"},
+  "probability": "0.30",
+  "severity": "200.00",
+  "provision": "60.00"
+}

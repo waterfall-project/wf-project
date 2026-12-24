@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from psycopg.errors import LockNotAvailable
+from psycopg.errors import LockNotAvailable, QueryCanceled
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
@@ -121,21 +121,29 @@ def _on_service_error(request: Request, error: Exception) -> JSONResponse:
 
 
 def _on_database_error(request: Request, error: Exception) -> JSONResponse:
-    """Answer a write the database did not let through: a lock not given in time, a deadlock (503).
+    """Answer a statement the database did not let through in time, or a deadlock (503).
 
-    The wait of a write of the administration is bounded (#924): beyond, the database does not
-    let the operation through, which is not presented as done. A write PostgreSQL aborted to
-    resolve a deadlock is refused by its name, ``WRITE_INTERRUPTED``: no component is down, its
-    transaction is rolled back, and nothing replays it here — the same request, sent again, goes
-    through (US-4120, #4442). Any other error of the database is the error nobody expected it was,
-    left to the 500 of the middleware.
+    The wait of a write of the administration is bounded (#924), and every session of the requests
+    bounds its waits for a lock and its statements (``SessionBounds``, US-5080): a lock not given in
+    time (55P03) or a statement cancelled for its duration (57014) is the database that does not let
+    the operation through, ``COMPONENT_UNAVAILABLE`` naming it, and the transaction, rolled back,
+    has written nothing. A session closed for its idleness in a transaction is a connection lost,
+    which the middleware answers so (``is_unreachable``). A write PostgreSQL aborted to resolve a
+    deadlock is refused by its name, ``WRITE_INTERRUPTED``: no component is down, its transaction
+    is rolled back, and nothing replays it here — the same request, sent again, goes through
+    (US-4120, #4442). Any other error of the database is the error nobody expected it was, left to
+    the 500 of the middleware.
     """
     if is_deadlock(error):
         logger.warning("request.write_interrupted")
         return problem_response(request, 503, ErrorCode.WRITE_INTERRUPTED)
-    if not isinstance(cast("OperationalError", error).orig, LockNotAvailable):
+    cause = cast("OperationalError", error).orig
+    if isinstance(cause, LockNotAvailable):
+        logger.warning("request.lock_not_obtained")
+    elif isinstance(cause, QueryCanceled):
+        logger.warning("request.statement_cancelled")
+    else:
         raise error
-    logger.warning("request.lock_not_obtained")
     params = {"component": "database"}
     return problem_response(request, 503, ErrorCode.COMPONENT_UNAVAILABLE, params)
 

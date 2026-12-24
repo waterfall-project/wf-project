@@ -1202,7 +1202,7 @@ pendant qu'un autre envoi aboutit, et reste lisible devant un compte rendu de mi
   compte rendu reçu, sans changement du contrat.
 - propre à l'US : une adresse qui nomme un import que la purge a supprimé (US-3250) mène à la liste
   des imports, qui le dit, sans page d'erreur.
-- écart : `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et présente son avancement. » : constaté par EP-02 et EP-04, inchangé.
+- écart : `WF-IHM-0080-A` — « Le marquage d'une révision de dix mille objets laisse l'écran utilisable et présente son avancement. » : le fond est éprouvé par US-2830 d'EP-13 sous `WF-ARC-0090-A` ; le parcours au volume qui citera `WF-IHM-0080-A` est reporté à EP-40 (#4446).
 - écart : `WF-IHM-0080-A` — « Un utilisateur qui change d'écran pendant un import est informé de son aboutissement. » : constaté par EP-09 et EP-25 (US-2170), inchangé.
 - écart : `WF-INTF-0080-A` — « Pour un fichier qui contient des lignes invalides, le compte rendu les liste avec leur motif avant la confirmation. » : constaté par EP-06 et EP-07 ; le rendu borné
   ci-dessus les liste toutes à la demande.

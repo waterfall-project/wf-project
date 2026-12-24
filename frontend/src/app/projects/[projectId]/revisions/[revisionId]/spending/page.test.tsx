@@ -17,6 +17,7 @@ import {
 } from "@/test/fixtures";
 
 import SpendingPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -51,14 +52,6 @@ const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const MARKED = "01926f3a-7c00-7000-8000-000000000101";
 const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 const SPENDING_ROUTE = "GET /projects/{project_id}/spending";
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render in English, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {
@@ -179,7 +172,7 @@ describe("the screen of the spending projection of a project", () => {
     expect(options(page, "basis")).toEqual(["Remaining of the current revision"]);
   });
 
-  it("presents the values of the chart in a table and the grid under it, the totals the API's, nothing summed [WF-DEV-0100-A] [WF-IHM-0130-A]", async () => {
+  it("presents the values of the chart in a table and the grid under it, the totals the API's, nothing summed [WF-DEV-0100-A] [US-2050]", async () => {
     const plan = example("spending") as {
       total: string;
       cost_types: { label: string; total: string; categories: { label: string }[] }[];
@@ -198,7 +191,7 @@ describe("the screen of the spending projection of a project", () => {
       expect(page).toContain(type.label.replaceAll("'", "&#x27;"));
     }
     expect(text(page)).toContain("Total of the projection");
-    expect(page).toContain("68,726,836.25");
+    expect(page).toContain("68,726,636.25");
     expect(page.slice(grid)).not.toContain("<select");
   });
 

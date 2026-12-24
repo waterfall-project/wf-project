@@ -6,6 +6,7 @@
     "manual": "06-manual-tasks.xml",
     "constraints": "08-constraints.xml"
   },
+  "task_counts": {"links": 8, "manual": 9, "constraints": 3},
   "link_types": ["finish_to_start", "start_to_start", "finish_to_finish", "start_to_finish"],
   "lags_in_tenths_of_a_minute": [9600, -4800, 14400],
   "constraint": {"task": "Debut au plus tot", "type": "start_no_earlier_than", "date": "2026-11-10T09:00:00"}

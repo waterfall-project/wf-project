@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import {
   type ReactElement,
   type ReactNode,
+  type RefObject,
   type SubmitEvent,
   useEffect,
   useId,
@@ -82,6 +83,8 @@ export interface ConfirmedCommandProps<T> {
    * waits until it ends, and a failure gives it back (WF-IHM-0080).
    */
   readonly running?: boolean | undefined;
+  /** The button of the command, for what gives the focus back to it, in place of its own ref. */
+  readonly buttonRef?: RefObject<HTMLButtonElement | null> | undefined;
 }
 
 /** The space between the command and what follows: none for an icon alone with nothing opened. */
@@ -111,6 +114,7 @@ export function ConfirmedCommand<T>({
   initiallyOpen = false,
   iconOnly,
   running,
+  buttonRef,
 }: ConfirmedCommandProps<T>) {
   const t = useTranslations("revisionCommands");
   const form = useId();
@@ -123,7 +127,8 @@ export function ConfirmedCommand<T>({
   // Busy from the confirmation to the answer, and lifted in the very update that tells it — not a
   // transition, whose end would wait for every other async action of the page (#1484).
   const [busy, setBusy] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  const own = useRef<HTMLButtonElement>(null);
+  const button = buttonRef ?? own;
   const panel = useRef<HTMLFormElement>(null);
   // Whether it mounted open: read once, at the mounting.
   const startedOpen = useRef(initiallyOpen);
@@ -156,7 +161,7 @@ export function ConfirmedCommand<T>({
         command?.focus();
       }
     };
-  }, [shown]);
+  }, [shown, button]);
   const close = () => {
     setOpen(false);
     button.current?.focus();

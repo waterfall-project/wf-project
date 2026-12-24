@@ -364,6 +364,8 @@ describe("a failure to reach Redis", () => {
   });
 
   it("holds a command that waited too long to be sent as out of reach [US-4420]", () => {
+    // The error is built here, with a message of its own: this tries the classification by
+    // `unreached`, not that `@redis/client` throws this class under a saturated socket.
     const failure = new TimeoutError("The command timed out before it was sent");
     expect(unreached(failure)).toBe(true);
     expect(unreached(new Error("the command failed", { cause: failure }))).toBe(true);

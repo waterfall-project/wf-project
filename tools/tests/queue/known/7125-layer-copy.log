@@ -1,0 +1,3 @@
+2026-12-22T01:51:21.4296465Z failed to copy: read tcp 10.0.131.73:33236->185.199.108.154:443: read: connection reset by peer
+2026-12-22T01:51:21.5298745Z make: *** [Makefile:1107: e2e-service] Error 2
+2026-12-22T01:51:21.5316290Z ##[error]Process completed with exit code 2.

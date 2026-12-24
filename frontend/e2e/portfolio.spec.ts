@@ -283,30 +283,39 @@ test("draws the aggregated workload in stacked bars with the dashed capacity of 
   expect(download?.suggestedFilename()).toBe("plan-de-charge-agrege-portefeuille-2026-06-03.png");
 });
 
-test("draws the risk matrix of the portfolio as a bubble chart in place of the table, and exports it as a PNG image @shared [WF-IHM-0130-A]", async ({
+test("draws the risk matrix of the portfolio as a bubble chart in place of the table, and exports it as a PNG image @shared [WF-IHM-0130-A] [US-3380]", async ({
   page,
 }) => {
   await page.goto(`${RISKS}?${AS_OF}`);
   const figure = page.getByRole("figure", { name: "Matrice des risques" });
   const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
   await expect(drawing.locator("svg")).toBeVisible({ timeout: WORKING });
-  // One bubble for each risk identified the server rendered, over the sixteen zones: 429 of the
-  // fake back's; the six of the witness's slice at least against the service, the paths of the
-  // other workers marking revisions of their own projects beside them. The count cannot be exact
-  // there: the perimeter of the risks is drawn by states, period and node of organisation alone,
-  // none of which isolates the projects of the slice (no filter by project, WF-PTF-0020-A), and the
-  // other workers add risks of their own as they run. The chart has no legend of states, so that no
-  // marker is added to the bubbles.
-  const bubbles = drawing.locator("path[fill-opacity='0.85']");
-  if (inService) {
-    await expect.poll(() => bubbles.count()).toBeGreaterThanOrEqual(6);
-  } else {
-    await expect(bubbles).toHaveCount(429);
-  }
+  // The drawing is there, seen; the risks are counted by what the screen names, the table of the
+  // values of the chart, whose cells add up to the risks identified the server rendered, over the
+  // sixteen zones: 429 of the fake back's; the six of the witness's slice at least against the
+  // service, the paths of the other workers marking revisions of their own projects beside them.
+  // The count cannot be exact there: the perimeter of the risks is drawn by states, period and node
+  // of organisation alone, none of which isolates the projects of the slice (no filter by project,
+  // WF-PTF-0020-A), and the other workers add risks of their own as they run. Nor is it compared to
+  // `identified_total`, the only total the screen shows for them: that one is the sum of their
+  // provisions, an amount, not their number; and the page is rendered by the server, so that the
+  // response that carries the cells never crosses the browser. What the renderer of
+  // the chart draws for a bubble is a detail of it that the path does not read.
   await figure.getByText("Valeurs du graphique").click();
-  await expect(
-    figure.getByRole("table", { name: "Décompte des risques identifiés par case de la matrice" }),
-  ).toBeVisible();
+  const counts = figure.getByRole("table", {
+    name: "Décompte des risques identifiés par case de la matrice",
+  });
+  await expect(counts).toBeVisible();
+  const identified = async (): Promise<number> =>
+    (await counts.getByRole("cell").allTextContents()).reduce(
+      (sum, text) => sum + (text.trim() === "" ? 0 : Number(text)),
+      0,
+    );
+  if (inService) {
+    await expect.poll(identified).toBeGreaterThanOrEqual(6);
+  } else {
+    await expect.poll(identified).toBe(429);
+  }
   const command = figure.getByRole("button", { name: "Exporter en PNG" });
   let download: Download | undefined;
   await expect(async () => {

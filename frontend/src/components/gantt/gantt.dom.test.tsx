@@ -197,7 +197,8 @@ describe("the Gantt of the planning", () => {
           : node;
       }),
     });
-    const bar = (label: string) => within(ganttOf(label)).getByRole("img");
+    const bar = (label: string) =>
+      within(ganttOf(label)).getByRole("img", { name: /^(Du|Jalon) / });
     expect(bar("Pupitres opérateurs")).toHaveAccessibleName(
       "Du 02/03/2026 au 24/04/2026 — Liaison en conflit\u00a0: 5FD vers la ligne 4",
     );
@@ -228,7 +229,8 @@ describe("the Gantt of the planning", () => {
           : node,
       ),
     });
-    const bar = (label: string) => within(ganttOf(label)).getByRole("img");
+    const bar = (label: string) =>
+      within(ganttOf(label)).getByRole("img", { name: /^(Du|Jalon) / });
     const named = ` — Liaison en conflit\u00a0: 5FD vers la ligne ${String(studies.row_number)} — tâche manuelle à la ligne ${String(desks.row_number)}`;
     expect(bar("Pupitres opérateurs").getAttribute("aria-label")?.endsWith(named)).toBe(true);
     expect(bar("Revue de conception").getAttribute("aria-label")?.endsWith(named)).toBe(true);
@@ -237,7 +239,8 @@ describe("the Gantt of the planning", () => {
 
   it("names each bar by the dates the API gives, a milestone by its day, the critical path in words [WF-PLA-0090-A]", () => {
     renderPlanning();
-    const bar = (label: string) => within(ganttOf(label)).getByRole("img");
+    const bar = (label: string) =>
+      within(ganttOf(label)).getByRole("img", { name: /^(Du|Jalon) / });
     expect(bar("Études")).toHaveAccessibleName("Du 02/03/2026 au 24/04/2026 — critique");
     expect(bar("Études de détail")).toHaveAccessibleName("Du 02/03/2026 au 10/04/2026 — critique");
     expect(bar("Pupitres opérateurs")).toHaveAccessibleName("Du 02/03/2026 au 24/04/2026");
@@ -257,11 +260,63 @@ describe("the Gantt of the planning", () => {
     expect(ganttOf("Dossier de conception").querySelector("rect.fill-background")).not.toBeNull();
     // The review is reached by the link from the detailed studies, which leaves them and passes
     // by the desks between: the stretch along, and the arrow at the end.
-    const arrows = (label: string) => ganttOf(label).querySelectorAll("g > svg > polygon").length;
+    const arrows = (label: string) =>
+      ganttOf(label).querySelectorAll("g[data-link] > svg > polygon").length;
     expect(arrows("Revue de conception")).toBe(1);
     expect(arrows("Réception des études")).toBe(2);
     expect(arrows("Études de détail")).toBe(0);
     expect(ganttOf("Pupitres opérateurs").querySelectorAll("g line").length).toBeGreaterThan(0);
+  });
+
+  it("names the arrow of each link by its predecessor, its type and the row it reaches, never as in conflict [WF-PLA-0090-A]", () => {
+    renderPlanning();
+    const arrows = (label: string) =>
+      within(ganttOf(label)).queryAllByRole("img", { name: /^Liaison/ });
+    expect(arrows("Revue de conception").map((link) => link.getAttribute("aria-label"))).toEqual([
+      "Liaison\u00a0: 2FD vers la ligne 5",
+    ]);
+    expect(arrows("Études de détail")).toEqual([]);
+    expect(arrows("Réception des études").map((link) => link.getAttribute("aria-label"))).toEqual([
+      "Liaison\u00a0: 4DD vers la ligne 6",
+      "Liaison\u00a0: 5FD vers la ligne 6",
+    ]);
+    expect(
+      within(ganttOf("Revue de conception")).queryByRole("img", { name: /conflit/ }),
+    ).toBeNull();
+  });
+
+  it("draws no arrow within an image, whose children a reader of the screen does not announce [WF-PLA-0090-A]", () => {
+    renderPlanning();
+    for (const label of ["Revue de conception", "Réception des études"]) {
+      const arrows = within(ganttOf(label)).getAllByRole("img", { name: /^Liaison/ });
+      for (const arrow of arrows) {
+        expect(arrow.parentElement?.closest('[role="img"]')).toBeNull();
+      }
+      // The bar stays an image of its own, beside the arrows.
+      expect(within(ganttOf(label)).getAllByRole("img", { name: /^(Du|Jalon) / })).toHaveLength(1);
+    }
+  });
+
+  it("names a link to a row that has no number by what it knows [WF-PLA-0090-A]", () => {
+    renderPlanning("fr", {
+      ...planning,
+      items: planning.items.map((node) => ({
+        ...node,
+        row_number: node.task?.label === "Revue de conception" ? undefined : node.row_number,
+      })),
+    } as unknown as typeof planning);
+    const names = within(ganttOf("Revue de conception"))
+      .queryAllByRole("img", { name: /^Liaison/ })
+      .map((link) => link.getAttribute("aria-label"));
+    expect(names).toEqual(["Liaison\u00a0: 2FD"]);
+  });
+
+  it("names the arrow of each link in English too [WF-PLA-0090-A]", () => {
+    renderPlanning("en");
+    const names = within(ganttOf("Revue de conception"))
+      .queryAllByRole("img", { name: /^Link/ })
+      .map((link) => link.getAttribute("aria-label"));
+    expect(names).toEqual(["Link: 2FS to row 5"]);
   });
 
   it("modifies no task, from the pointer or the keyboard, its handle included [WF-PLA-0090-A]", async () => {
@@ -275,7 +330,7 @@ describe("the Gantt of the planning", () => {
     expect(handle).toHaveAttribute("aria-valuenow", "466");
     const cell = ganttOf("Revue de conception");
     expect(cell).toHaveAttribute("aria-readonly", "true");
-    expect(within(cell).getByRole("img")).toHaveClass("pointer-events-none");
+    expect(cell.querySelector("svg")).toHaveClass("pointer-events-none");
     await userEvent.click(cell);
     expect(cell).toHaveFocus();
     await userEvent.keyboard("{Enter}");
@@ -287,16 +342,16 @@ describe("the Gantt of the planning", () => {
     expect(server.client?.calls.filter((call) => call.route !== "PATCH /me/preferences")).toEqual(
       [],
     );
-    expect(within(cell).getByRole("img")).toHaveAccessibleName(
+    expect(within(cell).getByRole("img", { name: /^Du / })).toHaveAccessibleName(
       "Du 13/04/2026 au 24/04/2026 — critique",
     );
   });
 
   it("writes its dates and its axis in English too", () => {
     renderPlanning("en");
-    expect(within(ganttOf("Réception des études")).getByRole("img")).toHaveAccessibleName(
-      "Milestone on 24/04/2026 — critical",
-    );
+    expect(
+      within(ganttOf("Réception des études")).getByRole("img", { name: /^Milestone / }),
+    ).toHaveAccessibleName("Milestone on 24/04/2026 — critical");
     const headers = screen.getAllByRole("columnheader");
     expect(headers.at(-1)?.textContent).toContain("March 2026");
   });

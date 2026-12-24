@@ -136,7 +136,7 @@ describe("the accounts", () => {
     expect((await usersMetadata()).title).toBe("Gestion des utilisateurs — Waterfall");
   });
 
-  it("put the reading of the accounts of the identity provider in a card under the table, its report read for it, its command at the right of its title [WF-IHM-0100-A]", async () => {
+  it("put the reading of the accounts of the identity provider in a card under the table, its report read for it, its command at the right of its title [US-2100]", async () => {
     const page = rendered(await UsersPage(searched()));
     const card = page.indexOf('aria-label="Lecture des comptes du fournisseur d’identité"');
     expect(card).toBeGreaterThan(-1);
@@ -274,7 +274,7 @@ describe("the accounts", () => {
     expect(page).not.toContain("Nœud d’organisation");
   });
 
-  it("ask the server for the access roles the address names among those it gives, an identifier of none not asked [WF-IHM-0130-A]", async () => {
+  it("ask the server for the access roles the address names among those it gives, an identifier of none not asked [WF-IHM-0130-A] [US-0360]", async () => {
     const manager = "01926f3a-7c00-7000-8000-000000000702";
     const chief = "01926f3a-7c00-7000-8000-000000000703";
     server.answers = { ...server.answers, "GET /users": "users_by_access_role" };
@@ -293,7 +293,7 @@ describe("the accounts", () => {
     expect(page).toContain("2 comptes");
   });
 
-  it("ask the server for the state the address names, the deactivated accounts alone said as the server reads them [WF-IHM-0130-A]", async () => {
+  it("ask the server for the state the address names, the deactivated accounts alone said as the server reads them [WF-IHM-0130-A] [US-0360]", async () => {
     server.answers = { ...server.answers, "GET /users": "users_inactive" };
     const page = text(rendered(await UsersPage(searched({ is_active: "false" }))));
     expect(queriesOf("GET /users")).toEqual([{ include_inactive: "true", is_active: "false" }]);
@@ -304,7 +304,7 @@ describe("the accounts", () => {
     expect(queriesOf("GET /users")).toEqual([{ include_inactive: "true" }]);
   });
 
-  it("ask the server for the periods and the authors of the audit columns the address names, under the names of the contract, a value no server could take not asked [WF-IHM-0130-A]", async () => {
+  it("ask the server for the periods and the authors of the audit columns the address names, under the names of the contract, a value no server could take not asked [WF-IHM-0130-A] [US-0360]", async () => {
     server.answers = { ...server.answers, "GET /users": "users_created_by_platform" };
     const page = text(
       rendered(
@@ -583,7 +583,7 @@ describe("the access roles", () => {
     expect(queriesOf("GET /access-roles")).toEqual([{ sort_by: "updated_by", sort_order: "asc" }]);
   });
 
-  it("ask the server for the kind and the bounds of the holders the address names, the matrix showing the roles the table retains [WF-IHM-0130-A]", async () => {
+  it("ask the server for the kind and the bounds of the holders the address names, the matrix showing the roles the table retains [WF-IHM-0130-A] [US-0380]", async () => {
     server.answers = { ...server.answers, "GET /access-roles": "access_roles_unheld" };
     const page = rendered(
       await AccessRolesPage(searched({ is_predefined: "true", holder_count_max: "0" })),
@@ -682,7 +682,7 @@ describe("the access roles", () => {
     expect(page).not.toContain(alix);
   });
 
-  it("ask the server for the periods and the authors of the audit columns the address names, the authors offered those of the roles unfiltered [WF-IHM-0130-A]", async () => {
+  it("ask the server for the periods and the authors of the audit columns the address names, the authors offered those of the roles unfiltered [US-0380]", async () => {
     server.answers = {
       ...server.answers,
       "GET /access-roles": ["access_roles_by_updated_by", "access_roles"],

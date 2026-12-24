@@ -209,3 +209,8 @@ export function zoomed(zoom: Zoom, fitted: number, step: 1 | -1, levels: number)
   const from = zoom === "fit" ? fitted : zoom;
   return Math.min(Math.max(from + step, 0), levels - 1);
 }
+
+/** A share of the axis as a length of SVG: a percentage of the width of the cell. */
+export function percent(share: number): string {
+  return `${(share * 100).toFixed(3)}%`;
+}

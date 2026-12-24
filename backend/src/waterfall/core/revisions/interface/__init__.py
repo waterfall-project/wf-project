@@ -242,6 +242,7 @@ from waterfall.core.revisions.interface.reference import (
     main_structure_has_task,
     reference_correctable,
     reference_history,
+    references_in_force,
     register_designation,
     register_main_task_question,
     register_tasks_and_lines,
@@ -329,10 +330,14 @@ from waterfall.core.revisions.interface.structures import (
     write_structure,
 )
 
+# ``tables`` (US-4800): the status of the current revision, whose definition the tables hold.
+from waterfall.core.revisions.tables import DRAFT
+
 __all__ = [
     "AMENDMENT_MERGE",
     "CLOSING_STAGES",
     "COMPOSE_STAGES",
+    "DRAFT",
     "KEPT",
     "MAIN",
     "MAIN_STRUCTURE",
@@ -481,6 +486,7 @@ __all__ = [
     "reference_correctable",
     "reference_history",
     "reference_year_of",
+    "references_in_force",
     "refuse_by_parts",
     "refuse_by_report",
     "register_before_marking",

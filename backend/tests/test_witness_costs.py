@@ -317,47 +317,18 @@ def test_the_subprojects_with_actual_costs_are_the_example_but_for_the_authors_a
     assert [each["has_actual_costs"] for each in body] == [True, True]
 
 
-# What the remaining of the day differs in from the example: the lines the occurrence of 752
-# grafted, of tasks completed, which the example counts at their re-estimate (#4278).
-REMAINING_APART = {
-    "/total",
-    "/by_cost_type[]/amount",
-    "/by_subproject[]/remaining",
-    "/by_subproject[]/variance",
-    "/delta_to_reference",
-    "/delta_to_previous_revision",
-}
-
-
-def occurred() -> Decimal:
-    """Give the re-estimate of the lines the occurrence of 752 grafted, which the examples count."""
-    items = keyed(example("volume/nodes_thousand")["items"], "node_id")
-    found = [
-        Decimal(each["estimate_line"]["reestimated_amount"])
-        for each in items.values()
-        if each["kind"] == "estimate_line" and each["origin_risk_id"] is not None
-    ]
-    assert len(found) == 2
-    return sum(found, Decimal(0))
-
-
 @pytest.mark.requirement("WF-QUA-0040-A")
-def test_the_remaining_indicators_are_the_example_but_for_the_lines_of_the_occurrence(
+def test_the_remaining_indicators_are_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
     # The provisions and the coverage of the risks, the budgets of the subprojects and the margins
-    # measured to the 101, the reference (EP-08), are the example's; the total, out of any
-    # subproject, falls short by the lines of the occurrence (#4278), the margins as much.
+    # measured to the 101, the reference (EP-08), are the example's, and the total with them: the
+    # lines the occurrence of 752 merged, of tasks completed in May, count to the remaining of
+    # neither — « de zéro si la tâche est terminée » (WF-RAE-0010; #6645, #4278).
     del the_day
     body = read(api, witness, realm, f"{PROJECTS}/{PRJ_001}/remaining-indicators")
     expected = example("remaining_indicators")
-    assert deviations(body, expected) == REMAINING_APART
-    assert Decimal(expected["total"]) - Decimal(body["total"]) == occurred()
-    gaps = {
-        each["key"]: Decimal(theirs["remaining"]) - Decimal(each["remaining"])
-        for each, theirs in zip(body["by_subproject"], expected["by_subproject"], strict=True)
-    }
-    assert {key: gap for key, gap in gaps.items() if gap} == {"unassigned": occurred()}
+    assert deviations(body, expected) == set()
     for dimension, amount in (("by_cost_type", "amount"), ("by_subproject", "remaining")):
         assert sum(Decimal(each[amount]) for each in body[dimension]) == Decimal(body["total"])
     for each in body["by_subproject"]:

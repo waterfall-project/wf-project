@@ -194,8 +194,8 @@ Problem:
         declared and typed by `ProblemParams` — `state` and `state_enum`,
         `subordinate_node_ids`, `missing_rates`, `resource_roles`, `projects`, `tasks`,
         `estimate_lines`, `risks`, `subproject`, `columns`, `missing_columns`,
-        `missing_condition`, `missing_permission`, `expected_lock_version`, `component` and
-        `max_length` —,
+        `missing_condition`, `missing_permission`, `expected_lock_version`, `component`,
+        `reasons` and `max_length` —,
         the others remain open; all are described here: `missing_permission` (a `PermissionCode`),
         `missing_condition` (a `CommandCondition`), `conflicting_object_id` and
         `conflicting_object_label` (the object, and its label, that a later modification has
@@ -240,7 +240,9 @@ Problem:
         parameter as `/query/lock_version`, #2232; and, in `params`, the twenty uploads for
         an import an account keeps pending, `20`, when
         `missing_condition` names `pending_uploads_below_limit`, `uploadFile`, WF-DAT-0120;
-        #4423), `component` (a `PlatformComponent`, WF-EXP-0040),
+        #4423), `component` (a `PlatformComponent`, WF-EXP-0040), `reasons` (the reasons of a
+        failed or missed restore test, each a `RestoreTestReason`, `RESTORE_TEST_FAILED`,
+        WF-EXP-0060),
         `expected_format` (an `ExchangeKind`) and `expected_version` (a string) for an import
         file whose format or version is not recognised (`FILE_FORMAT_UNREADABLE`, WF-INTF-0070)
         — absent for an uploaded backup whose archive cannot be read (`uploadFile`,
@@ -333,9 +335,15 @@ Problem:
         (`PROJECT_HORIZON_EXCEEDED`, WF-PLA-0150): the task involved, by its node and its label
         (`node_id`, `label`), the node null for a task that the file or the differential
         creates, or for a task of a base that its differential no longer holds, named by the
-        label of the base (#4669); for a merge (`mergeCostStructure`,
-        `StructureMergeReport.refusals`; #788), the task of the merged structure that finishes
-        last, excluding summary tasks, which draw their dates from their subordinates
+        label of the base (#4669); for the opening of a revision (`createRevision`), a background
+        task, this problem is the one the failed task carries (`BackgroundTaskRef.problem`,
+        `task_open_horizon_exceeded`), the task involved in its `params.task`: the task of the
+        copy that finishes last, excluding summary tasks, in the first structure of the copy found
+        beyond the horizon, named by its node in the copy (of a base, as its differential holds
+        it), a node that the rolled back transaction has not created; for a merge
+        (`mergeCostStructure`, `StructureMergeReport.refusals`; #788), the task of the merged
+        structure that finishes last, excluding summary tasks, which draw their dates from their
+        subordinates
         (WF-PLA-0040), the first in plan order in case of a tie — and, for an entry that moves a
         date (`updateTaskFacet`, `setPredecessors`, `createNode`, `moveNodes`; EP-15/US-0460),
         the task the entry writes: the one whose duration, dates or predecessors are entered,
@@ -466,7 +474,13 @@ Problem:
         `ImportRejection.params`, annex B); `start` and `finish`, the
         dates that an MS Project planning gives to a summary task in manual mode, imported in
         automatic mode (`SUMMARY_TASK_DERIVED`, `ImportSignal.params`, WF-INTF-0040);
-        `typed_amount` and `written_amount`, the amount a line of an imported remaining to commit
+        `depends_on`, in `fields[].params`, what the value of a computed field of a risk depends
+        on, as an array of the names that `Risk.computed_fields[].dependencies` gives for the
+        field in the state of the risk (`own_estimate`, `occurrence_estimate`,
+        `severity_and_probability`, `reference_provision`), which accompanies the
+        `FIELD_NOT_ACCEPTED` of the `severity` and of the `provision_amount` that `createRisk`,
+        `updateRisk` and `updateRiskProvision` refuse (WF-IHM-0030); `typed_amount` and
+        `written_amount`, the amount a line of an imported remaining to commit
         carries in the file and the amount its application writes, as strings (`Money`), when they
         differ (`AMOUNT_ROUNDED`, `ImportSignal.params`, WF-INTF-0120; #4428).
     fields:
@@ -839,7 +853,10 @@ ErrorCode:
     # (WF-DEV-0020), a field of another kind of line (`EstimateLineWrite`,
     # `EstimateLineUpdate`), the duration of a milestone (`TaskFacetUpdate`), and the reason for
     # a cell pasted on such a column (`PastePreview`; EP-14/L42s), except the subproject of a
-    # line that cannot leave it, refused with `SUBPROJECT_HAS_ACTUAL_COSTS`.
+    # line that cannot leave it, refused with `SUBPROJECT_HAS_ACTUAL_COSTS`; and the severity
+    # and the provision of a risk (`createRisk`, `updateRisk`, `updateRiskProvision`), which the
+    # server computes and no body carries: `fields[].params.depends_on` names what the value
+    # depends on, by the rules of `Risk.computed_fields` (WF-IHM-0030).
     - FIELD_NOT_ACCEPTED
     # A date of a manual task on a day with no working hour at all on the applicable calendar
     # of the task (WF-PLA-0020, WF-PLA-0010; #1271, #1289): refused at entry
@@ -901,6 +918,11 @@ ErrorCode:
     # every operation declares; J-07, US-0702/L1).
     - COMPONENT_UNAVAILABLE
     - INTERNAL_ERROR
+    # Also 500, never the response of an operation: the reason for a failed or missed restore
+    # test, which only `SystemStatus.last_restore_test.problem` carries (WF-EXP-0060, #4663).
+    # The field says a failure, not the refusal of a request. `params.reasons` names each reason,
+    # one at least (`RestoreTestReason`).
+    - RESTORE_TEST_FAILED
     # Also 503, without parameter: a write that the database interrupted to resolve a deadlock
     # between two transactions (SQLSTATE `40P01`), under the `ServiceUnavailable` that every
     # guarded operation declares. Nothing is written, the service replays nothing, and the same
@@ -966,6 +988,15 @@ ProblemParams:
       allOf: [{ $ref: schemas/platform.yaml#/PlatformComponent }]
       description: >-
         The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040).
+    reasons:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      description: >-
+        Why the latest restore test failed, or that it did not take place in time, one reason or
+        more, in the order the test met them (`RESTORE_TEST_FAILED`,
+        `SystemStatus.last_restore_test`, WF-EXP-0060; #4663).
+      items: { $ref: schemas/platform.yaml#/RestoreTestReason }
     max_length:
       type: integer
       minimum: 1

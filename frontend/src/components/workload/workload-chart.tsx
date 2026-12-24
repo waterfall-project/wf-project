@@ -139,6 +139,8 @@ export function WorkloadChart({ workload, provenance }: WorkloadChartProps) {
         legend: { top: 0, data: roles.map((role) => role.label) },
         // No name at the end of a series: the bars need no room on their right.
         grid: { left: 56, right: 24, top: LEGEND_BAND + room, bottom: 32 },
+        // The totals stay under a legend of several lines too (#7316).
+        plotBand: room,
         xAxis: timeAxis(palette, formatLocale(locale), months, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),

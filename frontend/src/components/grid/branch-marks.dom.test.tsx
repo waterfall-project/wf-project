@@ -212,7 +212,7 @@ describe("the grids of a branch", () => {
     const post = rowOf(tasks, "Poste de commande");
     const shown = { ...PLANNING_SHOWN, hidden_columns: ["timelines"] };
     render(planning(tasks, OWN, shown));
-    expect(within(cellAt(post, "gantt")).getByRole("img")).toBeVisible();
+    expect(within(cellAt(post, "gantt")).getByRole("img", { name: /^(Du|Jalon) / })).toBeVisible();
   });
 
   it("present a line whose hours change modified in the estimate, with the hours of the base, and its task not in the planning [WF-RIS-0030-A] [WF-REV-0110-A]", () => {

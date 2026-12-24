@@ -397,7 +397,7 @@ describe("the filter of the list of the projects by zone", () => {
     expect(await lastAddress()).toBe(PATHNAME);
   });
 
-  it("is folded into the bar of the grid: a chip tells the zones asked, lifted by its cross [WF-IHM-0130-A] (#2916)", async () => {
+  it("is folded into the bar of the grid: a chip tells the zones asked, lifted by its cross [WF-IHM-0060-A] (#2916)", async () => {
     page.search = "states=in_progress&zones=watch,alert";
     render(
       inLanguage(
@@ -444,7 +444,7 @@ describe("the filters of the columns of the list of the projects", () => {
     ],
     ["the zones", "zones=alert", "Zone des indices : Alerte"],
   ])(
-    "are folded into the bar of the grid, %s told by its chip, the panel closed [WF-IHM-0130-A]",
+    "are folded into the bar of the grid, %s told by its chip, the panel closed [WF-IHM-0060-A] [US-2760]",
     (_filter, search, chip) => {
       page.search = search;
       const filters = readProjectFilters(new URLSearchParams(search));
@@ -465,7 +465,7 @@ describe("the filters of the columns of the list of the projects", () => {
     },
   );
 
-  it("offers the bounds of the columns of figures and says at its field a bound the server refused [WF-IHM-0130-A]", () => {
+  it("offers the bounds of the columns of figures and says at its field a bound the server refused [US-2760]", () => {
     const refused = example("portfolio_projects_bounds_inverted") as Problem;
     page.search = "reference_budget_min=10000&reference_budget_max=1000";
     render(
@@ -629,7 +629,7 @@ describe("the perimeter of a view of the portfolio", () => {
     });
   });
 
-  it("shows the states the server retained when the address asks none, and adds one to them [WF-IHM-0130-A]", async () => {
+  it("shows the states the server retained when the address asks none, and adds one to them", async () => {
     const { container } = render(perimeterBar("", { period: true, node: true }));
     await expectAccessible(container);
     const list = await openMenu("États retenus");
@@ -677,7 +677,7 @@ describe("the perimeter of a view of the portfolio", () => {
     expect(last).toBeChecked();
   });
 
-  it("checks « Par défaut » while the address names no state, unchecks it once a state is chosen, and checks it again when lifted [WF-IHM-0130-A] (#2916)", async () => {
+  it("checks « Par défaut » while the address names no state, unchecks it once a state is chosen, and checks it again when lifted (#2916)", async () => {
     let arrive: () => void = () => undefined;
     const navigation = new Promise<void>((resolve) => {
       arrive = resolve;
@@ -711,7 +711,7 @@ describe("the perimeter of a view of the portfolio", () => {
     expect(await lastAddress()).toBe(`${PATHNAME}?states=in_progress&sort_by=label`);
   });
 
-  it("lifts the states by « Par défaut », the server then choosing [WF-IHM-0130-A]", async () => {
+  it("lifts the states by « Par défaut », the server then choosing", async () => {
     render(perimeterBar("states=in_progress,pricing&sort_by=label"));
     const list = await openMenu("États retenus");
     await userEvent.click(within(list).getByRole("checkbox", { name: "Par défaut" }));
@@ -827,7 +827,7 @@ describe("the charts of the portfolio", () => {
     // One row of heading, then every point of the three curves: the past year and the horizon.
     expect(rows).toHaveLength(1 + curves.series.reduce((sum, each) => sum + each.points.length, 0));
     expect(rows.at(-1)).toHaveTextContent(
-      `Projection du chef de projet30 nov. 20262${NARROW}143${NARROW}937${NARROW}566,92`,
+      `Projection du chef de projet30 nov. 20262${NARROW}143${NARROW}937${NARROW}366,92`,
     );
     // Three curves in the order of the API, the actual cost by steps, the others by lines; an axis
     // of amounts that reaches down to the lowest value drawn.
@@ -857,7 +857,7 @@ describe("the charts of the portfolio", () => {
     const figure = screen.getByRole("figure", { name: "Décaissements par mois" });
     // The month of the calculation bears both: what was spent up to it, what is to come after.
     expect(within(figure).getByRole("row", { name: /juin 2026/ })).toHaveTextContent(
-      `juin 202619${NARROW}716${NARROW}716,5731${NARROW}417${NARROW}246,59`,
+      `juin 202619${NARROW}716${NARROW}716,5731${NARROW}417${NARROW}046,59`,
     );
   });
 

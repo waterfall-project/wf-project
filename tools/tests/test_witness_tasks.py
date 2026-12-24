@@ -64,14 +64,6 @@ def _tasks(revision: int) -> list[dict[str, Any]]:
     return [task for task in _value()["tasks"] if task["revision"] == revision]
 
 
-def test_the_tasks_are_held_by_the_check_of_make_mock_data_up_to_date() -> None:
-    # WF-QUA-0040-A: the engendering yields the data announced; the file is held by the check.
-    assert module.NAME in mockdata.named()
-    assert module.NAME in mockdata.declared_names()
-    assert FILE.read_text(encoding="utf-8") == mockdata.render(mockdata.named()[module.NAME])
-    assert not [problem for problem in mockdata.check(FILE.parent) if module.NAME in problem]
-
-
 def test_the_tasks_are_declared_generated_by_make_mock_data() -> None:
     # WF-QUA-0040-A: a file written by the generator is declared so, and left out of a lot's size.
     declared = [

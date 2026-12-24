@@ -47,6 +47,7 @@ from openpyxl.utils import get_column_letter
 from waterfall.core.costs import extraction as costs_reader
 from waterfall.core.estimate.excel import reader as estimate_reader
 from waterfall.core.estimate.remaining.excel import reader as remaining_reader
+from waterfall.core.exchanges.interface import workbook_reading
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
@@ -794,7 +795,11 @@ def high_water() -> int:
 def _read_each(
     reader: str, base: bytes, contents: Sequence[bytes], *, traced: bool
 ) -> list[Resident]:
-    """Read ``base`` to warm the reader, then each content: what each gave."""
+    """Read ``base`` to warm the reader, then each content: what each gave.
+
+    The opener runs in this process, not apart (US-5100): what the bounds hold is measured here.
+    """
+    workbook_reading.READ_APART = False
     call = READERS[reader]
     call(base)
     gc.collect()

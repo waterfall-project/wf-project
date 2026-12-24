@@ -18,6 +18,13 @@ import { HOME } from "./home";
 /** The route that opens the session, and comes back to the screen aimed at. */
 export const LOGIN_ROUTE = "/login";
 
+/**
+ * The header the proxy of the front (`src/proxy.ts`) sets on every request with the path and the
+ * query of the screen asked for, which a layout does not otherwise know: what a sign-in comes back
+ * to when the server leads there itself (`requestSessionState`, #7063).
+ */
+export const SCREEN_HEADER = "x-waterfall-screen";
+
 /** The parameter of the sign-in route that names the screen to come back to. */
 export const NEXT_PARAMETER = "next";
 

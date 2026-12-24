@@ -43,6 +43,9 @@ from waterfall.core.estimate.remaining.excel import reader as remaining_reader
 from waterfall.core.exchanges.interface import MOST_CELL_ELEMENTS, MOST_FOREIGN, workbooks
 from waterfall.platform.errors import UnprocessableError
 
+# The bounds are judged in the process of the test, which changes them (US-5100).
+pytestmark = pytest.mark.usefixtures("read_here")
+
 _MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 FOREIGN = b"<x/>"
 REFUSAL = f"hold more than {MOST_FOREIGN} elements out of place"

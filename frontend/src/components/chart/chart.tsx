@@ -24,10 +24,11 @@
  * tooltip and the table give the values a tall month crushes.
  *
  * The series are told apart without their colour when the account asks for it (`useChartPatterns`,
- * WF-IHM-0070): the bars then bear the pattern of the symbol of their rank, the points of a curve
- * the symbol of its rank, and the legend shows them; the exported image follows the preference of
- * who exports, as it draws the same option. Without it, the tooltip and the table of the values
- * name each series, and a curve is named at its end whatever the preference (`curve`).
+ * WF-IHM-0070): the bars then bear the pattern of the symbol of their rank, its texture changing
+ * once the symbols are taken (`bars`), the points of a curve the symbol of its rank, and the legend
+ * shows them; the exported image follows the preference of who exports, as it draws the same
+ * option. Without it, the tooltip and the table of the values name each series, and a curve is
+ * named at its end whatever the preference (`curve`).
  *
  * A chart may be exported as a PNG image (WF-IHM-0130): drawn anew by an instance out of the
  * screen, on a canvas — an SVG is no PNG —, at a size of its own, with its title and the
@@ -74,7 +75,17 @@ import { scrollingList } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 import { formatTimestamp } from "@/i18n/format";
 
+import { boundedEndLabels, END_LABEL_HEIGHT, namedAtItsEnd } from "./end-labels";
+import {
+  BAR_DECALS,
+  legendLook,
+  legendRoom,
+  type Measure,
+  measureIn,
+  plotUnderLegend,
+} from "./legend";
 import { useChartPatterns } from "./patterns";
+import { BAR_MAX_WIDTH, BAR_SHARE, thinnedBars } from "./thin-bars";
 import { monthTicks } from "./ticks";
 
 export { monthTicks, planningInstant } from "./ticks";
@@ -113,7 +124,13 @@ export type ChartOption = ComposeOption<
   | TitleComponentOption
   | TooltipComponentOption
   | AriaComponentOption
->;
+> & {
+  /**
+   * The pixels of the margin above the plot that are a band of its own under the legend, kept when
+   * the legend of the patterns moves the plot (`plotUnderLegend`); ECharts does not read it.
+   */
+  readonly plotBand?: number;
+};
 
 /** The colours and the font of a chart, as the document shows the tokens of the charter. */
 export interface ChartPalette {
@@ -216,7 +233,7 @@ export function curve(palette: ChartPalette, rank: number, points: CurvePoints) 
       overflow: "truncate" as const,
       // The height of a line of the page's font, which ECharts would measure shorter: two names
       // moved apart would still touch.
-      lineHeight: 16,
+      lineHeight: END_LABEL_HEIGHT,
     },
     labelLayout: { moveOverlap: "shiftY" as const },
   };
@@ -225,25 +242,22 @@ export function curve(palette: ChartPalette, rank: number, points: CurvePoints) 
 /**
  * The bars of a series of a rank: slim — half the room of their month, never wider than
  * `barMaxWidth` —, in the plain colour of its rank, each part rounded and parted from its
- * neighbours by a thread of the colour of the page; under the pointer, the series stands out and
- * the others fade. When the account asks for the patterns, the bars bear the pattern of the symbol
- * of their rank, drawn in the colour of the page, which the legend shows too.
+ * neighbours by a thread of the colour of the page, which thin bars leave out (`thinnedBars`);
+ * under the pointer, the series stands out and the others fade. When the account asks for the
+ * patterns, the bars bear the pattern of their rank, drawn in the colour of the page, which the
+ * legend shows too: the symbol of the curve of that rank for three ranks in four, a hatching for
+ * the fourth (`BAR_DECALS`), so that the bars of twelve series are told apart in grey, after which
+ * the patterns start again. Without the preference, the bars are plain at every rank.
  */
 export function bars(palette: ChartPalette, rank: number) {
   const pattern = palette.patterns
-    ? {
-        decal: {
-          symbol: SERIES_SYMBOLS[rank % SERIES_SYMBOLS.length] ?? "circle",
-          symbolSize: 0.6,
-          color: palette.background,
-        },
-      }
+    ? { decal: { ...BAR_DECALS[rank % BAR_DECALS.length], color: palette.background } }
     : {};
   return {
     type: "bar" as const,
     color: palette.series[rank % palette.series.length] ?? palette.mark,
-    barWidth: "50%",
-    barMaxWidth: 28,
+    barWidth: `${String(BAR_SHARE * 100)}%`,
+    barMaxWidth: BAR_MAX_WIDTH,
     itemStyle: {
       borderRadius: BAR_RADIUS,
       borderColor: palette.background,
@@ -393,31 +407,19 @@ export function Probes() {
 }
 
 /**
- * How a legend looks: at the top left, its names in the colour of the text; an entry a dot of the
- * colour of its series — or, with the patterns, the mark the series is drawn with, a bar with its
- * pattern, a curve with its symbol, large enough to be told apart.
- */
-function legendLook(palette: ChartPalette): LegendComponentOption {
-  const entry = palette.patterns
-    ? { itemWidth: 22, itemHeight: 14 }
-    : { icon: "circle", itemWidth: 10, itemHeight: 10 };
-  return { left: 0, itemGap: 16, textStyle: { color: palette.text }, ...entry };
-}
-
-/**
  * The legend of an option in the look of the charts, its entries made inert: a click on one would
  * hide its series with the pointer alone, out of reach of the keyboard (WF-IHM-0100), and a reader
  * would no longer see what the API gave. What the option says of its legend overrides the look.
  */
 function inertLegend(
-  legend: ChartOption["legend"],
+  { legend, series }: ChartOption,
   palette: ChartPalette,
 ): Pick<ChartOption, "legend"> {
   if (legend === undefined) {
     return {};
   }
   const inert = (each: LegendComponentOption) => ({
-    ...legendLook(palette),
+    ...legendLook(palette, series),
     ...each,
     selectedMode: false,
   });
@@ -453,13 +455,16 @@ function cardTooltip(
 }
 
 /**
- * An option in the presentation common to the charts — its legend and its tooltip —, the one
- * point both the screen and the exported image draw it through.
+ * An option in the presentation common to the charts — its legend and its tooltip, and, in a
+ * drawing of the width given, the plot under the legend and the outline of its bars left out when
+ * they are thin —, the one point both the screen and the exported image draw it through.
  */
-export function presented(option: ChartOption, palette: ChartPalette): ChartOption {
+export function presented(option: ChartOption, palette: ChartPalette, width = 0): ChartOption {
   return {
     ...option,
-    ...inertLegend(option.legend, palette),
+    ...plotUnderLegend(option, palette, width),
+    ...thinnedBars(option, width),
+    ...inertLegend(option, palette),
     ...cardTooltip(option.tooltip, palette),
   };
 }
@@ -559,22 +564,6 @@ export const EXPORT_SUBTITLE = { size: 12, line: 16 } as const;
 /** The space above the title, between the title and the provenance, and below the provenance. */
 export const EXPORT_MARGINS = { top: 12, gap: 6, bottom: 14 } as const;
 
-/** How wide a text is written in a font: measured by a canvas, estimated without one. */
-type Measure = (text: string) => number;
-
-/**
- * The measure of a text in the font of the page at a size: that of a canvas of the browser; an
- * estimate by the number of its letters where the document paints none.
- */
-function measureIn(font: string, size: number): Measure {
-  const context = document.createElement("canvas").getContext("2d");
-  if (context === null) {
-    return (text) => text.length * size * 0.6;
-  }
-  context.font = `${String(size)}px ${font}`;
-  return (text) => context.measureText(text).width;
-}
-
 /**
  * A text cut into lines no wider than the width given: at its spaces, and within a word that
  * alone would be wider, so that nothing of it goes beyond the image.
@@ -656,6 +645,32 @@ function exportHead(image: ChartExport, palette: ChartPalette, width: number) {
   };
 }
 
+/**
+ * Whether the drawing of an option depends on its size: its legend wraps on other lines, unless
+ * the chart sized its marks and its margin itself, its bars may be thin, and the names of its
+ * curves are held above the floor of its plot.
+ */
+function followsSize({ legend, series }: ChartOption): boolean {
+  const wraps = legend !== undefined && !Array.isArray(legend) && legend.itemHeight === undefined;
+  return wraps || [series ?? []].flat().some((each) => each.type === "bar" || namedAtItsEnd(each));
+}
+
+/**
+ * Draw an option, then again when a name at the end of a curve would leave the plot: where each
+ * point is, only the chart that drew it says.
+ */
+function setBounded(chart: ReturnType<typeof init>, option: ChartOption): void {
+  chart.setOption(option, true);
+  const bounded = boundedEndLabels(
+    option,
+    () => chart.getHeight(),
+    (point) => chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, point),
+  );
+  if (bounded !== option) {
+    chart.setOption(bounded, true);
+  }
+}
+
 /** Whether an option draws bars or curves, which the presentation common to the charts is for. */
 function drawsCharts(option: ChartOption): boolean {
   const series = [option.series ?? []].flat();
@@ -696,16 +711,21 @@ export function exportPng(
   const ratio = overSide({ width: width * 2, height: height * 2 }) === undefined ? 2 : 1;
   // A drawing of its own marks — the frieze of a timeline — is exported as it is: the look of the
   // charts is that of bars and curves.
-  const shown = drawsCharts(option) ? presented(option, palette) : option;
+  const shown = drawsCharts(option) ? presented(option, palette, width) : option;
   try {
-    chart.setOption({
+    const drawn: ChartOption = {
       ...shown,
       ...(shown.legend === undefined ? {} : { legend: below(shown.legend, head.height) }),
-      grid: below(option.grid, head.height),
+      ...(shown.grid === undefined ? {} : { grid: below(shown.grid, head.height) }),
       title: head.title,
       backgroundColor: palette.background,
       animation: false,
-    });
+    };
+    if (drawsCharts(option)) {
+      setBounded(chart, drawn);
+    } else {
+      chart.setOption(drawn);
+    }
     const link = document.createElement("a");
     link.href = chart.getDataURL({
       type: "png",
@@ -805,6 +825,21 @@ function laidOut(
       : next;
 }
 
+/** The property of the drawing of a chart that its height adds to its own, for its legend. */
+const LEGEND_ROOM = "--legend-room";
+
+/**
+ * Make a drawing taller by the room its legend takes (`legendRoom`), and have its chart take the
+ * new size. The room depends on the width of the drawing, never on its height.
+ */
+function makeRoom(element: HTMLElement, chart: ReturnType<typeof init>, room: number): void {
+  const asked = room > 0 ? `${String(room)}px` : "";
+  if (element.style.getPropertyValue(LEGEND_ROOM) !== asked) {
+    element.style.setProperty(LEGEND_ROOM, asked);
+    chart.resize();
+  }
+}
+
 /** Render a chart: a figure, its caption, its drawing named by a sentence, its values. */
 export function Chart({
   title,
@@ -844,17 +879,19 @@ export function Chart({
     const place = () => {
       setPlaced(laidOut(chart, named.current));
     };
+    let sized = false;
     const draw = () => {
       const palette = readPalette(tokens, patterns);
-      chart.setOption(
-        {
-          ...presented(option(palette), palette),
-          // The charter has no animation: a chart is drawn at once, in its final state.
-          animation: false,
-          aria: { enabled: true, label: { description } },
-        },
-        true,
-      );
+      const declared = option(palette);
+      sized = followsSize(declared);
+      const shown = presented(declared, palette, sized ? chart.getWidth() : 0);
+      makeRoom(element, chart, legendRoom(declared, shown));
+      setBounded(chart, {
+        ...shown,
+        // The charter has no animation: a chart is drawn at once, in its final state.
+        animation: false,
+        aria: { enabled: true, label: { description } },
+      });
       place();
     };
     draw();
@@ -868,12 +905,22 @@ export function Chart({
     scheme.addEventListener("change", draw);
     const theme = new MutationObserver(draw);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    let frame = 0;
     const size = new ResizeObserver(() => {
       chart.resize();
-      place();
+      // Another size may wrap the legend on other lines, thin the bars or move the names of the
+      // curves: the drawing and its height follow. In the next frame: a size changed while its
+      // observers are told of it is an error of the browser.
+      if (sized) {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(draw);
+      } else {
+        place();
+      }
     });
     size.observe(element);
     return () => {
+      cancelAnimationFrame(frame);
       size.disconnect();
       theme.disconnect();
       scheme.removeEventListener("change", draw);
@@ -920,7 +967,12 @@ export function Chart({
         <Probes />
       </span>
       <div className="relative">
-        <div ref={drawing} role="img" aria-label={description} className="h-72 w-full" />
+        <div
+          ref={drawing}
+          role="img"
+          aria-label={description}
+          className="h-[calc(var(--spacing)*72+var(--legend-room,0px))] w-full"
+        />
         {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
         {placed.length > 0 ? (
           <div role="group" aria-label={t("marks")}>

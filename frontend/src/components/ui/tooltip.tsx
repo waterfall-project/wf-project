@@ -18,6 +18,7 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { type ComponentProps, createContext, use } from "react";
 
+import { isFocusGivenBack } from "./focus-return";
 import { cn } from "./utils";
 
 /** Whether a provider is above: the tooltips under it share it. */
@@ -45,9 +46,26 @@ export function Tooltip(props: ComponentProps<typeof TooltipPrimitive.Root>) {
   return use(Provided) ? root : <TooltipProvider>{root}</TooltipProvider>;
 }
 
-/** The control a tooltip names. */
-export function TooltipTrigger(props: ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+/**
+ * The control a tooltip names. The focus a surface gives back to it as it closes is no arrival, and
+ * opens no tooltip (`focus-return.ts`).
+ */
+export function TooltipTrigger({
+  onFocus,
+  ...props
+}: ComponentProps<typeof TooltipPrimitive.Trigger>) {
+  return (
+    <TooltipPrimitive.Trigger
+      data-slot="tooltip-trigger"
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (isFocusGivenBack()) {
+          event.preventDefault();
+        }
+      }}
+      {...props}
+    />
+  );
 }
 
 /**

@@ -305,7 +305,8 @@ services:
     restart: "no"
 
   # The administrator of the server, postgres, made at the first start alone, as is its password:
-  # to change it afterwards, ALTER ROLE postgres PASSWORD '...' in the container, then in .env.
+  # to change it afterwards, \password postgres in psql in the container (never a password on a
+  # command line), then in .env.
   # The data live in <major>/docker of the volume, the layout of the images since 18. The health
   # check asks by TCP: the server of the first initialisation, which stops before the real one
   # starts, listens on the socket alone (US-1130).
@@ -344,11 +345,26 @@ services:
 
   # Nothing durable is kept in Redis: the queue and the sessions are lost with it, not the data. In
   # TLS alone (TFX-04, TFX-10): no port in the clear (--port 0); no certificate asked of its
-  # clients, who sign in with the password.
+  # clients, who sign in with the password. The password reaches the server on its standard input,
+  # a configuration that `redis-server -` reads, and never in its arguments: the here-document is
+  # expanded by the shell itself (`$$` keeps Compose from expanding it), which then gives way to the
+  # server, process 1 (US-5110, #4479). The 0.4.0 changed this command and the image: its upgrade
+  # restarts Redis, and every user signs in again once (docs/releases/0.4.0.md). The password is
+  # written unquoted in the configuration line: it holds letters and digits only, as in its URL, and
+  # the shell refuses any other before the server starts, naming the variable (US-5110b, #7047).
   redis:
-    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    image: ${WATERFALL_MIRROR:-}redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     user: redis
-    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no"]
+    command:
+      - sh
+      - -c
+      - |
+        case "$$REDISCLI_AUTH" in
+          ''|*[!A-Za-z0-9]*) echo 'WATERFALL_REDIS_PASSWORD: letters and digits only, not empty; Redis does not start' >&2; exit 1 ;;
+        esac
+        exec redis-server - --save '' --port 0 --tls-port 6379 --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no <<EOF
+        requirepass $$REDISCLI_AUTH
+        EOF
     environment:
       REDISCLI_AUTH: ${WATERFALL_REDIS_PASSWORD:?set WATERFALL_REDIS_PASSWORD in .env}
     volumes:
@@ -357,7 +373,9 @@ services:
     depends_on:
       authority: *done
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt -h localhost ping | grep -q PONG"]
+      # redis-cli 8 checks the name of the certificate, which localhost is not: the chain is still
+      # checked against the root, the name alone is not, on the loopback of the container (#6010).
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt --no-verify-hostname -h localhost ping | grep -q PONG"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -494,6 +512,11 @@ services:
       <<: [*back-environment, *keycloak-client-environment, *storage-environment, *alert-thresholds, *external-locations]
       WATERFALL_INDICATORS_CACHE_TTL: ${WATERFALL_INDICATORS_CACHE_TTL:-600}
       WATERFALL_API_PROCESSES: *api-processes
+      # The bounds of the sessions of its requests, in seconds: a lock, a statement, a transaction
+      # idle (US-5080); 0 for none.
+      WATERFALL_DATABASE_LOCK_TIMEOUT: ${WATERFALL_DATABASE_LOCK_TIMEOUT:-10}
+      WATERFALL_DATABASE_STATEMENT_TIMEOUT: ${WATERFALL_DATABASE_STATEMENT_TIMEOUT:-30}
+      WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT: ${WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT:-60}
       # The capacities of the spaces, of which the metrics say what is left, and without which the
       # alert of a full storage could never appear (#4229).
       WATERFALL_DATABASE_CAPACITY_BYTES: ${WATERFALL_DATABASE_CAPACITY_BYTES:?set WATERFALL_DATABASE_CAPACITY_BYTES in .env}
@@ -507,6 +530,12 @@ services:
       # What the status screen presents (WF-ADM-0130, #4636): the retention the purge of the worker
       # applies, and the thresholds the rules of Prometheus are written with (x-alert-thresholds).
       WATERFALL_BACKGROUND_TASK_RETENTION_DAYS: ${WATERFALL_BACKGROUND_TASK_RETENTION_DAYS:-30}
+    # Its limit of memory is a ceiling, not a reservation, and it is for the whole container: the
+    # processes that serve (WATERFALL_API_PROCESSES, four in production.env.example) times the peak
+    # of one plus two readings of a workbook at its limit, plus 25 % (US-5100): 4 x (674 + 907) x
+    # 1.25 = 7,905 MiB, 8 GiB. The source of the peaks, the estimate of the worker and the method to
+    # measure again are in deploy/compose/README.md, "La mémoire de l'API et du worker".
+    mem_limit: 8g
     secrets:
       - external-locations
     volumes:
@@ -546,6 +575,9 @@ services:
       # as timed out (#4656).
       WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS: ${WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS:-3600}
     command: ["waterfall-worker"]
+    # Its limit of memory: one process, an estimate (US-5100); see the notice,
+    # deploy/compose/README.md, "La mémoire de l'API et du worker".
+    mem_limit: 3g
     secrets:
       - external-locations
     volumes:
@@ -696,9 +728,11 @@ services:
       timeout: 3s
       retries: 30
 
-  # Creates the buckets of the platform when missing, then stops: the backups, and the imports.
+  # Creates the buckets of the platform when missing, then stops: the backups, which carry the
+  # files in transit and the exports under their prefixes, and the imports, which nothing reads
+  # any more.
   storage-buckets:
-    image: ${WATERFALL_MIRROR:-}curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    image: ${WATERFALL_MIRROR:-}curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     entrypoint: ["/bin/sh", "/storage-buckets.sh"]
     environment:
       STORAGE_ADDRESS: https://storage:3900
@@ -729,7 +763,9 @@ services:
     image: *keycloak-image
     environment:
       <<: *keycloak-database
-      # The administrator of the master realm, read at the first start alone.
+      # The administrator of the master realm, which Keycloak makes at its first start alone, on an
+      # empty database. keycloak-realm then holds it at each application of the realm: made again
+      # with its role when it is missing, given this password back (realm-service, US-5060).
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${WATERFALL_KEYCLOAK_ADMIN_PASSWORD:?set WATERFALL_KEYCLOAK_ADMIN_PASSWORD in .env}
       KC_HOSTNAME: *keycloak-address
@@ -781,6 +817,9 @@ services:
       KEYCLOAK_PASSWORD: ${WATERFALL_KEYCLOAK_ADMIN_PASSWORD:?set WATERFALL_KEYCLOAK_ADMIN_PASSWORD in .env}
       WATERFALL_FRONT_ADDRESS: *address
       WATERFALL_FRONT_BACKCHANNEL: https://front-proxy:3443
+      # « Mot de passe oublié » on the login page: false unless the operator says true, once the
+      # realm has a mail server, set in the console (docs/exploitation/reseau-isole.md, US-5060).
+      WATERFALL_KEYCLOAK_RESET_PASSWORD: ${WATERFALL_KEYCLOAK_RESET_PASSWORD:-false}
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?set WATERFALL_FRONT_CLIENT_SECRET in .env}
       WATERFALL_SERVICE_CLIENT_SECRET: ${WATERFALL_SERVICE_CLIENT_SECRET:?set WATERFALL_SERVICE_CLIENT_SECRET in .env}
       WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?set WATERFALL_INSTALLATION_CLIENT_SECRET in .env}
@@ -834,7 +873,7 @@ services:
   # not served: given ?target=, it reaches any address with the password of Redis, in the clear for
   # a redis:// one — seen on the image pinned —, for whoever reaches its port.
   redis-exporter:
-    image: ${WATERFALL_MIRROR:-}oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+    image: ${WATERFALL_MIRROR:-}oliver006/redis_exporter:v1.100.0@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
     mem_limit: 64m
     environment:
       GOMEMLIMIT: 48MiB
@@ -885,7 +924,7 @@ services:
   # (TFX-09), but Garage's, in HTTPS through its proxy, with the token of the metrics, a secret of the
   # Compose. Its health check reaches it in TLS (prometheus-client.yml).
   prometheus:
-    image: ${WATERFALL_MIRROR:-}prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    image: ${WATERFALL_MIRROR:-}prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     entrypoint: ["/bin/sh", "/etc/waterfall/prometheus.sh"]
     command:
       - --storage.tsdb.path=/prometheus
@@ -966,7 +1005,7 @@ services:
   # (#4508). It reads Prometheus in HTTPS, its certificate checked against the root of the platform
   # (grafana-datasource.yml).
   grafana:
-    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    image: ${WATERFALL_MIRROR:-}grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
     mem_limit: 512m
     environment:
       GOMEMLIMIT: 400MiB

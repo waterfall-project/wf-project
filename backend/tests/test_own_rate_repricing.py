@@ -10,6 +10,7 @@ activity are US-4170's: before it, the service showed only the part that asks fo
 """
 
 from dataclasses import replace
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -19,8 +20,19 @@ from installed_reference import holding
 from nodes_support import Tree, opened
 from projects_support import Scene, create
 from projects_support import scene as make_scene
+from sqlalchemy import select
 
+from waterfall.core.cost_settings.interface import (
+    HourlyRateFilters,
+    HourlyRateSort,
+    Page,
+    activities_rated,
+    list_hourly_rates,
+    read_hourly_rate_grid,
+    resolved_rates,
+)
 from waterfall.core.projects.interface import rate_followers
+from waterfall.core.projects.tables import Project
 from waterfall.core.revisions.interface import current_structures
 
 if TYPE_CHECKING:
@@ -173,3 +185,72 @@ def test_the_revisions_shared_by_a_rate_written_are_those_of_the_projects_priced
     assert shared(fer, frozenset({nuc})) == {"fer"}
     assert shared(None, frozenset({nuc})) == {"fer", "none", "stage"}
     assert shared(None, frozenset()) == {"nuc", "fer", "none", "stage"}
+
+
+@pytest.mark.requirement("WF-REF-0210-A")
+@pytest.mark.story("US-4730")
+def test_the_rate_resolved_in_python_is_the_one_the_grid_and_the_followers_resolve_in_sql(
+    api: ContractClient, realm: TestRealm, stage: Scene, costs: Costing
+) -> None:
+    # The rule of the rate an activity resolves is in Python for the pricing (``resolve_rates``),
+    # and in SQL for the grid — its cells, its bounds, the rates of a category — and for the
+    # projects a rate reaches (``rate_followers``): the two say the same of NUC, which bears an own
+    # rate each year, of FER, which bears one the next year alone, and of no activity. The next year
+    # has no default rate, and no two rates are equal: an amount names the rate it comes from.
+    changing = holding(stage.database, realm, "cost_settings.read", "cost_settings.write")
+    made = {
+        code: api.post(ACTIVITIES, headers=changing, json={"code": code, "label": code})
+        for code in ("NUC", "FER")
+    }
+    nuc, fer = (UUID(made[code].json()["activity_id"]) for code in ("NUC", "FER"))
+    for activity in (nuc, fer):
+        create(api, stage.manager, label="Projet", activity_id=str(activity))
+    written: dict[tuple[int, UUID | None], Decimal] = {
+        (YEAR, None): Decimal("65.00"),
+        (YEAR, nuc): Decimal("80.00"),
+        (YEAR + 1, nuc): Decimal("85.00"),
+        (YEAR + 1, fer): Decimal("90.00"),
+    }
+    for (year, activity), amount in written.items():
+        if activity is not None:
+            url = f"{RATES}/{costs.labour}/hourly-rates/{year}?activity_id={activity}"
+            answer = api.put(url, headers=changing, json={"amount": str(amount)})
+            assert answer.status_code == 200, answer.text
+    with stage.database.transaction() as session:
+        resolved = {
+            (year, activity): resolved_rates(
+                session, [costs.labour], year, activity_id=activity
+            ).get(costs.labour)
+            for year in (YEAR, YEAR + 1)
+            for activity in (nuc, fer, None)
+        }
+        for activity in (nuc, fer, None):
+            expected = {
+                year: amount
+                for year in (YEAR, YEAR + 1)
+                if (amount := resolved[year, activity]) is not None
+            }
+            held = list_hourly_rates(session, costs.labour, activity_id=activity)
+            assert {each.year: each.amount for each in held} == expected
+            for year in (YEAR, YEAR + 1):
+                amount = expected.get(year)
+                # Bounded at the rate itself: the category is kept if the bounds resolve it too.
+                bounds = HourlyRateFilters(
+                    rate_year=year, rate_min=amount or Decimal(0), rate_max=amount
+                )
+                grid = read_hourly_rate_grid(
+                    session, bounds, HourlyRateSort(), Page(500, 0), activity_id=activity
+                )
+                cells = {
+                    row.cost_category_id: row.cells[grid.years.index(year)] for row in grid.rows
+                }
+                cell = cells.get(costs.labour)
+                assert (None if cell is None else cell.amount) == amount
+        projects = session.execute(select(Project.id, Project.activity_id)).all()
+        assert {activity for _, activity in projects} == {nuc, fer, None}
+        for (year, activity), amount in written.items():
+            query = rate_followers(activity, activities_rated(session, costs.labour, year))
+            assert query is not None
+            assert set(session.scalars(query)) == {
+                project for project, held in projects if resolved[year, held] == amount
+            }

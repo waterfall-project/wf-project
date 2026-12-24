@@ -110,7 +110,7 @@ test("the administrator of a new installation sets its password by the link of t
   }
 });
 
-test("the installation holds the role « Administrateur (parcours) », made by the administrator with the reads of the administration alone, found again on a replay with its permissions checked [WF-ADM-0020]", async ({
+test("the installation holds the role « Administrateur (parcours) », made by the administrator with the reads of the administration alone, found again on a replay with its permissions checked", async ({
   browser,
   playwright,
 }) => {

@@ -56,7 +56,7 @@ describe("the settings of a project, rendered", () => {
     expect(screen.getByRole("button", { name: "Generate the planning" })).toBeVisible();
   });
 
-  it("sets the attributes, the work breakdown, the sub-projects and the contributors each in a card, « Edit the project » at the right of the title of the first [WF-IHM-0100-A]", async () => {
+  it("sets the attributes, the work breakdown, the sub-projects and the contributors each in a card, « Edit the project » at the right of the title of the first [US-2130]", async () => {
     const page = await SettingsPage({
       params: Promise.resolve({ projectId: PROJECT }),
       searchParams: Promise.resolve({}),
@@ -78,7 +78,7 @@ describe("the settings of a project, rendered", () => {
     expectCommandRule(container);
   });
 
-  it("sets « Modify the contributors » in the commands of its card, at the right of its title, outlined as « Edit the project » is [WF-IHM-0100-A]", async () => {
+  it("sets « Modify the contributors » in the commands of its card, at the right of its title, outlined as « Edit the project » is [US-2310]", async () => {
     const page = await SettingsPage({
       params: Promise.resolve({ projectId: PROJECT }),
       searchParams: Promise.resolve({}),
@@ -100,7 +100,7 @@ describe("the settings of a project, rendered", () => {
     expectCommandRule(container);
   });
 
-  it("keeps « Modify the contributors » in its place once a write has answered and the reading the page started from is stale [WF-IHM-0100-A]", async () => {
+  it("keeps « Modify the contributors » in its place once a write has answered and the reading the page started from is stale [US-2310]", async () => {
     server.answers = {
       ...server.answers,
       "PUT /projects/{project_id}/contributors": "contributors_set",

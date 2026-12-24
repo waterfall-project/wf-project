@@ -125,14 +125,6 @@ The one place that says them: the registry does not rename a package, and the ve
 published stay where they are. Every tool that reads a published version asks ``package_name``."""
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
-_UNRENAMED_COMMITS: set[str] = set()
-"""The commits whose images were published before the renaming, under the former names.
-
-A commit of the history is published at its merge, by the code of its own tree: those before the
-lot of #5123 carry the former names, those after the new ones, and nothing in the hash says which.
-A tool that reads one from its tree (``wftools.chartupgrade``) says it here
-(``declare_unrenamed``)."""
-
 
 MIRROR = ["--build-arg", "WATERFALL_MIRROR"]
 """Gives the Dockerfiles the registry of the mirror the chain poses, if it does (US-1900)."""
@@ -210,20 +202,19 @@ def check_branch(branch: str) -> None:
         raise ImageError(message)
 
 
-def package_name(image: Image, tag: str) -> str:
+def package_name(image: Image, tag: str, *, former: bool = False) -> str:
     """Return the name in the registry of an image under a tag.
 
-    A tag that is a published version up to ``LAST_UNRENAMED``, or a commit declared as published
-    before the renaming, names its image as it was published; any other — a later version, a
-    commit, a branch — names it by its ``package``.
+    A tag that is a published version up to ``LAST_UNRENAMED``, or a commit its caller says was
+    published before the renaming (``former``), names its image as it was published; any other — a
+    later version, a commit, a branch — names it by its ``package``.
+
+    A commit of the history is published at its merge, by the code of its own tree: those before
+    the lot of #5123 carry the former names, those after the new ones, and nothing in the hash says
+    which. A tool that reads one from its tree (``wftools.chartversion``) says it, and passes it on
+    to each call that names an image of it (#5178).
     """
-    former = published_unrenamed(tag) or tag in _UNRENAMED_COMMITS
-    return UNRENAMED[image.name] if former else image.package
-
-
-def declare_unrenamed(commit: str) -> None:
-    """Say that the images of a commit were published under the names before the renaming."""
-    _UNRENAMED_COMMITS.add(commit)
+    return UNRENAMED[image.name] if former or published_unrenamed(tag) else image.package
 
 
 def published_unrenamed(tag: str) -> bool:
@@ -246,12 +237,12 @@ def reference(image: Image, tag: str) -> str:
     return f"{REGISTRY}/{image.package}:{tag}"
 
 
-def published_reference(image: Image, tag: str) -> str:
+def published_reference(image: Image, tag: str, *, former: bool = False) -> str:
     """Return the reference of an image of a version already published, under its tag.
 
     What a tool that pulls a published version asks, as ``package_name`` says it was published.
     """
-    return f"{REGISTRY}/{package_name(image, tag)}:{tag}"
+    return f"{REGISTRY}/{package_name(image, tag, former=former)}:{tag}"
 
 
 def labels(
@@ -530,14 +521,16 @@ def main(
         if options.push:
             check_branch(branch)
             check_checkout(commit)
-            if branch == RELEASE_BRANCH and published_unrenamed(release):
-                posed = False
-                print(
-                    f"wftools.images: {release} is published already, under the names the images "
-                    "had before they were renamed: it is not posed again, nor under the new names"
-                )
-            elif branch == RELEASE_BRANCH:
-                posed, failed = version_decision(release, registry_answers(release, read))
+        if branch == RELEASE_BRANCH and published_unrenamed(release):
+            # With or without --push: the labels of a build on main say the version posed, and
+            # never that of a version published under the former names (#5168).
+            posed = False
+            print(
+                f"wftools.images: {release} is published already, under the names the images "
+                "had before they were renamed: it is not posed again, nor under the new names"
+            )
+        elif options.push and branch == RELEASE_BRANCH:
+            posed, failed = version_decision(release, registry_answers(release, read))
         if code := _execute(builds(branch, commit, release, posed=posed), run):
             return code
         if not options.push:

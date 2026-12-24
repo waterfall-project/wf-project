@@ -29,6 +29,7 @@ import PilotHealthPage, { generateMetadata as pilotHealthTitle } from "./pilot-h
 import ProjectsPage, { generateMetadata as projectsTitle } from "./projects/page";
 import RisksPage, { generateMetadata as risksTitle } from "./risks/page";
 import WorkloadPage, { generateMetadata as workloadTitle } from "./workload/page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(
   (): {
@@ -123,15 +124,6 @@ const WITNESS = "/projects/01926f3a-7c00-7000-8000-000000000001";
 
 /** A page of the portfolio, as Next renders it with the query of its address. */
 type PortfolioPage = (props: { searchParams: Promise<PageSearchParams> }) => Promise<unknown>;
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render a page of the portfolio in English, at the query given. */
 async function render(page: PortfolioPage, search: PageSearchParams = {}) {
@@ -330,8 +322,8 @@ describe("the screens of the portfolio", () => {
       horizon_months: "12",
       under_load_threshold: "0.5",
     });
-    expect(markup).toMatch(/733,321\.92 h.*?aria-label="Alert".*?111\.33%/);
-    expect(text(markup)).toContain("Ingénieur électricien 658,666.67 h");
+    expect(markup).toMatch(/730,699\.51 h.*?aria-label="Alert".*?110\.94%/);
+    expect(text(markup)).toContain("Chargé d'études 658,666.67 h");
   });
 
   it("leads an address that names none of the horizon, the threshold and the node to those the account kept, the perimeter carried over [WF-PTF-0060-A]", async () => {
@@ -397,7 +389,7 @@ describe("the screens of the portfolio", () => {
     const page = text(await render(WorkloadPage, { org_node_id: TECHNICAL_DIRECTION }));
     expect(page).toContain("Labour of Direction technique and of its descendants");
     expect(page).toContain(
-      "Role Monthly capacity June 2026 July 2026 August 2026 September 2026 October 2026 November 2026 Ingénieur",
+      "Role Monthly capacity June 2026 July 2026 August 2026 September 2026 October 2026 November 2026 Chargé d'études",
     );
   });
 
@@ -477,7 +469,7 @@ describe("the screens of the portfolio", () => {
     expect(page).toContain("Cumulative costs of the portfolio");
     expect(page).toContain("Reference budget 31 Dec 2025 210,664,042.15");
     expect(page).toContain("Actual cost 3 Jun 2026 1,285,166,978.06");
-    expect(page).toContain("Project manager’s projection 30 Nov 2026 2,143,937,566.92");
+    expect(page).toContain("Project manager’s projection 30 Nov 2026 2,143,937,366.92");
     // Without the payment delays, the server details no cash-out: no second chart.
     expect(page).not.toContain("Cash-out by month");
     expect(markup).toContain(
@@ -499,7 +491,7 @@ describe("the screens of the portfolio", () => {
     const page = text(markup);
     expect(page).toContain("Cumulative cash-out of the portfolio");
     expect(page).toContain("Cash-out by month");
-    expect(page).toContain("June 2026 19,716,716.57 31,417,246.59");
+    expect(page).toContain("June 2026 19,716,716.57 31,417,046.59");
     expect(markup).toContain('href="/portfolio/cost-curve?horizon_months=24"');
     expect(page).toContain("Back to the cumulative costs");
   });
@@ -681,12 +673,26 @@ describe("a period of the portfolio the server refuses", () => {
   });
 });
 
-describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A]", () => {
+describe("a filter of the list of the projects the server refuses", () => {
   const REFUSED = "The projects are not read: the server refuses the filters asked.";
 
-  /** The tag of the input of a field, by its label. */
-  function input(markup: string, label: string): string {
-    return new RegExp(`<input[^>]*aria-label="${label}"[^>]*>`).exec(markup)?.[0] ?? "";
+  /**
+   * The tag of the input of a field, by its label: its `aria-label`, or the text of the `<label>`
+   * that points to it, within the form `within` when given (a period has a start and an end).
+   */
+  function input(markup: string, label: string, within?: string): string {
+    const scope =
+      within === undefined
+        ? markup
+        : (new RegExp(`<form[^>]*aria-label="${within}"[^>]*>.*?</form>`).exec(markup)?.[0] ?? "");
+    const named = new RegExp(`<input[^>]*aria-label="${label}"[^>]*>`).exec(scope)?.[0];
+    if (named !== undefined) {
+      return named;
+    }
+    const id = new RegExp(`<label[^>]*for="([^"]*)"[^>]*>${label}</label>`).exec(scope)?.[1];
+    return id === undefined
+      ? ""
+      : (new RegExp(`<input[^>]*id="${id}"[^>]*>`).exec(scope)?.[0] ?? "");
   }
 
   /** Answer the list of the projects with a refusal of the contract. */
@@ -713,7 +719,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     expect(markup).toContain("Filter by code");
   });
 
-  it("says the period of the last marking refused at its field, instead of the grid, the panel kept", async () => {
+  it("says the period of the last marking refused at its field, instead of the grid, the panel kept [US-4770]", async () => {
     refuse("portfolio_projects_marking_period_inverted");
     const markup = await render(ProjectsPage, {
       last_marked_at_from: "2026-04-01",
@@ -721,11 +727,17 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     });
     expect(text(markup)).toContain(REFUSED);
     expect(markup).not.toContain('role="grid"');
-    expect(markup).toContain('aria-invalid="true"');
+    // The refusal is on the end of the period, the field its pointer names, and on it alone.
+    expect(input(markup, "To", "Period of the last marked revision")).toContain(
+      'aria-invalid="true"',
+    );
+    expect(input(markup, "From", "Period of the last marked revision")).not.toContain(
+      "aria-invalid",
+    );
     expect(markup).toContain("Period of the last marked revision");
   });
 
-  it("leaves the filters to the period of the perimeter when the server refuses the period, the example of the contract [WF-IHM-0130-A] [US-4530]", async () => {
+  it("leaves the filters to the period of the perimeter when the server refuses the period, the example of the contract [US-4530]", async () => {
     // The service judges the filters of the columns before the period: a refusal of the period is
     // the one of an address whose bounds are right, as the example reads (#4164).
     refuse("portfolio_projects_period_inverted");
@@ -742,7 +754,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     expect(markup).not.toContain("Filter by code");
   });
 
-  it("asks no node of an address that names one that is not an identifier [WF-IHM-0130-A]", async () => {
+  it("asks no node of an address that names one that is not an identifier [US-2760]", async () => {
     await render(ProjectsPage, { org_node_id: "not-a-uuid" });
     expect(queryOf("GET /portfolio/projects")).not.toHaveProperty("org_node_id");
     expect(queryOf("GET /portfolio/value")).not.toHaveProperty("org_node_id");

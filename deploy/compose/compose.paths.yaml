@@ -15,7 +15,7 @@
 #   the two legs of frontend/bench/contract-proxy.ts, as on the service platform (compose.service.yaml),
 #   on the internal network, resolving through the sink like every service. Its image is the one of
 #   the fake back of the demonstration (mock.Dockerfile), Prism installed in it, built before the
-#   start: npx could download nothing on a network without a way out. It reaches the API in TLS,
+#   start: nothing could be downloaded on a network without a way out. It reaches the API in TLS,
 #   https://api:8443, trusting the root of the platform.
 # - access: a door of its own, which relays byte for byte, TLS included, the API, the administration
 #   of Keycloak (realm master, which Caddy hides), PostgreSQL and Prism to the loopback of the
@@ -74,7 +74,7 @@ services:
       retries: 90
 
   access:
-    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
     command:
       - python
       - /opt/egress.py

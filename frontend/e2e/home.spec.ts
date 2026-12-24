@@ -44,7 +44,7 @@ for (const { width, height } of [
   { width: 1366, height: 768 },
   { width: 911, height: 512 },
 ] as const) {
-  test(`sets the list of the projects in its card, « Créer un projet » filled at the right of its title, above the bar of its table, the table at the width of the card, at ${String(width)} points (US-2130, #3264) [WF-IHM-0100-A]`, async ({
+  test(`sets the list of the projects in its card, « Créer un projet » filled at the right of its title, above the bar of its table, the table at the width of the card, at ${String(width)} points (#3264) [US-2130] [WF-IHM-0100-A]`, async ({
     page,
   }) => {
     // À 150 % d'agrandissement, aucune commande ne devient inatteignable.

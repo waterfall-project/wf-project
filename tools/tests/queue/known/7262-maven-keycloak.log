@@ -1,0 +1,5 @@
+2026-12-23T05:15:00.5079257Z 240.1 Maven Central did not give the dependencies within 240 s at attempt 1
+2026-12-23T05:15:00.5080054Z 510.2 Maven Central did not give the dependencies within 240 s at attempt 2
+2026-12-23T05:15:00.5081855Z 780.2 Maven Central did not give the dependencies within 240 s at attempt 3
+2026-12-23T05:15:00.5232567Z make: *** [Makefile:608: build-keycloak] Error 1
+2026-12-23T05:15:00.5247877Z ##[error]Process completed with exit code 2.

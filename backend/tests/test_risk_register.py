@@ -439,6 +439,7 @@ def test_a_register_with_no_revision_is_empty_and_its_totals_nought(
 # --- The filters ----------------------------------------------------------------------------------
 
 
+@pytest.mark.story("US-2600")
 @pytest.mark.requirement("WF-IHM-0130-A")
 @pytest.mark.parametrize(
     ("query", "kept"),
@@ -473,7 +474,7 @@ def test_the_register_is_filtered_on_each_column_alone_and_combined(
     assert body["meta"]["total"] == len(kept)
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.story("US-2600")
 def test_the_zone_filter_keeps_the_risks_whose_cell_is_in_one_of_the_zones(
     register: Registered, stage: Scene
 ) -> None:
@@ -514,7 +515,7 @@ def test_the_totals_follow_a_filter_that_retains_one_risk(
     assert nothing["totals"]["total"] == "0.00"
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.requirement("WF-RIS-0020-A")
 def test_the_risks_not_reviewed_since_a_day_are_those_whose_last_review_ends_before_it(
     register: Registered,
 ) -> None:
@@ -528,7 +529,6 @@ def test_the_risks_not_reviewed_since_a_day_are_those_whose_last_review_ends_bef
 # --- The refusals ---------------------------------------------------------------------------------
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 @pytest.mark.parametrize(
     ("query", "fields"),
     [
@@ -594,7 +594,6 @@ NUMBER_COLUMNS = (
 )
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 @pytest.mark.parametrize("column", NUMBER_COLUMNS)
 def test_each_column_of_numbers_refuses_a_bound_that_is_none_and_an_inverted_pair(
     register: Registered, column: str
@@ -616,7 +615,6 @@ def test_each_column_of_numbers_refuses_a_bound_that_is_none_and_an_inverted_pai
     ]
 
 
-@pytest.mark.requirement("WF-IHM-0130-A")
 def test_a_parameter_repeated_answers_the_same_whichever_way_it_is_read(
     register: Registered,
 ) -> None:

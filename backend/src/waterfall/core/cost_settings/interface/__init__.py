@@ -8,6 +8,12 @@ that two stories filling two files write two places of this one. Another module 
 from here, never from the file.
 """
 
+# ``commands`` (US-0720; re-exported here by US-3480): the command of an object, as the reading of
+# a view gives it, a private module the files of the objects read.
+from waterfall.core.cost_settings.commands import (
+    CommandAvailability as CommandAvailability,
+)
+
 # ``employment`` (US-1490/L1; the rates written, US-1500/L2): what the lines of an estimate tell,
 # a private module the files of the categories and of the rates both read.
 from waterfall.core.cost_settings.employment import (

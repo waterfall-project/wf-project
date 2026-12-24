@@ -144,8 +144,9 @@ un même test. Une instabilité ne se rejoue donc pas en silence.
     `family`, `issue`, motifs `job`, `test` et `message` — `log` pour un symptôme écrit hors du
     bloc de l'échec, comme le journal de l'API —, `cause` ouverte par « hypothèse : » tant qu'elle
     n'est pas établie. Elle part dans un commit de la branche du lot, avant la remise en file :
-    `make queue-report` classe alors le passage suivant au lieu de le laisser
-    « à classer ».
+    `make queue-report` classe alors le passage suivant au lieu de le laisser « à classer ». Avec
+    elle, l'extrait du journal qu'elle reconnaît, sous `tools/tests/queue/`, et sa ligne dans
+    `known-extracts.toml` : `test_queue_known.py` refuse une entrée sans extrait.
 - **Vue deux fois**, dans deux passages, quelle que soit la branche, l'instabilité n'est plus
   remise en file sans correction prévue. Le livreur la met en avant dans son relevé
   (« instabilité vue deux fois : #n »). Le pilote ouvre alors un **petit lot qui la corrige**,

@@ -24,7 +24,7 @@ c'est le fichier qu'on relira dans cinq ans.
 **Les EPIC couvrent tout l'horizon ; les US ne sont détaillées qu'un EPIC à l'avance.**
 Détailler aujourd'hui les US de la dernière tranche coûterait le prix de les réécrire :
 ce que le premier incrément apprend change le découpage du suivant. Ce qui est fixé pour
-tout l'horizon, ce sont les 212 exigences — pas leur découpage en travaux.
+tout l'horizon, ce sont les 230 exigences — pas leur découpage en travaux.
 
 ## Organisation
 
@@ -57,9 +57,12 @@ pour mot**, exemples chiffrés compris : ce sont eux qui deviendront les cas de 
 
 Une exigence peut être réalisée par plusieurs EPIC : l'un la commence, un autre la finit,
 parce que son Vérif cite ce qu'un EPIC ultérieur construit. Le tableau d'un EPIC le dit dans sa
-colonne « Portée » — `entière`, `début — close en EP-nn` ou `fin — amorcée en EP-nn` —, et
-chaque US dit laquelle de ses phrases de Vérif attend un autre EPIC. **Une exigence n'est close
-que par un seul EPIC** : c'est lui qui la vérifie en entier.
+colonne « Portée », sous l'une de trois formes et aucune autre : `entière` ; `début — close en
+EP-nn`, suivie ou non de `, amorcée aussi en EP-nn, …` ; `fin — amorcée en EP-nn, …`, qui nomme
+tous les EPIC qui portent un « début » pour elle. `make roadmap` confronte les deux bouts, ainsi
+que le titre de chaque ligne et le nombre d'exigences énoncé plus haut, à la spécification
+(US-3490). Chaque US dit laquelle de ses phrases de Vérif attend un autre EPIC. **Une exigence
+n'est close que par un seul EPIC** : c'est lui qui la vérifie en entier.
 
 Une exigence F0 que nulle US ne cite est soit un travail oublié, soit une exigence sans
 surface — et dans ce cas la raison s'écrit. C'est la même mécanique que la couverture de
@@ -153,9 +156,9 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-18](EP-18-comptes-ecarts-revue-du-contrat.md) | Comptes : écarts de la revue du contrat | livré | EP-16 |
 | [EP-19](EP-19-livreurs-en-parallele.md) | Livreurs en parallèle | livré | rien |
 | [EP-20](EP-20-migration-des-dependances.md) | Migration des dépendances | livré | EP-19 |
-| [EP-21](EP-21-livreurs-en-parallele-suivi.md) | Livreurs en parallèle : suivi | livré | EP-19, EP-05 |
 | [EP-22](EP-22-kanban-recapitulatives-demarrees.md) | Le Kanban signale la récapitulative qui n'attend plus que ses lignes propres | livré | EP-17 |
 | [EP-05](EP-05-referentiel.md) | Référentiel de l'entreprise | livré | EP-16, EP-18, EP-19, EP-20 |
+| [EP-21](EP-21-livreurs-en-parallele-suivi.md) | Livreurs en parallèle : suivi | livré | EP-19, EP-05 |
 | [EP-04](EP-04-projets-et-revisions.md) | Projets, révisions et cycle de vie | livré | EP-05 |
 | [EP-06](EP-06-planification.md) | Planification | livré | EP-04 |
 | [EP-07](EP-07-chiffrage-et-devis.md) | Chiffrage et devis | livré | EP-06 |
@@ -179,9 +182,9 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
-| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | en cours | EP-13 |
+| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | livré | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | livré | EP-13, EP-11, EP-42, EP-43 |
-| [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |
+| [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | prêt | EP-13, EP-36 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | livré | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Recette d'exploitation : exercice de reprise, test de restauration, réseau isolé, navigateurs | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Améliorations d'ergonomie et de supervision, d'après les essais manuels de décembre | livré | EP-13, EP-37, EP-31, EP-35 |
@@ -342,7 +345,8 @@ des lots et les agents y renvoient, et aucun ne la recopie.
 Un lot porte le titre `[US-nnnn/Ln] …` ; `Ln` numérote les lots d'une même US, dans l'ordre
 où ils se livrent, sans réemploi. La part détachée d'un lot coupé en deux, à la demande du relecteur, prend le numéro du
 lot suivi de `b` : `[US-nnnn/Lnb]`, branche `lot/US-nnnn/Lnb`, ou `[US-nnnnb]` pour une US
-d'un seul lot. Une US réalisée par un seul lot n'a qu'une issue, `[US-nnnn]`,
+d'un seul lot. Un lot ajouté pour un constat prend la lettre suivante après le `b`, de `c` à `z`
+(`[US-nnnnc]`, `[US-nnnn/Lnd]`). Une US réalisée par un seul lot n'a qu'une issue, `[US-nnnn]`,
 qui est aussi celle du lot, et sa branche `lot/US-nnnn`. Les lots vivent sur GitHub et nulle
 part ailleurs : ils sont une façon de faire le travail, pas son intention, et le fichier de
 l'EPIC ne les recopie pas.

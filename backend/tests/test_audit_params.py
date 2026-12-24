@@ -23,7 +23,7 @@ from task_handlers import deposit
 
 import waterfall
 from waterfall import __version__
-from waterfall.api.contract.models import AuditParams
+from waterfall.api.contract.models import AuditParams, PermissionCode
 from waterfall.core.access_roles.interface import (
     RoleWrite,
     create_role,
@@ -121,7 +121,7 @@ def write_every_action(database: Database, queue: TaskQueue) -> UUID:
         with database.transaction() as session:
             pilot = create_role(session, RoleWrite("Pilote", ["planning.read"]), act)
         with database.transaction() as session:
-            change = RoleWrite("Pilotage", ["users.read"])
+            change = RoleWrite("Pilotage", ["users.read"], known=frozenset(PermissionCode))
             updated = update_role(session, pilot.access_role_id, change, pilot.lock_version, act)
         with database.transaction() as session:
             identity = Identity("Montgolfier", "Jeanne", "jeanne@example.org")

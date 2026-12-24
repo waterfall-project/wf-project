@@ -103,7 +103,7 @@ describe("what the list of the projects of the portfolio reads of its address", 
     expect(PROJECTS_LIST.reads).toEqual(expect.arrayContaining(asked));
   });
 
-  it("reads every filter of a column of the list, the bounds of both sides and the period of the last marking, and asks them under the names of the contract [WF-IHM-0130-A]", () => {
+  it("reads every filter of a column of the list, the bounds of both sides and the period of the last marking, and asks them under the names of the contract [US-2760]", () => {
     const search = new URLSearchParams(
       [
         "code=PRJ",
@@ -157,7 +157,7 @@ describe("what the list of the projects of the portfolio reads of its address", 
     ).toEqual({});
   });
 
-  it("ignores an identifier of the address that is no UUID, as an absent one, by the function of the reference [WF-QUA-0010]", () => {
+  it("ignores an identifier of the address that is no UUID, as an absent one, by the function of the reference", () => {
     expect(readPerimeter(new URLSearchParams("org_node_id=not-a-uuid")).orgNode).toBeUndefined();
     expect(readPerimeter(new URLSearchParams("org_node_id=abc_123")).orgNode).toBeUndefined();
     expect(readPerimeter(new URLSearchParams(`org_node_id=${DESIGN_OFFICE}`)).orgNode).toBe(

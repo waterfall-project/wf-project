@@ -19,7 +19,9 @@ du chiffrement : `pg_hba.conf`, `Caddyfile.storage`, `Caddyfile.front`, `prometh
 La plateforme compte un frontal Caddy, seul port ouvert, qui obtient ses certificats de Let's
 Encrypt et sert le front à la racine, Keycloak sous `/auth`, hors sa console, et Grafana sous `/grafana` ; le front, l'API, le worker et le
 planificateur de ses tâches ; PostgreSQL, qui porte deux bases, celle de Waterfall et celle de
-Keycloak ; Redis ; Garage, le stockage objet, et ses compartiments `backups` et `imports` ;
+Keycloak ; Redis ; Garage, le stockage objet, et son compartiment `backups`, qui porte les sauvegardes, les fichiers en
+transit (`uploads/`) et les exports (`exports/`) — le compartiment `imports`, créé aussi, n'est plus lu par
+rien ;
 Keycloak et l'application de son royaume ; Prometheus, qui collecte les métriques du front, de
 l'API et du worker et évalue les règles des alertes, Alertmanager, qui les notifie par courriel, et Grafana, le tableau
 de bord de l'exploitant (« Superviser »). Les données vivent dans des
@@ -57,20 +59,24 @@ Puis :
    de `main` ou d'une branche d'EPIC, ou une branche mise en forme d'étiquette (`epic-EP-03`). Si
    les paquets de l'organisation ne sont pas publics, se connecter au registre :
    `docker login ghcr.io`, avec un jeton qui lit les paquets.
-2. Copier le modèle de réglages et le protéger :
+2. Écrire `.env`. Le script `setenv.sh` le fait depuis le modèle, `production.env.example`, qu'il
+   est seul à lire pour savoir quelles variables existent : il tire chaque secret au hasard (par
+   `openssl`, sa seule dépendance) sans le demander ni l'écrire à l'écran, garde les réglages que le
+   modèle livre avec une valeur, et écrit `.env` en `600`, d'un seul geste, à côté du modèle.
 
    ```sh
    cd deploy/compose
-   cp production.env.example .env
-   chmod 600 .env
+   ./setenv.sh -d digests.env
    ```
 
-3. Remplir `.env` : le nom de la machine (`WATERFALL_DOMAIN`), l'adresse que Let's Encrypt
-   prévient (`WATERFALL_ACME_EMAIL`), les empreintes des images (`WATERFALL_DIGEST_FRONT`,
-   `WATERFALL_DIGEST_WATERFALL`, `WATERFALL_DIGEST_KEYCLOAK`, les trois lignes de `digests.env`,
-   l'artefact du passage de `images.yml` qui a publié la version, que « Mettre à jour » dit où
-   retrouver), l'adresse du premier
-   administrateur (`WATERFALL_ADMIN_EMAIL`), la langue de l'installation, sa devise
+   `-d` donne les trois lignes des empreintes, l'artefact `digests.env` du passage d'`images.yml` qui
+   a publié la version (que « Mettre à jour » dit où retrouver), tel quel. Sans lui, le script les
+   demande comme le reste.
+
+3. Donner les valeurs que le modèle laisse vides, que le script demande une à une, le commentaire du
+   modèle au-dessus de la question : le nom de la machine (`WATERFALL_DOMAIN`), l'adresse que Let's
+   Encrypt prévient (`WATERFALL_ACME_EMAIL`), l'adresse du premier
+   administrateur (`WATERFALL_ADMIN_EMAIL`), la devise de l'installation
    (`WATERFALL_CURRENCY`, trois lettres majuscules, qui ne change plus ensuite) et le nom de
    l'entreprise (`WATERFALL_COMPANY_NAME`, que portent les fichiers exportés), son fuseau horaire
    (`WATERFALL_TIME_ZONE`, un nom de la base IANA comme `Europe/Paris`, `UTC` si on le laisse vide, dans
@@ -78,8 +84,23 @@ Puis :
    où PostgreSQL et le stockage objet gardent leurs données (`WATERFALL_DATABASE_CAPACITY_BYTES`,
    `WATERFALL_STORAGE_CAPACITY_BYTES`, sans lesquelles l'alerte d'un stockage plein ne pourrait pas
    apparaître), le serveur de messagerie des alertes s'il y en a un (`WATERFALL_ALERT_SMTP_HOST` et
-   les valeurs qui le suivent dans le modèle), et chaque secret, dont le mot de passe du tableau de
-   bord (`WATERFALL_GRAFANA_ADMIN_PASSWORD`, sans lequel Grafana ne démarre pas), tiré au hasard comme le modèle l'indique. Git ignore `.env` ; en garder une copie à part.
+   les valeurs qui le suivent dans le modèle). Une réponse vide laisse la variable vide : Compose
+   arrête ensuite la plateforme en la nommant, si elle est requise. Une variable déjà posée dans
+   l'environnement du script est prise sans question, même vide ; sans terminal, une valeur qui manque arrête le
+   script, qui la nomme. Une valeur se demande sur l'annotation `#@ ask` au-dessus de sa variable, un
+   secret se tire sur `#@ secret` : le script ne devine jamais l'un ou l'autre d'après un nom, et une
+   variable vide du modèle sans annotation l'arrête. Les variables que le modèle commente restent
+   commentées : on les ajoute à `.env` à la main. Git ignore `.env` ; en garder une copie à part, avec les secrets.
+
+   Relancé sur un `.env` existant, le script garde toute valeur présente, secrets compris — plusieurs
+   ne sont lus qu'au premier démarrage, et un second tirage couperait une installation en service —,
+   n'ajoute que les variables que le modèle a gagnées, et dit lesquelles ; ce que le fichier porte et que
+   le modèle ne nomme pas (commentaires, autres variables) reste, en fin de fichier.
+
+   À la main, on copie le modèle (`cp production.env.example .env`, `chmod 600 .env`), on remplit chaque
+   valeur, et on tire chaque secret comme l'annotation `#@ secret` au-dessus de lui le dit
+   (`openssl rand -hex 24`, `-hex 32` ou `-base64 32`) ; ceux qu'une URL porte ne tiennent que des
+   lettres et des chiffres, ce que le tirage en hexadécimal garantit.
 4. Démarrer :
 
    ```sh
@@ -98,11 +119,19 @@ PostgreSQL a son administrateur, `postgres`, dont le mot de passe,
 `WATERFALL_POSTGRES_ADMIN_PASSWORD`, ne sert qu'aux services d'initialisation qui créent, à chaque
 démarrage et s'ils manquent, les rôles et les bases (`waterfall-database.sql`,
 `keycloak-database.sql` et les scripts des rôles) ; il n'est lu qu'au premier démarrage, qui le
-crée. Pour le changer ensuite, on le change dans le serveur, puis dans `.env` :
+crée. Pour le changer ensuite, on le change dans le serveur, puis dans `.env`. Le mot de passe ne
+s'écrit jamais sur une ligne de commande, où l'historique du shell et la liste des processus le
+garderaient : on ouvre `psql` en interactif, et `\password` le demande sans l'afficher et ne
+l'envoie que haché :
 
 ```sh
-docker compose -f compose.prod.yaml exec postgres psql -U postgres -c "ALTER ROLE postgres PASSWORD '<nouveau>'"
+docker compose -f compose.prod.yaml exec postgres psql -U postgres
+# puis, à l'invite de psql :
+\password postgres
 ```
+
+Le mot de passe de Redis, `WATERFALL_REDIS_PASSWORD`, ne tient que des lettres et des chiffres : Redis
+refuse de démarrer avec un autre, et le dit dans son journal (`docker compose logs redis`).
 
 Les migrations et l'amorçage passent par `waterfall`, propriétaire de la base et de ses
 tables, qui n'est pas superutilisateur et ne crée ni rôle ni base (`WATERFALL_POSTGRES_PASSWORD`) ;
@@ -209,6 +238,20 @@ expiration, puis arrêter la plateforme et la redémarrer (`down`, sans `--volum
 [`docs/exploitation/reseau-isole.md`](../../docs/exploitation/reseau-isole.md) dit comment le
 déposer. Sans ce réglage, rien ne change.
 
+### La limite de débit de `/login`
+
+Chaque requête `GET /login` sans session commence une connexion : le front en garde la demande
+dans Redis, celui qui porte aussi les sessions, quinze minutes. Un flot de ces requêtes remplit
+Redis pendant ce temps, et les sessions se perdent ou les connexions échouent selon sa politique
+d'éviction. La plateforme ne limite pas ce débit : c'est l'affaire du frontal de l'exploitant
+(décision de l'auteur du 2026-12-17, US-5040). Le Caddy de la porte n'a pas de limite de débit sans
+module tiers, que l'image n'embarque pas : la limite se pose devant lui, dans le mandataire, le
+répartiteur ou le pare-feu applicatif qui reçoit le trafic d'Internet, sur le seul chemin `/login`
+et par adresse de client — quelques dizaines de requêtes par minute suffisent à une personne qui se
+connecte. Sous Kubernetes, l'exemple de l'ingress est dans
+[`docs/exploitation/chiffrement-chart.md`](../../docs/exploitation/chiffrement-chart.md),
+« La limite de débit de `/login` ».
+
 ## Amorcer
 
 Une fois la plateforme démarrée, l'amorçage (US-0420) crée l'installation, ses trois rôles
@@ -224,16 +267,40 @@ Le lien vaut jusqu'à son emploi. Relancée, la commande ne crée rien : elle é
 qui remplace le précédent, tant que l'administrateur n'a pas de mot de passe, et aucun ensuite.
 
 L'amorçage est un service à lui, `install`, que `up` ne démarre jamais : il passe par le
-propriétaire des tables (#701) et tient seul le secret du client de l'amorçage (#652), que ni
-l'API ni le worker ne tiennent. C'est la même image que l'API, sous la commande
+propriétaire des tables (#701) et tient, avec le service de la restauration et celui du royaume
+(`restore`, `keycloak-realm`), le secret du client de l'amorçage (#652), que ni l'API ni le worker
+ne tiennent. C'est la même image que l'API, sous la commande
 `waterfall-api install`.
 
 ## Administrer Keycloak
 
-La console d'administration de Keycloak et son royaume `master`, dont l'administrateur `admin`
-tient tous les royaumes, ne sont pas servis par Caddy : `/auth/admin` et `/auth/realms/master`
-répondent 404. Le royaume `waterfall` se règle par son fichier, que `keycloak-realm` applique à
-chaque démarrage ; un réglage fait à la main dans la console y revient.
+La console d'administration de Keycloak et son royaume `master`, dont l'administrateur `admin` tient
+tous les royaumes, ne sont pas servis par Caddy. Caddy ne relaie à Keycloak qu'une liste
+d'admission, ce dont une connexion a besoin : le royaume de l'installation,
+`/auth/realms/waterfall`, et les ressources de ses pages, `/auth/resources` (US-5060), les mêmes
+que l'ingress du chart. Le chemin envoyé n'y passe qu'écrit en lettres, chiffres et `. _ ~ / -`.
+Tout autre chemin de `/auth/` répond 404, `/auth/admin` et `/auth/realms/master` compris, quelle que
+soit leur graphie — un `;`, son `%3B`, des `//`, une autre casse, des `..` derrière un préfixe admis,
+avec un `\`, un `%5C`, un `%00` ou un échappement doublé. Le royaume `waterfall` se règle par son
+fichier, que `keycloak-realm` applique à chaque démarrage ; un réglage fait à la main dans la
+console y revient.
+
+Si l'application du démarrage échoue, `keycloak-realm` en distingue la cause, qu'il dit. Une cause
+qui peut passer — Keycloak ou sa base injoignables, Keycloak qui redémarre — est réessayée toutes
+les dix secondes, et le journal le dit à chaque essai. Une cause durable — une valeur de
+`WATERFALL_KEYCLOAK_RESET_PASSWORD` autre que `true` ou `false`, un royaume que Keycloak refuse —
+échouerait de nouveau de même : `keycloak-realm` le dit et reste sans redémarrer, son royaume non
+appliqué, donc jamais en bonne santé, et les services qui l'attendent ne démarrent pas. On corrige
+la cause, puis `docker compose -f compose.prod.yaml up --detach --force-recreate keycloak-realm`
+(#6796).
+
+Le compte `admin` de `master` et son mot de passe sont tenus par la plateforme. Keycloak ne le crée
+qu'à son premier démarrage, sur une base vide ; ensuite, chaque fois qu'il applique le royaume — à
+son démarrage et après une restauration —, `keycloak-realm` recrée `admin` s'il manque, supprimé
+dans la console ou absent d'une sauvegarde, avec son rôle `admin` de `master`, puis lui redonne le
+mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD` (US-5060). Un mot de passe changé dans la console
+revient donc à celui de `.env` : pour le changer, on le change dans `.env`, puis `docker compose -f
+compose.prod.yaml up --detach keycloak-realm`, qui applique de nouveau le royaume.
 
 Pour ouvrir la console quand même, le temps d'une intervention, une surcharge Compose locale
 publie Keycloak sur la seule boucle locale de la machine, et lui dit que sa console s'y trouve.
@@ -296,7 +363,12 @@ L'ordre des migrations et des instances d'une montée, et ce que le journal dit 
      les trois empreintes sont bien celles de la publication annoncée (étiquette de commit de
      l'image, ou passage d'`images.yml`), et on garde les empreintes lues.
 
-3. Tirer les images et relancer :
+3. Si la version ajoute une variable au modèle, relancer `./setenv.sh` : il garde toutes les valeurs
+   de `.env`, secrets compris, ajoute celles que le modèle a gagnées — il tire les secrets nouveaux,
+   demande les valeurs vides — et dit lesquelles. À la main, on compare `production.env.example` à
+   `.env` et on ajoute ce qui manque.
+
+4. Tirer les images et relancer :
 
    ```sh
    docker compose -f compose.prod.yaml pull
@@ -348,6 +420,40 @@ toute autre majeure que celle de la plateforme.
 
 Depuis l'arrivée de Prometheus (US-2880), `.env` déclare les deux capacités de l'étape 3 de
 « Installer » : sans elles, la plateforme ne démarre plus, et le dit.
+
+### La mémoire de l'API et du worker
+
+L'API et le worker ont une limite de mémoire (`mem_limit` dans `compose.prod.yaml`, `api.resources`
+et `worker.resources` dans le chart ; US-5100), des plafonds que le noyau impose et que Compose ne
+réserve pas ; le chart pose en plus une demande, 1 Gio pour l'API et 512 Mio pour le worker (une
+limite seule serait prise pour la demande, et trois instances de 3 Gio ne tiendraient pas sur le
+nœud de l'essai sous kind, qui fait tourner trois instances de l'API et deux workers). Une lecture
+de classeur importé, sous sa limite de 448 Mio (`WATERFALL_WORKBOOK_MEMORY`),
+pèse jusqu'à 2 × 448 + 11 = 907 Mio dans un processus qui sert (le fils qui lit, et les lignes qu'il
+rend). La limite d'un conteneur est le nombre de processus qui servent × (la crête d'un processus +
+907 Mio), plus 25 %, arrondie :
+
+| Conteneur | Processus | Calcul | Limite |
+|---|---|---|---|
+| API, chart | 1 | (1 278 + 907) × 1,25 ≈ 2 731 Mio | 3 Gio |
+| API, Compose | 4 (`production.env.example`) | 4 × (674 + 907) × 1,25 ≈ 7 905 Mio | 8 Gio |
+| worker, chart et Compose | 1 | (1 278 + 907) × 1,25 ≈ 2 731 Mio | 3 Gio |
+
+La crête de l'API vient de `docs/measures/processes.json` (US-2230/L2) : huit utilisateurs qui lisent
+tout le projet cinq fois, 1 277,6 Mo à un processus, environ 674 Mo par processus à quatre. Ce n'est
+pas la crête aux volumes d'US-2970, qui n'a jamais été relevée. **La crête du worker n'a jamais été
+mesurée : elle est estimée à celle d'un processus de l'API.** Pour les régler : avec *n* processus,
+donner à l'API *n* × (674 + 907) × 1,25 Mio (3 Gio à un processus) ; sous Compose, un fichier posé
+par-dessus (`-f`) change `mem_limit` ; dans le chart, `api.resources` et `worker.resources`. Pour
+les mesurer de nouveau : la plateforme chargée du projet de référence, *N* utilisateurs qui lisent
+tout le projet cinq fois (`make measure WATERFALL_API_PROCESSES=<n>`), la mémoire du conteneur lue
+par `docker stats` (sans le cache de pages) toutes les trois secondes, la crête d'un processus étant
+la plus haute lecture divisée par *n* ; la lecture d'un classeur seule se mesure par
+`make measure-workbooks` (commande `apart`), dans l'image de production. Les 282 Mio d'espace
+d'adressage et les 390 Mio de lignes, sous la limite de 448 Mio, viennent de
+`python -m measure.workbooks apart`, lancé dans l'étape `production` de `backend/Dockerfile` le
+2026-12-20 (281,8 Mio, requête `q1` ; 390,4 Mio de lignes rendues, requête
+`numbers-500-columns`).
 
 ## Superviser
 
@@ -586,6 +692,15 @@ lui. Au-delà de quatre, rien n'a été
 mesuré : un poste qui a plus de cœurs et de mémoire monte le nombre d'un cran à la fois, et en
 rejoue la mesure.
 
+Une requête ne tient pas sa connexion sans borne (US-5080) : chaque session des requêtes de l'API
+attend un verrou dix secondes au plus (`WATERFALL_DATABASE_LOCK_TIMEOUT`), exécute une instruction
+trente secondes au plus (`WATERFALL_DATABASE_STATEMENT_TIMEOUT`), et reste inactive dans une
+transaction soixante secondes au plus (`WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT`). Au-delà, la
+requête est refusée — 503, la base nommée — et n'écrit rien : une ligne qu'une longue tâche du
+worker tient ne retient pas, le temps de la tâche, les connexions des requêtes qui l'attendent. Ce
+sont des secondes entières, 0 pour aucune borne, réglées dans `.env`. Le worker, la restauration,
+les migrations et l'amorçage n'en reçoivent pas : une tâche longue est leur métier.
+
 ## Arrêter
 
 ```sh
@@ -675,7 +790,7 @@ clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides 
 (`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
 l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
 garde du contrat (`E2E_CONTRACT_PROXY`). Sur cette plateforme de test, le front joint Prism en HTTP clair dans le réseau interne, comme le
-fait `compose.service.yaml` : c'est le seul saut hors TLS, et Prism sort vers l'API en TLS. Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
+fait `compose.service.yaml` : c'est le seul saut hors TLS, et Prism joint l'API en TLS : `frontend/bench/contract-proxy.ts`
 accepte une adresse `https://`, et se fie à la racine de la plateforme.
 
 L'environnement que Playwright reçoit, en plus de celui de l'exécution (les secrets de

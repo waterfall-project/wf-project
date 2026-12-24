@@ -180,7 +180,27 @@ describe("the state of the platform and its backups", () => {
     },
   );
 
-  it("says a list of alerts that is empty in a card of section [WF-IHM-0100-A]", () => {
+  it.each([
+    ["fr", "Nombre de projets différent", "Motif"],
+    ["en", "Number of projects differs", "Reason"],
+  ] as const)(
+    "says the reason of a restore test failed, not an unexpected error of the service (%s) [US-5090]",
+    (locale, reason, title) => {
+      const status = example("system_status_restore_test_failed") as Schemas["SystemStatus"];
+      expect(status.last_restore_test?.problem).toMatchObject({
+        code: "RESTORE_TEST_FAILED",
+        params: { reasons: ["projects_differ"] },
+      });
+      rendered(<OperationList status={status} />, locale);
+      expect(screen.getByText(new RegExp(`${title}\\s*:\\s*${reason}`))).toBeInTheDocument();
+      expect(
+        screen.getByText(CATALOGUES[locale].errors.RESTORE_TEST_FAILED, { exact: false }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Erreur inattendue|unexpected error/i)).toBeNull();
+    },
+  );
+
+  it("says a list of alerts that is empty in a card of section [US-2310]", () => {
     rendered(<AlertList alerts={[]} />, "en");
     const sentence = screen.getByText("No current alert.");
     expect(sentence.closest('[data-slot="section-card"]')).not.toBeNull();

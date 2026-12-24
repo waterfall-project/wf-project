@@ -247,7 +247,7 @@ const CASES: readonly Case[] = [
 
 describe("the chips of the filters of the accounts", () => {
   it.each(CASES)(
-    "tell $name, and lift it by the parameters of the address that say it [WF-IHM-0130-A]",
+    "tell $name, and lift it by the parameters of the address that say it [WF-IHM-0060-A]",
     async ({ search, asked, chip, lifts }) => {
       page.search = `sort_by=email&${search}`;
       render(table(asked));
@@ -265,7 +265,7 @@ describe("the chips of the filters of the accounts", () => {
     },
   );
 
-  it("are as many as the button of the filters counts, with every filter on [WF-IHM-0130-A]", () => {
+  it("are as many as the button of the filters counts, with every filter on [WF-IHM-0060-A]", () => {
     page.search = [
       "origins=local",
       `org_node_id=${NODE.id}`,
@@ -289,7 +289,7 @@ describe("the chips of the filters of the accounts", () => {
     expect(screen.getByRole("button", { name: "Filtres (8)" })).toBeVisible();
   });
 
-  it("clear a parameter the reading set aside too: « Effacer les filtres » leaves nothing of the filters in the address [WF-IHM-0130-A] (#2916)", async () => {
+  it("clear a parameter the reading set aside too: « Effacer les filtres » leaves nothing of the filters in the address [US-1850] (#2916)", async () => {
     page.search = "origins=nope&is_active=true&search=a";
     render(table({ active: true }));
     await userEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
@@ -303,7 +303,7 @@ describe("the chips of the filters of the accounts", () => {
     expect(screen.queryByRole("list", { name: "Filtres actifs" })).toBeNull();
   });
 
-  it("leave the focus where it is when a chip lifted changes nothing of the address, the chips going later [WF-IHM-0130-A] (#2916)", async () => {
+  it("leave the focus where it is when a chip lifted changes nothing of the address, the chips going later [US-1850] (#2916)", async () => {
     // The chip told by the props and not by the address: lifting it asks no navigation that would
     // arrive.
     page.search = "";
@@ -315,7 +315,7 @@ describe("the chips of the filters of the accounts", () => {
     expect(screen.getByRole("button", { name: /^Filtres/ })).not.toHaveFocus();
   });
 
-  it("tell a period in the local days of the workstation, whatever its time zone [WF-IHM-0130-A]", () => {
+  it("tell a period in the local days of the workstation, whatever its time zone [WF-IHM-0060-A]", () => {
     // Midnight of the 1st to midnight of the 6th at Auckland (UTC+13 in March): the days are the
     // 1st to the 5th there, though the instants fall on the 28th of February and the 5th in UTC.
     process.env.TZ = "Pacific/Auckland";
@@ -331,7 +331,7 @@ describe("the chips of a period before the browser", () => {
     return useUserChips(filters, [], []).map((chip) => <p key={chip.key}>{chip.value}</p>);
   }
 
-  it("tell no day, whose zone the server does not know, and the end of a period excluded names the next day [WF-IHM-0130-A]", () => {
+  it("tell no day, whose zone the server does not know, and the end of a period excluded names the next day", () => {
     const filters: UserFilters = {
       origins: [],
       orgNode: undefined,

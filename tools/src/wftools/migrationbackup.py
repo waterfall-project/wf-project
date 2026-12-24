@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Any
 
 from wftools import REPOSITORY
-from wftools.migrationknown import judged
+from wftools.migrationknown import Ran, judged
 from wftools.migrationtests import (
     REQUIREMENT,
     MigrationTrialError,
@@ -282,7 +282,7 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
     report.unlink(missing_ok=True)
     child = {**child_environment(given, report), ARCHIVE: str(target)}
     code = _run_in(restored_command(), REPOSITORY / "backend", child)
-    return 0 if judged(version.name, "backup", report, code) else 1
+    return 0 if judged(version.name, Ran("backup", report, code)) else 1
 
 
 def _archive(name: str) -> bytes:

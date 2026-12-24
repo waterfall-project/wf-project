@@ -120,7 +120,7 @@ describe("the panel of the keyboard shortcuts", () => {
     ["fr", "Seulement dans le volet des détails"],
     ["en", "Only in the details pane"],
   ] as const)(
-    "says where a key of a part of the screen holds, in %s [US-4340, #6110]",
+    "says where a key of a part of the screen holds, in %s [US-4340] [#6110]",
     async (locale, where) => {
       const user = userEvent.setup();
       renderScreen(locale);

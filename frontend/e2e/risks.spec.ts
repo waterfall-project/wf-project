@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 
 import { WORKING } from "./bounds";
-import { GRID } from "../src/components/risks/bubble-frame";
+import { GRID, LEGEND } from "../src/components/risks/bubble-frame";
 import { menuButton, openFilters, pick } from "./check-menu";
 import { type Download, expect, type Locator } from "@playwright/test";
 
@@ -173,7 +173,7 @@ test("draws the matrix at once over the whole width between the cards and the gr
   await expect(matrix.getByRole("img", { name: "Alerte" })).toHaveCount(3);
 });
 
-test("keeps the register within its pane at 1366 points, the trend column among the others: no horizontal scroll @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+test("keeps the register within its pane at 1366 points, the trend column among the others: no horizontal scroll @shared [US-3140] (#5558)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -191,7 +191,7 @@ test("keeps the register within its pane at 1366 points, the trend column among 
   expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open over them @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open over them @shared [US-3140] (#5558)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -239,7 +239,7 @@ test("slides the detail of a risk over the page, goes through the risks from its
   const before = await boxOf(grid);
   await grid.getByRole("link", { name: "Risque de reprise du câblage" }).click();
   // The page under the sheet is out of the accessibility tree while it is open.
-  const under = page.locator('[role="grid"]');
+  const under = page.locator('[role="grid"][aria-label="Registre des risques"]');
   const sheet = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await expect(sheet).toBeVisible({ timeout: WORKING });
   // Over the page, from its right edge, wider than the 24 rem column it replaces; the page keeps
@@ -258,7 +258,8 @@ test("slides the detail of a risk over the page, goes through the risks from its
   // The sheet stays, and its page read the risk anew: from the first risk of the register,
   // « précédent » is now available (the fake back serves one detail whatever the risk, so the
   // title does not tell).
-  const open = page.getByRole("dialog").first();
+  // The panel is the one dialog of the page: a second one would fail the strict mode here.
+  const open = page.getByRole("dialog");
   await expect(open.getByRole("link", { name: "Risque précédent" })).toBeVisible({
     timeout: WORKING,
   });
@@ -268,25 +269,28 @@ test("slides the detail of a risk over the page, goes through the risks from its
   // (a command's tooltip opens on the focus): its tooltip is awaited, dismissed by an Escape of
   // its own, and the sheet is still there before the one Escape that closes it.
   await page.mouse.move(0, 0);
-  // The real service names the sheet after the risk the step went to: it is the one dialog.
-  await open.getByRole("link", { name: "Risque précédent" }).focus();
-  const tooltip = page.getByRole("tooltip");
-  await expect(tooltip.first()).toBeVisible({ timeout: WORKING });
+  const reached = new URL(page.url()).searchParams.get("risk") ?? "";
+  const previous = open.getByRole("link", { name: "Risque précédent" });
+  await previous.focus();
+  // The tooltip of that step, by its name: the label of the risk the step leads to, which the
+  // register lists. Another tooltip left open on the page would not be this one.
+  const aimedAt =
+    new URL((await previous.getAttribute("href")) ?? "", page.url()).searchParams.get("risk") ?? "";
+  // The register stays out of the accessibility tree while the sheet is open: read by its markup.
+  const aimedLabel = (await under.locator(`a[href*="risk=${aimedAt}"]`).innerText()).trim();
+  const tooltip = page.getByRole("tooltip", { name: aimedLabel, exact: true });
+  await expect(tooltip).toBeVisible({ timeout: WORKING });
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
   await expect(page).toHaveURL(/risk=/);
-  await expect(page.getByRole("dialog").first()).toBeVisible();
+  await expect(open).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(RISKS, { timeout: WORKING });
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const active = document.activeElement;
-        return active?.matches('[role="grid"] td[data-row]') === true && active.textContent;
-      }),
-    )
-    .toBeTruthy();
+  await expect(open).toHaveCount(0);
+  // The focus is on the cell of the row of the risk shown, not on any other cell of the register.
+  await expect(
+    grid.locator("td[data-row]").filter({ has: page.locator(`a[href*="risk=${reached}"]`) }),
+  ).toBeFocused();
 });
 
 test("names the category and the sub-project a risk designates for its provision, in its detail (EP-14/L42p) @shared [WF-RIS-0010-A] [US-2640]", async ({
@@ -362,8 +366,8 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
   });
 });
 
-for (const width of [911, 360]) {
-  test(`keeps the legend of the matrix, five entries, above the plot at ${String(width)} points, the navigation open @shared [US-4350]`, async ({
+for (const width of [911, 360, 320]) {
+  test(`keeps the legend of the matrix, five entries in three lines at most, above the plot at ${String(width)} points, the navigation open @shared [US-4350] [US-4820]`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -378,36 +382,39 @@ for (const width of [911, 360]) {
       "Taille : gravité en montant",
       "Opportunité : bande du bas",
     ];
-    // The legend is in the drawing: its texts, one by entry, are all there, each wholly in the
-    // drawing and above the top of the plot (`grid.top`, under the legend), not over the matrix.
+    // The legend is in the drawing: its texts, one by entry, are all there, each wholly in it. A
+    // zone is named in the matrix too: the entry is the topmost text that bears the name. The
+    // lowest of the five ends above the top of the plot (`GRID.top`), and they stand on no more
+    // lines than the margin is made for (`LEGEND`).
     await expect
       .poll(async () => {
         const frame = await drawing.boundingBox();
         if (frame === null) {
           return undefined;
         }
-        const placed: boolean[] = [];
+        const legend: { x: number; y: number; width: number; height: number }[] = [];
         for (const entry of entries) {
-          // The zones are named in the matrix too: the entry is the text that starts in the band
-          // of the legend, above the top of the plot; the names of the cells start under it.
           const all = await drawing.locator("text", { hasText: new RegExp(`^${entry}$`) }).all();
-          const boxes = (await Promise.all(all.map((each) => each.boundingBox()))).filter(
-            (box): box is NonNullable<typeof box> => box !== null && box.y < frame.y + GRID.top,
-          );
-          placed.push(
-            boxes.length === 1 &&
-              boxes.every(
-                (box) =>
-                  box.y >= frame.y - 1 &&
-                  box.x >= frame.x - 1 &&
-                  box.x + box.width <= frame.x + frame.width + 1 &&
-                  box.y + box.height <= frame.y + GRID.top + 1,
-              ),
-          );
+          const boxes = (await Promise.all(all.map((each) => each.boundingBox())))
+            .filter((box) => box !== null)
+            .sort((one, other) => one.y - other.y);
+          if (boxes[0] !== undefined) {
+            legend.push(boxes[0]);
+          }
         }
-        return placed;
+        return {
+          entries: legend.length,
+          within: legend.every(
+            (box) =>
+              box.y >= frame.y - 1 &&
+              box.x >= frame.x - 1 &&
+              box.x + box.width <= frame.x + frame.width + 1,
+          ),
+          lines: new Set(legend.map((box) => Math.round(box.y))).size <= LEGEND.lines,
+          under: Math.max(...legend.map((box) => box.y + box.height)) <= frame.y + GRID.top,
+        };
       })
-      .toEqual(entries.map(() => true));
+      .toEqual({ entries: entries.length, within: true, lines: true, under: true });
   });
 }
 

@@ -4,13 +4,35 @@ import { describe, expect, it, vi } from "vitest";
 
 import { type ApiClient, createApiClient } from "@/api/client";
 import { ACCOUNT_REFUSALS } from "@/api/problem-kind";
-import { fakeClient } from "@/test/fixtures";
+import { example, fakeClient } from "@/test/fixtures";
 
-import { requestSession, requestSessionState } from "./request";
+import { readAtOf, requestSession, requestSessionState } from "./request";
+import { SessionLost } from "./tokens";
 
 const server = vi.hoisted(() => ({ client: undefined as ApiClient | undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+
+// The screen the proxy told the request asks for (`src/proxy.ts`).
+const screen = vi.hoisted(() => ({ asked: undefined as string | undefined }));
+
+vi.mock("next/headers", () => ({
+  headers: () =>
+    Promise.resolve(
+      new Headers(screen.asked === undefined ? {} : { "x-waterfall-screen": screen.asked }),
+    ),
+}));
+
+/** What the redirect of Next throws: its digest says where to, and with which status. */
+async function redirectedBy(read: () => Promise<unknown>): Promise<string[]> {
+  const error: unknown = await read().then(
+    () => undefined,
+    (thrown: unknown) => thrown,
+  );
+  const digest = (error as { digest?: unknown } | undefined)?.digest;
+  expect(digest).toMatch(/^NEXT_REDIRECT;/);
+  return String(digest).split(";");
+}
 
 const UNAUTHORIZED = { problem: { code: "SESSION_REQUIRED", status: 401 } } as const;
 
@@ -20,6 +42,26 @@ describe("the session of a request", () => {
     const session = await requestSession();
     expect(session?.display_preferences?.theme).toBe("dark");
     expect(session?.permissions).toContain("system_status.read");
+  });
+
+  it("dates the reading of the account before the API is asked [US-4820]", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const before = Date.now();
+      // The API takes its time: the clock moves while it answers.
+      server.client = createApiClient({
+        address: "http://slow.invalid",
+        fetch: () => {
+          vi.setSystemTime(before + 5000);
+          return Promise.resolve(Response.json(example("me")));
+        },
+      });
+      expect(readAtOf(await requestSession())).toBe(before);
+      expect(Date.now()).toBe(before + 5000);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(readAtOf(undefined)).toBeUndefined();
   });
 
   it("is none without a session", async () => {
@@ -84,4 +126,24 @@ describe("the session of a request", () => {
     server.client = fakeClient({});
     await expect(requestSession()).rejects.toThrow("fakeClient: no answer for GET /me");
   });
+
+  it.each([
+    ["/account", "/login?next=%2Faccount"],
+    ["/projects?tab=a&page=2", "/login?next=%2Fprojects%3Ftab%3Da%26page%3D2"],
+    [undefined, "/login?next=%2F"],
+    ["//evil.test/", "/login?next=%2F"],
+  ])(
+    "leads a session lost to the sign-in page by a redirect, status 307, not the 500 of the screen of failure (#7063): %s [WF-SEC-0020-A]",
+    async (asked, location) => {
+      screen.asked = asked;
+      server.client = createApiClient({
+        address: "http://api.invalid",
+        bearer: () => Promise.reject(new SessionLost()),
+      });
+      for (const read of [requestSessionState, requestSession]) {
+        const [kind, how, to, status] = await redirectedBy(read);
+        expect([kind, how, to, status]).toEqual(["NEXT_REDIRECT", "replace", location, "307"]);
+      }
+    },
+  );
 });

@@ -118,7 +118,7 @@ describe("the breadcrumb", () => {
     ]);
   });
 
-  it("sits the settings of the actual costs, a function of the settings block, directly in the block, the correspondence being their section [WF-REF-0190-A, WF-INTF-0020-A]", () => {
+  it("sits the settings of the actual costs, a function of the settings block, directly in the block, the correspondence being their section", () => {
     expect(steps("/reference/costs/actual-cost-mapping")).toEqual([
       { kind: "label", label: "functionGroups.applicationSettings" },
       { kind: "label", label: "functions.actualCostSettings" },

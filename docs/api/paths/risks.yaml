@@ -166,7 +166,9 @@
       the same operation, it gives the risk its severity and its provision at its declaration
       (WF-RIS-0010, WF-RIS-0080; #6461). The response names the own
       structure created (`structure_id`), the provision line (`provision_node_id`) and its
-      task (`provision_task`).
+      task (`provision_task`). The severity and the provision of the risk are computed, never
+      entered: a body that carries one is refused with 422, `FIELD_NOT_ACCEPTED` on the field,
+      naming what its value depends on (WF-IHM-0030), and nothing is written.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     requestBody:
@@ -221,8 +223,12 @@
               may_create_revision: { $ref: ../../../fixtures/api/risk_may_create_revision_refused.json }
       '422':
         description: >-
-          `VALIDATION_FAILED`, `fields` designating each field: `/label` empty, `VALUE_REQUIRED`,
-          or longer than the schema allows, `VALUE_TOO_LONG`; `/provision_cost_category_id`
+          `VALIDATION_FAILED`, `fields` designating each field: `/severity` or `/provision_amount`
+          sent, `FIELD_NOT_ACCEPTED`, `params.depends_on` naming what the value depends on — the
+          severity `own_estimate`, the provision of the risk being declared
+          `severity_and_probability` (WF-IHM-0030, WF-RIS-0010) —, refused whatever the state of
+          the project, as the other fields of the schema are, before any 409; `/label` empty,
+          `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG`; `/provision_cost_category_id`
           omitted when several active categories are of the provision-for-risks type,
           `VALUE_REQUIRED`, unknown, `UNKNOWN_COST_CATEGORY`, deactivated,
           `INACTIVE_REFERENCE_OBJECT` — a deactivated category, which every category of a
@@ -319,11 +325,13 @@
       (`RiskWrite.first_line`) is written at its declaration alone: a body that carries it is
       refused here (#6461). The severity and the
       provision cannot be entered: they follow the own structure and the probability
-      (WF-RIS-0010). The category, the subproject and the task of the provision, held by each
-      revision, are changed through `updateRiskProvision` (author's decision of 2026-11-01, H-02,
-      #1782). Refused on an occurred risk, with 409 `STATE_FORBIDS_OPERATION`,
-      `params.missing_condition` set to `risk_not_occurred` — the risk's `update` command already
-      said it was unavailable. It carries the risk's lock version as read (`Risk.lock_version`),
+      (WF-RIS-0010); a body that carries one is refused with 422, `FIELD_NOT_ACCEPTED` on the
+      field, naming what its value depends on (WF-IHM-0030), and nothing is written. The
+      category, the subproject and the task of the provision, held by each revision, are changed
+      through `updateRiskProvision` (author's decision of 2026-11-01, H-02, #1782). Refused on an
+      occurred risk, with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to
+      `risk_not_occurred` — the risk's `update` command already said it was unavailable. It
+      carries the risk's lock version as read (`Risk.lock_version`),
       which it advances. A new label also renames, in the current revision when the project has
       one, the own structure of the risk and its provision line (`Provision — <label>`), as the
       declaration named them: outside the undo history like the rest, the revisions marked
@@ -364,7 +372,12 @@
       '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
       '422':
         description: >-
-          `VALIDATION_FAILED`, `fields` designating each field: `/label` empty, `VALUE_REQUIRED`,
+          `VALIDATION_FAILED`, `fields` designating each field: `/severity` or `/provision_amount`
+          sent, `FIELD_NOT_ACCEPTED`, `params.depends_on` naming what the value depends on, as
+          `Risk.computed_fields` says it for the state of the risk — the severity `own_estimate`
+          (`occurrence_estimate` for an occurred risk), the provision `severity_and_probability`
+          for an identified risk, `reference_provision` for another (WF-IHM-0030, WF-RIS-0010) —,
+          judged before any 409; `/label` empty, `VALUE_REQUIRED`,
           or longer than the schema allows, `VALUE_TOO_LONG`, as at the declaration
           (`createRisk`). The probability is not a field of the change (`RiskUpdate`), nor is the
           provision (`updateRiskProvision`). Nothing is written.
@@ -461,7 +474,10 @@
       subproject has been deleted since (409 `STATE_FORBIDS_OPERATION`,
       `params.missing_condition` set to `restored_subproject_exists`; author's decision, #732).
       It carries the risk's lock version as read (`Risk.lock_version`), the same as that of the
-      change of its identity, which it advances.
+      change of its identity, which it advances. The provision amount and the severity are
+      computed, never entered: a body that carries one is refused with 422,
+      `FIELD_NOT_ACCEPTED` on the field, naming what its value depends on (WF-IHM-0030), and
+      nothing is written.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RiskId
@@ -504,7 +520,9 @@
       '422':
         description: >-
           `VALIDATION_FAILED`, `fields` designating each field, on the grounds of the
-          declaration (`createRisk`), except that `INACTIVE_REFERENCE_OBJECT` applies to
+          declaration (`createRisk`) — `/severity` and `/provision_amount` sent included,
+          `FIELD_NOT_ACCEPTED` with `params.depends_on`, as at `updateRisk`, judged before any
+          409 —, except that `INACTIVE_REFERENCE_OBJECT` applies to
           `/provision_cost_category_id` only if the value changes the risk's category: its
           unchanged category, deactivated since, is accepted. Nothing is written.
         content:

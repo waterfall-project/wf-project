@@ -599,6 +599,7 @@
                   items: { $ref: ../components/schemas/reference.yaml#/ResourceRole }
                 meta: { $ref: ../components/common.yaml#/PaginationMeta }
             examples:
+              reference: { $ref: ../../../fixtures/api/resource_roles_reference.json }
               witness: { $ref: ../../../fixtures/api/resource_roles.json }
               reader: { $ref: ../../../fixtures/api/resource_roles_reader.json }
               bounded: { $ref: ../../../fixtures/api/resource_roles_bounded.json }

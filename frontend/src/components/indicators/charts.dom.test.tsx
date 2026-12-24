@@ -136,7 +136,7 @@ describe("the evolution of an index", () => {
     ]);
   });
 
-  it("classes each point in the colour of its zone, none for a point without one [WF-IND-0130-A][WF-REF-0170][US-4700]", () => {
+  it("classes each point in the colour of its zone, none for a point without one [WF-IND-0130-A][US-4700]", () => {
     english(<IndexChart kind="schedule" curves={CURVES} history={HISTORY} />);
     expect(drawnIndex().map((point) => point.itemStyle?.color)).toEqual([
       undefined,
@@ -202,6 +202,33 @@ describe("the evolution of an index", () => {
     expect((formatter as () => string)()).toMatch(/^v\{b\} .*2026/);
   });
 
+  it("writes the name of a mark on the right of its line, at its foot, and the names of the thresholds at their left end, clear of the ordinate and of the name of the curve [US-4850]", () => {
+    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    const positions = lastSeries().flatMap((each) =>
+      each.markLine === undefined ? [] : [(each.markLine.label as { position?: string }).position],
+    );
+    // The thresholds, then the marks.
+    expect(positions).toEqual(["insideStartTop", "insideStartBottom"]);
+  });
+
+  it("cuts a long version name short on its mark, under the thresholds, and names it whole in the table [US-4850]", () => {
+    const [project, ...others] = HISTORY.scopes;
+    const first = project?.points[0];
+    if (project === undefined || first === undefined) {
+      throw new Error("the example has no point");
+    }
+    const name = "Référence contractuelle initiale";
+    const history = {
+      ...HISTORY,
+      scopes: [{ ...project, points: [{ ...first, version_name: name }] }, ...others],
+    };
+    english(<IndexChart kind="cost" curves={CURVES} history={history} />);
+    const marks = lastSeries().at(-1)?.markLine?.data as
+      { label: { formatter: () => string } }[] | undefined;
+    expect(marks?.[0]?.label.formatter()).toMatch(/^Référence c… .*2026/);
+    expect(screen.getByRole("rowheader", { name, hidden: true })).toBeInTheDocument();
+  });
+
   it("leaves out a marking that falls off the axis drawn, in the chart and in the table [WF-IND-0130-A][US-4700]", () => {
     const [project, ...others] = HISTORY.scopes;
     const day = project?.points.at(-1);
@@ -248,7 +275,7 @@ describe("the evolution of an index", () => {
     expect(screen.queryByRole("table", { name: "Marked revisions" })).toBeNull();
   });
 
-  it("reads the marks and the name of the sub-project of the context of the curves [WF-IND-0130-A][WF-IND-0020]", () => {
+  it("reads the marks and the name of the sub-project of the context of the curves [WF-IND-0130-A]", () => {
     english(
       <IndexChart kind="cost" curves={withIndices(CURVES.indices, SUBPROJECT)} history={HISTORY} />,
     );
@@ -272,7 +299,7 @@ describe("the evolution of an index", () => {
     expect(figure.querySelector("time")).toHaveAttribute("datetime", CURVES.context.computed_at);
   });
 
-  it("lists each month, its index or why it has none — never a zero —, and its zone by the one signal [WF-IND-0130-A][WF-IND-0010][WF-IHM-0070-A]", async () => {
+  it("lists each month, its index or why it has none — never a zero —, and its zone by the one signal [WF-IND-0130-A][WF-IHM-0070-A]", async () => {
     const { container } = english(<IndexChart kind="schedule" curves={CURVES} history={HISTORY} />);
     const [evolution] = screen.getAllByRole("table", { hidden: true });
     if (evolution === undefined) {
@@ -355,6 +382,11 @@ describe("the tracking of the milestones", () => {
       [computedAt, computedAt],
     ]);
     expect(series.map((each) => each.endLabel?.show)).toEqual([true, true, true]);
+    // Each laid out from the first drawing on, the diagonal too: a name held above the floor of
+    // the plot is then moved anew at each drawing, not further at each (US-4850).
+    expect(series.map((each) => (each as { labelLayout?: unknown }).labelLayout)).toEqual(
+      series.map(() => ({ moveOverlap: "shiftY" })),
+    );
   });
 
   it("lists each forecast as a date of planning, and whether its milestone is completed [WF-IND-0090-A]", async () => {
@@ -381,7 +413,7 @@ describe("the tracking of the milestones", () => {
     await expectAccessible(container);
   });
 
-  it("draws the point of the forecast date passed as a cross bearing its mention, apart from the dot of the completion, and says it on the row of the table [WF-IND-0090-A][WF-IHM-0070][US-4690]", async () => {
+  it("draws the point of the forecast date passed as a cross bearing its mention, apart from the dot of the completion, and says it on the row of the table [WF-IND-0090-A][WF-IHM-0070-A][US-4690]", async () => {
     const overdue = example("milestone_tracking_overdue") as MilestoneTracking;
     const { container } = english(<MilestoneChart tracking={overdue} provenance={PROVENANCE} />);
     const [studies, factory] = lastSeries();
@@ -586,7 +618,7 @@ describe("the cumulative curves", () => {
       ["2026-06-03T00:00:00Z", "1446508.58"],
     ]);
     expect(series[2]?.data?.[0]).toEqual(["2026-06-03T00:00:00Z", "1446508.58"]);
-    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70673344.83"]);
+    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70673144.83"]);
     expect(series[0]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70316396.56"]);
     // The actual cost cumulates dated documents: by steps; the budget and the projection, spread
     // over durations, by lines.
@@ -792,7 +824,7 @@ describe("the cumulative curves", () => {
       "March 20261,400.000.00",
       "April 2026101,600.000.00",
       "May 20261,213,334.960.00",
-      "June 2026130,173.62675,512.56",
+      "June 2026130,173.62675,312.56",
     ]);
     expect(data.cash_out_by_month).toHaveLength(43);
   });
@@ -860,7 +892,7 @@ describe("the cumulative curves", () => {
     );
   });
 
-  it("says an index of the month not computable at the cursor, never a zero [WF-IND-0010][WF-IND-0130-A][US-4700]", () => {
+  it("says an index of the month not computable at the cursor, never a zero [WF-IND-0010-A][WF-IND-0130-A][US-4700]", () => {
     curves("earned_value_curves");
     const text = cursor([{ seriesName: "Earned value", value: ["2026-02-28T00:00:00Z", "0.00"] }]);
     expect(text).toContain(

@@ -1,0 +1,14 @@
+{
+  "summary": "« 1 m » est lu comme un mois et « 1 min » comme une minute, dans chacune des langues de l'interface ; en anglais, « 1 j » et « 1 d » valent chacun un jour, et « 3 », saisi sans suffixe, trois jours (WF-PLA-0160).",
+  "examples": ["WF-PLA-0160-A#2762561c2ef2", "WF-PLA-0160-A#b2158fac6000"],
+  "languages": ["fr", "en"],
+  "month_and_minute": [
+    {"text": "1 m", "value": "1", "unit": "mo"},
+    {"text": "1 min", "value": "1", "unit": "min"}
+  ],
+  "english": [
+    {"text": "1 j", "value": "1", "unit": "d"},
+    {"text": "1 d", "value": "1", "unit": "d"},
+    {"text": "3", "value": "3", "unit": "d"}
+  ]
+}

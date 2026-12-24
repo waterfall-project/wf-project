@@ -82,8 +82,6 @@ if TYPE_CHECKING:
     from waterfall.witness.portfolio_slice import Project as Described
     from waterfall.witness.reference_draw import Base, Reference
 
-REQUIREMENT = "WF-QUA-0040-A"
-STORY = "US-2950"
 WEEK_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 DOMAIN = "@waterfall.test"
 # The projects of the portfolio the command is tried with: the witness's eight (PRJ-002, held in
@@ -110,7 +108,7 @@ def drawn_projects(base_: Base, count: int = PROJECTS) -> list[Described]:
     ]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_two_draws_of_the_set_give_the_same_reference_and_the_same_projects() -> None:
     # « Deux engendrements successifs donnent des données identifiantes identiques. »: the draw
     # reads the seed alone; a project does not depend on how many others are asked.
@@ -121,7 +119,7 @@ def test_two_draws_of_the_set_give_the_same_reference_and_the_same_projects() ->
     assert Draw("x", 1).below(10**9) == Draw("x", 1).below(10**9) != Draw("x", 2).below(10**9)
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_roles_drawn_keep_the_capacities_of_the_set_us_4440() -> None:
     # [US-4440] The roles of the witness are sized to its twelve projects; the roles the set draws
     # for its three hundred are drawn from the seed alone, a headcount of one to twelve each.
@@ -185,7 +183,7 @@ def test_the_capacity_of_the_roles_drawn_is_at_the_size_of_the_projects_drawn_us
     assert peak < capacity <= 50 * peak
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_reference_drawn_and_the_witness_hold_the_volumes_of_table_13() -> None:
     # The set starts from the witness: its categories and its grid of fifteen years, and the nodes,
     # the roles and the accounts it lacks drawn up to forty, a hundred and fifty, five hundred.
@@ -217,7 +215,7 @@ def test_the_reference_drawn_and_the_witness_hold_the_volumes_of_table_13() -> N
     assert len({each.email for each in reference.accounts}) == len(reference.accounts)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_the_set_drawn_holds_no_real_address_and_no_real_label_of_project() -> None:
     # « Aucune adresse électronique ni aucun libellé de projet réel n'y figure. »: every address in
     # the domain reserved to the tests, every label composed of a kind of work, a star and a number.
@@ -241,7 +239,7 @@ def test_the_set_drawn_holds_no_real_address_and_no_real_label_of_project() -> N
         assert each.project.client is None or each.project.client.root.startswith("Client fictif ")
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_projects_drawn_take_every_life_within_the_years_the_grid_rates() -> None:
     # The six lives, every instant before November 2026 and every task in a rated year; a project
     # that ran has its reference, a manager among the accounts of the set.
@@ -376,7 +374,7 @@ def count(database: Database, model: Any) -> int:
         return session.scalar(select(func.count()).select_from(model)) or 0
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 @pytest.mark.requirement("WF-EXP-0010-A")
 def test_the_set_starts_from_the_witness_and_reaches_the_volumes_of_its_reference(
     witness: Database, service_database_url: str, logs: Logs
@@ -418,7 +416,7 @@ def test_the_set_starts_from_the_witness_and_reaches_the_volumes_of_its_referenc
     assert [record["projects"] for record in logs.named("reference.loaded")] == [len(TRIED_NUMBERS)]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-QUA-0040-A")
 def test_two_engenderings_one_stopped_and_taken_up_give_the_same_identifying_data(
     witness: Database,
     service_database_url: str,
@@ -478,7 +476,7 @@ def tranche(held: Base) -> dict[tuple[str, int, int, bool], int]:
 
 
 @pytest.mark.heavy
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_tranche_of_projects_covering_every_combination_of_the_draw_is_written_by_the_rules(
     witness: Database,
 ) -> None:
@@ -518,7 +516,7 @@ def test_a_tranche_of_projects_covering_every_combination_of_the_draw_is_written
     }
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_rule_of_a_module_refuses_a_role_drawn_and_the_reference_is_not_written(
     witness: Database, service_database_url: str, monkeypatch: pytest.MonkeyPatch, logs: Logs
 ) -> None:
@@ -539,7 +537,7 @@ def test_a_rule_of_a_module_refuses_a_role_drawn_and_the_reference_is_not_writte
     assert count(witness, Project) == 12
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_command_loads_the_witness_then_refuses_fewer_projects_than_it_holds(
     witness: Database,
     service_database_url: str,
@@ -558,7 +556,7 @@ def test_the_command_loads_the_witness_then_refuses_fewer_projects_than_it_holds
     assert stopped.value.code == 2
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_the_command_stops_with_the_witness_when_the_witness_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -567,7 +565,7 @@ def test_the_command_stops_with_the_witness_when_the_witness_fails(
     assert main(["load-reference"]) == 2
 
 
-@pytest.mark.story(STORY)
+@pytest.mark.story("US-2950")
 def test_a_description_the_witness_lacks_ends_the_command_with_a_log_not_a_trace(
     tmp_path: Path, logs: Logs
 ) -> None:

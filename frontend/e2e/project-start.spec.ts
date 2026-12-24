@@ -178,7 +178,7 @@ test("starts the planning of the project created from its encart: the work break
   await expect(page).toHaveURL(planning, { timeout: MARKING });
 });
 
-test("enters the work breakdown of a project created on the screen of its start, kept by the service and read anew @shared [WF-PRJ-0020-A]", async ({
+test("enters the work breakdown of a project created on the screen of its start, kept by the service and read anew (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0020-A]", async ({
   page,
 }) => {
   test.skip(!inService, FAKE_BACK_FORGETS);

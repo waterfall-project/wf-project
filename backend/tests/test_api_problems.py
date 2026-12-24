@@ -17,7 +17,7 @@ import yaml
 from fastapi import FastAPI, Header, Path, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
-from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
+from psycopg.errors import DeadlockDetected, DiskFull, LockNotAvailable, QueryCanceled
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 from sqlalchemy.exc import OperationalError
@@ -143,7 +143,8 @@ ERRORS: dict[str, Exception] = {
     ),
     "unknown_code": ServiceError("NO_SUCH_CODE"),
     "lock": OperationalError("SELECT 1", {}, LockNotAvailable("lock timeout")),
-    "closed": OperationalError("SELECT 1", {}, QueryCanceled("closed")),
+    "cancelled": OperationalError("SELECT 1", {}, QueryCanceled("canceling statement")),
+    "full": OperationalError("SELECT 1", {}, DiskFull("could not extend file")),
     "deadlock": OperationalError("SELECT 1", {}, DeadlockDetected("deadlock detected")),
     "unexpected": RuntimeError(f"cannot connect to {PLATFORM_SECRETS['WATERFALL_DATABASE_URL']}"),
 }
@@ -416,21 +417,24 @@ def test_the_correlation_identifier_of_the_request_is_in_the_envelope_and_the_he
 
 
 @pytest.mark.story("US-3020")
-def test_a_lock_the_database_refuses_is_a_503_on_a_route_that_set_no_bound_but_no_other_error_is(
+@pytest.mark.story("US-5080")
+def test_a_lock_refused_or_a_statement_cancelled_is_a_503_on_any_route_but_no_other_error_is(
     app: FastAPI,
 ) -> None:
     # #924: a lock refused within the delay a transaction gave itself is no internal error, on any
-    # route; an error of the database that is neither a lock refused, nor a deadlock, nor a
-    # database out of reach (a statement cancelled, 57014) stays the 500.
+    # route; US-5080: nor a statement the database cancelled for its duration (57014), the database
+    # named. An error of the database that is neither, nor a deadlock, nor a database out of reach
+    # (a disk full, 53100) stays the 500.
     client = TestClient(app, raise_server_exceptions=False)
-    refused = client.get("/fail/lock")
-    problem = problem_of(refused)
-    assert (refused.status_code, problem.code.value) == (503, "COMPONENT_UNAVAILABLE")
-    assert problem.params is not None
-    assert problem.params.model_dump(exclude_unset=True) == {"component": "database"}
-    closed = client.get("/fail/closed")
-    assert (closed.status_code, problem_of(closed).code.value) == (500, "INTERNAL_ERROR")
-    assert "closed" not in closed.text
+    for kind in ("lock", "cancelled"):
+        refused = client.get(f"/fail/{kind}")
+        problem = problem_of(refused)
+        assert (refused.status_code, problem.code.value) == (503, "COMPONENT_UNAVAILABLE")
+        assert problem.params is not None
+        assert problem.params.model_dump(exclude_unset=True) == {"component": "database"}
+    full = client.get("/fail/full")
+    assert (full.status_code, problem_of(full).code.value) == (500, "INTERNAL_ERROR")
+    assert "extend" not in full.text
 
 
 @pytest.mark.story("US-4120")

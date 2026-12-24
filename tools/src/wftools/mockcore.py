@@ -182,7 +182,7 @@ class _Emitter:
                     }
                     for link in task.links
                 ],
-                {node_id(number): row for number, row in self.row_of.items()}.get,
+                {node_id(number): row for number, row in self.row_of.items()}.__getitem__,
             )
         fields = task_fields(
             is_summary=bool(task.children),
@@ -488,21 +488,18 @@ def _instant(at: Instant) -> JsonObject:
     return {"date": at.day.isoformat(), "hours": decimal(at.hours)}
 
 
-def in_plan_order(
-    links: Iterable[JsonObject], row_of: Callable[[str], int | None]
-) -> list[JsonValue]:
+def in_plan_order(links: Iterable[JsonObject], row_of: Callable[[str], int]) -> list[JsonValue]:
     """Give the predecessors of a node as the service renders them (``Node.predecessors``, #5786).
 
     Each at the row of the task it names (``row_of``, by identifier), in the order of the plan: by
     that row, never in the order they were entered or received (``PlanView._predecessors``). One
-    whose task has no row is not rendered.
+    whose task has no row raises, as in the service: a caller that prunes the plan leaves out
+    itself the links to what it prunes.
     """
-    ranked: list[tuple[int, JsonObject]] = []
-    for link in links:
-        row = row_of(cast("str", link["predecessor_node_id"]))
-        if row is not None:
-            ranked.append((row, link))
-    ranked.sort(key=lambda each: each[0])
+    ranked = sorted(
+        ((row_of(cast("str", link["predecessor_node_id"])), link) for link in links),
+        key=lambda each: each[0],
+    )
     return [{**link, "predecessor_row_number": row} for row, link in ranked]
 
 

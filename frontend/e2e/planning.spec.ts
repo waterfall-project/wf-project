@@ -534,10 +534,16 @@ test("draws the Gantt beside the grid, row for row, the critical path told in wo
   await expect(axis).toContainText("T3");
   // Each bar by the dates the API gives, on the row of its task.
   const completed = grid.getByRole("row", { name: /^\d+ .*Dossier de conception/ });
-  const bar = completed.getByRole("gridcell").nth(at.gantt).getByRole("img");
+  const bar = completed
+    .getByRole("gridcell")
+    .nth(at.gantt)
+    .getByRole("img", { name: /^(Du|Jalon) / });
   await expect(bar).toHaveAccessibleName("Du 09/04/2026 au 15/04/2026");
   const critical = await scrollToPosition(grid, 20);
-  const criticalBar = critical.getByRole("gridcell").nth(at.gantt).getByRole("img");
+  const criticalBar = critical
+    .getByRole("gridcell")
+    .nth(at.gantt)
+    .getByRole("img", { name: /^(Du|Jalon) / });
   await expect(criticalBar).toHaveAccessibleName("Du 01/07/2026 au 16/07/2026 — critique");
 
   // Aucune action de la souris ou du clavier ne modifie une tâche depuis le Gantt: no request but
@@ -605,7 +611,12 @@ test("folds a summary in the grid and the Gantt follows, unfolds it from the Gan
   const task = grid.getByRole("row", { name: /^\d+ .*Relance du fournisseur/ });
   await expect(summary).toHaveAttribute("aria-expanded", "true");
   await expect(summary).toHaveAttribute("aria-level", "2");
-  await expect(task.getByRole("gridcell").nth(at.gantt).getByRole("img")).toBeVisible();
+  await expect(
+    task
+      .getByRole("gridcell")
+      .nth(at.gantt)
+      .getByRole("img", { name: /^(Du|Jalon) / }),
+  ).toBeVisible();
 
   // Une récapitulative pliée dans la grille l'est dans le Gantt: the rows under it leave both,
   // the row after it is that of the next task of the first level (the 11th row in view), and its
@@ -617,12 +628,17 @@ test("folds a summary in the grid and the Gantt follows, unfolds it from the Gan
   await expect(rowAt(grid, 11)).toHaveAttribute("aria-level", "1");
   await expect(grid).not.toHaveAttribute("aria-rowcount", "1002");
   const ganttOfSummary = summary.getByRole("gridcell").nth(at.gantt);
-  await expect(ganttOfSummary.getByRole("img")).toBeVisible();
+  await expect(ganttOfSummary.getByRole("img", { name: /^(Du|Jalon) / })).toBeVisible();
 
   // Et réciproquement: unfolded from the Gantt, the grid unfolds.
   await ganttOfSummary.getByRole("button", { name: "Déplier" }).click();
   await expect(summary).toHaveAttribute("aria-expanded", "true");
-  await expect(task.getByRole("gridcell").nth(at.gantt).getByRole("img")).toBeVisible();
+  await expect(
+    task
+      .getByRole("gridcell")
+      .nth(at.gantt)
+      .getByRole("img", { name: /^(Du|Jalon) / }),
+  ).toBeVisible();
   await expect(grid).toHaveAttribute("aria-rowcount", "1002");
 
   // By the keys of Microsoft Project, on the cell of the Gantt; kept for the session, read back

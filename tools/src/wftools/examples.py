@@ -18,24 +18,41 @@ under ``fixtures/api/``, names them in ``x-examples``: an Example Object of Open
 key than its own and those of an extension (``summary``, ``description``, ``value``, ``x-*``), and
 its data may be generated, as long as it reproduces the sentence. With ``--write``, the listing
 is regenerated. Without it, the listing is checked against the document, every key
-a fixture cites must exist, and the examples no fixture cites yet are reported.
+a fixture cites must exist, and the examples are counted, each in one class — tested by the
+harness, out of it, pending, not covered —, those not covered being named.
+
+Each example of the listing is a test case of the core (WF-QUA-0020): a test of the harness
+(``backend/tests/examples``) cites its key, or it is declared out of the harness
+(``OUT_OF_HARNESS``), with its reason and the EPIC that proves it otherwise, because it is no
+calculation of the core — exploitation, observability, front. An example neither cited nor
+declared fails the check, and so does one both cited and declared (US-4730). An example of the
+core that has no test of the harness yet, because its EPIC has not delivered it, waits for one in
+``PENDING``, which names the lot or the story that gives it, and which only shrinks: no key
+``FROZEN_PENDING`` does not hold, none cited by a test, none out of the harness.
 """
 
 import argparse
+import ast
 import hashlib
 import json
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from wftools import REPOSITORY, projection
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
 FIXTURES = REPOSITORY / "fixtures"
 LISTING = FIXTURES / "examples.json"
+HARNESS = REPOSITORY / "backend" / "tests" / "examples"
+
+# The key of an example, as a test of the harness cites it.
+_KEY = re.compile(r"WF-[A-Z]+-\d{4}-[A-Z]#[0-9a-f]{12}")
 
 # What carries digits without being a number of the example: identifiers, section
 # references, function and flow codes, flexibility levels.
@@ -114,6 +131,246 @@ def _keys(path: Path, name: str, keys: object) -> list[str]:
     return [str(key) for key in items]
 
 
+@dataclass(frozen=True, slots=True)
+class OutOfHarness:
+    """An example no test of the harness replays: why, and the EPIC that proves it otherwise."""
+
+    key: str
+    reason: str
+    epic: str
+
+
+_FRONT = "front"
+_EXPLOITATION = "exploitation"
+_OBSERVABILITY = "observability"
+
+OUT_OF_HARNESS: tuple[OutOfHarness, ...] = (
+    OutOfHarness(
+        "WF-INTF-0180-A#ade0abdb1ba2",
+        f"{_FRONT}: an amount is written in the language of the interface by the front; the "
+        "service sends it as a decimal, the same in every language",
+        "EP-07",
+    ),
+    OutOfHarness(
+        "WF-IHM-0060-A#fa0de5bb7aa5",
+        f"{_FRONT}: the number of rows a flat table opens on is the front's",
+        "EP-07",
+    ),
+    OutOfHarness(
+        "WF-IHM-0100-A#bcb52ee478df",
+        f"{_FRONT}: the commands reachable at a zoom of 150 % are measured in a browser",
+        "EP-14",
+    ),
+    OutOfHarness(
+        "WF-DAT-0100-A#2b7bc2707022",
+        f"{_FRONT}: a date of planning shown whatever the time zone of the client is the front's",
+        "EP-07",
+    ),
+    OutOfHarness(
+        "WF-DAT-0100-A#f38afb8d9c16",
+        f"{_EXPLOITATION}: the day of the installation is read from its time zone and the clock "
+        "by the platform, which the core never reads, taking the day as an argument",
+        "EP-25",
+    ),
+    OutOfHarness(
+        "WF-DAT-0140-A#0d1c5ff97ae7",
+        f"{_EXPLOITATION}: a migration from the version N to N+1 is played on PostgreSQL",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-EXP-0030-A#cf6a050caccd",
+        f"{_EXPLOITATION}: an update without interruption is played on the deployed service",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-EXP-0030-A#3f98608a6470",
+        f"{_EXPLOITATION}: a rollback is played on the schema of the version N+1, on PostgreSQL",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-OBS-0030-A#55d29ebda3a3",
+        f"{_OBSERVABILITY}: the alert on a storage at 85 % is a rule of the supervision",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-CMP-0010-A#22c11bd90d6d",
+        f"{_FRONT}: the four browsers at 1 366 points are a recette of the front",
+        "EP-41",
+    ),
+    OutOfHarness(
+        "WF-CMP-0010-A#f11d4089327f",
+        f"{_FRONT}: the views of the indicators at 360 points are measured in a browser",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-CMP-0020-A#1377e4bac603",
+        f"{_EXPLOITATION}: the start refused on another PostgreSQL or too few locks is the "
+        "platform's, against the server",
+        "EP-13",
+    ),
+)
+"""The examples out of the harness: no calculation of the core, each proved by its EPIC otherwise.
+
+An example that is a calculation of the core never enters it: it receives its test (US-4730).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class Pending:
+    """An example of the core waiting for its test of the harness: why, and who gives it.
+
+    No exemption: the example is a calculation of the core, which its EPIC has yet to deliver;
+    the lot or the story named gives it its test, extracting the rule pure if need be, then takes it
+    out of the list (US-4730).
+    """
+
+    key: str
+    reason: str
+    lot: str
+
+
+# The examples of a later EPIC, each naming its story, which takes it out of the list.
+_US_5240 = "attend EP-46 (US-5240)"
+
+PENDING: tuple[Pending, ...] = (
+    Pending("WF-DEV-0110-A#d1020d3e1e20", "attend EP-46 (US-5250)", "US-5250"),
+    Pending("WF-INTF-0120-A#0acc6d0fed79", _US_5240, "US-5240"),
+    Pending("WF-INTF-0120-A#0c67e94dfea3", _US_5240, "US-5240"),
+    Pending("WF-INTF-0120-A#2cc539057c1a", _US_5240, "US-5240"),
+)
+"""The examples of the core that wait for their test, each naming who gives it (US-4730).
+
+Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
+may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine whose rule was pure
+or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence,
+US-4730/L4 the twelve of the rates, the activity, the capacity, the probability and the severity,
+US-4730c the seven EP-45 delivered, and US-5350 that of EP-48. Those left are not delivered yet:
+"attend EP-46", which takes out its own.
+"""
+
+FROZEN_PENDING: frozenset[str] = frozenset(
+    {
+        "WF-DEV-0110-A#d1020d3e1e20",
+        "WF-INTF-0120-A#0acc6d0fed79",
+        "WF-INTF-0120-A#0c67e94dfea3",
+        "WF-INTF-0120-A#2cc539057c1a",
+    }
+)
+"""The keys the pending list may hold: those US-4730/L1 froze, and those a decision of the author
+added since, with the specification or an EPIC that reached main (2026-12-19, 2026-12-22).
+
+Nothing else adds one: an example of the core without its test receives it, it does not wait here.
+"""
+
+
+# The arguments that carry a message, which designates no example (``pytest.raises(match=…)``).
+_MESSAGES = frozenset({"match", "reason"})
+
+
+def _passed_keys(source: str) -> list[str]:
+    """Return the keys a source passes as a string to a call, alone or in a list of them.
+
+    The forms the tests of the harness use to designate an example: ``example("KEY")`` (or a helper
+    given the key) and ``parametrize("key", ["KEY", ...])``, the argument given by its place or by
+    its name (``example(key="KEY")``). A key in a comment, a docstring or a message (``_MESSAGES``)
+    is no designation. Nor is one a call receives otherwise than written in it: through a constant
+    (``KEY = "…"``, then ``example(KEY)``), or in a list or a tuple nested in another
+    (``[("KEY", 1)]``) — the example is then said without a test, never taken for tested (#6611).
+    """
+    keys: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call):
+            continue
+        named = (each.value for each in node.keywords if each.arg not in _MESSAGES)
+        for argument in (*node.args, *named):
+            held = argument.elts if isinstance(argument, ast.List | ast.Tuple) else [argument]
+            keys.extend(
+                each.value
+                for each in held
+                if isinstance(each, ast.Constant)
+                and isinstance(each.value, str)
+                and _KEY.fullmatch(each.value)
+            )
+    return keys
+
+
+def harness_citations(harness: Path = HARNESS) -> dict[str, list[str]]:
+    """Return, for each key a test of the harness designates, the tests that do."""
+    found: dict[str, list[str]] = {}
+    for path in sorted(harness.glob("test_*.py")):
+        name = path.relative_to(REPOSITORY).as_posix()
+        for key in dict.fromkeys(_passed_keys(path.read_text(encoding="utf-8"))):
+            found.setdefault(key, []).append(name)
+    return found
+
+
+def check_tests(
+    found: list[Example],
+    cited_by: dict[str, list[str]],
+    declared: tuple[OutOfHarness, ...] = OUT_OF_HARNESS,
+    pending: tuple[Pending, ...] = PENDING,
+    frozen: frozenset[str] = FROZEN_PENDING,
+) -> list[str]:
+    """Return the problems of the harness: an example neither tested nor declared, or both.
+
+    A declaration of a key no sentence has any more, or of one key twice, is one too. An example
+    pending (``PENDING``) is tolerated while it has no test, and only if the frozen list held it:
+    one that has its test now, that is also out of the harness, or that the list did not hold, is
+    a problem — the list only shrinks.
+    """
+    keys = {example.key for example in found}
+    out = [each.key for each in declared]
+    waiting = [each.key for each in pending]
+    twice = sorted(key for key, count in Counter(out).items() if count > 1)
+    problems = [f"{key}: declared out of the harness twice" for key in twice]
+    problems.extend(
+        f"{key}: declared out of the harness, but no sentence of the document any more"
+        for key in out
+        if key not in keys
+    )
+    problems.extend(_pending_problems(pending, keys, cited_by, out, frozen))
+    for example in found:
+        tests = cited_by.get(example.key, [])
+        if not tests and example.key not in out and example.key not in waiting:
+            problems.append(
+                f"{example.key}: no test of the harness cites it, nor is it declared out of it"
+            )
+        elif tests and example.key in out:
+            problems.append(
+                f"{example.key}: cited by {', '.join(tests)}, and declared out of the harness"
+            )
+    return problems
+
+
+def _pending_problems(
+    pending: tuple[Pending, ...],
+    keys: set[str],
+    cited_by: dict[str, list[str]],
+    out: list[str],
+    frozen: frozenset[str],
+) -> list[str]:
+    """Return the problems of the pending list: it grows, it is stale, or it lingers."""
+    counts = Counter(each.key for each in pending)
+    twice = sorted(key for key, count in counts.items() if count > 1)
+    problems = [f"{key}: pending twice" for key in twice]
+    for each in pending:
+        tests = cited_by.get(each.key, [])
+        if each.key not in frozen:
+            problems.append(
+                f"{each.key}: pending, but not in the frozen list (FROZEN_PENDING): an example of "
+                "the core receives its test, only a decision of the author adds to that list"
+            )
+        if each.key not in keys:
+            problems.append(f"{each.key}: pending, but no sentence of the document any more")
+        if tests:
+            problems.append(
+                f"{each.key}: cited by {', '.join(tests)}: take it out of the pending list"
+            )
+        if each.key in out:
+            problems.append(f"{each.key}: pending, and declared out of the harness")
+    return problems
+
+
 def check(found: list[Example], fixtures: dict[str, list[str]]) -> list[str]:
     """Return the problems: an outdated listing, or a fixture citing a key that is gone."""
     problems: list[str] = []
@@ -129,8 +386,43 @@ def check(found: list[Example], fixtures: dict[str, list[str]]) -> list[str]:
     return problems
 
 
+@dataclass(frozen=True, slots=True)
+class Tally:
+    """How the examples of the listing are held, each in one class: their sum is the listing."""
+
+    tested: list[Example]
+    out: list[Example]
+    waiting: list[Example]
+    uncovered: list[Example]
+
+
+def tally(
+    found: list[Example],
+    cited_by: Collection[str],
+    declared: tuple[OutOfHarness, ...] = OUT_OF_HARNESS,
+    pending: tuple[Pending, ...] = PENDING,
+) -> Tally:
+    """Class each example: out of the harness, pending, tested by the harness, or not covered.
+
+    The first that holds, so that one in two classes, which ``check_tests`` refuses, counts once.
+    Not covered is the complement: a fixture that cites an example is no test of it (#6612).
+    """
+    out, waiting = {each.key for each in declared}, {each.key for each in pending}
+    counted = Tally([], [], [], [])
+    for example in found:
+        if example.key in out:
+            counted.out.append(example)
+        elif example.key in waiting:
+            counted.waiting.append(example)
+        elif example.key in cited_by:
+            counted.tested.append(example)
+        else:
+            counted.uncovered.append(example)
+    return counted
+
+
 def main(arguments: list[str]) -> int:
-    """Write the listing, or check it and the fixtures, and report what is not covered."""
+    """Write the listing, or check it, the fixtures and the harness; report what is not covered."""
     parser = argparse.ArgumentParser(
         prog="wftools.examples", description="List and check the numeric examples."
     )
@@ -142,14 +434,17 @@ def main(arguments: list[str]) -> int:
         LISTING.write_text(listing(found), encoding="utf-8")
         print(f"{LISTING.relative_to(REPOSITORY)}: {len(found)} numeric examples")
         return 0
-    fixtures = cited()
-    problems = check(found, fixtures)
+    harness = harness_citations()
+    problems = [*check(found, cited()), *check_tests(found, harness)]
     for problem in problems:
         print(problem, file=sys.stderr)
-    covered = {key for keys in fixtures.values() for key in keys}
-    uncovered = [example for example in found if example.key not in covered]
-    print(f"{len(found)} numeric examples, {len(found) - len(uncovered)} cited by a fixture")
-    for example in uncovered:
+    counted = tally(found, harness)
+    print(
+        f"{len(found)} numeric examples: {len(counted.tested)} tested by the harness, "
+        f"{len(counted.out)} out of harness, {len(counted.waiting)} pending, "
+        f"{len(counted.uncovered)} not covered"
+    )
+    for example in counted.uncovered:
         print(f"  not covered  {example.key}  {example.sentence[:70]}")
     return 1 if problems else 0
 

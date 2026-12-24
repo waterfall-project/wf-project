@@ -50,6 +50,7 @@ import {
   SESSION_LOST_DIGEST,
   SESSION_REQUIRED_DIGEST,
   SESSION_REVOKED_DIGEST,
+  SIGN_IN_REFUSED_DIGEST,
 } from "@/components/system/failure";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { FALLBACK_LOCALE } from "@/i18n/locale";
@@ -454,15 +455,19 @@ function conflictingOf({ params, fields }: Problem): string | null {
   return typeof named === "string" ? named : null;
 }
 
-/** Whether an error is the session of the request lost: the request did not leave. */
-function isSessionLost(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "digest" in error &&
-    error.digest === SESSION_LOST_DIGEST
-  );
+/** The digest an error carries, if any. */
+function digestOf(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "digest" in error
+    ? error.digest
+    : undefined;
 }
+
+/** The outcome of a request refused for want of a session, as the API says it (401). */
+const SIGNED_OUT: Outcome<never> = {
+  kind: "signed_out",
+  problem: { code: "SESSION_REQUIRED", status: 401 },
+  conflictingObjectId: null,
+};
 
 /** A request that did not leave: the session of the front its cookie names lives no more. */
 export interface Lost {
@@ -472,15 +477,23 @@ export interface Lost {
 /**
  * Call the API and decode its answer, `unreachable` when it does not answer at all, and `lost`
  * when the request did not leave, the session of the front lost — for the one action that must
- * tell it apart from a refusal of the API, the sign-out.
+ * tell it apart from a refusal of the API, the sign-out. A request that did not leave for a
+ * sign-in the realm refused a moment ago (`SignInRefused`) is `signed_out`, as the API would
+ * answer it without a token.
  */
 export async function decodeOrLost<T>(call: () => Promise<Answer<T>>): Promise<Outcome<T> | Lost> {
   let answer: Answer<T> | Unreachable;
   try {
     answer = await reached(call);
   } catch (error) {
-    if (isSessionLost(error)) {
+    const digest = digestOf(error);
+    if (digest === SESSION_LOST_DIGEST) {
       return { kind: "lost" };
+    }
+    if (digest === SIGN_IN_REFUSED_DIGEST) {
+      // No session, the realm having refused a sign-in a moment ago (US-5040): what the API would
+      // have answered, the request leaving without a token.
+      return SIGNED_OUT;
     }
     throw error;
   }
@@ -512,14 +525,20 @@ export async function decodeOrLost<T>(call: () => Promise<Answer<T>>): Promise<O
 export async function decode<T>(call: () => Promise<Answer<T>>): Promise<Outcome<T>> {
   const outcome = await decodeOrLost(call);
   if (outcome.kind === "lost") {
-    const problem: LocalProblem = { code: "SESSION_REQUIRED", status: 401 };
-    return { kind: "signed_out", problem, conflictingObjectId: null };
+    return SIGNED_OUT;
   }
   return outcome;
 }
 
 /** The outcome of an action whose success is all the screen needs to know. */
 export type Settled = Outcome<null>;
+
+/**
+ * How a write ended, dated by the server of Next once the API answered (`at`): what tells a page
+ * read before the write from one read after it (`src/components/grid/kept-values.ts`). Undated when
+ * the server action itself never answered.
+ */
+export type Dated = Settled & { readonly at?: number };
 
 /**
  * An outcome, its data left on the server: what an action gives back when the screen only needs

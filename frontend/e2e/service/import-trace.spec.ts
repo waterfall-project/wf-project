@@ -9,6 +9,7 @@ import { WORKING } from "../bounds";
 import { downloaded } from "../download";
 import { seedEstimate } from "../estimate-seed";
 import { openHydrated } from "../hydration";
+import { awaitReport } from "../in-progress";
 import { inService, test } from "../mode";
 import { sql } from "./realm";
 
@@ -102,13 +103,7 @@ test("an import that fails in the worker is followed in the logs, from the depos
   await form.getByRole("button", { name: "Analyser le fichier" }).click();
   await expect(page).toHaveURL(/[?&]import=[0-9a-f-]{36}/, { timeout: WORKING });
   const report = page.getByRole("region", { name: `Compte rendu de l’import « ${filename} »` });
-  await expect(async () => {
-    if ((await report.getByText(/lues?\./).count()) === 0) {
-      await page.reload();
-      await page.waitForLoadState("domcontentloaded");
-    }
-    await expect(report.getByText(/lues?\./)).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: WORKING, intervals: [500, 1_000, 2_000] });
+  await awaitReport(page, report);
 
   // The application breaks in the worker.
   const trigger = breakApplications(seeded.ids.project);
@@ -138,6 +133,7 @@ test("an import that fails in the worker is followed in the logs, from the depos
 
   // "From the front" is tried by the message the front presents, which gives the reference: the
   // front does not log it (it logs only its own failures), so no line of its log carries it.
+
   // That one reference finds the whole story in the logs of the platform.
   const told = (): string[] => {
     const lines = story(reference).split("\n");

@@ -76,8 +76,9 @@ const VIEWS: View[] = [
 /**
  * The commands of writing, by the verbs the French catalogue gives them: the texts at the keys that
  * name a command of writing (`save`, `create`, `add`, `delete`…), cut before their first
- * placeholder. A hand-written regular expression would drift from the catalogue; this one follows
- * it, and the test below fails if it comes up empty.
+ * placeholder, and kept only if a button's name can begin with them (`startsAButton`). A
+ * hand-written regular expression would drift from the catalogue; this one follows it, and the
+ * test below fails if it comes up empty.
  */
 const WRITING_KEYS = new Set([
   "save",
@@ -92,10 +93,22 @@ const WRITING_KEYS = new Set([
   "designate",
 ]);
 
+/**
+ * Whether a button can be named by the text, at its beginning: an infinitive (or « Nouveau » and
+ * « Nouvelle », which name those that create) and nothing of a sentence. A noun — « Import »,
+ * « Restauration » — heads a link of reading of the menu of the shell; a text cut inside a quote
+ * (« Désigner « ») or a sentence (« Abandonner la révision en cours : elle sera supprimée… ») is
+ * no name at all. None of them detects a command, and the nouns would fail a path wrongly (#5174).
+ */
+function startsAButton(text: string): boolean {
+  const first = text.split(" ")[0] ?? "";
+  return !/[:«]/.test(text) && (/(?:er|ir)$/.test(first) || /^Nouv(?:eau|elle)$/.test(first));
+}
+
 function writingVerbs(node: unknown, key = "", found = new Set<string>()): Set<string> {
   if (typeof node === "string") {
     const verb = node.split("{")[0]?.trim() ?? "";
-    if (WRITING_KEYS.has(key) && verb.length >= 4) {
+    if (WRITING_KEYS.has(key) && verb.length >= 4 && startsAButton(verb)) {
       found.add(verb);
     }
   } else if (typeof node === "object" && node !== null) {
@@ -109,7 +122,58 @@ function writingVerbs(node: unknown, key = "", found = new Set<string>()): Set<s
 const VERBS = [...writingVerbs(catalogue)];
 
 test("knows the commands of writing from the catalogue @mobile [WF-CMP-0010-A]", () => {
-  expect(VERBS).toEqual(expect.arrayContaining(["Enregistrer", "Supprimer", "Créer"]));
+  // The whole list, as the catalogue gives it: a verb or a « Nouveau » dropped by the filter, or a
+  // noun or a cut text let in, changes it (#5174).
+  expect([...VERBS].sort()).toEqual([
+    "Abandonner",
+    "Abandonner la révision",
+    "Abandonner le projet",
+    "Abandonner l’avenant",
+    "Abandonner l’import",
+    "Ajouter la colonne",
+    "Confirmer la date",
+    "Confirmer la désignation",
+    "Confirmer la fusion",
+    "Confirmer la mise à jour",
+    "Confirmer la sortie",
+    "Confirmer l’abandon",
+    "Confirmer l’abandon de l’avenant",
+    "Créer",
+    "Créer l’avenant",
+    "Créer un compte local",
+    "Créer un projet",
+    "Déclarer le risque survenu",
+    "Enregistrer",
+    "Enregistrer la correspondance",
+    "Enregistrer la description",
+    "Importer un fichier MS Project",
+    "Marquer",
+    "Modifier",
+    "Modifier la matrice de risques",
+    "Modifier la planification",
+    "Modifier la périodicité",
+    "Modifier le nom de l’entreprise",
+    "Modifier les contributeurs",
+    "Modifier les seuils et le délai",
+    "Modifier les unités de durée",
+    "Nouveau calendrier",
+    "Nouveau nœud",
+    "Nouveau nœud d’organisation",
+    "Nouveau rôle",
+    "Nouveau rôle de ressource",
+    "Nouveau sous-projet",
+    "Nouvelle activité",
+    "Nouvelle catégorie",
+    "Nouvelle chronologie",
+    "Nouvelle nature",
+    "Ouvrir une révision en cours",
+    "Restaurer",
+    "Restaurer cette sauvegarde",
+    "Restaurer la plateforme",
+    "Supprimer",
+    "Supprimer le risque",
+    "Supprimer le sous-projet",
+  ]);
 });
 
 /**

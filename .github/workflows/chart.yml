@@ -43,6 +43,11 @@ jobs:
     # The three images and the first start of Keycloak on the cluster are the longest of it.
     timeout-minutes: 40
     steps:
+      # The job of k3s says so in its log, rather than pass green in silence (#5039).
+      - if: inputs.tier == 'fast' && matrix.distribution == 'k3s'
+        run: >-
+          echo "k3s checks nothing at the fast tier (the job of kind lints and renders the chart
+          once); the full tier installs the chart here"
       # The whole history and its tags: the trial of an upgrade takes the version N from them — the
       # last published version that carries the chart, or the base and its first parents — and the
       # chart of N from its commit (US-2850).
@@ -64,9 +69,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - if: inputs.tier == 'full' || matrix.distribution == 'kind'
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.17"
+          version: "0.14.0"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache

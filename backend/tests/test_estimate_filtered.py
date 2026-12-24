@@ -190,6 +190,23 @@ def amounts(tree: Tree) -> dict[str, Decimal]:
     }
 
 
+def entered_tasks(tree: Tree) -> dict[str, tuple[Any, ...]]:
+    """Read the tasks of a structure by node: their place, their links, their values but amounts.
+
+    The amounts of a task are those of its lines, which an import of lines changes.
+    """
+    return {
+        each["node_id"]: (
+            each["parent_id"],
+            each["position"],
+            each["predecessors"],
+            {name: value for name, value in each["task"].items() if not name.endswith("_amount")},
+        )
+        for each in tree.items()
+        if each["task"]
+    }
+
+
 def file_name_of(download: Any) -> str:
     """Read the name the export gives its file, in the header of its download."""
     found = re.search(r'filename="([^"]+)"', download.headers["content-disposition"])
@@ -299,7 +316,9 @@ def test_a_filtered_file_imports_on_its_differential_without_removing_anything(
     out = BytesIO()
     book.save(out)
     before = project.tree.read().json()
+    tasks = entered_tasks(amendment)
     found = applied(api, project, worker, out.getvalue(), structure_id=amendment.structure_id)
+    assert entered_tasks(amendment) == tasks
     report = found["report"]
     assert report["filtered"] is True
     assert changes(report) == [("updated", "Fabrication"), ("added", "Peinture")]

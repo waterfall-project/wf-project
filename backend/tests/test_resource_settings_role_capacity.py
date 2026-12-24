@@ -66,7 +66,7 @@ def test_two_people_on_thirty_five_hours_a_week_have_303_33_hours_and_half_a_per
     # « Un rôle de deux personnes sur un calendrier de 35 heures par semaine dispose de
     # 2 * 35 * 52 / 12, soit environ 303,33 heures par mois ; un effectif de 0,5 sur le même
     # calendrier en dispose de 75,83. » — as the service answers a creation, and as it lists, bounds
-    # and sorts the roles, the hours calculated by the database.
+    # and sorts the roles.
     headers = sessions.changing
     week = calendar(api, headers, "Semaine de 35 heures", "7", "7", "7", "7", "7", "0", "0")
     two = created(api, headers, "DEUX", week, "2")
@@ -132,7 +132,7 @@ def test_a_half_hundredth_rounds_to_the_even_in_the_view_its_bounds_and_its_sort
     # The hours to the hundredth, a half to the even (docs/api/DECISIONS.md, « La capacité d'un
     # rôle »): 1.5 * 0.03 * 52 / 12 is 0.195, which rounds up to 0.20; 0.5 * 0.03 * 52 / 12 is
     # 0.065, which rounds down to 0.06 — not 0.07, as a half away from zero would. The bound and the
-    # sort, in SQL, read the same value as the view.
+    # sort read the same value as the view.
     headers = sessions.changing
     thin = calendar(api, headers, "Trois centièmes", "0.03", "0", "0", "0", "0", "0", "0")
     created(api, headers, "UP", thin, "1.5")
@@ -141,3 +141,30 @@ def test_a_half_hundredth_rounds_to_the_even_in_the_view_its_bounds_and_its_sort
     assert hours_of(api, headers, on_thin) == [("DOWN", "0.06"), ("UP", "0.20")]
     assert hours_of(api, headers, f"{on_thin}&monthly_hours_max=0.06") == [("DOWN", "0.06")]
     assert hours_of(api, headers, f"{on_thin}&monthly_hours_min=0.20") == [("UP", "0.20")]
+
+
+@pytest.mark.requirement("WF-REF-0100-A")
+@pytest.mark.story("US-4730")
+def test_the_roles_of_equal_hours_keep_the_order_of_the_label_and_the_page_follows_the_bounds(
+    api: ContractClient, sessions: PartSessions
+) -> None:
+    # The hours are bounded, sorted and paged after the reading, in Python: equals come by label
+    # whatever the direction, the page is cut once the bounds have held, and the total counts what
+    # they keep. The labels are « Rôle A » to « Rôle D », created in another order; C has 303.33
+    # hours, the others 151.67.
+    headers = sessions.changing
+    week = calendar(api, headers, "Semaine de 35 heures", "7", "7", "7", "7", "7", "0", "0")
+    for code, headcount in (("D", "1"), ("B", "1"), ("C", "2"), ("A", "1")):
+        created(api, headers, code, week, headcount)
+    ascending = f"calendar_id={week}&sort_by=monthly_hours"
+    descending = f"{ascending}&sort_order=desc"
+
+    def paged(query: str) -> tuple[list[str], int]:
+        page = listed(api, headers, query)
+        return [each["code"] for each in page["items"]], page["meta"]["total"]
+
+    assert paged(ascending) == (["A", "B", "D", "C"], 4)
+    assert paged(descending) == (["C", "A", "B", "D"], 4)
+    assert paged(f"{descending}&limit=2&offset=1") == (["A", "B"], 4)
+    assert paged(f"{descending}&monthly_hours_max=151.67&limit=2&offset=1") == (["B", "D"], 3)
+    assert paged(f"{ascending}&offset=4") == ([], 4)

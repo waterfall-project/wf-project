@@ -5,8 +5,8 @@
 The installation of the test (``installations``) is backed up under one schedule, then given
 another, then restored: the schedule read after is the one set before the restoration — its
 retention and its external copy included —, not the backup's, so that a retention the backup held
-smaller deletes nothing more of the list kept. The periodicity of the reading of the accounts is
-not kept: the specification names it not among what a restoration keeps (WF-ADM-0160).
+smaller deletes nothing more of the list kept. So is the periodicity of the reading of the accounts
+the one set before the restoration (WF-ADM-0160, specification 1.0.8, #6747).
 """
 
 from datetime import time
@@ -18,7 +18,7 @@ from access_rows import account, role
 from backup_rows import Row, days, listed, recorded
 from installations import Installation, Take, restore
 from realm import KEY, TestRealm
-from sqlalchemy import select, update
+from sqlalchemy import select
 from support import ContractClient, bearer
 
 from waterfall.core.backups.interface import (
@@ -29,6 +29,12 @@ from waterfall.core.backups.interface import (
     write_backup_schedule,
 )
 from waterfall.core.backups.tables import BackupSchedule
+from waterfall.core.users.interface import (
+    SyncSchedule,
+    SyncScheduleView,
+    read_sync_schedule,
+    write_sync_schedule,
+)
 from waterfall.core.users.tables import IdentitySyncSchedule
 from waterfall.platform.audit import Act
 from waterfall.platform.database import Database, create_database_engine, utc_now
@@ -58,18 +64,23 @@ def set_schedule(
         write_backup_schedule(session, schedule, held, Act(author, utc_now()))
 
 
+@pytest.mark.requirement("WF-ADM-0160-A")
 @pytest.mark.story("US-2910")
-def test_the_schedule_set_before_a_restoration_is_read_after_it_and_not_the_backups(
+@pytest.mark.story("US-3040")
+def test_the_schedules_set_before_a_restoration_are_read_after_it_and_not_the_backups(
     installation: Installation,
     take: Take,
     installation_api: ContractClient,
     realm: TestRealm,
     tmp_path: Path,
 ) -> None:
-    # The backup holds three kept and no copy; fourteen kept and a copy are set after it, by an
-    # account the backup does not hold. The restoration writes back the fourteen and the copy, its
-    # author named no more — his account is not in the restored database —, and the periodicity of
-    # the reading of the accounts the backup held.
+    # « […] hors le journal d'audit, la liste des sauvegardes et leur planification, qui gardent
+    # leurs inscriptions, leurs sauvegardes et leurs réglages, et la périodicité de la lecture des
+    # comptes, qui reste celle réglée avant la restauration […] » (#4447, #6747). The backup holds
+    # three kept and no copy, and a reading of the accounts at 01:30; fourteen kept and a copy are
+    # set after it, by an account the backup does not hold, and a weekly reading on Thursdays at
+    # 04:00, by him too. The restoration writes back the fourteen and the copy, and the weekly
+    # reading, their author named no more — his account is not in the restored database.
     subject = f"subject-{uuid4()}"
     reading = role(installation.database, "Sauvegardes", permissions=("backups.read",))
     account(installation.database, "Martin", "Claire", roles=(reading,), idp_subject=subject)
@@ -80,9 +91,13 @@ def test_the_schedule_set_before_a_restoration_is_read_after_it_and_not_the_back
         is_enabled=True, location=LYON, path="waterfall/sauvegardes", retained_count=30
     )
     set_schedule(installation.database, 14, copy, author)
+    with installation.database.transaction() as session:
+        held = read_sync_schedule(session).lock_version
+        weekly = SyncSchedule(is_enabled=True, frequency="weekly", at_time=time(4, 0), weekday=4)
+        write_sync_schedule(session, weekly, held, Act(author, utc_now()))
     owner = create_database_engine(installation.owner["waterfall"])
-    with owner.begin() as connection:
-        connection.execute(update(IdentitySyncSchedule).values(at_time=time(4, 0)))
+    with owner.connect() as connection:
+        assert connection.scalar(select(IdentitySyncSchedule.at_time)) == time(4, 0)
     restore(installation, backup_task, tmp_path)
     read = installation_api.get(
         "/api/v1/backup-schedule", headers=bearer(realm.token(subject, KEY))
@@ -106,18 +121,30 @@ def test_the_schedule_set_before_a_restoration_is_read_after_it_and_not_the_back
         authors = connection.execute(
             select(BackupSchedule.created_by, BackupSchedule.updated_by)
         ).one()
-        reading_at = connection.scalar(select(IdentitySyncSchedule.at_time))
+        reading = connection.execute(
+            select(
+                IdentitySyncSchedule.frequency,
+                IdentitySyncSchedule.at_time,
+                IdentitySyncSchedule.weekday,
+                IdentitySyncSchedule.updated_by,
+            )
+        ).one()
     owner.dispose()
     assert tuple(authors) == (None, None)
-    assert reading_at == time(1, 30)
+    assert tuple(reading) == ("weekly", time(4, 0), 4, None)
+    with installation.database.transaction() as session:
+        assert read_sync_schedule(session) == SyncScheduleView(weekly, held + 1)
 
 
+@pytest.mark.requirement("WF-ADM-0160-A")
 @pytest.mark.story("US-2910")
 def test_the_rotation_after_a_restoration_deletes_nothing_more_than_without_it(
     installation: Installation, take: Take, tmp_path: Path
 ) -> None:
-    # #1743: the backup holds a retention of two, the installation fourteen when it is restored;
-    # the list kept holds five backups besides the one restored. The schedule written back is the
+    # « […] hors le journal d'audit, la liste des sauvegardes et leur planification, qui gardent
+    # leurs inscriptions, leurs sauvegardes et leurs réglages […] » (#4447). #1743: the backup
+    # holds a retention of two, the installation fourteen when it is restored; the list kept holds
+    # five backups besides the one restored. The schedule written back is the
     # one of before the restoration, so that the rotation the next backup runs deletes nothing,
     # as it would not have without it; the retention of the backup, two, would delete four.
     set_schedule(installation.database, 2, None, None)

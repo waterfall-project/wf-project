@@ -58,7 +58,7 @@ def test_a_lock_refused_thirteen_times_over_a_clock_of_a_second_a_try_gives_two_
     """
     clock = RefusalClock(monkeypatch, ("env.py",), stop_after=13)
     caplog.set_level("WARNING")
-    with ThreadPoolExecutor(1) as pool, empty_engine.connect() as holder:
+    with ThreadPoolExecutor(1) as pool, clock, empty_engine.connect() as holder:
         holder.execute(text("SELECT pg_advisory_lock(:key)"), {"key": KEY})
         holder.commit()
         migrating = pool.submit(upgrade, empty_engine, "0001")

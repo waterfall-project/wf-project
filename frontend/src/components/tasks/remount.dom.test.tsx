@@ -308,7 +308,7 @@ describe("what a task found again does not do by itself", () => {
     expect(client.calls.filter((call) => call.route.startsWith("POST "))).toHaveLength(0);
   });
 
-  it("downloads nothing by itself when the export found again succeeds [WF-IHM-0080-A] [WF-DAT-0120]", async () => {
+  it("downloads nothing by itself when the export found again succeeds [WF-IHM-0080-A]", async () => {
     // A file served once: only the screen that asked for the export downloads it by itself; the
     // card of the end offers it to the user.
     keep({
@@ -332,13 +332,19 @@ describe("what a task found again does not do by itself", () => {
     await waitFor(() => {
       expectWaiting(button("Demander l’export")());
     });
+    // The poll now finds the task ended: this second `serve()` replaces the fake back the first one
+    // gave the screen (`server.client`), whose calls it starts afresh.
     const client = serve({ [TASK]: "task_export_succeeded" });
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
     await waitFor(() => {
       expect(button("Demander l’export")()).toHaveAttribute("aria-busy", "false");
     });
+    // The poll has found the task ended; a download would read the task anew (`checkResult`) and
+    // then the result by its frame (an `iframe`, never the client of the API): nothing is read
+    // after that, whatever the cadence of the poll.
+    const reads = client.calls.length;
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
     expect(document.querySelector("iframe")).toBeNull();
-    expect(client.calls.filter((call) => call.route === TASK).length).toBeLessThanOrEqual(2);
+    expect(client.calls).toHaveLength(reads);
   });
 });

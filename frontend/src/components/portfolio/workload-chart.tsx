@@ -64,6 +64,7 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
       );
       const { room } = totalsLayout(monthly, (value) => formatDecimal(value, locale));
       const value = valueAxis(palette, (each) => tick.format(each));
+      const band = CAPACITY_BAND + room;
       return {
         // Its axis of time is in UTC: its ticks too (`timeAxis`).
         useUTC: true,
@@ -71,8 +72,10 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
         // The legend names the roles, at the top left (`Chart`).
         legend: { top: 0, data: roles.map((role) => role.label) },
         // Above the plot, from the top: the legend, the label of the capacity, then the room of the
-        // total of a bar that reaches the top, so that none covers another (US-4330, US-5360).
-        grid: { left: 56, right: 24, top: LEGEND_BAND + CAPACITY_BAND + room, bottom: 32 },
+        // total of a bar that reaches the top, so that none covers another (US-4330, US-5360); the
+        // last two stay under a legend of several lines (`plotBand`).
+        grid: { left: 56, right: 24, top: LEGEND_BAND + band, bottom: 32 },
+        plotBand: band,
         xAxis: timeAxis(
           palette,
           formatLocale(locale),

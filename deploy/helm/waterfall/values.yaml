@@ -40,7 +40,8 @@ images:
 
 # The passwords and the secrets of the platform, under the names of production.env.example: a
 # Secret the chart makes from `values`, or the one `existingSecret` names, which holds the same keys.
-# A password written in a URL — PostgreSQL's, Redis's — holds letters and digits only.
+# A password written in a URL — PostgreSQL's, Redis's — holds letters and digits only. With an
+# `existingSecret` whose Redis password is not, the pod redis stops (`kubectl logs`, US-5110b).
 secrets:
   existingSecret: ""
   values: {}
@@ -89,7 +90,27 @@ api:
   replicas: 1
   processes: 1
   indicatorsCacheTtl: 600
-  resources: {}
+  # The bounds of the sessions of its requests on the database, in seconds (US-5080): the wait for a
+  # lock, a statement, a transaction idle; beyond, the request is refused (503). 0 for none.
+  databaseTimeouts:
+    lock: 10
+    statement: 30
+    idleInTransaction: 60
+  # The limit of memory of a pod: its api.processes processes times (the peak of one + 907 MiB, two
+  # readings of a workbook at WATERFALL_WORKBOOK_MEMORY, 2 x 448 + 11), plus 25 % (US-5100). The
+  # peak, 1,277.6 MB at one process, is that of docs/measures/processes.json (US-2230/L2): (1,278 +
+  # 907) x 1.25 = 2,731 MiB, 3Gi. A ceiling the kernel enforces, not a reservation: a limit alone
+  # would be taken for the request too (3Gi a pod), and the node of the kind trial, which runs
+  # three API instances and two workers, could not hold their limits as requests. So the request is
+  # posed: 1Gi, the 674 MiB a process holds at four (docs/measures/processes.json) and room for
+  # the reading of a small workbook, far under the limit. With n processes, n x (674 + 907) x 1.25
+  # MiB; the method to measure again is in deploy/compose/README.md, "La mémoire de l'API et du
+  # worker".
+  resources:
+    requests:
+      memory: 1Gi
+    limits:
+      memory: 3Gi
 
 # The worker, which runs the background tasks of the queue (WF-ARC-0090).
 worker:
@@ -105,7 +126,15 @@ worker:
   # The longest a copy of a backup to an external location takes, in seconds, then it is refused as
   # timed out (WATERFALL_EXTERNAL_COPY_TIMEOUT_SECONDS).
   externalCopyTimeoutSeconds: 3600
-  resources: {}
+  # The limit of memory of a pod, by the rule of api.resources for its one process, 3Gi (US-5100).
+  # Its peak was never measured: it is estimated at that of one process of the API, and a ceiling
+  # to measure again (deploy/compose/README.md, "La mémoire de l'API et du worker"). Its request is
+  # 512Mi, under the 1Gi of the API: a limit alone would be the request too.
+  resources:
+    requests:
+      memory: 512Mi
+    limits:
+      memory: 3Gi
 
 # The service of the restoration (WF-ADM-0160), one alone, with the application of the realm beside
 # it, which applies it again over a database of Keycloak it has restored (#955).
@@ -127,7 +156,13 @@ scheduler:
 # The bootstrap (US-0420), run once after the installation: the link of the first administrator is
 # in the log of its Job. `avatarMaxBytes` is the largest avatar a user may give, in bytes, at most
 # 8 MiB (WATERFALL_AVATAR_MAX_BYTES).
+# `replay` (US-5120): true makes the Job of the bootstrap a hook of the upgrade as well, for the one
+# upgrade that carries it: on a copy restored and anonymised, it writes the link of the
+# administrators kept (docs/exploitation/anonymisation.md); on an installation already
+# bootstrapped it does nothing. Set it with `helm upgrade --set bootstrap.replay=true`, and leave it
+# false otherwise. Anything but true or false stops the rendering.
 bootstrap:
+  replay: false
   adminEmail: ""
   defaultLanguage: fr
   currency: ""
@@ -139,6 +174,11 @@ bootstrap:
 # installation and each upgrade.
 keycloak:
   resources: {}
+  # « Mot de passe oublié » on the login page, WATERFALL_KEYCLOAK_RESET_PASSWORD of the Compose
+  # (US-5060): false, the page offers no link, whose mail could not leave; true once the mail server
+  # of the realm is set in the console of Keycloak (docs/exploitation/reseau-isole.md). Anything but
+  # true or false stops the rendering.
+  resetPassword: false
   realm:
     resources: {}
   # The Prometheus of the operator (prometheus.enabled false), as the peers of a NetworkPolicy — a
@@ -187,9 +227,9 @@ redis:
   enabled: true
   host: ""
   port: 6379
-  image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+  image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
   resources: {}
-  exporterImage: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+  exporterImage: oliver006/redis_exporter:v1.100.0@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
   # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
   # 48MiB, is three quarters of this limit, and follows it. Prometheus alone reaches it
   # (prometheus.exportersFrom).
@@ -204,7 +244,7 @@ storage:
   enabled: true
   address: ""
   image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
-  bucketsImage: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+  bucketsImage: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
   accessKey: GK000000000000000000000001
   persistence:
     size: 10Gi
@@ -252,7 +292,7 @@ metrics:
 # unavailable (docs/exploitation/chiffrement-chart.md).
 prometheus:
   enabled: true
-  image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+  image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
   # How long the series are kept.
   retention: 15d
   persistence:
@@ -318,7 +358,7 @@ alertmanager:
 # is false (the Alertmanager of the chart then stays, for the Prometheus of the operator). It keeps
 # nothing: its account is written at each start, with the password of the Secret.
 grafana:
-  image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+  image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
   adminUser: operator
   prometheusUrl: ""
   # The request is a quarter of the limit: without one, Kubernetes reserves the whole limit.

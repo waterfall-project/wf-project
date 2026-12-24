@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 # Computed from those: 635 * 160 / 134 = 758 s with both PR, about the 780 s (``LOADING_TIMEOUT``)
 # the template is given, which would fail the test first. The readings of both platforms and the
 # copy take about 10 s here (not timed apart), so 10 * 635 / 134 = 47 s in the queue: about 805 s
-# at worst. 1000 s keep a quarter over it, and stay far under the 25 minutes of the job. This
+# at worst. 1000 s keep a quarter over it, and stay 800 s under the 30 minutes of the job. This
 # assumes that two loadings at once do not slow each other down, which no run of the queue has
 # shown yet: to confirm with two runs of the queue. The first commit of the lot asked 1450 s
 # (the sum, the loadings one after the other); that is no longer the arrangement.

@@ -18,7 +18,10 @@ from typing import TYPE_CHECKING
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
-from waterfall.core.revisions.tables import Revision
+from waterfall.core.revisions.tables import (
+    DRAFT,
+    Revision,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -71,7 +74,7 @@ def last_marked_at_instant(
         .where(
             Revision.project_id.in_(list(project_ids)),
             or_(
-                Revision.status == "draft",
+                Revision.status == DRAFT,
                 (Revision.status == "marked") & (Revision.marked_at < before),
             ),
         )
@@ -85,7 +88,7 @@ def last_marked_at_instant(
     current: dict[UUID, UUID] = {}
     marked: dict[UUID, tuple[UUID, datetime | None, Decimal | None]] = {}
     for row in rows:
-        if row.status == "draft":
+        if row.status == DRAFT:
             current[row.project_id] = row.id
         else:
             marked[row.project_id] = (row.id, row.marked_at, row.win_probability)

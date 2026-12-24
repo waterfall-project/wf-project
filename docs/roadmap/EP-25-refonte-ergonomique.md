@@ -85,7 +85,7 @@ portée reste celle des EPIC qui les ouvrent et les closent : `WF-IHM-0070-A` (E
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
-| `WF-IHM-0130-A` | Filtrage des tables et export des graphiques | début — close en EP-11, amorcée aussi en EP-02, EP-03, EP-15 | US-2080, US-2160 |
+| `WF-IHM-0130-A` | Filtrage des tables, export des graphiques et des ventilations mensuelles | début — close en EP-11, amorcée aussi en EP-02, EP-03, EP-15 | US-2080, US-2160 |
 | `WF-ADM-0200-A` | Réglages de l'installation | entière | US-2120 |
 
 ## Opérations du contrat

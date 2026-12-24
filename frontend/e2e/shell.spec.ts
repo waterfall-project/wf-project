@@ -155,7 +155,8 @@ test("a page of the account clicked in the menu while its prefetch is on its way
   // The prefetch of the page down to its loading boundary — an RSC request marked as a prefetch,
   // for no segment — held on the network until the click has fallen, as the load of four workers
   // holds it. Next 16.4.3 then kept the empty head of the pending prefetch, and the title of the
-  // page was lost for good (vercel/next.js#98684): the menu of the account no longer prefetches.
+  // page was lost for good (vercel/next.js#98684); Next 16.5 fixed it (vercel/next.js#99706), and
+  // the menu of the account prefetches its pages again.
   let release: () => void = () => undefined;
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -178,7 +179,8 @@ test("a page of the account clicked in the menu while its prefetch is on its way
   );
   // Hovered first, as a pointer does. Next prefetches a link when it enters the viewport, and
   // reschedules that prefetch at a higher priority on hover (not in a development build, which
-  // skips it): the hover is here to let a link that prefetches send its prefetch before the click.
+  // skips it; the walks run against the built front, E2E_BUILT=1, so the hover is useful): it lets
+  // a link that prefetches send its prefetch before the click.
   // Without the fix, it has in nearly every run at four workers (62 out of 64); in the others it
   // goes out during the click, too late to be held across it, and the run passes.
   await page.getByRole("menuitem", { name: "Changer l’avatar" }).hover();

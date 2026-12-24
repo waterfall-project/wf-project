@@ -19,7 +19,7 @@ import pytest
 import yaml
 from test_chartprometheus import container, environment, named, rendered
 
-from wftools import REPOSITORY, chart, charttrial, transport
+from wftools import REPOSITORY, chart, chartplan, transport
 from wftools.chart import ChartError
 
 pytestmark = [pytest.mark.story("US-4410")]
@@ -32,8 +32,8 @@ JOBS = {"postgres": "postgres-exporter", "redis": "redis-exporter"}
 IMAGES = {
     "postgres-exporter": "prometheuscommunity/postgres-exporter:v0.21.1@sha256:"
     "3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7",
-    "redis-exporter": "oliver006/redis_exporter:v1.99.0@sha256:"
-    "2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad",
+    "redis-exporter": "oliver006/redis_exporter:v1.100.0@sha256:"
+    "726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9",
 }
 LICENCES = {"postgres-exporter": "Apache-2.0", "redis-exporter": "MIT"}
 """Read on 2026-12-09 from the LICENSE of each project at the version pinned."""
@@ -353,7 +353,7 @@ def test_the_chart_opens_the_port_of_each_exporter_to_its_prometheus_alone() -> 
         port = [{"protocol": "TCP", "port": EXPORTERS[exporter]}]
         assert found["ingress"] == [{"from": [PROMETHEUS_PODS], "ports": port}], exporter
     # The trial of the chart holds that the API, another pod, does not reach them.
-    plan = charttrial.chart_plan(dict.fromkeys(charttrial.PODS, "10.244.0.9"))
+    plan = chartplan.chart_plan(dict.fromkeys(chartplan.PODS, "10.244.0.9"))
     for exporter, port in EXPORTERS.items():
         assert plan.closed[exporter] == (f"waterfall-{exporter}", port)
     # With the Prometheus of the chart, the peers of the operator are not read.
@@ -447,6 +447,7 @@ def test_a_limit_of_memory_that_is_no_quantity_of_bytes_stops_the_rendering() ->
 
 
 @pytest.mark.chart
+@pytest.mark.story("US-4860")
 def test_every_suffix_kubernetes_reads_as_bytes_is_given_its_three_quarters() -> None:
     # A limit the cluster accepts must not fail `helm upgrade`: the binary and decimal suffixes up
     # to the exa, and the exponent form.
@@ -456,6 +457,9 @@ def test_every_suffix_kubernetes_reads_as_bytes_is_given_its_three_quarters() ->
         ("1E", "750000000000000000"),
         ("1P", "750000000000000"),
         ("2e9", "1500000000"),
+        # [US-4860] #6142: an exponent in upper case, and a decimal with an exponent.
+        ("1E9", "750000000"),
+        ("1.5e3", "1125"),
     ):
         assert go_limits(rendered(given("grafana.resources", memory)))["grafana"] == expected
 

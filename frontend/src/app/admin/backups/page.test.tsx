@@ -228,7 +228,7 @@ describe("the backups", () => {
     expect(queriesOf("GET /backups")).toEqual([NEWEST_BACKUPS]);
   });
 
-  it("say a period the API refuses at the field of its end, the list unread and the filters kept to be changed [WF-IHM-0130-A]", async () => {
+  it("say a period the API refuses at the field of its end, the list unread and the filters kept to be changed", async () => {
     server.answers = {
       ...server.answers,
       "GET /backups": {
@@ -249,7 +249,7 @@ describe("the backups", () => {
     expect(page).not.toContain('aria-label="Pages des sauvegardes"');
   });
 
-  it("say a size at most below the least the API refuses at its field, the least named [WF-IHM-0130-A]", async () => {
+  it("say a size at most below the least the API refuses at its field, the least named", async () => {
     server.answers = {
       ...server.answers,
       "GET /backups": {

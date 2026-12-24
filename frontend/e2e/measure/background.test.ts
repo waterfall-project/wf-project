@@ -26,7 +26,7 @@ function recorded(subprojects: { code: string }[], code: string | null = "PRJ-00
   return { api, asked };
 }
 
-describe("the subprojects of the import of the costs [WF-QUA-0060]", () => {
+describe("the subprojects of the import of the costs", () => {
   it("reads the code and the subprojects of the project once, before the load", async () => {
     const { api, asked } = recorded([{ code: "PRJ-001.A" }, { code: "PRJ-001.B" }]);
     expect(await costsSubprojects(api, "PRJ-001")).toEqual(["PRJ-001.A", "PRJ-001.B"]);
@@ -71,7 +71,7 @@ function fakeContext() {
   return { request, sent };
 }
 
-describe("the calls of the preparation wait and retry as the load asks [WF-QUA-0060]", () => {
+describe("the calls of the preparation wait and retry as the load asks", () => {
   it("waits two minutes for a read and sends it again on a cut connection", async () => {
     const { request, sent } = fakeContext();
     await caller(request, () => Promise.resolve("t")).get("/projects/PRJ-001");

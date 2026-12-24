@@ -223,26 +223,21 @@ def test_a_kept_curve_of_a_subproject_created_after_the_marking_is_refused_witho
     assert curve(api, stage, COST_CURVE, f"?scope={since}")["context"]["is_stored"] is False
 
 
-# The two lines the occurrence of 752 added, 120 and 80, of tasks completed, are among the remaining
-# to commit of the example, and not of the witness (#4278): 200.
-OCCURRED = D("200.00")
-
-
 def points_of(body: dict[str, Any], name: str) -> dict[str, D]:
     """Give the points of a series by day."""
     return {day: D(amount) for day, amount in series(body, name)}
 
 
 @pytest.mark.requirement("WF-IND-0100-A")
-def test_the_curve_of_the_witness_is_the_example_but_for_the_occurrence(
+def test_the_curve_of_the_witness_is_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # « Celle du coût réel s'arrête à la date de calcul, et la projection part de ce point pour
     # atteindre la projection du chef de projet. » The witness read on 3 June 2026, as the
     # examples: the reference budget, its step and the actual cost are the example's (#4814); the
     # projection starts at the actual cost and follows the example, the provisions included
-    # (EP-08), less the lines of the occurrence of 752 the example counts (#4278), month-end for
-    # month-end to the end of the last task.
+    # (EP-08), month-end for month-end to the end of the last task — the lines of the occurrence of
+    # 752, of tasks completed, counted by neither (WF-RAE-0010; #6645).
     monkeypatch.setattr("waterfall.api.indicator_curves.utc_now", lambda: READ_AT)
     body = read(api, witness, realm, f"{PROJECTS}/{PRJ_001}/indicators/{COST_CURVE}")
     expected = example("cost_curve")
@@ -253,10 +248,7 @@ def test_the_curve_of_the_witness_is_the_example_but_for_the_occurrence(
     projection = points_of(body, "project_manager_projection")
     asked = points_of(expected, "project_manager_projection")
     assert projection["2026-06-03"] == asked["2026-06-03"] == actual["2026-06-03"]
-    assert set(projection) == set(asked)
-    assert {day: asked[day] - amount for day, amount in projection.items()} == {
-        day: D(0) if day == "2026-06-03" else OCCURRED for day in asked
-    }
+    assert projection == asked
 
 
 @pytest.mark.requirement("WF-IND-0100-A")

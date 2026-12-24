@@ -21,7 +21,7 @@ import yaml
 from test_chartprometheus import container, environment, named, rendered
 from test_transport_trial import stage_environment
 
-from wftools import REPOSITORY, chartdata, charttrial, transport
+from wftools import REPOSITORY, chartdata, chartplan, charttrial, transport
 
 pytestmark = [pytest.mark.story("US-4410")]
 
@@ -265,7 +265,7 @@ def test_garage_and_its_proxy_listen_on_ports_of_their_own_in_the_pod_of_the_cha
     assert not garage & proxy, garage & proxy
     # The trial of the chart holds that no port of Garage is reached by the address of its pod,
     # and tries those of the proxy as servers in TLS, at its Service.
-    plan = charttrial.chart_plan(dict.fromkeys(charttrial.PODS, "10.244.0.9"))
+    plan = chartplan.chart_plan(dict.fromkeys(chartplan.PODS, "10.244.0.9"))
     closed = {port for host, port in plan.closed.values() if host == "10.244.0.9"}
     assert garage <= closed
     assert not proxy & closed
@@ -355,7 +355,7 @@ def test_the_chart_opens_the_management_of_keycloak_to_its_prometheus_alone() ->
     assert all(":8443/" in address for address in waits), waits
     assert "https://waterfall-keycloak:8443/auth/realms/master" in waits
     # The trial of the chart holds that the API does not reach it at its Service.
-    plan = charttrial.chart_plan(dict.fromkeys(charttrial.PODS, "10.244.0.9"))
+    plan = chartplan.chart_plan(dict.fromkeys(chartplan.PODS, "10.244.0.9"))
     assert plan.closed[MANAGEMENT] == ("waterfall-keycloak", 9000)
     assert MANAGEMENT not in plan.served
 

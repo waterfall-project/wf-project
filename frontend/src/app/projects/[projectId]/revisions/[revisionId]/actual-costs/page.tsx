@@ -18,11 +18,14 @@
  * kept to be changed, the end of a period refused said at its field with the start the API was
  * given (`params.minimum`); any other read the API refuses, or cannot answer, is thrown for the
  * pages of the shell to say. The grid, with its bar and its pages, is a card of work
- * (`GridCard`, EP-25, US-2140/L2) beside the journal of the imports, a card of its own.
+ * (`GridCard`, EP-25, US-2140/L2) beside the journal of the imports, a card of its own, in a
+ * section named after the lines: a link of its pages that leaves with its page gives it the focus
+ * (US-4810, #7121).
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { readOrFail, readOrRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
@@ -270,6 +273,19 @@ function CostsHeader({ exchanges }: { readonly exchanges: HeaderViews["exchanges
   );
 }
 
+/**
+ * The place of the lines, a section named after them, which takes the focus of a link of their
+ * pages that leaves with its page (`keepFocusOnLeave`).
+ */
+function CostsList({ children }: { readonly children: ReactNode }) {
+  const t = useTranslations("actualCosts.pages.costs");
+  return (
+    <section aria-label={t("title")} className="flex min-w-0 flex-col lg:flex-1">
+      {children}
+    </section>
+  );
+}
+
 /** Why the screen reads no line, in place of the lines: the filters above stay to be changed. */
 function CostsRefused({ reason }: { readonly reason: CostsRefusal }) {
   const t = useTranslations("actualCosts.refused");
@@ -392,7 +408,7 @@ export default async function ActualCostsPage({
           {/* The journal of the imports, over the whole width, above the lines (US-4670). */}
           <JournalPart imports={imports} filters={importFilters} preferences={imported} />
           <div className="flex flex-col gap-4 lg:flex-row">
-            <div className="flex min-w-0 flex-col lg:flex-1">
+            <CostsList>
               <GridCard fill>
                 {"refused" in costs ? (
                   <>
@@ -420,7 +436,7 @@ export default async function ActualCostsPage({
                   </>
                 )}
               </GridCard>
-            </div>
+            </CostsList>
             {exclusion === undefined || line === undefined ? null : (
               // Beside the grid, for the selected line alone; one per line: an answer for a line no
               // longer shown is told nowhere.

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { example } from "@/test/fixtures";
 
 import type { NodeList } from "./nodes";
@@ -27,7 +28,7 @@ describe("the physical progress of a summary", () => {
       task: { ...task, physical_progress: { is_computable: true, value: "0.00003", reason: null } },
     };
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         <PhysicalProgressCell node={tiny} />
       </NextIntlClientProvider>,
     );
@@ -47,7 +48,7 @@ describe("the physical progress of a summary", () => {
       task: { ...task, physical_progress: { is_computable: false, value: null, reason: null } },
     };
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         <PhysicalProgressCell node={open} />
       </NextIntlClientProvider>,
     );

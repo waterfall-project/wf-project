@@ -21,31 +21,51 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+import pytest
+from actual_costs_import_support import declare, extraction, opening
 from costs_support import cost, load_import
 from estimate_support import Costing, Lines, costing
+from fastapi.testclient import TestClient
+from imports_trial import apply, import_worker, read, run
 from planning_support import DAY
 from project_rows import AT
+from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, line_named, task_named
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+from support import ContractClient
 
+from waterfall.api.app import create_app
+from waterfall.api.authentication import Services
 from waterfall.core.cost_settings.interface import (
     IndexThresholds,
     SettingsChange,
     read_reference_settings,
     write_reference_settings,
 )
+from waterfall.core.indicators.interface import PORTFOLIO_KINDS, stored_document
+from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.core.revisions.interface import mark_revision
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
+from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import pytest
     from nodes_support import Tree
+    from openapi_core import OpenAPI
     from projects_support import Scene
-    from support import ContractClient
+    from realm import TestRealm
+    from sqlalchemy import Engine
+
+    from waterfall.platform.database import Database
+    from waterfall.platform.keycloak import Keycloak
+    from waterfall.platform.queue import TaskQueue
+    from waterfall.platform.settings import ServiceSettings
+    from waterfall.platform.storage import Bucket
+    from waterfall.worker.runner import Worker
 
 # --- A document kept, around the service ---------------------------------------------------------
 
@@ -235,3 +255,117 @@ def under_way(api: ContractClient, stage: Scene, clock: Clock) -> UnderWay:
     )
     at = clock(TODAY)
     return UnderWay(stage, review, costs, studies, wiring, loaded, at)
+
+
+# --- A project marked and read, shared by the stories of EP-10 ------------------------------------
+
+ONE_DAY = timedelta(days=1)
+# The code the project receives when it moves In progress (``remaining_support.in_progress``): an
+# element of an extraction that names it alone imputes its line to no subproject.
+ELEMENT = "PRJ-1580"
+
+
+@pytest.fixture
+def import_services(
+    database: Database,
+    keycloak: Keycloak,
+    realm_settings: ServiceSettings,
+    queue: TaskQueue,
+    backups_bucket: Bucket,
+) -> Services:
+    """Give the services of the API on the database, the queue and the bucket of the test."""
+    administration = KeycloakAdmin(keycloak, realm_settings)
+    return Services(database, keycloak, administration, queue, backups_bucket)
+
+
+@pytest.fixture
+def api(contract: OpenAPI, import_services: Services) -> ContractClient:
+    """Give a client of the service that deposits in the queue and the bucket of the test."""
+    app = create_app(import_services)
+    return ContractClient(TestClient(app, raise_server_exceptions=False), contract)
+
+
+@pytest.fixture
+def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRealm) -> Scene:
+    """Give a platform, its sessions, the mapping of the extractions declared, and a project."""
+    made = make_scene(api, owner, database, realm)
+    declare(database)
+    return made
+
+
+@pytest.fixture
+def worker(database: Database, queue: TaskQueue, backups_bucket: Bucket) -> Worker:
+    """Give a worker on the queue of the test, which runs the imports and the markings."""
+    return import_worker(database, queue, backups_bucket)
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    """Give the means to set the day the indicators are computed on."""
+    return clock_setter(monkeypatch)
+
+
+def marked_now(stage: Scene, clock: Clock, revision: dict[str, Any]) -> datetime:
+    """Mark a revision by the transaction of the worker, at the clock set tomorrow; give it.
+
+    The day after the real one: the reference was marked at the instant it was written. The
+    manager is the requester.
+    """
+    at = clock(utc_now().date() + ONE_DAY)
+    marked_at(stage, revision, at, "Revue")
+    return at
+
+
+def marked_at(stage: Scene, revision: dict[str, Any], at: datetime, version_name: str) -> None:
+    """Mark a revision by the transaction of the worker at an instant, the manager the requester."""
+    with (
+        logging_context(correlation_id="marking"),
+        Session(stage.owner) as session,
+        session.begin(),
+    ):
+        act = Act(stage.manager.user_id, at)
+        mark_revision(session, UUID(revision["revision_id"]), version_name, None, act)
+
+
+def kept(database: Database, revision_id: str) -> dict[tuple[str, str], Any]:
+    """Read the rows a revision kept, by kind and scope: the document, the instant, the author."""
+    with database.transaction() as session:
+        rows = session.execute(
+            select(
+                RevisionIndicator.kind,
+                RevisionIndicator.scope,
+                RevisionIndicator.document,
+                RevisionIndicator.computed_at,
+                RevisionIndicator.created_at,
+                RevisionIndicator.created_by,
+            ).where(
+                RevisionIndicator.revision_id == UUID(revision_id),
+                # Those of EP-10: the portfolio's are test_portfolio_contribution's (US-2680/L2).
+                RevisionIndicator.kind.not_in(sorted(PORTFOLIO_KINDS)),
+            )
+        ).all()
+    return {(row.kind, row.scope): tuple(row[2:]) for row in rows}
+
+
+def document(database: Database, revision_id: str, kind: Any, scope: Any) -> Any:
+    """Read a document a revision kept, as the module gives it."""
+    with database.transaction() as session:
+        return stored_document(session, UUID(revision_id), kind, scope)
+
+
+def zulu(at: datetime) -> str:
+    """Give an instant as the contract writes it."""
+    return at.isoformat().replace("+00:00", "Z")
+
+
+def imported(api: ContractClient, stage: Scene, worker: Worker, rows: list[Any]) -> None:
+    """Open, analyse and apply an extraction of the lines given, as the manager does."""
+    opened = opening(api, stage, extraction(rows))
+    assert opened.status_code == 202, opened.text
+    run(worker)
+    import_id = opened.json()["import_id"]
+    assert read(api, stage, import_id)["status"] == "analysed"
+    applied = apply(api, stage, import_id)
+    assert applied.status_code == 202, applied.text
+    run(worker)
+    assert read(api, stage, import_id)["status"] == "applied"

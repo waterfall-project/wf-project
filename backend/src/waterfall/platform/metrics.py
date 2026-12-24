@@ -44,6 +44,7 @@ and the grid, names of an enumeration.
 """
 
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -68,7 +69,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from waterfall.platform.database import OBSERVATION_SECONDS, bound_lock_waits, utc_now
 from waterfall.platform.errors import UnavailableError
-from waterfall.platform.keycloak import expect
+from waterfall.platform.keycloak import IdentityProviderError, expect
 from waterfall.platform.logs import get_logger
 from waterfall.platform.maintenance import abandoned_held
 from waterfall.platform.storage import MissingObjectError
@@ -143,8 +144,9 @@ UNROUTED = "unrouted"
 TASK_BUCKETS = (0.1, 0.5, 1.0, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0, 3600.0)
 # How long a collection waits for the probes, in seconds: one that has not answered is down.
 PROBE_SECONDS = float(OBSERVATION_SECONDS)
-# The share of it after which the version of Keycloak, read beside its keys, is no longer waited
-# for: a slow version is left unsaid and never makes Keycloak down.
+# The share of it, counted from the start of the probe, after which the version of Keycloak, read
+# once its keys were served, is no longer waited for: a slow version is left unsaid and never makes
+# Keycloak down.
 VERSION_SHARE = 0.8
 # How long a reading of the database waits for a statement or a lock, at a collection.
 READING_WAIT = timedelta(seconds=2)
@@ -442,6 +444,31 @@ def _health(component: str, answer: Future[Any], checked_at: datetime) -> Health
     return Health(component, is_available=True, version=answer.result(), checked_at=checked_at)
 
 
+# The message of ``expect`` for a status the realm does not promise.
+REFUSAL = re.compile(r" answered \d{3}$")
+
+
+def unread(fault: BaseException) -> dict[str, str]:
+    """Say why the version of Keycloak was not read, for the journal (#4997).
+
+    ``refused`` is the refusal of the provider by its status, the message of ``expect`` written by
+    the code — ``GET /… answered 403`` for a service account without its role, the diagnostic
+    #4641 aims at. A reading that outlasted its budget says ``timed_out``, which also covers a
+    version the budget left no time at all, the keys having been served too late. Any other fault
+    — a provider out of reach, an answer without a version — says ``failed``, its type, and the
+    message when the fault is one of the code, which carries no secret.
+    """
+    if isinstance(fault, TimeoutError):
+        return {"reason": "timed_out"}
+    message = str(fault)
+    if isinstance(fault, IdentityProviderError) and REFUSAL.search(message):
+        return {"reason": "refused", "fault": message}
+    said = type(fault).__name__
+    if isinstance(fault, IdentityProviderError | UnavailableError):
+        said = f"{said}: {message}"
+    return {"reason": "failed", "fault": said}
+
+
 def probes_of(
     database: Database,
     queue: TaskQueue,
@@ -452,9 +479,14 @@ def probes_of(
     """Give the probe of each component the API depends on, in the order of ``PROBED``.
 
     Keycloak answers when it serves the keys of the realm; its version is then read from the
-    extension, as the service account (#4641), beside the keys and within a budget of its own. A
-    version that cannot be read in time is not said, and leaves Keycloak available: its keys, which
-    every request needs, are served.
+    extension, as the service account (#4641), once the keys were served, and never before: a
+    Keycloak that is down costs no thread nor request of the version, and holds the token lock of
+    the administration for nothing (#4997). The version has a budget of its own, ``VERSION_SHARE``
+    of ``PROBE_SECONDS`` counted from the start of the probe, so that the probe ends before the
+    collection gives up on it. The choice is assumed: keys served slower than that budget leave the
+    version no time, and it is not said that time, as a version that is slow. A version that cannot
+    be read in time is not said, and leaves Keycloak available: its keys, which every request
+    needs, are served.
     """
 
     def database_probe() -> str | None:
@@ -476,10 +508,8 @@ def probes_of(
     def identity_provider_probe() -> str | None:
         nonlocal version_unread
         started = time.monotonic()
-        # Asked beside the keys, with a budget of its own: it ends before the collection gives up
-        # on the probe, so that the version, slow or absent, never costs Keycloak its availability.
-        reading = version_reads.start("version-identity_provider", administration.server_version)
         expect(keycloak.send("GET", f"{keycloak.protocol}/certs"), 200)
+        reading = version_reads.start("version-identity_provider", administration.server_version)
         left = PROBE_SECONDS * VERSION_SHARE - (time.monotonic() - started)
         wait([reading], timeout=max(left, 0.0))
         fault = reading.exception() if reading.done() else TimeoutError("timed out")
@@ -487,9 +517,7 @@ def probes_of(
             version_unread = False
             return cast("str", reading.result())
         if not version_unread:  # said when it changes, not at each collection
-            logger.warning(
-                "probe.version_unread", component="identity_provider", fault=type(fault).__name__
-            )
+            logger.warning("probe.version_unread", component="identity_provider", **unread(fault))
         version_unread = True
         return None
 

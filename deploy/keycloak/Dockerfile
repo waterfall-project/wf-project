@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
@@ -13,10 +12,10 @@
 # here and in extension/pom.xml together, and keycloak-config-cli with it.
 
 # The extension, compiled and tested here: no JVM is asked of the workstation. The JDK is 27, but
-# the extension targets Java 21 (extension/pom.xml), the Java that runs Keycloak 26.8.2.
+# the extension targets Java 21 (extension/pom.xml), the Java that runs Keycloak 26.8.3.
 # Docker Hub, unless the chain gives the registry of its mirror (docs/dev/README.md, « The chain »).
 ARG WATERFALL_MIRROR=
-FROM ${WATERFALL_MIRROR}maven:3-eclipse-temurin-27@sha256:3175c44b207d6698aecb9bbb5bf285b5b4efcf7f567d6f65d88cd218276a6ab2 AS extension
+FROM ${WATERFALL_MIRROR}maven:3-eclipse-temurin-27@sha256:d83a21e811015316979636601b39ad091a98b3dd544268e4ebb3521401daa6b4 AS extension
 WORKDIR /build
 COPY extension/pom.xml ./
 # Maven Central is asked here and nowhere else, whenever this layer is replayed (below). The local
@@ -25,17 +24,19 @@ COPY extension/pom.xml ./
 # while this layer came back CACHED, and `mvn package` downloaded everything again, with no retry, and
 # took a 429 (#4790, runs 45722567147 and 45876627630). The layer is replayed, and exposed to Central,
 # when it changes (pom.xml, or an instruction above it) and when the cache of GitHub Actions evicted
-# it (#5240). The merge queue reads only the cache of its own ref and of main, where the index of
-# `keycloak` holds the old layer with the cache mount: it replays this one on every run of a branch
-# where this layer differs from main's (pom.xml, or an instruction above it), and finds it CACHED
-# only once this layer is main's, that is once this Dockerfile and this pom.xml are in main. On
+# it (#5240). The merge queue reads only the cache of its own ref and of main: it replays this layer
+# wherever it differs from main's (pom.xml, or an instruction above it): on a branch that has not
+# taken back a change of main (#7262), or in a merge group whose pull request changes the Maven base
+# image (#7232). Of its jobs, keycloak-image alone then asks Central for keycloak / check and the
+# paths; chart and production build it too. On
 # epic/EP-13 the job `cache` of images.yml replays it too from one run to the next, by a mechanism of
 # BuildKit not established. The price: locally, the repository is no longer kept from one pom.xml to
 # the next, as the old cache mount kept it.
 # Resolver 2 settings (Maven 3.10, native HTTP transport): connection twenty seconds, request sixty;
 # a failed or refused (429, 502, 503, 504) request is retried six times, the pause growing from ten
-# seconds to two minutes. The loop below starts the whole resolution again, three times at most, thirty
-# seconds apart: in the queue, Central left a build hanging until Maven gave up, five minutes later
+# to sixty seconds (10, 20 ... 60, read below). The loop below starts the whole resolution again,
+# three times at most, thirty seconds apart:
+# in the queue, Central left a build hanging until Maven gave up, five minutes later
 # (run 44885271614, 2026-11-21). A new attempt finds in the repository what the previous one downloaded,
 # and asks again, by -U, what Central said it did not have: without it, a 404 is cached in the local
 # repository and the next attempts fail on it without asking (#5145).
@@ -100,7 +101,7 @@ FROM ${WATERFALL_MIRROR}adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe082
 
 # Keycloak runs as its own unprivileged user, 1000, that of its image, said again at the end of the
 # stage: the image never runs as root, whatever its base sets.
-FROM ${WATERFALL_MIRROR}keycloak/keycloak:26.8.2-3@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3 AS production
+FROM ${WATERFALL_MIRROR}keycloak/keycloak:26.8.3-0@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222 AS production
 COPY --from=extension /build/target/waterfall-keycloak-extension.jar /opt/keycloak/providers/
 COPY themes/ /opt/keycloak/themes/
 # Liquibase, which migrates the schema of Keycloak at its start, otherwise asks config.liquibase.com

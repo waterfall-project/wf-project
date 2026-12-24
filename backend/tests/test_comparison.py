@@ -59,7 +59,6 @@ if TYPE_CHECKING:
 
     from waterfall.platform.database import Database
 
-REQUIREMENT = "WF-REV-0080-A"
 # An instant of the year after the one the first revision is priced at.
 LATER = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
 
@@ -246,7 +245,7 @@ def revisions(pair: Pair) -> tuple[dict[str, Any], dict[str, Any]]:
 # --- The tree and its marks -----------------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_tree_of_the_compared_revision_is_marked_node_by_node_the_removed_ones_in_place(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -284,7 +283,7 @@ def test_the_tree_of_the_compared_revision_is_marked_node_by_node_the_removed_on
     assert removed["Banc d'essais"]["editable_fields"] == []
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_task_moved_under_another_summary_is_presented_modified_and_both_summaries_too(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -300,7 +299,7 @@ def test_a_task_moved_under_another_summary_is_presented_modified_and_both_summa
     assert labels.count("Plans") == 1
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_task_is_modified_by_its_dates_its_duration_and_its_state(
     api: ContractClient, stage: Scene, costs: Costing
 ) -> None:
@@ -360,7 +359,7 @@ def follow(tree: Tree, node: dict[str, Any], predecessor: dict[str, Any]) -> Non
     assert answer.status_code == 200, answer.text
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_predecessors_are_numbered_in_the_union_a_removed_task_naming_the_compared_node(
     api: ContractClient, stage: Scene
 ) -> None:
@@ -398,7 +397,7 @@ def test_the_predecessors_are_numbered_in_the_union_a_removed_task_naming_the_co
     assert named == [(nodes["Préparation"]["node_id"], 1), (nodes["Recette"]["node_id"], 3)]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_an_identical_pair_returns_every_node_unchanged_and_no_amount_difference(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -476,7 +475,7 @@ def test_the_comparison_and_the_structure_render_bodies_of_json_values_alone(
 # --- The amounts --------------------------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_each_line_counts_under_the_key_it_carries_in_each_revision(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -505,7 +504,7 @@ def test_each_line_counts_under_the_key_it_carries_in_each_revision(
         assert summed == Decimal("750.00")
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_key_whose_two_differences_are_nought_is_left_out(
     api: ContractClient, stage: Scene, costs: Costing
 ) -> None:
@@ -537,7 +536,7 @@ def test_a_key_whose_two_differences_are_nought_is_left_out(
     ]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_revisions_are_read_on_the_natures_they_kept(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -550,7 +549,7 @@ def test_the_revisions_are_read_on_the_natures_they_kept(
     assert ("cost_type", "Fournitures") not in deltas(found)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_category_a_line_bears_lacks_never_both_its_image_and_the_reference(
     api: ContractClient, stage: Scene, costs: Costing, pair: Pair
 ) -> None:
@@ -574,7 +573,7 @@ def test_a_category_a_line_bears_lacks_never_both_its_image_and_the_reference(
     assert ("cost_type", "Matériel") in deltas(found)
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_between_two_reference_years_only_the_re_estimated_amounts_differ_by_the_rates(
     api: ContractClient, stage: Scene, costs: Costing, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -617,7 +616,7 @@ def test_between_two_reference_years_only_the_re_estimated_amounts_differ_by_the
     }
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_between_two_reference_years_a_disbursement_line_differs_by_its_projected_amount(
     api: ContractClient, stage: Scene, costs: Costing, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -658,7 +657,7 @@ def test_between_two_reference_years_a_disbursement_line_differs_by_its_projecte
 # --- The reading, as listNodes reads a structure -------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_totals_and_the_meta_are_those_of_the_compared_revision(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -672,7 +671,7 @@ def test_the_totals_and_the_meta_are_those_of_the_compared_revision(
         assert found["to_revision_id"] == pair.amendment["revision_id"]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_difference_keeps_the_marks_named_their_ancestors_and_their_amounts_alone(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -698,7 +697,7 @@ def test_difference_keeps_the_marks_named_their_ancestors_and_their_amounts_alon
     assert refused.status_code == 422, refused.text
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_subtree_is_a_window_onto_the_union_a_removed_task_included(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -738,7 +737,7 @@ def test_a_subtree_is_a_window_onto_the_union_a_removed_task_included(
     }
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_kinds_search_fields_and_a_column_filter_read_the_comparison_as_list_nodes(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -809,7 +808,7 @@ def test_the_filter_of_the_subproject_is_read_as_the_hyphenated_identifier_only(
         ], text
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_sort_orders_the_lines_under_each_task_a_removed_one_among_them(
     api: ContractClient, stage: Scene, costs: Costing
 ) -> None:
@@ -847,7 +846,7 @@ def test_the_sort_orders_the_lines_under_each_task_a_removed_one_among_them(
     ]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_the_sort_of_an_identical_pair_is_the_order_list_nodes_gives_of_the_compared_revision(
     api: ContractClient, stage: Scene, costs: Costing
 ) -> None:
@@ -876,7 +875,7 @@ def test_the_sort_of_an_identical_pair_is_the_order_list_nodes_gives_of_the_comp
         ]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_line_whose_payment_delay_alone_changes_is_modified_without_any_amount_difference(
     api: ContractClient, stage: Scene, costs: Costing
 ) -> None:
@@ -897,7 +896,7 @@ def test_a_line_whose_payment_delay_alone_changes_is_modified_without_any_amount
     assert found["amount_deltas"] == []
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_timeline_brings_no_ancestors(api: ContractClient, stage: Scene, pair: Pair) -> None:
     # ``timeline_id`` retains the tasks it tracks alone, their ancestors not coming back.
     created = api.post(
@@ -920,7 +919,7 @@ def test_a_timeline_brings_no_ancestors(api: ContractClient, stage: Scene, pair:
     assert [label_of(each) for each in tracked["items"]] == ["Conception"]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_max_level_leaves_out_a_removed_task_below_it(api: ContractClient, stage: Scene) -> None:
     # ``max_level`` judges a removed task on its level in the base revision.
     offer = opened(api, stage)
@@ -941,7 +940,7 @@ def test_max_level_leaves_out_a_removed_task_below_it(api: ContractClient, stage
     assert [label_of(each) for each in shallow["items"]] == ["Études"]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_summaries_only_keeps_the_summary_tasks_alone(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -949,7 +948,7 @@ def test_summaries_only_keeps_the_summary_tasks_alone(
     assert [label_of(each) for each in summaries["items"]] == ["Études", "Installation"]
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_subtree_read_with_difference_added_keeps_its_ancestors_as_they_are_marked(
     api: ContractClient, stage: Scene, pair: Pair
 ) -> None:
@@ -969,7 +968,7 @@ def test_a_subtree_read_with_difference_added_keeps_its_ancestors_as_they_are_ma
 # --- The refusals --------------------------------------------------------------------------------
 
 
-@pytest.mark.requirement(REQUIREMENT)
+@pytest.mark.requirement("WF-REV-0080-A")
 def test_a_current_base_is_refused_and_a_revision_of_another_project_is_not_found(
     api: ContractClient, stage: Scene, costs: Costing
 ) -> None:

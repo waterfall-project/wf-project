@@ -80,6 +80,8 @@ export function GeneratePlanning({
   const [generated, setGenerated] = useState<Outcome<unknown>>();
   // A task succeeded that designates no revision: the lack is told, not a service out of reach.
   const [noResult, setNoResult] = useState(false);
+  // The button of the command, which takes the focus back once that notice is dismissed.
+  const command = useRef<HTMLButtonElement>(null);
   // Whether the screen is still the one the call was made from: it is not once left.
   const here = useRef(true);
   useEffect(() => {
@@ -153,6 +155,7 @@ export function GeneratePlanning({
         icon={commandIcon(REVISION_COMMAND_ICONS.generate_skeleton)}
         action={generate}
         running={running || generating}
+        buttonRef={command}
       />
       {opening === undefined ? null : (
         <Following
@@ -168,6 +171,9 @@ export function GeneratePlanning({
           sentence={t("openedNoResult")}
           onClear={() => {
             setNoResult(false);
+          }}
+          onDismissed={() => {
+            command.current?.focus();
           }}
         />
       ) : null}

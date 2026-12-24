@@ -143,7 +143,7 @@ afterEach(() => {
 });
 
 describe("the filter of a table on the author of an audit column", () => {
-  it("offers any account, the platform and the accounts that wrote the rows, and writes the one chosen under the names of the contract, back to the first page [WF-IHM-0130-A]", async () => {
+  it("offers any account, the platform and the accounts that wrote the rows, and writes the one chosen under the names of the contract, back to the first page [US-0360]", async () => {
     page.search = "origins=local&offset=2";
     const { rerender } = render(accounts());
     const created = await author("Créé par");
@@ -255,7 +255,7 @@ describe("the filter of a table on the author of an audit column", () => {
 });
 
 describe("the filter of a table on the period of an audit column", () => {
-  it("writes the local days entered as the instants of the contract, under the names of its column, back to the first page [WF-IHM-0130-A]", async () => {
+  it("writes the local days entered as the instants of the contract, under the names of its column, back to the first page [US-0360]", async () => {
     page.search = "offset=2";
     render(accounts());
     await openFilters();

@@ -102,9 +102,12 @@ function ganttOf(nodes: NodeList, label: string): HTMLElement {
   return cell;
 }
 
-/** The bar of a task, named by its dates and its difference. */
+/**
+ * The bar of a task, named by its dates and its difference: the arrow of a link that reaches its
+ * row is an image beside it, named apart (US-3390).
+ */
 function barOf(nodes: NodeList, label: string): HTMLElement {
-  return within(ganttOf(nodes, label)).getByRole("img");
+  return within(ganttOf(nodes, label)).getByRole("img", { name: /^(Du|Jalon|From|Milestone) / });
 }
 
 /** A date of planning in the short form the Gantt names it in. */
@@ -154,8 +157,7 @@ describe("the Gantt of a branch", () => {
       "stroke-diff-modified",
     );
     // The bar of a task of the project is that of the project.
-    const study = within(ganttOf(amendmentTasks, "Installation sur site"));
-    expect(study.getByRole("img")).toBeInTheDocument();
+    expect(barOf(amendmentTasks, "Installation sur site")).toBeInTheDocument();
     expect(
       ganttOf(amendmentTasks, "Installation sur site").querySelector("g[data-difference=added]"),
     ).toBeNull();

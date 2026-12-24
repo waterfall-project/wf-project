@@ -140,6 +140,20 @@ def plans(engine: Engine) -> set[UUID]:
         return set(connection.scalars(select(PastePlan.id)))
 
 
+def a_key_twice_tells(connection: Connection, project: UUID, created: UUID) -> None:
+    """Check that a key added twice to a partition counts twice, though both read alike."""
+    with connection.begin_nested() as doubled:
+        key = "ALTER TABLE node_p_{} ADD UNIQUE (project_id, id, kind)"
+        connection.execute(text(key.format(project.hex)))
+        connection.execute(text(key.format(created.hex)))
+        once = partition_parts(connection, created)
+        assert partition_parts(connection, project) == once
+        connection.execute(text(key.format(created.hex)))
+        # The constraint and its index, which differ from the first by their made up names alone.
+        assert len(partition_parts(connection, created)) == len(once) + 2
+        doubled.rollback()
+
+
 @pytest.mark.story("US-4570")
 def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_drops_them(
     empty_engine: Engine,
@@ -151,7 +165,10 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
     rights_before = installation_rights(empty_engine)
     columns = {column.name for column in Installation.__table__.columns}
     assert updated_by_the_service(empty_engine) == (True, columns)
-    project, created, revision, structure, amendment, author = (uuid4() for _ in range(6))
+    project, revision, structure, amendment, author = (uuid4() for _ in range(5))
+    # The twin of ``project``, its last figure apart: the names PostgreSQL makes up from those of
+    # their partitions, cut at 63 bytes, clash and are numbered, as two random ones do at times.
+    created = UUID(int=project.int ^ 1)
     with empty_engine.begin() as connection:
         connection.execute(insert_project(id=project))
         connection.execute(select(func.create_project_partitions(project)))
@@ -195,6 +212,7 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
         connection.execute(insert_project(id=created))
         connection.execute(select(func.create_project_partitions(created)))
         assert partition_parts(connection, project) == partition_parts(connection, created)
+        a_key_twice_tells(connection, project, created)
         connection.execute(delete(CostStructure).where(CostStructure.id == amendment))
     assert plans(empty_engine) == {kept}
     downgrade(empty_engine, "0069")

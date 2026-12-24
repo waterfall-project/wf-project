@@ -30,15 +30,16 @@ from cost_settings_examples import (
     refusal,
     shown,
 )
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 from support import wait_for_a_lock
 
+from waterfall.core.cost_settings.interface import cost_types
 from waterfall.core.cost_settings.interface.cost_types import CostTypeDraft, create_cost_type
 from waterfall.core.cost_settings.tables import CostCategory, CostType
 from waterfall.core.resource_settings.interface import RoleOfCategory
 from waterfall.platform.audit import Act
-from waterfall.platform.database import utc_now
+from waterfall.platform.database import unique_violated, utc_now
 from waterfall.platform.errors import ConflictError
 from waterfall.platform.identifiers import new_id
 from waterfall.witness.cost_categories import load as load_categories
@@ -48,6 +49,7 @@ from waterfall.witness.description import Witness
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from sqlalchemy.exc import IntegrityError
     from support import ContractClient, PartSessions, ReferenceSessions
 
     from waterfall.platform.database import Database
@@ -559,6 +561,36 @@ def test_two_simultaneous_creations_of_one_code_leave_one_nature_and_one_refusal
         )
     ]
     assert codes(api, sessions.reading, "search=TWIN") == ["TWIN"]
+
+
+@pytest.mark.story("US-4800")
+def test_a_code_its_holder_leaves_after_the_refusal_is_still_refused_in_the_envelope(
+    api: ContractClient,
+    database: Database,
+    sessions: PartSessions,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holder = UUID(new_type(api, sessions.changing, "GONE", "labor")["cost_type_id"])
+
+    def left_by_its_holder(error: IntegrityError) -> str | None:
+        with database.transaction() as session:
+            session.execute(update(CostType).where(CostType.id == holder).values(code="LEFT"))
+        return unique_violated(error)
+
+    def unchecked(*_: object, **__: object) -> None:
+        pass
+
+    # The creation that lost the race: its check passed, the index refused its write, and the
+    # holder changed its code before it is read again.
+    monkeypatch.setattr(cost_types, "_refuse_taken", unchecked)
+    monkeypatch.setattr(cost_types, "unique_violated", left_by_its_holder)
+    sent = {"code": "GONE", "label": "B", "kind": "labor"}
+    response = api.post(TYPES, headers=sessions.changing, json=sent)
+
+    assert refusal(response) == (409, "ALREADY_EXISTS", {})
+    assert pointers(response) == [("/code", "ALREADY_EXISTS", {})]
+    # The label of the holder still answers the search: it alone, under its new code.
+    assert codes(api, sessions.reading, "search=GONE") == ["LEFT"]
 
 
 @pytest.mark.requirement("WF-REF-0030-A")

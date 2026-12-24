@@ -4,8 +4,10 @@ import { expect } from "@playwright/test";
 
 import { chooseStructure } from "./banner";
 import { MARKING, WORKING } from "./bounds";
+import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
+import { PANEL, TRACKER } from "./names";
 import { SEEDED } from "./planning-seed";
 import { addOwnTask, identifyRisk } from "./risk-seed";
 
@@ -64,15 +66,19 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // A task entered in its own estimate, born whole (US-3070), is a write of the structure of the
     // risk, which advances the counter of the risk (#1626).
     await addOwnTask(page, grid, "Bâche");
-    // Back to the detail in the same tab, without reloading the document: the commands read the
-    // risk anew at their mount, and the second review is written from the counter the entry
-    // advanced (#1626). The browser of this run reads the page anew on the way back by itself: the
-    // case proves the journey holds, the unit tests (`risk-lifecycle.dom.test.tsx`) prove the
-    // reading.
-    // Closing the sheet wrote the address: the way back goes to the one that names the risk.
-    for (let back = 0; back < 4 && !page.url().includes("risk="); back += 1) {
-      await page.goBack();
-    }
+    // Back to the detail in the same tab by the history, without reloading the document: the
+    // commands read the risk anew on the way back (#6756), and the second review is written from
+    // the counter the entry advanced (#1626). The browser of this run reads the page anew on the
+    // way back by itself: the case proves the journey holds, the unit tests
+    // (`risk-lifecycle.dom.test.tsx`) prove the reading.
+    // Closing the sheet wrote the address: the way back goes to the one that names the risk, three
+    // entries back from the structure (`structure=`): the estimate, the register bare, the
+    // register on the risk (`?risk=`). The address is awaited, so that a closing of the sheet which
+    // replaced an entry instead of adding one would be seen.
+    await page.goBack();
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/risk=/, { timeout: WORKING });
     await expect(detail).toBeVisible({ timeout: WORKING });
     await detail.getByRole("button", { name: "Réexaminer" }).click();
     const review = page.getByRole("dialog", { name: /Réexaminer/ });
@@ -85,7 +91,7 @@ test("writes the risk after a cell of its own estimate was entered and the detai
   }
 });
 
-test("declares a risk occurred against the service: the report, the task succeeded with its message, and the risk read occurred @shared [US-2640] [WF-RIS-0060-A] [WF-IHM-0020-A]", async ({
+test("declares a risk occurred against the service: the report, the task succeeded with its message, and the risk read occurred (FBS-4.6) @shared [WF-INTF-0010-A] [US-2640] [WF-RIS-0060-A] [WF-IHM-0020-A]", async ({
   page,
   browser,
   playwright,
@@ -144,9 +150,9 @@ test("declares a risk occurred against the service: the report, the task succeed
     await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
     await expect(detail).toBeHidden({ timeout: WORKING });
     // The task succeeded, the service says it, and the risk is read anew, occurred.
-    await page.getByRole("button", { name: /^Tâches et messages/ }).click();
+    await page.getByRole("button", { name: TRACKER }).click();
     const task = page
-      .getByRole("dialog", { name: "Tâches et messages" })
+      .getByRole("dialog", { name: PANEL })
       .getByRole("region", { name: "Tâches de fond" })
       .getByRole("listitem")
       .filter({ hasText: "Survenance d’un risque « Grue indisponible »" });
@@ -271,7 +277,7 @@ test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 6
   }
 });
 
-test("declares a risk without a cost line: its severity is null [US-4990] [WF-RIS-0010-A]", async ({
+test("declares a risk without a cost line: its severity is null @shared [US-4990] [WF-RIS-0010-A]", async ({
   page,
   browser,
   playwright,
@@ -291,8 +297,10 @@ test("declares a risk without a cost line: its severity is null [US-4990] [WF-RI
     );
     await openHydrated(page, risks);
     const row = page.getByRole("row").filter({ hasText: "Retard sans ligne" });
-    await expect(row).toContainText("0,00");
-    await expect(row).not.toContainText("200,00");
+    const register = page.getByRole("grid", { name: "Registre des risques" });
+    const at = await columnsOf(register, { severity: /Gravité$/ });
+    // The cell of the severity, and zero whole: no digit before it nor after it.
+    await expect(row.getByRole("gridcell").nth(at.severity)).toHaveText(/^\D*0,00\D*$/);
   } finally {
     await calls.dispose();
   }

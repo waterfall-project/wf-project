@@ -119,6 +119,8 @@ export function SpendingChart({ spending, provenance }: SpendingChartProps) {
         textStyle: { fontFamily: palette.font, color: palette.text },
         legend: { top: 0, data: types.map((type) => type.label) },
         grid: { left: 80, right: 24, top: LEGEND_BAND + room, bottom: 32 },
+        // The totals stay under a legend of several lines too (#7316).
+        plotBand: room,
         xAxis: timeAxis(palette, formatLocale(locale), months, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),

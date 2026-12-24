@@ -42,6 +42,9 @@ ACTION_OF: dict[str, tuple[int, str] | None] = {
     "waterfall.core.revisions.interface.shared.inscribe_revision": (2, "action"),
 }
 LITERAL = "typing.Literal"
+# The same union twice: a ``type`` alias cannot be given to ``isinstance``, this value can.
+FUNCTIONS = ast.FunctionDef | ast.AsyncFunctionDef
+type Function = ast.FunctionDef | ast.AsyncFunctionDef
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +83,7 @@ def bindings_of(tree: ast.Module, module: str, *, is_package: bool) -> dict[str,
             for alias in node.names:
                 bound[alias.asname or alias.name] = f"{origin}.{alias.name}"
     for node in tree.body:
-        if isinstance(node, ast.FunctionDef | ast.ClassDef):
+        if isinstance(node, FUNCTIONS | ast.ClassDef):
             bound[node.name] = f"{module}.{node.name}"
     return bound
 
@@ -108,8 +111,20 @@ def literal_members(annotation: ast.expr | None, bound: dict[str, str]) -> set[s
     }
 
 
+def parameters_of(function: Function) -> list[ast.arg]:
+    """Give every parameter of a signature, the variadic ones and the positional-only included."""
+    arguments = function.args
+    return [
+        *arguments.posonlyargs,
+        *arguments.args,
+        *([arguments.vararg] if arguments.vararg else []),
+        *arguments.kwonlyargs,
+        *([arguments.kwarg] if arguments.kwarg else []),
+    ]
+
+
 def resolved(
-    expression: ast.expr, scope: ast.FunctionDef | None, bound: dict[str, str]
+    expression: ast.expr, scope: Function | None, bound: dict[str, str]
 ) -> set[str] | None:
     """Give the literals an action expression can be, ``None`` where the module does not say."""
     if isinstance(expression, ast.Constant):
@@ -120,7 +135,7 @@ def resolved(
     if not isinstance(expression, ast.Name) or scope is None:
         return None
     found: set[str] = set()
-    for argument in scope.args.args + scope.args.kwonlyargs:
+    for argument in parameters_of(scope):
         if argument.arg == expression.id:
             members = literal_members(argument.annotation, bound)
             if members is None:
@@ -139,10 +154,10 @@ def resolved(
     return found or None
 
 
-def enclosing_functions(tree: ast.Module) -> dict[ast.AST, ast.FunctionDef]:
+def enclosing_functions(tree: ast.Module) -> dict[ast.AST, Function]:
     """Map each node to the innermost function that holds it."""
-    holder: dict[ast.AST, ast.FunctionDef] = {}
-    for function in (node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)):
+    holder: dict[ast.AST, Function] = {}
+    for function in (node for node in ast.walk(tree) if isinstance(node, FUNCTIONS)):
         for node in ast.walk(function):
             holder[node] = function
     return holder
@@ -180,7 +195,7 @@ def inscriptions_of(
     actions: set[str] = set()
     is_unresolved = False
     # Where the module says what it cannot follow: the functions of the calls it does not resolve.
-    unresolved: list[ast.FunctionDef] = []
+    unresolved: list[Function] = []
     for call in calls:
         where = ACTION_OF[dotted(call.func, bound) or ""]
         expression = None if where is None else action_argument(call, where)
@@ -199,9 +214,9 @@ def inscriptions_of(
     return Writer(frozenset(actions), is_unresolved)
 
 
-def types_an_action(function: ast.FunctionDef, bound: dict[str, str]) -> bool:
+def types_an_action(function: Function, bound: dict[str, str]) -> bool:
     """Tell whether a function types a parameter or its result by ``AuditAction``."""
-    arguments = function.args.args + function.args.kwonlyargs
+    arguments = parameters_of(function)
     annotations = [each.annotation for each in arguments] + [function.returns]
     return any(
         isinstance(node, ast.Name | ast.Attribute)
@@ -213,7 +228,7 @@ def types_an_action(function: ast.FunctionDef, bound: dict[str, str]) -> bool:
 
 
 def spelled(
-    tree: ast.Module, functions: list[ast.FunctionDef], holder: dict[ast.AST, ast.FunctionDef]
+    tree: ast.Module, functions: list[Function], holder: dict[ast.AST, Function]
 ) -> set[str]:
     """Give the strings written as literals where an action is not resolved.
 
@@ -234,28 +249,52 @@ def spelled(
     }
 
 
+def writes_itself(function: Function) -> bool:
+    """Tell whether a function builds an ``AuditEntry``, names it in an ``insert``, or adds."""
+    for node in ast.walk(function):
+        if not isinstance(node, ast.Call):
+            continue
+        callee = node.func
+        if isinstance(callee, ast.Attribute) and callee.attr in ("add", "add_all"):
+            return True
+        names = [each.id for each in node.args if isinstance(each, ast.Name)]
+        if isinstance(callee, ast.Name) and (
+            callee.id == "AuditEntry" or (callee.id == "insert" and "AuditEntry" in names)
+        ):
+            return True
+    return False
+
+
 def writing_functions(source: str, module: str) -> set[str]:
     """Give the public functions of a module that write the journal: by the dotted name.
 
     A function writes it when it builds an ``AuditEntry`` or names it in an ``insert``, or adds
-    to a session: in the module that defines the journal, nothing else is added to a session.
-    A private function is left out, its public caller is the one the guard must know.
+    to a session: in the module that defines the journal, nothing else is added to a session, and
+    ``async`` functions count as the others. A public function that hands the writing to a private
+    function of the module, by however many private calls, writes it too (#5109); a private function
+    is left out itself, its public caller is the one the guard must know.
     """
-    found: set[str] = set()
-    for function in ast.parse(source).body:
-        if not isinstance(function, ast.FunctionDef) or function.name.startswith("_"):
-            continue
-        for node in ast.walk(function):
-            if not isinstance(node, ast.Call):
-                continue
-            callee = node.func
-            name = callee.id if isinstance(callee, ast.Name) else None
-            if isinstance(callee, ast.Attribute) and callee.attr in ("add", "add_all"):
-                found.add(f"{module}.{function.name}")
-            names = [each.id for each in node.args if isinstance(each, ast.Name)]
-            if name == "AuditEntry" or (name == "insert" and "AuditEntry" in names):
-                found.add(f"{module}.{function.name}")
-    return found
+    defined = {node.name: node for node in ast.parse(source).body if isinstance(node, FUNCTIONS)}
+
+    def writes(function: Function, seen: frozenset[str]) -> bool:
+        if writes_itself(function):
+            return True
+        called = {
+            node.func.id
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        }
+        return any(
+            writes(defined[name], seen | {name})
+            for name in sorted(called)
+            if name.startswith("_") and name in defined and name not in seen
+        )
+
+    return {
+        f"{module}.{name}"
+        for name, function in defined.items()
+        if not name.startswith("_") and writes(function, frozenset({name}))
+    }
 
 
 def writers_of(root: Path, contract: frozenset[str]) -> dict[str, Writer]:

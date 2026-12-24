@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { updateEstimateLine } from "@/api/actions/nodes";
 import type { ApiClient } from "@/api/client";
@@ -12,6 +12,7 @@ import {
   componentDigest,
   SESSION_LOST_DIGEST,
   SESSION_REQUIRED_DIGEST,
+  SIGN_IN_REFUSED_DIGEST,
   UNREACHABLE_DIGEST,
 } from "@/components/system/failure";
 import { fakeClient } from "@/test/fixtures";
@@ -30,6 +31,9 @@ import {
   SIGN_IN_REFUSED_COOKIE,
   sessionCookie,
   sessionIdOf,
+  signInCookie,
+  signInCookieName,
+  spentSignInCookie,
 } from "./tokens";
 
 const state = vi.hoisted(() => ({
@@ -53,6 +57,11 @@ const STRUCTURE = { project_id: "p", revision_id: "r", structure_id: "s" };
 const NODE = "n";
 
 let realm: TestRealm;
+
+// A spy of the console a failing test did not restore would blind the next tests to the guard.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(async () => {
   realm = await testRealm();
@@ -138,9 +147,12 @@ describe("the token of a request", () => {
     expect(realm.refreshes).toEqual([]);
   });
 
-  it("is none, the request leaving without a token, without the cookie of a session while a sign-in refused is remembered, so that nothing loops [WF-SEC-0020-A] (#2914)", async () => {
+  it("is the sign-in refused, the request not leaving, without the cookie of a session while a sign-in refused is remembered: the screen says it, and nothing loops [WF-SEC-0020-A] (#2914)", async () => {
     state.jar = cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" });
-    expect(await requestBearer()).toBeUndefined();
+    await expect(requestBearer()).rejects.toMatchObject({ digest: SIGN_IN_REFUSED_DIGEST });
+    // A read of the shell still leaves without a token.
+    expect(await requestBearer(true)).toBeUndefined();
+    expect(realm.refreshes).toEqual([]);
   });
 
   it("is none, for a read of the shell, without a cookie, and still the session lost for a cookie that names a session gone [WF-SEC-0020-A] (#2914)", async () => {
@@ -181,6 +193,7 @@ describe("the token of a request", () => {
 
   it("never presents a refresh token twice when the realm answers after its time: the refresh ends before its lock, and the session is lost", async () => {
     const id = await signedIn(randomUUID(), 0);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     let release: (value?: unknown) => void = () => undefined;
     const released = new Promise((resolve) => {
       release = resolve;
@@ -195,6 +208,12 @@ describe("the token of a request", () => {
     expect(tokens).toEqual([undefined, undefined]);
     expect(realm.refreshes).toHaveLength(1);
     expect(await readSession(id)).toBeUndefined();
+    // The refresh that ended after its time says so on the console.
+    expect(error).toHaveBeenCalledWith(
+      "A refresh failed once sent: its session is closed",
+      expect.anything(),
+    );
+    error.mockRestore();
   });
 
   it("serves the access token while it lives when the realm cannot be reached, and fails as the service out of reach once it has expired", async () => {
@@ -214,7 +233,8 @@ describe("the token of a request", () => {
       requestBearer,
     );
     state.client = client;
-    // A Redis nobody serves: the connection is refused.
+    // A Redis nobody serves: the connection is refused, and the store says so on the console.
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await closeStore();
     vi.stubEnv("WATERFALL_REDIS_URL", "redis://127.0.0.1:1/0");
     try {
@@ -229,9 +249,14 @@ describe("the token of a request", () => {
         problem: { code: "COMPONENT_UNAVAILABLE", params: { component: "cache" } },
       });
       expect(client.calls).toEqual([]);
+      expect(error).toHaveBeenCalledWith(
+        "The sessions of the front cannot reach Redis",
+        expect.objectContaining({ code: "ECONNREFUSED" }),
+      );
     } finally {
       await closeStore();
       vi.unstubAllEnvs();
+      error.mockRestore();
     }
   });
 
@@ -279,12 +304,19 @@ describe("the token of a request", () => {
   ])(
     "closes the session when a refresh fails once sent, %s: the token the realm turned is never presented again (#687)",
     async (_, fail) => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
       state.provider = createIdentityProvider(TEST_SETTINGS, failingAfter(realm.send, fail));
       const id = await signedIn(randomUUID(), 0);
       await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
       await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
       expect(realm.refreshes).toHaveLength(1);
       expect(await readSession(id)).toBeUndefined();
+      // The refresh that failed once sent says so, once: the second read finds the session closed.
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        "A refresh failed once sent: its session is closed",
+        expect.anything(),
+      );
+      error.mockRestore();
     },
   );
 
@@ -314,6 +346,29 @@ describe("the token of a request", () => {
     expect(client.calls).toEqual([]);
   });
 
+  it("refuses a write without a session after a sign-in the realm refused as for want of one: it does not leave, and the screen offers the sign-in by a link [WF-SEC-0020-A]", async () => {
+    state.jar = cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" });
+    const client = fakeClient({ [LINE]: SESSION_REQUIRED }, {}, requestBearer);
+    state.client = client;
+    const outcome = await updateEstimateLine(STRUCTURE, NODE, { hours: "15", lock_version: 3 });
+    expect(outcome).toMatchObject({ kind: "signed_out", problem: { code: "SESSION_REQUIRED" } });
+    expect(client.calls).toEqual([]);
+  });
+
+  it("does not read a cookie of refusal without the prefix __Host-, which a neighbouring subdomain may set: the read leads to the sign-in as for a visitor without a session [WF-SEC-0020-A]", async () => {
+    state.jar = cookieJar({ wf_sign_in_refused: "1" });
+    const client = fakeClient({ "GET /projects": SESSION_REQUIRED }, {}, requestBearer);
+    expect(await failureOfRead(client)).toMatchObject({ digest: SESSION_LOST_DIGEST });
+    expect(client.calls).toEqual([]);
+  });
+
+  it("says a page refused after a sign-in the realm refused, the read not leaving [WF-SEC-0020-A]", async () => {
+    state.jar = cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" });
+    const client = fakeClient({ "GET /projects": SESSION_REQUIRED }, {}, requestBearer);
+    expect(await failureOfRead(client)).toMatchObject({ digest: SIGN_IN_REFUSED_DIGEST });
+    expect(client.calls).toEqual([]);
+  });
+
   it("leaves a page on its screen when the API refuses the token of a session that lives: the read fails as refused, and leads nowhere by itself", async () => {
     const id = await signedIn();
     const client = fakeClient({ "GET /projects": SESSION_REQUIRED }, {}, requestBearer);
@@ -338,10 +393,25 @@ describe("the cookie of the session", () => {
   );
 });
 
+describe("the cookie that binds a sign-in to its browser", () => {
+  it.each([
+    ["given", signInCookie("s"), "Max-Age=900"],
+    ["spent", spentSignInCookie("s"), "Max-Age=0"],
+  ])(
+    "is %s under the prefix __Host-, for the whole front, by its host alone: a neighbouring subdomain cannot set one for a return it holds [WF-SEC-0020-A]",
+    (_, cookie, age) => {
+      const [pair = "", ...attributes] = cookie.split("; ");
+      expect(signInCookieName("s")).toBe("__Host-wf_sign_in_s");
+      expect(pair.startsWith("__Host-wf_sign_in_s=")).toBe(true);
+      expect(attributes).toEqual(["Path=/", "HttpOnly", "Secure", "SameSite=Lax", age]);
+    },
+  );
+});
+
 describe("the session a request to a route holds", () => {
   it.each([
     ["__Host-wf_session=abc", "abc"],
-    ["wf_sign_in_s=1; __Host-wf_session=abc; wf_last_project=p", "abc"],
+    ["__Host-wf_sign_in_s=1; __Host-wf_session=abc; wf_last_project=p", "abc"],
     ["not_wf_session=abc", undefined],
     // The name it had before its prefix (#887): a cookie of that name is anyone's to set.
     ["wf_session=abc", undefined],
