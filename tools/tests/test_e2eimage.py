@@ -394,10 +394,11 @@ def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in
     # [US-4830h] #7262: in the queue, `keycloak / check` asks Maven Central nothing.
     ci = workflow("ci.yml")["jobs"]
     built, checked = ci["keycloak-image"], ci["keycloak"]
-    # In the full tier the image is built whenever either of the two that load it runs.
+    # In the full tier the image is built whenever any of those that load it runs.
     assert " ".join(built["if"].split()) == (
         "needs.changes.outputs.tier == 'full' && (needs.changes.outputs.service == 'true' "
-        "|| needs.changes.outputs.keycloak == 'true')"
+        "|| needs.changes.outputs.keycloak == 'true' || needs.changes.outputs.chart == 'true' "
+        "|| needs.changes.outputs.production == 'true')"
     )
     # Skipped in the fast tier, the build must not skip the check; failed, it must, and the gate,
     # which judges both, is red.
@@ -438,6 +439,58 @@ def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in
         assert ("docker build" in printed) is builds, printed
         assert "pytest -m keycloak " in printed
         assert "pytest -m openldap " in printed
+
+
+@pytest.mark.story("US-5360")
+def test_the_chart_and_the_trial_of_production_load_the_image_of_keycloak_of_the_run() -> None:
+    # [US-5360e] #7273: in the full tier, neither asks Maven Central anything.
+    ci = workflow("ci.yml")["jobs"]
+    # Production is of the full tier alone: waiting for the build is enough.
+    assert "keycloak-image" in ci["production"]["needs"]
+    assert "tier == 'full'" in ci["production"]["if"]
+    # The chart runs in both: skipped, the build must not skip it; failed, it must, and the gate,
+    # which judges the build, is red.
+    assert "keycloak-image" in ci["chart"]["needs"]
+    assert " ".join(ci["chart"]["if"].split()) == (
+        "!cancelled() && needs.changes.outputs.chart == 'true' "
+        "&& needs.mirror.result == 'success' "
+        "&& (needs.changes.outputs.tier == 'fast' || needs.keycloak-image.result == 'success')"
+    )
+    assert {"keycloak-image", "chart", "production", "mirror"} <= set(ci["gate"]["needs"])
+    full = "inputs.tier == 'full'"
+    in_full = "${{ inputs.tier == 'full' && '1' || '' }}"
+    for name, job, target, condition, loaded in (
+        ("chart.yml", "check", "make check-chart", full, in_full),
+        ("production.yml", "trial", "make check-production", None, "1"),
+    ):
+        found = steps(name, job)
+        downloaded = [s for s in found if "download-artifact" in s.get("uses", "")]
+        assert [s["with"]["name"] for s in downloaded] == ["keycloak-image"]
+        load = next(s for s in found if s.get("run") == "make load-keycloak")
+        played = next(s for s in found if s.get("run") == target)
+        assert found.index(downloaded[0]) < found.index(load) < found.index(played)
+        assert {downloaded[0].get("if"), load.get("if")} == {condition}
+        assert load["env"] == {
+            "KEYCLOAK_ARCHIVE": f"{downloaded[0]['with']['path']}/keycloak-image.tar"
+        }
+        assert played["env"]["WATERFALL_KEYCLOAK_LOADED"] == loaded
+    # make images is told the name load-keycloak gives the loaded image, asked of the slot; a build
+    # asks for none. The register is stood for, and the recipe prints the name it was exported.
+    environment = {k: v for k, v in os.environ.items() if not k.startswith(("WATERFALL_", "MAKE"))}
+    for value, named in (("1", "stand-in"), ("", "")):
+        printed = subprocess.run(
+            [
+                *("make", "-s", "--no-print-directory", "images"),
+                "SLOTS=echo WATERFALL_KEYCLOAK_IMAGE=stand-in #",
+                "WFTOOLS=echo [$$WATERFALL_KEYCLOAK_IMAGE] #",
+            ],
+            cwd=REPOSITORY,
+            env=environment | {"WATERFALL_KEYCLOAK_LOADED": value},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        assert printed.strip() == f"[{named}]", printed
 
 
 def test_the_image_carries_the_python_of_the_tools_at_a_pinned_patch() -> None:

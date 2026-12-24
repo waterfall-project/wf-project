@@ -764,6 +764,38 @@ def test_a_git_that_fails_or_is_missing_is_said_without_a_trace(
     assert f"wftools.images: {said}" in capsys.readouterr().err
 
 
+def loaded(docker: Docker, *arguments: str) -> int:
+    """Run the tool as a job that loaded the image of Keycloak runs it (#7273)."""
+    environment = {
+        "IMAGE_BRANCH": "epic/EP-03",
+        "IMAGE_COMMIT": COMMIT,
+        "WATERFALL_KEYCLOAK_LOADED": "1",
+        "WATERFALL_KEYCLOAK_IMAGE": "waterfall-keycloak",
+    }
+    return images.main(arguments, environment, docker.run, docker.read, docker.contents)
+
+
+@pytest.mark.story("US-5360")
+def test_a_loaded_image_of_keycloak_is_tagged_as_the_others_and_not_built() -> None:
+    docker = Docker()
+    assert loaded(docker) == 0
+    built = [command for command in docker.ran if command[1] == "build"]
+    assert [command[-1] for command in built] == ["frontend", "backend"]
+    assert [command for command in docker.ran if command not in built] == [
+        ["docker", "tag", "waterfall-keycloak", images.reference(images.image_of("keycloak"), tag)]
+        for tag in (COMMIT, "epic-EP-03")
+    ]
+
+
+@pytest.mark.story("US-5360")
+@pytest.mark.usefixtures("checkout")
+def test_a_loaded_image_of_keycloak_is_never_published(capsys: pytest.CaptureFixture[str]) -> None:
+    docker = Docker()
+    assert loaded(docker, "--push") == 2
+    assert docker.ran == []
+    assert "is never published" in capsys.readouterr().err
+
+
 def test_the_first_command_that_fails_stops_the_rest() -> None:
     docker = Docker(failing="frontend")
     assert docker.main("main") == 1
