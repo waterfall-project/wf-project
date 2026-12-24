@@ -983,8 +983,12 @@ stroke, and by its symbol when the account asks for the patterns; a workload pla
 `workload/stacked-load.ts`: one bar per month, divided by role), whose tooltip
 for a month lists the roles and their hours (`monthTooltip`, labels escaped); that of the project
 has no capacity line (#375) but carries at the top of each bar the total of the month the server
-renders (`monthly_totals`, `monthTotals`), like that of the portfolio, which also carries, dotted,
-the capacity of the perimeter (`capacity_monthly_hours`), the table of the roles, their rate and
+renders (`monthly_totals`, `monthTotals`) — a series whose symbol has no size, as ECharts draws no
+label on a point without a symbol; the totals stand upright when they would not fit side by side
+in a chart 320 px wide, whatever its actual width (`totalsLayout`), and an upright total that would cover
+another, on a narrow chart of many months, is not drawn, the tooltip still giving it (level totals are all drawn) —, like that of the portfolio, which also carries, dotted,
+the capacity of the perimeter (`capacity_monthly_hours`), said above the plot, out of reach of the
+totals, the table of the roles, their rate and
 their signals being under the chart; the links to the workload plan open a basis (`basis`,
 `workload/workload-basis.ts`): the remaining to commit `current_remaining`, the estimate
 `reference_budget` for a project in progress or completed that has a reference, `current_remaining`

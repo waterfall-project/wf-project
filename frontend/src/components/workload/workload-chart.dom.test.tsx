@@ -15,9 +15,10 @@ import type { components } from "@/api/generated/schema";
 import type { ChartOption } from "@/components/chart/chart";
 import { ChartPatternsProvider } from "@/components/chart/patterns";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { formatTimestamp } from "@/i18n/format";
+import { formatDecimal, formatTimestamp } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { roomForCharts } from "@/test/chart-room";
+import { drawnTexts, levelTotals } from "@/test/chart-texts";
 import { example } from "@/test/fixtures";
 
 import { WorkloadChart, type WorkloadPlan } from "./workload-chart";
@@ -162,6 +163,36 @@ afterEach(() => {
 roomForCharts();
 
 describe("the workload of a project", () => {
+  it("writes in its drawing the total of each month at the top of its bar [WF-DEV-0070-A] [US-5360]", async () => {
+    workload();
+    const image = screen.getByRole("img", {
+      name: /^Stacked bars of the load of each resource role/,
+    });
+    const totals = WORKLOAD.monthly_totals.map((each) => formatDecimal(each.hours, "en"));
+    await waitFor(() => {
+      expect(drawnTexts(image)).toEqual(expect.arrayContaining(totals));
+    });
+  });
+
+  it("draws every level total of a chart 320 px wide [WF-DEV-0070-A] [WF-CMP-0010-A] [US-5360]", async () => {
+    // Twelve months of two figures: the most that are written level.
+    // No labelLayout on level totals: held by the options test of stacked-load.test.ts.
+    workload((plan) => ({
+      ...plan,
+      monthly_totals: Array.from({ length: 12 }, (_, rank) => ({
+        month: `${String(2027 + Math.floor(rank / 12))}-${String((rank % 12) + 1).padStart(2, "0")}`,
+        hours: "80",
+      })),
+    }));
+    const image = screen.getByRole("img", {
+      name: /^Stacked bars of the load of each resource role/,
+    });
+    await shownOption();
+    getInstanceByDom(image)?.resize({ width: 320, animation: { duration: 0 } });
+    getInstanceByDom(image)?.getZr().flush();
+    expect(levelTotals(image, ["80"])).toEqual({ drawn: 12, covering: 0 });
+  });
+
   it("stacks the load of each role by month in bars, as the API gave them, and draws no capacity nor ratio, the total of each month at the top of its bar [WF-DEV-0070-A]", async () => {
     workload();
     const image = screen.getByRole("img", {
@@ -329,7 +360,8 @@ describe("the workload of a project", () => {
     // Its legend and its bars as on the screen, below the head — a line of title, a line of
     // provenance, and their margins (12 + 24 + 6 + 16 + 14) —, drawn at once.
     expect(option.legend).toMatchObject({ top: 72, selectedMode: false });
-    expect(option.grid).toMatchObject({ top: 48 + 72 });
+    // The legend and the upright totals of 39 months, under the head of the image.
+    expect(option.grid).toMatchObject({ top: 95 + 72 });
     expect(
       (option.series as (BarSeriesOption | LineSeriesOption)[]).map((each) => each.name),
     ).toEqual([
