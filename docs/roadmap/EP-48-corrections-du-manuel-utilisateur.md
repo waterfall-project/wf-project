@@ -184,6 +184,32 @@ Le 2026-12-24 (décision de l'auteur), sur le bilan du pilote :
   serveur à un composant client se perd à la traversée ; un réglage sur son défaut se dit `null`.
 - Le pilote d'EP-48 tient jusqu'à 5 livreurs ; EP-48 entre ensuite dans `main`, puis la v0.4.0.
 
+Le 2026-12-24 au matin (décision de l'auteur) : avant la v0.4.0, un constat mineur est reporté, sans
+lot — un lot, même de quelques lignes, coûte deux heures et retarderait la reprise.
+
+- #7319 (deux aides des risques situent mal le filtre par état) et #7324 (à 320 px, le nom de l'axe
+  « EUR » touche le premier total) : reportés à un EPIC à désigner, après la v0.4.0.
+- #7323 — `chart / check (kind)` échoue quand l'image de Garage tarde à se tirer : surveillé, vu une
+  fois hors de la file ; un lot à la deuxième occurrence.
+- #7327 (l'artefact `keycloak-image`, gardé un jour) et #7330 (une phrase d'US-5360e coupe un
+  commentaire de `queue-known.toml`) : reportés à un EPIC à désigner.
+
+Le 2026-12-24 (décision de l'auteur, option (c) de #7252) : la file rejette la reprise de `main`
+(#7321) sur `make chart-upgrade` — le retour arrière vers la base `epic/EP-48`, dont le front n'a pas
+le correctif de #7063, sert la session perdue en 500, que l'essai n'admet plus depuis US-4830f. La
+montée vers la branche passe, et l'écart disparaît avec la fusion : #7321 est fusionnée hors de la
+file (`5d4ca218f`), ses contrôles de PR verts, la règle de file d'`epic/EP-48` désactivée le temps de
+la fusion puis réactivée. La PR vers `main` rejoue l'essai contre `main`, qui a le correctif.
+
+Le 2026-12-24, la publication de la v0.4.0 préparée sur `epic/EP-48` (décision de l'auteur) : la
+version passe à 0.4.0 (le front, le back), ce qui fait de la PR vers `main` la publication ; le
+rapport de mesure de la version (`docs/measures/0.4.0.json`) est repris le même jour sur `5d4ca218f`,
+sur le jeu de référence engendré de nouveau, et la note de la version (`docs/releases/0.4.0.md`)
+reçoit son brouillon. La mesure relève #7328 — la mémoire partagée de PostgreSQL, laissée aux 64 Mo de
+Docker par chaque déploiement, fait échouer en 500 la lecture des risques de PRJ-001 aux volumes du
+jeu : corrigé par une PR de l'auteur vers `main`, hors EPIC ; et confirme #7161 (EP-40) : la lecture
+des sous-projets attend près d'une minute sous la charge, et la grille du devis ne s'ouvre pas.
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
