@@ -676,7 +676,6 @@
     "filter": "Filter by state",
     "everyState": "Every state",
     "filters": {
-      "toggle": "Column filters",
       "zone": "Filter by zone",
       "zoneChip": "Matrix zone",
       "everyZone": "Every zone",
