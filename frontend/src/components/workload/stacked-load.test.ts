@@ -96,9 +96,33 @@ describe("the totals of the months", () => {
   const written = (value: string) => `${value} h`;
 
   it("stand level while they fit side by side, upright and in a room of their length beyond [US-5360]", () => {
-    expect(totalsLayout(months(6), written)).toEqual({ upright: false, room: 18 });
+    expect(totalsLayout(months(3), written)).toEqual({ upright: false, room: 18 });
     expect(totalsLayout(months(24), written)).toEqual({ upright: true, room: 61 });
     expect(totalsLayout([], written)).toEqual({ upright: false, room: 18 });
+  });
+
+  it("stand level only when the place of a month holds them in a chart 320 px wide [US-5360]", () => {
+    // The plot of the widest grid, that of the spending projection; about 7 px a character.
+    const plot = 320 - 80 - 24;
+    let level = 0;
+    for (let count = 1; count <= 40; count += 1) {
+      for (const value of ["5", "1650", "12345.67", "1340000.50"]) {
+        const totals = months(count).map(({ month }) => ({ month, value }));
+        if (!totalsLayout(totals, written).upright) {
+          level += 1;
+          expect(plot / count).toBeGreaterThanOrEqual(written(value).length * 7);
+        }
+      }
+    }
+    expect(level).toBeGreaterThan(0);
+    // The cases of the review: written level, they ran into each other.
+    const money = (value: string) => value;
+    const five = months(5).map(({ month }) => ({ month, value: "12 345,67 €" }));
+    const twelve = months(12).map(({ month }) => ({ month, value: "1 650" }));
+    expect([five, twelve].map((totals) => totalsLayout(totals, money).upright)).toEqual([
+      true,
+      true,
+    ]);
   });
 
   it("are the labels of a series whose symbol has no size, which ECharts needs to draw them [US-5360]", () => {
@@ -108,6 +132,13 @@ describe("the totals of the months", () => {
       // Under the pointer, a size of zero scaled up would be no number: nothing is scaled.
       emphasis: { scale: false },
     });
+    // The halo keeps them readable across the line of a capacity, level as upright.
+    for (const count of [1, 24]) {
+      expect(monthTotals(PALETTE, "Total", months(count), "en").label).toMatchObject({
+        textBorderColor: PALETTE.background,
+        textBorderWidth: 2,
+      });
+    }
   });
 });
 

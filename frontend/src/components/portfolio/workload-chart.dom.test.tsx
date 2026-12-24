@@ -97,6 +97,29 @@ function drawn() {
 
 roomForCharts();
 
+/**
+ * The top and the bottom, in pixels of the SVG, of the highest text of the drawing that says
+ * `written`: a level text stands 6 px on each side of its middle, an upright one rises from its
+ * anchor by less than 6 px a character. The ticks of the axis, which may say the same number, are
+ * left of the plot and lower than its top.
+ */
+function drawnBand(drawing: Element, written: string): readonly [number, number] {
+  const bands = [...drawing.querySelectorAll("text")]
+    .filter((text) => text.textContent === written)
+    .map((text): readonly [number, number] => {
+      const transform = text.getAttribute("transform") ?? "";
+      const numbers = (transform.match(/-?[\d.]+/g) ?? []).map(Number);
+      const anchor = numbers.at(-1) ?? NaN;
+      if (transform.startsWith("matrix")) {
+        return [anchor - written.length * 6, anchor];
+      }
+      const middle = anchor + Number(text.getAttribute("y") ?? 0);
+      return [middle - 6, middle + 6];
+    });
+  expect(bands).not.toEqual([]);
+  return bands.reduce((highest, each) => (each[0] < highest[0] ? each : highest));
+}
+
 /** The name of the drawing: the sentence that says what the chart shows. */
 const DRAWING = CATALOGUES.en.portfolio.workload.description;
 
@@ -336,7 +359,9 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     expect(line?.markLine?.data).toEqual([]);
     const label = said?.markLine?.label?.formatter as () => string;
     expect(label()).toBe("Capacity: 1,360,666.67 h per month");
-    expect(max).toBeGreaterThan(0);
+    // Hung at the top of the hidden axis, at the right end of the plot, and no line drawn.
+    expect(said?.markLine?.data).toEqual([{ yAxis: 1, name: label() }]);
+    expect(said?.markLine?.label?.position).toBe("insideEndTop");
     expect(said?.markLine?.lineStyle).toEqual({ width: 0 });
   });
 
@@ -350,6 +375,37 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     expect(above).toBeGreaterThanOrEqual(18);
     expect(top - (above ?? 0)).toBeGreaterThanOrEqual(40 + 16);
   });
+
+  it.each([
+    ["level", ["990.00", "1000.00", "400.00"]],
+    ["upright", ["1340000.50", "1360666.67", "1340000.50", "1360666.67", "900000.00", "1.00"]],
+  ])(
+    "draws the label of the capacity clear of the totals that reach it, %s [US-4330] [US-5360]",
+    (_, hours) => {
+      const capacity = hours[1] ?? "";
+      const months = hours.map((each, rank) => ({
+        month: `2026-${String(rank + 6).padStart(2, "0")}`,
+        hours: each,
+      }));
+      // One role that carries the whole load, so that the bars reach the capacity.
+      aggregated({
+        ...WORKLOAD,
+        capacity_monthly_hours: capacity,
+        monthly_totals: months,
+        roles: WORKLOAD.roles.slice(0, 1).map((role) => ({
+          ...role,
+          months: months.flatMap((each) => role.months.slice(0, 1).map((m) => ({ ...m, ...each }))),
+        })),
+      });
+      const drawing = screen.getByRole("img", { name: DRAWING });
+      const said = `Capacity: ${formatDecimal(capacity, "en")} h per month`;
+      const [, bottom] = drawnBand(drawing, said);
+      for (const each of hours) {
+        const [top] = drawnBand(drawing, formatDecimal(each, "en"));
+        expect(top).toBeGreaterThanOrEqual(bottom);
+      }
+    },
+  );
 
   it.each([
     ["en", "Capacity: 1,360,666.67 h per month"],

@@ -985,7 +985,8 @@ l'infobulle d'un mois liste les rôles et leurs heures (`monthTooltip`, libellé
 projet n'a pas de droite de capacité (#375) mais porte au sommet de chaque barre le total du mois
 que le serveur rend (`monthly_totals`, `monthTotals`) — une série au symbole de taille nulle, ECharts
 ne dessinant pas l'étiquette d'un point sans symbole ; les totaux se dressent à la verticale quand ils
-ne tiendraient pas côte à côte (`totalsLayout`) —, comme celui du portefeuille qui porte aussi,
+ne tiendraient pas côte à côte dans un graphique de 320 px de large, quelle que soit sa largeur
+réelle (`totalsLayout`) —, comme celui du portefeuille qui porte aussi,
 en pointillés, la capacité du périmètre (`capacity_monthly_hours`), dite au-dessus du tracé, hors
 d'atteinte des totaux, la table des rôles, de leur taux
 et de leurs signaux étant sous le graphique ; les liens vers le plan de charge ouvrent une base
