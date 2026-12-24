@@ -28,9 +28,11 @@ import {
 import { capacityAxis } from "@/components/chart/capacity-axis";
 import {
   alignedLoad,
+  LEGEND_BAND,
   monthTooltip,
   monthTotals,
   stackedRoles,
+  totalsLayout,
 } from "@/components/workload/stacked-load";
 import { formatDecimal, formatLocale, formatMonth } from "@/i18n/format";
 
@@ -38,8 +40,8 @@ import { usePortfolioExport } from "./provenance";
 
 type PortfolioWorkload = components["schemas"]["PortfolioWorkload"];
 
-/** The room the label of a capacity far above the bars takes under the legend, in pixels. */
-const FAR_LABEL_BAND = 24;
+/** The band of the label of the capacity, between the legend and the totals, in pixels. */
+const CAPACITY_BAND = 18;
 
 /** Render the aggregated workload: a stack of bars, the line of the capacity, the totals. */
 export function PortfolioWorkloadChart({ workload }: { readonly workload: PortfolioWorkload }) {
@@ -60,17 +62,19 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
         totals.map((each) => each.hours),
         capacity,
       );
-      const band = axis.far ? FAR_LABEL_BAND : 0;
+      const { room } = totalsLayout(monthly, (value) => formatDecimal(value, locale));
+      const value = valueAxis(palette, (each) => tick.format(each));
+      const band = CAPACITY_BAND + room;
       return {
         // Its axis of time is in UTC: its ticks too (`timeAxis`).
         useUTC: true,
         textStyle: { fontFamily: palette.font, color: palette.text },
         // The legend names the roles, at the top left (`Chart`).
         legend: { top: 0, data: roles.map((role) => role.label) },
-        // The label of a capacity far above the bars sits above the line, at the top of the axis:
-        // the grid leaves it a band of its own under the legend, so that neither touches the
-        // other, nor the total of the tallest month under the line (US-4330).
-        grid: { left: 56, right: 24, top: 48 + band, bottom: 32 },
+        // Above the plot, from the top: the legend, the label of the capacity, then the room of the
+        // total of a bar that reaches the top, so that none covers another (US-4330, US-5360); the
+        // last two stay under a legend of several lines (`plotBand`).
+        grid: { left: 56, right: 24, top: LEGEND_BAND + band, bottom: 32 },
         plotBand: band,
         xAxis: timeAxis(
           palette,
@@ -78,22 +82,27 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
           totals.map((each) => planningInstant(each.month)),
           true,
         ),
-        yAxis: {
-          ...valueAxis(palette, (value) => tick.format(value)),
-          // A load is never negative: its axis starts at zero. It reaches the capacity, which
-          // ECharts does not do for a marked line, unless the capacity is far above the bars: the
-          // axis is then bound by the load (`capacityAxis`, US-4330). The scale is not broken: a
-          // month far above the others crushes them, which the tooltip and the table give.
-          min: 0,
-          ...(axis.max === undefined ? {} : { max: axis.max }),
-        },
+        yAxis: [
+          {
+            ...value,
+            // A load is never negative: its axis starts at zero. It reaches the capacity, which
+            // ECharts does not do for a marked line, unless the capacity is far above the bars: the
+            // axis is then bound by the load (`capacityAxis`, US-4330). The scale is not broken: a
+            // month far above the others crushes them, which the tooltip and the table give.
+            min: 0,
+            ...(axis.max === undefined ? {} : { max: axis.max }),
+          },
+          // Not shown: its top is the top of the plot, where the label of the capacity is hung.
+          { type: "value" as const, show: false, min: 0, max: 1 },
+        ],
         tooltip: monthTooltip(palette, locale, (hours) => t("hours", { hours })),
         series: [
           ...stackedRoles(palette, stacked),
           monthTotals(palette, totalSeries, monthly, locale),
+          // The capacity is two series, without a point and out of the legend: only their marked
+          // lines are drawn. The first is the dashed line across the bars, none when the capacity
+          // is far above them; the second says it above the plot, away from the totals.
           {
-            // The capacity is a series of its own, without a point and out of the legend: only its
-            // marked line is drawn, dashed, across the bars.
             type: "line" as const,
             name: capacityLine,
             color: palette.mark,
@@ -101,26 +110,35 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
             markLine: {
               symbol: "none",
               silent: true,
-              label: { color: palette.mark, position: "insideEndTop" as const },
-              data: [
-                axis.far && typeof axis.max === "number"
-                  ? {
-                      // Far above the bars: no line out of the field, the capacity is said by a
-                      // label at the top of the chart, on its right, where the axis stops; the
-                      // line itself is not drawn. The screen and the exported image share it.
-                      yAxis: axis.max,
-                      name: capacityLine,
-                      // Opaque by itself: ECharts gives a label the opacity of its line (#7201).
-                      label: { formatter: () => capacityLine, opacity: 1 },
-                      lineStyle: { color: palette.mark, opacity: 0 },
-                    }
-                  : {
+              label: { show: false },
+              data: axis.far
+                ? []
+                : [
+                    {
                       yAxis: capacity,
-                      name: capacityLine,
-                      label: { formatter: () => capacityLine },
                       lineStyle: { color: palette.mark, type: "dashed" as const },
                     },
-              ],
+                  ],
+            },
+          },
+          {
+            type: "line" as const,
+            name: capacityLine,
+            yAxisIndex: 1,
+            data: [],
+            markLine: {
+              symbol: "none",
+              silent: true,
+              // No line, but by its width: an opacity would fade its label too.
+              lineStyle: { width: 0 },
+              label: {
+                color: palette.mark,
+                position: "insideEndTop" as const,
+                // Above the room of the totals.
+                distance: [0, room],
+                formatter: () => capacityLine,
+              },
+              data: [{ yAxis: 1, name: capacityLine }],
             },
           },
         ],
