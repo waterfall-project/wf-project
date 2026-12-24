@@ -211,6 +211,10 @@ postgresql:
   # hundred included. The rendering stops when 15 x api.replicas x api.processes + 200 exceeds it,
   # naming it. Without effect when the operator provides PostgreSQL.
   maxConnections: 300
+  # The shared memory of the parallel workers (/dev/shm, in memory): at the 64 MiB a pod has
+  # otherwise, a parallel read of the reference volumes fails in 500 (#7328). Taken as it is used,
+  # within the memory limit of `resources`.
+  sharedMemory: 1Gi
   resources: {}
   exporterImage: prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
   # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
