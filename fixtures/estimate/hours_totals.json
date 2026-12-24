@@ -1,0 +1,8 @@
+{
+  "summary": "Une ligne de quantité 3 et de charge 10 heures présente 10 heures ; le total de la grille, celui d'une récapitulative qui la porte et le plan de charge en comptent 30 (WF-DEV-0050).",
+  "examples": ["WF-DEV-0050-A#f73bfc1507bd"],
+  "quantity": "3",
+  "hours": "10",
+  "line_hours": "10",
+  "counted_hours": "30"
+}

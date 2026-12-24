@@ -233,7 +233,6 @@ class Pending:
 _US_5240 = "attend EP-46 (US-5240)"
 
 PENDING: tuple[Pending, ...] = (
-    Pending("WF-DEV-0050-A#f73bfc1507bd", "attend EP-48 (US-5350)", "US-5350"),
     Pending("WF-DEV-0110-A#d1020d3e1e20", "attend EP-46 (US-5250)", "US-5250"),
     Pending("WF-INTF-0120-A#0acc6d0fed79", _US_5240, "US-5240"),
     Pending("WF-INTF-0120-A#0c67e94dfea3", _US_5240, "US-5240"),
@@ -245,13 +244,12 @@ Not a list out of the harness: these are calculations of the core, and the list 
 may hold no key that ``FROZEN_PENDING`` does not. US-4730/L2 took out the nine whose rule was pure
 or parted from the session, US-4730/L3 the ten of the update, the merge and the occurrence,
 US-4730/L4 the twelve of the rates, the activity, the capacity, the probability and the severity,
-and US-4730c the seven EP-45 delivered. Those left are not delivered yet: "attend EP-46" and "attend
-EP-48", and each of these EPICs takes out its own.
+US-4730c the seven EP-45 delivered, and US-5350 that of EP-48. Those left are not delivered yet:
+"attend EP-46", which takes out its own.
 """
 
 FROZEN_PENDING: frozenset[str] = frozenset(
     {
-        "WF-DEV-0050-A#f73bfc1507bd",
         "WF-DEV-0110-A#d1020d3e1e20",
         "WF-INTF-0120-A#0acc6d0fed79",
         "WF-INTF-0120-A#0c67e94dfea3",
