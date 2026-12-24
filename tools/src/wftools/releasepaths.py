@@ -309,6 +309,17 @@ def play(
             message = f"{' '.join(command[-3:])} failed ({code})"
             raise ProductionError(message)
     print(f"  the reference set restored, the platform answers at {release.platform.address}")
+    probe = (
+        "DO $$ DECLARE p text; BEGIN SELECT c.oid::regclass::text INTO p FROM pg_inherits i"
+        " JOIN pg_class c ON c.oid = i.inhrelid WHERE i.inhparent = 'estimate_line'::regclass"
+        " ORDER BY c.relpages DESC LIMIT 1;"
+        " EXECUTE format('ALTER TABLE %s ALTER COLUMN cost_category_id SET (n_distinct = 4)', p);"
+        " EXECUTE format('ANALYZE %s', p); RAISE NOTICE 'probe 7339: % analysed', p; END $$;"
+        " SELECT attname, n_distinct FROM pg_stats WHERE attname = 'cost_category_id'"
+        " AND tablename LIKE 'estimate_line_p_%' ORDER BY n_distinct LIMIT 3;"
+    )
+    probed = [*compose, "exec", "-T", "postgres", "psql", "-U", "postgres", "-d", "waterfall"]
+    print("  probe 7339:", run([*probed, "-c", probe]))
     roots = roots_of(compose, read, release.folder)
     found = {
         name: _output(read, [*compose, "ps", "--quiet", name]).strip()
