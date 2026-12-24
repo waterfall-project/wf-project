@@ -174,6 +174,24 @@ describe("the workload of a project", () => {
     });
   });
 
+  it("draws every level total of a chart 320 px wide, one that only comes close to another included [WF-DEV-0070-A] [WF-CMP-0010-A] [US-5360]", async () => {
+    // Fifteen months of two figures: the most that are written level.
+    workload((plan) => ({
+      ...plan,
+      monthly_totals: Array.from({ length: 15 }, (_, rank) => ({
+        month: `${String(2027 + Math.floor(rank / 12))}-${String((rank % 12) + 1).padStart(2, "0")}`,
+        hours: "80",
+      })),
+    }));
+    const image = screen.getByRole("img", {
+      name: /^Stacked bars of the load of each resource role/,
+    });
+    await shownOption();
+    getInstanceByDom(image)?.resize({ width: 320, animation: { duration: 0 } });
+    getInstanceByDom(image)?.getZr().flush();
+    expect(drawnTexts(image).filter((text) => text === "80")).toHaveLength(15);
+  });
+
   it("stacks the load of each role by month in bars, as the API gave them, and draws no capacity nor ratio, the total of each month at the top of its bar [WF-DEV-0070-A]", async () => {
     workload();
     const image = screen.getByRole("img", {

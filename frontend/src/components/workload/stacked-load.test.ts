@@ -125,6 +125,15 @@ describe("the totals of the months", () => {
     ]);
   });
 
+  it("leave out one that covers another only when upright, judged on a thickness that no font of the machine changes [WF-CMP-0010-A] [US-5360]", () => {
+    expect(monthTotals(PALETTE, "Total", months(3), "en")).not.toHaveProperty("labelLayout");
+    // happy-dom gives « 国 » its 10 px: a machine without a font for it cannot be played here.
+    expect(monthTotals(PALETTE, "Total", months(24), "en")).toMatchObject({
+      labelLayout: { hideOverlap: true },
+      label: { lineHeight: 12, textMargin: [-2.5, 0] },
+    });
+  });
+
   it("are the labels of a series whose symbol has no size, which ECharts needs to draw them [US-5360]", () => {
     expect(monthTotals(PALETTE, "Total", months(6), "en")).toMatchObject({
       symbol: "circle",

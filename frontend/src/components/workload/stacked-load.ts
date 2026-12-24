@@ -88,7 +88,8 @@ export function totalsLayout(
   amount: (value: string) => string,
 ): { readonly upright: boolean; readonly room: number } {
   const longest = Math.max(0, ...totals.map((total) => amount(total.value).length));
-  // At most 7 px a character level, gap included; 5.8 px a character of the smaller size.
+  // 7 px a character level: figures of 12 px are a little wider, and at the limit two neighbours
+  // touch by a few pixels. 5.8 px a character of the smaller size.
   const upright = totals.length * longest * 7 > NARROWEST_PLOT;
   return { upright, room: upright ? Math.ceil(longest * 5.8) + 8 : 18 };
 }
@@ -97,8 +98,9 @@ export function totalsLayout(
  * The total of each month, as the server gives it, at the top of its bar: a series of its own,
  * without a line, its symbol of no size — ECharts draws no label on a point without a symbol —,
  * whose only mark is the label of its points — out of the legend, which names the roles alone —,
- * and listed last by the tooltip of the month. A total that would cover another is not drawn —
- * the tooltip still gives it —: a matter of a narrow chart of many months, none at 600 px for 39.
+ * and listed last by the tooltip of the month. An upright total that would cover another is not
+ * drawn — the tooltip still gives it —: a matter of a narrow chart of many months, none at 600 px
+ * for 39. Level totals are all drawn, however close they come.
  */
 export function monthTotals(
   palette: ChartPalette,
@@ -123,7 +125,8 @@ export function monthTotals(
     // It stays as it is while a role under the pointer fades the others.
     blur: { label: { opacity: 1 } },
     data: totals.map((total) => [planningInstant(total.month), total.value]),
-    labelLayout: { hideOverlap: true },
+    // Not for level totals: the halo counts as covering, and figures that only come close would go.
+    ...(upright ? { labelLayout: { hideOverlap: true } } : {}),
     label: {
       show: true,
       position: "top",
@@ -134,9 +137,11 @@ export function monthTotals(
             align: "left" as const,
             verticalAlign: "middle" as const,
             fontSize: 10,
-            // What counts as covering: across the text, its figures, 7 px wide, not the line and
-            // the halo around them, 12 px, without which totals side by side at 600 px would be
-            // left out; along the text, all of it (top and bottom are the sides of an upright one).
+            // What counts as covering: across the text, its figures, 7 px wide; along the text,
+            // all of it (top and bottom are the sides of an upright one). Across, ECharts takes the
+            // width of « 国 », which depends on the fonts of the machine, with the halo, or the
+            // line height when it is larger: 12 px is, so that the margin leaves 7 px everywhere.
+            lineHeight: 12,
             textMargin: [-2.5, 0],
           }
         : {}),
