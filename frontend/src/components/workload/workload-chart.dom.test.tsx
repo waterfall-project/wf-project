@@ -18,7 +18,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { formatDecimal, formatTimestamp } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { roomForCharts } from "@/test/chart-room";
-import { drawnTexts } from "@/test/chart-texts";
+import { drawnTexts, levelTotals } from "@/test/chart-texts";
 import { example } from "@/test/fixtures";
 
 import { WorkloadChart, type WorkloadPlan } from "./workload-chart";
@@ -175,10 +175,10 @@ describe("the workload of a project", () => {
   });
 
   it("draws every level total of a chart 320 px wide, one that only comes close to another included [WF-DEV-0070-A] [WF-CMP-0010-A] [US-5360]", async () => {
-    // Fifteen months of two figures: the most that are written level.
+    // Twelve months of two figures: the most that are written level.
     workload((plan) => ({
       ...plan,
-      monthly_totals: Array.from({ length: 15 }, (_, rank) => ({
+      monthly_totals: Array.from({ length: 12 }, (_, rank) => ({
         month: `${String(2027 + Math.floor(rank / 12))}-${String((rank % 12) + 1).padStart(2, "0")}`,
         hours: "80",
       })),
@@ -189,7 +189,7 @@ describe("the workload of a project", () => {
     await shownOption();
     getInstanceByDom(image)?.resize({ width: 320, animation: { duration: 0 } });
     getInstanceByDom(image)?.getZr().flush();
-    expect(drawnTexts(image).filter((text) => text === "80")).toHaveLength(15);
+    expect(levelTotals(image, ["80"])).toEqual({ drawn: 12, covering: 0 });
   });
 
   it("stacks the load of each role by month in bars, as the API gave them, and draws no capacity nor ratio, the total of each month at the top of its bar [WF-DEV-0070-A]", async () => {

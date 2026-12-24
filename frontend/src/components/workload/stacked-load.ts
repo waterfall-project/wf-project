@@ -88,9 +88,9 @@ export function totalsLayout(
   amount: (value: string) => string,
 ): { readonly upright: boolean; readonly room: number } {
   const longest = Math.max(0, ...totals.map((total) => amount(total.value).length));
-  // 7 px a character level: figures of 12 px are a little wider, and at the limit two neighbours
-  // touch by a few pixels. 5.8 px a character of the smaller size.
-  const upright = totals.length * longest * 7 > NARROWEST_PLOT;
+  // 8.5 px a character level, more than a figure of 12 px takes: what stays level leaves a space
+  // between two neighbours. 5.8 px a character of the smaller size.
+  const upright = totals.length * longest * 8.5 > NARROWEST_PLOT;
   return { upright, room: upright ? Math.ceil(longest * 5.8) + 8 : 18 };
 }
 

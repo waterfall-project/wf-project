@@ -96,13 +96,14 @@ describe("the totals of the months", () => {
   const written = (value: string) => `${value} h`;
 
   it("stand level while they fit side by side, upright and in a room of their length beyond [US-5360]", () => {
-    expect(totalsLayout(months(3), written)).toEqual({ upright: false, room: 18 });
+    expect(totalsLayout(months(2), written)).toEqual({ upright: false, room: 18 });
     expect(totalsLayout(months(24), written)).toEqual({ upright: true, room: 61 });
     expect(totalsLayout([], written)).toEqual({ upright: false, room: 18 });
   });
 
   it("stand level only when the place of a month holds them in a chart 320 px wide [US-5360]", () => {
-    // The plot of the widest grid, that of the spending projection; about 7 px a character.
+    // The plot of the widest grid, that of the spending projection; 8.5 px a character, more than
+    // a figure takes, so that two neighbours do not touch.
     const plot = 320 - 80 - 24;
     let level = 0;
     for (let count = 1; count <= 40; count += 1) {
@@ -110,19 +111,25 @@ describe("the totals of the months", () => {
         const totals = months(count).map(({ month }) => ({ month, value }));
         if (!totalsLayout(totals, written).upright) {
           level += 1;
-          expect(plot / count).toBeGreaterThanOrEqual(written(value).length * 7);
+          expect(plot / count).toBeGreaterThanOrEqual(written(value).length * 8.5);
         }
       }
     }
     expect(level).toBeGreaterThan(0);
-    // The cases of the review: written level, they ran into each other.
+    // The cases of the reviews: written level, they ran into each other.
     const money = (value: string) => value;
     const five = months(5).map(({ month }) => ({ month, value: "12 345,67 €" }));
     const twelve = months(12).map(({ month }) => ({ month, value: "1 650" }));
-    expect([five, twelve].map((totals) => totalsLayout(totals, money).upright)).toEqual([
-      true,
-      true,
-    ]);
+    const measured = (
+      [
+        [15, "80"],
+        [10, "450"],
+        [5, "45,000"],
+      ] as const
+    ).map(([count, value]) => months(count).map(({ month }) => ({ month, value })));
+    expect(
+      [five, twelve, ...measured].map((totals) => totalsLayout(totals, money).upright),
+    ).toEqual([true, true, true, true, true]);
   });
 
   it("leave out one that covers another only when upright, judged on a thickness that no font of the machine changes [WF-CMP-0010-A] [US-5360]", () => {

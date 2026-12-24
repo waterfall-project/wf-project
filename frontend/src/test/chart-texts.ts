@@ -11,6 +11,34 @@ export function drawnTexts(drawing: Element): readonly string[] {
 }
 
 /**
+ * The level totals drawn that say one of `written`: how many, and the pairs of them that cover one
+ * another. A level text is centred on its anchor; its width, which happy-dom cannot measure, is
+ * taken at 8 px a character, what figures of 12 px take.
+ */
+export function levelTotals(drawing: Element, written: readonly string[]) {
+  const said = new Set(written);
+  const boxes = [...drawing.querySelectorAll("text")]
+    .filter((text) => said.has(text.textContent))
+    .flatMap((text) => {
+      const transform = text.getAttribute("transform") ?? "";
+      if (!transform.startsWith("translate")) {
+        return [];
+      }
+      const [x = NaN, y = NaN] = (transform.match(/-?[\d.]+/g) ?? []).map(Number);
+      return [{ x, y, half: text.textContent.length * 4 }];
+    });
+  const covering = boxes.flatMap((box, rank) =>
+    boxes
+      .slice(rank + 1)
+      .filter(
+        (other) =>
+          Math.abs(box.x - other.x) < box.half + other.half && Math.abs(box.y - other.y) < 12,
+      ),
+  );
+  return { drawn: boxes.length, covering: covering.length };
+}
+
+/**
  * The upright totals drawn that say one of `written`: how many, and the pairs of them that cover
  * one another. An upright text rises from its anchor, its figures of 10 px some 7 px wide; its
  * length, which happy-dom cannot measure, is taken at 5 px a character.
