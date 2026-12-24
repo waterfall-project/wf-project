@@ -408,6 +408,19 @@ describe("the screens of the portfolio", () => {
     expect(markup).toContain('<option value="0.5" selected="">50%</option>');
   });
 
+  it("offers the horizon of the S-curve on its default, read or refused, by a value the browser keeps [US-5360]", async () => {
+    await render(CostCurvePage, {});
+    expect(bars.props.at(-1)?.view).toStrictEqual({ horizon: null });
+    server.answers = {
+      ...server.answers,
+      "GET /portfolio/cost-curve": {
+        problem: example("portfolio_period_inverted") as Problem & { status: 422 },
+      },
+    };
+    await render(CostCurvePage, { from: "2026-03-31", to: "2026-01-01" });
+    expect(bars.props.at(-1)?.view).toStrictEqual({ horizon: null });
+  });
+
   it("asks any horizon the contract takes, and shows it chosen", async () => {
     const markup = await render(CostCurvePage, { horizon_months: "36" });
     expect(queryOf("GET /portfolio/cost-curve")).toEqual({ horizon_months: "36" });

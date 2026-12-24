@@ -5,7 +5,7 @@ import { type Download, expect, type Locator, type Page } from "@playwright/test
 import { WORKING } from "./bounds";
 import { menuButton, pick } from "./check-menu";
 import { compile } from "./compile";
-import { sortUntilAddress } from "./hydration";
+import { sortUntilAddress, untilHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { scrollPageToGrid, withinBox } from "./scroll";
 
@@ -201,6 +201,34 @@ test("offers the period of the projects completed to the S-curve and the structu
     await expect(period.getByLabel("Au", { exact: true })).toHaveValue("2025-12-31");
   }
 });
+
+// Not `@shared`: the horizon chosen on the workload is kept by the account (WF-PTF-0060), which the
+// service would hand to the paths after this one; what is read here is the front alone, the props
+// of its pages crossing from the server to the browser, which the tests of its components skip.
+for (const [name, route, chosen, figureName] of [
+  ["S-curve", COST_CURVE, "horizon_months=12", "Coûts cumulés du portefeuille"],
+  // The workload writes empty, "by default", the settings it keeps and the address leaves out.
+  [
+    "aggregated workload",
+    WORKLOAD,
+    "horizon_months=12&under_load_threshold=&org_node_id=",
+    "Charge empilée par rôle et par mois",
+  ],
+] as const) {
+  test(`offers the horizon at the bare address of the ${name}, and reads the view anew on the one chosen [US-5360]`, async ({
+    page,
+  }) => {
+    await page.goto(route);
+    await expect(page).toHaveURL(route);
+    await untilHydrated(page);
+    const horizon = page.getByLabel("Horizon", { exact: true });
+    await expect(horizon).toHaveValue("");
+    await horizon.selectOption("12");
+    await expect(page).toHaveURL(`${route}?${chosen}`, { timeout: WORKING });
+    await expect(horizon).toHaveValue("12");
+    await expect(page.getByRole("figure", { name: figureName })).toBeVisible({ timeout: WORKING });
+  });
+}
 
 test("draws the aggregated workload in stacked bars with the dashed capacity of the perimeter, the table of the roles under it, and exports it as a PNG image @shared [WF-PTF-0060-A] [WF-IHM-0130-A]", async ({
   page,

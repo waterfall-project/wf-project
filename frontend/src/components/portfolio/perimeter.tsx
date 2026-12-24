@@ -245,11 +245,49 @@ export type { NodeChoice };
 
 /**
  * The parameters of a view: its horizon, its threshold — as the address asks them, or, for the
- * threshold the address does not name, as the server retained it —; a key absent, not offered.
+ * threshold the address does not name, as the server retained it. `null`: offered, on its default;
+ * a key absent: not offered. Never `undefined`: the property would be lost on its way from the
+ * page, a server component, to the browser.
  */
 export interface ViewParameters {
-  readonly horizon?: string | undefined;
-  readonly threshold?: string | undefined;
+  readonly horizon?: string | null;
+  readonly threshold?: string | null;
+}
+
+/** The filters of the parameters of a view, those it offers. */
+function ViewFilters({ view: { horizon, threshold } }: { readonly view: ViewParameters }) {
+  const t = useTranslations("portfolio.perimeter");
+  const locale = useLocale();
+  return (
+    <>
+      {horizon === undefined ? null : (
+        <ChoiceFilter
+          name={HORIZON}
+          label={t("horizon")}
+          every={t("byDefault")}
+          choices={withChosen(HORIZONS, horizon ?? undefined).map((months) => ({
+            value: months,
+            text: t("months", { months }),
+          }))}
+          chosen={horizon ?? undefined}
+          page={OFFSET}
+        />
+      )}
+      {threshold === undefined ? null : (
+        <ChoiceFilter
+          name={THRESHOLD}
+          label={t("threshold")}
+          every={t("byDefault")}
+          choices={withChosen(THRESHOLDS, threshold ?? undefined).map((value) => ({
+            value,
+            text: formatPercent(value, locale),
+          }))}
+          chosen={threshold ?? undefined}
+          page={OFFSET}
+        />
+      )}
+    </>
+  );
 }
 
 /**
@@ -286,12 +324,11 @@ export function PerimeterBar({
   retained,
   takes = WHOLE,
   nodes = [],
-  view,
+  view = {},
   refused,
   completedWithoutEffect,
 }: PerimeterBarProps) {
   const t = useTranslations("portfolio.perimeter");
-  const locale = useLocale();
   // The parameters share the address last asked with the screen, or among themselves: what is
   // typed while dates sent are on their way survives their arrival, a state chosen meanwhile too.
   return (
@@ -316,32 +353,7 @@ export function PerimeterBar({
               page={OFFSET}
             />
           ) : null}
-          {view !== undefined && "horizon" in view ? (
-            <ChoiceFilter
-              name={HORIZON}
-              label={t("horizon")}
-              every={t("byDefault")}
-              choices={withChosen(HORIZONS, view.horizon).map((months) => ({
-                value: months,
-                text: t("months", { months }),
-              }))}
-              chosen={view.horizon}
-              page={OFFSET}
-            />
-          ) : null}
-          {view !== undefined && "threshold" in view ? (
-            <ChoiceFilter
-              name={THRESHOLD}
-              label={t("threshold")}
-              every={t("byDefault")}
-              choices={withChosen(THRESHOLDS, view.threshold).map((value) => ({
-                value,
-                text: formatPercent(value, locale),
-              }))}
-              chosen={view.threshold}
-              page={OFFSET}
-            />
-          ) : null}
+          <ViewFilters view={view} />
           {/* Read from the states the server retained, never from the address, which may name none:
           the server then chooses, and the front assumes no default of its own. */}
           {completedWithoutEffect !== undefined && retained?.includes("completed") ? (
