@@ -1,7 +1,7 @@
 ---
 id: EP-36
 titre: Durcir les tests et la preuve des exigences — attentes des parcours, gardes du harnais, tests instables, citations, renvois de la roadmap
-statut: en cours
+statut: livré
 depend_de: EP-08, EP-11
 famille: front, back
 issue: 4596
@@ -624,6 +624,12 @@ Le 2026-12-23 après-midi (décision de l'auteur, avant la PR vers `main`) :
   option (a) ; chaque montée s'annonce par une entrée de `tools/upgrade-known.toml`.
 - #7278 — WF-EXP-0030-A ne prévoit pas l'interruption d'une montée de PostgreSQL ou de Redis :
   formulation acceptée, issue `specification`.
+
+Le 2026-12-23 au soir (décision de l'auteur, la PR vers `main` ouverte) : #7275 est close sans
+marque, option (a) ; #7293 est reporté à un EPIC à désigner, avec #7261.
+
+Livré dans `main` le 2026-12-23 au soir par #7295 (`4fec14571`). La montée de PostgreSQL de
+Dependabot (#7231), qu'US-4860b #7268 admet désormais, repart dans la file de `main`.
 
 ## Conception
 
