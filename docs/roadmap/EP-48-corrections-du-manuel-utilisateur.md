@@ -176,6 +176,14 @@ manuel contre ces captures, présents dans `main` ; après la reprise de `main` 
 - US-5360k #7309, sonnet, ≈ 30 — le total du mois n'est dessiné sur aucune barre des plans de
   charge : ECharts n'étiquette pas un point sans symbole (`monthTotals`, `symbol: "none"`).
 
+Le 2026-12-24 (décision de l'auteur), sur le bilan du pilote :
+
+- #7313 — l'aide du registre des risques nomme « Filtres des colonnes » le bouton « Filtres » : un
+  lot ajouté, US-5360l #7317, sonnet, ≈ 30. Il porte aussi aux « Défauts déjà rencontrés » de
+  `docs/dev/typescript.md` le piège vu dans US-5360j : une propriété `undefined` passée d'une page
+  serveur à un composant client se perd à la traversée ; un réglage sur son défaut se dit `null`.
+- Le pilote d'EP-48 tient jusqu'à 5 livreurs ; EP-48 entre ensuite dans `main`, puis la v0.4.0.
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
