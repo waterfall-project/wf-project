@@ -22,7 +22,8 @@ from project_rows import base_row, structure_row
 from projects_support import PROJECTS, Scene
 from projects_support import create as create_project
 from projects_support import scene as make_scene
-from sqlalchemy import event, insert, select
+from sqlalchemy import event, func, insert, literal, select, true
+from sqlalchemy.exc import DataError
 from statements_support import heard
 
 from waterfall.core.cost_settings.interface import (
@@ -34,7 +35,7 @@ from waterfall.core.cost_settings.tables import CostType
 from waterfall.core.resource_settings.tables import ResourceRole
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import Act
-from waterfall.platform.database import utc_now
+from waterfall.platform.database import utc_now, without_jit
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -138,7 +139,8 @@ def test_the_statements_that_ask_which_categories_are_employed_do_not_grow_with_
     def statements() -> int:
         with heard(stage.database.engine) as sent:
             assert employed(stage, categories) == set(categories)
-        return len(sent)
+        # Those that read the lines: the setting of the compilation around them is not one (#7339).
+        return len([statement for statement in sent if "estimate_line" in statement])
 
     def employing_project() -> None:
         project = create_project(api, stage.manager, label="Employeur")
@@ -195,3 +197,52 @@ def test_the_lines_of_one_project_do_not_hide_the_main_structure_of_another(
     employ(stage, revision_a, shared, in_base=True)
     employ(stage, revision_b, shared)
     assert employed(stage, [only_a_base, shared]) == {shared}
+
+
+@pytest.mark.requirement("WF-REF-0040-A")
+def test_the_question_is_planned_without_compilation_and_gives_the_setting_back(
+    api: ContractClient, stage: Scene
+) -> None:
+    # #7339: the plan of the question holds every partition of the lines and of the nodes; its cost
+    # passes the thresholds of the compilation of PostgreSQL, which took seconds on the reference
+    # set where the statement runs in a fraction of one, until the statement timeout cut it.
+    asked = new_category(stage, "MO-150")
+    revision = UUID(new_revision(api, stage, stage.project["project_id"])["revision_id"])
+    employ(stage, revision, asked)
+    compiled: list[str] = []
+
+    def hear(_connection: Any, cursor: Any, statement: str, *_: Any) -> None:
+        if "estimate_line" in statement:
+            compiled.append(cursor.connection.execute("SHOW jit").fetchone()[0])
+
+    with stage.database.transaction() as session:
+        session.execute(select(func.set_config("jit", "on", true())))
+        event.listen(stage.database.engine, "before_cursor_execute", hear)
+        try:
+            assert category_is_employed(session, [asked]) == {asked}
+        finally:
+            event.remove(stage.database.engine, "before_cursor_execute", hear)
+        after = session.scalar(select(func.current_setting("jit")))
+    assert (compiled, after) == (["off"], "on")
+
+
+@pytest.mark.requirement("WF-REF-0040-A")
+def test_a_block_without_compilation_that_raises_leaves_its_setting_to_the_rollback(
+    stage: Scene,
+) -> None:
+    # #7339: the block that fails is not followed by a statement that would hide its error in a
+    # transaction already aborted; the rollback of a savepoint undoes the setting with the rest.
+    with stage.database.transaction() as session:
+        session.execute(select(func.set_config("jit", "on", true())))
+        held = session.begin_nested()
+        within: list[str | None] = []
+
+        def failing() -> None:
+            with without_jit(session):
+                within.append(session.scalar(select(func.current_setting("jit"))))
+                session.execute(select(literal(1) / literal(0)))
+
+        with pytest.raises(DataError):
+            failing()
+        held.rollback()
+        assert (within, session.scalar(select(func.current_setting("jit")))) == (["off"], "on")
