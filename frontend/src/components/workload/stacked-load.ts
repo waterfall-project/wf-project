@@ -80,8 +80,8 @@ const NARROWEST_PLOT = 320 - 80 - 24;
 /**
  * How the totals of the months are written, and the room they take above the plot when the tallest
  * bar reaches its top. Level while they fit side by side in the plot of a chart 320 px wide,
- * whatever the width the chart has; upright and smaller beyond. Upright totals of many months may
- * still touch on a narrow chart.
+ * whatever the width the chart has; upright and smaller beyond. Where upright totals of many months
+ * would still cover one another, on a narrow chart, `monthTotals` leaves some out.
  */
 export function totalsLayout(
   totals: readonly { readonly value: string }[],
@@ -97,7 +97,8 @@ export function totalsLayout(
  * The total of each month, as the server gives it, at the top of its bar: a series of its own,
  * without a line, its symbol of no size — ECharts draws no label on a point without a symbol —,
  * whose only mark is the label of its points — out of the legend, which names the roles alone —,
- * and listed last by the tooltip of the month.
+ * and listed last by the tooltip of the month. A total that would cover another is not drawn —
+ * the tooltip still gives it —: a matter of a narrow chart of many months, none at 600 px for 39.
  */
 export function monthTotals(
   palette: ChartPalette,
@@ -122,12 +123,22 @@ export function monthTotals(
     // It stays as it is while a role under the pointer fades the others.
     blur: { label: { opacity: 1 } },
     data: totals.map((total) => [planningInstant(total.month), total.value]),
+    labelLayout: { hideOverlap: true },
     label: {
       show: true,
       position: "top",
       color: palette.text,
       ...(upright
-        ? { rotate: 90, align: "left" as const, verticalAlign: "middle" as const, fontSize: 10 }
+        ? {
+            rotate: 90,
+            align: "left" as const,
+            verticalAlign: "middle" as const,
+            fontSize: 10,
+            // What counts as covering: across the text, its figures, 7 px wide, not the line and
+            // the halo around them, 12 px, without which totals side by side at 600 px would be
+            // left out; along the text, all of it (top and bottom are the sides of an upright one).
+            textMargin: [-2.5, 0],
+          }
         : {}),
       // A halo, to read across the line of a capacity.
       textBorderColor: palette.background,
