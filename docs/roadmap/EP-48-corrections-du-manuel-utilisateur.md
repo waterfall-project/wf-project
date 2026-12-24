@@ -166,6 +166,16 @@ Le 2026-12-23 au soir (décision de l'auteur), à la reprise des captures du man
   (`frontend/e2e/service/realm.ts`) ne reconnaît le bouton du compte qu'en français ; les captures
   anglaises du manuel demandent de le retoucher à la main. Après la reprise de `main` (US-5350b).
 
+Le 2026-12-23 au soir (décision de l'auteur), deux défauts des écrans relevés à la relecture du
+manuel contre ces captures, présents dans `main` ; après la reprise de `main` (US-5350b) :
+
+- US-5360j #7308, sonnet, ≈ 40 — le réglage « Horizon » du portefeuille (courbe en S, plan de
+  charge agrégé) n'est offert que si l'adresse le porte déjà : une propriété indéfinie passée d'une
+  page serveur à `PerimeterBar`, composant client qui la cherche par `in`, se perd à la traversée.
+  Le lot retire aussi la clé `risks.filters.toggle`, que plus aucun composant ne lit.
+- US-5360k #7309, sonnet, ≈ 30 — le total du mois n'est dessiné sur aucune barre des plans de
+  charge : ECharts n'étiquette pas un point sans symbole (`monthTotals`, `symbol: "none"`).
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
