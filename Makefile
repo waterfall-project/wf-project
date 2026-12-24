@@ -25,7 +25,8 @@ COMPOSE_DEV := docker compose -f deploy/compose/compose.dev.yaml
 # Prism is named at the version pinned below: the proxy of `make e2e-service` runs it too. The
 # platform runs under the project of the slot of the worktree (WATERFALL_SERVICE_PROJECT, below).
 # WATERFALL_KEYCLOAK_LOADED=1 says the image of Keycloak was loaded (load-keycloak): the platform then
-# starts it as it is and never builds it again (ci.yml builds it, service.yml and keycloak.yml load it).
+# starts it as it is and never builds it again (ci.yml builds it, service.yml and keycloak.yml load it;
+# so do chart.yml and production.yml, for make images).
 COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/compose/compose.service.yaml \
 	$(if $(WATERFALL_KEYCLOAK_LOADED),-f deploy/compose/compose.keycloak-loaded.yaml)
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
@@ -203,6 +204,8 @@ SLOT_RELEASE := WATERFALL_RELEASE_PROJECT WATERFALL_RELEASE_REGISTRY_PROJECT WAT
 	WATERFALL_RELEASE_KEYCLOAK_PORT WATERFALL_RELEASE_POSTGRES_PORT WATERFALL_RELEASE_PROXY_PORT
 $(call slot-export,e2e-release e2e-down,$(SLOT_RELEASE))
 $(call slot-export,build-keycloak save-keycloak load-keycloak,WATERFALL_KEYCLOAK_IMAGE)
+# make images reads it only to tag a loaded image: a build asks for no slot.
+$(if $(WATERFALL_KEYCLOAK_LOADED),$(call slot-export,images,WATERFALL_KEYCLOAK_IMAGE))
 $(call slot-export,test-services test-services-down,WATERFALL_TEST_PROJECT \
 	WATERFALL_TEST_POSTGRES_PORT WATERFALL_TEST_REDIS_PORT WATERFALL_TEST_STORAGE_PORT)
 $(call slot-export,e2e e2e-measure e2e-compat e2e-service e2e-reference,$(SLOT_PATHS))
@@ -643,7 +646,8 @@ build-cache: ## Write the builds of the three images (components front, waterfal
 # checkout's unless IMAGE_BRANCH and IMAGE_COMMIT name them, read by the tool from its environment.
 # PUSH=yes publishes them, from main or an epic branch alone, from a clean checkout at the commit
 # named, once the three are built and none holds a value of the development
-# (.github/workflows/images.yml).
+# (.github/workflows/images.yml). WATERFALL_KEYCLOAK_LOADED=1 gives the image of Keycloak loaded by
+# load-keycloak these tags instead of building it, never to publish it (chart.yml, production.yml).
 images: ## Build the images wf-project-frontend, wf-project-backend and wf-project-keycloak, tagged by commit and by branch; PUSH=yes publishes them, and on main writes the version make release-version poses after the paths
 	@$(WFTOOLS).images $(if $(filter yes,$(PUSH)),--push)
 
@@ -883,12 +887,14 @@ check-front-image: ## The production image of the front builds, starts and answe
 
 check-service: $(call full-only,e2e-service) ## The paths against the real service, in the full tier only (US-0340)
 
-# The three images built as the chain publishes them, never pushed, then the production platform on
-# them (production-trial): in the full tier only, as images.yml does again on the images it published.
-check-production: $(call full-only,images production-trial) ## The production platform starts on the images built here, bootstraps and lets its first administrator in, in the full tier only (US-0430)
+# The three images made as the chain publishes them (make images), never pushed, then the production
+# platform on them (production-trial): in the full tier only, as images.yml does again on the images
+# it published. The chain builds that of Keycloak once, in keycloak-image, and loads it here (#7273).
+check-production: $(call full-only,images production-trial) ## The production platform starts on the images of make images, bootstraps and lets its first administrator in, in the full tier only (US-0430)
 
 # The chart linted and rendered in every tier; installed on a cluster of kind, then of k3s, from the
-# three images built here, in the full tier only, as check-production starts the Compose (US-2800);
+# three images of make images, in the full tier only, as check-production starts the Compose
+# (US-2800);
 # then, on a cluster of its own, the version N upgraded to them under load, from BASE (US-2850).
 # CHART_TRIALS names the clusters it is installed on and the upgrade, all by default: the chain gives
 # each its job, the upgrade to the one of kind.
