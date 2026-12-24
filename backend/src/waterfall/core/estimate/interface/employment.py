@@ -31,6 +31,7 @@ from waterfall.core.planning.interface import (
 )
 from waterfall.core.projects.interface import EstimatedLine, project_facts
 from waterfall.core.revisions.interface import structure_facts
+from waterfall.platform.database import without_jit
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -68,7 +69,10 @@ def category_is_employed(session: Session, category_ids: Collection[UUID]) -> fr
         .select_from(named)
         .where(line_outside_bases(named.c.project_id, named.c.node_id))
     )
-    return frozenset(session.scalars(select(asked).where(employing.exists())))
+    # Its plan holds every partition of the lines and of the nodes: compiled, it lasted seconds
+    # where it runs in a fraction of one (#7339).
+    with without_jit(session):
+        return frozenset(session.scalars(select(asked).where(employing.exists())))
 
 
 def _bearing(
