@@ -204,12 +204,18 @@ class UtcDateTime(TypeDecorator[datetime]):
 
 
 # The reserve of connections of a process, fifteen in all (deploy/compose/README.md, « Les
-# processus de l'API »): five kept and eight more while they are all taken, for the requests; two
+# processus de l'API »): thirteen for the requests, opened as they are needed and then kept; two
 # for what observes the platform (``create_observation_engine``): a slow reading of the state does
 # not make a request of availability fail. The calculation of
 # ``max_connections`` counts fifteen per process.
-POOL_SIZE = 5
-POOL_OVERFLOW = 8
+# No overflow (#7271): SQLAlchemy closes a connection of the overflow as soon as it is given back,
+# so each burst opened it anew, each opening bounded by ``CONNECT_TIMEOUT``. The load measured in
+# ``service / paths`` showed bursts of openings on a saturated processor: up to 60 in five seconds,
+# from every session of the server — Keycloak, the worker, the ``psql`` of the paths and of the
+# measure included, not the pool of the API alone. That the overflow is what made a connection
+# refused is a hypothesis the load supports, not observed at the refusal.
+POOL_SIZE = 13
+POOL_OVERFLOW = 0
 OBSERVATION_CONNECTIONS = 2
 CONNECTIONS_PER_ENGINE = POOL_SIZE + POOL_OVERFLOW + OBSERVATION_CONNECTIONS
 # How long what observes the platform waits for a connection to open or to be lent, in whole
@@ -399,9 +405,10 @@ class SessionBounds:
 def create_database_engine(address: str, bounds: SessionBounds | None = None) -> Engine:
     """Open the engine on the database, whose sessions keep time in universal time.
 
-    Its reserve holds ``POOL_SIZE`` connections, and opens ``POOL_OVERFLOW`` more while they are
-    all taken; with the two of the observation, ``CONNECTIONS_PER_ENGINE`` at most, which
-    ``max_connections`` of the server carries for each process of the platform (US-2230).
+    Its reserve opens up to ``POOL_SIZE`` connections as they are needed, and keeps them: none
+    beyond (``POOL_OVERFLOW``), which would be closed once given back (#7271). With the two of the
+    observation, ``CONNECTIONS_PER_ENGINE`` at most, which ``max_connections`` of the server carries
+    for each process of the platform (US-2230).
 
     ``bounds`` are given to the engine of the requests of the API alone (US-5080): those of the
     worker, of the restoration, of the migrations and of the commands wait as long as their work

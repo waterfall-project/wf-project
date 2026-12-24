@@ -125,6 +125,7 @@ class Row:
     node: JsonObject
     hours: Decimal = Decimal(0)
     amounts: Amounts = field(default_factory=Amounts)
+    quantity: Decimal = Decimal(1)
     opened: list[JsonValue] | None = None
     """The fields a line closed on the main structure accepts on a differential (``opened``)."""
 
@@ -266,6 +267,7 @@ class _Emitter:
                 node,
                 hours,
                 amounts,
+                line.quantity,
                 None if opened is None else opened.editable,
             )
         )
@@ -820,11 +822,19 @@ def _answer(
         "totals": {
             "task_count": sum(1 for row in retained if row.kind == TASK),
             "estimate_line_count": len(lines),
-            "hours": decimal(sum((row.hours for row in lines), Decimal(0))),
+            "hours": hours_total(lines),
             **amounts.rendered(),
         },
         "meta": {"summary_depth": summary_depth(structure), "scheduled_at": stamp(SCHEDULED_AT)},
     }
+
+
+def hours_total(lines: Iterable[Row]) -> str:
+    """Return the hours of some lines as `NodeTotals.hours` sums them: quantity times hours (#7095).
+
+    A line without hours, which its row carries at zero, counts none.
+    """
+    return decimal(sum((row.quantity * row.hours for row in lines), Decimal(0)))
 
 
 def _lines_sorted(shown: list[Row], sort: LineSort) -> list[Row]:

@@ -43,8 +43,10 @@ from wftools import (
     REPOSITORY,
     mockamendment,
     mockamendmentwrites,
+    mockcomparisons,
     mockcore,
     mockdata,
+    mockhistory,
     mockids,
     mockownestimate,
     mockreview,
@@ -947,3 +949,37 @@ def test_a_quantity_is_rendered_as_the_contract_carries_it() -> None:
     )
     [_, row] = mockcore.core([Task(2, "Tâche", days=1, lines=(line,))])
     assert cast("Node", row.node["estimate_line"])["quantity"] == "2.5"
+
+
+def _of_quantity(quantity: int) -> list[mockcore.Row]:
+    """Return a task bearing labour of ten hours in some quantity, and four units of equipment."""
+    labour = Line(
+        1,
+        "Pose",
+        mockwitness.ELECTRICAL_ENGINEERING,
+        hours=Decimal(10),
+        quantity=Decimal(quantity),
+    )
+    equipment = Line(
+        2, "Location", mockwitness.EQUIPMENT, unit=Decimal("100.00"), quantity=Decimal(4)
+    )
+    return mockcore.core([Task(3, "Tâche", days=1, lines=(labour, equipment))])
+
+
+@pytest.mark.story("US-5350")
+def test_the_total_of_the_hours_counts_the_quantity_and_the_line_keeps_its_unit_hours() -> None:
+    # The fake back counts what the service does: 3 x 10 hours, a line without hours none; the
+    # comparison too, in both totals and in their difference (`NodeTotals.hours`, #7095).
+    rows = _of_quantity(3)
+    whole = cast("Node", mockcore.whole(rows))
+    [line] = [row for row in rows if row.number == 1]
+    assert cast("Node", line.node["estimate_line"])["hours"] == "10"
+    assert whole["totals"]["hours"] == "30"
+    compared = cast(
+        "Node",
+        mockcomparisons.comparison(
+            rows, _of_quantity(5), mockhistory.REFERENCE, mockhistory.REFERENCE
+        ),
+    )
+    named = ("totals", "base_totals", "totals_delta")
+    assert [compared[each]["hours"] for each in named] == ["50", "30", "20"]

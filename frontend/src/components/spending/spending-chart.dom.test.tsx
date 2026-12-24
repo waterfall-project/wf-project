@@ -11,8 +11,10 @@ import type { ChartOption } from "@/components/chart/chart";
 import { ChartPatternsProvider } from "@/components/chart/patterns";
 import { CurrencyProvider } from "@/currency/context";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { formatMoney } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { roomForCharts } from "@/test/chart-room";
+import { drawnTexts, uprightTotals } from "@/test/chart-texts";
 import { example } from "@/test/fixtures";
 
 import { SpendingChart } from "./spending-chart";
@@ -79,6 +81,39 @@ describe("the spending projection chart", () => {
       SPENDING.monthly_totals.map((each) => [`${each.month}-01T00:00:00Z`, each.amount]),
     );
     expect(option.yAxis).toMatchObject([{ min: 0 }]);
+  });
+
+  it("writes in its drawing the total of each month at the top of its bar, in money [WF-DEV-0100-A] [US-5360]", async () => {
+    spending(false, "EUR");
+    const image = screen.getByRole("img", {
+      name: /^Stacked bars of the spending of each cost type/,
+    });
+    const totals = SPENDING.monthly_totals.map((each) => formatMoney(each.amount, "en", "EUR"));
+    await waitFor(() => {
+      expect(drawnTexts(image)).toEqual(expect.arrayContaining(totals));
+    });
+  });
+
+  it("leaves out the totals that would cover another on a narrow chart, and draws all of them from 600 px [WF-DEV-0100-A] [WF-CMP-0010-A] [US-5360]", async () => {
+    spending(false, "EUR");
+    const image = screen.getByRole("img", {
+      name: /^Stacked bars of the spending of each cost type/,
+    });
+    await shownOption();
+    const totals = SPENDING.monthly_totals.map((each) => formatMoney(each.amount, "en", "EUR"));
+    expect(totals).toHaveLength(39);
+    const at = (width: number) => {
+      getInstanceByDom(image)?.resize({ width, animation: { duration: 0 } });
+      getInstanceByDom(image)?.getZr().flush();
+      return uprightTotals(image, totals);
+    };
+    // ECharts draws the new size at once. No `waitFor` around a resize: it looks again at each
+    // change of the document, which each resize makes.
+    const narrow = at(320);
+    expect(narrow.covering).toBe(0);
+    expect(narrow.drawn).toBeGreaterThan(0);
+    expect(narrow.drawn).toBeLessThan(39);
+    expect([600, 1100].map((width) => at(width).drawn)).toEqual([39, 39]);
   });
 
   it("gives each cost type a pattern when the account asks for them [US-2160]", async () => {

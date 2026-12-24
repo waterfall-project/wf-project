@@ -244,7 +244,7 @@ describe("the modification of the contributors of a project", () => {
     // participant ; il est accepté dès qu'un second chef de projet est inscrit.
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Qualité de Camille Martin" }),
-      "Contributeur",
+      "Participant",
     );
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     expect(within(form).getByRole("alert")).toHaveTextContent(
@@ -560,9 +560,7 @@ describe("the modification of the contributors of a project", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Inscrire Sacha Lefèvre" }));
     expect(within(form).queryByRole("combobox")).toBeNull();
     expect(within(form).queryByRole("button", { name: /^Retirer/ })).toBeNull();
-    expect(within(table).getByText("Sacha Lefèvre").closest("tr")).toHaveTextContent(
-      "Contributeur",
-    );
+    expect(within(table).getByText("Sacha Lefèvre").closest("tr")).toHaveTextContent("Participant");
   });
 
   it("writes the list read with the participant added, which the project terminal accepts [US-3580] [WF-CYC-0100-A]", async () => {

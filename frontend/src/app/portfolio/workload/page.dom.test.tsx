@@ -17,7 +17,10 @@ import PortfolioWorkloadPage from "./page";
 // the fake back receives the request the click sends.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
-vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+vi.mock("@/api/server", () => ({
+  serverClient: () => server.client,
+  isMockAuthentication: () => false,
+}));
 vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ "accept-language": "fr-FR" })),
 }));

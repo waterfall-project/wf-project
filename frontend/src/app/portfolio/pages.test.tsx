@@ -36,14 +36,17 @@ const server = vi.hoisted(
     answers: FakeAnswers;
     clients: FakeClient[];
     behind: { readonly route: Route; readonly problem: Problem } | undefined;
+    fake: boolean;
   } => ({
     answers: {},
     clients: [],
     behind: undefined,
+    fake: false,
   }),
 );
 
 vi.mock("@/api/server", () => ({
+  isMockAuthentication: () => server.fake,
   serverClient: () => {
     const client = fakeClient(server.answers);
     server.clients.push(client);
@@ -146,6 +149,7 @@ beforeEach(() => {
   bars.props = [];
   server.clients = [];
   server.behind = undefined;
+  server.fake = false;
   server.answers = {
     "GET /me": "me",
     "GET /portfolio/projects": "volume/portfolio_projects",
@@ -402,6 +406,19 @@ describe("the screens of the portfolio", () => {
     const markup = await render(WorkloadPage);
     expect(queryOf("GET /portfolio/workload")).toEqual({});
     expect(markup).toContain('<option value="0.5" selected="">50%</option>');
+  });
+
+  it("offers the horizon of the S-curve on its default, read or refused, by a value the browser keeps [US-5360]", async () => {
+    await render(CostCurvePage, {});
+    expect(bars.props.at(-1)?.view).toStrictEqual({ horizon: null });
+    server.answers = {
+      ...server.answers,
+      "GET /portfolio/cost-curve": {
+        problem: example("portfolio_period_inverted") as Problem & { status: 422 },
+      },
+    };
+    await render(CostCurvePage, { from: "2026-03-31", to: "2026-01-01" });
+    expect(bars.props.at(-1)?.view).toStrictEqual({ horizon: null });
   });
 
   it("asks any horizon the contract takes, and shows it chosen", async () => {
@@ -766,18 +783,19 @@ describe("the portfolio, the size of the pages of the list of projects", () => {
   });
 });
 
-describe("the note of the fake back on the portfolio projects", () => {
+describe.each([
+  ["the portfolio projects", ProjectsPage],
+  ["the workload of the portfolio", WorkloadPage],
+] as const)("the note of the fake back on %s", (_name, screen) => {
   it("says once, under the header, that the service does not apply filters, search, sort and pages (US-0760)", async () => {
-    const page = await render(ProjectsPage);
+    server.fake = true;
+    const page = await render(screen);
     expect(page.match(/<p role="note"/g)).toHaveLength(1);
     expect(page).toContain("Filters, search, sort and pages are ignored");
   });
-});
 
-describe("the note of the fake back on the workload of the portfolio", () => {
-  it("says once, under the header, that the service does not apply filters, search, sort and pages (US-0760)", async () => {
-    const page = await render(WorkloadPage);
-    expect(page.match(/<p role="note"/g)).toHaveLength(1);
-    expect(page).toContain("Filters, search, sort and pages are ignored");
+  it("says nothing of the mock-up against the service [US-5360] (#5156)", async () => {
+    const page = await render(screen);
+    expect(page).not.toContain(CATALOGUES.en.mockup.notKept);
   });
 });

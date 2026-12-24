@@ -9,3 +9,4 @@
 2026-11-28T09:00:00.0000009Z   4 passed (3.2m)
 2026-11-28T09:00:00.0000010Z make: *** [Makefile:588: e2e-service] Error 1
 2026-11-28T09:00:00.0000011Z ##[error]Process completed with exit code 2.
+2026-11-27T20:19:48.4489763Z api-1                 | {"error": "OperationalError", "reason": "(psycopg.errors.ConnectionTimeout) connection timeout expired", "event": "request.database_unreachable", "correlation_id": "e348482c-590e-4967-b643-33a67960731c", "project_id": "01a21ea7-0422-766f-885a-3037b21a81c6", "actor": "anonymous", "level": "warning", "timestamp": "2026-11-27T20:17:26.525508Z"}

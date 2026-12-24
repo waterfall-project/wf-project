@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # The chart of Waterfall (US-2800): linted and rendered in both tiers, its tests holding it against
-# the Compose of production; in the full tier, the three images built as images.yml publishes them,
-# never pushed, then the chart installed on a cluster of kind made for the job, bootstrapped, its
+# the Compose of production; in the full tier, the three images made as images.yml publishes them —
+# that of Keycloak loaded from the job keycloak-image of ci.yml, not built (#7273) —, never pushed,
+# then the chart installed on a cluster of kind made for the job, bootstrapped, its
 # API's liveness and the sign-in of its first administrator held (make check-chart); then, on a
 # cluster of its own, the version N upgraded to them under load, rolled back, and upgraded again
 # (US-2850, make chart-upgrade, in the job of kind only). Helm, kind and kubectl are downloaded at the
@@ -11,8 +12,8 @@
 #
 # The chart installs on two distributions of Kubernetes, without modification (WF-CMP-0020-A,
 # US-2810): kind, where the whole of the trial is held, and k3s, a Kubernetes of another make, by the
-# same values. Each is a job of its own, in parallel: each builds the three images, or takes them
-# from the cache.
+# same values. Each is a job of its own, in parallel: each builds the images of the front and of the
+# back, or takes them from the cache, and loads that of Keycloak.
 name: chart
 
 on:
@@ -40,7 +41,7 @@ jobs:
       matrix:
         distribution: [kind, k3s]
     runs-on: ubuntu-26.04
-    # The three images and the first start of Keycloak on the cluster are the longest of it.
+    # The images and the first start of Keycloak on the cluster are the longest of it.
     timeout-minutes: 40
     steps:
       # The job of k3s says so in its log, rather than pass green in silence (#5039).
@@ -76,9 +77,22 @@ jobs:
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
           cache-dependency-glob: tools/uv.lock
+      # The image of Keycloak keycloak-image built (ci.yml, #7273): make images tags it, and nothing
+      # is asked of Maven Central.
+      - if: inputs.tier == 'full'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: keycloak-image
+          path: ${{ runner.temp }}
+      - if: inputs.tier == 'full'
+        run: make load-keycloak
+        env:
+          KEYCLOAK_ARCHIVE: ${{ runner.temp }}/keycloak-image.tar
       - if: inputs.tier == 'full' || matrix.distribution == 'kind'
         run: make check-chart
         env:
+          # In the full tier, the image is loaded and make images does not build it (#7273).
+          WATERFALL_KEYCLOAK_LOADED: ${{ inputs.tier == 'full' && '1' || '' }}
           TIER: ${{ inputs.tier }}
           # The upgrade under load (US-2850) is run in the job of kind only, after its trial.
           CHART_TRIALS: ${{ matrix.distribution == 'k3s' && 'chart-trial-k3s' || 'chart-trial chart-upgrade' }}

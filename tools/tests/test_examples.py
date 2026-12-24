@@ -300,15 +300,14 @@ def test_a_pending_example_gone_from_the_document_or_pending_twice_is_a_problem(
 def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_the_lot_that_tests_it() -> (
     None
 ):
-    # The list « en attente » of US-4730/L1, less what L2, L3, L4 and US-4730c tested: the examples
-    # of EP-46 and EP-48, which each takes out with the story that delivers it.
+    # The list « en attente » of US-4730/L1, less what L2, L3, L4, US-4730c and US-5350 tested: the
+    # examples of EP-46, which it takes out with the stories that deliver them.
     keys = [each.key for each in examples.PENDING]
     assert set(keys) <= examples.FROZEN_PENDING
     assert len(keys) == len(set(keys))
     awaited = {
         "attend EP-46 (US-5240)": "US-5240",
         "attend EP-46 (US-5250)": "US-5250",
-        "attend EP-48 (US-5350)": "US-5350",
     }
     for each in examples.PENDING:
         assert each.lot == awaited[each.reason], each.key
@@ -326,5 +325,6 @@ def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_onl
     # which US-4730c tests, four of EP-46 and one of EP-48: 34; less the ten
     # US-4730/L3 gave their test, the update, the merge and the occurrence: 24; less the twelve
     # US-4730/L4 gave theirs, from the rates of an activity to the severity of a risk: 12; less the
-    # seven EP-45 delivered, which US-4730c gave theirs: 5.
-    assert len(examples.FROZEN_PENDING) <= 5
+    # seven EP-45 delivered, which US-4730c gave theirs: 5; less the hours a total counts, delivered
+    # by EP-48 (US-5350): 4.
+    assert len(examples.FROZEN_PENDING) <= 4

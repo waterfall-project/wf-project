@@ -22,7 +22,8 @@ d'EP-39 ») dans `epic/EP-39`. `1.8.0` depuis le contrat d'EP-45 (US-4910/L1, «
 le contrat d'EP-45 ») dans `main`, et depuis la reprise de main dans EP-39, qui réunit les deux
 `1.7.0` (« La version 1.8.0 : la reprise d'EP-44 dans EP-39 »), dans `epic/EP-39`. `1.9.0` depuis
 la reprise de main dans EP-39 après la livraison d'EP-45, qui réunit les deux `1.8.0` (« La version
-1.9.0 : la reprise d'EP-45 dans EP-39 »).
+1.9.0 : la reprise d'EP-45 dans EP-39 »). `1.10.0` depuis le contrat d'EP-48 (US-5340, « La version
+1.10.0 : le contrat d'EP-48 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -15965,6 +15966,61 @@ et chacun ajoute au catalogue des problèmes un code que l'autre ne connaît pas
 contrats sous le même numéro ; `2.0.0`, puisque la reprise ne retire rien — la seule modification
 cassante, `createRevision` en tâche de fond (C1 d'EP-45), est déjà dans le `1.8.0` de `main`. Les
 entrées historiques d'EP-45 et d'EP-39 gardent les numéros qu'elles disaient.
+
+### La version 1.10.0 : le contrat d'EP-48 (US-5340, #7095)
+
+**`info.version` passe de `1.9.0` à `1.10.0`** : un code d'erreur s'ajoute,
+`MILESTONE_SINGLE_DATE` (entrée suivante), et la règle d'`updateTaskFacet` pour un jalon en mode
+manuel change ce qu'un client lit sous les mêmes formes. Aucune forme ne change. Les descriptions
+des heures d'une grille (US-5350, #7095) et du détail du plan de charge (#7263, joint à la
+reprise de `main` par décision de l'auteur du 2026-12-23) entrent dans la même version. Écartées : `1.9.0` inchangée, quand un client recevrait un code et une règle nouveaux sous
+le même numéro ; `2.0.0`, sur le précédent de `1.8.0` — le front et le service se livrent ensemble,
+et le contrat n'a aucun client extérieur.
+
+`epic/EP-48` avait écrit cette version `1.9.0`, de `1.8.0` : EP-39 est entré dans `main` le premier
+sous ce numéro (#7196, « La version 1.9.0 : la reprise d'EP-45 dans EP-39 »), et EP-48 renumérote la
+sienne à sa reprise de `main` (US-5350b, #7252).
+
+### La date saisie sur un jalon en mode manuel (US-5340, #7095)
+
+Décision de l'auteur du 2026-12-19, portée par la spécification 1.0.16 (WF-PLA-0020, #7090). Le
+contrat ne disait pas ce que devient une date envoyée pour un jalon en mode manuel : le service
+gardait l'autre extrémité et recalculait la durée, ce qui en faisait une tâche. Désormais
+(`updateTaskFacet`, `TaskFacetUpdate`), le début ou la fin envoyé déplace le jalon entier, ses deux
+extrémités au même instant, et il reste un jalon. Sans heure, cet instant est le début de la
+journée travaillée, à la fin comme au début — l'exception que `WorkInstantWrite` nomme —, pour que
+le successeur fin à début commence le jour même ; avec une heure, il est à cette heure, bornée
+comme pour toute tâche. Un début et une fin envoyés ensemble passent s'ils donnent le même instant ;
+sinon, 422 `VALIDATION_FAILED`, `fields` sur `/finish/date`, motif nouveau `MILESTONE_SINGLE_DATE`,
+`params` nommant le jalon (`node_id`, `label`), rien n'étant écrit. Un jour chômé est refusé avant,
+par `NON_WORKING_DAY`, à chaque date envoyée. Le collage dit les mêmes motifs, par cellule. Écartés :
+réemployer `VALUE_OUT_OF_RANGE`, dont le message ne dit pas qu'il s'agit d'un jalon ; en faire une
+tâche ; garder la fin seule.
+
+Exemples engendrés par `wftools.mockmilestonedated` — à part de `mockgestures`, qui aurait passé les
+mille lignes : `task_milestone_dated`, « Fin du lot 3.2 » passé en mode manuel avec son seul début,
+le 24 mai 2027 ; `task_milestone_dates_refused`, un début le 24 et une fin le 28 envoyés ensemble.
+
+### Le total des heures d'une grille compte la quantité (US-5350, #7095)
+
+Décision de l'auteur du 2026-12-19, portée par la spécification 1.0.16 (WF-DEV-0050, #7091). Le
+contrat disait `NodeTotals.hours` la somme des heures des lignes retenues, sans dire lesquelles : le
+service sommait la charge unitaire, 10 h là où le plan de charge et le fichier du devis en comptent
+30 pour une ligne de quantité 3 (#6892). Désormais, `NodeTotals.hours` est la somme, sur les lignes
+retenues, de leur quantité multipliée par leur charge, une ligne sans charge comptant zéro ;
+`EstimateLineFacet.hours` se dit charge unitaire, et ne change pas. La règle vaut partout où
+`NodeTotals` est rendu — la lecture d'une structure, la réponse d'une écriture, la comparaison
+(`totals`, `base_totals`) —, et l'écart `NodeTotalsDelta.hours` la suit. Aucune forme ne change, et
+la version reste celle de l'entrée d'US-5340. Écartés : aucun total pour une grandeur unitaire ; une
+colonne « Heures totales » de plus ; laisser la comparaison sommer la charge unitaire.
+
+Les produits sont sommés exacts, comme la colonne « Heures totales » du fichier du devis les porte.
+Le plan de charge, lui, arrondit au centième celui de chaque ligne, au pair le plus proche : pour les
+lignes qu'il compte, aux mêmes grandeurs, les deux totaux peuvent différer en deçà du centième par
+ligne — 2,5 unités de 10,25 h font 25,625 h au pied de la grille et 25,62 h au plan de charge. Il peut
+compter d'autres lignes ou d'autres grandeurs : au reste à engager il écarte les lignes des tâches
+terminées, et sur le budget de référence il lit la quantité et la charge de référence d'une ligne qui
+les porte. Aucun calcul n'est changé.
 
 ## Organisation des fichiers
 

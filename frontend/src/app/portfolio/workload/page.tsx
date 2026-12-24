@@ -107,7 +107,7 @@ export default async function PortfolioWorkloadPage({
           retained={answer.scope.states}
           takes={TAKES}
           nodes={nodes}
-          view={{ horizon, threshold: threshold ?? answer.under_load_threshold }}
+          view={{ horizon: horizon ?? null, threshold: threshold ?? answer.under_load_threshold }}
           completedWithoutEffect="workload"
         />
         <WorkloadView workload={answer} />

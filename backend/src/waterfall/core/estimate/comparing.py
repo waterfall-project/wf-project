@@ -44,7 +44,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.estimate.indicating import natures_of
-from waterfall.core.estimate.reading import LineView, sort_lines
+from waterfall.core.estimate.reading import LineView, counted_hours, sort_lines
 from waterfall.core.estimate.uniting import (
     PREDECESSORS,
     TASK,
@@ -340,7 +340,7 @@ def _united(view: NodeView, written: Written) -> UnitedNode[UUID]:
             line.subproject_id,
             line.budgeted_amount,
             line.reestimated_amount,
-            line.hours or Decimal(0),
+            counted_hours(line.quantity, line.hours),
             line.base_amount,
         ),
     )

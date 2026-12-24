@@ -18,6 +18,9 @@
 #            `tests/test_x.py test_y` quand pytest ne passe pas par le fichier du test) ;
 #   lines    [première, dernière] : la ligne du test dans cet intervalle, à côté de `test` ;
 #   message  l'endroit et le message de l'échec, et le passage du journal qui le porte ;
+#   log      le journal entier du job, sans horodatage ni couleurs, pour un symptôme écrit hors du
+#            bloc de l'échec (le journal de l'API, par exemple) : il vaut alors pour tout échec du
+#            job, à resserrer par les autres motifs ;
 #   runs     les passages, par leur identifiant : obligatoire pour une régression.
 # La première entrée qui reconnaît un échec le classe ; aucune, et il est « à classer »
 # (`to classify`) : l'outil ne décide jamais seul. `class` vaut `known flakiness`
@@ -349,15 +352,6 @@ cause = "hypothèse : le test n'attend ni son `rerender` ni son `act` ; US-1920/
 
 [[known]]
 class = "known flakiness"
-family = "front / tests : borne du job"
-issue = "#5355"
-job = '^front / tests \(1/2\)$'
-runs = [46446983383]
-frequency = "1 passage : 46446983383 (2026-11-30, pr-5330, file d'`epic/EP-13`)"
-cause = "hypothèse : `Run make check-front-tests` de la moitié 1/2 a dépassé la borne de 10 min du job (annulé, « The job has exceeded the maximum execution time of 10m0s », journal indisponible) quand la moitié 2/2 finit en 4 min 53 s ; un worker de vitest suspendu ou un poste de la file saturé (#5355)"
-
-[[known]]
-class = "known flakiness"
 family = "gardes sans couverture"
 issue = "#904"
 job = '^front / tests \(lint\)$'
@@ -487,8 +481,12 @@ frequency = "1 passage le 2026-12-09 (48361154037, file d'`epic/EP-42`, pr-6059,
 cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchronisation (`File has unexpected size`), et `apt-get update` échoue sans reprise"
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
-# `keycloak-image`, et du job `production / trial`, dont `make check-production` construit la même
-# image par `make images` (la première entrée suit la cause, établie, de #5240 : la couche de
+# `keycloak-image`, seul à construire l'image au palier complet : `chart` et `production` la
+# chargent depuis US-5360e (#7273), et leurs passages d'avant restent dits dans la `frequency`. Ce
+# n'est vrai que des réfs qui ont repris ce lot : sur les autres (`main` jusqu'à la livraison
+# d'EP-48, les autres branches d'EPIC), `chart` et `production` construisent encore l'image, et une
+# telle expiration y sera rendue « à classer », ce que le lot accepte
+# (la première entrée suit la cause, établie, de #5240 : la couche de
 # préchauffage est rejouée dans la file, qui ne lit que le cache gha de sa réf et de main ; #5145
 # est fermée). Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
 # « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
@@ -505,10 +503,10 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
 issue = "#5240"
-job = '^(?:keycloak-image|production / trial|chart / check \((?:kind|k3s)\))$'
-step = 'build-keycloak|Run make check-production|Run make check-chart'
+job = '^keycloak-image$'
+step = 'build-keycloak'
 message = '''Maven Central did not give the dependencies within \d+ s at attempt \d'''
-frequency = "4 passages avec la borne d'US-2800/L11 (#5240 est close ; #7262 suit le seul job `keycloak / check`, corrigé par US-4830h #7267 ; `keycloak-image`, `chart` et `production` restent exposés, suivis par #7273) : le 2026-12-23 (51266346876, job 158360915903, `chart / check (k3s)`, étape `Run make check-chart`, file de `main`, pr-7233 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 241,1, 511,1 et 781,1 s, puis `failed to solve`), le 2026-12-23 (51266665803, job 158361917890, `keycloak-image`, étape `Run make build-keycloak`, file d'`epic/EP-36`, pr-7264 : couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,2 et 780,2 s, puis `failed to solve`), le 2026-11-30 (46530120000, job 142242011804, `chart / check (kind)`, étape `Run make check-chart`, file d'`epic/EP-37`, pr-5413 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) et le 2026-11-30 (46413787750, job 141831679272, `production / trial`, étape `Run make check-production`, file d'`epic/EP-13`, pr-5330 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) ; avant elle, 2 passages : le 2026-11-27 (45937626405, job 140305809510, `No plugin found for prefix 'dependency'` aux trois essais, à +2,3, 34,5 et 66,7 s, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183 : la couche se tait de 18:42:23 à l'annulation du job, 19:02:01, classé par l'entrée suivante)"
+frequency = "4 passages avec la borne d'US-2800/L11 (#5240 est close ; #7262 suit le seul job `keycloak / check`, corrigé par US-4830h #7267 ; depuis US-5360e #7287, qui ferme #7273, `chart` et `production` chargent l'image de `keycloak-image`, seul exposé sur les réfs qui ont repris ce lot) : le 2026-12-23 (51266346876, job 158360915903, `chart / check (k3s)`, étape `Run make check-chart`, file de `main`, pr-7233 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 241,1, 511,1 et 781,1 s, puis `failed to solve`), le 2026-12-23 (51266665803, job 158361917890, `keycloak-image`, étape `Run make build-keycloak`, file d'`epic/EP-36`, pr-7264 : couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,2 et 780,2 s, puis `failed to solve`), le 2026-11-30 (46530120000, job 142242011804, `chart / check (kind)`, étape `Run make check-chart`, file d'`epic/EP-37`, pr-5413 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) et le 2026-11-30 (46413787750, job 141831679272, `production / trial`, étape `Run make check-production`, file d'`epic/EP-13`, pr-5330 : `make images`, couche `[extension 4/6]`, « did not give the dependencies within 240 s » aux essais 1, 2 et 3, à 240,1, 510,1 et 780,1 s, puis `failed to solve`) ; avant elle, 2 passages : le 2026-11-27 (45937626405, job 140305809510, `No plugin found for prefix 'dependency'` aux trois essais, à +2,3, 34,5 et 66,7 s, classé par l'entrée de #4790), puis le 2026-11-28 (46177172625, job 141078606598, file d'`epic/EP-13`, pr-5183 : la couche se tait de 18:42:23 à l'annulation du job, 19:02:01, classé par l'entrée suivante)"
 cause = "hypothèse : Maven Central refuse ou ne répond pas, et Maven reprend sans rien écrire. Vu dans la file : trois échecs en 2,3 s sur un message de préfixe qui ne dit pas la réponse de Central (45937626405), une couche muette vingt minutes dont le journal ne dit pas pourquoi (46177172625). Reproduit localement, contre un faux dépôt : un 429 repris six fois en 210 s sans une ligne (ou plus, si la réponse porte un Retry-After), un dépôt muet qui échoue la requête au bout de 60 s, un 404 du greffon nommé par son préfixe qui donne le même message de préfixe et reste en cache dans le dépôt local. Ce que Central a répondu dans ces deux passages reste inconnu (`--quiet`, préfixe). US-2800/L11 borne chaque essai et le dit, nomme le greffon par ses coordonnées et redemande par `-U` : le prochain refus nommera son artefact et son statut"
 
 # La même expiration dans le job `keycloak / check`, quand `make check-keycloak` y construisait la
@@ -541,12 +539,15 @@ cause = "hypothèse : la même que l'entrée précédente, d'avant la borne d'US
 # « Could not find artifact …:jar:3.11.0 in central », et le dernier écrit « … at attempt N », sans
 # « within ». L'entrée de #4790 reconnaît ce message, mais pas ces jobs ; celle-ci les ajoute, et
 # suit la cause de #5240 : la file d'une branche dont la couche n'est pas dans `main` la rejoue.
+# Depuis US-5360e (#7273), ces jobs chargent l'image : l'entrée ne classe plus que son passage. Sur
+# les réfs qui n'ont pas repris ce lot, ils la construisent encore : un tel échec y sera « à classer ».
 [[known]]
 class = "infrastructure"
 family = "Maven Central, greffons de build-keycloak"
 issue = "#5240"
 job = '^chart / check \((?:kind|k3s)\)$'
 step = 'Run make check-chart'
+runs = [46587771018]
 message = '''Maven Central did not give the dependencies at attempt \d'''
 frequency = "1 passage : le 2026-12-01 (46587771018, chain n° 3893, job 142438081328, `chart / check (k3s)`, étape `Run make check-chart`, file d'`epic/EP-13`, pr-5419 : `make images`, couche `[extension 4/6]` de 06:07:58 à 06:09:03, « Could not find artifact org.apache.maven.plugins:maven-dependency-plugin:jar:3.11.0 in central » aux essais 1, 2 et 3, à 1,5, 33,0 et 64,5 s, puis `failed to solve` ; `chart / check (kind)` et `keycloak-image` du même passage réussis, l'artefact servi par Central à la relecture)"
 cause = "hypothèse : Maven Central, ou son CDN, répond 404 trois fois en une minute à un artefact qu'il sert par ailleurs ; la couche n'est rejouée que parce que la file d'`epic/EP-13` ne lit pas le cache gha où elle est construite (#5240, établie)"
@@ -785,104 +786,6 @@ message = "getByRole\\('grid', \\{ name: 'Comptes utilisateurs' \\}\\)"
 frequency = "1 passage, avant la référence : le 2026-11-01 (41319278707, #1807) ; aucun du 2026-11-05 au 2026-11-12"
 cause = "établie : `GET /reference/org-nodes` (#1807), lu par `readOrFail`, répond 404 — le service ne le servait pas encore — et `notFound()` remplace la page ; corrigé dans la pull request avant sa fusion (db6a135e). Le parcours attend depuis le titre de l'écran des comptes, qui dit « Introuvable » à sa place"
 
-# L'export PNG de la matrice des risques, dont le téléchargement n'arrive pas dans la file (#5028).
-[[known]]
-class = "known flakiness"
-family = "export PNG de la matrice des risques"
-issue = "#5028"
-job = '^service / paths'
-test = 'e2e/risks\.spec\.ts:235\b'
-message = 'Timeout 1000ms exceeded while waiting for event "download"'
-runs = [45791694546]
-frequency = "1 passage, le 2026-11-26 (45791694546, file d'`epic/EP-13`, pr-5024)"
-cause = "hypothèse : le rendu PNG de la matrice dépasse la seconde que chaque essai du `toPass` donne au téléchargement, et chaque nouveau clic relance un export qui n'aboutit pas"
-
-# Le tri par Entrée sur l'en-tête du devis, dont l'URL ne change pas dans la file (#5050).
-[[known]]
-class = "known flakiness"
-family = "le tri par Entrée sur l'en-tête du devis"
-issue = "#5050"
-job = '^service / paths'
-test = 'e2e/keyboard\.spec\.ts:84\b'
-message = 'expect\(page\)\.toHaveURL\(expected\) failed'
-runs = [45835940068]
-frequency = "1 passage, le 2026-11-26 (45835940068, file d'`epic/EP-13`, pr-5026)"
-cause = "hypothèse : sous la charge de la file, Entrée sur l'en-tête arrive avant que la grille du devis ait branché le tri au clavier, et l'URL ne change jamais"
-
-# L'import abandonné du parcours des échanges, relu en 404 au lieu d'`abandoned` (#5138).
-[[known]]
-class = "known flakiness"
-family = "exchanges, le détail de l'import abandonné relu en 404"
-issue = "#5138"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/exchanges\.spec\.ts:'
-lines = [497, 497]
-message = 'e2e/exchanges\.spec\.ts:614'
-runs = [45981157990]
-frequency = "1 passage, le 2026-11-27 (45981157990, file d'`epic/EP-13`, pr-5114)"
-cause = "hypothèse : le détail de l'import, relu après « Abandonner l'import », n'est plus lisible (404) et `toPass` répète le 404 jusqu'au délai"
-
-# Le parcours du risque d'un service, au-delà de son délai de 90 s, la base injoignable (#5177).
-[[known]]
-class = "known flakiness"
-family = "risques du service, le parcours dépasse son délai quand la base ne répond pas"
-issue = "#5177"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/risks-service\.spec\.ts:'
-lines = [16, 16]
-message = 'Test timeout of 90000ms exceeded'
-runs = [46060334276]
-frequency = "1 passage, le 2026-11-27 (46060334276, file d'`epic/EP-13`, pr-5171)"
-cause = "hypothèse : la base du service ne répond pas dans le délai de connexion (`psycopg.errors.ConnectionTimeout` dans le journal de l'API), et le parcours attend jusqu'à son délai de 90 s"
-
-# La grille du devis sans cellule active en 10 s, au départ de `tabIntoGrid` (#5346).
-[[known]]
-class = "known flakiness"
-family = "la grille du devis sans cellule active au départ du parcours au clavier"
-issue = "#5346"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/keyboard\.spec\.ts:187\b'
-message = 'expect\(locator\)\.toHaveCount\(expected\) failed'
-runs = [46424964724]
-frequency = "1 passage, le 2026-11-30 (46424964724, file d'`epic/EP-37`, pr-5344)"
-cause = "hypothèse : sous la charge de la file, la base répondant mal, la grille du devis ouverte hydratée n'a pas encore sa cellule active dans les 10 s"
-
-# L'essai du SIGINT relayé par l'outil des créneaux expire sous la charge de la file (#5790).
-[[known]]
-class = "known flakiness"
-family = "le SIGINT relayé de slots.py, l'essai attend son fils au-delà de 60 s"
-issue = "#5790"
-job = '^tools / (?:check|tests(?: \(\d+/\d+\))?)$'
-test = 'tests/test_slots\.py\S* test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
-message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
-runs = [47621477967]
-frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"
-cause = "hypothèse : sous la charge de la file, le SIGINT arrive à l'outil avant qu'il ait installé son relais, ou n'atteint pas le fils, qui dort alors ses 60 s"
-
-# La saisie d'une ligne entière du devis, dont la ligne suivante reste hors du viewport dans la file (#5859).
-[[known]]
-class = "known flakiness"
-family = "la saisie d'une ligne entière du devis, la ligne suivante hors du viewport"
-issue = "#5859"
-job = '^e2e / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/entry\.spec\.ts:141\b'
-message = 'toBeInViewport\(\) failed'
-runs = [47692898443]
-frequency = "1 passage, le 2026-12-06 (47692898443, file d'`epic/EP-35`, pr-5855)"
-cause = "hypothèse : sous la charge de la file, le défilement de la grille virtualisée ne rattrape pas le focus de la ligne suivante avant l'attente du viewport"
-
-# L'ouverture d'une révision n'atteint pas `?revision_id=` en 15 s, au départ d'un parcours (#5705).
-[[known]]
-class = "known flakiness"
-family = "l'ouverture d'une révision n'atteint pas son adresse en 15 s"
-issue = "#5705"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/exchanges\.spec\.ts:385\b'
-message = 'e2e/own-project\.ts:186\b'
-runs = [47375200842]
-frequency = "1 passage, le 2026-12-04 (47375200842, file d'`epic/EP-31`, pr-5702)"
-cause = "hypothèse : sous la charge de la file, la navigation vers la révision ouverte (« Ouvrir la révision ») dépasse les 15 s de l'attente de `openRevision`"
-
 # Le choix « Remplacer les valeurs » du dialogue « Coller depuis un tableur » ne prend pas le clic (#6033).
 [[known]]
 class = "known flakiness"
@@ -895,32 +798,6 @@ message = 'locator\.check: Clicking the checkbox did not change its state'
 runs = [48269464266, 48753699296]
 frequency = "2 passages (48269464266, file d'`epic/EP-42`, pr-6027 ; 48753699296, file d'`epic/EP-42`, pr-6223 ; `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152 de ces passages, avant US-3990b ; le `check()` est aujourd'hui à la ligne 160)"
 cause = "hypothèse : le plan du premier jugement arrive entre la vérification de stabilité et le clic, le dialogue centré grandit et les radios se déplacent, le clic tombe à côté ou sur « Insérer », que `onValueChange` ignore ; non mesurée faute de trace ; le parcours attend le plan rendu (US-3990b, #6273)"
-
-# Le clic sur « Créer » ne soumet pas le formulaire du premier parcours d'un worker froid (#6034).
-[[known]]
-class = "known flakiness"
-family = "le clic sur « Créer » d'un compte ne soumet pas le formulaire, premier parcours d'un worker froid"
-issue = "#6034"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-step = 'e2e-service'
-test = 'e2e/service/administrator-path\.spec\.ts:44\b'
-message = 'toHaveText\(expected\) failed'
-runs = [48269464266]
-frequency = "1 passage (48269464266, file d'`epic/EP-42`, pr-6027, `service / paths (3/4)`, `administrator-path.spec.ts:44` à la ligne 69, `Commandes des comptes` vide en 15000 ms)"
-cause = "hypothèse : le clic sur « Créer » ne soumet pas le formulaire, premier test d'un worker froid : aucun POST /users de ce compte n'a atteint l'API"
-
-# Les deux tests de la garde des touches du front dépassent la borne de 5 s de vitest sous la couverture (#6111).
-[[known]]
-class = "known flakiness"
-family = "la garde des touches du front dépasse la borne de 5 s de vitest sous la couverture"
-issue = "#6111"
-job = '^front / tests \(\d+/\d+\)$'
-step = 'coverage-front'
-test = 'src/components/commands/shortcuts-guard\.test\.ts'
-message = 'TestTimeoutError: Test timed out in 5000ms'
-runs = [48460127528]
-frequency = "1 passage (48460127528, file d'`epic/EP-42`, pr-6107, `front / tests (1/2)`, deux tests de `shortcuts-guard.test.ts` à 5000 ms)"
-cause = "hypothèse : la garde lit et analyse les sources du front en une passe synchrone qui dépasse 5 s sous la charge de la couverture, sur un runner de la file"
 
 # L'arrêt de Redis dans le parcours du mode dégradé : le worker et la restauration, qui s'arrêtent avec Redis, sont relancés par Docker pendant que Chromium suit la redirection de la page de connexion (#6145).
 [[known]]
@@ -947,28 +824,6 @@ runs = [48689060952, 48689666903]
 frequency = "2 passages le 2026-12-11 vers 01:25 UTC (48689060952, #6197 ; 48689666903, #6191)"
 cause = "hypothèse : le test dépend de l'heure réelle de son exécution ; l'échéance de la lecture planifiée, calculée depuis l'installation, tombe autrement quand le passage tourne vers 1 h 25 UTC"
 
-# Le téléchargement de l'artefact `keycloak-image` par un morceau de `service / paths` échoue après cinq essais (#6203).
-[[known]]
-class = "infrastructure"
-family = "GitHub Actions, artefacts"
-issue = "#6203"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
-frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
-cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"
-
-# Le lien remplacé du mot de passe ouvre la page d'erreur générique du royaume, sans son message (#6077).
-[[known]]
-class = "known flakiness"
-family = "le lien remplacé du mot de passe montre la page d'erreur générique du royaume"
-issue = "#6077"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/service/password\.spec\.ts:66\b'
-message = 'password\.spec\.ts:77\b|Ce lien a été remplacé par un plus récent'
-runs = [48388884141]
-frequency = "1 passage, le 2026-12-09 (48388884141, file d'`epic/EP-43`, pr-6048)"
-cause = "hypothèse : course entre l'émission du second lien et la lecture du premier, que le royaume ne reconnaît pas encore comme remplacé et sert par sa page d'erreur générique"
-
 # Le rattachement d'un compte au « Service des achats » écrit, la cellule relue sur « Aucun » (#4140).
 [[known]]
 class = "known flakiness"
@@ -990,6 +845,26 @@ issue = "#6768"
 job = '^production / trial$'
 step = 'Run make check-production|production-trial'
 message = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
-runs = [50354504434]
-frequency = "1 passage, le 2026-12-18 (50354504434, job 155340843061, file d'`epic/EP-45`, pr-6765)"
-cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte"
+runs = [50354504434, 51408936676]
+frequency = "2 passages (50354504434, le 2026-12-18, job 155340843061, file d'`epic/EP-45`, pr-6765 ; 51408936676, le 2026-12-23, job 158848311381, file d'`epic/EP-48`, pr-7300)"
+cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte. Correction : US-5160b (#6825), dans `main`, et dans `epic/EP-48` depuis US-5350b (#7252)"
+
+# La base qui refuse la connexion un instant dans `service / paths` (#7271, #5177) : l'API journalise
+# `request.database_unreachable` (`ConnectionTimeout`) et répond 503. Ce journal est imprimé par une
+# étape suivante, hors du bloc de Playwright : `log` le lit dans le journal entier du job, quel que
+# soit le parcours (#7299). Les deux termes sont pris dans le même événement, une ligne du journal.
+# Aucun parcours n'arrête la base (`e2e/service/components.ts` : Redis, l'annuaire, le worker, la
+# restauration), et les journaux de deux jobs `service / paths (4/4)` qui ont joué la restauration
+# et le mode dégradé (149031549859, passage 48511428358 ; 149186435537, passage 48555973231) ne
+# portent aucun `database_unreachable`. Limite : tout échec d'un job dont le journal porte ce refus
+# est classé ici, une régression du même job comprise ; la relire quand le parcours en échec ne
+# tient pas à la base. Le refus n'a pas été reproduit : le retrait ou
+# le maintien de la mesure `E2E_LOAD` est suivi par #7298.
+[[known]]
+class = "known flakiness"
+family = "la base refuse la connexion un instant dans service / paths"
+issue = "#7271"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+log = '"reason": "\(psycopg\.errors\.ConnectionTimeout\)[^\n]*"event": "request\.database_unreachable"'
+frequency = "2 passages (46060334276, le 2026-11-27, file d'`epic/EP-13`, pr-5171, `risks-service.spec.ts:16` ; 51270439510, le 2026-12-23, job 158375065029, file d'`epic/EP-48`, pr-7265, `planning-service.spec.ts:657`)"
+cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s toutes origines confondues (Keycloak, worker, `psql` des parcours et de la mesure compris, pas le seul pool de l'API). L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"

@@ -249,7 +249,7 @@ describe("the grids of the settings of a project", () => {
     page.search = "subproject_search=SP";
     const { rerender } = render(settings());
     await openFilters("Contributeurs");
-    await pick("Filtrer par qualité", "Contributeur");
+    await pick("Filtrer par qualité", "Participant");
     expect(lastAddress()).toBe(`${PATH}?subproject_search=SP&contributor_kinds=contributor`);
     page.search = "subproject_search=SP&contributor_kinds=contributor";
     rerender(

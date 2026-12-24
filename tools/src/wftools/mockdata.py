@@ -58,7 +58,8 @@ of the grids, made on that core or on the structure of a thousand tasks, written
 a task, by ``wftools.mockgestures`` (EP-15/US-0460) — those of the estimate made on the amendment 2
 by ``wftools.mockamendmentwrites`` (#1214) —, and the refusals of a paste and of an import, by
 ``wftools.mockexchanges`` (EP-15/US-0460), and those of a date on a day without hours of work,
-refused entered and kept imported, by ``wftools.mocknonworking`` (#1271); and the answers of the
+refused entered and kept imported, by ``wftools.mocknonworking`` (#1271), and those of the date of
+a milestone in manual mode, by ``wftools.mockmilestonedated`` (US-5340); and the answers of the
 entries of a risk, by ``wftools.mockriskwrites`` (EP-15/US-0520); and the revisions of the witness
 while the designation of its reference is open, by ``wftools.mockcycle`` (US-0490/L2); and its exit,
 its code refused and its readings by the quality of its reader, by ``wftools.mockproject``
@@ -116,6 +117,7 @@ from wftools import (
     mockimportfindings,
     mockkanban,
     mocklists,
+    mockmilestonedated,
     mocknonworking,
     mockopportunity,
     mockownestimate,
@@ -230,6 +232,7 @@ def named() -> dict[str, JsonObject]:
         **mockexchanges.examples(),
         **mockpasting.examples(),
         **mocknonworking.examples(),
+        **mockmilestonedated.examples(),
         **mockamendment.examples(marked["revision_marked"]),
         **mocksnapshot.examples(marked),
         **mockhistory.examples(),
@@ -290,9 +293,10 @@ def wiring_completed() -> tuple[Task, ...]:
     """Return the core with the wiring of the cabinets declared completed today, by hand.
 
     Its finish is the day of the gesture, never later (WF-PLA-0130); the factory acceptance, a
-    milestone whose one predecessor it is, keeps its date of 30 June, entered by hand, and is
-    not started: its predecessors completed, nothing completes it by itself, and the Kanban
-    invites one to (WF-RAE-0030).
+    milestone whose one predecessor it is, is in manual mode on 30 June, the date the computation
+    gave it when it was put in that mode, at the end of the day (US-5340), and is not started: its
+    predecessors completed, nothing completes it by itself, and the Kanban invites one to
+    (WF-RAE-0030).
     """
     declared = (date(2026, 5, 4), TODAY.date())
     acceptance = (date(2026, 6, 30), date(2026, 6, 30))

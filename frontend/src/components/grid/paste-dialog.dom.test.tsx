@@ -11,7 +11,7 @@ import { forgetMessages, readMessages } from "@/components/notices/message-histo
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import { expectAccessible } from "@/test/axe";
-import { example } from "@/test/fixtures";
+import { example, type Problem } from "@/test/fixtures";
 import { ROW, UNKNOWN } from "@/test/paste-grid";
 
 import type { PastePlan, PasteRejection } from "./columns";
@@ -409,6 +409,50 @@ describe("the refusal of a row that puts a task under a milestone", () => {
       shown.unmount();
     }
   });
+});
+
+describe("the refusal of a row that gives a milestone two dates", () => {
+  it.each([
+    ["fr", /Un jalon n’a qu’une date\s: son début et sa fin ne peuvent pas différer\.$/],
+    ["en", /A milestone has a single date: its start and its finish cannot differ\.$/],
+  ] as const)(
+    "is told by the rule in the plan of a paste, in %s [WF-PLA-0020-A]",
+    (locale, sentence) => {
+      // A counterfactual variant of `paste_plan_unknown_category`: its refusal is the one of the
+      // contract for two dates sent for a milestone (`task_milestone_dates_refused`).
+      const unknown = example("paste_plan_unknown_category") as PastePlan;
+      const { fields } = example("task_milestone_dates_refused") as Problem;
+      const rejected: PasteRejection[] = (fields ?? []).map(({ code, params }) => ({
+        row: 1,
+        column: "finish",
+        code,
+        ...(params === undefined ? {} : { params }),
+      }));
+      expect(rejected).toHaveLength(1);
+      inLanguage(
+        <PasteDialog
+          pasting={{
+            block: UNKNOWN,
+            width: 4,
+            mode: "replace",
+            target: report.target,
+            plan: { ...unknown, rejected },
+            shown: [],
+            source: undefined,
+            foreign: false,
+            applying: false,
+          }}
+          onApply={vi.fn()}
+          onAbandon={vi.fn()}
+          onMode={vi.fn()}
+          onClosed={vi.fn()}
+        />,
+        locale,
+      );
+      const row = within(screen.getByRole("dialog")).getByRole("listitem");
+      expect(row.firstElementChild).toHaveTextContent(sentence);
+    },
+  );
 });
 
 describe("the report of a paste says where each column of the block goes [WF-IHM-0050-A]", () => {

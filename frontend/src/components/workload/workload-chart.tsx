@@ -42,7 +42,14 @@ import { CalculationDate } from "@/components/context/indicator";
 import { Signal } from "@/components/signal/signal";
 import { formatDecimal, formatLocale, formatMonth } from "@/i18n/format";
 
-import { alignedLoad, monthTooltip, monthTotals, stackedRoles } from "./stacked-load";
+import {
+  alignedLoad,
+  LEGEND_BAND,
+  monthTooltip,
+  monthTotals,
+  stackedRoles,
+  totalsLayout,
+} from "./stacked-load";
 
 /** The workload of a project, as the API computes it. */
 export type WorkloadPlan = components["schemas"]["WorkloadPlan"];
@@ -123,6 +130,7 @@ export function WorkloadChart({ workload, provenance }: WorkloadChartProps) {
       // The stack reads a value where the contract names hours: the same strings, only aligned.
       const stacked = alignedLoad(roles, "hours");
       const monthly = totals.map(({ month, hours }) => ({ month, value: hours }));
+      const { room } = totalsLayout(monthly, (value) => formatDecimal(value, locale));
       return {
         // Its axis of time is in UTC: its ticks too (`timeAxis`).
         useUTC: true,
@@ -130,7 +138,9 @@ export function WorkloadChart({ workload, provenance }: WorkloadChartProps) {
         // The legend names the roles, at the top left (`Chart`).
         legend: { top: 0, data: roles.map((role) => role.label) },
         // No name at the end of a series: the bars need no room on their right.
-        grid: { left: 56, right: 24, top: 48, bottom: 32 },
+        grid: { left: 56, right: 24, top: LEGEND_BAND + room, bottom: 32 },
+        // The totals stay under a legend of several lines too (#7316).
+        plotBand: room,
         xAxis: timeAxis(palette, formatLocale(locale), months, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),

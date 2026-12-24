@@ -272,7 +272,7 @@ test("a project, its settings and its lifecycle show what the fake back serves, 
   ).toBeVisible();
   const contributors = main.getByRole("grid", { name: "Contributeurs" });
   await expect(
-    contributors.getByRole("row", { name: /Alix Moreau\s+Contributeur\s+Désactivé/ }),
+    contributors.getByRole("row", { name: /Alix Moreau\s+Participant\s+Désactivé/ }),
   ).toBeVisible();
   await expect(main.getByRole("treegrid", { name: "Lotissement" })).toBeVisible();
   // The commands the project lists: its modification, those of its sub-projects and of its
@@ -788,7 +788,7 @@ test("the contributors of a project created are written on the screen, the quali
     const contributors = page.getByRole("main").getByRole("region", { name: "Contributeurs" });
     const grid = contributors.getByRole("grid", { name: "Contributeurs" });
     await expect(grid.getByRole("row").last()).toHaveText("2 contributeurs", { timeout: WORKING });
-    await expect(grid.getByRole("row", { name: /Contributeur/ })).toHaveCount(1);
+    await expect(grid.getByRole("row", { name: /Participant/ })).toHaveCount(1);
 
     await contributors.getByRole("button", { name: "Modifier les contributeurs" }).click();
     const list = page.getByRole("dialog", { name: "Modifier les contributeurs" });
@@ -805,7 +805,7 @@ test("the contributors of a project created are written on the screen, the quali
     await expect(grid.getByRole("row", { name: /Chef de projet/ })).toHaveCount(2, {
       timeout: WORKING,
     });
-    await expect(grid.getByRole("row", { name: /Contributeur/ })).toHaveCount(0);
+    await expect(grid.getByRole("row", { name: /Participant/ })).toHaveCount(0);
     await expect(grid.getByRole("row").last()).toHaveText("2 contributeurs");
   } finally {
     await calls.dispose();

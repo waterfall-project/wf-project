@@ -72,6 +72,7 @@ class ErrorCode(StrEnum):
     NODE_NOT_SIBLING = "NODE_NOT_SIBLING"
     MILESTONE_HAS_NO_SUBTASK = "MILESTONE_HAS_NO_SUBTASK"
     MILESTONE_REQUIRED = "MILESTONE_REQUIRED"
+    MILESTONE_SINGLE_DATE = "MILESTONE_SINGLE_DATE"
     UNKNOWN_TIMELINE = "UNKNOWN_TIMELINE"
     UNKNOWN_RISK = "UNKNOWN_RISK"
     DUPLICATE_PREDECESSOR = "DUPLICATE_PREDECESSOR"
@@ -4235,7 +4236,7 @@ class ComparedEstimateLineFacet(ContractModel):
     hours: Annotated[
         Hours | None,
         Field(
-            description="The effort of a labour line; null for a line without a role, which carries none (WF-DEV-0020)."
+            description="The unit effort of a labour line, as entered: that of one unit of its quantity. The totals count it multiplied by the quantity (`NodeTotals.hours`, WF-DEV-0050; #7095). Null for a line without a role, which carries none (WF-DEV-0020)."
         ),
     ] = None
     unit_disbursement: Annotated[
@@ -4997,7 +4998,7 @@ class EstimateLineFacet(ContractModel):
     hours: Annotated[
         Hours | None,
         Field(
-            description="The effort of a labour line; null for a line without a role, which carries none (WF-DEV-0020)."
+            description="The unit effort of a labour line, as entered: that of one unit of its quantity. The totals count it multiplied by the quantity (`NodeTotals.hours`, WF-DEV-0050; #7095). Null for a line without a role, which carries none (WF-DEV-0020)."
         ),
     ] = None
     unit_disbursement: Annotated[

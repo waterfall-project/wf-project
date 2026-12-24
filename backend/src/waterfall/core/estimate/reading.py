@@ -198,8 +198,12 @@ _LINE_COLUMNS = (
 
 
 class _Figures(NamedTuple):
-    """What a line counts in the totals, as columns: its hours, its amounts, its year."""
+    """What a line counts in the totals, as columns: its quantity, its hours, its amounts, its year.
 
+    The hours are those of one unit: ``counted_hours`` gives what they count.
+    """
+
+    quantity: Decimal
     hours: Decimal | None
     base_amount: Decimal
     budgeted_amount: Decimal | None
@@ -212,10 +216,19 @@ def budgeted_of(line: LineColumns | _Figures) -> Decimal:
     return line.reestimated_amount if line.budgeted_amount is None else line.budgeted_amount
 
 
+def counted_hours(quantity: Decimal, hours: Decimal | None) -> Decimal:
+    """Give the hours a line counts in a total: its quantity times its hours (WF-DEV-0050; #7095).
+
+    Nought for a line without hours. The line itself presents its hours, those of one unit; the
+    workload counts the same product (``workloading``). ``line_tallies`` sums it in its statement.
+    """
+    return Decimal(0) if hours is None else quantity * hours
+
+
 def _amounts(line: LineColumns | _Figures) -> Amounts:
-    """Give what a line counts in the totals: its hours, its three amounts, its year."""
+    """Give what a line counts in the totals: ``counted_hours``, its three amounts, its year."""
     return Amounts(
-        line.hours or Decimal(0),
+        counted_hours(line.quantity, line.hours),
         line.base_amount,
         budgeted_of(line),
         line.reestimated_amount,
@@ -251,7 +264,7 @@ def rows_of(session: Session, project_id: UUID, node_ids: Collection[UUID]) -> l
 def totals_of(
     session: Session, project_id: UUID, node_ids: Collection[UUID]
 ) -> dict[UUID, Amounts]:
-    """Give the figures of each line named: its hours, its three amounts, its year.
+    """Give what each line named counts: ``counted_hours``, its three amounts, its year.
 
     Read as columns, not as lines of the session: a reading of a whole structure asks them of
     every line before it reads the lines it returns, and a line made an object of the session
@@ -262,6 +275,7 @@ def totals_of(
     rows = session.execute(
         select(
             EstimateLine.node_id,
+            EstimateLine.quantity,
             EstimateLine.hours,
             EstimateLine.base_amount,
             EstimateLine.budgeted_amount,

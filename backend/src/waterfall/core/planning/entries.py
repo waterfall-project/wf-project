@@ -50,6 +50,7 @@ NON_WORKING_DAY = "NON_WORKING_DAY"
 COMPUTED_VALUE = "COMPUTED_VALUE"
 SUMMARY_TASK_DERIVED = "SUMMARY_TASK_DERIVED"
 FIELD_NOT_ACCEPTED = "FIELD_NOT_ACCEPTED"
+MILESTONE_SINGLE_DATE = "MILESTONE_SINGLE_DATE"
 AUTOMATIC = "automatic"
 MANUAL = "manual"
 # A task created without a duration lasts a day (WF-DEV-0050, WF-RAE-0040).
@@ -250,9 +251,13 @@ def _derived[N: NodeColumns, T: TaskColumns](
 
 
 def _ends(
-    entry: TaskEntry, mode: str, calendar: Calendar
+    entry: TaskEntry, mode: str, calendar: Calendar, *, milestone: bool
 ) -> tuple[dict[str, WorkInstant], list[FieldError]]:
-    """Judge the dates a modification sends: a manual task's alone are entered (WF-PLA-0020)."""
+    """Judge the dates a modification sends: a manual task's alone are entered (WF-PLA-0020).
+
+    Either end of a milestone, sent without its hours, begins its day: it is one instant, and its
+    successor linked finish to start begins the same day.
+    """
     ends: dict[str, WorkInstant] = {}
     faults: list[FieldError] = []
     for end, given in (("start", entry.start), ("finish", entry.finish)):
@@ -263,11 +268,25 @@ def _ends(
         elif given is None:
             faults.append(FieldError(f"/{end}", VALUE_REQUIRED))
         else:
-            instant, wrong = _instant(given, calendar, f"/{end}", finish=end == "finish")
+            closing = end == "finish" and not milestone
+            instant, wrong = _instant(given, calendar, f"/{end}", finish=closing)
             faults += wrong
             if instant is not None:
                 ends[end] = instant
     return ends, faults
+
+
+def _single_date(milestone: tuple[UUID, str], ends: dict[str, WorkInstant]) -> WorkInstant:
+    """Give the one instant the dates sent place a manual milestone at (WF-PLA-0020).
+
+    ``milestone`` its node and its label, which the refusal of two different instants names.
+    """
+    instant, *others = ends.values()
+    if any(other != instant for other in others):
+        node_id, label = milestone
+        named = {"node_id": str(node_id), "label": label}
+        _refuse([FieldError("/finish/date", MILESTONE_SINGLE_DATE, named)])
+    return instant
 
 
 def judged_change[N: NodeColumns, T: TaskColumns](
@@ -275,7 +294,8 @@ def judged_change[N: NodeColumns, T: TaskColumns](
 ) -> Facet:
     """Judge what a modification sends of the time of a task; give what it leaves of it.
 
-    On a tree of objects of the session, or of rows (``read_inert``).
+    On a tree of objects of the session, or of rows (``read_inert``). A date sent for a manual
+    milestone moves the whole of it, its duration left nought: no date makes a task of it.
     """
     task, sent = tree.tasks[node_id], entry.sent
     start = WorkInstant(task.start_date, task.start_hours)
@@ -284,20 +304,24 @@ def judged_change[N: NodeColumns, T: TaskColumns](
     if tree.is_summary(node_id):
         _refuse(_derived(tree, node_id, sent))
         return current
+    milestone = tree.is_milestone(node_id)
     faults: list[FieldError] = []
     if "scheduling_mode" in sent and entry.scheduling_mode is None:
         faults.append(FieldError("/scheduling_mode", VALUE_REQUIRED))
     mode = entry.scheduling_mode or current.scheduling_mode
     if "duration" in sent:
-        if tree.is_milestone(node_id):
+        if milestone:
             faults.append(FieldError("/duration", FIELD_NOT_ACCEPTED))
         else:
             faults += _duration(entry.duration, "/duration")
-    ends, wrong = _ends(entry, mode, calendar)
+    ends, wrong = _ends(entry, mode, calendar, milestone=milestone)
     _refuse(faults + wrong)
     duration = entry.duration if "duration" in sent and entry.duration else current.duration
     if mode == AUTOMATIC:
         return replace(current, scheduling_mode=AUTOMATIC, duration=duration)
+    if ends and milestone:
+        instant = _single_date((node_id, task.label), ends)
+        return Facet(MANUAL, current.duration, instant, instant)
     if ends:
         start, finish = ends.get("start", start), ends.get("finish", finish)
         _refuse(_ordered(start, finish, "/finish"))

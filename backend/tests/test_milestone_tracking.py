@@ -30,7 +30,7 @@ from milestone_tracking_support import (
     months,
     points,
 )
-from nodes_support import refusal
+from nodes_support import put_facts, refusal
 from projects_support import PROJECTS
 from projects_support import scene as make_scene
 from sqlalchemy import func, select
@@ -355,16 +355,20 @@ def test_an_inscription_left_on_a_task_that_ceased_to_be_a_milestone_is_not_rend
     project: Project,
 ) -> None:
     # #2498: ``setNodeTracking`` refuses an inscription on a task that is no milestone at its entry
-    # alone. The milestone given a duration of five days — dated manually from Monday to Friday —
-    # is no longer one: it is not rendered, its inscription stays in the base, and the milestone
-    # beside it is.
+    # alone. The milestone given a duration of five days — around the service, as an import of a
+    # planning writes it: no date entered makes a task of a milestone (US-5340) — is no longer one:
+    # it is not rendered, its inscription stays in the base, and the milestone beside it is.
     review_at(project, START, JUNE_30, "v1")
     assert labelled(project.diagram(START + timedelta(days=1))) == [STUDIES, DELIVERY]
-    project.tree.changed(
-        project.node(STUDIES),
+    put_facts(
+        project.stage,
+        project.node(STUDIES)["node_id"],
         scheduling_mode="manual",
-        start={"date": "2027-01-11"},
-        finish={"date": "2027-01-15"},
+        duration_value=5,
+        start_date=date(2027, 1, 11),
+        start_hours=0,
+        finish_date=date(2027, 1, 15),
+        finish_hours=8,
     )
     assert project.node(STUDIES)["task"]["duration"] == {"value": "5", "unit": "d"}
     assert labelled(project.diagram(START + timedelta(days=2))) == [DELIVERY]

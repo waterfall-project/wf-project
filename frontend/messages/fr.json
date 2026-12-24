@@ -677,7 +677,6 @@
     "filter": "Filtrer par état",
     "everyState": "Tous les états",
     "filters": {
-      "toggle": "Filtres des colonnes",
       "zone": "Filtrer par zone",
       "zoneChip": "Zone de la matrice",
       "everyZone": "Toutes les zones",
@@ -1006,7 +1005,7 @@
     "cashOut": {
       "chartTitle": "Décaissements par mois",
       "exportTitle": "Décaissements du portefeuille par mois",
-      "description": "Lecture en décaissements de la courbe en S du portefeuille : les décaissements passés, sommes des coûts réels des projets par mois de date de pièce décalée, et les décaissements à venir, sommes de leurs projections décalées, mois par mois.",
+      "description": "Lecture en décaissements de la courbe en S du portefeuille : les décaissements passés, sommes des coûts réels des projets par mois de date de pièce, et les décaissements à venir, sommes de leurs projections décalées, mois par mois.",
       "month": "Mois",
       "past": "Décaissé",
       "forecast": "À décaisser",
@@ -1695,7 +1694,7 @@
       "help": "Retire ce contributeur de la liste à enregistrer."
     },
     "contributorInscribe": {
-      "help": "Ajoute ce compte à la liste à enregistrer, comme contributeur."
+      "help": "Ajoute ce compte à la liste à enregistrer, comme participant."
     },
     "breakdownWorkPackage": {
       "help": "Ajoute un lot au lotissement du projet."
@@ -1834,7 +1833,7 @@
         "help": "Nombre d’unités de la ligne."
       },
       "hours": {
-        "help": "Charge de la ligne, en heures."
+        "help": "Charge unitaire de la ligne, en heures : celle d’une unité de sa quantité. Le total compte la charge de chaque ligne multipliée par sa quantité."
       },
       "unitDisbursement": {
         "help": "Débours d’une unité, hors charge de travail."
@@ -1869,10 +1868,10 @@
         "help": "Durée de la tâche, dans l’unité choisie."
       },
       "startDate": {
-        "help": "Date de début de la tâche, calculée par le serveur d’après ses liens et le calendrier."
+        "help": "Date de début de la tâche : calculée par le serveur d’après ses liens et le calendrier en mode automatique, saisie en mode manuel ; celle d’une récapitulative vient de ses subordonnées."
       },
       "finishDate": {
-        "help": "Date de fin de la tâche, calculée par le serveur d’après sa durée et le calendrier."
+        "help": "Date de fin de la tâche : calculée par le serveur d’après sa durée et le calendrier en mode automatique, saisie, ou déduite de la durée saisie, en mode manuel ; celle d’une récapitulative vient de ses subordonnées."
       },
       "progress": {
         "help": "Avancement de la tâche : à faire, en cours ou terminée."
@@ -1925,7 +1924,7 @@
         "help": "Quantité de la ligne au reste à engager précédent."
       },
       "previousHours": {
-        "help": "Charge de la ligne, en heures, au reste à engager précédent."
+        "help": "Charge unitaire de la ligne, en heures, au reste à engager précédent."
       },
       "previousUnitDisbursement": {
         "help": "Débours unitaire de la ligne au reste à engager précédent."
@@ -1937,7 +1936,7 @@
         "help": "Quantité restant à engager sur la ligne."
       },
       "hours": {
-        "help": "Charge restant à engager sur la ligne, en heures."
+        "help": "Charge unitaire restant à engager sur la ligne, en heures : celle d’une unité de sa quantité. Le total compte la charge de chaque ligne multipliée par sa quantité."
       },
       "unitDisbursement": {
         "help": "Débours unitaire de la ligne, réestimé."
@@ -1957,13 +1956,13 @@
         "help": "Probabilité que le risque survienne, en pourcentage."
       },
       "severity": {
-        "help": "Gravité : ce que coûterait le risque s’il survenait, le total de son chiffrage, calculé par le serveur."
+        "help": "Gravité : ce que coûterait le risque s’il survenait, l’écart net que son chiffrage fait au projet, lignes de provision exclues, calculé par le serveur."
       },
       "provisionAmount": {
         "help": "Provision : pour un risque identifié, la gravité pondérée par la probabilité ; pour un risque survenu ou écarté, la provision qu’il portait dans la révision de référence. Calculée par le serveur."
       },
       "occurrenceCost": {
-        "help": "Coût à la survenance d’un risque survenu : le total de son chiffrage quand il a été déclaré survenu, que ni les réestimations ni la terminaison de ses tâches ne changent. Calculé par le serveur."
+        "help": "Coût à la survenance d’un risque survenu : la gravité du risque quand il a été déclaré survenu, que ni les réestimations ni la terminaison de ses tâches ne changent. Calculé par le serveur."
       },
       "occurredReestimatedAmount": {
         "help": "Réestimé d’un risque survenu : la somme des montants réestimés courants des lignes qui en sont issues, en regard du coût à la survenance pour en montrer la dérive. Une information, calculée par le serveur, hors de l’écart de couverture."
@@ -2287,7 +2286,7 @@
         "help": "Nom du compte du contributeur."
       },
       "kind": {
-        "help": "Qualité du contributeur : chef de projet, qui paramètre le projet, ou contributeur."
+        "help": "Qualité du contributeur : chef de projet, qui paramètre le projet, ou participant."
       },
       "account": {
         "help": "État du compte, actif ou désactivé ; un compte désactivé reste inscrit."
@@ -2333,7 +2332,7 @@
         "help": "La date de fin de la tâche."
       },
       "hours": {
-        "help": "La charge du rôle sur la tâche, en heures : la somme de ses lignes de main-d’œuvre de ce rôle, deux lignes sous la même tâche comptant pour une seule, calculée par le serveur sur la base choisie. Vide pour un rôle."
+        "help": "La charge du rôle sur la tâche, en heures : la somme, sur ses lignes de main-d’œuvre de ce rôle, de la charge unitaire de chacune multipliée par sa quantité, deux lignes sous la même tâche comptant pour une seule, calculée par le serveur sur la base choisie. Vide pour un rôle."
       },
       "month": {
         "help": "La part de la charge que le serveur répartit sur le mois, en heures, sur la base et sous le filtre du plan : pour un rôle, la charge que l’histogramme présente ; pour une tâche, sa part. Vide pour un mois sans charge. Le total du mois, en pied, est celui du plan."
@@ -2857,7 +2856,7 @@
       "activeAccounts": "Comptes actifs",
       "inactiveAccounts": "Comptes désactivés",
       "modify": "Modifier les contributeurs",
-      "formHint": "Chaque contributeur est chef de projet ou simple contributeur ; un projet garde au moins un chef de projet. Rien n’est écrit avant l’enregistrement de la liste.",
+      "formHint": "Chaque contributeur est chef de projet ou simple participant ; un projet garde au moins un chef de projet. Rien n’est écrit avant l’enregistrement de la liste.",
       "formHintTerminal": "Le projet est clos : la liste reste telle quelle, et l’on n’y inscrit que des participants. Rien n’est écrit avant l’enregistrement de la liste.",
       "draft": "Contributeurs à enregistrer",
       "kindOf": "Qualité de {name}",
@@ -3901,6 +3900,7 @@
     "NODE_NOT_SIBLING": "Le nœud après lequel se placer n’est pas parmi les frères de la nouvelle place : la grille est relue.",
     "MILESTONE_HAS_NO_SUBTASK": "Un jalon ne porte pas de sous-tâches.",
     "MILESTONE_REQUIRED": "Seul un jalon s’inscrit au suivi temps/temps.",
+    "MILESTONE_SINGLE_DATE": "Un jalon n’a qu’une date : son début et sa fin ne peuvent pas différer.",
     "UPLOAD_PURPOSE_MISMATCH": "Ce fichier n’a pas été déposé pour cet usage.",
     "PROVISION_CATEGORY_RESERVED": "Une ligne de provision n’est créée que par la déclaration d’un risque : cette catégorie ne se saisit pas.",
     "PROVISION_CATEGORY_REQUIRED": "La provision d’un risque porte une catégorie de type provision pour risques.",
@@ -4478,7 +4478,7 @@
     },
     "ContributorKind": {
       "project_manager": "Chef de projet",
-      "contributor": "Contributeur"
+      "contributor": "Participant"
     },
     "WorkBreakdownKind": {
       "work_package": "Lot",

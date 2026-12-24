@@ -677,7 +677,6 @@
     "filter": "Filter by state",
     "everyState": "Every state",
     "filters": {
-      "toggle": "Column filters",
       "zone": "Filter by zone",
       "zoneChip": "Matrix zone",
       "everyZone": "Every zone",
@@ -1006,7 +1005,7 @@
     "cashOut": {
       "chartTitle": "Cash-out by month",
       "exportTitle": "Cash-out of the portfolio by month",
-      "description": "The cash-out reading of the portfolio S-curve: the past cash-out, sums of the actual costs of the projects by month of shifted document date, and the cash-out to come, sums of their shifted projections, month by month.",
+      "description": "The cash-out reading of the portfolio S-curve: the past cash-out, sums of the actual costs of the projects by month of document date, and the cash-out to come, sums of their shifted projections, month by month.",
       "month": "Month",
       "past": "Paid out",
       "forecast": "To be paid out",
@@ -1695,7 +1694,7 @@
       "help": "Removes this contributor from the list to save."
     },
     "contributorInscribe": {
-      "help": "Adds this account to the list to save, as a contributor."
+      "help": "Adds this account to the list to save, as a participant."
     },
     "breakdownWorkPackage": {
       "help": "Adds a work package to the work breakdown of the project."
@@ -1834,7 +1833,7 @@
         "help": "Number of units of the line."
       },
       "hours": {
-        "help": "Effort of the line, in hours."
+        "help": "Unit effort of the line, in hours: that of one unit of its quantity. The total counts the effort of each line multiplied by its quantity."
       },
       "unitDisbursement": {
         "help": "Disbursement of one unit, apart from the effort."
@@ -1869,10 +1868,10 @@
         "help": "Duration of the task, in the chosen unit."
       },
       "startDate": {
-        "help": "Start date of the task, computed by the server from its links and the calendar."
+        "help": "Start date of the task: computed by the server from its links and the calendar in automatic mode, entered in manual mode; that of a summary comes from its subordinates."
       },
       "finishDate": {
-        "help": "Finish date of the task, computed by the server from its duration and the calendar."
+        "help": "Finish date of the task: computed by the server from its duration and the calendar in automatic mode, entered, or deduced from the duration entered, in manual mode; that of a summary comes from its subordinates."
       },
       "progress": {
         "help": "Progress of the task: to do, in progress or done."
@@ -1893,7 +1892,7 @@
         "help": "Tasks this one depends on, named by their row number."
       },
       "attachment": {
-        "help": "Lot or post of the work breakdown structure the task belongs to."
+        "help": "Work package or order item of the work breakdown the task belongs to."
       },
       "timelines": {
         "help": "Timelines the task is inscribed on."
@@ -1925,7 +1924,7 @@
         "help": "Quantity of the line at the previous remaining to commit."
       },
       "previousHours": {
-        "help": "Effort of the line, in hours, at the previous remaining to commit."
+        "help": "Unit effort of the line, in hours, at the previous remaining to commit."
       },
       "previousUnitDisbursement": {
         "help": "Unit disbursement of the line at the previous remaining to commit."
@@ -1937,7 +1936,7 @@
         "help": "Quantity left to commit on the line."
       },
       "hours": {
-        "help": "Effort left to commit on the line, in hours."
+        "help": "Unit effort left to commit on the line, in hours: that of one unit of its quantity. The total counts the effort of each line multiplied by its quantity."
       },
       "unitDisbursement": {
         "help": "Unit disbursement of the line, re-estimated."
@@ -1957,13 +1956,13 @@
         "help": "Probability that the risk occurs, as a percentage."
       },
       "severity": {
-        "help": "Severity: what the risk would cost if it occurred, the total of its risk estimate, computed by the server."
+        "help": "Severity: what the risk would cost if it occurred, the net gap its risk estimate makes to the project, provision lines excluded, computed by the server."
       },
       "provisionAmount": {
         "help": "Provision: for an identified risk, the severity weighted by the probability; for a risk that occurred or was dismissed, the provision it bore in the reference revision. Computed by the server."
       },
       "occurrenceCost": {
-        "help": "Cost at occurrence of a risk that occurred: the total of its risk estimate when it was declared occurred, which neither reestimates nor the completion of its tasks change. Computed by the server."
+        "help": "Cost at occurrence of a risk that occurred: the severity of the risk when it was declared occurred, which neither reestimates nor the completion of its tasks change. Computed by the server."
       },
       "occurredReestimatedAmount": {
         "help": "Reestimated amount of a risk that occurred: the sum of the current reestimated amounts of the lines that came of it, beside the cost at occurrence to show the drift. An information, computed by the server, outside the coverage variance."
@@ -2287,7 +2286,7 @@
         "help": "Name of the account of the contributor."
       },
       "kind": {
-        "help": "Capacity of the contributor: project manager, who sets the project up, or contributor."
+        "help": "Capacity of the contributor: project manager, who sets the project up, or participant."
       },
       "account": {
         "help": "State of the account, active or deactivated; a deactivated account stays inscribed."
@@ -2333,7 +2332,7 @@
         "help": "The finish date of the task."
       },
       "hours": {
-        "help": "The load of the role on the task, in hours: the sum of its labour lines of that role, two lines under the same task counting as one, computed by the server on the basis chosen. Blank for a role."
+        "help": "The load of the role on the task, in hours: the sum, over its labour lines of that role, of the unit effort of each multiplied by its quantity, two lines under the same task counting as one, computed by the server on the basis chosen. Blank for a role."
       },
       "month": {
         "help": "The part of the load the server spreads over the month, in hours, on the basis and under the filter of the plan: for a role, the load the chart presents; for a task, its part. Blank for a month without load. The total of the month, at the foot, is the plan's."
@@ -2857,7 +2856,7 @@
       "activeAccounts": "Active accounts",
       "inactiveAccounts": "Deactivated accounts",
       "modify": "Modify the contributors",
-      "formHint": "Each contributor is a project manager or a contributor; a project keeps at least one project manager. Nothing is written until the list is saved.",
+      "formHint": "Each contributor is a project manager or a plain participant; a project keeps at least one project manager. Nothing is written until the list is saved.",
       "formHintTerminal": "The project is closed: the list is kept as it is, and only participants may be inscribed. Nothing is written until the list is saved.",
       "draft": "Contributors to save",
       "kindOf": "Capacity of {name}",
@@ -2941,7 +2940,7 @@
   },
   "revisionScreen": {
     "dependents": {
-      "title": "Amendments and risk estimates of risks",
+      "title": "Amendments and risk estimates",
       "label": "Label",
       "kind": "Kind",
       "amount": "Amount",
@@ -3901,6 +3900,7 @@
     "NODE_NOT_SIBLING": "The node to place it after is not among the siblings of the new place: the grid is read again.",
     "MILESTONE_HAS_NO_SUBTASK": "A milestone bears no subtasks.",
     "MILESTONE_REQUIRED": "Only a milestone can be tracked on the time/time diagram.",
+    "MILESTONE_SINGLE_DATE": "A milestone has a single date: its start and its finish cannot differ.",
     "UPLOAD_PURPOSE_MISMATCH": "This file was not uploaded for this purpose.",
     "PROVISION_CATEGORY_RESERVED": "A provision line is created only by declaring a risk: this category cannot be entered.",
     "PROVISION_CATEGORY_REQUIRED": "The provision of a risk takes a category of the kind provision for risks.",
@@ -4478,7 +4478,7 @@
     },
     "ContributorKind": {
       "project_manager": "Project manager",
-      "contributor": "Contributor"
+      "contributor": "Participant"
     },
     "WorkBreakdownKind": {
       "work_package": "Work package",

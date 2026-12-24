@@ -359,7 +359,10 @@ def test_the_chain_tries_the_platform_in_the_full_tier_and_on_the_images_publish
     assert "tier == 'full'" in chain["production"]["if"]
     trial = yaml.safe_load((WORKFLOWS / "production.yml").read_text(encoding="utf-8"))
     step = trial["jobs"]["trial"]["steps"][-1]
-    assert (step["run"], step["env"]) == ("make check-production", {"TIER": "full"})
+    assert (step["run"], step["env"]) == (
+        "make check-production",
+        {"TIER": "full", "WATERFALL_KEYCLOAK_LOADED": "1"},
+    )
     published = yaml.safe_load((WORKFLOWS / "images.yml").read_text(encoding="utf-8"))
     job = published["jobs"]["trial"]
     assert job["needs"] == "publish"

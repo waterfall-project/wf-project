@@ -20,7 +20,7 @@ import {
   type Problem,
 } from "@/test/fixtures";
 
-import type { NodeList, NodeSortColumn } from "./nodes";
+import type { NodeList, NodesWritten, NodeSortColumn } from "./nodes";
 import { breakdownItems, type WorkBreakdownReading } from "./planning-attachment";
 import { PLANNING_GRID } from "./planning";
 import { PlanningGrid } from "./planning-grid";
@@ -439,6 +439,86 @@ describe("the cells of a task entered in the grid of the planning", () => {
       expect(written(client).map(({ body }) => body)).toEqual([
         { start: { date: "2026-12-19" }, lock_version: 1 },
       ]);
+    },
+  );
+});
+
+describe("the date of a milestone entered in the grid of the planning", () => {
+  // The milestone the example dates, « Fin du lot 3.2 », as it stood in manual mode before: at the
+  // end of the day the server had computed, the 21st of May, a version earlier.
+  const answer = example("task_milestone_dated") as NodesWritten;
+  const before: NodeList = {
+    ...planning,
+    items: answer.nodes.map((node) => {
+      const computed = { date: "2027-05-21", hours: "8" };
+      return node.task == null
+        ? node
+        : { ...node, lock_version: 1, task: { ...node.task, start: computed, finish: computed } };
+    }),
+  };
+  const dated = rowOf(before, "Fin du lot 3.2");
+
+  it.each(["start", "finish"] as const)(
+    "shows in both columns, the page not read anew, the date entered at the %s of a manual milestone, which remains one [WF-PLA-0020-A]",
+    async (end) => {
+      // La date de début ou de fin saisie sur un jalon en mode manuel place le jalon à cette date,
+      // et il reste un jalon: the date alone goes, from the cell entered, and the node the server
+      // answered gives both.
+      const client = serve({ [TASK]: "task_milestone_dated" });
+      render(grid(before));
+      const field = await entered(dated, end);
+      expect(field).toHaveValue("21/05/2027");
+      await retype(field, "24/05/2027");
+      for (const column of ["start", "finish"]) {
+        expect(await within(cellAt(dated, column)).findByText("24/05/2027")).toBeVisible();
+      }
+      expect(written(client).map(({ body }) => body)).toEqual([
+        { [end]: { date: "2027-05-24" }, lock_version: 1 },
+      ]);
+      expect(cellAt(dated, "duration")).toHaveTextContent(/^0\sj$/);
+      expect(cellAt(dated, "duration")).toHaveAttribute("aria-readonly", "true");
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it.each(["start", "finish"])(
+    "offers no entry at the %s of an automatic milestone, computed [WF-PLA-0020-A]",
+    async (end) => {
+      // Les dates d'une tâche en mode automatique ne sont pas saisissables: nor a milestone's.
+      serve({});
+      render(grid(planning));
+      const reception = rowOf(planning, "Réception des études");
+      expect(await enter(reception, end)).toBeNull();
+      expect(cellAt(reception, end)).toHaveAccessibleName(/Calculé/);
+    },
+  );
+
+  it.each([
+    {
+      locale: "fr",
+      said: /^Un jalon n’a qu’une date\s: son début et sa fin ne peuvent pas différer\.$/,
+    },
+    {
+      locale: "en",
+      said: /^A milestone has a single date: its start and its finish cannot differ\.$/,
+    },
+  ] as const)(
+    "says at its cell, in $locale, the refusal of two dates for a milestone, naming the rule, and keeps the date read [WF-PLA-0020-A]",
+    async ({ locale, said }) => {
+      // Un début et une fin différents sont refusés, en nommant la règle, et rien n'est écrit. The
+      // grid sends one date at a time: the refusal is the server's, as any client would read it.
+      const problem = example("task_milestone_dates_refused") as Problem & {
+        readonly status: 422;
+      };
+      serve({ [TASK]: { problem } });
+      render(grid(before, { locale }));
+      await retype(await entered(dated, "finish"), "28/05/2027");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        new RegExp(said.source.slice(1, -1)),
+      );
+      expect(cellAt(dated, "finish")).toHaveAttribute("aria-invalid", "true");
+      expect(cellAt(dated, "finish")).toHaveAccessibleDescription(said);
+      expect(cellAt(dated, "finish")).toHaveTextContent("21/05/2027");
     },
   );
 });

@@ -4,6 +4,11 @@
 
 Usage: ``python -m wftools.images [--push]``.
 
+With ``WATERFALL_KEYCLOAK_LOADED`` set, the image of Keycloak is not built: the one loaded as
+``WATERFALL_KEYCLOAK_IMAGE`` (``make load-keycloak``, #7273) is given the tags of the others,
+without their labels, and ``--push`` is refused. The run fails before anything is built if that
+name is empty or Docker holds no image under it.
+
 Three images, each the stage ``production`` of its Dockerfile: ``wf-project-frontend``,
 ``wf-project-backend`` — the API, the worker, its schedule and the migrations, commands of one
 distribution — and ``wf-project-keycloak``, with the extension and the realm. Their components are
@@ -267,13 +272,22 @@ def labels(
     }
 
 
-def builds(branch: str, commit: str, release: str, *, posed: bool = True) -> list[list[str]]:
+def builds(
+    branch: str, commit: str, release: str, *, posed: bool = True, loaded: str | None = None
+) -> list[list[str]]:
     """Return the command that builds each image, under the tags of its commit and its branch.
 
     ``posed`` says whether the images are to take the version, which their label then says bare.
+    ``loaded`` names an image of Keycloak already built, which is given these tags instead.
     """
     found: list[list[str]] = []
     for image in IMAGES:
+        if loaded is not None and image.name == "keycloak":
+            found += [
+                ["docker", "tag", loaded, reference(image, tag)]
+                for tag in tags(branch, commit, release, posed=False)
+            ]
+            continue
         build = ["docker", "build", *MIRROR, "--target", STAGE, *cache_source(image.name)]
         for key, value in labels(image, branch, commit, release, posed=posed).items():
             build += ["--label", f"{key}={value}"]
@@ -302,6 +316,35 @@ def commands(
     """Return the commands that build the three images, then push the tags of each if asked."""
     planned = pushes(branch, commit, release) if push else []
     return builds(branch, commit, release, posed=posed) + planned
+
+
+def loaded_keycloak(
+    environment: Mapping[str, str],
+    *,
+    publish: bool,
+    read: Callable[[list[str]], tuple[int, str]],
+) -> str | None:
+    """Return the name of the loaded image of Keycloak, or None when it is to be built.
+
+    A loaded image is never published. It must be named, and held by Docker: else it is said
+    before anything is built, and nothing is built in its place.
+    """
+    if not environment.get("WATERFALL_KEYCLOAK_LOADED"):
+        return None
+    if publish:
+        message = "a loaded image of Keycloak, without its labels, is never published"
+        raise ImageError(message)
+    remedy = "load it with make load-keycloak, or unset WATERFALL_KEYCLOAK_LOADED to build it"
+    name = environment.get("WATERFALL_KEYCLOAK_IMAGE", "")
+    if not name:
+        message = f"WATERFALL_KEYCLOAK_IMAGE names no loaded image of Keycloak: {remedy}"
+        raise ImageError(message)
+    code, answer = read(["docker", "image", "inspect", name])
+    if code:
+        said = (answer.strip().splitlines() or ["nothing"])[-1]
+        message = f"Docker holds no image of Keycloak {name} ({said}): {remedy}"
+        raise ImageError(message)
+    return name
 
 
 def development_values() -> dict[str, str]:
@@ -518,6 +561,7 @@ def main(
         commit = environment.get("IMAGE_COMMIT") or _git("rev-parse", "HEAD")
         release = version()
         posed, failed = True, ""
+        loaded = loaded_keycloak(environment, publish=options.push, read=read)
         if options.push:
             check_branch(branch)
             check_checkout(commit)
@@ -531,7 +575,7 @@ def main(
             )
         elif options.push and branch == RELEASE_BRANCH:
             posed, failed = version_decision(release, registry_answers(release, read))
-        if code := _execute(builds(branch, commit, release, posed=posed), run):
+        if code := _execute(builds(branch, commit, release, posed=posed, loaded=loaded), run):
             return code
         if not options.push:
             return 0

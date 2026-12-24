@@ -114,7 +114,7 @@ function markHeightOf(series: ChartOption["series"]): number {
  * the gap ECharts leaves between a mark and its name, that between two entries, across and down,
  * the padding it gives a legend, the size of its letters, the room kept under it, where an axis
  * writes its top value, and the room an axis of values that bears a name, written above its top
- * value, takes besides.
+ * value, takes besides, within the band its chart keeps there if any (`plotBand`).
  */
 const LEGEND = {
   markWidth: 22,
@@ -192,7 +192,8 @@ function roomUnder(
   // A line is as tall as its mark and its outline, or as its letters.
   const line = Math.max((patterns ? markHeightOf(series) : dotSize) + 2 * edge, textSize);
   const foot = 2 * padding + lines * line + (lines - 1) * itemGap;
-  return foot + room + (named ? nameRoom : 0) + plotBand;
+  // Both are written on the plot, side by side: the taller holds the other.
+  return foot + room + Math.max(named ? nameRoom : 0, plotBand);
 }
 
 /**

@@ -40,7 +40,7 @@ que le service rend, et cet EPIC n'en touche que le calcul et le texte d'aide.
 - les filtres de la grille de devis par nature de coût et par sous-projet (#6891) — EP-46, qui
   réécrit cette grille en page des coûts ; le constat y est reporté (même décision) ;
 - la durée d'un jalon rendue saisissable, pour en refaire une tâche — non retenu (même décision) ;
-  un jalon redevient une tâche par ses dates, en mode manuel, ou par l'import ;
+  un jalon ne redevient une tâche que par l'import (décision de l'auteur du 2026-12-22, #7167) ;
 - l'aide en ligne FBS-4.6 corrigée de la même formule que #6896 — la pull request #6897, sur `main`.
 
 ## Exigences réalisées
@@ -113,6 +113,103 @@ par l'auteur le même jour :
 - #6890 — rattaché à EP-45, corrigé par US-4990 (#6450) ;
 - #6891 — reporté → EP-46.
 
+Deux constats de la traduction du manuel, ouverts le 2026-12-22, rattachés par l'auteur le même jour :
+
+- #7144, #7145 — deux libellés anglais (« Amendments and risk estimates of risks », « Lot or post ») —
+  US-5360.
+
+Deux constats du développement d'US-5340, tranchés par l'auteur le 2026-12-22 :
+
+- #7167 — la phrase « un jalon redevient une tâche par ses dates » corrigée ici ;
+- #7168 — une durée nulle envoyée avec des dates donne une tâche d'un jour : sans suite, l'écran
+  n'envoie pas les deux ensemble.
+
+Un constat de la revue d'US-5340, tranché par l'auteur le 2026-12-22 :
+
+- #7194 — l'infobulle de la colonne « Fin » du planning ne dit pas que la durée saisie donne la fin
+  d'une tâche manuelle : rattaché à US-5350, qui écrit les mêmes catalogues.
+
+Trois lots ajoutés au ménage des issues ouvertes, le 2026-12-23 (décision de l'auteur), rattachés à
+US-5360 pour leur suivi, EP-48 étant le seul EPIC ouvert après la livraison d'EP-36 :
+
+- US-5360b #7256, sonnet, ≈ 30 — #5156 : la note « Maquette » ne s'affiche plus contre le vrai
+  service sur `/portfolio/projects` ;
+- US-5360c #7257, sonnet, ≈ 30 — `tools/queue-known.toml` perd les entrées de treize instabilités
+  fermées sans récurrence du 2026-12-11 au 2026-12-23 ;
+- US-5360d #7258, sonnet, ≈ 40 — #5887, `test_slots.py`, vue deux fois : la cause établie et
+  corrigée.
+
+Le 2026-12-23 après-midi (décision de l'auteur) :
+
+- US-5360e #7287, sonnet, ≈ 40 — #7273, venu d'EP-36 : `chart` et `production` chargent l'image
+  de Keycloak que construit `keycloak-image`, sans rejouer le préchauffage de Maven ; il attend la
+  reprise de `main` après EP-36 (US-5350b), qui lui apporte US-4830h.
+- US-5360f #7291, sonnet, ≈ 60 — #7271, instabilité de `service / paths` vue deux fois (après #5177) :
+  la base refuse la connexion au-delà de 2 s ; la cause établie par la mesure.
+- #7279 — `test_slots_exclusive.py` exposé à la cause de #5887 : rattaché à US-5360c, puis sorti
+  dans son propre lot, US-5360g #7301, sonnet, ≈ 10, quand il a fait rejeter #7300 par la file.
+- #7280 — `run_command` de `slots.py` peut perdre un signal juste avant `waitpid` : reporté à
+  un EPIC à désigner.
+
+Le 2026-12-23 au soir (décision de l'auteur), sur la revue d'US-5360f :
+
+- #7298 — le refus de connexion n'a pas été reproduit ; la mesure de charge de `service / paths`
+  (`E2E_LOAD`, `pathload`) reste dans la chaîne pour de bon, et dira à une récidive si c'est le
+  processeur ou la base.
+- #7299 — `queue-known.toml` ne lit que le bloc de Playwright : un lot ajouté, US-5360h #7302,
+  sonnet, ≈ 40, après US-5360f, pas avec US-5360c ; un motif `log` cherché dans le journal entier
+  du job.
+
+Le 2026-12-23 au soir (décision de l'auteur), à la reprise des captures du manuel sur `epic/EP-36` :
+
+- US-5360i #7306, sonnet, ≈ 15 — `accountButton` du harnais des parcours contre le service
+  (`frontend/e2e/service/realm.ts`) ne reconnaît le bouton du compte qu'en français ; les captures
+  anglaises du manuel demandent de le retoucher à la main. Après la reprise de `main` (US-5350b).
+
+Le 2026-12-23 au soir (décision de l'auteur), deux défauts des écrans relevés à la relecture du
+manuel contre ces captures, présents dans `main` ; après la reprise de `main` (US-5350b) :
+
+- US-5360j #7308, sonnet, ≈ 40 — le réglage « Horizon » du portefeuille (courbe en S, plan de
+  charge agrégé) n'est offert que si l'adresse le porte déjà : une propriété indéfinie passée d'une
+  page serveur à `PerimeterBar`, composant client qui la cherche par `in`, se perd à la traversée.
+  Le lot retire aussi la clé `risks.filters.toggle`, que plus aucun composant ne lit.
+- US-5360k #7309, sonnet, ≈ 30 — le total du mois n'est dessiné sur aucune barre des plans de
+  charge : ECharts n'étiquette pas un point sans symbole (`monthTotals`, `symbol: "none"`).
+
+Le 2026-12-24 (décision de l'auteur), sur le bilan du pilote :
+
+- #7313 — l'aide du registre des risques nomme « Filtres des colonnes » le bouton « Filtres » : un
+  lot ajouté, US-5360l #7317, sonnet, ≈ 30. Il porte aussi aux « Défauts déjà rencontrés » de
+  `docs/dev/typescript.md` le piège vu dans US-5360j : une propriété `undefined` passée d'une page
+  serveur à un composant client se perd à la traversée ; un réglage sur son défaut se dit `null`.
+- Le pilote d'EP-48 tient jusqu'à 5 livreurs ; EP-48 entre ensuite dans `main`, puis la v0.4.0.
+
+Le 2026-12-24 au matin (décision de l'auteur) : avant la v0.4.0, un constat mineur est reporté, sans
+lot — un lot, même de quelques lignes, coûte deux heures et retarderait la reprise.
+
+- #7319 (deux aides des risques situent mal le filtre par état) et #7324 (à 320 px, le nom de l'axe
+  « EUR » touche le premier total) : reportés à un EPIC à désigner, après la v0.4.0.
+- #7323 — `chart / check (kind)` échoue quand l'image de Garage tarde à se tirer : surveillé, vu une
+  fois hors de la file ; un lot à la deuxième occurrence.
+- #7327 (l'artefact `keycloak-image`, gardé un jour) et #7330 (une phrase d'US-5360e coupe un
+  commentaire de `queue-known.toml`) : reportés à un EPIC à désigner.
+
+Le 2026-12-24 (décision de l'auteur, option (c) de #7252) : la file rejette la reprise de `main`
+(#7321) sur `make chart-upgrade` — le retour arrière vers la base `epic/EP-48`, dont le front n'a pas
+le correctif de #7063, sert la session perdue en 500, que l'essai n'admet plus depuis US-4830f. La
+montée vers la branche passe, et l'écart disparaît avec la fusion : #7321 est fusionnée hors de la
+file (`5d4ca218f`), ses contrôles de PR verts, la règle de file d'`epic/EP-48` désactivée le temps de
+la fusion puis réactivée. La PR vers `main` rejoue l'essai contre `main`, qui a le correctif.
+
+Le 2026-12-24, la publication de la v0.4.0 préparée sur `epic/EP-48` (décision de l'auteur) : la
+version passe à 0.4.0 (le front, le back), ce qui fait de la PR vers `main` la publication ; le
+rapport de mesure de la version (`docs/measures/0.4.0.json`) est repris le même jour sur `5d4ca218f`,
+sur le jeu de référence engendré de nouveau, et la note de la version (`docs/releases/0.4.0.md`)
+reçoit son brouillon. La mesure relève #7328 — la mémoire partagée de PostgreSQL, laissée aux 64 Mo de
+Docker par chaque déploiement, fait échouer en 500 la lecture des risques de PRJ-001 aux volumes du
+jeu : corrigé par une PR de l'auteur vers `main`, hors EPIC ; et confirme #7161 (EP-40) : la lecture
+des sous-projets attend près d'une minute sous la charge, et la grille du devis ne s'ouvre pas.
+
 ## Conception
 
 Écrite le 2026-12-19, contre `main` à 668db9f93 — contrat 1.7.0 —, `epic/EP-45` lue pour ce
@@ -148,7 +245,8 @@ pas : le moteur lit un jalon manuel daté comme toute tâche manuelle.
 **Contrat.** `MILESTONE_SINGLE_DATE` s'ajoute à la liste des codes de champ (`common.yaml`), avec
 son commentaire ; la description de `updateTaskFacet` (`paths/revisions.yaml`) et celle de
 `TaskFacetUpdate` disent la règle. Version mineure suivante de celle de `main` au premier lot
-(1.9.0 si EP-45 seul l'a précédé), et une entrée de `DECISIONS.md` qui cite l'issue « contrat ».
+(1.10.0 : EP-39 entre dans `main` en 1.9.0 après EP-45, #7196 ; une version écrite plus tôt
+se renumérote à la reprise de `main`), et une entrée de `DECISIONS.md` qui cite l'issue « contrat ».
 Le faux back (`mockgestures.py`, ses exemples `updateTaskFacet`) gagne une réponse pour un jalon
 daté et une pour le refus.
 
@@ -235,7 +333,7 @@ Prises par l'auteur le 2026-12-19, chacune avec l'option écartée :
 
 ## US-5340 — Un jalon en mode manuel se place à la date saisie, et reste un jalon
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0020-A`
 - **opérations** : `updateTaskFacet`, `listNodes`
 - **issue** : #7093
@@ -271,7 +369,7 @@ mode manuel en tient lieu (`WF-PLA-0020-A`, motif). L'import MS Project, inchang
 
 ## US-5350 — Le total des heures d'une grille compte la quantité de chaque ligne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0050-A`
 - **opérations** : `listNodes`, `updateEstimateLine`
 - **issue** : #7094
@@ -308,7 +406,7 @@ total change.
 
 ## US-5360 — Les textes de l'écran disent ce que le serveur calcule, et nomment la qualité de participant comme la spécification
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — quatre textes des catalogues de messages
 - **opérations** : `getPortfolioCostCurve`, `listContributors`, `searchContributorCandidates`, `listRisks`
 - **issue** : #7092
@@ -324,6 +422,11 @@ qui sont réellement là, **afin de** ne pas chercher un chiffre ou une commande
 - propre à l'US (#6894) : l'aide de l'écran des contributeurs, et tout autre texte qui nomme cette qualité « Contributeur », suit, dans les deux langues.
 - propre à l'US (#6895) : la liste des raccourcis du planning n'annonce plus Ctrl+Inser, « Insérer une ligne de coût », que sa grille n'offre pas ; les grilles de devis et de reste à engager l'annoncent toujours.
 - propre à l'US (#6896) : l'infobulle de la colonne « Gravité » du registre des risques dit l'écart net que le chiffrage du risque fait au projet, lignes de provision exclues, calculé par le serveur ; celle de « Coût à la survenance », la gravité du risque quand il a été déclaré survenu, que ni les réestimations ni la terminaison de ses tâches ne changent ; en français et en anglais, dans le vocabulaire d'EP-45 (« chiffrage »).
+
+**Notes de réalisation.** Deux libellés anglais ajoutés (décision de l'auteur du 2026-12-22) :
+`revisionScreen.dependents.title` devient « Amendments and risk estimates » (#7144) ;
+`columns.planning.attachment.help` devient « Work package or order item of the work breakdown the
+task belongs to. » (#7145).
 
 **Hors périmètre.** L'aide FBS-4.6, corrigée par #6897. Le renommage de la valeur `contributor` du
 contrat.

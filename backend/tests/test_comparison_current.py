@@ -280,8 +280,44 @@ def test_a_finish_pushed_back_five_days_is_modified_and_brought_back_is_no_longe
     assert (pushed["difference"], pushed["changes"][0]) == ("modified", "dates")
     assert pushed["task"]["finish"]["date"] == later.isoformat()
     assert pushed["base"]["task"]["finish"] == finish
-    finishing(scheduling_mode=task["scheduling_mode"], duration=task["duration"])
+    # The leaf is a milestone of the witness: the date moved it whole, its duration still nought
+    # (US-5340), and the automatic mode alone brings it back.
+    assert pushed["task"]["duration"] == task["duration"] == {"value": "0", "unit": "d"}
+    finishing(scheduling_mode=task["scheduling_mode"])
     assert (mounting()["difference"], mounting()["base"]) == ("unchanged", None)
+
+
+@pytest.mark.requirement("WF-REV-0080-A")
+def test_a_task_whose_finish_alone_is_pushed_back_is_modified_and_brought_back_is_no_longer(
+    api: ContractClient, stage: Scene
+) -> None:
+    # « une tâche dont la fin y est repoussée de cinq jours est présentée modifiée, avec la date de
+    # fin de la base ; la date ramenée à celle de la base, la tâche n'est plus présentée
+    # modifiée. » : an ordinary task, in manual mode in the base already, so that its finish alone
+    # differs, its start kept and its duration not nought.
+    offer = opened(api, stage)
+    tree = Tree(api, stage, offer)
+    wiring = tree.made("Câblage")
+    start, finish = {"date": "2026-11-02", "hours": "0"}, {"date": "2026-11-04", "hours": "8"}
+    tree.changed(wiring, scheduling_mode="manual", start=start, finish=finish)
+    mark(stage, offer, "v1.0")
+    current = opened(api, stage)
+    following = Tree(api, stage, current)
+
+    def finishing(day: str) -> dict[str, Any]:
+        node = by_label(following.items())["Câblage"]
+        following.changed(node, finish={**finish, "date": day})
+        return by_label(compared(api, stage, (offer, current))["items"])["Câblage"]
+
+    pushed = finishing("2026-11-09")
+    assert (pushed["difference"], pushed["changes"][0]) == ("modified", "dates")
+    assert pushed["task"]["start"] == start
+    assert pushed["task"]["finish"] == {**finish, "date": "2026-11-09"}
+    assert pushed["base"]["task"]["finish"] == finish
+    assert "start" not in pushed["base"]["task"]
+    assert pushed["task"]["duration"]["value"] != "0"
+    brought_back = finishing(finish["date"])
+    assert (brought_back["difference"], brought_back["base"]) == ("unchanged", None)
 
 
 @pytest.mark.requirement("WF-REV-0080-A")

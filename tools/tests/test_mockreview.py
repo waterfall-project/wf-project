@@ -442,8 +442,8 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
     # EP-38 takes it to 1.6.0 (US-4460/L1); those of EP-44 (US-4630/L3) and of EP-39 (US-5070) each
     # took it to 1.7.0, which the reprise of EP-44 in EP-39 gathers under 1.8.0 (US-5070b); the
     # contract of EP-45 took main to 1.8.0 as well (US-4910/L1), which the reprise of EP-45 in
-    # EP-39 gathers under 1.9.0. Each has its entry; the current version is held by the test of the
-    # contract of EP-39.
+    # EP-39 gathers under 1.9.0; the contract of EP-48 takes it to 1.10.0 (US-5340). Each has its
+    # entry; the current version is held by the test of the contract of EP-48.
     assert "La version 1.1.0 : le contrat d'EP-29" in text
     assert "### Le collage suit ce que la grille montre" in text
     assert "La version 1.2.0 : le contrat d'EP-35" in text
@@ -457,6 +457,7 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
     assert "La version 1.8.0 : la reprise d'EP-44 dans EP-39" in text
     assert "La version 1.8.0 : le contrat d'EP-45" in text
     assert "La version 1.9.0 : la reprise d'EP-45 dans EP-39" in text
+    assert "La version 1.10.0 : le contrat d'EP-48" in text
 
 
 COMPLETED_REFUSED = {

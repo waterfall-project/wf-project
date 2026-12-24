@@ -69,6 +69,8 @@ if TYPE_CHECKING:
 class Amounts:
     """What a node of a kind counts in the totals: its hours and its three amounts, and its year.
 
+    ``hours`` is what the node adds to a total: for an estimate line, its quantity times its effort,
+    already multiplied — no reader multiplies it by the quantity again (WF-DEV-0050).
     ``budgeted`` is the amount as it is read (WF-DEV-0020); ``consumption_year`` none for a task.
     """
 

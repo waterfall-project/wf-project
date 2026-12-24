@@ -68,7 +68,7 @@ def _nodes(name: str) -> list[Entry]:
 
 def test_the_version_1_8_0_and_each_modification_have_their_entry() -> None:
     # A minor version: neither 1.7.0 kept nor 2.0.0, the entry says why (#6436). The current
-    # version is held by the test of the contract of EP-39 (1.9.0, the reprise of EP-45 in EP-39).
+    # version is held by the test of the contract of EP-48 (1.10.0, US-5340).
     version = _decision("La version 1.8.0 : le contrat d'EP-45")
     assert "`1.7.0` à `1.8.0`" in version
     assert "`1.7.0` inchangée" in version

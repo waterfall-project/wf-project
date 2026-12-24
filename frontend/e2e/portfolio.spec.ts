@@ -5,7 +5,7 @@ import { type Download, expect, type Locator, type Page } from "@playwright/test
 import { WORKING } from "./bounds";
 import { menuButton, pick } from "./check-menu";
 import { compile } from "./compile";
-import { sortUntilAddress } from "./hydration";
+import { sortUntilAddress, untilHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { scrollPageToGrid, withinBox } from "./scroll";
 
@@ -202,6 +202,34 @@ test("offers the period of the projects completed to the S-curve and the structu
   }
 });
 
+// Not `@shared`: the horizon chosen on the workload is kept by the account (WF-PTF-0060), which the
+// service would hand to the paths after this one; what is read here is the front alone, the props
+// of its pages crossing from the server to the browser, which the tests of its components skip.
+for (const [name, route, chosen, figureName] of [
+  ["S-curve", COST_CURVE, "horizon_months=12", "Coûts cumulés du portefeuille"],
+  // The workload writes empty, "by default", the settings it keeps and the address leaves out.
+  [
+    "aggregated workload",
+    WORKLOAD,
+    "horizon_months=12&under_load_threshold=&org_node_id=",
+    "Charge empilée par rôle et par mois",
+  ],
+] as const) {
+  test(`offers the horizon at the bare address of the ${name}, and reads the view anew on the one chosen [US-5360]`, async ({
+    page,
+  }) => {
+    await page.goto(route);
+    await expect(page).toHaveURL(route);
+    await untilHydrated(page);
+    const horizon = page.getByLabel("Horizon", { exact: true });
+    await expect(horizon).toHaveValue("");
+    await horizon.selectOption("12");
+    await expect(page).toHaveURL(`${route}?${chosen}`, { timeout: WORKING });
+    await expect(horizon).toHaveValue("12");
+    await expect(page.getByRole("figure", { name: figureName })).toBeVisible({ timeout: WORKING });
+  });
+}
+
 test("draws the aggregated workload in stacked bars with the dashed capacity of the perimeter, the table of the roles under it, and exports it as a PNG image @shared [WF-PTF-0060-A] [WF-IHM-0130-A]", async ({
   page,
 }) => {
@@ -297,6 +325,25 @@ test("draws the risk matrix of the portfolio as a bubble chart in place of the t
     ]);
   }).toPass({ timeout: WORKING });
   expect(download?.suggestedFilename()).toBe("matrice-des-risques-portefeuille-2026-06-03.png");
+});
+
+test("says it is the mock-up on the list of the projects and on the aggregated workload against the fake back alone @shared [US-5360] (#5156)", async ({
+  page,
+}) => {
+  // Against the fake back one note on each screen, against the service none. The note is read once
+  // what the server rendered beside it is shown, never on a screen still loading.
+  const notes = page.getByRole("main").getByText(/^Maquette\s:/);
+  const expected = inService ? 0 : 1;
+  await page.goto(`${PROJECTS}?${AS_OF}`);
+  await expect(page.getByRole("grid", { name: "Projets du portefeuille" })).toBeVisible({
+    timeout: WORKING,
+  });
+  await expect(notes).toHaveCount(expected);
+  await page.goto(`${WORKLOAD}?${AS_OF}`);
+  await expect(page.getByRole("table", { name: "Charge par rôle et par mois" })).toBeVisible({
+    timeout: WORKING,
+  });
+  await expect(notes).toHaveCount(expected);
 });
 
 const SERVICE_ONLY =

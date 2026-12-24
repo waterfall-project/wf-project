@@ -142,7 +142,7 @@ export default async function PortfolioCostCurvePage({
           perimeter={perimeter}
           refused={read.refused}
           takes={TAKES}
-          view={{ horizon }}
+          view={{ horizon: horizon ?? null }}
         />
       </PendingAddress>
     );
@@ -156,7 +156,7 @@ export default async function PortfolioCostCurvePage({
           perimeter={perimeter}
           retained={answer.scope.states}
           takes={TAKES}
-          view={{ horizon }}
+          view={{ horizon: horizon ?? null }}
         />
         <CurveSection curves={answer} query={queryOf(asked)} />
         {answer.cash_out_by_month === null ? null : (

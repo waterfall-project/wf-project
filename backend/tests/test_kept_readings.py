@@ -65,6 +65,8 @@ FORMAT_SHAPES = {
     3: "f41dcb0a1e47c1f2d95512051c40588fbbf75b9f15b378a5514b501c6e8cdc1c",
     # The values of the base of a branch, `Node.base` (1.8.0, #6457): a property added to a node.
     4: "a6745069b154110106c04f0381825c15f78dae518d8659d95cd7a3d7f26e77df",
+    # The hours of the totals count the quantity of each line (US-5350): the same shape.
+    5: "a6745069b154110106c04f0381825c15f78dae518d8659d95cd7a3d7f26e77df",
 }
 # The body of the marked revision 100 as a format writes it, as the rows give it: a value written
 # otherwise, the shape the same, changes it, and fails the test until ``FORMAT`` changes with it.
@@ -76,6 +78,9 @@ FORMAT_BODIES = {
     3: "f0875e92760678910d5a526fcc90bb301ae3030f85dcf2a0da807b9ed12e0ea7",
     # 4: the same body, a main structure bearing no base.
     4: "f0875e92760678910d5a526fcc90bb301ae3030f85dcf2a0da807b9ed12e0ea7",
+    # 5: the same body, the labour lines of the witness being all of one unit; a reading kept of a
+    # line of several, its totals counting the hours of one, is made again (US-5350).
+    5: "f0875e92760678910d5a526fcc90bb301ae3030f85dcf2a0da807b9ed12e0ea7",
 }
 # A body no reading gives, which a reading kept is replaced by to tell it is read.
 FORGED = b'{"items":[],"totals":{},"meta":{}}'
