@@ -300,7 +300,7 @@ def test_a_pending_example_gone_from_the_document_or_pending_twice_is_a_problem(
 def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_the_lot_that_tests_it() -> (
     None
 ):
-    # The list « en attente » of US-4730/L1, less what L2, L3, L4 US-4730c and US-5350 tested: the
+    # The list « en attente » of US-4730/L1, less what L2, L3, L4, US-4730c and US-5350 tested: the
     # examples of EP-46, which it takes out with the stories that deliver them.
     keys = [each.key for each in examples.PENDING]
     assert set(keys) <= examples.FROZEN_PENDING
