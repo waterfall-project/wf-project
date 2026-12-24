@@ -31,13 +31,24 @@ from waterfall.core.planning.interface import (
 )
 from waterfall.core.projects.interface import EstimatedLine, project_facts
 from waterfall.core.revisions.interface import structure_facts
-from waterfall.platform.database import without_jit
+from waterfall.platform.database import planned_with
 
 if TYPE_CHECKING:
     from collections.abc import Collection
     from uuid import UUID
 
     from sqlalchemy.orm import Session
+
+# The question reads each partition of the lines by the index of the category, and stops at the
+# first line (#7339). The planner estimates the lines of a category in a partition by the average
+# over the categories it holds, which knows nothing of the categories asked: on the project of the
+# reference set, 3.6 million lines and five categories, one of 182 lines, an analysis that samples
+# none of these counts four, and the planner reads the whole partition for each category asked,
+# where most have no line in it — 15 s for a page of 50 categories, against 10 ms by the index,
+# past the 30 s of ``statement_timeout`` on a runner. Seen otherwise, the five counted, it builds
+# the bitmap of every line of each category. Its plan holds every partition of the lines and of
+# the nodes: compiled, it lasted seconds where it runs in a fraction of one.
+BY_THE_INDEX = {"jit": "off", "enable_seqscan": "off", "enable_bitmapscan": "off"}
 
 
 def category_is_employed(session: Session, category_ids: Collection[UUID]) -> frozenset[UUID]:
@@ -69,9 +80,7 @@ def category_is_employed(session: Session, category_ids: Collection[UUID]) -> fr
         .select_from(named)
         .where(line_outside_bases(named.c.project_id, named.c.node_id))
     )
-    # Its plan holds every partition of the lines and of the nodes: compiled, it lasted seconds
-    # where it runs in a fraction of one (#7339).
-    with without_jit(session):
+    with planned_with(session, BY_THE_INDEX):
         return frozenset(session.scalars(select(asked).where(employing.exists())))
 
 

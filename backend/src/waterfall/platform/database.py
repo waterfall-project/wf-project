@@ -344,22 +344,23 @@ def estimated_rows(session: Session, table: str) -> int:
 
 
 @contextmanager
-def without_jit(session: Session) -> Generator[None]:
-    """Plan the statements of the block without the compilation of PostgreSQL (JIT), then restore.
+def planned_with(session: Session, settings: Mapping[str, str]) -> Generator[None]:
+    """Plan the statements of the block under settings of the planner of PostgreSQL, then restore.
 
-    A statement that reads every partition of a table — one by project — has a plan of thousands
-    of nodes, whose cost, the estimates of each partition summed, passes the thresholds of the
-    compilation (``jit_above_cost``, ``jit_optimize_above_cost``): PostgreSQL then compiles the
-    whole plan before it runs it. On the reference set, the question of employment of the 201
-    categories (``listCostCategories``) ran in 0.2 s and was compiled in 7 s; on a runner of the
-    chain, past the 30 s of ``statement_timeout`` (#7339). The setting is local to the
-    transaction, read before the block and given back after it; a block that raises leaves the
-    transaction to its rollback, which undoes it.
+    What a statement that reads every partition of a table — one by project — asks when the plan
+    the estimates give is not the one it needs (#7339): its plan of thousands of nodes passes the
+    thresholds of the compilation (``jit``), or the estimate of a partition, an average over the
+    values of a column, makes it read the whole partition where its index answers at once
+    (``enable_seqscan``). Each setting is local to the transaction, read before the block and
+    given back after it; a block that raises leaves the transaction to its rollback, which undoes
+    them.
     """
-    before = session.scalar(select(func.current_setting("jit")))
-    session.execute(select(func.set_config("jit", "off", true())))
+    before = {name: session.scalar(select(func.current_setting(name))) for name in settings}
+    for name, value in settings.items():
+        session.execute(select(func.set_config(name, value, true())))
     yield
-    session.execute(select(func.set_config("jit", before, true())))
+    for name, value in before.items():
+        session.execute(select(func.set_config(name, value, true())))
 
 
 def engine_url(address: str) -> URL:
