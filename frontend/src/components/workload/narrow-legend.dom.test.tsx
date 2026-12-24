@@ -129,13 +129,15 @@ function drawnNarrow(chart: ReactNode, patterns: boolean) {
   );
   const texts = [...screen.getByRole("img").querySelectorAll("text")];
   const legend = texts.filter((text) => NAMES.includes(text.textContent)).map(bandOf);
-  // A total as the charts write it; the ticks of the axis have no decimals.
+  // What is written over the plot: a text holding the figure of a total — the totals, the label of
+  // a capacity —, and the currency, which names an axis. The ticks of the axis have no decimals.
   const over = texts.filter((text) => /1,000\.00|^EUR$/.test(text.textContent)).map(bandOf);
   return {
     lines: new Set(legend.map(({ top }) => top)).size,
     foot: Math.max(...legend.map(({ foot }) => foot)),
     over: Math.min(...over.map(({ top }) => top)),
-    written: over.length,
+    // The totals alone, as hours or as money: nothing else is exactly their figure.
+    totals: texts.filter((text) => /^€?1,000\.00$/.test(text.textContent)).length,
   };
 }
 
@@ -171,9 +173,9 @@ describe("a stack of bars 320 px wide, under a legend of three long names (#7316
   )(
     "writes nothing over the legend, whose room is taken once: %s, %i months, patterns: %s [WF-CMP-0010-A]",
     (name, count, patterns) => {
-      const { lines, foot, over, written } = drawnNarrow(CHARTS[name]?.(count), patterns);
+      const { lines, foot, over, totals } = drawnNarrow(CHARTS[name]?.(count), patterns);
       expect(lines).toBe(3);
-      expect(written).toBeGreaterThan(0);
+      expect(totals).toBeGreaterThan(0);
       // Half of a mark of the patterns stands under the letters of its name.
       const mark = patterns ? 9 : 0;
       expect(over - foot).toBeGreaterThanOrEqual(mark);
