@@ -174,8 +174,9 @@ describe("the workload of a project", () => {
     });
   });
 
-  it("draws every level total of a chart 320 px wide, one that only comes close to another included [WF-DEV-0070-A] [WF-CMP-0010-A] [US-5360]", async () => {
+  it("draws every level total of a chart 320 px wide [WF-DEV-0070-A] [WF-CMP-0010-A] [US-5360]", async () => {
     // Twelve months of two figures: the most that are written level.
+    // No labelLayout on level totals: held by the options test of stacked-load.test.ts.
     workload((plan) => ({
       ...plan,
       monthly_totals: Array.from({ length: 12 }, (_, rank) => ({
