@@ -9,7 +9,7 @@ The label of a risk is a link to its detail, which opens beside the register. Th
 ## Its commands
 
 - **Search a label** keeps the risks whose label contains the text entered.
-- **Column filters** unfolds, under the cards, the bar of the filters that follow; it is folded by default, and opens by itself when one of these filters is active.
+- **Filters** opens and closes, under the bar of the register, the panel of its filters: **Filter by state** and those that follow, up to the period of the last review. The panel is closed until you open it, and your account keeps that choice. The button bears the number of the active filters — “Filters (2)” —; each has its chip under the bar, which its cross removes, and **Clear the filters** removes them all.
 - **Filter by zone** keeps the risks whose cell of the matrix is in the zones chosen.
 - **Filter by trend** keeps the risks that are up, down, stable or new; a risk without a trend is kept by none.
 - **Bounds of the probability** and **Bounds of the amounts** keep, for each column of figures — probability, severity, provision, cost at occurrence, reestimated of occurred —, the risks whose value lies between a minimum and a maximum, both included; the probability is written from 0 to 1. An identified or dismissed risk, which has neither a cost at occurrence nor a reestimated amount, is kept by no bound of these two columns.
