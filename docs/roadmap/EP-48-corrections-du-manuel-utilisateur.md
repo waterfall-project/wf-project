@@ -1,7 +1,7 @@
 ---
 id: EP-48
 titre: Corriger ce que la rédaction du manuel utilisateur a relevé — un jalon à date imposée, le total des heures d'une grille, des textes de l'écran qui disent autre chose que le serveur
-statut: en cours
+statut: livré
 depend_de: EP-45
 famille: front, back
 issue: 7089
@@ -207,8 +207,14 @@ rapport de mesure de la version (`docs/measures/0.4.0.json`) est repris le même
 sur le jeu de référence engendré de nouveau, et la note de la version (`docs/releases/0.4.0.md`)
 reçoit son brouillon. La mesure relève #7328 — la mémoire partagée de PostgreSQL, laissée aux 64 Mo de
 Docker par chaque déploiement, fait échouer en 500 la lecture des risques de PRJ-001 aux volumes du
-jeu : corrigé par une PR de l'auteur vers `main`, hors EPIC ; et confirme #7161 (EP-40) : la lecture
-des sous-projets attend près d'une minute sous la charge, et la grille du devis ne s'ouvre pas.
+jeu : corrigé par #7333 vers `main`, après la publication, la 0.4.0 le disant dans ses limites
+connues ; et confirme #7161 (EP-40) : la lecture des sous-projets attend près d'une minute sous la
+charge, et la grille du devis ne s'ouvre pas. Les constats d'outillage de la mesure sont ouverts à
+trancher : #7334 (`frontend/.e2e` absent d'un worktree neuf), #7335 (`make service-reference` sur
+une installation non amorcée), #7336 (une connexion de la charge à Keycloak, vue une fois).
+
+Livré dans `main` le 2026-12-24 par #7331 (`76eb94299`), qui publie la v0.4.0 ; l'étiquette est
+posée par l'auteur en publiant le brouillon de la release.
 
 ## Conception
 
