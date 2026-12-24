@@ -20,6 +20,8 @@ import { join } from "node:path";
 
 import { type APIRequestContext, type Browser, expect, type Page, test } from "@playwright/test";
 
+import en from "../../messages/en.json" with { type: "json" };
+import fr from "../../messages/fr.json" with { type: "json" };
 import type { components } from "../../src/api/generated/schema";
 
 import { removeFromWaterfall } from "./database";
@@ -231,9 +233,22 @@ export async function signIn(page: Page, person: Person, screen: string): Promis
   await expect(accountButton(page, person)).toBeVisible();
 }
 
+/**
+ * The name of the button of the account of a person, in either language of the interface: it starts
+ * with the label of one of the catalogues, the initials of her mark following it or not.
+ */
+export function accountButtonName(name: string): RegExp {
+  const labels = [fr, en].map(({ accountMenu }) =>
+    accountMenu.labelWithoutInitials
+      .replace("{name}", () => name)
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  return new RegExp(`^(?:${labels.join("|")})`);
+}
+
 /** The button of the menu of the account of a person, in the bar of the shell. */
 export function accountButton(page: Page, person: Person) {
-  return page.getByRole("button", { name: new RegExp(`^Compte de ${person.name}`) });
+  return page.getByRole("button", { name: accountButtonName(person.name) });
 }
 
 /** The headers that carry a token of the administrator of Keycloak, from the realm `master`. */
