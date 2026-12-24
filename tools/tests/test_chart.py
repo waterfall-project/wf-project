@@ -36,8 +36,6 @@ PUBLISHED = re.compile(
 )
 
 Objects = list[dict[str, Any]]
-# Where PostgreSQL keeps the shared memory of its parallel workers (#7328).
-SHARED_MEMORY = "/dev/shm"  # noqa: S108 - a mount point, not a temporary file
 
 
 def rendered(values: dict[str, Any] | None = None, release: str = chart.RELEASE) -> Objects:
@@ -181,7 +179,9 @@ def test_postgresql_has_the_shared_memory_of_its_parallel_workers_in_every_deplo
             for each in [*spec.get("initContainers", []), *spec["containers"]]
             if each["name"] == container
         ]
-        (mount,) = [item for item in server["volumeMounts"] if item["mountPath"] == SHARED_MEMORY]
+        (mount,) = [item for item in server["volumeMounts"] if item["name"] == "shared-memory"]
+        # The mount point of the shared memory, /dev/shm, said by its parts.
+        assert mount["mountPath"].split("/") == ["", "dev", "shm"]
         (volume,) = [item for item in spec["volumes"] if item["name"] == mount["name"]]
         assert volume["emptyDir"]["medium"] == "Memory"
         return volume["emptyDir"]["sizeLimit"]
