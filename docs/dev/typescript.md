@@ -573,3 +573,13 @@ partage le même invariant. Un défaut trouvé en revue et qui peut revenir s'aj
     est refusée. `pending-address.dom.test.tsx` et `cell-writes.dom.test.tsx` retiennent un tri, une
     recherche, un filtre et un changement de page, `entry.spec.ts` saisit puis trie contre le
     service ; aucun outil ne le tient : la revue le cherche.
+29. **Propriété `undefined` perdue entre le serveur et le navigateur.** Une page, composant serveur,
+    passait `view={{ horizon }}` à la barre du périmètre, un composant client, avec `horizon`
+    `undefined` à l'adresse nue. À la traversée, React retire d'un objet la propriété `undefined` :
+    `"horizon" in view` était faux dans le navigateur — le réglage « Horizon » n'était pas offert —
+    et vrai dans les tests de composants, qui n'ont pas cette traversée (US-5360j, #7308).
+    `Object.hasOwn` y répond de même. Un réglage offert sur son défaut se passe à `null`, jamais à
+    `undefined`, et son type refuse `undefined` (`readonly horizon?: string | null`,
+    `ViewParameters` de `portfolio/perimeter.tsx`, sous `exactOptionalPropertyTypes`) ; absent, il
+    n'est pas offert. Un parcours ouvre l'écran à son adresse nue (`portfolio.spec.ts`) ; aucun
+    outil ne le tient : la revue le cherche.
