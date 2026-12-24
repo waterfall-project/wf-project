@@ -437,12 +437,15 @@ class Docker:
         registry: Mapping[str, tuple[int, str]] | None = None,
         holding: bytes = b"",
         said: Mapping[str, str] | None = None,
+        unheld: bool = False,
     ) -> None:
         self.ran: list[list[str]] = []
         self.read_: list[list[str]] = []
         self.failing = failing
         self.registry = dict(registry or {})
         self.holding = holding
+        self.unheld = unheld
+        self.inspected: list[str] = []
         self.said = {name: says(DIGESTS[name]) for name in NAMES} | dict(said or {})
 
     def run(self, command: list[str]) -> int:
@@ -450,6 +453,11 @@ class Docker:
         return 1 if self.failing and command[-1] == self.failing else 0
 
     def read(self, command: list[str]) -> tuple[int, str]:
+        if command[:3] == ["docker", "image", "inspect"]:
+            self.inspected.append(command[-1])
+            if self.unheld:
+                return 1, f"[]\nError: No such image: {command[-1]}\n"
+            return 0, "[{}]\n"
         name = COMPONENTS[command[-1].rsplit("/", 1)[1].split(":", 1)[0]]
         if command[:2] == ["docker", "push"]:
             self.ran.append(command)
@@ -764,13 +772,13 @@ def test_a_git_that_fails_or_is_missing_is_said_without_a_trace(
     assert f"wftools.images: {said}" in capsys.readouterr().err
 
 
-def loaded(docker: Docker, *arguments: str) -> int:
+def loaded(docker: Docker, *arguments: str, name: str = "waterfall-keycloak") -> int:
     """Run the tool as a job that loaded the image of Keycloak runs it (#7273)."""
     environment = {
         "IMAGE_BRANCH": "epic/EP-03",
         "IMAGE_COMMIT": COMMIT,
         "WATERFALL_KEYCLOAK_LOADED": "1",
-        "WATERFALL_KEYCLOAK_IMAGE": "waterfall-keycloak",
+        "WATERFALL_KEYCLOAK_IMAGE": name,
     }
     return images.main(arguments, environment, docker.run, docker.read, docker.contents)
 
@@ -779,6 +787,7 @@ def loaded(docker: Docker, *arguments: str) -> int:
 def test_a_loaded_image_of_keycloak_is_tagged_as_the_others_and_not_built() -> None:
     docker = Docker()
     assert loaded(docker) == 0
+    assert docker.inspected == ["waterfall-keycloak"]
     built = [command for command in docker.ran if command[1] == "build"]
     assert [command[-1] for command in built] == ["frontend", "backend"]
     assert [command for command in docker.ran if command not in built] == [
@@ -794,6 +803,25 @@ def test_a_loaded_image_of_keycloak_is_never_published(capsys: pytest.CaptureFix
     assert loaded(docker, "--push") == 2
     assert docker.ran == []
     assert "is never published" in capsys.readouterr().err
+
+
+@pytest.mark.story("US-5360")
+@pytest.mark.parametrize(
+    ("name", "unheld", "said"),
+    [
+        ("", False, "WATERFALL_KEYCLOAK_IMAGE names no loaded image"),
+        ("waterfall-keycloak", True, "No such image: waterfall-keycloak"),
+    ],
+)
+def test_a_loaded_image_of_keycloak_that_is_missing_stops_before_any_build(
+    name: str, unheld: bool, said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docker = Docker(unheld=unheld)
+    assert loaded(docker, name=name) == 2
+    assert docker.ran == []
+    error = capsys.readouterr().err
+    assert said in error
+    assert "make load-keycloak" in error
 
 
 def test_the_first_command_that_fails_stops_the_rest() -> None:

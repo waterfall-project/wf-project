@@ -6,7 +6,8 @@ Usage: ``python -m wftools.images [--push]``.
 
 With ``WATERFALL_KEYCLOAK_LOADED`` set, the image of Keycloak is not built: the one loaded as
 ``WATERFALL_KEYCLOAK_IMAGE`` (``make load-keycloak``, #7273) is given the tags of the others,
-without their labels, and ``--push`` is refused.
+without their labels, and ``--push`` is refused. The run fails before anything is built if that
+name is empty or Docker holds no image under it.
 
 Three images, each the stage ``production`` of its Dockerfile: ``wf-project-frontend``,
 ``wf-project-backend`` — the API, the worker, its schedule and the migrations, commands of one
@@ -317,18 +318,33 @@ def commands(
     return builds(branch, commit, release, posed=posed) + planned
 
 
-def loaded_keycloak(environment: Mapping[str, str], *, publish: bool) -> str | None:
+def loaded_keycloak(
+    environment: Mapping[str, str],
+    *,
+    publish: bool,
+    read: Callable[[list[str]], tuple[int, str]],
+) -> str | None:
     """Return the name of the loaded image of Keycloak, or None when it is to be built.
 
-    A loaded image is never published. Named or not, nothing is built in its place: docker tag
-    fails on an image not held.
+    A loaded image is never published. It must be named, and held by Docker: else it is said
+    before anything is built, and nothing is built in its place.
     """
     if not environment.get("WATERFALL_KEYCLOAK_LOADED"):
         return None
     if publish:
         message = "a loaded image of Keycloak, without its labels, is never published"
         raise ImageError(message)
-    return environment.get("WATERFALL_KEYCLOAK_IMAGE", "")
+    remedy = "load it with make load-keycloak, or unset WATERFALL_KEYCLOAK_LOADED to build it"
+    name = environment.get("WATERFALL_KEYCLOAK_IMAGE", "")
+    if not name:
+        message = f"WATERFALL_KEYCLOAK_IMAGE names no loaded image of Keycloak: {remedy}"
+        raise ImageError(message)
+    code, answer = read(["docker", "image", "inspect", name])
+    if code:
+        said = (answer.strip().splitlines() or ["nothing"])[-1]
+        message = f"Docker holds no image of Keycloak {name} ({said}): {remedy}"
+        raise ImageError(message)
+    return name
 
 
 def development_values() -> dict[str, str]:
@@ -545,7 +561,7 @@ def main(
         commit = environment.get("IMAGE_COMMIT") or _git("rev-parse", "HEAD")
         release = version()
         posed, failed = True, ""
-        loaded = loaded_keycloak(environment, publish=options.push)
+        loaded = loaded_keycloak(environment, publish=options.push, read=read)
         if options.push:
             check_branch(branch)
             check_checkout(commit)

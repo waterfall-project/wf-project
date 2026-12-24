@@ -887,12 +887,14 @@ check-front-image: ## The production image of the front builds, starts and answe
 
 check-service: $(call full-only,e2e-service) ## The paths against the real service, in the full tier only (US-0340)
 
-# The three images built as the chain publishes them, never pushed, then the production platform on
-# them (production-trial): in the full tier only, as images.yml does again on the images it published.
-check-production: $(call full-only,images production-trial) ## The production platform starts on the images built here, bootstraps and lets its first administrator in, in the full tier only (US-0430)
+# The three images made as the chain publishes them (make images), never pushed, then the production
+# platform on them (production-trial): in the full tier only, as images.yml does again on the images
+# it published. The chain builds that of Keycloak once, in keycloak-image, and loads it here (#7273).
+check-production: $(call full-only,images production-trial) ## The production platform starts on the images of make images, bootstraps and lets its first administrator in, in the full tier only (US-0430)
 
 # The chart linted and rendered in every tier; installed on a cluster of kind, then of k3s, from the
-# three images built here, in the full tier only, as check-production starts the Compose (US-2800);
+# three images of make images, in the full tier only, as check-production starts the Compose
+# (US-2800);
 # then, on a cluster of its own, the version N upgraded to them under load, from BASE (US-2850).
 # CHART_TRIALS names the clusters it is installed on and the upgrade, all by default: the chain gives
 # each its job, the upgrade to the one of kind.
