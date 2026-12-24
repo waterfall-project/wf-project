@@ -26,24 +26,6 @@ step = "Run make e2e-service"
 run = 45000000002
 
 [[extract]]
-log = "known/5028-risks-png.log"
-job = "service / paths (2/4)"
-step = "Run make e2e-service"
-run = 45791694546
-
-[[extract]]
-log = "known/5050-keyboard-sort.log"
-job = "service / paths (1/4)"
-step = "Run make e2e-service"
-run = 45835940068
-
-[[extract]]
-log = "known/5138-exchanges-404.log"
-job = "service / paths (2/4)"
-step = "Run make e2e-service"
-run = 45981157990
-
-[[extract]]
 log = "known/5177-risks-service.log"
 job = "service / paths (3/4)"
 step = "Run make e2e-service"
@@ -56,30 +38,6 @@ step = "Run make check-service"
 run = 51270439510
 
 [[extract]]
-log = "known/5346-keyboard-grid.log"
-job = "service / paths (2/4)"
-step = "Run make e2e-service"
-run = 46424964724
-
-[[extract]]
-log = "known/5859-entry-viewport.log"
-job = "e2e / paths (1/5)"
-step = "Run make e2e"
-run = 47692898443
-
-[[extract]]
-log = "known/5705-exchanges-revision.log"
-job = "service / paths (4/4)"
-step = "Run make e2e-service"
-run = 47375200842
-
-[[extract]]
-log = "known/6033-6034-service.log"
-job = "service / paths (2/4)"
-step = "Run make e2e-service"
-run = 48269464266
-
-[[extract]]
 log = "known/6033-copy-service.log"
 job = "service / paths (2/4)"
 step = "Run make e2e-service"
@@ -90,12 +48,6 @@ log = "known/6145-degraded-mode.log"
 job = "service / paths (3/4)"
 step = "Run make e2e-service"
 run = 48511428358
-
-[[extract]]
-log = "known/6077-password.log"
-job = "service / paths (1/4)"
-step = "Run make e2e-service"
-run = 48388884141
 
 [[extract]]
 log = "known/4140-org-node.log"
@@ -134,12 +86,6 @@ step = "Run make coverage-back"
 run = 48689060952
 
 [[extract]]
-log = "known/5790-sigint.log"
-job = "tools / check"
-step = "Run make test-tools"
-run = 47621477967
-
-[[extract]]
 log = "known/859-act.log"
 job = "front / tests (1/2)"
 step = "Run make coverage-front"
@@ -150,12 +96,6 @@ log = "known/904-guard.log"
 job = "front / tests (lint)"
 step = "Run make coverage-front"
 run = 45000000005
-
-[[extract]]
-log = "known/6111-shortcuts-guard.log"
-job = "front / tests (2/3)"
-step = "Run make coverage-front"
-run = 48460127528
 
 [[extract]]
 log = "known/2947-pandoc.log"
@@ -218,12 +158,6 @@ step = "Pull the work image of the paths"
 run = 45972023627
 
 [[extract]]
-log = "known/5355-front-cancelled.log"
-job = "front / tests (1/2)"
-step = "Run make coverage-front"
-run = 46446983383
-
-[[extract]]
 log = "known/5145-warm-up-silent.log"
 job = "keycloak-image"
 step = "Run make build-keycloak"
@@ -264,12 +198,6 @@ log = "known/2934-python-syntax.log"
 job = "e2e / paths (2/5)"
 step = "Run make e2e"
 run = 41981582686
-
-[[extract]]
-log = "known/6203-artifact.log"
-job = "service / paths (3/4)"
-step = "Download the image of Keycloak"
-run = 48694029999
 
 [[extract]]
 log = "known/5629-witness-twice.log"

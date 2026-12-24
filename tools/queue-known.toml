@@ -352,15 +352,6 @@ cause = "hypothèse : le test n'attend ni son `rerender` ni son `act` ; US-1920/
 
 [[known]]
 class = "known flakiness"
-family = "front / tests : borne du job"
-issue = "#5355"
-job = '^front / tests \(1/2\)$'
-runs = [46446983383]
-frequency = "1 passage : 46446983383 (2026-11-30, pr-5330, file d'`epic/EP-13`)"
-cause = "hypothèse : `Run make check-front-tests` de la moitié 1/2 a dépassé la borne de 10 min du job (annulé, « The job has exceeded the maximum execution time of 10m0s », journal indisponible) quand la moitié 2/2 finit en 4 min 53 s ; un worker de vitest suspendu ou un poste de la file saturé (#5355)"
-
-[[known]]
-class = "known flakiness"
 family = "gardes sans couverture"
 issue = "#904"
 job = '^front / tests \(lint\)$'
@@ -795,91 +786,6 @@ message = "getByRole\\('grid', \\{ name: 'Comptes utilisateurs' \\}\\)"
 frequency = "1 passage, avant la référence : le 2026-11-01 (41319278707, #1807) ; aucun du 2026-11-05 au 2026-11-12"
 cause = "établie : `GET /reference/org-nodes` (#1807), lu par `readOrFail`, répond 404 — le service ne le servait pas encore — et `notFound()` remplace la page ; corrigé dans la pull request avant sa fusion (db6a135e). Le parcours attend depuis le titre de l'écran des comptes, qui dit « Introuvable » à sa place"
 
-# L'export PNG de la matrice des risques, dont le téléchargement n'arrive pas dans la file (#5028).
-[[known]]
-class = "known flakiness"
-family = "export PNG de la matrice des risques"
-issue = "#5028"
-job = '^service / paths'
-test = 'e2e/risks\.spec\.ts:235\b'
-message = 'Timeout 1000ms exceeded while waiting for event "download"'
-runs = [45791694546]
-frequency = "1 passage, le 2026-11-26 (45791694546, file d'`epic/EP-13`, pr-5024)"
-cause = "hypothèse : le rendu PNG de la matrice dépasse la seconde que chaque essai du `toPass` donne au téléchargement, et chaque nouveau clic relance un export qui n'aboutit pas"
-
-# Le tri par Entrée sur l'en-tête du devis, dont l'URL ne change pas dans la file (#5050).
-[[known]]
-class = "known flakiness"
-family = "le tri par Entrée sur l'en-tête du devis"
-issue = "#5050"
-job = '^service / paths'
-test = 'e2e/keyboard\.spec\.ts:84\b'
-message = 'expect\(page\)\.toHaveURL\(expected\) failed'
-runs = [45835940068]
-frequency = "1 passage, le 2026-11-26 (45835940068, file d'`epic/EP-13`, pr-5026)"
-cause = "hypothèse : sous la charge de la file, Entrée sur l'en-tête arrive avant que la grille du devis ait branché le tri au clavier, et l'URL ne change jamais"
-
-# L'import abandonné du parcours des échanges, relu en 404 au lieu d'`abandoned` (#5138).
-[[known]]
-class = "known flakiness"
-family = "exchanges, le détail de l'import abandonné relu en 404"
-issue = "#5138"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/exchanges\.spec\.ts:'
-lines = [497, 497]
-message = 'e2e/exchanges\.spec\.ts:614'
-runs = [45981157990]
-frequency = "1 passage, le 2026-11-27 (45981157990, file d'`epic/EP-13`, pr-5114)"
-cause = "hypothèse : le détail de l'import, relu après « Abandonner l'import », n'est plus lisible (404) et `toPass` répète le 404 jusqu'au délai"
-
-# La grille du devis sans cellule active en 10 s, au départ de `tabIntoGrid` (#5346).
-[[known]]
-class = "known flakiness"
-family = "la grille du devis sans cellule active au départ du parcours au clavier"
-issue = "#5346"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/keyboard\.spec\.ts:187\b'
-message = 'expect\(locator\)\.toHaveCount\(expected\) failed'
-runs = [46424964724]
-frequency = "1 passage, le 2026-11-30 (46424964724, file d'`epic/EP-37`, pr-5344)"
-cause = "hypothèse : sous la charge de la file, la base répondant mal, la grille du devis ouverte hydratée n'a pas encore sa cellule active dans les 10 s"
-
-# L'essai du SIGINT relayé par l'outil des créneaux expire sous la charge de la file (#5790).
-[[known]]
-class = "known flakiness"
-family = "le SIGINT relayé de slots.py, l'essai attend son fils au-delà de 60 s"
-issue = "#5790"
-job = '^tools / (?:check|tests(?: \(\d+/\d+\))?)$'
-test = 'tests/test_slots\.py\S* test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
-message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
-runs = [47621477967]
-frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"
-cause = "hypothèse : sous la charge de la file, le SIGINT arrive à l'outil avant qu'il ait installé son relais, ou n'atteint pas le fils, qui dort alors ses 60 s"
-
-# La saisie d'une ligne entière du devis, dont la ligne suivante reste hors du viewport dans la file (#5859).
-[[known]]
-class = "known flakiness"
-family = "la saisie d'une ligne entière du devis, la ligne suivante hors du viewport"
-issue = "#5859"
-job = '^e2e / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/entry\.spec\.ts:141\b'
-message = 'toBeInViewport\(\) failed'
-runs = [47692898443]
-frequency = "1 passage, le 2026-12-06 (47692898443, file d'`epic/EP-35`, pr-5855)"
-cause = "hypothèse : sous la charge de la file, le défilement de la grille virtualisée ne rattrape pas le focus de la ligne suivante avant l'attente du viewport"
-
-# L'ouverture d'une révision n'atteint pas `?revision_id=` en 15 s, au départ d'un parcours (#5705).
-[[known]]
-class = "known flakiness"
-family = "l'ouverture d'une révision n'atteint pas son adresse en 15 s"
-issue = "#5705"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/exchanges\.spec\.ts:385\b'
-message = 'e2e/own-project\.ts:186\b'
-runs = [47375200842]
-frequency = "1 passage, le 2026-12-04 (47375200842, file d'`epic/EP-31`, pr-5702)"
-cause = "hypothèse : sous la charge de la file, la navigation vers la révision ouverte (« Ouvrir la révision ») dépasse les 15 s de l'attente de `openRevision`"
-
 # Le choix « Remplacer les valeurs » du dialogue « Coller depuis un tableur » ne prend pas le clic (#6033).
 [[known]]
 class = "known flakiness"
@@ -892,32 +798,6 @@ message = 'locator\.check: Clicking the checkbox did not change its state'
 runs = [48269464266, 48753699296]
 frequency = "2 passages (48269464266, file d'`epic/EP-42`, pr-6027 ; 48753699296, file d'`epic/EP-42`, pr-6223 ; `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152 de ces passages, avant US-3990b ; le `check()` est aujourd'hui à la ligne 160)"
 cause = "hypothèse : le plan du premier jugement arrive entre la vérification de stabilité et le clic, le dialogue centré grandit et les radios se déplacent, le clic tombe à côté ou sur « Insérer », que `onValueChange` ignore ; non mesurée faute de trace ; le parcours attend le plan rendu (US-3990b, #6273)"
-
-# Le clic sur « Créer » ne soumet pas le formulaire du premier parcours d'un worker froid (#6034).
-[[known]]
-class = "known flakiness"
-family = "le clic sur « Créer » d'un compte ne soumet pas le formulaire, premier parcours d'un worker froid"
-issue = "#6034"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-step = 'e2e-service'
-test = 'e2e/service/administrator-path\.spec\.ts:44\b'
-message = 'toHaveText\(expected\) failed'
-runs = [48269464266]
-frequency = "1 passage (48269464266, file d'`epic/EP-42`, pr-6027, `service / paths (3/4)`, `administrator-path.spec.ts:44` à la ligne 69, `Commandes des comptes` vide en 15000 ms)"
-cause = "hypothèse : le clic sur « Créer » ne soumet pas le formulaire, premier test d'un worker froid : aucun POST /users de ce compte n'a atteint l'API"
-
-# Les deux tests de la garde des touches du front dépassent la borne de 5 s de vitest sous la couverture (#6111).
-[[known]]
-class = "known flakiness"
-family = "la garde des touches du front dépasse la borne de 5 s de vitest sous la couverture"
-issue = "#6111"
-job = '^front / tests \(\d+/\d+\)$'
-step = 'coverage-front'
-test = 'src/components/commands/shortcuts-guard\.test\.ts'
-message = 'TestTimeoutError: Test timed out in 5000ms'
-runs = [48460127528]
-frequency = "1 passage (48460127528, file d'`epic/EP-42`, pr-6107, `front / tests (1/2)`, deux tests de `shortcuts-guard.test.ts` à 5000 ms)"
-cause = "hypothèse : la garde lit et analyse les sources du front en une passe synchrone qui dépasse 5 s sous la charge de la couverture, sur un runner de la file"
 
 # L'arrêt de Redis dans le parcours du mode dégradé : le worker et la restauration, qui s'arrêtent avec Redis, sont relancés par Docker pendant que Chromium suit la redirection de la page de connexion (#6145).
 [[known]]
@@ -943,28 +823,6 @@ message = 'assert not True'
 runs = [48689060952, 48689666903]
 frequency = "2 passages le 2026-12-11 vers 01:25 UTC (48689060952, #6197 ; 48689666903, #6191)"
 cause = "hypothèse : le test dépend de l'heure réelle de son exécution ; l'échéance de la lecture planifiée, calculée depuis l'installation, tombe autrement quand le passage tourne vers 1 h 25 UTC"
-
-# Le téléchargement de l'artefact `keycloak-image` par un morceau de `service / paths` échoue après cinq essais (#6203).
-[[known]]
-class = "infrastructure"
-family = "GitHub Actions, artefacts"
-issue = "#6203"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
-frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
-cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"
-
-# Le lien remplacé du mot de passe ouvre la page d'erreur générique du royaume, sans son message (#6077).
-[[known]]
-class = "known flakiness"
-family = "le lien remplacé du mot de passe montre la page d'erreur générique du royaume"
-issue = "#6077"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/service/password\.spec\.ts:66\b'
-message = 'password\.spec\.ts:77\b|Ce lien a été remplacé par un plus récent'
-runs = [48388884141]
-frequency = "1 passage, le 2026-12-09 (48388884141, file d'`epic/EP-43`, pr-6048)"
-cause = "hypothèse : course entre l'émission du second lien et la lecture du premier, que le royaume ne reconnaît pas encore comme remplacé et sert par sa page d'erreur générique"
 
 # Le rattachement d'un compte au « Service des achats » écrit, la cellule relue sur « Aucun » (#4140).
 [[known]]
