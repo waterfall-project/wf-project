@@ -207,7 +207,8 @@ rapport de mesure de la version (`docs/measures/0.4.0.json`) est repris le même
 sur le jeu de référence engendré de nouveau, et la note de la version (`docs/releases/0.4.0.md`)
 reçoit son brouillon. La mesure relève #7328 — la mémoire partagée de PostgreSQL, laissée aux 64 Mo de
 Docker par chaque déploiement, fait échouer en 500 la lecture des risques de PRJ-001 aux volumes du
-jeu : corrigé par une PR de l'auteur vers `main`, hors EPIC ; et confirme #7161 (EP-40) : la lecture
+jeu : corrigé dans `epic/EP-48` par #7333, avant la PR vers `main` qui publie la version ; et
+confirme #7161 (EP-40) : la lecture
 des sous-projets attend près d'une minute sous la charge, et la grille du devis ne s'ouvre pas.
 
 ## Conception
