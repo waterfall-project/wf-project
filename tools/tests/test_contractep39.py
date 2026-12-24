@@ -111,7 +111,7 @@ def _decision(title: str) -> str:
     return _flat(entry)
 
 
-def test_the_version_is_1_9_0_and_each_decision_has_its_entry() -> None:
+def test_the_version_1_9_0_and_each_decision_have_their_entry() -> None:
     # A minor version: a code, a parameter and an enumeration added, nothing withdrawn. The
     # contract of EP-44 took main to 1.7.0 as well (#6322): the reprise of EP-44 in EP-39 gathers
     # both under 1.8.0 (US-5070b, #6782). The contract of EP-45 took main to 1.8.0 as well

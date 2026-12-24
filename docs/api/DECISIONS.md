@@ -15972,8 +15972,8 @@ entrées historiques d'EP-45 et d'EP-39 gardent les numéros qu'elles disaient.
 **`info.version` passe de `1.9.0` à `1.10.0`** : un code d'erreur s'ajoute,
 `MILESTONE_SINGLE_DATE` (entrée suivante), et la règle d'`updateTaskFacet` pour un jalon en mode
 manuel change ce qu'un client lit sous les mêmes formes. Aucune forme ne change. Les descriptions
-des heures d'une grille (US-5350, #7095) et du détail du plan de charge (#7263) entrent dans la même
-version. Écartées : `1.9.0` inchangée, quand un client recevrait un code et une règle nouveaux sous
+des heures d'une grille (US-5350, #7095) et du détail du plan de charge (#7263, joint à la
+reprise de `main` par décision de l'auteur du 2026-12-23) entrent dans la même version. Écartées : `1.9.0` inchangée, quand un client recevrait un code et une règle nouveaux sous
 le même numéro ; `2.0.0`, sur le précédent de `1.8.0` — le front et le service se livrent ensemble,
 et le contrat n'a aucun client extérieur.
 
