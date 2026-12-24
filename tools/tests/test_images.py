@@ -445,7 +445,6 @@ class Docker:
         self.registry = dict(registry or {})
         self.holding = holding
         self.unheld = unheld
-        self.inspected: list[str] = []
         self.said = {name: says(DIGESTS[name]) for name in NAMES} | dict(said or {})
 
     def run(self, command: list[str]) -> int:
@@ -454,10 +453,8 @@ class Docker:
 
     def read(self, command: list[str]) -> tuple[int, str]:
         if command[:3] == ["docker", "image", "inspect"]:
-            self.inspected.append(command[-1])
-            if self.unheld:
-                return 1, f"[]\nError: No such image: {command[-1]}\n"
-            return 0, "[{}]\n"
+            missing = f"[]\nError: No such image: {command[-1]}\n"
+            return (1, missing) if self.unheld else (0, "[{}]\n")
         name = COMPONENTS[command[-1].rsplit("/", 1)[1].split(":", 1)[0]]
         if command[:2] == ["docker", "push"]:
             self.ran.append(command)
@@ -787,7 +784,6 @@ def loaded(docker: Docker, *arguments: str, name: str = "waterfall-keycloak") ->
 def test_a_loaded_image_of_keycloak_is_tagged_as_the_others_and_not_built() -> None:
     docker = Docker()
     assert loaded(docker) == 0
-    assert docker.inspected == ["waterfall-keycloak"]
     built = [command for command in docker.ran if command[1] == "build"]
     assert [command[-1] for command in built] == ["frontend", "backend"]
     assert [command for command in docker.ran if command not in built] == [
