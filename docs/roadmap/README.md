@@ -36,7 +36,7 @@ whole horizon is the 230 requirements — not their cutting into work.
 
 The stories are not one file each: an epic is the unit of work — it is the one that gets
 started, the one whose issues get opened — and fifty files of twenty lines would read
-less well than the dozen coherent files here. It is the same reason that already
+less well than the fifty or so coherent files here. It is the same reason that already
 groups the contract's schemas by family.
 
 ## Identifiers
@@ -156,7 +156,7 @@ closes. Four rules, which each slice follows:
 | [EP-16](EP-16-maquette-durcissement.md) | Mockup and contract: hardening | livré | EP-15 |
 | [EP-17](EP-17-maquette-finitions-accessibilite.md) | Mockup: finishing touches and accessibility | livré | EP-16 |
 | [EP-18](EP-18-comptes-ecarts-revue-du-contrat.md) | Accounts: findings of the contract review | livré | EP-16 |
-| [EP-19](EP-19-livreurs-en-parallele.md) | Deliverers in parallel | livré | rien |
+| [EP-19](EP-19-livreurs-en-parallele.md) | Deliverers in parallel | livré | nothing |
 | [EP-20](EP-20-migration-des-dependances.md) | Migration of the dependencies | livré | EP-19 |
 | [EP-22](EP-22-kanban-recapitulatives-demarrees.md) | The Kanban lists the summary awaiting only its own lines | livré | EP-17 |
 | [EP-05](EP-05-referentiel.md) | Reference data of the company | livré | EP-16, EP-18, EP-19, EP-20 |
@@ -260,7 +260,7 @@ touch it, with what the 2026-10-22 rework of the specification adds to the model
 also keeps, by exception, end-to-end paths played against the built front, without which
 the merge queue is not stable. The rest moves to EP-17, which finishes the mockup outside the
 contract: the accessibility of the dialogs, the minor items of the screens, the cosmetics. The browsers
-move to EP-13. The domain epics, from EP-05 on, serve a contract that EP-16 has frozen, and EP-17
+move to EP-13, then, for their acceptance, to EP-41. The domain epics, from EP-05 on, serve a contract that EP-16 has frozen, and EP-17
 can move in parallel with them. On 2026-10-25, EP-16 is reframed by one block (#1445): it takes over
 from EP-15 the online helps of the screens that the five key screens do not cover, so that their
 review does not keep `epic/EP-15` open, and the rule that prevails is that only what
@@ -290,7 +290,7 @@ Project acceptance, and follows revision 1.0.5 of the specification; by exceptio
 that work.
 
 EP-13 depends only on EP-04: it can start early, but it closes cross-cutting requirements
-whose last action comes late, and it finishes last.
+whose last action comes late, and it finished after the domain epics.
 
 After EP-02, **an epic is a vertical slice**: contract, core, API, screen, tests.
 Delivering « all the back » then « all the front » would give nothing to look at before the end, and

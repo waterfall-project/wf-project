@@ -35,8 +35,9 @@ licence Apache-2.0, et `oliver006/redis_exporter`, sous la licence MIT.
 Une démonstration n'a pas de messagerie : les liens par lesquels un compte fixe son mot de passe
 se remettent depuis l'écran des comptes (WF-CMP-0030) : un compte se crée sans rôle, son lien se
 remet, puis ses rôles lui sont attribués (« Le serveur de messagerie interne » de
-`docs/exploitation/reseau-isole.md`). Le chiffrement entre les services, plusieurs instances de
-l'API et la mise à jour sans interruption relèvent d'EP-13.
+`docs/exploitation/reseau-isole.md`). La mise à jour d'une version à l'autre suit
+`docs/exploitation/mise-a-jour.md`, et la note de la version (`docs/releases/<version>.md`) dit ce
+qu'une montée demande de plus.
 
 ## Installer
 
@@ -55,7 +56,7 @@ serveur de messagerie, de l'autorité de certification et du serveur de temps so
 
 Puis :
 
-1. Choisir l'étiquette des images : une version publiée (`0.1.0`), l'empreinte entière d'un commit
+1. Choisir l'étiquette des images : une version publiée (`0.4.0`), l'empreinte entière d'un commit
    de `main` ou d'une branche d'EPIC, ou une branche mise en forme d'étiquette (`epic-EP-03`). Si
    les paquets de l'organisation ne sont pas publics, se connecter au registre :
    `docker login ghcr.io`, avec un jeton qui lit les paquets.
@@ -398,9 +399,10 @@ tient de 0,6 à 1,2 Go.
 Le service `migrate` applique ensuite les migrations sous le rôle propriétaire avant que l'API, qui ne
 tient que le rôle du service, ne démarre (#701, WF-DAT-0140) ; `keycloak-realm` applique de
 nouveau le royaume de l'image, et un réglage changé à la main dans la console y revient.
-L'interruption dure le temps du redémarrage.
+L'interruption dure le temps du redémarrage ; ce qu'une montée demande de plus (un arrêt, une
+reconnexion) est dit par la note de sa version, `docs/releases/<version>.md`, « Mise à jour depuis ».
 
-**Le passage à PostgreSQL 18 ne garde pas les données.** La première version publiée après
+**Le passage à PostgreSQL 18 ne garde pas les données.** La 0.2.0, première version publiée après
 `0.1.0` — et les images de `main` depuis l'EPIC qui monte les dépendances, EP-20 — passe de
 PostgreSQL 16 à PostgreSQL 18, et de Redis 7 à Redis 8. Elle ne reprend pas les données d'une
 plateforme 16 : ni `pg_upgrade`, ni sauvegarde prise sur la 16 dont la restauration sur la 18 soit
@@ -825,7 +827,8 @@ exemples du contrat —, derrière Caddy et un mot de passe partagé. Ni Keycloa
 sans être gardée nulle part. L'image de production n'accepte ce mode qu'avec `WATERFALL_DEMO=1`,
 que le fichier pose (`frontend/src/api/server.ts`).
 
-Les fichiers sont `compose.demo.yaml`, `Caddyfile.demo`, `mock.Dockerfile` et `demo.env.example`.
+Les fichiers sont `compose.demo.yaml`, `Caddyfile.demo`, `mock.Dockerfile`, `demo.env.example` et
+le dossier `prism/`, dont `mock.Dockerfile` copie les dépendances de Prism.
 Seul Caddy publie des ports (80 et 443). Le front et Prism vivent sur un réseau interne, sans accès
 à Internet, et tournent sans privilège, en lecture seule, avec une mémoire bornée.
 
@@ -836,7 +839,7 @@ Sur le poste, dans le dépôt, produire le contrat que Prism sert, et le copier 
 ```sh
 make mock-spec
 ssh vps 'mkdir -p ~/waterfall-demo'
-scp docs/api/waterfall.mock.json deploy/compose/{compose.demo.yaml,Caddyfile.demo,mock.Dockerfile,demo.env.example} vps:~/waterfall-demo/
+scp -r docs/api/waterfall.mock.json deploy/compose/{compose.demo.yaml,Caddyfile.demo,mock.Dockerfile,demo.env.example,prism} vps:~/waterfall-demo/
 ```
 
 Sur la machine, le DNS de `demo.waterfall-project.pro` pointant déjà vers elle (A et AAAA) :

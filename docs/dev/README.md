@@ -20,7 +20,7 @@ section it establishes, and a section still empty names the one that will write 
 | `frontend/`                                | the Next.js application; the generated client in `frontend/src/api/`; the end-to-end paths in `frontend/e2e/`                                                                                                 | PBS-1   |
 | `fixtures/`                                | the generated report of the numeric examples of the Vérif, and the fixtures attached to it                                                                                                                    | —       |
 | `tools/`                                   | the repository tools, a single Python package, `wftools`, and their tests                                                                                                                                     | PBS-5.2 |
-| `deploy/compose/`, `deploy/helm/`          | the packaging: Compose, then the Helm chart in EP-13                                                                                                                                                          | PBS-5.1 |
+| `deploy/compose/`, `deploy/helm/`          | the packaging: Compose and the Helm chart                                                                                                                                                                     | PBS-5.1 |
 | `deploy/keycloak/`                         | the Keycloak image: the Java extension (`extension/`), the themes, the `waterfall` realm (`realm/`), and what the development platform adds to it (`development/`)                                            | PBS-5.4 |
 | `.github/workflows/`                       | the chain                                                                                                                                                                                                     | PBS-5.2 |
 | `docs/spec/`, `docs/api/`, `docs/roadmap/` | the specification, the contract, the roadmap                                                                                                                                                                  | —       |
@@ -28,8 +28,7 @@ section it establishes, and a section still empty names the one that will write 
 | `LICENSES/`, `REUSE.toml`                  | the texts of the licences, and the licence of the files that carry no header                                                                                                                                  | —       |
 | `docs/legal/`                              | the contribution licence agreement, and the commitments towards the community edition                                                                                                                         | —       |
 
-A directory is born with the lot that puts the first file in it: `backend/`, `frontend/`,
-`fixtures/` and `deploy/` do not all exist yet. The design of EP-01 says why each thing is
+A directory is born with the lot that puts the first file in it. The design of EP-01 says why each thing is
 there (`docs/roadmap/EP-01-socle-de-developpement.md`, « Conception »).
 
 ## The back and the boundaries of the core
@@ -62,7 +61,13 @@ projects (EP-04): the projects and the local accounts of their contributors, the
 subprojects, the work breakdown, the revisions and the events of the chronology of the witness, at
 the instants it imposes — each revision opened by the rules of the opening, marked by the very
 transaction of the worker (`load_marking`), under the name of version and the description of
-`revisions.json`, which the chronology only orders. A slice writes nothing the platform already
+`revisions.json`, which the chronology only orders.
+After them, the slice of the portfolio (EP-11, `waterfall.witness.portfolio`): the ten projects of
+`fixtures/witness/portfolio/projects/`, read beside the directory of the description
+(`../witness/portfolio`), written one by one through the interfaces of the modules at the instants
+they date — creation, revisions opened and marked, risks and reviews, imports of actual costs,
+designation of the reference, exits —, the project manager of the witness as contributor of each,
+the identifiers of the witness imposed and the others derived from them. A slice writes nothing the platform already
 holds: run again, it writes nothing and succeeds, saying the witness is there
 (`witness.already_loaded`); a refusal or an error writes nothing and stops it in failure (1). A
 success ends with a notice, in the log (`witness.accounts_cannot_sign_in`) and on the error output:
@@ -1744,7 +1749,7 @@ lists `edit_remaining` available, and refused they do not give the « Subproject
 column and the submenu are those of the estimate, described with the context menu of the cells
 (`choice-menu.tsx`). Its banner shows only the subproject, the only context parameter its readings
 take, and says that it restricts only the grid, its indicators being those of the whole project
-(`gridOnly` of `ContextBanner`, #459). A line that employs a reference object deactivated since
+(`restricts` of `ContextBanner`, #459). A line that employs a reference object deactivated since
 (`uses_inactive_object`) bears the estimate's mark and stays readable (WF-REF-0010). An entry that
 completes the task — the zero remaining of its last open line — is refused by the service without
 the date (422, `COMPLETION_DATE_REQUIRED` on `/completed_on`): the grid then asks the completion date
@@ -2383,9 +2388,7 @@ The refusal of a command of the list is said above it (`Reactivations`), the con
 409. The restoration from a file goes through the chunked upload of EP-03 (#350,
 `completeChunkedUpload`), offered to whoever carries `platform_restore` under the list, whose date
 read in the manifest is the one the confirmation names: the same dialog, the identifier of the
-upload entered, its verification said pending — its restoration does it (EP-14/L42o). The schedule
-and the external locations, which the service does not serve yet (404), are left aside without
-taking the list down.
+upload entered, its verification said pending — its restoration does it (EP-14/L42o).
 
 The schedule is changed, to a session that carries `backups.write` (`platformOffer`), in the form
 of the reference data (`ReferenceForm`), which sends it back **whole** from the version it opened on
@@ -3439,7 +3442,8 @@ write in the form of its schema of the contract (`projects/`, `wftools.mockslice
 readings of the eight views of the portfolio on 3 June 2026, read by `as_of` (`readings/`,
 `wftools.mockslicereadings` and `wftools.mocksliceviews`), computed without importing anything of
 the back (EP-11, US-2770; held by `tools/tests/test_mockslice.py` and
-`backend/tests/test_witness_portfolio_slice.py`).
+`backend/tests/test_witness_portfolio_slice.py`, loaded and compared with the answers of the service by
+`backend/tests/test_witness_portfolio.py` and `backend/tests/test_witness_portfolio_readings.py`).
 
 **What stays written by hand** — sessions, accounts and roles, reference data (resource roles and
 their headcounts, calendars, organisation nodes), the project, its revisions and its transitions,
@@ -3608,7 +3612,7 @@ its side; a failure of the chain is therefore reproduced by the same command.
 The service platform refuses to start without its secrets, which no file carries:
 
 | Variable                               | What it protects                                                                                                                                                                                                                                                                                    |
-| Variable                               | Ce qu'elle protège                                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WATERFALL_POSTGRES_PASSWORD`          | the PostgreSQL role `waterfall`, owner of the tables, through which the migrations pass; in letters and digits only, since it is written in a URL                                                                                                                                                   |
 | `WATERFALL_SERVICE_DATABASE_PASSWORD`  | the role `waterfall_service`, named after the database, through which the API and the worker connect, which holds only what the tables grant it (sql.md, « Le rôle du service »); in letters and digits only                                                                                     |
 | `WATERFALL_BACKUP_DATABASE_PASSWORD`   | the role `waterfall_backup`, member of `pg_read_all_data`, through which the worker backs up the two databases, which reads every table and can neither write nor cut a trigger (#895); in letters and digits only                                                                                  |
@@ -3775,9 +3779,10 @@ exports as `E2E_MEASURE_CACHE`) to put the `cache` object on the `indicators` op
 fresh witness and take the workstation alone, so they follow each other and never nest, and the second
 refuses to start without the file of the first. That file is a result of the other measure, never a
 value put back together: a cache taken over from an older report says so in the `note` of the report (date,
-platform), not "measured" at the date of the version (0.4.0: taken over from the witness, 2026-11-17/18). An objective exceeded — the median of an operation, or a scope
-read cold — is written in the `note` of the operation of the report, and the measure does not fail; an issue to
-decide follows (US-2420). So is a step the browser does not reach the end of under the load (US-2970,
+platform), not "measured" at the date of the version (0.4.0: taken over from the witness, 2026-11-17/18). An objective exceeded is written in a note, and the measure does not fail: the median of an
+operation in the `note` of the operation; the scope read cold alone, in the `note` of the object
+`cache` of `indicators` (it cites #3802, where its calculation is decided); an issue to decide
+follows (US-2420). So is a step the browser does not reach the end of under the load (US-2970,
 #4117): it is counted at its bound (`STEP_BOUND` of `steps.ts`, 180 s), a censored sample, and marked
 `unreached` — the step and the number of passes missed — on the operation of the report, whose `note` says
 it; the operation then exceeds its objective, and the measure does not fail, even when a step is reached in
@@ -4273,8 +4278,7 @@ to the registry, and no build receives an argument or a secret (WF-SEC-0010):
   set. Setting a tag against ghcr.io cannot be tried outside the chain: the first real run on
   `main` that raises the version is what proves it. By hand, `measures` asks the report of measures
   of the version of the repository (`backend/pyproject.toml`), not of a version the chain would have
-  written, and is not lenient: while `docs/measures/` lacks that report (the repository is at 0.3.0,
-  the latest report is that of 0.4.0), the trial by hand fails at `measures`.
+  written, and is not lenient: while `docs/measures/` lacks that report, the trial by hand fails at `measures`.
   `tools/tests/test_release.py` holds the order of the jobs and the condition of the tag, on a
   model of how GitHub skips a job.
 - **The version tag is immutable.** It is set only from `main`, once only, and for the three images
@@ -4298,8 +4302,8 @@ to the registry, and no build receives an argument or a secret (WF-SEC-0010):
   immutability is held by the tool, not by the registry: ghcr.io does not guarantee it, and lets a
   tag be rewritten by any token that can write the packages of the repository — that of
   `images.yml`, but also that of the job `mirror` of a pull request (below) —, by code that would
-  not call the tool (PLC-10). Pinning production by digest, which would no longer depend on the
-  tag, is deferred to EP-13.
+  not call the tool (PLC-10). Production is pinned by digest since EP-13 (`compose.prod.yaml`, the chart),
+  which no longer depends on the tag.
 - **What refuses a push.** A branch other than `main` or `epic/…`; a repository whose
   commit is not the one `IMAGE_COMMIT` names, or which is not clean in the contexts of the
   images (`git status --porcelain -- frontend backend deploy/keycloak`); a built image
@@ -5711,7 +5715,59 @@ and keeping every column, the other in English with a column hidden, read the sa
 contributors and its revisions; the first creates it and opens a revision through the screens, and
 enrols the other through the API under her token.
 
-write differs (what was entered, read anew after a reload; a code and a label of the run's own,
+**The list of the entries not replayed**, confirmed as it stands at the close of EP-08 (US-2650), by the epic that removes
+the guard and the entry above:
+
+- **EP-11** — the opening, from `/`, of the portfolio of `navigation.spec.ts`.
+- **EP-13**, delivered — nothing is left: the volume of six thousand rows of `grid.spec.ts` and of
+  `keyboard.spec.ts` plays on both sides since US-4750b (#6646); the three hundred projects and the
+  eighteen thousand cost lines of §4.6.2 are read in the paths of `make e2e-reference`.
+- **No epic reverses them** — the paths that write PRJ-001, whose account of the run is no
+  contributor (#2193): their twins play the service on a project of the run (`FAKE_BACK_ONLY`,
+  `FAKE_BACK_KEEPS_NOTHING`, `NOT_REPLAYED_IN_SERVICE`, `WITNESS_KEPT`), those that enter or paste in
+  the own estimate of a risk or in the twelfth row of the estimate, the provision of a risk
+  (`entry.spec.ts` and `paste.spec.ts`, untagged; their `@shared` twins, at the end of each file, play
+  the provision of an identified risk and the paste in its own estimate on a project of the run), the
+  path of `risks.spec.ts` that identifies, reviews and declares occurred a risk of PRJ-001 (its twins
+  are in `risks-service.spec.ts`, on a project of the run: identification, review, own estimate
+  entered, occurrence; since EP-30 (US-3150/L2), `risks-prepared-service.spec.ts` plays, against the
+  service alone, the path of the definition of done — an own estimate prepared by a task added, a
+  line modified and a task abandoned, updated after an entry of the project, reviewed and declared
+  occurred — and that of the opportunity, read in the register and in the matrix; no entry of EP-30
+  is left to lift), the untagged paths of the
+  remaining to commit (`undo.spec.ts`: memory background without history, the service being covered by
+  its `@shared` undo paths; `grid.spec.ts`) and the imports screen of PRJ-001 (`exchanges.spec.ts`), which only reads that
+  screen: the `@shared` path exporting and re-importing the remaining to commit covers another
+  gesture, on a project of the run.
+
+The slice of the costs makes the actual costs, their journal and the exclusion playable; since EP-08 it
+counts the provisions, the amendments and the risks; EP-13 adds the whole volumes.
+
+The paths that depend on what the service does not do yet, or does not serve, are not replayed
+against it, being untagged; each is still played against the fake back, by `chromium`. What depends
+on the clock: nothing in the reference, whose dates are those of the loading (WF-DAT-0070) and which
+the paths do not wait for. On a screen the service does not serve: the opening, from `/`, of the
+portfolio in `navigation.spec.ts`, lifted by **EP-11**. The status of the system, served by EP-13
+(`getSystemStatus`, #2307), is read and opened on both sides, like the administration, under
+`@administration` (the account of the run holds there not the role "Manager" but « Administrateur
+(parcours) »): the paths of `admin.spec.ts` that read are `@shared @administration`. Not replayed
+are those of `admin.spec.ts` that write — the backups (start, keep, restore), the schedule of the
+backups, the accounts and the roles: each writes a single object of the installation, or asks for
+`users.write` or `access_roles.write`, which the account of `@administration` lacks, and which the
+paths of `frontend/e2e/service/` (`backups.spec.ts`, `accounts.spec.ts`, `roles.spec.ts`, and
+`administrator-path.spec.ts`, which carries WF-INTF-0030-A) prove as the administrator of the
+installation. The home is served since US-0920/L2 and plays on both sides
+(`projects.spec.ts`, and the icon of the tab in `navigation.spec.ts`), as do the screens of a
+project since US-1000 (among them, in `navigation.spec.ts`, the move from the settings to the
+lifecycle). Since EP-08, plays on both sides in `navigation.spec.ts` the way back to the previous project from a
+function outside any project, which reopens the remaining to commit then the risks of PRJ-001, and
+which it leaves by the settings of costs, the portfolio being EP-11's; the address of the project that leads to its planning, with its
+reading context, plays on both sides since EP-06. On what their US does not tag yet: the reading of
+the settings outside any project (`reference-costs.spec.ts`, US-0250). The change of the units of
+duration (`reference-resources.spec.ts`), which writes the single object of the installation, plays
+as `@serial` in the project `shared-serial`, like the other paths that write a single object. The
+`inService` guards of the tagged paths are not paths that are not replayed: the path is played on
+both sides, and only the assertion of a write differs (what was entered, read anew after a reload; a code and a label of the run's own,
 which the service keeps; a state left as it was found) — `reference-costs.spec.ts`,
 `reference-resources.spec.ts`, `reference-settings.spec.ts`,
 `reference-actual-cost-mapping.spec.ts`.
@@ -6759,57 +6815,3 @@ already merged. Order: the key registered and verified, the merge of EP-15, then
 commits » on `main` (*Settings → Rules*), before creating the branch of the next epic. The rule
 targets neither `epic/*` nor `lot/*`. No check of the chain duplicates it: it is GitHub that
 refuses, hence this section.
-
-**The list of the entries not replayed**, confirmed as it stands at the close of EP-08 (US-2650), by the epic that removes
-the guard and the entry above:
-
-- **EP-11** — the opening, from `/`, of the portfolio of `navigation.spec.ts`.
-- **EP-13**, delivered — nothing is left: the volume of six thousand rows of `grid.spec.ts` and of
-  `keyboard.spec.ts` plays on both sides since US-4750b (#6646); the three hundred projects and the
-  eighteen thousand cost lines of §4.6.2 are read in the paths of `make e2e-reference`.
-- **No epic reverses them** — the paths that write PRJ-001, whose account of the run is no
-  contributor (#2193): their twins play the service on a project of the run (`FAKE_BACK_ONLY`,
-  `FAKE_BACK_KEEPS_NOTHING`, `NOT_REPLAYED_IN_SERVICE`, `WITNESS_KEPT`), those that enter or paste in
-  the own estimate of a risk or in the twelfth row of the estimate, the provision of a risk
-  (`entry.spec.ts` and `paste.spec.ts`, untagged; their `@shared` twins, at the end of each file, play
-  the provision of an identified risk and the paste in its own estimate on a project of the run), the
-  path of `risks.spec.ts` that identifies, reviews and declares occurred a risk of PRJ-001 (its twins
-  are in `risks-service.spec.ts`, on a project of the run: identification, review, own estimate
-  entered, occurrence; since EP-30 (US-3150/L2), `risks-prepared-service.spec.ts` plays, against the
-  service alone, the path of the definition of done — an own estimate prepared by a task added, a
-  line modified and a task abandoned, updated after an entry of the project, reviewed and declared
-  occurred — and that of the opportunity, read in the register and in the matrix; no entry of EP-30
-  is left to lift), the untagged paths of the
-  remaining to commit (`undo.spec.ts`: memory background without history, the service being covered by
-  its `@shared` undo paths; `grid.spec.ts`) and the imports screen of PRJ-001 (`exchanges.spec.ts`), which only reads that
-  screen: the `@shared` path exporting and re-importing the remaining to commit covers another
-  gesture, on a project of the run.
-
-The slice of the costs makes the actual costs, their journal and the exclusion playable; since EP-08 it
-counts the provisions, the amendments and the risks; EP-13 adds the whole volumes.
-
-The paths that depend on what the service does not do yet, or does not serve, are not replayed
-against it, being untagged; each is still played against the fake back, by `chromium`. What depends
-on the clock: nothing in the reference, whose dates are those of the loading (WF-DAT-0070) and which
-the paths do not wait for. On a screen the service does not serve: the opening, from `/`, of the
-portfolio in `navigation.spec.ts`, lifted by **EP-11**. The status of the system, served by EP-13
-(`getSystemStatus`, #2307), is read and opened on both sides, like the administration, under
-`@administration` (the account of the run holds there not the role "Manager" but « Administrateur
-(parcours) »): the paths of `admin.spec.ts` that read are `@shared @administration`. Not replayed
-are those of `admin.spec.ts` that write — the backups (start, keep, restore), the schedule of the
-backups, the accounts and the roles: each writes a single object of the installation, or asks for
-`users.write` or `access_roles.write`, which the account of `@administration` lacks, and which the
-paths of `frontend/e2e/service/` (`backups.spec.ts`, `accounts.spec.ts`, `roles.spec.ts`, and
-`administrator-path.spec.ts`, which carries WF-INTF-0030-A) prove as the administrator of the
-installation. The home is served since US-0920/L2 and plays on both sides
-(`projects.spec.ts`, and the icon of the tab in `navigation.spec.ts`), as do the screens of a
-project since US-1000 (among them, in `navigation.spec.ts`, the move from the settings to the
-lifecycle). Since EP-08, plays on both sides in `navigation.spec.ts` the way back to the previous project from a
-function outside any project, which reopens the remaining to commit then the risks of PRJ-001, and
-which it leaves by the settings of costs, the portfolio being EP-11's; the address of the project that leads to its planning, with its
-reading context, plays on both sides since EP-06. On what their US does not tag yet: the reading of
-the settings outside any project (`reference-costs.spec.ts`, US-0250). The change of the units of
-duration (`reference-resources.spec.ts`), which writes the single object of the installation, plays
-as `@serial` in the project `shared-serial`, like the other paths that write a single object. The
-`inService` guards of the tagged paths are not paths that are not replayed: the path is played on
-both sides, and only the assertion of a

@@ -173,7 +173,7 @@ Le dépôt fournit :
 
 ### Essayer localement
 
-Pour parcourir les écrans sur un jeu d'exemples, avec Docker, Node et pnpm :
+Pour parcourir les écrans sur un jeu d'exemples, avec Docker, Node, pnpm et uv :
 
 ```bash
 make dev
@@ -189,9 +189,9 @@ Le [guide de déploiement](deploy/compose/README.md) décrit l'installation sur 
 
 Waterfall porte des données qui engagent les équipes et les directions sur plusieurs années. Ses calculs et ses règles de gestion doivent donc pouvoir être compris, vérifiés et éprouvés.
 
-Le développement s'appuie sur une spécification formelle de **225 exigences**, chacune associée à une justification et à un critère de vérification observable.
+Le développement s'appuie sur une spécification formelle de **230 exigences**, chacune associée à une justification et à un critère de vérification observable.
 
-Le contrat d'interface décrit **176 opérations**. Les tests d'acceptation sont reliés aux exigences qu'ils vérifient, et les calculs sont confrontés à un jeu de référence indépendant couvrant 300 projets.
+Le contrat d'interface décrit **183 opérations**. Les tests d'acceptation sont reliés aux exigences qu'ils vérifient, et les calculs sont confrontés à un jeu de référence indépendant couvrant 300 projets.
 
 Cette démarche vise un objectif simple : rendre explicites les règles de gestion, conserver la trace des décisions et pouvoir vérifier les résultats produits par l'application.
 

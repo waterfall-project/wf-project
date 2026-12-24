@@ -13,8 +13,8 @@ sont décrits par la spécification, et les décisions qui les ont fixés se lis
 | `rae-prototype.xlsx` | le fichier qu'il engendre |
 | `check_xlsx.py` | deux contrôles que LibreOffice ne fait pas et qu'Excel sanctionne : un total de tableau non déclaré, une formule qui lit sa propre cellule |
 
-Les prototypes ne sont pas le code de Waterfall : l'export du back s'en inspirera au cadrage
-d'EP-07 pour le devis, d'EP-09 pour le reste à engager. Ils se sont construits sur les exemples
+Les prototypes ne sont pas le code de Waterfall : l'export du back s'en est inspiré, livré
+par EP-07 pour le devis, EP-09 pour le reste à engager et EP-31. Ils se sont construits sur les exemples
 et les indications de l'auteur du 2026-10-22, qui ne sont pas versés ici.
 
 ## Régénérer

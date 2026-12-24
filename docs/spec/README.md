@@ -160,7 +160,7 @@ the same commit.
 
 ## Location
 
-Everything that concerns the specification lives in `docs/spec/`: the two sources,
+Everything that concerns the specification lives in `docs/spec/`: the three sources,
 the projection, the figures, the tools and the reviews. The paths of the scripts
 are relative to this directory, and `./build.sh` can be launched from
 anywhere.

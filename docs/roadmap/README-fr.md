@@ -36,7 +36,7 @@ tout l'horizon, ce sont les 230 exigences — pas leur découpage en travaux.
 
 Les US ne sont pas un fichier chacune : un EPIC est l'unité de travail — c'est lui qu'on
 démarre, lui dont on ouvre les issues — et cinquante fichiers de vingt lignes se
-reliraient moins bien que la douzaine de fichiers cohérents que voici. C'est la raison qui
+reliraient moins bien que la cinquantaine de fichiers cohérents que voici. C'est la raison qui
 groupe déjà les schémas du contrat par famille.
 
 ## Identifiants
@@ -257,7 +257,7 @@ toucher, avec ce que la reprise de la spécification du 2026-10-22 ajoute au mod
 garde aussi, par exception, des parcours de bout en bout joués contre le front construit, faute
 desquels la file de fusion n'est pas stable. Le reste passe à EP-17, qui finit la maquette hors
 contrat : l'accessibilité des dialogues, les mineurs des écrans, le cosmétique. Les navigateurs
-passent à EP-13. Les EPIC de domaine, à partir d'EP-05, servent un contrat qu'EP-16 a figé, et EP-17
+passent à EP-13, puis, pour leur recette, à EP-41. Les EPIC de domaine, à partir d'EP-05, servent un contrat qu'EP-16 a figé, et EP-17
 peut avancer en parallèle d'eux. Le 2026-10-25, EP-16 est recadré d'un bloc (#1445) : il reprend
 d'EP-15 les aides en ligne des écrans que les cinq écrans clés ne couvrent pas, pour que leur
 relecture ne tienne pas `epic/EP-15` ouverte, et la règle qui prime est que n'y reste que ce qui
@@ -287,7 +287,7 @@ spécification ; par exception, sa branche, `epic/EP-24`, est tirée dès le cad
 qui portait déjà une part de ce travail.
 
 EP-13 ne dépend que d'EP-04 : il peut commencer tôt, mais il clôt des exigences transverses
-dont la dernière action arrive tard, et il finit en dernier.
+dont la dernière action arrive tard, et il a fini après les EPIC de domaine.
 
 Après EP-02, **un EPIC est une tranche verticale** : contrat, noyau, API, écran, tests.
 Livrer « tout le back » puis « tout le front » ne donnerait rien à regarder avant la fin, et
