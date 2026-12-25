@@ -575,7 +575,7 @@ EP-40 retire la marque de ceux qui repassent sous le seuil.
 
 ## US-5570 — Les outils de mesure marchent dans un worktree neuf
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7334, #7335
 - **opérations** : aucune
 - **issue** : #7367
