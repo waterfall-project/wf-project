@@ -393,7 +393,7 @@ de fond.
 
 ## US-5510 — Le PostgreSQL du chart a la mémoire partagée de ses lectures parallèles
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7345, la part Helm de #7328
 - **opérations** : aucune
 - **issue** : #7359

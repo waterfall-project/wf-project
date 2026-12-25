@@ -1,17 +1,20 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The gaps of the upgrade under load that a version announces, and nothing else (US-5110).
+"""The gaps of the upgrade under load that a version announces, and nothing else.
 
 Read by ``wftools.chartupgrade`` from ``tools/upgrade-known.toml``, on the model of the known
 failures of the family ``migrations`` (``tools/migrations-known.toml``).
 
 The upgrade under load holds that no data component is restarted, so that no user is signed out
 (WF-EXP-0030-A, #4089). A version may break that once, by the author's decision, and say so in its
-notes: the 0.4.0 changes the command and the image of Redis, whose sessions are lost when its pod is
-made anew (the author's decision of 2026-12-17). An entry names that version and the component. As
-long as the version N the trial upgrades from is older than the version named, a passage whose
-Redis pod is rendered anew — its ``pod-template-hash``, which the Deployment derives from the pod it
-renders, differs after the passage from before it — admits:
+notes. An entry names that version and one component, and holds as long as the version N the trial
+upgrades from is older than the version named. It admits nothing of a passage whose pod of that
+component is rendered the same, nor anything of the other component: each has rules of its own.
+
+``redis`` (US-5110; the 0.4.0 changed its command and its image, the author's decision of
+2026-12-17): its sessions are lost with its pod. A passage whose Redis pod is rendered anew — its
+``pod-template-hash``, which the Deployment derives from the pod it renders, differs after the
+passage from before it — admits:
 
 - that the pod of Redis is replaced;
 - that requests held during the passage no longer name the first administrator, their session lost
@@ -27,10 +30,24 @@ renders, differs after the passage from before it — admits:
 - and, once the passage is over, the first administrator signs in again, whose session the next
   passage holds: from there, every request must name them again.
 
-A passage whose pod of Redis is the same, its template unchanged, admits nothing. Once the version
-named is published, N is that version or a later one — the last published version is the one the
-trial upgrades from —, the entry is stale: the trial fails, naming it, until it is removed, and the
-next upgrade is held without any gap.
+``postgres`` (US-5510; the 0.4.1 gives its pod the shared memory of its parallel reads, #7345, the
+author's decision of 2026-12-25): it keeps its data, and holds no session. A passage whose
+PostgreSQL pod is rendered anew — its ``controller-revision-hash``, which the StatefulSet derives
+likewise — admits:
+
+- that the pod of PostgreSQL is replaced: the new one is there, and was not restarted in its turn;
+- that requests in flight while it is replaced say the database unavailable, on the page of the
+  account — as the first of the 27 requests refused in the queue of 2026-12-24 (#7333), whose front
+  logged that failure and no other of a component —, in the window
+  ``wftools.chartreplacement`` observes, from the last moment the Service led to the old pod to the
+  first it led to the new one.
+
+No session is lost, so none is admitted lost and nobody signs in again; a refusal outside the
+window, another status, another error or another component still fails the trial.
+
+Once the version named is published, N is that version or a later one — the last published version
+is the one the trial upgrades from —, the entry is stale: the trial fails, naming it, until it is
+removed, and the next upgrade is held without any gap.
 """
 
 import re
@@ -41,7 +58,7 @@ from urllib.parse import urlsplit
 
 from wftools import REPOSITORY, chartload
 from wftools.chartload import ANSWERED, LED_TO_SIGN_IN, SIGNED_OUT, Tally
-from wftools.production import check_signed_in
+from wftools.production import ProductionError, check_signed_in
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -51,8 +68,15 @@ if TYPE_CHECKING:
 
 KNOWN = REPOSITORY / "tools" / "upgrade-known.toml"
 SHOWN = "tools/upgrade-known.toml"
-COMPONENTS = ("redis",)
-"""The components an entry may name: Redis alone, whose restart signs its users out."""
+REDIS = "redis"
+"""The component whose restart signs its users out."""
+POSTGRES = "postgres"
+"""The component whose restart leaves the database unavailable meanwhile, and signs nobody out."""
+TEMPLATES = {REDIS: "pod-template-hash", POSTGRES: "controller-revision-hash"}
+"""The label that says which template each component's pod is made from: the one its Deployment, or
+its StatefulSet, derives from the pod it renders."""
+COMPONENTS = tuple(TEMPLATES)
+"""The components an entry may name."""
 FIELDS = frozenset({"version", "component", "issue", "reason"})
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 PUBLISHED = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
@@ -66,8 +90,6 @@ ERROR = f"{ANSWERED} 500,"
 """How a request answered 500 begins, the status the front gives its error screens."""
 LOST = f"{LED_TO_SIGN_IN}: 307 "
 """How a request whose session is lost begins: the front leads it to the sign-in page, 307."""
-TEMPLATE = "pod-template-hash"
-"""The label the Deployment gives each pod, derived from the pod it renders."""
 
 
 class KnownError(Exception):
@@ -143,28 +165,44 @@ def judged(known: tuple[Known, ...], n: str) -> tuple[Known, ...]:
     return known
 
 
-def templates(listing: Mapping[str, Any]) -> dict[str, str]:
-    """Return the pods of Redis that run in a kubectl listing, by name, with their template."""
+def templates(listing: Mapping[str, Any], component: str) -> dict[str, str]:
+    """Return the running pods of a component in a kubectl listing, by name: their template."""
     return {
-        item["metadata"]["name"]: item["metadata"].get("labels", {}).get(TEMPLATE, "")
+        item["metadata"]["name"]: item["metadata"].get("labels", {}).get(TEMPLATES[component], "")
         for item in listing["items"]
-        if item["metadata"].get("labels", {}).get(chartload.COMPONENT) in COMPONENTS
+        if item["metadata"].get("labels", {}).get(chartload.COMPONENT) == component
         and item["status"].get("phase") == "Running"
         and "deletionTimestamp" not in item["metadata"]
     }
 
 
-def renewed(
-    known: tuple[Known, ...], before: Mapping[str, str], after: Mapping[str, str]
-) -> frozenset[str]:
-    """Return the pods of Redis a passage may replace: those before it, if an entry admits it.
+def announced(known: tuple[Known, ...]) -> frozenset[str]:
+    """Return the components the entries name."""
+    return frozenset(entry.component for entry in known)
 
-    Admitted when an entry holds and the template of Redis after the passage is not the one before
-    it; nothing otherwise.
+
+def renewed(
+    known: tuple[Known, ...], component: str, before: Mapping[str, Any], after: Mapping[str, Any]
+) -> frozenset[str]:
+    """Return the pods of a component a passage may replace: those before it, if admitted.
+
+    ``before`` and ``after`` are the listings of kubectl around the passage. Admitted when an entry
+    names the component and its template after the passage is not the one before it; nothing
+    otherwise.
     """
-    if not known or not after or set(before.values()) == set(after.values()):
+    if component not in announced(known):
         return frozenset()
-    return frozenset(before)
+    were, are = templates(before, component), templates(after, component)
+    if not are or set(were.values()) == set(are.values()):
+        return frozenset()
+    return frozenset(were)
+
+
+def check_replaced_once(name: str, restarts: int) -> None:
+    """Hold that the pod made in the place of an announced one was not restarted in its turn."""
+    if restarts:
+        message = f"the pod {name}, replaced as {SHOWN} admits, was then restarted: {restarts}"
+        raise ProductionError(message)
 
 
 def digest_of(failure: str) -> str | None:

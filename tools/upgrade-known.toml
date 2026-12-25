@@ -1,31 +1,44 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# Les écarts connus de l'essai de mise à jour sous charge (US-5110), que `make chart-upgrade` lit
-# (wftools.upgradeknown, wftools.chartupgrade), sur le modèle de `tools/migrations-known.toml`.
+# Les écarts connus de l'essai de mise à jour sous charge (US-5110, US-5510), que `make chart-upgrade`
+# lit (wftools.upgradeknown, wftools.chartupgrade), sur le modèle de `tools/migrations-known.toml`.
 #
-# L'essai tient qu'aucune mise à jour ne redémarre un composant de données, pour qu'aucun utilisateur
-# ne soit déconnecté (WF-EXP-0030-A, décision du 2026-11-26, #4089). Une version peut y déroger une
-# fois, par décision de l'auteur, et le dire dans ses notes. Elle s'écrit ici. Une entrée `[[known]]`
-# par version, qui donne :
+# L'essai tient qu'aucune mise à jour ne redémarre PostgreSQL ni Redis (WF-EXP-0030-A, décision du
+# 2026-11-26, #4089). Une version peut y déroger une fois, par décision de l'auteur, et le dire dans
+# ses notes et dans `docs/exploitation/mise-a-jour.md`. Elle s'écrit ici. Une entrée `[[known]]` par
+# version, qui donne :
 #   version    la version qui l'annonce, `X.Y.Z` : l'entrée vaut tant que la version N, d'où l'essai
 #              monte, est plus ancienne ;
-#   component  le composant redémarré : `redis` seul, dont les sessions se perdent avec son pod ;
+#   component  le composant redémarré, `redis` ou `postgres` : une entrée n'admet rien de l'autre ;
 #   issue      l'issue qui l'a décidé (`#n`) ;
 #   reason     pourquoi, en une phrase.
 #
-# Tant qu'elle vaut, un passage — la mise à jour, le retour arrière, la seconde mise à jour — dont le
-# pod de Redis est rendu à nouveau (son `pod-template-hash` change) admet : le remplacement de ce pod ;
+# Un passage — la mise à jour, le retour arrière, la seconde mise à jour — dont le pod du composant
+# est le même n'admet rien. Quand ce pod est rendu à nouveau, le passage admet, et rien d'autre :
+#
+# `redis` (son `pod-template-hash` change) — le remplacement de ce pod ;
 # les requêtes qui ne nomment plus l'administrateur, une page qui n'est pas son compte, sans erreur, ou
 # la redirection 307 vers `/login` que le front donne à une session perdue (#7063) — ni un 500, ni un
 # autre statut —, jusqu'à sa reconnexion à la fin du passage ; celles qui disent le cache indisponible
 # (`WATERFALL_COMPONENT_UNAVAILABLE;cache`, sur une page ou répondu 500) pendant le remplacement du
 # pod, pourvu qu'une session perdue suive la dernière d'entre elles dans le passage, et que
 # ces redirections soient plus nombreuses qu'elles — Redis revenu, sans ses sessions, plus longtemps qu'il
-# n'a manqué ; et rien d'autre. Un passage dont le pod de Redis est le même n'admet rien.
+# n'a manqué.
+#
+# `postgres` (son `controller-revision-hash` change) — le remplacement de ce pod, dont le nouveau
+# n'a pas redémarré ; les pages du compte qui disent la base indisponible
+# (`WATERFALL_COMPONENT_UNAVAILABLE;database`), en vol pendant le remplacement : du dernier regard
+# qui voit le service mener à l'ancien pod au premier qui le voit mener au nouveau
+# (wftools.chartreplacement). Les sessions vivent dans Redis : ni session perdue ni reconnexion
+# n'est admise, ni un refus hors de cette fenêtre, ni un autre statut, ni une autre erreur.
 #
 # Une fois la version publiée, N est cette version ou une suivante (la dernière version publiée que
 # la base atteint, `vX.Y.Z`) : l'entrée est périmée, et l'essai échoue en la nommant tant qu'elle
 # reste. Le lot qui la retire tient de nouveau la mise à jour sans écart.
 
-# Aucune entrée : la 0.4.0, qui redémarrait Redis (US-5110, #6682), est publiée, et son entrée retirée.
+[[known]]
+version = "0.4.1"
+component = "postgres"
+issue = "#7345"
+reason = "le pod de PostgreSQL reçoit 1 Gio de mémoire partagée pour ses lectures parallèles ; décision de l'auteur du 2026-12-25, contre celle du 2026-11-26 (#4089)"

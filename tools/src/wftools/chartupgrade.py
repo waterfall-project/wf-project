@@ -58,21 +58,24 @@ Garage or of its proxy — the ``checksum/configuration`` of the pod of the stor
 pod, and the trial admits it (the author's decision of 2026-12-09, #5967). The reason is the one of
 the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps none. PostgreSQL and
 Redis have no such exception: their pods are held even if their own checksum changed — but for the
-version that announces it, by an entry of ``tools/upgrade-known.toml`` (``wftools.upgradeknown``,
-US-5110): Redis made anew, its users signed out, then signed in again.
+version that announces it, by an entry of ``tools/upgrade-known.toml`` (``wftools.upgradeknown``):
+Redis made anew, its users signed out, then signed in again (US-5110); PostgreSQL made anew, the
+database unavailable meanwhile, nobody signed out (US-5510).
 
 A database of one instance cannot change its image without an interruption: a passage that changes
 the image of PostgreSQL or of Redis admits the requests that fail while its pod is replaced, and
 those alone (the author's decision of 2026-12-23, #7268): the refusal of that component,
-``WATERFALL_COMPONENT_UNAVAILABLE;database`` or ``;cache``, by a request in flight between the
-last moment the Service led to the old pod and the first it led to the new one, as observed
+``WATERFALL_COMPONENT_UNAVAILABLE;database`` or ``;cache``, by a request in flight between the last
+moment the Service led to the old pod and the first it led to the new one, as observed
 (``wftools.chartreplacement``). A replacement whose looks leave too long a hole admits nothing.
 Requests are then held a while more, and the trial fails if too few are: any other failure, or a
 refusal of a request begun after the pod was back, still fails it, a session Redis lost included,
-unless such an entry admits it. The requests held after the passage do not count toward the least
-it must hold. A passage that changes neither image admits no failure of this kind. The refusals
-admitted here are taken out before the entry is judged on what remains: the tally it rebuilds has
-not the times of the requests, which the window is read against.
+unless such an entry admits it. The replacement of PostgreSQL such an entry announces, its image the
+same, is observed and held likewise. The requests held after the passage do not count toward the
+least it must hold. A passage that changes neither image, nor makes PostgreSQL anew as an entry
+announces, admits no failure of this kind. The refusals admitted here are taken out before the entry
+is judged on what remains: the tally it rebuilds has not the times of the requests, which the window
+is read against.
 
 The supervision is not held so: a version that changes its rules or its dashboards restarts it, by
 design, and no request of a user goes through it.
@@ -447,7 +450,8 @@ class Upgrade:
         author's decision of 2026-12-09, #5967). Nothing else is spared: #4089 protects the
         sessions, which Redis keeps, so Redis and PostgreSQL have no exception, whatever their own
         checksum. The chart itself — its rules, its certificates, its values — restarts none.
-        ``renewed`` are the pods of Redis an entry of ``tools/upgrade-known.toml`` lets it replace.
+        ``renewed`` are the pods of Redis and PostgreSQL an entry of ``tools/upgrade-known.toml``
+        lets it replace; the one that takes the name of one of them must not have restarted since.
         Return the pods as they are now, from which the next passage is held.
         """
         now = self.seen()
@@ -461,6 +465,9 @@ class Upgrade:
         )
         held = {name: pod for name, pod in was.pods.items() if name not in renewed}
         chartload.check_untouched(held, now.pods, imaged | configured)
+        for name in sorted((renewed - imaged) & now.pods.keys()):
+            _, restarts = now.pods[name]
+            upgradeknown.check_replaced_once(name, restarts)
         reasons = [f"{name}, as {upgradeknown.SHOWN} admits" for name in sorted(renewed)]
         reasons += [f"{name}, whose image it changed" for name in sorted(imaged - renewed)]
         reasons += [
@@ -593,11 +600,12 @@ class Upgrade:
         ``wftools.upgradeknown`` announces, judged after them on what remains.
 
         What the serving pods said at the first failure of a request is printed, the passage
-        itself failed or not. Return the pods of Redis an entry lets the passage replace, after
-        which the administrator signed in again (``wftools.upgradeknown``).
+        itself failed or not. Return the pods of Redis and PostgreSQL an entry lets the passage
+        replace; after Redis was, and then alone, the administrator signed in again
+        (``wftools.upgradeknown``).
         """
         trial = self.trial
-        before = upgradeknown.templates(self.data_listing("list the pods of Redis"))
+        before = self.data_listing("list the pods of the databases")
         said: list[str] = []
         look = partial(chartreplacement.look, trial.read, trial.kubectl, DATA_PODS)
         try:
@@ -608,7 +616,7 @@ class Upgrade:
                 with chartreplacement.watched(look) as looks:
                     passage()
                     passed = held.sent  # those of the passage itself, not held after it
-                windows = chartreplacement.windows_of(looks)
+                windows = chartreplacement.windows_of(looks, upgradeknown.announced(self.known))
                 if windows:
                     chartreplacement.hold_after(held)
         finally:
@@ -620,16 +628,20 @@ class Upgrade:
                 )
         kept = chartreplacement.admit(held, windows, what)
         admitted = len(held.failed) - len(kept.failed)
-        after = upgradeknown.templates(self.data_listing("list the pods of Redis"))
-        if renewed := upgradeknown.renewed(self.known, before, after):
+        after = self.data_listing("list the pods of the databases")
+        redis, postgres = (
+            upgradeknown.renewed(self.known, component, before, after)
+            for component in (upgradeknown.REDIS, upgradeknown.POSTGRES)
+        )
+        if redis:
             # After ``admit``, not before: the tally ``unexplained`` rebuilds has no times.
             kept = upgradeknown.unexplained(kept)
         chartload.check_uninterrupted(kept, passed)
         but = f" but the {admitted} admitted" if admitted else ""
         print(f"  {held.sent} requests were held through {what}, none failed{but}", flush=True)
-        if renewed:
+        if redis:
             upgradeknown.sign_in_again(browser, trial.platform, ADMIN)
-        return renewed
+        return redis | postgres
 
     def hold(self, values: Mapping[str, Any]) -> None:
         """Install N, upgrade to N+1, roll back to N, upgrade again, holding what each must do."""

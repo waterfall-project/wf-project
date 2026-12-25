@@ -11,6 +11,12 @@ is assumed of how long it lasts, and the times of Kubernetes, truncated to the s
 read. A request that was in flight during the window and said that component unavailable is
 admitted; no other is.
 
+A version may also announce, by an entry of ``tools/upgrade-known.toml``, that it renders the pod of
+PostgreSQL anew, its image unchanged (``wftools.upgradeknown``, US-5510): its replacement is
+observed the same way, and the page of the account that says the database unavailable is admitted in
+that window alone, and in no other form. The entry of Redis opens no window: it has rules of its
+own.
+
 A look that fails is not kept, so a window says how far apart its looks were: two of them more than
 ``HOLE`` apart, from its first to its last, and it admits nothing, which the trial says — what was
 not seen could be an outage of another cause. What the thread that looks raises is raised at the end
@@ -22,11 +28,11 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from wftools import chart, chartload
+from wftools import chart, chartload, upgradeknown
 from wftools.production import ProductionError
 
 if TYPE_CHECKING:
@@ -60,11 +66,13 @@ class Look:
     """The component and images of each pod of the data components, by its identifier."""
     routed: frozenset[str]
     """The identifiers of the pods a Service leads to: its ready endpoints."""
+    revisions: Mapping[str, str] = field(default_factory=dict[str, str])
+    """The template each pod of PostgreSQL is made from, by its identifier."""
 
 
 @dataclass(frozen=True, slots=True)
 class Window:
-    """The replacement of the pod of a component for a new image."""
+    """The replacement of the pod of a component, for a new image or as a version announces it."""
 
     component: str
     start: float
@@ -72,6 +80,21 @@ class Window:
     apart: float = 0.0
     """The longest time two consecutive looks of the window span, from the beginning of the first to
     the end of the second."""
+    announced: bool = False
+    """Whether the image is the same, and an entry of the known gaps admits the replacement."""
+
+    def reason(self) -> str:
+        """Say why the pod may be replaced."""
+        return f"as {upgradeknown.SHOWN} admits" if self.announced else "for a new image"
+
+    def explains(self, failure: str, began: float, ended: float) -> bool:
+        """Say whether a request failed because the component was being replaced."""
+        said = failure.endswith(
+            f"{upgradeknown.DIGEST}WATERFALL_COMPONENT_UNAVAILABLE;{REFUSALS[self.component]}"
+        )
+        if self.announced and not failure.startswith(chartload.SIGNED_OUT):
+            return False
+        return said and began <= self.end and ended >= self.start
 
 
 def look(
@@ -106,7 +129,13 @@ def look(
         for endpoint in endpoints
         if endpoint.get("conditions", {}).get("ready", True) and "targetRef" in endpoint
     )
-    return Look(began, ended, pods, routed)
+    revision = upgradeknown.TEMPLATES[upgradeknown.POSTGRES]
+    revisions = {
+        item["metadata"]["uid"]: item["metadata"].get("labels", {}).get(revision, "")
+        for item in listed
+        if pods[item["metadata"]["uid"]][0] == upgradeknown.POSTGRES
+    }
+    return Look(began, ended, pods, routed, revisions)
 
 
 @contextmanager
@@ -136,26 +165,36 @@ def watched(looked: Callable[[], Look | None]) -> Generator[list[Look]]:
         once()
 
 
-def windows_of(looks: list[Look]) -> list[Window]:
-    """Return the replacements for a new image the looks saw from their first to their end.
+def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> list[Window]:
+    """Return the replacements the looks saw from their first to their end, and that are admitted.
 
-    A pod replaced with its image unchanged gives none, nor one whose replacement no look saw
-    led to.
+    Those for a new image, and that of PostgreSQL rendered anew when ``announced``, the components
+    the entries of the known gaps name, holds it. Another pod replaced with its image unchanged
+    gives none, nor one whose replacement no look saw led to.
     """
     found: list[Window] = []
     for component in REFUSALS:
         first = [(uid, pod) for look in looks[:1] for uid, pod in look.pods.items()]
         old = {uid: images for uid, (of, images) in first if of == component}
+        rendered = {looks[0].revisions.get(uid, "") for uid in old}
+        anew = component == upgradeknown.POSTGRES and component in announced
         start = None
         for place, seen in enumerate(looks):
             if seen.routed & old.keys():
                 start = place
-            elif start is not None and any(
-                of == component and images not in old.values() and uid in seen.routed
+                continue
+            new = {
+                uid: images
                 for uid, (of, images) in seen.pods.items()
-            ):
+                if of == component and uid in seen.routed
+            }
+            imaged = any(images not in old.values() for images in new.values())
+            changed = any(seen.revisions.get(uid, "") not in rendered for uid in new)
+            if start is not None and (imaged or (anew and changed)):
                 apart = max(b.ended - a.began for a, b in pairwise(looks[start : place + 1]))
-                found.append(Window(component, looks[start].began, seen.ended, apart))
+                found.append(
+                    Window(component, looks[start].began, seen.ended, apart, announced=not imaged)
+                )
                 break
     return found
 
@@ -189,7 +228,7 @@ def admit(tally: Tally, windows: list[Window], passage: str) -> Tally:
     for window in windows:
         if window.apart > HOLE:
             print(
-                f"  {passage} replaced the pod of {window.component} for a new image, but two "
+                f"  {passage} replaced the pod of {window.component} {window.reason()}, but two "
                 f"looks of the replacement are {window.apart:.1f} s apart, {HOLE:.0f} at most: no "
                 "refusal is admitted",
                 flush=True,
@@ -201,13 +240,11 @@ def admit(tally: Tally, windows: list[Window], passage: str) -> Tally:
             for place, (failure, (began, ended)) in enumerate(
                 zip(tally.failed, tally.spans, strict=True)
             )
-            if failure.endswith(f", digest {digest}")
-            and began <= window.end
-            and ended >= window.start
+            if window.explains(failure, began, ended)
         }
         admitted |= refused
         print(
-            f"  {passage} replaced the pod of {window.component} for a new image: {len(refused)} "
+            f"  {passage} replaced the pod of {window.component} {window.reason()}: {len(refused)} "
             f"of {tally.sent} requests refused with {digest} during the "
             f"{window.end - window.start:.1f} s of the replacement, its looks {window.apart:.1f} s "
             "apart at most, are admitted",

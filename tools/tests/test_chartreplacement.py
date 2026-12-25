@@ -395,7 +395,7 @@ class ReplacedRedis(Replaced):
         code, output = super().read(command)
         if "endpointslices" in command:
             return code, output
-        labels = {chartload.COMPONENT: "redis", upgradeknown.TEMPLATE: self.uid}
+        labels = {chartload.COMPONENT: "redis", upgradeknown.TEMPLATES["redis"]: self.uid}
         item = json.loads(output)["items"][0]
         item["metadata"] |= {"name": f"redis-{self.uid}", "labels": labels}
         item["status"] = {"phase": "Running"}
