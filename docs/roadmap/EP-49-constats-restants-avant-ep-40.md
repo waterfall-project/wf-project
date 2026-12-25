@@ -42,7 +42,8 @@ ce qu'il touche est dans `main`.
 - les outils de mesure dans un worktree neuf (#7334, #7335) ;
 - la chaîne : le résumé de la couverture, deux entrées de `tools/queue-known.toml`, la limite de
   l'artefact de Keycloak, les entrées `v0.3.0` de `tools/migrations-known.toml`, la liste `shared`
-  de `tools/paths.toml` (#7337, #7325, #7330, #7327, #6401, #6410, #6997) ;
+  de `tools/paths.toml`, l'essai de sauvegarde des migrations contre la v0.4.0 (#7337, #7325,
+  #7330, #7327, #6401, #6410, #7379, #6997) ;
 - les outils des livreurs : un scratchpad par lot, `make tracking`, les signaux de `slots.py` et
   de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284).
 
@@ -97,8 +98,9 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
   `tools/migrations-known.toml` tombent avec elle (US-5580).
 - La pull request #7346 dans `main` : elle y est, depuis le 2026-12-25 (`2039953a2`) ; elle retire
   l'entrée périmée de `tools/upgrade-known.toml`, sans quoi la file rejette l'essai de mise à jour.
-- L'issue « contrat » #7348, que l'auteur tranche : US-5490/L1, qui écrit la version 1.11.0,
-  l'attend.
+- L'issue « contrat » #7348, tranchée par l'auteur le 2026-12-25 : la proposition est retenue, avec
+  deux précisions que son commentaire porte ; US-5490/L1, qui écrit la version 1.11.0, n'attend
+  plus rien.
 - `epic/EP-49` se tire de `main` au premier lot.
 
 ## Définition de fini
@@ -115,7 +117,7 @@ Constatée sur `epic/EP-49`, avant sa fusion dans `main` :
 - `make e2e-release` passe deux fois de suite dans la chaîne de publication, sans relance ;
 - le résumé de `repo / check` se lit dans la chaîne ;
 - `tools/migrations-known.toml` n'a plus d'entrée `v0.3.0`, et `make migrations-tests` passe
-  contre la v0.4.0 ;
+  contre la v0.4.0, `make migrations-backup` de même ;
 - `make build-openapi`, `make inventory`, `make client-up-to-date` et
   `make server-models-up-to-date` passent, et `docs/api/DECISIONS.md` a son entrée ;
 - `make check BASE=origin/main` passe sur la branche de l'EPIC, la file de fusion est verte ;
@@ -150,6 +152,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7327 | l'artefact `keycloak-image`, gardé un jour, empêche de relancer les seuls jobs échoués au-delà de 24 h | US-5580 |
 | #6401 | les tests de v0.3.0 attendent une ressource née à `lock_version` 0 | US-5580 |
 | #6410 | les motifs des entrées #6401 de `migrations-known.toml` reconnaîtraient un échec d'une autre cause | US-5580 |
+| #7379 | `make migrations-backup` ne démarre pas la plateforme de la v0.4.0 ni ne charge son témoin (relevé par US-5580/L1, 2026-12-25) | US-5580 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
 | #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat | US-5590 |
 | #7280 | `run_command` de `slots.py` peut perdre un signal reçu juste avant `waitpid` ; `lock_waiting` de même | US-5590 |
@@ -283,6 +286,8 @@ code propre, que la cible `service-reference` du `Makefile` traduit en nommant
 `tools/paths.toml` : la liste `shared` se réduit d'après le relevé ; `tools/tests/test_families.py`
 garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools/upgrade-known.toml`
 et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
+`tools/src/wftools/migrationbackup.py` (#7379) lit les condensats des images d'une version publiée
+dans l'asset `digests.env` de sa publication, et extrait `fixtures/` entier.
 
 **US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
 retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
@@ -566,7 +571,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : à faire
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #6997
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #6997
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -581,6 +586,7 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7330) : le commentaire de l'entrée « Maven Central, préchauffage de build-keycloak suspendu » se lit sans que la parenthèse se rattache à la mauvaise phrase.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
+- propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
