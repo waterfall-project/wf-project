@@ -128,7 +128,7 @@ def test_each_modification_has_its_entry_under_1_4_0_then_1_5_0() -> None:
     # 1.4.0, one past the 1.3.0 of the reprise of EP-31 in EP-35: the design of EP-42 said 1.2.0,
     # written against a base that was still at 1.1.0 (#5930). The contract of EP-43 took main to
     # 1.4.0 as well (#5801): the reprise of EP-43 in EP-42 gathers both under 1.5.0 (#5982). The
-    # current version is held by the test of the contract of EP-48 (1.10.0, US-5340).
+    # current version is held by the test of the contract of EP-49 (1.11.0, US-5490).
     assert "`1.3.0` à `1.4.0`" in _decision("La version 1.4.0 : le contrat d'EP-42")
     assert "`1.5.0`" in _decision("La version 1.5.0 : la reprise d'EP-43 dans EP-42")
     for title, issue in (

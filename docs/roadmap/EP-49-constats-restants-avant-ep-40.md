@@ -43,9 +43,12 @@ ce qu'il touche est dans `main`.
 - la chaîne : le résumé de la couverture, deux entrées de `tools/queue-known.toml`, la limite de
   l'artefact de Keycloak, les entrées `v0.3.0` de `tools/migrations-known.toml`, la liste `shared`
   de `tools/paths.toml`, l'essai de sauvegarde des migrations contre la v0.4.0 (#7337, #7325,
-  #7330, #7327, #6401, #6410, #7379, #6997) ;
+  #7330, #7327, #6401, #6410, #7379, #7402, #6997) ;
 - les outils des livreurs : un scratchpad par lot, `make tracking`, les signaux de `slots.py` et
-  de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284).
+  de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284) ;
+- trois constats du déploiement de la v0.4.0 sur la machine de démonstration, reçus le 2026-12-25 :
+  l'adresse d'un visiteur en IPv6, le bannissement d'une adresse qui accumule les échecs de
+  connexion, la messagerie du royaume réglée sans la console de Keycloak (#7414, #7415, #7420).
 
 ## Ce qui n'en fait pas partie
 
@@ -122,6 +125,10 @@ Constatée sur `epic/EP-49`, avant sa fusion dans `main` :
   `make server-models-up-to-date` passent, et `docs/api/DECISIONS.md` a son entrée ;
 - `make check BASE=origin/main` passe sur la branche de l'EPIC, la file de fusion est verte ;
   `make roadmap` et `make requirements` passent ;
+- la machine de démonstration, mise à jour vers la version qui porte US-5600, US-5610 et US-5620,
+  ne garde aucun fichier ni réglage qui lui soit propre pour l'IPv6, le bannissement d'une adresse
+  et la messagerie du royaume (décision de l'auteur du 2026-12-25) — constaté par l'auteur à la
+  mise à jour, après la publication, et non par la chaîne ;
 - chacune des vingt-six issues est fermée par le lot qui la corrige.
 
 ## Constats reçus
@@ -130,22 +137,38 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 
 | Issue | Constat | US |
 |---|---|---|
+| #7414 | en IPv6, la plateforme Compose voit tout visiteur sous l'adresse de la passerelle Docker (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5600 |
+| #7415 | rien ne bannit une adresse qui accumule les échecs de connexion ; le filtre fail2ban de la notice ne vaut que pour la maquette (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5610 |
+| #7420 | la procédure « Administrer Keycloak » n'atteint pas la console, et la messagerie du royaume ne se règle que par elle (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5620 |
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
+| #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
+| #7378 | un renouvellement de jeton qui échoue pendant l'absence de PostgreSQL ferme la session (relevé par US-5510, 2026-12-25) | US-5510 |
 | #6712 | les couleurs de tâches disparues comptent dans la borne de l'arborescence et ne se retirent jamais | US-5500 |
 | #7345 | le PostgreSQL du chart et celui de l'essai de restauration gardent les 64 Mio de `/dev/shm` d'un pod | US-5510 |
 | #7344 | une égalité paramétrée sur une table partitionnée par projet est estimée par la moyenne de `n_distinct` | US-5520 |
+| #7397 | la suppression des nœuds d'une révision joint les tâches sans nommer le projet, et lit toutes les partitions (relevé par US-5520, 2026-12-25) | US-5520 |
+| #7395 | `tasks_left_idle` lit les tâches de toutes les partitions par une égalité paramétrée (relevé par US-5520) | US-5520 |
+| #7396 | `largest_current_revision_nodes` compte les nœuds de toutes les partitions par une égalité paramétrée (relevé par US-5520) | US-5520 |
 | #7342 | les parcours de la version échouent sur « getaddrinfo ENOTFOUND waterfall.localhost », vu deux fois | US-5530 |
 | #7219 | l'export du plan de charge du portefeuille porte une graduation haute non ronde | US-5540 |
 | #7239 | le nom d'un repère des courbes d'indices, coupé à 12 caractères, l'est aussi dans l'image exportée | US-5540 |
 | #7324 | à 320 px, le nom de l'axe de la projection de dépenses touche le total du premier mois | US-5540 |
+| #7387 | l'axe des courbes d'indices porte une graduation haute non ronde (relevé par US-5540, 2026-12-25) | US-5540 |
+| #7388 | à l'écran, les libellés de deux repères proches des courbes d'indices se superposent (relevé par US-5540) | US-5540 |
+| #7389 | le trait d'un repère proche du début de l'axe traverse le nom d'un seuil (relevé par US-5540) | US-5540 |
+| #7393 | à l'écran, le libellé d'un repère traverse les seuils quand un indice dépasse 2 environ (relevé par US-5540) | US-5540 |
 | #7319 | l'aide de la gestion des risques et celle des provisions situent le filtre par état hors du panneau « Filtres » | US-5550 |
+| #7390 | l'aide des risques situe mal le détail d'un risque, et dit incomplètement ce que totalisent les provisions (relevé par US-5550, 2026-12-25) | US-5550 |
 | #6274 | le test des comptes non locaux d'US-4390 accepte un compte absent de `listUsers` | US-5560 |
 | #7220 | `risks-service.spec.ts` cherche la gravité et la provision dans la ligne entière | US-5560 |
 | #7261 | des citations d'exigences que le test n'éprouve pas ; le tri par date de `listProjects` non éprouvé | US-5560 |
 | #7293 | quatre citations et deux titres disent plus que leur test, sous `src/app` et `e2e` | US-5560 |
 | #7253 | des tests du back passent 60 s sans être marqués `heavy` | US-5560 |
+| #7404 | d'autres citations et titres du front disent plus que leur test (relevé par US-5560/L2, 2026-12-25) | US-5560 |
+| #7416 | trois tests de la place de la légende citent une exigence qu'ils n'éprouvent peut-être pas (relevé par US-5560/L3, 2026-12-25) | US-5560 |
 | #7334 | `make measure-core` échoue à écrire son rapport JSON dans un worktree neuf | US-5570 |
 | #7335 | `make service-reference` sur une plateforme non amorcée se dit « database unavailable » | US-5570 |
+| #7409 | `make service-witness` et `load-branches`, sur une plateforme non amorcée, se disent encore « database unavailable » (relevé par US-5570, 2026-12-25) | US-5570 |
 | #7337 | le résumé de `repo / check` dépasse 1024k, GitHub le refuse en entier | US-5580 |
 | #7325 | `queue-report` laisse « à classer » le port 443 de `production / trial` | US-5580 |
 | #7330 | `queue-known.toml`, une phrase d'US-5360e coupe un commentaire | US-5580 |
@@ -153,10 +176,17 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #6401 | les tests de v0.3.0 attendent une ressource née à `lock_version` 0 | US-5580 |
 | #6410 | les motifs des entrées #6401 de `migrations-known.toml` reconnaîtraient un échec d'une autre cause | US-5580 |
 | #7379 | `make migrations-backup` ne démarre pas la plateforme de la v0.4.0 ni ne charge son témoin (relevé par US-5580/L1, 2026-12-25) | US-5580 |
+| #7402 | les essais de migrations dépassent leurs 25 minutes depuis la v0.4.0, et la file rejette tout lot qui les joue (relevé par US-5520, 2026-12-25) | US-5580 |
+| #7385 | des dossiers et des fichiers que lisent les tests de `tools` et du front ne réveillent pas leur famille (relevé par US-5580/L4, 2026-12-25) | US-5580 |
+| #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
+| #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
 | #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat | US-5590 |
 | #7280 | `run_command` de `slots.py` peut perdre un signal reçu juste avant `waitpid` ; `lock_waiting` de même | US-5590 |
 | #7284 | l'essai de mise à jour : deux tolérances réunies admettent plus que chacune | US-5590 |
+| #7405 | l'essai de mise à jour peut accuser à tort un ancien pod resté listé quand il refuse une fenêtre (relevé par US-5510, 2026-12-25) | US-5590 |
+| #7407 | trois autres attentes de verrou peuvent retarder un SIGINT reçu juste avant `flock` (relevé par US-5590/L2, 2026-12-25) | US-5590 |
+| #7380 | aucun test ne tient le filtrage des `E2E_RELEASE_*` du shell dans `test_e2ebrowser.py` (relevé par US-5530, 2026-12-25) | US-5530 |
 
 Décisions de l'auteur du 2026-12-25, au cadrage :
 
@@ -186,6 +216,10 @@ Aucune US n'attend une autre pour son code. Elles se partagent pourtant des fich
 les outils de l'essai de mise à jour, `tools/queue-known.toml` —, que le plan de lots sépare par
 « Pas avec ». Un seul ordre est imposé : le contrat avant le code qui le consomme.
 
+Trois US s'y ajoutent le 2026-12-25, US-5600 à US-5620, pour les constats du déploiement de la
+v0.4.0 sur la machine de démonstration. Elles n'attendent rien, et ne se livrent pas ensemble :
+toutes trois touchent `deploy/compose/compose.prod.yaml` et `deploy/compose/README.md`.
+
 ### Ce que la lecture du code a trouvé
 
 - **L'entrée de Redis de `tools/upgrade-known.toml` est périmée.** Elle vaut pour la 0.4.0 ; la
@@ -203,7 +237,9 @@ Aucune. Les deux champs de l'avatar sont déjà dans `user_account` (`avatar_med
 `avatar_version`). L'élagage des couleurs lit `node` dans la partition du projet, par
 `lineage_id`, sans index nouveau : EP-40 décide de l'index `(project_id, lineage_id)` par la
 mesure d'US-5400 (EP-08 en a retiré un pour son coût d'écriture, #3954), et cette lecture n'a lieu
-qu'à l'écriture des couleurs d'un arbre, deux cents lignées au plus.
+qu'à l'écriture des couleurs d'un arbre. Le schéma ne bornant plus le nombre de couleurs
+envoyées (question d'US-5490/L1, 2026-12-25), US-5500 dit ce que coûte cette lecture pour une
+écriture très large.
 
 US-5520 ne pose aucune statistique dans le schéma (décisions, ci-dessous).
 
@@ -221,7 +257,14 @@ d'EP-49 ».
 - `TaskTreePreferences.colors` (`docs/api/components/schemas/access.yaml`) : la phrase « a colour
   kept for a lineage the tree no longer has is ignored » dit désormais qu'une couleur dont la
   lignée n'est plus dans aucune révision du projet est retirée à l'écriture, et que la borne de
-  deux cents se juge après. Aucune forme nouvelle.
+  deux cents se juge après. Aucune forme nouvelle. `maxProperties: 200` est retiré de `colors`
+  (question d'US-5490/L1, option 1, auteur, 2026-12-25) : ce schéma est aussi le corps de
+  `updateMyPreferences`, et 201 couleurs y étaient refusées avant tout élagage ; le service juge
+  la borne, avec le même refus (422 `VALUE_TOO_LONG`, `max_length` 200, même pointeur). Écartés :
+  un plafond relevé, qui ferait deux bornes pour une règle ; une forme écrite séparée de la forme
+  lue, qui ajoute des schémas.
+- `AvatarVersion` (`docs/api/components/schemas/access.yaml`, #7391) : la description nomme
+  l'anonymisation d'un compte qui porte un avatar parmi les gestes qui avancent la version.
 
 Le lot du contrat précède le back et le front d'US-5490 ; il régénère le client
 (`make generate-client`) et les modèles du serveur.
@@ -236,7 +279,8 @@ Au front, `AccountAvatar` (`components/account/account-avatar.tsx`) se pose à c
 `components/audit/audit-cells.tsx` et `admin/audit-columns.tsx`, l'historique du cycle de vie de
 `projects/project-tables.tsx`, les revues de `risks/risk-detail.tsx` et
 `costs/import-columns.tsx` ; l'adresse de l'image porte `avatar_version`, comme dans les listes de
-comptes.
+comptes. US-5490/L1, qui écrit le contrat, écrit aussi dans `merged` (`core/users/personal.py`) le
+jugement de la borne des couleurs d'un arbre, que le schéma ne porte plus.
 
 **US-5500.** `core/planning/interface/task_tree.py` expose une lecture : parmi des lignées
 données, celles qu'un nœud du projet porte encore, toutes révisions confondues. `core/users` ne lit
@@ -249,7 +293,11 @@ préférences ne lit rien de plus. Le faux back n'élague pas : il n'a pas de r�
 (`postgresql.sharedMemory`), `tools/tests/test_chart.py` — le commit `5122712c2` retiré de #7333
 se reprend tel quel. `tools/upgrade-known.toml` et `wftools.upgradeknown` admettent un second
 composant, `postgres` : le remplacement de son pod et les requêtes qui disent la base indisponible
-pendant ce remplacement, et rien d'autre ; aucune session n'est perdue, donc aucune reconnexion.
+pendant ce remplacement, et rien d'autre : ni session perdue, ni reconnexion. Une session peut
+pourtant se fermer si son jeton se renouvelle pendant le remplacement, Keycloak lisant la même
+base (#7378, observé sur une grappe le 2026-12-25) : tant que l'entrée vaut, l'essai ouvre une
+session neuve avant chaque passage, et `frontend/src/session/provider.ts` et `tokens.ts` gardent
+la session quand le royaume répond en erreur serveur (US-5510b).
 L'entrée nomme la version 0.4.1, qui porte EP-49 (auteur, 2026-12-25). `docs/exploitation/mise-a-jour.md`,
 `docs/exploitation/postgresql-fourni.md` et la note de la version le disent.
 
@@ -288,11 +336,29 @@ garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools
 et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
 `tools/src/wftools/migrationbackup.py` (#7379) lit les condensats des images d'une version publiée
 dans l'asset `digests.env` de sa publication, et extrait `fixtures/` entier.
+`.github/workflows/migrations.yml` (#7402) passe de trois parts à neuf : à six, deux parts
+passaient 20 minutes (23 min 07 et 21 min 47, passage 51829744017), les parts étant égales en
+nombre de tests et non en durée. Écarté : un délai porté à 50 minutes, que la file attendrait à
+chaque passage.
 
 **US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
 retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
 sans fenêtre où un signal se perd ; `chartupgrade.py` (`Upgrade.under_load`) et
 `upgradeknown.py`, pour le décompte des refus de la fenêtre.
+
+**US-5600.** `deploy/compose/compose.prod.yaml` : le réseau par défaut du projet, celui de la
+porte, n'a pas d'IPv6, et une connexion IPv6 passe par `docker-proxy`, qui la rouvre depuis la
+passerelle ; `enable_ipv6` la fait traduire comme une IPv4. L'essai de `production / trial`, et la
+notice.
+
+**US-5610.** `deploy/compose/Caddyfile.prod`, qui n'écrit aucun journal d'accès ; un fichier
+Compose fourni pour journald ; `deploy/compose/fail2ban/`, un répertoire nouveau ; un test des
+outils sur les expressions ; `deploy/compose/README.md`.
+
+**US-5620.** `deploy/keycloak/realm/waterfall.yaml` (`smtpServer`, à côté de
+`resetPasswordAllowed`), `deploy/keycloak/realm-service.sh`, `compose.prod.yaml`,
+`production.env.example`, `deploy/helm/waterfall/values.yaml` et le Secret de la plateforme ;
+`docs/exploitation/reseau-isole.md` et `deploy/compose/README.md`, « Administrer Keycloak ».
 
 ### Fichiers proches de leur limite
 
@@ -309,6 +375,7 @@ module à elle.
 3. Le reste, sans ordre : US-5510 à US-5590. US-5510 et la
    part de #7284 d'US-5590 touchent les mêmes fichiers de l'essai de mise à jour et ne se livrent
    pas ensemble.
+4. US-5600, US-5610 et US-5620, sans ordre entre elles, une à la fois.
 
 ### Décisions
 
@@ -329,12 +396,18 @@ module à elle.
 | #7327 : la limite écrite dans le guide (auteur, 2026-12-25) | garder l'artefact plusieurs jours : une image de Keycloak stockée par passage |
 | #7335 : refuser en nommant `make service-install` (auteur, 2026-12-25) | amorcer d'office : une cible qui écrit plus que son nom ne dit |
 | Le retrait de l'entrée de Redis de `upgrade-known.toml` part par une pull request vers `main`, #7346 (auteur, 2026-12-25) | un premier lot d'US-5580 : il ne débloquerait que `epic/EP-49`, quand `main` et les autres EPIC restent fermés |
+| #7414, #7415, #7420 : pris ici, pour la v0.4.1 ; la machine de démonstration ne garde ensuite rien qui lui soit propre (auteur, 2026-12-25) | EP-41, la recette d'exploitation, encore « à planifier » : la machine garderait ses fichiers jusque-là, et ils s'oublieraient à la mise à jour |
+| #7414 : l'IPv6 sur le réseau de la porte (auteur, 2026-12-25) | l'écrire dans la notice et ne publier qu'un enregistrement `A` : la plateforme resterait fermée à l'IPv6 |
+| #7415 : la protection portée par la version — journal d'accès sur un réglage, fichier Compose pour journald, filtres et prisons livrés (auteur, 2026-12-25) | la documenter seulement : chaque exploitant réécrirait les expressions, et la copie de `Caddyfile.prod` qu'il lui faudrait se périmerait à chaque version |
+| #7415 : le journal d'accès éteint par défaut, et borné à `GET /login` et `POST /grafana/login` | un journal de toutes les requêtes : il inscrirait l'adresse de chaque visiteur à chaque page, sans besoin |
+| #7420 : la messagerie du royaume dans `.env`, appliquée par `keycloak-realm` (auteur, 2026-12-25) | la régler par l'API d'administration : une restauration, qui remplace la base de Keycloak, l'effacerait |
+| #7420 : la notice décrit `kcadm.sh` dans le conteneur, et ne promet plus la console | rouvrir la console en relayant le royaume `master` par la porte : contre US-5060 |
 
 ---
 
 ## US-5490 — L'avatar d'un compte se voit là où ce compte est cité comme auteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `listAuditEvents`, `listProjectStateTransitions`, `listRiskReviews`, `reviewRisk`, `listCostImports`, `getUserAvatar`
 - **issue** : #7354
@@ -352,6 +425,7 @@ ressemblent (#6575).
 - propre à l'US : le service remplit ces deux champs partout où il rend un `ActorRef`, colonnes d'audit comprises, sans requête de plus par ligne rendue.
 - propre à l'US : le journal d'audit, l'historique du cycle de vie d'un projet, les revues d'un risque et le journal des imports de coûts montrent l'avatar du compte cité à côté de son nom ; un avatar remplacé s'y voit sans vider le cache du navigateur.
 - propre à l'US : une écriture de la plateforme s'y lit sans avatar, comme aujourd'hui.
+- propre à l'US (#7391, décision de l'auteur du 2026-12-25) : la description d'`AvatarVersion` dit que l'anonymisation d'un compte qui porte un avatar avance la version ; `ActorRef.avatar_version` d'un compte anonymisé est la valeur d'après l'anonymisation.
 
 **Notes de réalisation.** Le corps de `WF-ADM-0080-A` dit que l'image « n’apparaît que là où son
 compte est cité » ; son Vérif n'en dit rien. US-4600/L2 (EP-38) a écarté ces quatre écrans de
@@ -389,7 +463,8 @@ est rangé par lignée (`Node.lineage_id`), que la copie d'une révision conserv
 toutes les couleurs gardées (`keeps: "kept"`, `frontend/src/components/colours/colour-command.tsx`)
 pour ne pas effacer celles des tâches sous le niveau affiché. Écartés par l'auteur le 2026-12-25 :
 un retrait offert à l'écran ; l'élagage des lignées absentes de la seule révision en cours, qui
-ôterait ses couleurs à une révision marquée.
+ôterait ses couleurs à une révision marquée. La borne est jugée par le service depuis US-5490/L1,
+`maxProperties` étant retiré du schéma (auteur, 2026-12-25) : ce lot place l'élagage devant.
 
 **Hors périmètre.** Les couleurs des chronologies. Un élagage hors d'une écriture, par une tâche
 de fond.
@@ -399,7 +474,7 @@ de fond.
 ## US-5510 — Le PostgreSQL du chart a la mémoire partagée de ses lectures parallèles
 
 - **statut** : à faire
-- **exigences** : aucune — #7345, la part Helm de #7328
+- **exigences** : aucune — #7345, la part Helm de #7328 ; #7378
 - **opérations** : aucune
 - **issue** : #7359
 
@@ -413,12 +488,19 @@ volumes de la spécification.
 - propre à l'US : un test des outils tient le réglage dans chaque déploiement, chart compris.
 - propre à l'US (décision de l'auteur du 2026-12-25, **contre** celle du 2026-11-26, #4089) : la version qui porte le volume redémarre PostgreSQL une fois pendant la montée ; l'essai de mise à jour l'admet par une entrée connue et périssable, propre à cette version, et n'admet rien d'autre.
 - propre à l'US : `docs/exploitation/mise-a-jour.md` et la note de la version annoncent ce redémarrage ; `docs/exploitation/postgresql-fourni.md` dit le réglage du chart comme il dit celui des Compose.
+- propre à l'US (question du lot, option 1, décision de l'auteur du 2026-12-25) : tant que l'entrée connue de PostgreSQL vaut, l'essai de mise à jour ouvre une session neuve avant chaque passage, pour que le renouvellement de son jeton tombe loin du remplacement ; l'entrée n'admet ni session perdue ni reconnexion ; le guide et la note de la version disent qu'un utilisateur dont le jeton se renouvelle pendant le redémarrage peut être renvoyé à la connexion.
+- propre à l'US (#7378, décision de l'auteur du 2026-12-25) : un renouvellement de jeton auquel le royaume répond en erreur serveur garde la session et se retente, comme une requête qui n'est pas partie ; un refus du royaume — le jeton consommé par la requête partie compris — ferme la session, comme aujourd'hui.
 
 **Notes de réalisation.** Le commit `5122712c2`, retiré de #7333, portait le volume, la valeur et
 le test ; la file l'a refusé sur `chart / check (kind)` (`chart-upgrade`), 27 requêtes sur 3089
 ayant échoué pendant le redémarrage. Le précédent est Redis dans la 0.4.0 (EP-39, décision du
 2026-12-17), admis par une entrée de `upgrade-known`. #7278 demande à la spécification d'écrire
 l'exception d'une montée qui change un composant de données.
+
+Le critère de #7378 est livré par un lot à part, US-5510b, front seul, après celui du chart, qui
+ne l'attend pas ; l'essai garde sa session neuve jusqu'à la publication de la 0.4.1, parce qu'il
+monte depuis la v0.4.0, dont le front n'a pas le correctif. Écarté : une entrée qui admettrait la
+session perdue, et cacherait une vraie perte de session.
 
 **Hors périmètre.** Une montée de PostgreSQL sans interruption. Les Compose, que #7333 règle.
 
@@ -427,7 +509,7 @@ l'exception d'une montée qui change un composant de données.
 ## US-5520 — Une égalité paramétrée sur une table partitionnée ne dépend plus du tirage d'ANALYZE
 
 - **statut** : à faire
-- **exigences** : aucune — #7344, issu du diagnostic de #7339
+- **exigences** : aucune — #7344, issu du diagnostic de #7339 ; #7397, #7395, #7396
 - **opérations** : aucune
 - **issue** : #7360
 
@@ -441,6 +523,8 @@ secondes d'un jour à l'autre.
 - propre à l'US : chacune est tenue hors du piège par le remède que la conception arrête, et un test de plan, sur une partition analysée dont l'échantillon manque une valeur, le prouve pour chacune, sur le modèle de celui de #7341.
 - propre à l'US : `docs/dev/sql.md` décrit le piège et le remède, pour qu'une requête nouvelle ne le reproduise pas.
 - propre à l'US : `category_is_employed`, que #7341 a corrigée seule, suit le remède commun ou garde le sien, et les notes disent lequel.
+- propre à l'US (#7397, décision de l'auteur du 2026-12-25) : la suppression des nœuds d'une révision joint `Task` à `Node` en nommant le projet ; un test de plan tient qu'elle n'atteint que la partition du projet (`WF-DAT-0050`).
+- propre à l'US (#7395, #7396, décision de l'auteur du 2026-12-25) : `tasks_left_idle` et `largest_current_revision_nodes` restent telles quelles — l'une ne part que si le calendrier par défaut perd toutes ses heures travaillées, l'autre n'a pas montré le piège ; leur docstring dit pourquoi elles ne reçoivent pas `planned_with`.
 
 **Notes de réalisation.** Sur le jeu de référence, la partition du gros projet de `estimate_line`
 tient 3,6 M lignes sur 5 catégories, dont une de 182 lignes ; l'échantillon de 30 000 lignes la
@@ -456,7 +540,7 @@ charge — EP-40.
 ## US-5530 — Les parcours de la chaîne de publication résolvent le nom de leur plateforme
 
 - **statut** : à faire
-- **exigences** : aucune — #7342, instabilité vue deux fois
+- **exigences** : aucune — #7342, instabilité vue deux fois ; #7380
 - **opérations** : aucune
 - **issue** : #7361
 
@@ -468,6 +552,7 @@ résolution de nom incertaine sur le runner, **afin qu'** une publication ne dem
 - propre à l'US : la cause de « getaddrinfo ENOTFOUND waterfall.localhost » au job `paths` d'`images.yml` (`make e2e-release`) est établie — comment le nom est résolu sur le runner pour le client d'API de Playwright, et pourquoi pas toujours — et écrite dans les notes de l'US.
 - propre à l'US : la correction traite cette cause, sans relance ni délai élargi ; un test la tient.
 - propre à l'US : l'entrée de #7342 dans `tools/queue-known.toml`, s'il y en a une, est retirée.
+- propre à l'US (#7380, décision de l'auteur du 2026-12-25) : un test tient que le harnais retire les `E2E_RELEASE_*` hérités du shell et garde ceux qu'on lui passe.
 
 **Notes de réalisation.** Passages 51670085657 et 51692801863, tentative 1 : six parcours en
 échec, toutes les requêtes de `apiRequestContext` refusées dès le début du jeu ; relancés, ils
@@ -479,8 +564,8 @@ passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
 
 ## US-5540 — Trois graphiques se lisent sans chevauchement ni libellé tronqué
 
-- **statut** : à faire
-- **exigences** : aucune — #7219, #7239, #7324
+- **statut** : fini
+- **exigences** : aucune — #7219, #7239, #7324, #7387, #7388, #7389, #7393
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
 - **issue** : #7362
 
@@ -493,6 +578,9 @@ touchent pas, **afin de** présenter leur image sans la retoucher.
 - propre à l'US (#7239) : le nom d'un repère des courbes d'indices est coupé d'après sa largeur mesurée et non d'après un nombre de caractères, et seulement à l'écran ; l'image exportée, qui n'a pas de tableau, porte le nom entier.
 - propre à l'US (#7239) : le commentaire de `frontend/src/components/chart/end-labels.test.ts` (l. 55-59) dit ce que le test vérifie.
 - propre à l'US (#7324) : à 320 px de large, le nom de l'axe de la projection de dépenses ne touche pas le total du premier mois quand sa barre atteint le haut du tracé ; `narrow-legend.dom.test.tsx` le tient.
+- propre à l'US (#7387, décision de l'auteur du 2026-12-25) : l'axe des courbes d'indices finit sur une graduation, comme celui du plan de charge.
+- propre à l'US (#7388, #7393, décision de l'auteur du 2026-12-25) : à l'écran, les repères des courbes d'indices sont numérotés comme dans l'image exportée, leurs noms restant dans la table des repères ; aucun libellé de repère ne se superpose à un autre ni ne traverse un seuil.
+- propre à l'US (#7389, décision de l'auteur du 2026-12-25) : les noms des seuils sont écrits sur un fond, que le trait d'un repère ne traverse pas, à l'écran et dans l'image.
 
 **Notes de réalisation.** #7219 : cause non cherchée, le maximum de l'axe vient de la plus haute
 barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#7309).
@@ -503,8 +591,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
-- **statut** : à faire
-- **exigences** : aucune — #7319
+- **statut** : fini
+- **exigences** : aucune — #7319, #7390
 - **opérations** : aucune
 - **issue** : #7363
 
@@ -516,6 +604,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US : `frontend/help/fr/FBS-4.6.md` et `frontend/help/fr/FBS-4.6.2.md` situent le filtre par état dans le panneau « Filtres » du registre, le retirent de l'ordre « De haut en bas », et nomment le bouton **Filtres** parmi les commandes du registre, à côté de **Rechercher un libellé** et de **Colonnes**.
 - propre à l'US : les deux pages anglaises correspondantes disent de même.
 - propre à l'US : ces pages ne contredisent plus celle de FBS-4.6.1, corrigée par US-5360l.
+- propre à l'US (#7390, décision de l'auteur du 2026-12-25) : les six pages d'aide des risques disent que le détail d'un risque s'ouvre dans un volet à droite, par-dessus la page ; que les provisions totalisent les risques que retiennent la recherche et les filtres du registre ; et nomment, en le situant, le raccourci « Non réexaminés depuis le dernier marquage ».
 
 **Hors périmètre.** L'écran lui-même.
 
@@ -523,8 +612,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : à faire
-- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253
+- **statut** : fini
+- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
 
@@ -536,6 +625,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US (#6274) : `test_users_outranking.py` lit `listed[str(gone)]` pour les comptes que `listUsers` liste, et nomme les cas que la table omet au lieu de les accepter en silence.
 - propre à l'US (#7220) : le parcours de `risks-service.spec.ts` qui déclare un risque avec une ligne de coût vérifie la gravité et la provision dans leur cellule, et non dans la ligne entière.
 - propre à l'US (#7261, #7293) : chaque citation relevée par les deux issues est jugée contre le Vérif, au barème d'US-3450d : elle cite l'exigence, ou l'US dont un critère écrit est éprouvé, ou rien ; les deux titres relevés disent ce que leur corps vérifie.
+- propre à l'US (#7404, décision de l'auteur du 2026-12-25) : les citations et les titres du front relevés par #7404 et par son complément — la sélection de la grille, la légende et le tracé du graphique, la colonne de tendance, la carte de la synchronisation, le filtre des coûts de référence, les comptes de l'administration — sont jugés au même barème ; aucune exigence n'est ôtée sans qu'un autre test la porte.
+- propre à l'US (#7416, décision de l'auteur du 2026-12-25) : les citations des tests de `frontend/src/components/chart/` sont jugées au même barème, les trois tests de #7416 d'abord ; après ce lot, une citation qui dit plus que son test ne se relève plus hors des fichiers qu'un lot touche.
 - propre à l'US (#7261) : aucune exigence de `test_query_nul.py` n'est ôtée sans avoir vérifié qu'un autre test la porte ; `make requirements` passe.
 - propre à l'US (#7261) : `test_audit_columns.py` porte la marque de ce qu'il affirme, et le tri de `listProjects` par `updated_at` est éprouvé dans les deux sens.
 - propre à l'US (#7253, décision de l'auteur du 2026-12-25) : les dix tests du back que le palier avertit « Slow test not marked heavy » sont marqués `heavy`, et le palier complet n'avertit plus pour aucun.
@@ -551,7 +642,7 @@ EP-40 retire la marque de ceux qui repassent sous le seuil.
 ## US-5570 — Les outils de mesure marchent dans un worktree neuf
 
 - **statut** : à faire
-- **exigences** : aucune — #7334, #7335
+- **exigences** : aucune — #7334, #7335, #7409
 - **opérations** : aucune
 - **issue** : #7367
 
@@ -563,6 +654,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 - propre à l'US (#7334) : `make measure-core JSON=<chemin>` écrit son rapport quand le dossier du chemin n'existe pas ; un test écrit dans un dossier absent.
 - propre à l'US (#7335, décision de l'auteur du 2026-12-25) : sur une installation démarrée et non amorcée, le chargement du jeu de référence refuse sous un code qui dit l'installation non amorcée, et son message nomme `make service-install` ; il ne dit plus la base indisponible, et il n'amorce pas lui-même.
 - propre à l'US : le guide, là où il décrit `make service-reference`, dit le préalable.
+- propre à l'US (#7409, décision de l'auteur du 2026-12-25) : `make service-witness` et `load-branches`, sur une installation démarrée et non amorcée, refusent en nommant `make service-install`, comme `make service-reference` — le défaut, lu dans le code, étant d'abord constaté en lançant les deux cibles.
 
 **Hors périmètre.** #7336, une connexion de la charge à Keycloak vue une fois : surveillée.
 
@@ -570,8 +662,8 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
-- **statut** : à faire
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #6997
+- **statut** : en cours
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -587,7 +679,10 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
 - propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
+- propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en neuf parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0  ; toutes les parts passent sous le délai au passage de file du lot, qui en donne les durées, et une part qui dépasse 20 minutes se relève en constat.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
+- propre à l'US (#6997, option B du relevé d'US-5580/L4, décision de l'auteur du 2026-12-25) : une modification de `tools/paths.toml` ne réveille que les familles dont la déclaration change — toutes, si la liste `shared` change ; le lot rejoue la simulation du relevé et donne le gain réel. Écartés : un lecteur du `Makefile` par cible, dont une erreur affaiblirait la sélection sans bruit ; les `enums` sortis des catalogues de messages, repris seulement si cette mesure le justifie.
+- propre à l'US (#7385, décision de l'auteur du 2026-12-25) : les dossiers et les fichiers que lisent les tests de `tools` et du front réveillent leur famille, ceux dont le coût se voit compris.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -678,7 +773,7 @@ comprise (56). Des 37 réveils de plus de `back`, 35 viennent de `frontend/messa
 ## US-5590 — Les outils des livreurs ne se marchent plus dessus
 
 - **statut** : à faire
-- **exigences** : aucune — #6726, #7280, #7284
+- **exigences** : aucune — #6726, #7280, #7284, #7374, #7375, #7405, #7407
 - **opérations** : aucune
 - **issue** : #7368
 
@@ -692,9 +787,108 @@ et à un signal mal tombé, **afin de** ne pas reprendre à la main ce qu'ils au
 - propre à l'US (#7280) : un signal reçu par `run_command` de `slots.py` juste avant l'attente du fils est relayé, et un SIGINT reçu par `lock_waiting` de `heavyturns.py` juste avant la prise du verrou est traité sans attendre le verrou ; un test échoue sans la correction, pour l'un et pour l'autre.
 - propre à l'US (#7284, décision de l'auteur du 2026-12-25) : dans `Upgrade.under_load`, les refus de cache que la fenêtre de remplacement a sortis comptent dans la comparaison aux sessions perdues : l'assemblage n'admet pas plus que l'entrée connue seule.
 - propre à l'US (#7284) : un test attend `ProductionError` pour un refus de cache après la fenêtre, affirme la reconnexion, et porte la marque d'US-4860b à côté de celle d'US-5110.
+- propre à l'US (#7374, #7375, décision de l'auteur du 2026-12-25) : le guide étend à l'artefact `front-build` la limite de 24 h qu'il dit pour `keycloak-image`, et nomme `service / paths` parmi les jobs sautés quand `keycloak-image` échoue ; `retention-days` ne change pas.
+- propre à l'US (#7405, décision de l'auteur du 2026-12-25) : quand l'essai de mise à jour refuse une fenêtre, son message ne compte comme temps d'un ancien pod resté listé que le temps où il l'est ; un test rejoue le cas du constat.
+- propre à l'US (#7407, décision de l'auteur du 2026-12-25) : les attentes de verrou des services de test, du registre des créneaux et de `make tracking` ne retardent plus un SIGINT reçu juste avant l'attente.
 
 **Notes de réalisation.** #7284 : exemple de l'issue, 1500 refus dans la fenêtre, 900 après, 1000
 sessions perdues — l'assemblage doit échouer (2400 contre 1000). US-5510 ajoute une entrée connue
 au même essai : les deux US touchent `tools/src/wftools/chartupgrade.py` et ses voisins.
 
 **Hors périmètre.** La sélection des familles — US-5580.
+
+---
+
+## US-5600 — Un visiteur qui arrive en IPv6 est vu sous son adresse
+
+- **statut** : à faire
+- **exigences** : aucune — #7414
+- **opérations** : aucune
+- **issue** : #7431
+
+**En tant qu'** exploitant, **je veux** que la plateforme Compose voie sous son adresse un visiteur
+qui arrive en IPv6, **afin que** ses journaux et un bannissement par adresse le distinguent des
+autres.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-25, #7414, proposition 1) : le réseau par lequel la porte reçoit ses connexions a l'IPv6 dans `compose.prod.yaml` ; une connexion IPv6 à 80 ou 443 garde son adresse d'origine jusqu'à Caddy, comme une connexion IPv4.
+- propre à l'US : un essai de la chaîne provoque un échec de connexion en IPv6 depuis une autre adresse que la boucle locale, et lit dans la ligne `LOGIN_ERROR` de Keycloak une `ipAddress` qui n'est pas celle de la passerelle du réseau.
+- propre à l'US : sur une machine sans IPv6, la plateforme démarre et sert comme avant.
+- propre à l'US : la notice dit ce que Docker doit savoir faire, et ce que la montée depuis la v0.4.0 fait au réseau ; le geste de l'exploitant, s'il en faut un, y est écrit.
+- propre à l'US : ce que l'API et le journal d'audit inscrivent comme adresse d'un client en IPv6, que #7414 n'a pas vérifié, est relevé et écrit dans l'issue.
+- propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, rouvre 80 et 443 en IPv6 et publie son enregistrement `AAAA` sans garder de réglage qui lui soit propre.
+
+**Notes de réalisation.** Constaté sur Docker 29.10.2 : Compose publie les ports sur `0.0.0.0` et
+sur `[::]`, le réseau du projet a `EnableIPv6=false`, et Keycloak lit `ipAddress="172.21.0.1"`
+pour une connexion IPv6. La boucle locale passe par `docker-proxy` dans les deux familles : un
+essai qui en part ne prouve rien. Si le runner ne peut pas porter l'essai, le lot rend la main par
+une question.
+
+**Hors périmètre.** Le chart, où l'adresse du client dépend du contrôleur d'entrée de
+l'exploitant.
+
+---
+
+## US-5610 — L'exploitant bannit une adresse qui accumule les échecs de connexion
+
+- **statut** : à faire
+- **exigences** : aucune — #7415
+- **opérations** : aucune
+- **issue** : #7432
+
+**En tant qu'** exploitant, **je veux** que la version livre de quoi bannir une adresse qui
+accumule les échecs de connexion ou inonde `/login`, **afin de** protéger une plateforme publique
+sans rien écrire qui soit propre à ma machine.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-25, #7415, proposition 2) : `Caddyfile.prod` écrit, sur un réglage de `.env` éteint par défaut, un journal d'accès en JSON des seules requêtes `GET /login` et `POST /grafana/login` ; sans le réglage, la porte n'écrit rien de plus qu'aujourd'hui.
+- propre à l'US : un fichier Compose fourni, posé par-dessus `compose.prod.yaml`, envoie dans journald les journaux de Keycloak et de la porte, sous un nom qui ne change pas à la recréation d'un conteneur.
+- propre à l'US : `deploy/compose/fail2ban/` livre trois filtres et leurs prisons — les refus d'identifiants de Keycloak (`LOGIN_ERROR`), les `GET /login`, les `POST /grafana/login` répondus `401` —, sur la chaîne `DOCKER-USER`, les réseaux de Docker exclus.
+- propre à l'US : le filtre de Keycloak lit l'adresse dans `ipAddress`, à sa place dans la ligne, avant ce que le visiteur a saisi : un nom d'utilisateur qui porte une adresse ne fait bannir personne.
+- propre à l'US : un test des outils tient chaque expression sur des lignes réelles gardées en exemple, préfixe de journald compris — celles qu'elle reconnaît, et celles qu'elle ne reconnaît pas —, et tient que `Caddyfile.prod` n'écrit le journal que sous le réglage.
+- propre à l'US : `deploy/compose/README.md` décrit la protection et sa mise en place ; « La limite de débit de `/login` » y renvoie ; « Ouvrir la démonstration au public » dit que son filtre ne vaut que pour la maquette.
+- propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, retire sa copie de `Caddyfile.prod`, son fichier Compose et ses filtres écrits à la main, et garde la même protection par les fichiers livrés.
+
+**Notes de réalisation.** Les expressions et les seuils de la machine de démonstration sont le
+point de départ : dix échecs en dix minutes, trente `GET /login` en une minute, une heure de
+bannissement (commentaires de #7415). Lue dans journald, une ligne arrive à fail2ban précédée du
+nom de la machine et de l'étiquette du conteneur : une expression ancrée sur le début du message
+ne reconnaît rien. Un échec de connexion répond `200` — Keycloak réaffiche sa page — : seule la
+ligne `LOGIN_ERROR` le dit. fail2ban n'est pas joué dans la chaîne ; la protection entière
+s'éprouve à la mise à jour de la machine de démonstration.
+
+**Hors périmètre.** Une limite par adresse devant Keycloak. Le chart. Le verrouillage d'un compte
+(`WF-ADM-0140-A`), qui ne change pas.
+
+---
+
+## US-5620 — La messagerie du royaume se règle dans .env, sans la console de Keycloak
+
+- **statut** : à faire
+- **exigences** : aucune — #7420
+- **opérations** : aucune
+- **issue** : #7433
+
+**En tant qu'** exploitant, **je veux** régler la messagerie du royaume dans `.env`, comme celle
+des alertes, **afin que** les invitations et « Mot de passe oublié » partent sans que j'aie à
+atteindre la console de Keycloak, et que le réglage tienne après une restauration.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-25, #7420, proposition 3) : des variables `WATERFALL_KEYCLOAK_SMTP_*`, nommées comme celles des alertes, règlent le serveur de messagerie du royaume `waterfall` ; `keycloak-realm` l'applique à chaque démarrage ; le mot de passe est avec les secrets, et n'est écrit dans aucun journal.
+- propre à l'US : sans hôte, le royaume n'a pas de messagerie, comme aujourd'hui ; un réglage incomplet est refusé en nommant la variable, avant toute écriture.
+- propre à l'US : le chart porte le même réglage, le mot de passe dans le Secret de la plateforme.
+- propre à l'US : un test du service éprouve que le royaume appliqué porte le serveur, qu'une seconde application le remplace, et qu'un royaume sans hôte n'en porte pas.
+- propre à l'US : `docs/exploitation/reseau-isole.md` et `deploy/compose/README.md` disent le réglage par `.env`.
+- propre à l'US (décision de l'auteur du 2026-12-25) : « Administrer Keycloak » ne promet plus la console par `compose.admin.yaml` ; elle décrit la voie sans navigateur, `kcadm.sh` dans le conteneur, que le lot éprouve sur un réglage du royaume.
+- propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, règle sa messagerie par `.env` et ne refait plus le réglage par l'API d'administration.
+
+**Notes de réalisation.** La console s'authentifie auprès du royaume `master` à l'adresse publique
+(`KC_HOSTNAME`), que la porte ne relaie pas depuis US-5060 : `KC_HOSTNAME_ADMIN` ne déplace que la
+console, et le navigateur s'arrête sur « Timeout when waiting for 3rd party check iframe
+message ». Constaté sur Keycloak 26.8.3 : le réglage fait par l'API d'administration tient à un
+redémarrage de Keycloak ; une restauration remplace la base de Keycloak.
+
+**Hors périmètre.** Rouvrir la console de Keycloak par la porte.

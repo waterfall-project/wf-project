@@ -20,7 +20,12 @@ from sqlalchemy import select, update
 
 from waterfall.core.users.accounts import lock_account
 from waterfall.core.users.tables import UserAccount
-from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
+from waterfall.platform.errors import (
+    VALIDATION_FAILED,
+    FieldError,
+    UnprocessableError,
+    json_pointer,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -32,9 +37,13 @@ if TYPE_CHECKING:
 # by its identifier (WF-PLA-0140), and the state of each chart, folded or not, by the name of the
 # chart (EP-15/US-0550), and the colours of the task tree of each project, by its identifier
 # (US-4630): tables whose entries a change replaces one by one.
-TABLES = ("grids", "timelines", "charts", "task_trees")
+TASK_TREES = "task_trees"
+TABLES = ("grids", "timelines", "charts", TASK_TREES)
 # The entries a table holds at most, once a change applies as when it is sent (#874, #1235).
 MOST_ENTRIES = 100
+# The colours the task tree of a project keeps at most, the reserved key ``project`` counted: judged
+# here, the contract saying the bound without its schema bearing it (#7348).
+MOST_TREE_COLORS = 200
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
 PNG = "image/png"
 JPEG = "image/jpeg"
@@ -61,6 +70,19 @@ UNDECODABLE = (
 )
 
 
+def _tree_color_faults(trees: Mapping[str, Any]) -> list[FieldError]:
+    """Refuse each tree sent with more colours than one keeps, on its colours (#7348)."""
+    return [
+        FieldError(
+            json_pointer(TASK_TREES, project, "colors"),
+            VALUE_TOO_LONG,
+            {"max_length": MOST_TREE_COLORS},
+        )
+        for project, tree in trees.items()
+        if tree is not None and len(tree["colors"]) > MOST_TREE_COLORS
+    ]
+
+
 def merged(current: Mapping[str, Any], sent: Mapping[str, Any]) -> dict[str, Any]:
     """Give the preferences once a change applies: only what it carries changes.
 
@@ -72,10 +94,11 @@ def merged(current: Mapping[str, Any], sent: Mapping[str, Any]) -> dict[str, Any
     The preferences are read with the account at each request: a table grows by successive
     changes no further than one change may carry, a hundred entries, and a change that would take
     it past them is refused on the table, ``VALUE_TOO_LONG`` (#874, #1235). One that does not
-    grow it — that forgets or replaces entries — is never refused for its size.
+    grow it — that forgets or replaces entries — is never refused for its size. A tree sent with
+    more than two hundred colours is refused likewise, on its colours (#7348).
     """
     preferences = {**current, **{name: value for name, value in sent.items() if name not in TABLES}}
-    faults: list[FieldError] = []
+    faults = _tree_color_faults(sent.get(TASK_TREES, {}))
     for table in TABLES:
         if table in sent:
             before: dict[str, Any] = dict(current.get(table) or {})
