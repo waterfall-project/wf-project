@@ -43,7 +43,7 @@ ce qu'il touche est dans `main`.
 - la chaîne : le résumé de la couverture, deux entrées de `tools/queue-known.toml`, la limite de
   l'artefact de Keycloak, les entrées `v0.3.0` de `tools/migrations-known.toml`, la liste `shared`
   de `tools/paths.toml`, l'essai de sauvegarde des migrations contre la v0.4.0 (#7337, #7325,
-  #7330, #7327, #6401, #6410, #7379, #6997) ;
+  #7330, #7327, #6401, #6410, #7379, #7402, #6997) ;
 - les outils des livreurs : un scratchpad par lot, `make tracking`, les signaux de `slots.py` et
   de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284).
 
@@ -146,6 +146,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7261 | des citations d'exigences que le test n'éprouve pas ; le tri par date de `listProjects` non éprouvé | US-5560 |
 | #7293 | quatre citations et deux titres disent plus que leur test, sous `src/app` et `e2e` | US-5560 |
 | #7253 | des tests du back passent 60 s sans être marqués `heavy` | US-5560 |
+| #7404 | d'autres citations et titres du front disent plus que leur test (relevé par US-5560/L2, 2026-12-25) | US-5560 |
 | #7334 | `make measure-core` échoue à écrire son rapport JSON dans un worktree neuf | US-5570 |
 | #7335 | `make service-reference` sur une plateforme non amorcée se dit « database unavailable » | US-5570 |
 | #7337 | le résumé de `repo / check` dépasse 1024k, GitHub le refuse en entier | US-5580 |
@@ -155,6 +156,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #6401 | les tests de v0.3.0 attendent une ressource née à `lock_version` 0 | US-5580 |
 | #6410 | les motifs des entrées #6401 de `migrations-known.toml` reconnaîtraient un échec d'une autre cause | US-5580 |
 | #7379 | `make migrations-backup` ne démarre pas la plateforme de la v0.4.0 ni ne charge son témoin (relevé par US-5580/L1, 2026-12-25) | US-5580 |
+| #7402 | les essais de migrations dépassent leurs 25 minutes depuis la v0.4.0, et la file rejette tout lot qui les joue (relevé par US-5520, 2026-12-25) | US-5580 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
 | #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat | US-5590 |
 | #7280 | `run_command` de `slots.py` peut perdre un signal reçu juste avant `waitpid` ; `lock_waiting` de même | US-5590 |
@@ -304,6 +306,8 @@ garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools
 et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
 `tools/src/wftools/migrationbackup.py` (#7379) lit les condensats des images d'une version publiée
 dans l'asset `digests.env` de sa publication, et extrait `fixtures/` entier.
+`.github/workflows/migrations.yml` (#7402) passe de trois parts à six. Écarté : un délai porté à
+50 minutes, que la file attendrait à chaque passage.
 
 **US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
 retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
@@ -548,8 +552,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : fini
-- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253
+- **statut** : en cours
+- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
 
@@ -561,6 +565,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US (#6274) : `test_users_outranking.py` lit `listed[str(gone)]` pour les comptes que `listUsers` liste, et nomme les cas que la table omet au lieu de les accepter en silence.
 - propre à l'US (#7220) : le parcours de `risks-service.spec.ts` qui déclare un risque avec une ligne de coût vérifie la gravité et la provision dans leur cellule, et non dans la ligne entière.
 - propre à l'US (#7261, #7293) : chaque citation relevée par les deux issues est jugée contre le Vérif, au barème d'US-3450d : elle cite l'exigence, ou l'US dont un critère écrit est éprouvé, ou rien ; les deux titres relevés disent ce que leur corps vérifie.
+- propre à l'US (#7404, décision de l'auteur du 2026-12-25) : les citations et les titres du front relevés par #7404 et par son complément — la sélection de la grille, la légende et le tracé du graphique, la colonne de tendance, la carte de la synchronisation, le filtre des coûts de référence, les comptes de l'administration — sont jugés au même barème ; aucune exigence n'est ôtée sans qu'un autre test la porte.
 - propre à l'US (#7261) : aucune exigence de `test_query_nul.py` n'est ôtée sans avoir vérifié qu'un autre test la porte ; `make requirements` passe.
 - propre à l'US (#7261) : `test_audit_columns.py` porte la marque de ce qu'il affirme, et le tri de `listProjects` par `updated_at` est éprouvé dans les deux sens.
 - propre à l'US (#7253, décision de l'auteur du 2026-12-25) : les dix tests du back que le palier avertit « Slow test not marked heavy » sont marqués `heavy`, et le palier complet n'avertit plus pour aucun.
@@ -596,7 +601,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : à faire
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #6997
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -612,6 +617,7 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
 - propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
+- propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en six parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0 ; aucune part ne dépasse 20 minutes au passage de file du lot, qui en donne les durées.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
