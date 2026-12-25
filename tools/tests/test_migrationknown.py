@@ -291,6 +291,13 @@ def test_the_known_failures_of_the_repository_read_and_each_names_its_finding_or
         assert entry.cause.startswith(("établie : ", "hypothèse : "))
 
 
+@pytest.mark.story("US-5580")
+def test_the_known_failures_of_the_repository_hold_no_entry_of_a_version_before_the_last() -> None:
+    # « les entrées v0.3.0 de tools/migrations-known.toml sont retirées, la v0.4.0 étant la
+    # dernière version publiée » (#6401, #6410).
+    assert "v0.3.0" not in {entry.version for entry in load(KNOWN.read_text(encoding="utf-8"))}
+
+
 def write(path: Path, rows: list[Outcome]) -> Path:
     """Write outcomes as the plugin writes them."""
     lines = [json.dumps({"test": r.test, "status": r.status, "message": r.message}) for r in rows]
