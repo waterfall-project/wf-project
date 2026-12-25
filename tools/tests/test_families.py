@@ -5,13 +5,17 @@
 A family of checks runs a target of the Makefile in its workflow, and whatever the workflow and the
 harness of Playwright start besides; those targets run modules of wftools and scripts that import
 them. Each module and each script must wake the family, or a pull request could weaken a check
-without the chain running it (tools/paths.toml). Read from the Makefile, the workflows and the
-imports, never declared a second time.
+without the chain running it (tools/paths.toml). So must what those checks judge by: the thresholds,
+the tolerances and the rules they read. Read from the Makefile, the workflows, the imports and the
+paths the modules name, never declared a second time, but for what a command finds by itself
+(`FOUND_BY_ITSELF`).
 """
 
 import ast
 import dataclasses
+import functools
 import re
+import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -69,14 +73,12 @@ def _recipes(rules: dict[str, tuple[list[str], list[str]]], targets: set[str]) -
     return "\n".join(line for target in sorted(targets) for line in rules[target][1])
 
 
-def reached(targets: list[str]) -> tuple[set[str], set[str]]:
-    """Return the modules of wftools and the scripts the targets run, their prerequisites included.
+def played(targets: list[str]) -> set[str]:
+    """Return the targets of the Makefile the targets run, themselves and their prerequisites.
 
     Both tiers are counted: the prerequisites of `full-else` and `full-only` alike.
     """
-    text, variables, rules = makefile()
-    modules: set[str] = set()
-    scripts: set[str] = set()
+    _, _, rules = makefile()
     pending, seen = list(targets), set[str]()
     while pending:
         target = pending.pop()
@@ -86,11 +88,19 @@ def reached(targets: list[str]) -> tuple[set[str], set[str]]:
         prerequisites, recipe = rules[target]
         pending += re.findall(r"[a-z][a-z0-9-]+", " ".join(prerequisites))
         for line in recipe:
-            modules.update(re.findall(r"\$\(WFTOOLS\)\.(\w+)", line))
             for called in re.findall(r"\$\(MAKE\)([^;&|]*)", line):
                 pending += re.findall(r"[a-z][a-z0-9-]+", called)
-            expanded = expand(line, {**variables, "CURDIR": "."})
-            scripts.update(re.findall(r"python3? \.?/?([\w./-]+\.py)", expanded))
+    return seen
+
+
+def reached(targets: list[str]) -> tuple[set[str], set[str]]:
+    """Return the modules of wftools and the scripts the targets run, prerequisites included."""
+    text, variables, rules = makefile()
+    seen = played(targets)
+    recipes = _recipes(rules, seen)
+    modules = set(re.findall(r"\$\(WFTOOLS\)\.(\w+)", recipes))
+    expanded = expand(recipes, {**variables, "CURDIR": "."})
+    scripts = set(re.findall(r"python3? \.?/?([\w./-]+\.py)", expanded))
     # What the launcher runs is run by the Makefile too: `launch.py slots` runs slots.py (US-2450).
     launched = {
         f"tools/src/wftools/{tool}.py"
@@ -130,6 +140,92 @@ def closure(modules: set[str], scripts: set[str]) -> set[str]:
         found.add(name)
         pending += imported(path)
     return {f"tools/src/wftools/{name}.py" for name in found}
+
+
+# What a command of a recipe reads without the recipe naming it, which no reading would find.
+FOUND_BY_ITSELF = {
+    # Ruff goes up from the files it is given; the generator of the models of the service formats
+    # them by it too (`--formatters ruff-format ruff-check`).
+    r"\bruff\b": ("ruff.toml",),
+    # uv takes the interpreter, the dependencies and their versions of the project it runs in, whose
+    # pyproject.toml holds the settings of Pytest, Pyright, import-linter and Coverage.
+    r"cd backend &&.*\buv run\b": (
+        "backend/pyproject.toml",
+        "backend/uv.lock",
+        "backend/.python-version",
+    ),
+}
+
+# The files of tools/ a module reached names, that the checks of the family do not judge by.
+NOT_READ = {
+    # e2eparts.py spreads the paths of the front and those of the service, each by its own file.
+    ("front", "tools/e2e-service-durations.json"),
+    ("service", "tools/e2e-durations.json"),
+}
+
+
+def named(path: Path) -> set[str]:
+    """Return the files of tools/ a module names by their path, `REPOSITORY / "tools" / …`.
+
+    The expression is read, not the text: a module may speak of a file it does not open.
+    """
+
+    def parts(node: ast.expr) -> list[str] | None:
+        if isinstance(node, ast.Name) and node.id == "REPOSITORY":
+            return []
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            before = parts(node.left)
+            if before is not None and isinstance(node.right, ast.Constant):
+                return [*before, str(node.right.value)]
+        return None
+
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    found = {"/".join(parts(node) or ()) for node in ast.walk(tree) if isinstance(node, ast.BinOp)}
+    return {name for name in found if name.startswith("tools/") and (REPOSITORY / name).is_file()}
+
+
+def played_recipes(targets: list[str]) -> str:
+    """Return the recipes the targets run, their variables replaced."""
+    _, variables, rules = makefile()
+    return expand(_recipes(rules, played(targets)), variables)
+
+
+def settings(family: paths.Family) -> set[str]:
+    """Return the thresholds, the tolerances and the rules the checks of a family judge by."""
+    targets = entries(family)
+    modules, scripts = reached(targets)
+    files = closure(modules, scripts) | scripts
+    found = {name for file in files for name in named(REPOSITORY / file)}
+    recipes = played_recipes(targets)
+    for command, read in FOUND_BY_ITSELF.items():
+        if re.search(command, recipes):
+            found.update(read)
+    found |= {
+        f"backend/{name}" for name in re.findall(r"cd backend &&.*--cov-config=(\S+)", recipes)
+    }
+    return {name for name in found if (family.name, name) not in NOT_READ}
+
+
+def borrowed(family: paths.Family) -> set[str]:
+    """Return the modules of wftools that the tests of the back a family plays take.
+
+    Those it imports, and the plugins of Pytest it names.
+    """
+    if not re.search(r"cd backend &&.*\bpytest\b", played_recipes(entries(family))):
+        return set()
+    modules: set[str] = set()
+    for path in sorted((REPOSITORY / "backend" / "tests").rglob("*.py")):
+        if not family.is_touched_by(path.relative_to(REPOSITORY).as_posix()):
+            continue
+        modules |= set(imported(path))
+        modules |= {
+            node.value.removeprefix("wftools.")
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and re.fullmatch(r"wftools\.\w+", node.value)
+        }
+    return closure(modules, set())
 
 
 def workflow(path: Path) -> dict[Any, Any]:
@@ -180,22 +276,98 @@ def test_each_family_wakes_on_the_tools_its_checks_run() -> None:
     assert missing == []
 
 
+def unwoken(declaration: paths.Declaration) -> list[str]:
+    """Return what a family judges by, or its tests of the back take, that would not wake it."""
+    return [
+        f"{family.name}: {path}"
+        for family in declaration.families
+        for path in sorted(settings(family) | borrowed(family))
+        if not wakes(declaration, family, path)
+    ]
+
+
+@pytest.mark.story("US-5580")
+def test_each_family_wakes_on_what_its_checks_judge_by() -> None:
+    # [US-5580] #6997: a threshold lowered, a tolerance added, a rule left out, a line of the back
+    # that a test compares to a constant of the tools.
+    assert unwoken(paths.read()) == []
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize(
+    ("name", "path", "entry"),
+    [
+        ("chart", "tools/upgrade-known.toml", None),
+        ("chart", "tools/kubernetes-maintained.toml", None),
+        ("migrations", "tools/migrations-known.toml", None),
+        ("keycloak", "backend/coverage-keycloak.toml", None),
+        ("keycloak", "backend/pyproject.toml", None),
+        ("keycloak", "backend/.python-version", None),
+        ("keycloak", "tools/src/wftools/unexecuted.py", None),
+        ("contract", "ruff.toml", None),
+        ("contract", "backend/.python-version", None),
+        ("back", "ruff.toml", None),
+        ("tools", "ruff.toml", None),
+        ("back", "tools/src/wftools/unexecuted.py", None),
+        ("back", "tools/src/wftools/mockexchanges.py", "tools/src/wftools/mock*.py"),
+        ("front", "tools/e2e-durations.json", None),
+        ("service", "tools/e2e-service-durations.json", None),
+    ],
+)
+def test_what_a_family_judges_by_taken_out_of_its_paths_is_named(
+    name: str, path: str, entry: str | None
+) -> None:
+    # [US-5580] The guard above fails for each of them, one entry taken out at a time.
+    declaration = paths.read()
+    taken = entry or path
+    family = next(family for family in declaration.families if family.name == name)
+    assert taken in family.paths
+    kept = tuple(each for each in family.paths if each != taken)
+    narrowed = dataclasses.replace(family, paths=kept)
+    assert f"{name}: {path}" in unwoken(dataclasses.replace(declaration, families=(narrowed,)))
+
+
+@pytest.mark.story("US-5580")
+def test_a_file_a_module_only_speaks_of_is_not_one_it_judges_by() -> None:
+    # [US-5580] upgradeknown.py says it works as migrations-known.toml does, and reads its own.
+    module = TOOLS / "upgradeknown.py"
+    assert "migrations-known.toml" in module.read_text(encoding="utf-8")
+    assert named(module) == {"tools/upgrade-known.toml"}
+
+
 # The jobs of ci.yml that act on every family: one selects them, the other judges them.
 CHAIN_JOBS = ("changes", "gate")
 
 
-def deciding() -> set[str]:
+@functools.cache
+def tracked() -> frozenset[str]:
+    """Return the files git follows, and those it would once added."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=REPOSITORY,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return frozenset(name for name in listed.stdout.split("\0") if name)
+
+
+def deciding(chain: dict[Any, Any] | None = None) -> set[str]:
     """Return the files that select the families and judge them all.
 
-    The chain, the Makefile its two jobs call, the modules those targets run with the package that
-    holds them, the project uv runs them in, and the declaration they read.
+    The chain, the local actions its two jobs take, the Makefile they call, the modules those
+    targets run with the package that holds them, the project uv runs them in with the interpreter
+    it names, and the declaration they read. The chain is ci.yml, unless another is given.
     """
-    jobs = workflow(WORKFLOWS / "ci.yml")["jobs"]
+    jobs = (chain or workflow(WORKFLOWS / "ci.yml"))["jobs"]
+    steps = [step for name in CHAIN_JOBS for step in jobs[name]["steps"]]
     targets = [
         target
-        for name in CHAIN_JOBS
-        for step in jobs[name]["steps"]
+        for step in steps
         for target in re.findall(r"\bmake ([a-z][a-z0-9-]*)", step.get("run", ""))
+    ]
+    actions = [
+        step["uses"].removeprefix("./") for step in steps if step.get("uses", "").startswith("./")
     ]
     modules, scripts = reached(targets)
     _, variables, _ = makefile()
@@ -208,7 +380,12 @@ def deciding() -> set[str]:
         package,
         *closure(modules, scripts),
         *scripts,
-        *(f"{project}/{name}" for project in projects for name in ("pyproject.toml", "uv.lock")),
+        *(f"{action}/action.yml" for action in actions),
+        *(
+            f"{project}/{name}"
+            for project in projects
+            for name in ("pyproject.toml", "uv.lock", ".python-version")
+        ),
     }
 
 
@@ -220,12 +397,18 @@ def asleep(declaration: paths.Declaration) -> list[str]:
 
 
 def superfluous(declaration: paths.Declaration) -> list[str]:
-    """Return the entries of `shared` that match no deciding file: some families pay for nothing."""
-    return [
-        entry
-        for entry in declaration.shared
-        if not any(paths.matches(path, [entry]) for path in deciding())
-    ]
+    """Return the entries of `shared` that match another file than the deciding ones, or none.
+
+    One deciding file among those an entry matches does not make it right: `tools/**` holds
+    most of them, and would wake every family on each of the tools.
+    """
+    decided = deciding()
+    found: list[str] = []
+    for entry in declaration.shared:
+        matched = {path for path in tracked() if paths.matches(path, [entry])}
+        if not matched or not matched <= decided:
+            found.append(entry)
+    return found
 
 
 @pytest.mark.story("US-5580")
@@ -246,12 +429,34 @@ def test_an_entry_taken_out_of_shared_leaves_a_family_asleep(entry: str) -> None
 
 
 @pytest.mark.story("US-5580")
-def test_an_entry_of_shared_that_decides_for_no_family_is_named() -> None:
-    # [US-5580] The code of one check, put back in `shared`, would wake them all again.
+@pytest.mark.parametrize(
+    "added",
+    [
+        "tools/src/wftools/roadmap.py",
+        "tools/src/wftools/*.py",
+        "tools/**",
+        ".github/**",
+        "**",
+        "tools/absent.py",
+    ],
+)
+def test_an_entry_of_shared_wider_than_what_decides_is_named(added: str) -> None:
+    # [US-5580] The code of one check, put back in `shared`, would wake them all again: alone, or in
+    # a pattern that matches a deciding file too.
     declaration = paths.read()
-    added = "tools/src/wftools/roadmap.py"
     widened = dataclasses.replace(declaration, shared=(*declaration.shared, added))
     assert superfluous(widened) == [added]
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("job", CHAIN_JOBS)
+def test_a_local_action_of_the_jobs_that_select_and_judge_decides(job: str) -> None:
+    # [US-5580] Neither job takes one today: the first to do so must bring it into `shared`.
+    chain = workflow(WORKFLOWS / "ci.yml")
+    action = ".github/actions/pnpm-store/action.yml"
+    assert action not in deciding(chain)
+    chain["jobs"][job]["steps"].append({"uses": "./.github/actions/pnpm-store"})
+    assert deciding(chain) - deciding() == {action}
 
 
 READ_ONLY_MOUNT = re.compile(

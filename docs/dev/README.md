@@ -4383,10 +4383,11 @@ The families, the paths that wake them, the generated paths and those of the tes
 declared in `tools/paths.toml`, and nowhere else. A path of `shared` — the
 Makefile, `ci.yml`, the declaration itself and the code that reads it — wakes every
 family. The rest of the tools wakes the families that use them: each names among its
-paths its workflow, the local actions it takes and the modules of `wftools` its
-checks run. `tools/tests/test_families.py` holds them against the Makefile, the workflows
-and the Playwright harness, imports included: a module run by a family without
-waking it makes `make check-repo-tools` fail. The `repo` family, which runs on every change,
+paths its workflow, the local actions it takes, the modules of `wftools` its
+checks run, and the thresholds, the tolerances and the rules they read.
+`tools/tests/test_families.py` holds them against the Makefile, the workflows and the
+Playwright harness, imports included: a module run by a family, or a file of thresholds it
+reads, that does not wake it makes `make check-repo-tools` fail. The `repo` family, which runs on every change,
 holds only the checks of a few seconds (`make check-repo`); the `tools` family tests every tool
 (`make check-repo-tools`), when what they are made of or what their tests read changes: a change
 of the roadmap or of a guide alone does not wake it.

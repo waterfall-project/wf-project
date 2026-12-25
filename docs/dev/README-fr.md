@@ -4422,10 +4422,11 @@ Les familles, les chemins qui les réveillent, les chemins engendrés et ceux de
 déclarés dans `tools/paths.toml`, et nulle part ailleurs. Un chemin de `shared` — le
 Makefile, `ci.yml`, la déclaration elle-même et le code qui la lit — réveille toutes les
 familles. Le reste des outils réveille les familles qui s'en servent : chacune nomme parmi ses
-chemins son workflow, les actions locales qu'il prend et les modules de `wftools` que ses
-contrôles lancent. `tools/tests/test_families.py` les tient contre le Makefile, les workflows
-et le harnais de Playwright, imports compris : un module lancé par une famille sans la
-réveiller fait échouer `make check-repo-tools`. La famille `repo`, qui tourne à chaque modification,
+chemins son workflow, les actions locales qu'il prend, les modules de `wftools` que ses
+contrôles lancent, et les seuils, les tolérances et les règles qu'ils lisent.
+`tools/tests/test_families.py` les tient contre le Makefile, les workflows et le harnais de
+Playwright, imports compris : un module lancé par une famille, ou un fichier de seuils qu'elle
+lit, sans la réveiller fait échouer `make check-repo-tools`. La famille `repo`, qui tourne à chaque modification,
 ne tient que les contrôles de quelques secondes (`make check-repo`) ; la famille `tools` teste tous
 les outils (`make check-repo-tools`), quand change ce dont ils sont faits ou ce que leurs tests
 lisent : une modification de la feuille de route ou d'un guide seule ne la réveille pas.
