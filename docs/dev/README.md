@@ -4971,13 +4971,16 @@ titles of `it(` and `test(` are read, and a form of call that the report does no
 fail, naming the file and the line.
 
 _Checks_: `make requirements` reads the citations in the test files, without running them, and
-publishes the report — each F0 requirement with the tests that cover it and their family, the one
+writes the report — each F0 requirement with the tests that cover it and their family, the one
 `tools/paths.toml` declares for their path in its `[tests]` table: end to end against the service
 (`frontend/e2e/service/**`, which takes precedence over the other paths), end to end
 (`frontend/e2e/**`, which takes precedence over the rest of `frontend/`), front, back, keycloak (the
-JUnit tests of the extension, which cite no requirement), tools — in the summary of the chain's job;
-a citation of an unknown identifier, or of a revision index the document has moved past, makes it
-fail. The tests of the front cite requirements that other epics close, by the sentence of the Vérif
+JUnit tests of the extension, which cite no requirement), tools — in `.build/coverage.md`, which the
+chain keeps as the artifact `coverage-matrix` of the job `repo / check`; the summary of the job takes
+the totals and the gaps alone — F0 requirements not covered or covered by the front alone, records of
+acceptance out of date or awaited, requirements only tests not run cite, faulty citations —, GitHub
+refusing whole a summary over 1024k. A citation of an unknown identifier, or of a revision index the
+document has moved past, makes the report fail. The tests of the front cite requirements that other epics close, by the sentence of the Vérif
 they exercise; a requirement that only the front and the end-to-end tests cite, and that an epic
 closes without having `front` as its only family — according to the « Exigences réalisées » table of
 the roadmap and the `famille` field of its front matter —, is counted apart, « covered by the front

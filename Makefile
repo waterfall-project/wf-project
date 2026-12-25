@@ -316,7 +316,7 @@ check-fixtures: ## The listing is up to date, every fixture cites an existing ex
 	@$(WFTOOLS).examples
 
 requirements: ## Report which F0 requirements the tests cover (WF-QUA-0010)
-	@$(WFTOOLS).coverage
+	@$(WFTOOLS).coverage --output .build/coverage.md
 
 requirements-release: ## Same, and fail on an F0 requirement no test covers
 	@$(WFTOOLS).coverage --release
