@@ -10,6 +10,7 @@ imports, never declared a second time.
 """
 
 import ast
+import dataclasses
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -177,6 +178,80 @@ def test_each_family_wakes_on_the_tools_its_checks_run() -> None:
             f"{family.name}: {path}" for path in found if not wakes(declaration, family, path)
         ]
     assert missing == []
+
+
+# The jobs of ci.yml that act on every family: one selects them, the other judges them.
+CHAIN_JOBS = ("changes", "gate")
+
+
+def deciding() -> set[str]:
+    """Return the files that select the families and judge them all.
+
+    The chain, the Makefile its two jobs call, the modules those targets run with the package that
+    holds them, the project uv runs them in, and the declaration they read.
+    """
+    jobs = workflow(WORKFLOWS / "ci.yml")["jobs"]
+    targets = [
+        target
+        for name in CHAIN_JOBS
+        for step in jobs[name]["steps"]
+        for target in re.findall(r"\bmake ([a-z][a-z0-9-]*)", step.get("run", ""))
+    ]
+    modules, scripts = reached(targets)
+    _, variables, _ = makefile()
+    projects = re.findall(r"--project (\S+)", expand("$(WFTOOLS)", variables))
+    package = (TOOLS / "__init__.py").relative_to(REPOSITORY).as_posix()
+    return {
+        ".github/workflows/ci.yml",
+        "Makefile",
+        paths.DECLARATION.relative_to(REPOSITORY).as_posix(),
+        package,
+        *closure(modules, scripts),
+        *scripts,
+        *(f"{project}/{name}" for project in projects for name in ("pyproject.toml", "uv.lock")),
+    }
+
+
+def asleep(declaration: paths.Declaration) -> list[str]:
+    """Return the deciding files whose change would leave a family asleep."""
+    return sorted(
+        path for path in deciding() if declaration.touched([path]) != declaration.families
+    )
+
+
+def superfluous(declaration: paths.Declaration) -> list[str]:
+    """Return the entries of `shared` that match no deciding file: some families pay for nothing."""
+    return [
+        entry
+        for entry in declaration.shared
+        if not any(paths.matches(path, [entry]) for path in deciding())
+    ]
+
+
+@pytest.mark.story("US-5580")
+def test_shared_holds_what_selects_and_judges_every_family_and_nothing_else() -> None:
+    # [US-5580] #6997: a file one family relies on goes among the paths of that family, not here.
+    declaration = paths.read()
+    assert asleep(declaration) == []
+    assert superfluous(declaration) == []
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("entry", paths.read().shared)
+def test_an_entry_taken_out_of_shared_leaves_a_family_asleep(entry: str) -> None:
+    # [US-5580] The guard above fails for each entry of the list, the tools family waking or not.
+    declaration = paths.read()
+    kept = tuple(other for other in declaration.shared if other != entry)
+    assert asleep(dataclasses.replace(declaration, shared=kept)) == [entry]
+
+
+@pytest.mark.story("US-5580")
+def test_an_entry_of_shared_that_decides_for_no_family_is_named() -> None:
+    # [US-5580] The code of one check, put back in `shared`, would wake them all again.
+    declaration = paths.read()
+    added = "tools/src/wftools/roadmap.py"
+    widened = dataclasses.replace(declaration, shared=(*declaration.shared, added))
+    assert superfluous(widened) == [added]
 
 
 READ_ONLY_MOUNT = re.compile(

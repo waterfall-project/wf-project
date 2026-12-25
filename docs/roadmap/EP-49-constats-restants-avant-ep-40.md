@@ -587,6 +587,39 @@ croire ses relevés et de ne pas payer des passages inutiles.
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
 US-5160d (EP-39) ; `make check CHECK_SHARED=all` garde le palier entier.
 
+*Relevé de #6997 (US-5580/L4, 2026-12-25).* `wftools.changes`, sans `--local`, rejoué avec la
+déclaration du jour sur les 255 lots fusionnés du 10 au 24 décembre (reprises de `main` exclues) :
+38 touchent `shared` et réveillent les quatorze familles. Le chemin en cause : le `Makefile` 21 fois,
+`tools/paths.toml` 19, `ci.yml` 5, `changes.py` 1, les cinq autres entrées jamais (un lot peut en
+toucher deux).
+
+| Lot | Chemin de `shared` | Familles réveillées | Sans `shared` |
+|---|---|---|---|
+| US-5160b (EP-39) | `tools/paths.toml` | 14 | 5 |
+| US-5160c (EP-39) | `ci.yml` | 14 | 3 |
+| US-5160d (EP-39) | `Makefile`, `changes.py` | 14 | 3 |
+| US-5010d (EP-39) | aucun | 3 | 3 |
+| US-4830/L2 (EP-36) | `Makefile`, `tools/paths.toml` | 14 | 4 |
+| US-4910/L2 (EP-45) | `tools/paths.toml` | 14 | 10 |
+| US-5360e (EP-48) | `Makefile`, `ci.yml` | 14 | 9 |
+
+Ce que chaque entrée protège, et pour qui :
+
+- `Makefile` : la cible de chaque famille, et `make changes` et `make gate` ;
+- `ci.yml` : le job `changes`, la condition et le palier de chaque famille, la porte ;
+- `tools/paths.toml` : les chemins de chaque famille, lus par `changes` ;
+- `changes.py` et `paths.py` : le choix des familles ; `gate.py` : le verdict sur toutes ;
+- `tools/pyproject.toml`, `tools/uv.lock` et `wftools/__init__.py` : le projet et le paquet où
+  `changes` et `gate` s'exécutent, comme les modules des contrôles de treize familles (`spec` n'en
+  lance aucun).
+
+Aucune des neuf ne sort : chacune sert à choisir ou à juger toutes les familles. En déplacer une dans
+les `paths` des familles qui s'y fient les nommerait toutes, ou épargnerait `spec` seule, pour des
+entrées qu'aucun de ces lots n'a touchées. `tools/tests/test_families.py` dérive désormais la liste
+des jobs `changes` et `gate`, de leurs cibles et des imports, et refuse une entrée manquante comme une
+entrée de trop. Le gain est dans la granularité, non dans la liste : le `Makefile` jugé par cible
+(proposition 2 de #6997) et `tools/paths.toml` par famille, ce que cette conception ne prévoit pas.
+
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 
 ---

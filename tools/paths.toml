@@ -13,16 +13,20 @@
 #
 # Patterns follow pathlib's full_match: `*` stays within a directory, `**` crosses them.
 
+# What selects the families and judges them all, and nothing else: tools/tests/test_families.py derives
+# the list from the jobs `changes` and `gate` of ci.yml, the targets they call and the imports, and
+# fails on an entry that is missing as on one too many (US-5580, #6997). The code of a check wakes its
+# family alone: each family names, among its paths, its workflow, the local actions it takes and the
+# modules of wftools its checks run, which the same tests hold against the Makefile, the workflows and
+# the harness of Playwright, so that no pull request can weaken a check without waking the family that
+# relies on it. The tools family tests every tool.
 shared = [
+    # The targets of every family, and the two that select and judge them.
     "Makefile",
-    # The chain itself: the job that selects the families, and the gate that judges them.
+    # The chain itself: the job that selects the families, the condition and the tier of each, and
+    # the gate that judges them.
     ".github/workflows/ci.yml",
-    # The tools project as a whole, this file, and the code that interprets it and judges the
-    # chain. The code of a check wakes its family alone: each family names, among its paths, its
-    # workflow, the local actions it takes and the modules of wftools its checks run, which
-    # tools/tests/test_families.py holds against the Makefile, the workflows and the harness of
-    # Playwright, so that no pull request can weaken a check without waking the family that relies
-    # on it. The tools family tests every tool.
+    # This file, the project uv runs the selection and the gate in, and their code.
     "tools/paths.toml",
     "tools/pyproject.toml",
     "tools/uv.lock",
