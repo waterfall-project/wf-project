@@ -36,8 +36,11 @@ export interface CapacityAxis {
   readonly interval?: number;
 }
 
-/** The axis from zero to the first graduation at or above `reach`; the chart's own for none. */
-function topped(reach: number): Pick<CapacityAxis, "max" | "interval"> {
+/**
+ * The axis from zero to the first graduation at or above `reach`; the chart's own for none. The
+ * curves of the indices end on it too (`indicators/index-chart.tsx`, #7387).
+ */
+export function topped(reach: number): Pick<CapacityAxis, "max" | "interval"> {
   if (reach <= 0) {
     return {};
   }

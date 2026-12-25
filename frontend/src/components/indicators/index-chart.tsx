@@ -12,12 +12,16 @@
  * (WF-ARC-0020): it reads the indices the service rendered.
  *
  * The revisions marked from the state In progress are marks across the chart at their marking,
- * named by their version name and dated (`getIndexHistory`, WF-DAT-0040), those that fall on the
- * axis drawn; a second table names them with the indices their marking kept. The point of the day
- * that `getIndexHistory` still returns is not drawn: the curve ends on the date of calculation.
- * The chart is offered for export as a PNG image (WF-IHM-0130): a name is cut to its width on the
- * screen; the image numbers each mark and lists the names whole under the plot, the image growing
- * by the height of the list (`mark-labels.ts`, #7239).
+ * numbered at the foot of their line (`getIndexHistory`, WF-DAT-0040), those that fall on the
+ * axis drawn; a second table names them, by the same numbers, with their date and the indices
+ * their marking kept. The point of the day that `getIndexHistory` still returns is not drawn: the
+ * curve ends on the date of calculation. The chart is offered for export as a PNG image
+ * (WF-IHM-0130), which has no table: it lists the numbered names whole under the plot, the image
+ * growing by the height of the list (`mark-labels.ts`, #7239).
+ *
+ * The axis of values starts at zero and ends on a graduation that reaches the highest point and
+ * both thresholds (#7387). The names of the thresholds are written on the surface of the chart,
+ * over the lines of the marks (#7389), and the numbers stand clear of the thresholds (#7393).
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
  * marks when the address asks a date (`as_of`): the marks always run to the current day. The tables
@@ -30,6 +34,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 
+import { topped } from "@/components/chart/capacity-axis";
 import {
   Chart,
   type ChartOption,
@@ -43,17 +48,23 @@ import {
   useProvenance,
   valueAxis,
 } from "@/components/chart/chart";
-import { measureIn } from "@/components/chart/legend";
+import { type Measure, measureIn } from "@/components/chart/legend";
 import { monthTicks } from "@/components/chart/ticks";
 import { CalculationDate } from "@/components/context/indicator";
 import { LocalTime } from "@/components/local-time";
 import { Signal } from "@/components/signal/signal";
-import { compareDecimals, formatDecimal, formatLocale, formatPlanningDate } from "@/i18n/format";
+import { formatDecimal, formatLocale, formatPlanningDate } from "@/i18n/format";
 
 import type { CurveSeries } from "./curve-series-chart";
 import { type IndexHistory, type IndexHistoryScope, marksOn, scopeOf } from "./index-marks";
 import { IndexFigure, type IndexValue } from "./index-figure";
-import { cutMark, markNotes, NOTE_LINE_HEIGHT } from "./mark-labels";
+import {
+  markNotes,
+  markNumbers,
+  type MarkText,
+  NOTE_LINE_HEIGHT,
+  type Obstacle,
+} from "./mark-labels";
 
 export type { IndexHistory };
 
@@ -85,14 +96,73 @@ function useScopeName() {
 /** The margins above and below the plot, and on its left, in pixels. */
 const MARGINS = { left: 48, right: END_LABEL_WIDTH + 16, top: 24, bottom: 32 } as const;
 
-/** The plot a mark writes its text in on the screen, a drawing 288 px tall (`h-72`). */
+/** The height of the plot on the screen, a drawing 288 px tall (`h-72`). */
 const SCREEN_PLOT = 288 - MARGINS.top - MARGINS.bottom;
 
 /** The width of the exported image, that of bars and curves (`exportPng`). */
 const IMAGE_WIDTH = 1280;
 
-/** The least room a mark has to write its name and date up its line, thresholds very low. */
-const LEAST_ROOM = 80;
+/** The height of the plot of the image, its head of a line of title and of provenance. */
+const IMAGE_PLOT = 592;
+
+/** The room the name of a threshold takes above its line, its padding included. */
+const NAME_ROOM = NOTE_LINE_HEIGHT + 4;
+
+/**
+ * The distance of a name written under its line, and the room it takes there: close enough to the
+ * line that a number of the first row fits below it on an index of 6 (#7393).
+ */
+const UNDER_DISTANCE = 2;
+const UNDER_ROOM = NOTE_LINE_HEIGHT + UNDER_DISTANCE;
+
+/** The distance of the name of a threshold from the start of its line, and its side padding. */
+const NAME_INSET = 5;
+const NAME_PADDING = 4;
+
+/** A threshold on the plot: where its line is, and whether its name is written under it. */
+interface DrawnThreshold {
+  readonly name: string;
+  readonly value: string;
+  readonly type: "dashed" | "dotted";
+  /** The height of its line above the foot of the plot, in pixels. */
+  readonly height: number;
+  readonly under: boolean;
+}
+
+/**
+ * The two thresholds on a plot of the height and the top of axis given. Their names are written
+ * above their lines; when the two lines are too close for that, the name of the lower goes under
+ * its line, if the foot of the plot leaves it the room.
+ */
+function drawnThresholds(
+  thresholds: readonly Pick<DrawnThreshold, "name" | "value" | "type">[],
+  plot: number,
+  top: number,
+): readonly DrawnThreshold[] {
+  const heights = thresholds.map(({ value }) => (plot * Number(value)) / top);
+  const low = Math.min(...heights);
+  const close = Math.max(...heights) - low < NAME_ROOM && low >= UNDER_ROOM;
+  // The last of the two when they are equal, so that one name alone goes under.
+  const under = close ? heights.lastIndexOf(low) : -1;
+  return thresholds.map((threshold, rank) => ({
+    ...threshold,
+    height: heights[rank] ?? 0,
+    under: rank === under,
+  }));
+}
+
+/** What the numbers of the marks stay out of: the lines of the thresholds and their names. */
+function obstaclesOf(thresholds: readonly DrawnThreshold[], measure: Measure): Obstacle[] {
+  return thresholds.flatMap(({ name, height, under }) => [
+    { left: -Infinity, right: Infinity, bottom: height - 2, top: height + 2 },
+    {
+      left: 0,
+      right: NAME_INSET + measure(name) + 2 * NAME_PADDING,
+      bottom: under ? height - UNDER_ROOM : height,
+      top: under ? height : height + NAME_ROOM,
+    },
+  ]);
+}
 
 /** The evolution of one index, its marks and its thresholds, for the scope read. */
 export interface IndexChartProps {
@@ -144,7 +214,7 @@ function IndexEvolution({
   );
 
   const option = useCallback(
-    (palette: ChartPalette, image = false): ChartOption => {
+    (palette: ChartPalette, image = false, width = IMAGE_WIDTH): ChartOption => {
       const tick = new Intl.NumberFormat(formatLocale(locale));
       const day = new Intl.DateTimeFormat(formatLocale(locale), { dateStyle: "medium" });
       const thresholds = [
@@ -159,28 +229,38 @@ function IndexEvolution({
           return [planningInstant(point.date), value.is_computable ? (value.value ?? GAP) : GAP];
         }),
       );
-      // A mark writes up its line, from the foot of the plot to the lowest threshold.
-      const low = Math.min(Number(watch), Number(alert));
-      const top = Math.max(
-        Number(watch),
-        Number(alert),
-        ...indices.map((point) => Number(point[fields.point].value.value ?? 0)),
-      );
-      const room = Math.max((SCREEN_PLOT * low) / top - 10, LEAST_ROOM);
       const measure = measureIn(palette.font, 12);
-      const dated = marks.map((mark) => ({
+      const axis = topped(
+        Math.max(
+          Number(watch),
+          Number(alert),
+          ...indices.map((point) => Number(point[fields.point].value.value ?? 0)),
+        ),
+      );
+      const marked = drawnThresholds(
+        thresholds,
+        image ? IMAGE_PLOT : SCREEN_PLOT,
+        // Without a top, both thresholds at zero: their lines are the foot of the plot.
+        axis.max ?? 1,
+      );
+      const dated: MarkText[] = marks.map((mark) => ({
         at: Date.parse(mark.at),
-        name: mark.version_name ?? "",
-        date: day.format(new Date(mark.at)),
+        text: `${mark.version_name ?? ""} ${day.format(new Date(mark.at))}`,
       }));
       const ticks = monthTicks(instants, true);
+      const frame = {
+        ...MARGINS,
+        low: ticks[0] ?? 0,
+        high: ticks.at(-1) ?? 0,
+        // A drawing not laid out yet has no width: the rows are those of the image until it has.
+        width: image || width <= 0 ? IMAGE_WIDTH : width,
+      };
+      // The image keeps the numbers low and lists the names; the screen has its table for them.
       const listed = image
-        ? markNotes(
-            dated.map((mark) => ({ at: mark.at, text: `${mark.name} ${mark.date}` })),
-            { ...MARGINS, low: ticks[0] ?? 0, high: ticks.at(-1) ?? 0, width: IMAGE_WIDTH },
-            measure,
-          )
-        : { notes: [], foot: 0 };
+        ? markNotes(dated, frame, measure)
+        : { notes: markNumbers(dated, frame, measure, obstaclesOf(marked, measure)), foot: 0 };
+      // What a text is written on: the card on the screen, the page in the image.
+      const surface = image ? palette.background : palette.card;
       return {
         // Its axis of time is in UTC, the dates of its points having no time zone (`timeAxis`).
         useUTC: true,
@@ -188,15 +268,17 @@ function IndexEvolution({
         // No legend: the curve is named at its end (`curve`).
         grid: { ...MARGINS, bottom: MARGINS.bottom + listed.foot },
         imageFoot: listed.foot,
+        // The rows of the numbers depend on the width.
+        followsWidth: marks.length > 0,
         xAxis: timeAxis(palette, formatLocale(locale), instants, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),
           // An index is never negative: its axis starts at zero, drawn even when no point is. It
-          // reaches the highest threshold too, which ECharts does not do for a marked line: both
-          // thresholds would be cut when every point is under them (WF-IND-0130).
+          // ends on a graduation (#7387) which reaches the highest threshold too, what ECharts does
+          // not do for a marked line: both thresholds would be cut when every point is under them
+          // (WF-IND-0130).
           min: 0,
-          max: ({ max }: { readonly max: number }) =>
-            Math.max(max, Number(compareDecimals(watch, alert) < 0 ? alert : watch)),
+          ...axis,
         },
         series: [
           {
@@ -223,17 +305,32 @@ function IndexEvolution({
             markLine: {
               symbol: "none",
               silent: true,
+              // Over the lines of the marks (z 5), which would cross the names (#7389).
+              z: 8,
               // At their left end: the name of the curve is written at its right (#7203).
-              label: { color: palette.mark, position: "insideStartTop" as const },
-              data: thresholds.map((threshold) => ({
+              label: {
+                color: palette.mark,
+                position: "insideStartTop" as const,
+                backgroundColor: surface,
+                padding: [0, NAME_PADDING],
+              },
+              data: marked.map((threshold) => ({
                 yAxis: threshold.value,
                 name: threshold.name,
-                label: { formatter: () => threshold.name },
+                label: {
+                  formatter: () => threshold.name,
+                  ...(threshold.under
+                    ? {
+                        position: "insideStartBottom" as const,
+                        distance: [NAME_INSET, UNDER_DISTANCE],
+                      }
+                    : {}),
+                },
                 lineStyle: { color: palette.mark, type: threshold.type },
               })),
             },
           },
-          // The marked revisions, a line across the chart at their marking, named and dated.
+          // The marked revisions, a line across the chart at their marking.
           ...(marks.length === 0
             ? []
             : [
@@ -245,26 +342,17 @@ function IndexEvolution({
                   markLine: {
                     symbol: "none",
                     silent: true,
-                    // At the foot of its line, on its right: on its left, the name of a mark at
-                    // the start of the axis is written over the ticks of the ordinate (#7203).
-                    label: { color: palette.mark, position: "insideStartBottom" as const },
-                    data: marks.map((mark, rank) => {
-                      const { name: version = "", date = "" } = dated[rank] ?? {};
-                      const written = cutMark(version, date, room, measure);
-                      return {
-                        xAxis: mark.at,
-                        name: `${version} ${date}`,
-                        // A function, not the string: ECharts reads a string as a template (`{b}`),
-                        // and a version name is typed by a user. The image writes its own
-                        // numbers and list instead.
-                        label: image ? { show: false } : { formatter: () => written },
-                        lineStyle: { color: palette.mark, type: "solid" as const, width: 1 },
-                      };
-                    }),
+                    // Nothing is written up the line: the number at its foot names it.
+                    label: { show: false },
+                    data: marks.map((mark, rank) => ({
+                      xAxis: mark.at,
+                      name: dated[rank]?.text ?? "",
+                      lineStyle: { color: palette.mark, type: "solid" as const, width: 1 },
+                    })),
                   },
                 },
               ]),
-          // The numbers and the list of the image: texts placed from the corner of the plot, each
+          // The numbers, and the list of the image: texts placed from the corner of the plot, each
           // on a point without a symbol, over the lines of the marks.
           ...(listed.notes.length === 0
             ? []
@@ -282,7 +370,8 @@ function IndexEvolution({
                     value: [ticks[0] ?? 0, 0],
                     label: {
                       show: true,
-                      // A function, as for the mark: a name is never a template.
+                      // A function, not the string: ECharts reads a string as a template (`{b}`),
+                      // and a version name is typed by a user.
                       formatter: () => note.text,
                       position: "inside" as const,
                       offset: [note.x, note.y],
@@ -290,7 +379,7 @@ function IndexEvolution({
                       verticalAlign: note.entry ? ("top" as const) : ("bottom" as const),
                       color: palette.mark,
                       lineHeight: NOTE_LINE_HEIGHT,
-                      ...(note.entry ? {} : { backgroundColor: palette.background }),
+                      ...(note.entry ? {} : { backgroundColor: surface }),
                     },
                   })),
                 },
@@ -342,6 +431,7 @@ function IndexEvolution({
             <caption className="text-left font-medium">{t("marks")}</caption>
             <thead className="bg-muted text-muted-foreground">
               <tr>
+                <th scope="col">{t("number")}</th>
                 <th scope="col">{t("revision")}</th>
                 <th scope="col">{t("date")}</th>
                 <th scope="col">{t("value")}</th>
@@ -349,10 +439,11 @@ function IndexEvolution({
               </tr>
             </thead>
             <tbody>
-              {marks.map((mark) => {
+              {marks.map((mark, rank) => {
                 const index: IndexValue = mark[fields.point];
                 return (
                   <tr key={`${mark.revision_id}-${mark.at}`}>
+                    <td className="tabular-nums">{rank + 1}</td>
                     <th scope="row" className="font-normal">
                       {mark.version_name}
                     </th>
