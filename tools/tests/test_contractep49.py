@@ -54,7 +54,7 @@ def test_the_version_is_1_11_0_and_its_entry_cites_the_issues_it_settles() -> No
     said = _flat(entry)
     for cited in ("`1.10.0` à `1.11.0`", "`1.10.0` inchangée", "`2.0.0`"):
         assert cited in said
-    for issue in ("#7348", "#6575", "#6712"):
+    for issue in ("#7348", "#6575", "#6712", "#7391"):
         assert issue in said
 
 
@@ -105,7 +105,6 @@ def test_every_author_of_the_examples_has_the_avatar_its_account_has() -> None:
     assert all(kinds.values()), kinds
 
 
-@pytest.mark.story("US-5500")
 def test_the_colours_of_a_lineage_gone_are_said_withdrawn_before_the_bound_is_judged() -> None:
     colors = _read("components/schemas/access.yaml")["TaskTreePreferences"]["properties"]["colors"]
     said = _flat(colors["description"])
@@ -113,4 +112,18 @@ def test_the_colours_of_a_lineage_gone_are_said_withdrawn_before_the_bound_is_ju
     assert "the reserved key `project` is never withdrawn" in said
     assert "Two hundred coloured nodes at most, judged after that withdrawal" in said
     assert "is ignored" not in said
-    assert colors["maxProperties"] == 200
+    # The schema is that of the request too: a bound it bore would refuse 201 colours before any is
+    # withdrawn. The service judges it (#7348).
+    assert "maxProperties" not in colors
+    assert "`fields[].params.max_length` at `200`" in said
+
+
+@pytest.mark.story("US-5490")
+def test_the_version_of_an_avatar_is_said_advanced_by_the_anonymisation() -> None:
+    # [US-5490] « la description d'`AvatarVersion` dit que l'anonymisation d'un compte qui porte un
+    # avatar avance la version ; `ActorRef.avatar_version` d'un compte anonymisé est la valeur
+    # d'après l'anonymisation. »
+    said = _flat(_read("components/schemas/access.yaml")["AvatarVersion"]["description"])
+    assert "at the anonymisation of an account that carries an avatar" in said
+    actor = _read("components/common.yaml")["ActorRef"]["properties"]["avatar_version"]
+    assert "is its version after the anonymisation" in _flat(actor["description"])

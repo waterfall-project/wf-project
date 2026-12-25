@@ -186,8 +186,9 @@ ActorRef:
       allOf: [{ $ref: schemas/access.yaml#/AvatarVersion }]
       description: >-
         The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an
-        image replaced shows beside the name without emptying the cache (WF-ADM-0080; #6575). An
-        anonymised account keeps its own. Absent for the platform.
+        image replaced shows beside the name without emptying the cache (WF-ADM-0080; #6575). That
+        of an anonymised account is its version after the anonymisation, which advances it when the
+        account carried an avatar (`AvatarVersion`; #7391). Absent for the platform.
 
 Problem:
   type: object

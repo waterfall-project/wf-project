@@ -126,6 +126,29 @@ def test_two_hundred_coloured_tasks_are_kept_and_a_two_hundred_and_first_is_refu
     assert preferences_of(database, user_id) == {"task_trees": {PROJECT: {"colors": colors}}}
 
 
+@pytest.mark.story("US-5490")
+def test_the_bound_of_the_colours_counts_the_project_and_is_judged_for_each_tree_sent(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # The service judges the bound the schema no longer bears (#7348), as the schema did: the
+    # reserved key `project` counts, and each tree past it is refused on its own colours, its key
+    # escaped as in any pointer.
+    held = {"task_trees": {PROJECT: {"colors": {TASK: "#0a1b2c"}}}}
+    user_id, headers = person(database, realm, display_preferences=held)
+    full = {"project": "#ff0000", **{f"n{rank}": "#00ff00" for rank in range(199)}}
+    past = {"colors": {**full, "n199": "#00ff00"}}
+    sent = {PROJECT: past, OTHER_PROJECT: {"colors": full}, "a/b": past, "forgotten": None}
+    response = api.patch(PREFERENCES, headers=headers, json={"task_trees": sent})
+    assert refusal(response)[:2] == (422, "VALIDATION_FAILED")
+    assert [
+        (field["pointer"], field["code"], field["params"]) for field in refusal(response)[2]
+    ] == [
+        (f"/task_trees/{PROJECT}/colors", "VALUE_TOO_LONG", {"max_length": 200}),
+        ("/task_trees/a~1b/colors", "VALUE_TOO_LONG", {"max_length": 200}),
+    ]
+    assert preferences_of(database, user_id) == held
+
+
 @pytest.mark.requirement("WF-PLA-0110-A")
 @pytest.mark.story("US-4630")
 def test_a_key_of_sixty_five_characters_is_refused_and_nothing_is_written(

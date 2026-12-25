@@ -83,7 +83,8 @@ def test_the_version_1_7_0_and_each_modification_have_their_entry() -> None:
 
 def test_the_colours_of_a_task_tree_are_kept_by_project_and_by_lineage() -> None:
     # C1 (#6348): a hundred projects, each tree whole, two hundred colours keyed by lineage or
-    # `project`, refused out of the pattern as under the timelines.
+    # `project`, refused out of the pattern as under the timelines. The two hundred are said by the
+    # description and judged by the service, no longer borne by the schema (EP-49, #7348).
     preferences = _component("schemas/access.yaml", "DisplayPreferences")
     trees = preferences["properties"]["task_trees"]
     assert trees["maxProperties"] == preferences["properties"]["timelines"]["maxProperties"] == 100
@@ -94,7 +95,7 @@ def test_the_colours_of_a_task_tree_are_kept_by_project_and_by_lineage() -> None
     tree = _component("schemas/access.yaml", "TaskTreePreferences")
     assert tree["required"] == ["colors"]
     colours = tree["properties"]["colors"]
-    assert colours["maxProperties"] == 200
+    assert "maxProperties" not in colours
     assert colours["propertyNames"] == {"maxLength": 64}
     assert colours["additionalProperties"]["pattern"] == "^#[0-9a-f]{6}$"
     said = _flat(colours["description"])
