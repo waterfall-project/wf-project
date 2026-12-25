@@ -4400,7 +4400,7 @@ restaure et la migre, et affirme qu'aucune ligne n'est perdue et que les lignes 
 marquées — montants et indicateurs conservés — sont inchangées (`wftools.migrationbackup`,
 `backend/tests/test_earlier_backup.py`). Elle ne se réveille qu'aux migrations et à ses propres
 outils ; sans version publiée, elle se déclare non exécutée. Les tests de la version se jouent en
-trois morceaux (`SHARD=i/N`), chacun sur un runner, et la sauvegarde sur un autre : la porte compte
+six morceaux (`SHARD=i/N`), chacun sur un runner, et la sauvegarde sur un autre : la porte compte
 chaque job de la matrice, comme ceux de l'e2e.
 
 Une incompatibilité déjà trouvée ne bloque pas la file (décision du 2026-11-27, #4961). Chaque

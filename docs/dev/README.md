@@ -4360,7 +4360,7 @@ witness, has it take a backup, then the branch restores it and migrates it, and 
 is lost and that the rows of its marked revisions — amounts and kept indicators — are unchanged
 (`wftools.migrationbackup`, `backend/tests/test_earlier_backup.py`). Only the migrations and its own
 tools wake it; without a published version, it declares itself not executed. The tests of the
-version run in three parts (`SHARD=i/N`), each on a runner, and the backup on another: the gate
+version run in six parts (`SHARD=i/N`), each on a runner, and the backup on another: the gate
 counts each job of the matrix, as those of the e2e.
 
 An incompatibility already found does not stop the queue (decision of 2026-11-27, #4961). Each

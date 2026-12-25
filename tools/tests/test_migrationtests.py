@@ -16,8 +16,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import pytest
+import yaml
 
-from wftools import migrationtests
+from wftools import REPOSITORY, migrationtests
 from wftools.migrationknown import JUDGED, Ran
 from wftools.migrationreport import REPORT
 from wftools.migrationtests import (
@@ -162,6 +163,19 @@ def test_without_a_published_version_the_tool_says_it_is_not_executed(
     said = capsys.readouterr().out
     assert said.startswith("::notice::wftools.migrationtests: not executed: no published version")
     assert "WF-DAT-0140-A is not held" in said
+
+
+@pytest.mark.story("US-5580")
+def test_the_chain_plays_every_part_of_the_tests_of_n_once() -> None:
+    workflow = yaml.safe_load(
+        (REPOSITORY / ".github" / "workflows" / "migrations.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["trial"]
+    *parts, backup = job["strategy"]["matrix"]["part"]
+    assert backup == "backup"
+    assert parts == [f"{i}/{len(parts)}" for i in range(1, len(parts) + 1)]
+    (played,) = [step for step in job["steps"] if "migrations-tests" in step.get("run", "")]
+    assert played["env"]["SHARD"] == "${{ matrix.part != 'backup' && matrix.part || '' }}"
 
 
 @pytest.mark.story("US-5010")
