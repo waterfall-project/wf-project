@@ -336,9 +336,9 @@ def test_the_500_of_a_session_lost_is_refused_while_pods_of_n_serve_and_redis_is
     assert signed.again == []
 
 
-def test_the_entry_of_the_repository_names_the_0_4_0_and_redis() -> None:
-    (entry,) = upgradeknown.read()
-    assert (entry.version, entry.component, entry.issue) == ("0.4.0", "redis", "#6682")
+def test_the_repository_holds_no_entry_once_the_0_4_0_is_published() -> None:
+    """US-5110: the entry of Redis for the 0.4.0 is removed, the version being published."""
+    assert upgradeknown.read() == ()
     assert upgradeknown.KNOWN == REPOSITORY / "tools" / "upgrade-known.toml"
 
 

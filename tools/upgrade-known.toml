@@ -28,11 +28,4 @@
 # la base atteint, `vX.Y.Z`) : l'entrée est périmée, et l'essai échoue en la nommant tant qu'elle
 # reste. Le lot qui la retire tient de nouveau la mise à jour sans écart.
 
-# US-5110 : la 0.4.0 monte l'image de Redis et passe son mot de passe par l'entrée standard (#4479,
-# #6010) ; ses notes annoncent que la mise à jour redémarre Redis et que chaque utilisateur se
-# reconnecte une fois (docs/releases/0.4.0.md).
-[[known]]
-version = "0.4.0"
-component = "redis"
-issue = "#6682"
-reason = "la 0.4.0 change la commande et l'image de Redis, dont le pod est refait : ses sessions se perdent, chaque utilisateur se reconnecte une fois"
+# Aucune entrée : la 0.4.0, qui redémarrait Redis (US-5110, #6682), est publiée, et son entrée retirée.
