@@ -157,8 +157,12 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7388 | à l'écran, les libellés de deux repères proches des courbes d'indices se superposent (relevé par US-5540) | US-5540 |
 | #7389 | le trait d'un repère proche du début de l'axe traverse le nom d'un seuil (relevé par US-5540) | US-5540 |
 | #7393 | à l'écran, le libellé d'un repère traverse les seuils quand un indice dépasse 2 environ (relevé par US-5540) | US-5540 |
+| #7442 | le trait du seuil haut peut passer dans le nom du seuil bas, sur les courbes d'indices (relevé par US-5540b, 2026-12-25) | US-5540 |
+| #7439 | à 320 px, le nom de la courbe d'indices et celui du seuil de vigilance se recouvrent (relevé par US-5540b) | US-5540 |
+| #7438 | les courbes d'indices gardent leur largeur quand la fenêtre se rétrécit à 320 px (relevé par US-5540b) | US-5630 |
 | #7319 | l'aide de la gestion des risques et celle des provisions situent le filtre par état hors du panneau « Filtres » | US-5550 |
 | #7390 | l'aide des risques situe mal le détail d'un risque, et dit incomplètement ce que totalisent les provisions (relevé par US-5550, 2026-12-25) | US-5550 |
+| #7435 | l'aide des risques dit qu'un risque survenu ou écarté ne porte plus de provision, et tait « Risque précédent » et « Risque suivant » (relevé par US-5550b, 2026-12-25) | US-5550 |
 | #6274 | le test des comptes non locaux d'US-4390 accepte un compte absent de `listUsers` | US-5560 |
 | #7220 | `risks-service.spec.ts` cherche la gravité et la provision dans la ligne entière | US-5560 |
 | #7261 | des citations d'exigences que le test n'éprouve pas ; le tri par date de `listProjects` non éprouvé | US-5560 |
@@ -166,6 +170,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7253 | des tests du back passent 60 s sans être marqués `heavy` | US-5560 |
 | #7404 | d'autres citations et titres du front disent plus que leur test (relevé par US-5560/L2, 2026-12-25) | US-5560 |
 | #7416 | trois tests de la place de la légende citent une exigence qu'ils n'éprouvent peut-être pas (relevé par US-5560/L3, 2026-12-25) | US-5560 |
+| #7430 | `legend.dom.test.ts`, le test de la légende des courbes à chaque largeur dépasse 15 s dans la file (relevé par US-5580/L1, 2026-12-25) | US-5560 |
 | #7334 | `make measure-core` échoue à écrire son rapport JSON dans un worktree neuf | US-5570 |
 | #7335 | `make service-reference` sur une plateforme non amorcée se dit « database unavailable » | US-5570 |
 | #7409 | `make service-witness` et `load-branches`, sur une plateforme non amorcée, se disent encore « database unavailable » (relevé par US-5570, 2026-12-25) | US-5570 |
@@ -178,6 +183,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7379 | `make migrations-backup` ne démarre pas la plateforme de la v0.4.0 ni ne charge son témoin (relevé par US-5580/L1, 2026-12-25) | US-5580 |
 | #7402 | les essais de migrations dépassent leurs 25 minutes depuis la v0.4.0, et la file rejette tout lot qui les joue (relevé par US-5520, 2026-12-25) | US-5580 |
 | #7385 | des dossiers et des fichiers que lisent les tests de `tools` et du front ne réveillent pas leur famille (relevé par US-5580/L4, 2026-12-25) | US-5580 |
+| #7436 | en neuf parts, une part des essais de migrations prend encore 20 min 06 (relevé par US-5580/L1, 2026-12-25) | US-5580 |
 | #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
 | #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
@@ -376,6 +382,7 @@ module à elle.
    part de #7284 d'US-5590 touchent les mêmes fichiers de l'essai de mise à jour et ne se livrent
    pas ensemble.
 4. US-5600, US-5610 et US-5620, sans ordre entre elles, une à la fois.
+5. US-5630, après le lot « b » d'US-5540, qui touche les mêmes courbes (#7438, 2026-12-25).
 
 ### Décisions
 
@@ -565,7 +572,7 @@ passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
 ## US-5540 — Trois graphiques se lisent sans chevauchement ni libellé tronqué
 
 - **statut** : en cours
-- **exigences** : aucune — #7219, #7239, #7324, #7387, #7388, #7389, #7393
+- **exigences** : aucune — #7219, #7239, #7324, #7387, #7388, #7389, #7393, #7442, #7439
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
 - **issue** : #7362
 
@@ -581,6 +588,8 @@ touchent pas, **afin de** présenter leur image sans la retoucher.
 - propre à l'US (#7387, décision de l'auteur du 2026-12-25) : l'axe des courbes d'indices finit sur une graduation, comme celui du plan de charge.
 - propre à l'US (#7388, #7393, décision de l'auteur du 2026-12-25) : à l'écran, les repères des courbes d'indices sont numérotés comme dans l'image exportée, leurs noms restant dans la table des repères ; aucun libellé de repère ne se superpose à un autre ni ne traverse un seuil.
 - propre à l'US (#7389, décision de l'auteur du 2026-12-25) : les noms des seuils sont écrits sur un fond, que le trait d'un repère ne traverse pas, à l'écran et dans l'image.
+- propre à l'US (#7442, décision de l'auteur du 2026-12-25) : quand les deux noms de seuils s'écrivent côte à côte, ils sont tous deux au-dessus du trait le plus haut, qu'aucun fond n'interrompt.
+- propre à l'US (#7439, décision de l'auteur du 2026-12-25) : en largeur étroite, le nom en fin de courbe n'est pas écrit — la courbe est seule, la table la nomme — et le nom d'un seuil ne dépasse pas le tracé.
 
 **Notes de réalisation.** #7219 : cause non cherchée, le maximum de l'axe vient de la plus haute
 barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#7309).
@@ -592,7 +601,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
 - **statut** : en cours
-- **exigences** : aucune — #7319, #7390
+- **exigences** : aucune — #7319, #7390, #7435
 - **opérations** : aucune
 - **issue** : #7363
 
@@ -605,6 +614,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US : les deux pages anglaises correspondantes disent de même.
 - propre à l'US : ces pages ne contredisent plus celle de FBS-4.6.1, corrigée par US-5360l.
 - propre à l'US (#7390, décision de l'auteur du 2026-12-25) : les six pages d'aide des risques disent que le détail d'un risque s'ouvre dans un volet à droite, par-dessus la page ; que les provisions totalisent les risques que retiennent la recherche et les filtres du registre ; et nomment, en le situant, le raccourci « Non réexaminés depuis le dernier marquage ».
+- propre à l'US (#7435, décision de l'auteur du 2026-12-25) : l'aide dit qu'un risque survenu ou écarté ne porte plus de ligne de provision, sa provision étant celle de la révision de référence ; et nomme « Risque précédent » et « Risque suivant » dans le détail d'un risque.
 
 **Hors périmètre.** L'écran lui-même.
 
@@ -613,7 +623,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
 - **statut** : en cours
-- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416
+- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416, #7430
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
 
@@ -627,6 +637,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US (#7261, #7293) : chaque citation relevée par les deux issues est jugée contre le Vérif, au barème d'US-3450d : elle cite l'exigence, ou l'US dont un critère écrit est éprouvé, ou rien ; les deux titres relevés disent ce que leur corps vérifie.
 - propre à l'US (#7404, décision de l'auteur du 2026-12-25) : les citations et les titres du front relevés par #7404 et par son complément — la sélection de la grille, la légende et le tracé du graphique, la colonne de tendance, la carte de la synchronisation, le filtre des coûts de référence, les comptes de l'administration — sont jugés au même barème ; aucune exigence n'est ôtée sans qu'un autre test la porte.
 - propre à l'US (#7416, décision de l'auteur du 2026-12-25) : les citations des tests de `frontend/src/components/chart/` sont jugées au même barème, les trois tests de #7416 d'abord ; après ce lot, une citation qui dit plus que son test ne se relève plus hors des fichiers qu'un lot touche.
+- propre à l'US (#7430, décision de l'auteur du 2026-12-25) : le test de la légende à chaque largeur tient dans son délai sur un runner chargé — sa durée mesurée, les largeurs réparties en plusieurs cas, le délai non élargi ; l'entrée de #7430 dans `tools/queue-known.toml` est retirée.
 - propre à l'US (#7261) : aucune exigence de `test_query_nul.py` n'est ôtée sans avoir vérifié qu'un autre test la porte ; `make requirements` passe.
 - propre à l'US (#7261) : `test_audit_columns.py` porte la marque de ce qu'il affirme, et le tri de `listProjects` par `updated_at` est éprouvé dans les deux sens.
 - propre à l'US (#7253, décision de l'auteur du 2026-12-25) : les dix tests du back que le palier avertit « Slow test not marked heavy » sont marqués `heavy`, et le palier complet n'avertit plus pour aucun.
@@ -663,7 +674,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : à faire
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -683,6 +694,7 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 - propre à l'US (#6997, option B du relevé d'US-5580/L4, décision de l'auteur du 2026-12-25) : une modification de `tools/paths.toml` ne réveille que les familles dont la déclaration change — toutes, si la liste `shared` change ; le lot rejoue la simulation du relevé et donne le gain réel. Écartés : un lecteur du `Makefile` par cible, dont une erreur affaiblirait la sélection sans bruit ; les `enums` sortis des catalogues de messages, repris seulement si cette mesure le justifie.
 - propre à l'US (#7385, décision de l'auteur du 2026-12-25) : les dossiers et les fichiers que lisent les tests de `tools` et du front réveillent leur famille, ceux dont le coût se voit compris.
+- propre à l'US (#7436, décision de l'auteur du 2026-12-25) : les tests les plus longs des parts 5/9 et 6/9 des essais de migrations sont lus, et répartis entre les parts si un ordre de tirage y suffit ; sinon la marge est écrite dans le commentaire du workflow. Le délai de 25 minutes et le nombre de parts ne changent pas.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -814,3 +826,28 @@ message ». Constaté sur Keycloak 26.8.3 : le réglage fait par l'API d'adminis
 redémarrage de Keycloak ; une restauration remplace la base de Keycloak.
 
 **Hors périmètre.** Rouvrir la console de Keycloak par la porte.
+
+---
+
+## US-5630 — Les courbes d'indices rétrécissent avec la fenêtre
+
+- **statut** : à faire
+- **exigences** : aucune — #7438
+- **opérations** : aucune
+- **issue** : #7443
+
+**En tant que** chef de projet, **je veux** que les courbes d'indices rétrécissent avec la fenêtre
+comme les autres courbes de l'écran, **afin de** les lire sur un écran étroit sans recharger la
+page.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7438, décision de l'auteur du 2026-12-25) : la cause qui retient à 418 px les deux courbes d'indices quand la fenêtre passe de 1280 à 320 px est établie et écrite dans les notes de l'US avant toute correction.
+- propre à l'US : la correction traite cette cause ; après un rétrécissement, les courbes d'indices ont la largeur des autres courbes de l'écran, comme au premier chargement.
+- propre à l'US : un parcours qui redimensionne la fenêtre le tient.
+
+**Notes de réalisation.** Relevé par US-5540b, dont le développeur a obtenu le même résultat sur la
+base : le défaut est préexistant. L'outil de suivi n'admettant qu'un lot détaché par US, le
+constat est une US à part plutôt qu'un troisième lot d'US-5540.
+
+**Hors périmètre.** Les noms des seuils et des repères, qu'US-5540 traite.
