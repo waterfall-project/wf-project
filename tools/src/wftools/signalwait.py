@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     import subprocess
     from collections.abc import Generator
 
+CHILD_POLL = 0.05
+"""The step, in seconds, of the wait for a child whose end no descriptor tells."""
+
 
 @contextmanager
 def signal_pipe() -> Generator[int]:
@@ -63,12 +66,18 @@ def pause(pipe: int, *others: int, seconds: float | None = None) -> None:
 def wait_for_child(child: subprocess.Popen[bytes], pipe: int) -> int:
     """Wait for the end of the child, the handlers of the signals run as they come.
 
-    Return its code, as ``Popen.wait`` does. A handler may signal the child, and reap it.
+    Return its code, as ``Popen.wait`` does. A handler may signal the child, and reap it. Where no
+    pidfd is to be had — a kernel or a Python without it, a seccomp filter that refuses it —, the
+    end of the child is looked for at each step, and a signal still ends the pause at once.
     """
     try:
         ended = os.pidfd_open(child.pid)
     except ProcessLookupError:  # ended and reaped already, by a handler that signalled it
         return child.wait()
+    except AttributeError, OSError:
+        while (code := child.poll()) is None:
+            pause(pipe, seconds=CHILD_POLL)
+        return code
     try:
         while (code := child.poll()) is None:
             pause(pipe, ended)

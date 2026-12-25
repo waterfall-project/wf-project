@@ -11,6 +11,7 @@ runs no handler in between. The thread then sends the signal to itself: the hand
 the call of the main thread is not interrupted, whether it has begun to block or is about to.
 """
 
+import errno
 import fcntl
 import os
 import select
@@ -101,6 +102,28 @@ def test_a_signal_just_before_the_wait_for_the_child_is_relayed(striker: Striker
     code = slots.run_command(["sleep", str(BOUND)], dict(os.environ))
     assert striker.sent == [signal.SIGTERM], "the signal came in the window"
     assert code == 128 + signal.SIGTERM
+
+
+@pytest.mark.story("US-5590")
+@pytest.mark.parametrize("refusal", [errno.ENOSYS, errno.EPERM, None])
+def test_without_a_pidfd_the_child_is_waited_for_and_the_signal_relayed(
+    striker: Striker, monkeypatch: pytest.MonkeyPatch, refusal: int | None
+) -> None:
+    """[US-5590]: a system that refuses a pidfd, or has none, leaves no child without its wait."""
+
+    def refused(_pid: int) -> int:
+        assert refusal is not None
+        raise OSError(refusal, os.strerror(refusal))
+
+    if refusal is None:
+        monkeypatch.delattr(os, "pidfd_open")
+    else:
+        monkeypatch.setattr(os, "pidfd_open", refused)
+    striker.strike(signal.SIGTERM)
+    code = slots.run_command(["sleep", str(BOUND)], dict(os.environ))
+    assert striker.sent == [signal.SIGTERM]
+    assert code == 128 + signal.SIGTERM
+    assert slots.run_command(["sh", "-c", "sleep 0.2; exit 7"], dict(os.environ)) == 7
 
 
 @pytest.mark.story("US-5590")

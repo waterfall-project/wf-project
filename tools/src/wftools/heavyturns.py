@@ -54,8 +54,7 @@ RETRY_SECONDS = 1.0
 GATE_PATIENCE = 1.0
 """How long an exclusive run waits for the gate before it says so: a heavy run shares it briefly."""
 GATE_POLL = 0.05
-LOCK_POLL = 0.25
-"""The step of the wait of an exclusive run for a lock, once its patience is spent."""
+"""The step of the wait of an exclusive run for a lock."""
 HELD_VARIABLE = "WATERFALL_SLOTS_HELD"
 HELD_EXCLUSIVE = "exclusive"
 """The mark an exclusive run gives its command: the workstation is held above it."""
@@ -160,18 +159,19 @@ def lock_waiting(path: Path, reason: str, *, said: bool, patience: float = 0.0) 
 
     The reason is said once, and only past ``patience`` seconds of trying. The lock is tried again
     at each step, never by a ``flock`` that waits: a signal received just before it would be handled
-    only once the lock is free, where it ends the pause between two steps at once (US-5590).
+    only once the lock is free, where it ends the pause between two steps at once (US-5590). The
+    price: the kernel does not wake this wait when the lock is freed, and another may take it
+    between two steps. The exclusion holds; the order of passage is not guaranteed.
     """
     descriptor = open_lock(path)
     deadline = time.monotonic() + patience
     try:
         with signalwait.signal_pipe() as pipe:
             while not lock_free(descriptor):
-                patient = time.monotonic() < deadline
-                if not patient and not said:
+                if time.monotonic() >= deadline and not said:
                     print(reason, file=sys.stderr, flush=True)
                     said = True
-                signalwait.pause(pipe, seconds=GATE_POLL if patient else LOCK_POLL)
+                signalwait.pause(pipe, seconds=GATE_POLL)
     except BaseException:
         os.close(descriptor)
         raise
