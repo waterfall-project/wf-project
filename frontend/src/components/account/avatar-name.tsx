@@ -5,11 +5,15 @@
  * (WF-ADM-0080) — a contributor of a project, the author of a write (US-5490). The neutral label
  * stands for the name of an account anonymised, which has no initials (WF-ADM-0060).
  *
+ * A name the box cuts short ends in an ellipsis and bears its whole text as a tooltip
+ * (`TruncatedLabel`, US-3780).
+ *
  * Neither server nor client: a page of the server and a component of the browser render it alike.
  */
 import { useLocale } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
+import { TruncatedLabel } from "@/components/ui/truncated-label";
 
 import { AccountAvatar, type AvatarHolder } from "./account-avatar";
 import { KeptName } from "./anonymized-name";
@@ -26,11 +30,11 @@ export function AvatarName({
 }) {
   const locale = useLocale();
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
+    <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
       <AccountAvatar holder={holder} initials={nameInitials(name, locale)} className="size-5" />
-      <span className="truncate">
+      <TruncatedLabel className="min-w-0">
         <KeptName name={name} />
-      </span>
+      </TruncatedLabel>
     </span>
   );
 }

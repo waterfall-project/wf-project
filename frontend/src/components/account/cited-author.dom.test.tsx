@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
+import { AvatarName } from "@/components/account/avatar-name";
 import { userGrid } from "@/components/admin/admin-grids";
 import { auditReach, type AuditEvent, NEWEST_FIRST } from "@/components/audit/audit-columns";
 import { AuditGrid } from "@/components/audit/audit-grid";
@@ -166,6 +167,12 @@ describe.each(SCREENS)("the author cited in %s", (_name, show, platform) => {
     expect(cell.querySelector("img")).toBeNull();
   });
 
+  it("shows the neutral label of an anonymised account after a disc without initials, and asks for no image [WF-ADM-0060-A]", () => {
+    const cell = cellOf(show({ ...WITHOUT, display_name: null }), "Compte anonymisé");
+    expect(avatarIn(cell)).toHaveTextContent(/^$/);
+    expect(cell.querySelector("img")).toBeNull();
+  });
+
   it("shows no avatar for a write of the platform [US-5490]", () => {
     const cell = cellOf(show(PLATFORM), platform);
     expect(avatarIn(cell)).toBeNull();
@@ -191,5 +198,26 @@ describe("the author cited in the audit columns of a table", () => {
     inFrench(cellFor(PLATFORM));
     expect(avatarIn(screen.getByRole("cell"))).toBeNull();
     expect(screen.getByRole("cell")).toHaveTextContent("La plateforme");
+  });
+});
+
+describe("the name of a cited account in a box too short for it", () => {
+  const holder = { user_id: String(WITHOUT.user_id), has_avatar: false, avatar_version: 0 };
+
+  it.each([
+    ["a name", "Marie-Charlotte de La Rochefoucauld", "Marie-Charlotte de La Rochefoucauld"],
+    ["the neutral label", null, "Compte anonymisé"],
+  ])("bears %s cut short as its tooltip [US-3780]", (_case, name, said) => {
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(394);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(154);
+    inFrench(<AvatarName holder={holder} name={name} />);
+    const label = screen.getByText(said).closest(".truncate");
+    if (label === null) {
+      throw new Error(`no label cuts ${said}`);
+    }
+    fireEvent.mouseEnter(label);
+    expect(label).toHaveAttribute("title", said);
+    // The wrapper is bounded by its cell, without which the label is never short of room.
+    expect(label.parentElement).toHaveClass("max-w-full", "min-w-0");
   });
 });
