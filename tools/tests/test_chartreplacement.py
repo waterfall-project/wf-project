@@ -365,12 +365,32 @@ def test_the_time_the_old_pod_stays_listed_is_not_counted_as_unserved(
     looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "b", "") for at in range(1, 16)]
     looks += [a_redis_seen(16.0, {"b": NEW}, "b", ""), a_redis_seen(17.0, {"b": NEW}, "b", "b")]
     windows = chartreplacement.windows_of(looks)
-    assert windows == [Window("redis", 0.0, 17.5, 1.5, 1.5)]
+    assert windows == [Window("redis", 0.0, 17.5, 1.5, 1.5, lingered=15.0)]
     held = tally((f"{DOWN}cache", 16.1, 16.2), (f"{DOWN}cache", 17.6, 17.7))
     kept = chartreplacement.admit(held, windows, "the upgrade")
     assert kept.failed == [f"{DOWN}cache"]
     chartreplacement.say_unclosed(looks, frozenset(), "the upgrade")
     assert "still listed" not in capsys.readouterr().out
+
+
+@pytest.mark.story("US-5510")
+def test_an_old_pod_listed_past_its_grace_admits_nothing_and_is_named(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The same looks, the old Redis listed until 301.0: 30 s of grace and HOLE are long past.
+    looks = [a_redis_seen(0.0, {"a": OLD}, "a", "a")]
+    looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "b", "") for at in range(1, 300)]
+    looks += [a_redis_seen(300.0, {"b": NEW}, "b", ""), a_redis_seen(301.0, {"b": NEW}, "b", "b")]
+    windows = chartreplacement.windows_of(looks)
+    held = tally(*[(f"{DOWN}cache", float(at), at + 0.1) for at in range(1, 251)])
+    kept = chartreplacement.admit(held, windows, "the upgrade")
+    assert kept.failed == held.failed
+    said = capsys.readouterr().out
+    assert (
+        "another pod of redis stayed listed 299.0 s after the endpoint of the new one was read "
+        "ready, 40 at most: no refusal is admitted"
+    ) in said
+    assert "its Service reached" not in said
 
 
 @pytest.mark.story("US-5510")
@@ -583,6 +603,36 @@ def under_load(
     version = Version("the base", "base", "base")
     upgrade = Upgrade(trial, version, folder, {"front": "sha256:n"}, {}, cluster.known)
     upgrade.under_load(Browser(trial.sender()), passage, "the upgrade")
+
+
+@dataclass
+class Lingering(Replaced):
+    """The same, its old pod, being deleted, still listed beside the new one at every look."""
+
+    def read(self, command: list[str]) -> tuple[int, str]:
+        code, output = super().read(command)
+        if self.uid == "a" or "endpointslices" in command or "exec" in command:
+            return code, output
+        old: dict[str, Any] = {
+            "metadata": {
+                "uid": "a",
+                "name": "waterfall-postgres-old",
+                "labels": {chartload.COMPONENT: "postgres"},
+                "deletionTimestamp": "2026-12-25T00:00:00Z",
+            },
+            "spec": {"containers": [{"image": self.image}]},
+        }
+        return code, json.dumps({"items": [old, *json.loads(output)["items"]]})
+
+
+@pytest.mark.story("US-5510")
+def test_a_passage_says_the_replacement_an_old_pod_still_listed_left_unclosed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(ProductionError, match="1 of 51 requests failed"):
+        under_load(Lingering("postgres:old"), tmp_path, monkeypatch)
+    said = capsys.readouterr().out
+    assert "the upgrade replaced the pod of postgres, but another pod of postgres was" in said
 
 
 def test_a_passage_that_changes_the_image_of_the_database_admits_its_refusals(
