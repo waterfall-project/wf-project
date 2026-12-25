@@ -34,7 +34,9 @@
 # (wftools.chartreplacement). Les sessions vivent dans Redis, mais Keycloak utilise la même base : un
 # utilisateur dont le jeton se renouvelle pendant le remplacement peut être renvoyé à la connexion.
 # L'entrée ne l'admet pas : ni session perdue ni reconnexion, ni un refus hors de cette fenêtre, ni un
-# autre statut, ni une autre erreur.
+# autre statut, ni une autre erreur. Pour que ce renouvellement tombe loin du remplacement, l'essai
+# ouvre une session neuve juste avant chaque passage tant que l'entrée vaut (décision de l'auteur du
+# 2026-12-25) ; sans elle, il garde la même session d'un bout à l'autre.
 #
 # Une fois la version publiée, N est cette version ou une suivante (la dernière version publiée que
 # la base atteint, `vX.Y.Z`) : l'entrée est périmée, et l'essai échoue en la nommant tant qu'elle

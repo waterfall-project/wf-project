@@ -24,7 +24,9 @@ On a cluster of kind made for it, as ``wftools.charttrial`` makes its own, N is 
 instances of the API and two of the front, and the first administrator signs in. Then, the session
 of that administrator held through each passage by requests none of which may fail, but those a new
 image of PostgreSQL or Redis refuses (below) (``wftools.chartload``), whose cookies are the same
-from the first to the last — no one is signed out (WF-EXP-0030-A) —, and the pods of the data
+from the first to the last — no one is signed out (WF-EXP-0030-A); while an entry announces the
+restart of PostgreSQL, they are those of a session opened just before each passage, held to its end
+(``wftools.upgradeknown``, US-5510) —, and the pods of the data
 components, PostgreSQL, Redis and the storage, the same through all, none replaced nor restarted:
 
 - the upgrade to N+1: its migrations first, by the hook of the chart, then the instances one by
@@ -60,7 +62,8 @@ the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps 
 Redis have no such exception: their pods are held even if their own checksum changed — but for the
 version that announces it, by an entry of ``tools/upgrade-known.toml`` (``wftools.upgradeknown``):
 Redis made anew, its users signed out, then signed in again (US-5110); PostgreSQL made anew, the
-database unavailable meanwhile, no user admitted signed out (US-5510).
+database unavailable meanwhile, no user admitted signed out, each passage begun on a session just
+opened (US-5510).
 
 A database of one instance cannot change its image without an interruption: a passage that changes
 the image of PostgreSQL or of Redis admits the requests that fail while its pod is replaced, and
@@ -92,6 +95,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import partial
@@ -598,7 +602,9 @@ class Upgrade:
 
         But the refusals of PostgreSQL or Redis while the passage replaces its pod for a new image,
         which ``wftools.chartreplacement`` observes and admits, and the gaps an entry of
-        ``wftools.upgradeknown`` announces, judged after them on what remains.
+        ``wftools.upgradeknown`` announces, judged after them on what remains. While one announces
+        the restart of PostgreSQL, the requests are those of a session opened here, just before the
+        passage, so that the renewal of its token falls far from the replacement.
 
         What the serving pods said at the first failure of a request is printed, the passage
         itself failed or not. Return the pods of Redis and PostgreSQL an entry lets the passage
@@ -609,6 +615,13 @@ class Upgrade:
         before = self.data_listing("list the pods of the databases")
         said: list[str] = []
         look = partial(chartreplacement.look, trial.read, trial.kubectl, DATA_PODS, set[str]())
+        opened = None
+        if upgradeknown.POSTGRES in upgradeknown.announced(self.known):
+            # Last before the load, which copies its cookies: nothing slow between it and Helm.
+            opened = time.monotonic()
+            browser = upgradeknown.fresh_session(
+                trial.sender(), trial.platform, ADMIN, browser.password
+            )
         try:
             with (
                 chartload.requests_held(trial.sender(), browser, trial.platform, ADMIN) as held,
@@ -628,6 +641,13 @@ class Upgrade:
                     flush=True,
                 )
         kept = chartreplacement.admit(held, windows, what)
+        if opened is not None:
+            for window in windows:
+                print(
+                    f"  the session of {what} was opened {window.start - opened:.1f} s before the "
+                    f"replacement of {window.component} began",
+                    flush=True,
+                )
         admitted = len(held.failed) - len(kept.failed)
         after = self.data_listing("list the pods of the databases")
         redis, postgres = (

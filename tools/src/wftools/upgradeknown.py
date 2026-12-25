@@ -45,7 +45,10 @@ StatefulSet derives likewise — admits:
 Keycloak uses the same database: a user whose token is renewed during the replacement may be led
 back to sign in. The entry does not admit it: no session is admitted lost and nobody signs in again;
 a refusal outside the window, another status, another error or another component still fails the
-trial.
+trial. So that the renewal of the token of the trial falls far from the replacement, the trial signs
+the first administrator in anew just before each passage, as long as this entry holds (the author's
+decision of 2026-12-25): it no longer holds one session through the three, and a session lost during
+a passage fails it as before.
 
 Once the version named is published, N is that version or a later one — the last published version
 is the one the trial upgrades from —, the entry is stale: the trial fails, naming it, until it is
@@ -60,13 +63,13 @@ from urllib.parse import urlsplit
 
 from wftools import REPOSITORY, chartload
 from wftools.chartload import ANSWERED, LED_TO_SIGN_IN, SIGNED_OUT, Tally
-from wftools.production import ProductionError, check_signed_in
+from wftools.production import Browser, ProductionError, check_signed_in
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from wftools.production import Browser, Platform
+    from wftools.production import Platform, Send
 
 KNOWN = REPOSITORY / "tools" / "upgrade-known.toml"
 SHOWN = "tools/upgrade-known.toml"
@@ -280,8 +283,23 @@ def sign_in_again(browser: Browser, platform: Platform, email: str) -> None:
     Keycloak keeps its own session, which may let them in without a form; else, the form is filled
     with the password they set.
     """
+    _sign_in(browser, platform, email)
+    print("  the first administrator signed in again", flush=True)
+
+
+def fresh_session(send: Send, platform: Platform, email: str, password: str) -> Browser:
+    """Return a browser that just signed the first administrator in, holding no earlier cookie.
+
+    Its session is a new one of the front and of Keycloak, the token of which is renewed only near
+    the end of its life: a passage that begins now replaces PostgreSQL long before.
+    """
+    browser = Browser(send, password=password)
+    _sign_in(browser, platform, email)
+    return browser
+
+
+def _sign_in(browser: Browser, platform: Platform, email: str) -> None:
     page, url = browser.open(f"{platform.address}/login")
     if urlsplit(url).path.startswith("/auth/"):
         browser.submit(page, url, {"username": email, "password": browser.password})
     check_signed_in(browser, platform, email)
-    print("  the first administrator signed in again", flush=True)

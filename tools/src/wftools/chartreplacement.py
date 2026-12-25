@@ -18,7 +18,12 @@ rewritten its rules: a connection made meanwhile is refused still, as was a requ
 after the first look that read the endpoint ready, a connection by the Service begun 0.10 s before
 it having taken 1.07 s (2026-12-25, a node held to 4 processors). So the new pod is reached when a
 connection to the Service, made from it, is answered (``REACHED``) — in a cluster of one node, as
-that of the trial, whose rules are those the API meets.
+that of the trial, whose rules are those the API meets. That connection goes to the Service, not to
+a pod: it is asked only once no other pod of the component is listed, the old pod of Redis, still
+there while its replacement starts, able to answer it. It is bounded (``REACH_LIMIT``). And when
+more than ``HOLE`` passes from the endpoint read ready to the pod reached, the window admits
+nothing, which the trial says: what kept the Service unanswered so long may be an outage of another
+cause.
 
 A version may also announce, by an entry of ``tools/upgrade-known.toml``, that it renders the pod of
 PostgreSQL anew, its image unchanged (``wftools.upgradeknown``, US-5510): its replacement is
@@ -61,6 +66,9 @@ REACHED = {
 }
 """What a pod of each component runs to be answered through its own Service, within a second: a
 packet lost while the rules change is sent again after one, and the next look asks anew."""
+REACH_LIMIT = 5
+"""The most seconds a connection is waited for, ``kubectl exec`` included, before it is killed: the
+second each command gives itself covers neither ``kubectl`` nor a connection made and left mute."""
 SERVICE_LABEL = "kubernetes.io/service-name"
 """The label of an EndpointSlice that names its Service."""
 PAUSE = 0.2
@@ -101,6 +109,9 @@ class Window:
     apart: float = 0.0
     """The longest time two consecutive looks of the window span, from the beginning of the first to
     the end of the second."""
+    unserved: float = 0.0
+    """From the beginning of the first look that read the endpoint of the new pod ready to the end
+    of the one that reached it."""
     announced: bool = False
     """Whether the image is the same, and an entry of the known gaps admits the replacement."""
 
@@ -163,7 +174,11 @@ def look(
     }
     routed = frozenset(ready & staying.keys())
     for uid in routed - reached:
-        asked = [*kubectl, "exec", staying[uid], "--", *REACHED[pods[uid][0]]]
+        component = pods[uid][0]
+        if any(of == component for other, (of, _) in pods.items() if other != uid):
+            continue
+        bound = ["timeout", "--kill-after=1", str(REACH_LIMIT)]
+        asked = [*bound, *kubectl, "exec", staying[uid], "--", *REACHED[component]]
         if read(asked)[0] == 0:
             reached.add(uid)
     ended = time.monotonic()
@@ -230,8 +245,18 @@ def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> li
             changed = any(seen.revisions.get(uid, "") not in rendered for uid in new)
             if start is not None and (imaged or (anew and changed)):
                 apart = max(b.ended - a.began for a, b in pairwise(looks[start : place + 1]))
+                ready = next(
+                    look for look in looks[start + 1 : place + 1] if look.routed & new.keys()
+                )
                 found.append(
-                    Window(component, looks[start].began, seen.ended, apart, announced=not imaged)
+                    Window(
+                        component,
+                        looks[start].began,
+                        seen.ended,
+                        apart,
+                        unserved=seen.ended - ready.began,
+                        announced=not imaged,
+                    )
                 )
                 break
     return found
@@ -269,6 +294,14 @@ def admit(tally: Tally, windows: list[Window], passage: str) -> Tally:
                 f"  {passage} replaced the pod of {window.component} {window.reason()}, but two "
                 f"looks of the replacement are {window.apart:.1f} s apart, {HOLE:.0f} at most: no "
                 "refusal is admitted",
+                flush=True,
+            )
+            continue
+        if window.unserved > HOLE:
+            print(
+                f"  {passage} replaced the pod of {window.component} {window.reason()}, but its "
+                f"Service reached the new pod {window.unserved:.1f} s after its endpoint was read "
+                f"ready, {HOLE:.0f} at most: no refusal is admitted",
                 flush=True,
             )
             continue

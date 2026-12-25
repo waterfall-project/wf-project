@@ -51,7 +51,7 @@ REPLACED = [
 
 
 def test_the_window_runs_from_the_last_look_led_to_the_old_pod_to_the_first_to_the_new() -> None:
-    assert chartreplacement.windows_of(REPLACED) == [Window("postgres", 10.0, 14.5, 2.5)]
+    assert chartreplacement.windows_of(REPLACED) == [Window("postgres", 10.0, 14.5, 2.5, 0.5)]
 
 
 @pytest.mark.story("US-5510")
@@ -68,7 +68,7 @@ def test_the_window_ends_when_the_service_reaches_the_new_pod_not_when_its_endpo
         seen(4.0, {"b": NEW}, "b"),
     ]
     windows = chartreplacement.windows_of(looks)
-    assert windows == [Window("postgres", 0.0, 3.5, 1.5)]
+    assert windows == [Window("postgres", 0.0, 3.5, 1.5, 1.5)]
     held = tally((f"{DOWN}database", 2.63, 3.75), (f"{DOWN}database", 3.51, 3.6))
     kept = chartreplacement.admit(held, windows, "the rollback")
     assert kept.failed == [f"{DOWN}database"]
@@ -99,7 +99,7 @@ def test_looks_a_minute_apart_in_a_replacement_admit_nothing(
 def test_a_hole_outside_the_replacement_does_not_count() -> None:
     looks = [seen(0.0, {"a": OLD}, "a"), *[seen(at, {"a": OLD}, "a") for at in (60.0, 61.0)]]
     looks += [seen(62.0, {"b": NEW}, "b"), seen(200.0, {"b": NEW}, "b")]
-    assert chartreplacement.windows_of(looks) == [Window("postgres", 61.0, 62.5, 1.5)]
+    assert chartreplacement.windows_of(looks) == [Window("postgres", 61.0, 62.5, 1.5, 0.5)]
 
 
 def test_a_replaced_redis_admits_the_refusals_of_the_cache_alone() -> None:
@@ -277,7 +277,77 @@ def test_a_ready_endpoint_is_reached_once_its_service_answers_and_is_asked_no_mo
     cluster.answers = True
     assert cluster.look(reached).reached == {"a"}
     assert cluster.look(reached).reached == {"a"}
-    assert cluster.connections == [["kubectl", "exec", "the-pod", "--", *asked.split()]] * 2
+    bound = ["timeout", "--kill-after=1", "5"]
+    connection = [*bound, "kubectl", "exec", "the-pod", "--", *asked.split()]
+    assert cluster.connections == [connection] * 2
+
+
+@pytest.mark.story("US-5510")
+def test_the_new_pod_is_not_asked_while_the_old_one_is_still_listed() -> None:
+    # Redis overlaps: the old pod, deleted but listed, may answer the connection to the Service.
+    asked: list[list[str]] = []
+    listed = [a_redis("old", deleting=True), a_redis("new")]
+
+    def read(command: list[str]) -> tuple[int, str]:
+        if "exec" in command:
+            asked.append(command)
+            return 0, ""
+        if "endpointslices" in command:
+            return 0, json.dumps({"items": [{"endpoints": [{"targetRef": {"uid": "new"}}]}]})
+        return 0, json.dumps({"items": listed})
+
+    reached = set[str]()
+    found = chartreplacement.look(read, ["kubectl"], "component", reached)
+    assert found is not None
+    assert (found.routed, found.reached, asked) == ({"new"}, frozenset(), [])
+    del listed[0]
+    found = chartreplacement.look(read, ["kubectl"], "component", reached)
+    assert found is not None
+    assert found.reached == {"new"}
+    assert len(asked) == 1
+
+
+def a_redis(uid: str, *, deleting: bool = False) -> dict[str, Any]:
+    metadata = {"uid": uid, "name": uid, "labels": {chartload.COMPONENT: "redis"}}
+    if deleting:
+        metadata["deletionTimestamp"] = "2026-12-25T12:32:10Z"
+    return {"metadata": metadata, "spec": {"containers": [{"image": "redis:8"}]}}
+
+
+@pytest.mark.story("US-5510")
+def test_the_end_of_a_look_comes_after_the_connection_it_made(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = [100.0]
+    monkeypatch.setattr(chartreplacement, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    cluster = Led("postgres")
+
+    def read(command: list[str]) -> tuple[int, str]:
+        if "exec" in command:
+            clock[0] += 3.0
+        return cluster.read(command)
+
+    found = chartreplacement.look(read, ["kubectl"], "component", set())
+    assert found is not None
+    assert (found.began, found.ended) == (100.0, 103.0)
+
+
+@pytest.mark.story("US-5510")
+@pytest.mark.parametrize(("reached_at", "admitted"), [(10.0, True), (11.0, False)])
+def test_a_new_pod_reached_long_after_its_endpoint_was_ready_admits_nothing(
+    capsys: pytest.CaptureFixture[str], reached_at: float, admitted: bool
+) -> None:
+    # Looks close together all along: the delay alone is judged, from 1.0, the endpoint read ready.
+    looks = [seen(0.0, {"a": OLD}, "a")]
+    looks += [seen(float(at), {"b": NEW}, "b", unreached=True) for at in range(1, int(reached_at))]
+    looks.append(seen(reached_at, {"b": NEW}, "b"))
+    windows = chartreplacement.windows_of(looks)
+    assert [window.unserved for window in windows] == [reached_at - 0.5]
+    held = tally((f"{DOWN}database", 0.6, 0.7))
+    kept = chartreplacement.admit(held, windows, "the upgrade")
+    assert kept.failed == ([] if admitted else held.failed)
+    refused = "reached the new pod 10.5 s after its endpoint was read ready, 10 at most: no refusal"
+    assert (refused in capsys.readouterr().out) is not admitted
 
 
 @pytest.mark.story("US-5510")

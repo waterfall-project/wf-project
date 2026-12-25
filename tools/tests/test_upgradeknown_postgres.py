@@ -9,11 +9,13 @@ window of the replacement.
 """
 
 import json
+import secrets
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from test_chartupgrade import OF_BRANCH, OF_N, Cluster, a_pod, upgrade_on
@@ -23,17 +25,18 @@ from wftools import (
     chartconsole,
     chartload,
     chartreplacement,
+    charttrial,
     chartupgrade,
     upgradeknown,
 )
 from wftools.chartload import ANSWERED, LED_TO_SIGN_IN, SIGNED_OUT, Tally
 from wftools.chartreplacement import Look, Window
 from wftools.charttrial import Trial
-from wftools.production import Browser, ProductionError
+from wftools.production import Answer, Browser, Platform, ProductionError
 from wftools.upgradeknown import Known, KnownError
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Generator, Mapping
     from pathlib import Path
 
 pytestmark = pytest.mark.story("US-5510")
@@ -47,6 +50,8 @@ PAGE = f"{SIGNED_OUT}: https://waterfall.localhost:60361/account, 'Mon compte â€
 DATABASE = f"{PAGE}, {UNAVAILABLE};database"
 LOST = f"{LED_TO_SIGN_IN}: 307 /login?next=%2Faccount"
 IMAGE = "postgres:18"
+DRAWN = secrets.token_urlsafe()
+"""The password the first administrator of the fake cluster set."""
 
 
 @dataclass
@@ -54,8 +59,10 @@ class PostgresCluster(Cluster):
     """A cluster each passage of which makes the pod of PostgreSQL anew, a request failing then."""
 
     known: tuple[Known, ...] = (POSTGRES,)
-    failure: str = DATABASE
-    """What the request held through each replacement says."""
+    failure: str | None = DATABASE
+    """What the request held through each replacement says; None when it succeeds."""
+    anew: bool = True
+    """Whether each passage makes the pod of PostgreSQL anew."""
     late: str | None = None
     """What the requests held once PostgreSQL is back say, when they fail."""
     same_template: bool = False
@@ -66,11 +73,17 @@ class PostgresCluster(Cluster):
     held: Tally = field(default_factory=Tally)
     again: list[str] = field(default_factory=list[str])
     """The sign-ins after a passage."""
+    events: list[str] = field(default_factory=list[str])
+    """The sessions opened and the verbs of Helm, in the order they came."""
+    carried: list[str] = field(default_factory=list[str])
+    """The session whose cookies the requests of each passage carry."""
 
     def run(self, command: list[str]) -> int:
         code = super().run(command)
+        if command[0] == "helm":
+            self.events.append(command[1])
         if command[0] == "helm" and command[1] != "install":
-            self.renewals += 1
+            self.renewals += self.anew
             now = time.monotonic()
             self.held.record(self.failure, now, now)
         return code
@@ -86,7 +99,7 @@ class PostgresCluster(Cluster):
     def read(self, command: list[str]) -> tuple[int, str]:
         if chartupgrade.DATA_PODS not in command:
             return super().read(command)
-        template = "n" if self.same_template or self.digests == OF_N else "branch"
+        template = "n" if not self.anew or self.same_template or self.digests == OF_N else "branch"
         postgres = a_pod(
             "waterfall-postgres-0",
             OF_N,
@@ -113,7 +126,8 @@ def play(cluster: PostgresCluster, folder: Path, monkeypatch: pytest.MonkeyPatch
     """Install N, upgrade, roll back and upgrade again, requests held through each passage."""
 
     @contextmanager
-    def requests_held(*_: object) -> Generator[Tally]:
+    def requests_held(_send: object, browser: Browser, *_: object) -> Generator[Tally]:
+        cluster.carried.append(browser.cookies.get("session", "installed"))
         cluster.held = Tally(sent=chartload.LEAST)
         yield cluster.held
 
@@ -123,7 +137,13 @@ def play(cluster: PostgresCluster, folder: Path, monkeypatch: pytest.MonkeyPatch
             cluster.held.record(cluster.late, now, now)
 
     def hold(*_: object) -> Browser:
-        return Browser(unsent)
+        return Browser(unsent, password=DRAWN)
+
+    def fresh_session(_send: object, _platform: object, email: str, password: str) -> Browser:
+        assert (email, password) == (charttrial.ADMIN, DRAWN)
+        cluster.events.append("session")
+        number = str(cluster.events.count("session"))
+        return Browser(unsent, {"session": number}, password=password)
 
     def sign_in_again(_browser: object, _platform: object, email: str) -> None:
         cluster.again.append(email)
@@ -133,6 +153,7 @@ def play(cluster: PostgresCluster, folder: Path, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(Trial, "hold", hold)
     monkeypatch.setattr(Trial, "sender", nothing)
     monkeypatch.setattr(upgradeknown, "sign_in_again", sign_in_again)
+    monkeypatch.setattr(upgradeknown, "fresh_session", fresh_session)
     # Requests are sent while ``hold_after`` waits, once PostgreSQL is back, and only then.
     monkeypatch.setattr(
         chartreplacement, "time", SimpleNamespace(monotonic=time.monotonic, sleep=wait)
@@ -164,6 +185,63 @@ def test_the_entry_admits_postgresql_made_anew_through_the_three_passages_and_no
     assert said.count("replaced waterfall-postgres-0, as tools/upgrade-known.toml admits") == 3
     assert said.count("none failed but the 1 admitted") == 3
     assert "no longer named the first administrator" not in said
+
+
+def test_the_entry_opens_a_session_just_before_each_passage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cluster = PostgresCluster()
+    play(cluster, tmp_path, monkeypatch)
+    opened = ["session", "upgrade", "session", "rollback", "session", "upgrade"]
+    assert cluster.events == ["install", *opened]
+    assert cluster.carried == ["1", "2", "3"]
+    assert capsys.readouterr().out.count("s before the replacement of postgres began") == 3
+
+
+@pytest.mark.parametrize("known", [(), (REDIS,)], ids=["no entry", "the entry of Redis"])
+def test_without_the_entry_of_postgresql_the_session_of_the_installation_is_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, known: tuple[Known, ...]
+) -> None:
+    # No pod is made anew and no request fails: the three passages are played to the end.
+    cluster = PostgresCluster(known=known, failure=None, anew=False)
+    play(cluster, tmp_path, monkeypatch)
+    assert cluster.events == ["install", "upgrade", "rollback", "upgrade"]
+    assert cluster.carried == ["installed"] * 3
+
+
+def test_a_session_lost_during_a_passage_fails_the_trial_though_it_was_just_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cluster = PostgresCluster(failure=LOST)
+    with pytest.raises(ProductionError, match=r"1 of 101 requests failed .*307 /login"):
+        play(cluster, tmp_path, monkeypatch)
+    assert cluster.events == ["install", "session", "upgrade"]
+    assert cluster.again == []
+
+
+def test_a_fresh_session_signs_in_by_the_form_with_no_earlier_cookie() -> None:
+    sent: list[tuple[str, str, bytes | None, str | None]] = []
+    realm = "/auth/realms/waterfall"
+    answers = [
+        Answer(307, (("Location", f"{realm}/auth"),), ""),
+        Answer(200, (), f'<form action="{realm}/login">'),
+        Answer(302, (("Location", "/account"), ("Set-Cookie", "session=new; Path=/")), ""),
+        Answer(200, (), charttrial.ADMIN),
+        Answer(200, (), charttrial.ADMIN),
+    ]
+
+    def send(method: str, url: str, body: bytes | None, headers: Mapping[str, str]) -> Answer:
+        sent.append((method, urlsplit(url).path, body, headers.get("Cookie")))
+        return answers[len(sent) - 1]
+
+    platform = Platform("waterfall.localhost", 443, 0)
+    browser = upgradeknown.fresh_session(send, platform, charttrial.ADMIN, DRAWN)
+    assert browser.cookies == {"session": "new"}
+    assert browser.password == DRAWN
+    assert sent[0] == ("GET", "/login", None, None)
+    method, path, body, _ = sent[2]
+    assert (method, path) == ("POST", f"{realm}/login")
+    assert parse_qs((body or b"").decode())["password"] == [DRAWN]
 
 
 @pytest.mark.parametrize("known", [(), (REDIS,)], ids=["no entry", "the entry of Redis"])
@@ -266,7 +344,7 @@ def looks_of(component: str, apart: float = 1.0) -> list[Look]:
 
 def test_the_entry_opens_a_window_for_postgresql_alone() -> None:
     both = frozenset({"postgres", "redis"})
-    window = Window("postgres", 0.0, 1.5, 1.5, announced=True)
+    window = Window("postgres", 0.0, 1.5, 1.5, 0.5, announced=True)
     assert chartreplacement.windows_of(looks_of("postgres"), both) == [window]
     assert chartreplacement.windows_of(looks_of("postgres"), frozenset({"redis"})) == []
     assert chartreplacement.windows_of(looks_of("redis"), both) == []
@@ -276,7 +354,7 @@ def test_postgresql_whose_image_changes_too_keeps_the_whole_tolerance_of_a_new_i
     looks = looks_of("postgres")
     looks[1] = replace(looks[1], pods={"b": ("postgres", frozenset({"postgres:19"}))})
     windows = chartreplacement.windows_of(looks, frozenset({"postgres"}))
-    assert windows == [Window("postgres", 0.0, 1.5, 1.5, announced=False)]
+    assert windows == [Window("postgres", 0.0, 1.5, 1.5, 0.5, announced=False)]
     held = Tally()
     held.record(f"{ANSWERED} 500, {UNAVAILABLE};database", 0.6, 0.7)
     assert chartreplacement.admit(held, windows, "the upgrade").failed == []
