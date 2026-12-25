@@ -4193,7 +4193,11 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   service, son royaume appliqué (`make check-keycloak`), aux deux paliers : au palier rapide il la
   construit, au palier complet il charge celle du job `keycloak-image` de `ci.yml`, qu'il attend et
   que les parcours contre le service, `chart` et `production` partagent, sans rien demander à Maven Central (#7262, #7273) ; si ce
-  job échoue, `keycloak / check`, `chart` et `production` sont sautés et `gate` rouge. La famille `keycloak` se réveille sur
+  job échoue, `keycloak / check`, `chart` et `production` sont sautés et `gate` rouge. L'artefact
+  `keycloak-image` n'est gardé qu'un jour (`retention-days: 1`) : au-delà de 24 h, il n'existe plus,
+  la reprise des seuls jobs échoués qui le chargent (`service / paths`, `keycloak / check`,
+  `chart / check`, `production / trial`) échoue à son téléchargement, et le passage entier se
+  relance (#7327). La famille `keycloak` se réveille sur
   `deploy/keycloak/`, sur les fichiers de la plateforme qui la démarrent, sur ses tests, sur tout le
   code du back, dont ses tests servent l'API, et sur le contrat, auquel ils confrontent ses réponses
   (#671) ; en échec, le travail imprime les journaux de Keycloak (`make service-logs`).

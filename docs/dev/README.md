@@ -4158,7 +4158,11 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   realm applied (`make check-keycloak`), at both tiers: in the fast tier it builds it, in the full
   tier it loads the one of the `keycloak-image` job of `ci.yml`, which it waits for and the paths
   against the service, `chart` and `production` share, asking nothing of Maven Central (#7262, #7273); if that job fails,
-  `keycloak / check`, `chart` and `production` are skipped and `gate` is red. The `keycloak` family wakes on
+  `keycloak / check`, `chart` and `production` are skipped and `gate` is red. The
+  `keycloak-image` artifact is kept for one day only (`retention-days: 1`): past 24 hours it no
+  longer exists, re-running only the failed jobs that load it (`service / paths`,
+  `keycloak / check`, `chart / check`, `production / trial`) fails at its download, and the whole
+  run is re-run (#7327). The `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of
   the back, of which its tests serve the API, and on the contract, against which they confront its
   responses (#671); on failure, the job prints the logs of Keycloak (`make service-logs`).
