@@ -870,16 +870,3 @@ job = '^service / paths(?: \(\d+/\d+\))?$'
 log = '"reason": "\(psycopg\.errors\.ConnectionTimeout\)[^\n]*"event": "request\.database_unreachable"'
 frequency = "2 passages (46060334276, le 2026-11-27, file d'`epic/EP-13`, pr-5171, `risks-service.spec.ts:16` ; 51270439510, le 2026-12-23, job 158375065029, file d'`epic/EP-48`, pr-7265, `planning-service.spec.ts:657`)"
 cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s toutes origines confondues (Keycloak, worker, `psql` des parcours et de la mesure compris, pas le seul pool de l'API). L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"
-
-# La disposition d'un graphique à chaque largeur, dans un seul cas, hors du délai de Vitest (#7430).
-# Le message attendu est celui du délai : une légende mal placée, qui échoue en `AssertionError`,
-# reste « à classer ».
-[[known]]
-class = "known flakiness"
-family = "la légende des courbes disposée à chaque largeur, hors délai"
-issue = "#7430"
-job = '^front / tests(?: \(\d+/\d+\))?$'
-test = 'src/components/chart/legend\.dom\.test\.ts\b.*keeps the legend of curves above the plot at every width'
-message = 'TestTimeoutError: Test timed out in 15000ms'
-frequency = "1 passage (51839490897, le 2026-12-25, job 160267037285, file d'`epic/EP-49`, pr-7382, `front / tests (2/2)`) ; le même job avait réussi au passage précédent (51836677897)"
-cause = "hypothèse : le test dispose un graphique ECharts à chaque largeur, de 240 à 1 400 px, dans un seul cas, et dépasse les 15 s sur un runner lent sous la mesure de couverture ; ni la durée du cas ni la charge du runner n'ont été mesurées"

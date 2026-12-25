@@ -105,40 +105,65 @@ beforeAll(() => {
   });
 });
 
-describe("the plot under the legend, as ECharts lays it out", () => {
-  const widths = Array.from({ length: 1161 }, (_, rank) => 240 + rank);
+/**
+ * The widths the legend is held at, from 240 to 1400 px, in bands of a case each: a chart laid out
+ * at every one of them in a single case overran the time of a test on a slow runner (#7430).
+ */
+const BANDS = [
+  [240, 433],
+  [434, 627],
+  [628, 821],
+  [822, 1014],
+  [1015, 1207],
+  [1208, 1400],
+] as const;
 
-  it.each([
+/** Every width of a band, its two ends included. */
+function widthsOf(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, rank) => from + rank);
+}
+
+/** A case for each drawing on each band. */
+const CASES = (
+  [
     ["bars", bars],
     ["curves", curve],
-  ] as const)(
-    "keeps the legend of %s above the plot at every width, 771 px among them [WF-CMP-0010-A]",
-    (_, drawn) => {
+  ] as const
+).flatMap(([name, drawn]) => BANDS.map(([from, to]) => [name, from, to, drawn] as const));
+
+describe("the plot under the legend, as ECharts lays it out", () => {
+  it("is held at every width from 240 to 1400 px, 771 among them, by the bands [US-5560]", () => {
+    expect(BANDS.flatMap(([from, to]) => widthsOf(from, to))).toEqual(
+      Array.from({ length: 1161 }, (_, rank) => 240 + rank),
+    );
+  });
+
+  it.each(CASES)(
+    "keeps the legend of %s above the plot at every width from %i to %i px [WF-CMP-0010-A]",
+    (_, from, to, drawn) => {
       const shown = option(drawn);
-      const gaps = widths.map((width) => {
+      const gaps = widthsOf(from, to).map((width) => {
         const { foot, top, lines } = laidOut(shown, width);
         return { width, gap: top - foot, lines };
       });
-      expect(widths).toContain(771);
       expect(gaps.filter(({ gap }) => gap < ROOM)).toEqual([]);
       expect(gaps.filter(({ gap, lines }) => gap > ROOM + lines * SPARE_PER_LINE)).toEqual([]);
     },
   );
 
-  it.each([
-    ["bars", bars],
-    ["curves", curve],
-  ] as const)(
-    "keeps the legend of the dots of %s above the plot at every width where it wraps (#7200) [WF-CMP-0010-A]",
-    (_, drawn) => {
+  it.each(CASES)(
+    "keeps the legend of the dots of %s above the plot where it wraps, from %i to %i px (#7200) [WF-CMP-0010-A]",
+    (_, from, to, drawn) => {
       const palette = { ...PALETTE, patterns: false };
       const shown = option(drawn, palette);
+      const widths = widthsOf(from, to);
       // A legend of one line keeps the margin of its chart, none here: only the wrapped are read.
       const gaps = widths
         .map((width) => ({ width, ...laidOut(shown, width, palette) }))
         .filter(({ lines }) => lines > 1)
         .map(({ width, foot, top, lines }) => ({ width, gap: top - foot, lines }));
-      expect(gaps.length).toBeGreaterThan(500);
+      // Most widths of each band wrap: no band passes on an empty reading.
+      expect(gaps.length).toBeGreaterThan(widths.length / 2);
       expect(gaps.filter(({ gap }) => gap < ROOM)).toEqual([]);
       expect(gaps.filter(({ gap, lines }) => gap > ROOM + lines * SPARE_PER_LINE)).toEqual([]);
     },
