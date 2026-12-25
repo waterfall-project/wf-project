@@ -14,7 +14,7 @@ import { expectAccessible } from "@/test/axe";
 import { example } from "@/test/fixtures";
 
 import { type CurveSeries, CurveSeriesChart } from "./curve-series-chart";
-import { IndexChart, type IndexHistory } from "./index-chart";
+import { IndexChart, type IndexChartProps, type IndexHistory } from "./index-chart";
 import { MilestoneChart, type MilestoneTracking } from "./milestone-chart";
 
 const drawn = vi.hoisted(() => ({ options: [] as ((palette: ChartPalette) => ChartOption)[] }));
@@ -88,6 +88,16 @@ beforeEach(() => {
 });
 
 const CURVES = example("earned_value_curves") as CurveSeries;
+
+/** The chart of an index with the provenance its image names. */
+function Indexed(props: Omit<IndexChartProps, "provenance">) {
+  return (
+    <IndexChart
+      provenance={{ project: "Poste", code: "PRJ-001", revision: "Current revision" }}
+      {...props}
+    />
+  );
+}
 const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 
 /** The earned value curves of the example, for a sub-project, or with another set of indices. */
@@ -103,7 +113,7 @@ function drawnIndex() {
 
 describe("the evolution of an index", () => {
   it("draws one curve, a point per month and the last at the date of calculation, from the strings of the API, a month it could not compute a gap and never a zero [WF-IND-0130-A][US-4700]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     expect(lastSeries().map((each) => each.name)).toEqual([
       "Whole project",
       "Thresholds",
@@ -126,7 +136,7 @@ describe("the evolution of an index", () => {
   });
 
   it("draws the schedule index of each month from the schedule field of the API [WF-IND-0130-A]", () => {
-    english(<IndexChart kind="schedule" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="schedule" curves={CURVES} history={HISTORY} />);
     expect(drawnIndex().map((point) => point.value[1])).toEqual([
       "-",
       "0",
@@ -137,7 +147,7 @@ describe("the evolution of an index", () => {
   });
 
   it("classes each point in the colour of its zone, none for a point without one [WF-IND-0130-A][US-4700]", () => {
-    english(<IndexChart kind="schedule" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="schedule" curves={CURVES} history={HISTORY} />);
     expect(drawnIndex().map((point) => point.itemStyle?.color)).toEqual([
       undefined,
       "alert",
@@ -148,7 +158,7 @@ describe("the evolution of an index", () => {
   });
 
   it("draws the thresholds of its index from the reference, as the API gave them, on a series of their own [WF-IND-0130-A]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const series = lastSeries();
     // No curve carries them: a curve the reader could no longer see would take them away.
     expect(series[0]?.markLine).toBeUndefined();
@@ -167,7 +177,7 @@ describe("the evolution of an index", () => {
   });
 
   it("reaches the highest threshold when every point is under it, ECharts counting no marked line in its axis [WF-IND-0130-A]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const { max } = lastOption()?.yAxis as { max: (range: { max: number }) => number };
     // Indices at 0.6 before thresholds at 0.9 and 0.8: the axis goes to 0.9, both are drawn.
     expect(max({ max: 0.6 })).toBe(0.9);
@@ -175,7 +185,7 @@ describe("the evolution of an index", () => {
   });
 
   it("marks each marked revision across the chart at its marking, named by its version name and dated, the point of the day left out [WF-IND-0130-A][US-4700]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const marks = lastSeries().at(-1)?.markLine?.data as
       { xAxis: string; name: string; label: { formatter: () => string } }[] | undefined;
     expect(marks?.map(({ xAxis }) => xAxis)).toEqual(["2026-02-01T09:00:00Z"]);
@@ -194,7 +204,7 @@ describe("the evolution of an index", () => {
       ...HISTORY,
       scopes: [{ ...project, points: [{ ...first, version_name: "v{b}" }] }, ...others],
     };
-    english(<IndexChart kind="cost" curves={CURVES} history={history} />);
+    english(<Indexed kind="cost" curves={CURVES} history={history} />);
     const marks = lastSeries().at(-1)?.markLine?.data as
       { label: { formatter: unknown } }[] | undefined;
     const formatter = marks?.[0]?.label.formatter;
@@ -203,7 +213,7 @@ describe("the evolution of an index", () => {
   });
 
   it("writes the name of a mark on the right of its line, at its foot, and the names of the thresholds at their left end, clear of the ordinate and of the name of the curve [US-4850]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const positions = lastSeries().flatMap((each) =>
       each.markLine === undefined ? [] : [(each.markLine.label as { position?: string }).position],
     );
@@ -211,22 +221,32 @@ describe("the evolution of an index", () => {
     expect(positions).toEqual(["insideStartTop", "insideStartBottom"]);
   });
 
-  it("cuts a long version name short on its mark, under the thresholds, and names it whole in the table [US-4850]", () => {
+  it("cuts a version name by the width of its letters, not by their number, on its mark, and names it whole in the table [US-4850] [US-5540]", () => {
+    // A canvas that measures an « i » 2 px wide and any other letter 7.
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      measureText: (text: string) => ({
+        width: Array.from(text).reduce((sum, letter) => sum + (letter === "i" ? 2 : 7), 0),
+      }),
+    } as unknown as CanvasRenderingContext2D);
     const [project, ...others] = HISTORY.scopes;
     const first = project?.points[0];
     if (project === undefined || first === undefined) {
       throw new Error("the example has no point");
     }
-    const name = "Référence contractuelle initiale";
-    const history = {
-      ...HISTORY,
-      scopes: [{ ...project, points: [{ ...first, version_name: name }] }, ...others],
+    const written = (name: string) => {
+      const points = [{ ...first, version_name: name }];
+      const history = { ...HISTORY, scopes: [{ ...project, points }, ...others] };
+      const drawn = english(<Indexed kind="cost" curves={CURVES} history={history} />);
+      const marks = lastSeries().at(-1)?.markLine?.data as
+        { label: { formatter: () => string } }[] | undefined;
+      expect(screen.getByRole("rowheader", { name, hidden: true })).toBeInTheDocument();
+      drawn.unmount();
+      return marks?.[0]?.label.formatter() ?? "";
     };
-    english(<IndexChart kind="cost" curves={CURVES} history={history} />);
-    const marks = lastSeries().at(-1)?.markLine?.data as
-      { label: { formatter: () => string } }[] | undefined;
-    expect(marks?.[0]?.label.formatter()).toMatch(/^Référence c… .*2026/);
-    expect(screen.getByRole("rowheader", { name, hidden: true })).toBeInTheDocument();
+    // Thirty narrow letters fit with their date; sixteen wide ones do not.
+    const narrow = "i".repeat(30);
+    expect(written(narrow)).toMatch(new RegExp(`^${narrow} .*2026$`));
+    expect(written("W".repeat(16))).toMatch(/^W{1,13}… .*2026$/);
   });
 
   it("leaves out a marking that falls off the axis drawn, in the chart and in the table [WF-IND-0130-A][US-4700]", () => {
@@ -251,7 +271,7 @@ describe("the evolution of an index", () => {
         ...others,
       ],
     };
-    english(<IndexChart kind="cost" curves={CURVES} history={history} />);
+    english(<Indexed kind="cost" curves={CURVES} history={history} />);
     const marks = lastSeries().at(-1)?.markLine?.data as { xAxis: string }[] | undefined;
     expect(marks?.map(({ xAxis }) => xAxis)).toEqual(["2026-02-01T09:00:00Z"]);
     expect(screen.queryByText("Avant")).toBeNull();
@@ -265,7 +285,7 @@ describe("the evolution of an index", () => {
       throw new Error("the example has no point");
     }
     english(
-      <IndexChart
+      <Indexed
         kind="cost"
         curves={CURVES}
         history={{ ...HISTORY, scopes: [{ ...project, points: [day] }, ...others] }}
@@ -277,7 +297,7 @@ describe("the evolution of an index", () => {
 
   it("reads the marks and the name of the sub-project of the context of the curves [WF-IND-0130-A]", () => {
     english(
-      <IndexChart kind="cost" curves={withIndices(CURVES.indices, SUBPROJECT)} history={HISTORY} />,
+      <Indexed kind="cost" curves={withIndices(CURVES.indices, SUBPROJECT)} history={HISTORY} />,
     );
     expect(lastSeries()[0]?.name).toBe("Poste de commande");
     const marked = screen.getByRole("table", { name: "Marked revisions" });
@@ -286,21 +306,21 @@ describe("the evolution of an index", () => {
   });
 
   it("says there is nothing to draw, and draws nothing, when the curves carry no index [WF-IND-0130-A][US-4700]", () => {
-    english(<IndexChart kind="cost" curves={withIndices(null)} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={withIndices(null)} history={HISTORY} />);
     expect(screen.getByText(/Nothing to draw/)).toBeInTheDocument();
     expect(screen.queryByRole("figure")).toBeNull();
     expect(drawn.options).toHaveLength(0);
   });
 
   it("bears the date its evolution is computed at, under its caption [WF-IHM-0020-A]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const figure = screen.getByRole("figure", { name: "Evolution of the cost index" });
     expect(within(figure).getByText(/^Computed on/)).toBeInTheDocument();
     expect(figure.querySelector("time")).toHaveAttribute("datetime", CURVES.context.computed_at);
   });
 
   it("lists each month, its index or why it has none — never a zero —, and its zone by the one signal [WF-IND-0130-A][WF-IHM-0070-A]", async () => {
-    const { container } = english(<IndexChart kind="schedule" curves={CURVES} history={HISTORY} />);
+    const { container } = english(<Indexed kind="schedule" curves={CURVES} history={HISTORY} />);
     const [evolution] = screen.getAllByRole("table", { hidden: true });
     if (evolution === undefined) {
       throw new Error("The table lists no point");
@@ -323,7 +343,7 @@ describe("the evolution of an index", () => {
   });
 
   it("lists the marked revisions with the indices their marking kept, by name and date [WF-IND-0130-A][US-4700]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const marked = screen.getByRole("table", { name: "Marked revisions", hidden: true });
     const [mark] = within(marked).getAllByRole("row", { hidden: true }).slice(1);
     if (mark === undefined) {
@@ -336,7 +356,7 @@ describe("the evolution of an index", () => {
 
   it("gives every row a key of its own, whichever points the API gives [WF-IND-0130-A]", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    english(<IndexChart kind="cost" curves={CURVES} history={WITHOUT_CURRENT} />);
+    english(<Indexed kind="cost" curves={CURVES} history={WITHOUT_CURRENT} />);
     // React warns of two rows of a key.
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
@@ -569,7 +589,7 @@ describe("the presentation common to the charts (#3097)", () => {
   };
 
   it("reads the evolution of an index across the plot by light dashes, its ordinate without line nor tick, from zero [US-2160]", () => {
-    english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     expect(lastOption()?.yAxis).toMatchObject({ ...ordinate, min: 0 });
   });
 

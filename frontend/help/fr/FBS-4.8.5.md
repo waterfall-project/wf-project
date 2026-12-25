@@ -12,7 +12,7 @@ La valeur planifiée se lit sur les dates de la révision de référence, la val
 
 ## Ses commandes
 
-**Valeurs du graphique** déplie l’évolution en table. Le bouton d’aide du graphique, dans l’en-tête de la carte, dit ce qu’on y lit et comment c’est calculé. Ce graphique ne s’exporte pas.
+**Valeurs du graphique** déplie l’évolution en table. Le bouton d’aide du graphique, dans l’en-tête de la carte, dit ce qu’on y lit et comment c’est calculé. **Exporter en PNG** enregistre la courbe en image, avec le projet, la révision et la date de calcul, et le sous-projet quand le bandeau en filtre un ; l’image numérote chaque repère sur son trait et donne sous le graphique, en entier, la liste numérotée de leurs noms et de leurs dates, sa hauteur grandissant d’autant ; l’écran coupe un nom trop long.
 
 ## Ses colonnes et ses valeurs calculées
 

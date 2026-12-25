@@ -3,7 +3,9 @@
 /**
  * The stacks of bars in a drawing 320 px wide, under a legend of several lines (#7316): what is
  * written over the plot — the totals of the months, the capacity, the currency — stands under the
- * legend, and the room of the legend is taken once. Read in the SVG ECharts drew.
+ * legend, and the room of the legend is taken once; the currency, which names the axis of the
+ * spending projection, does not touch the total of a month either (#7324). Read in the SVG ECharts
+ * drew.
  */
 import { render, screen } from "@testing-library/react";
 import { setPlatformAPI } from "echarts/core";
@@ -132,12 +134,17 @@ function drawnNarrow(chart: ReactNode, patterns: boolean) {
   // What is written over the plot: a text holding the figure of a total — the totals, the label of
   // a capacity —, and the currency, which names an axis. The ticks of the axis have no decimals.
   const over = texts.filter((text) => /1,000\.00|^EUR$/.test(text.textContent)).map(bandOf);
+  // The currency and the totals, each apart: the name of the axis stands above the first total.
+  const named = texts.filter((text) => text.textContent === "EUR").map(bandOf);
+  const written = texts.filter((text) => /^€?1,000\.00$/.test(text.textContent)).map(bandOf);
   return {
     lines: new Set(legend.map(({ top }) => top)).size,
     foot: Math.max(...legend.map(({ foot }) => foot)),
     over: Math.min(...over.map(({ top }) => top)),
     // The totals alone, as hours or as money: nothing else is exactly their figure.
-    totals: texts.filter((text) => /^€?1,000\.00$/.test(text.textContent)).length,
+    totals: written.length,
+    // The room between the foot of the name of the axis and the top of the highest total.
+    clear: Math.min(...written.map(({ top }) => top)) - Math.max(...named.map(({ foot }) => foot)),
   };
 }
 
@@ -184,4 +191,28 @@ describe("a stack of bars 320 px wide, under a legend of three long names (#7316
       expect(over - foot).toBeLessThanOrEqual(mark + 5 + 16 + 12);
     },
   );
+});
+
+describe("the currency of the spending projection 320 px wide (#7324)", () => {
+  it.each([2, 24].flatMap((count) => [false, true].map((patterns) => [count, patterns] as const)))(
+    "does not touch the total of a month whose bar reaches the top of the plot: %i months, patterns: %s [US-5540]",
+    (count, patterns) => {
+      const { clear } = drawnNarrow(CHARTS["the spending projection"]?.(count), patterns);
+      expect(clear).toBeGreaterThanOrEqual(0);
+    },
+  );
+
+  it("does not touch it either under a legend of one line, which leaves the plot where it was [US-5540]", () => {
+    const [type] = rolesOf(SPENDING.cost_types, 24);
+    const spending = {
+      ...SPENDING,
+      cost_types: type === undefined ? [] : [{ ...type, label: "Travel" }],
+      monthly_totals: monthsOf(24).map((month) => ({ month, amount: PEAK })),
+    };
+    const { clear } = drawnNarrow(
+      <SpendingChart spending={spending} provenance={PROVENANCE} />,
+      false,
+    );
+    expect(clear).toBeGreaterThanOrEqual(0);
+  });
 });
