@@ -60,7 +60,7 @@ the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps 
 Redis have no such exception: their pods are held even if their own checksum changed — but for the
 version that announces it, by an entry of ``tools/upgrade-known.toml`` (``wftools.upgradeknown``):
 Redis made anew, its users signed out, then signed in again (US-5110); PostgreSQL made anew, the
-database unavailable meanwhile, nobody signed out (US-5510).
+database unavailable meanwhile, no user admitted signed out (US-5510).
 
 A database of one instance cannot change its image without an interruption: a passage that changes
 the image of PostgreSQL or of Redis admits the requests that fail while its pod is replaced, and

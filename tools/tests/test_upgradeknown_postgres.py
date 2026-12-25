@@ -11,7 +11,7 @@ window of the replacement.
 import json
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -261,6 +261,16 @@ def test_the_entry_opens_a_window_for_postgresql_alone() -> None:
     assert chartreplacement.windows_of(looks_of("postgres"), both) == [window]
     assert chartreplacement.windows_of(looks_of("postgres"), frozenset({"redis"})) == []
     assert chartreplacement.windows_of(looks_of("redis"), both) == []
+
+
+def test_postgresql_whose_image_changes_too_keeps_the_whole_tolerance_of_a_new_image() -> None:
+    looks = looks_of("postgres")
+    looks[1] = replace(looks[1], pods={"b": ("postgres", frozenset({"postgres:19"}))})
+    windows = chartreplacement.windows_of(looks, frozenset({"postgres"}))
+    assert windows == [Window("postgres", 0.0, 1.5, 1.5, announced=False)]
+    held = Tally()
+    held.record(f"{ANSWERED} 500, {UNAVAILABLE};database", 0.6, 0.7)
+    assert chartreplacement.admit(held, windows, "the upgrade").failed == []
 
 
 def test_a_replacement_the_looks_left_a_hole_in_admits_nothing() -> None:

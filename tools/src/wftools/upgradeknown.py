@@ -31,9 +31,9 @@ passage from before it — admits:
   passage holds: from there, every request must name them again.
 
 ``postgres`` (US-5510; the 0.4.1 gives its pod the shared memory of its parallel reads, #7345, the
-author's decision of 2026-12-25): it keeps its data, and holds no session. A passage whose
-PostgreSQL pod is rendered anew — its ``controller-revision-hash``, which the StatefulSet derives
-likewise — admits:
+author's decision of 2026-12-25): it keeps its data, and the sessions of the front live in Redis. A
+passage whose PostgreSQL pod is rendered anew — its ``controller-revision-hash``, which the
+StatefulSet derives likewise — admits:
 
 - that the pod of PostgreSQL is replaced: the new one is there, and was not restarted in its turn;
 - that requests in flight while it is replaced say the database unavailable, on the page of the
@@ -42,8 +42,10 @@ likewise — admits:
   ``wftools.chartreplacement`` observes, from the last moment the Service led to the old pod to the
   first it led to the new one.
 
-No session is lost, so none is admitted lost and nobody signs in again; a refusal outside the
-window, another status, another error or another component still fails the trial.
+Keycloak uses the same database: a user whose token is renewed during the replacement may be led
+back to sign in. The entry does not admit it: no session is admitted lost and nobody signs in again;
+a refusal outside the window, another status, another error or another component still fails the
+trial.
 
 Once the version named is published, N is that version or a later one — the last published version
 is the one the trial upgrades from —, the entry is stale: the trial fails, naming it, until it is
@@ -71,7 +73,7 @@ SHOWN = "tools/upgrade-known.toml"
 REDIS = "redis"
 """The component whose restart signs its users out."""
 POSTGRES = "postgres"
-"""The component whose restart leaves the database unavailable meanwhile, and signs nobody out."""
+"""The component whose restart leaves the database unavailable meanwhile; no session lost with it."""
 TEMPLATES = {REDIS: "pod-template-hash", POSTGRES: "controller-revision-hash"}
 """The label that says which template each component's pod is made from: the one its Deployment, or
 its StatefulSet, derives from the pod it renders."""
