@@ -16,7 +16,8 @@
  * axis drawn; a second table names them with the indices their marking kept. The point of the day
  * that `getIndexHistory` still returns is not drawn: the curve ends on the date of calculation.
  * The chart is offered for export as a PNG image (WF-IHM-0130): a name is cut to its width on the
- * screen, and written whole in the image (`mark-labels.ts`, #7239).
+ * screen; the image numbers each mark and lists the names whole under the plot, the image growing
+ * by the height of the list (`mark-labels.ts`, #7239).
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
  * marks when the address asks a date (`as_of`): the marks always run to the current day. The tables
@@ -52,7 +53,7 @@ import { compareDecimals, formatDecimal, formatLocale, formatPlanningDate } from
 import type { CurveSeries } from "./curve-series-chart";
 import { type IndexHistory, type IndexHistoryScope, marksOn, scopeOf } from "./index-marks";
 import { IndexFigure, type IndexValue } from "./index-figure";
-import { cutMark, MARK_LINE_HEIGHT, wholeMarks } from "./mark-labels";
+import { cutMark, markNotes, NOTE_LINE_HEIGHT } from "./mark-labels";
 
 export type { IndexHistory };
 
@@ -84,12 +85,11 @@ function useScopeName() {
 /** The margins above and below the plot, and on its left, in pixels. */
 const MARGINS = { left: 48, right: END_LABEL_WIDTH + 16, top: 24, bottom: 32 } as const;
 
-/**
- * The plot a mark writes its text in: that of the screen, a drawing 288 px tall (`h-72`), and that
- * of the exported image, 1280 × 720 under a head of three lines of title at most.
- */
+/** The plot a mark writes its text in on the screen, a drawing 288 px tall (`h-72`). */
 const SCREEN_PLOT = 288 - MARGINS.top - MARGINS.bottom;
-const IMAGE_PLOT = { width: 1280 - MARGINS.left - MARGINS.right, height: 480 } as const;
+
+/** The width of the exported image, that of bars and curves (`exportPng`). */
+const IMAGE_WIDTH = 1280;
 
 /** The least room a mark has to write its name and date up its line, thresholds very low. */
 const LEAST_ROOM = 80;
@@ -166,8 +166,7 @@ function IndexEvolution({
         Number(alert),
         ...indices.map((point) => Number(point[fields.point].value.value ?? 0)),
       );
-      const height = image ? IMAGE_PLOT.height : SCREEN_PLOT;
-      const room = Math.max((height * low) / top - 10, LEAST_ROOM);
+      const room = Math.max((SCREEN_PLOT * low) / top - 10, LEAST_ROOM);
       const measure = measureIn(palette.font, 12);
       const dated = marks.map((mark) => ({
         at: Date.parse(mark.at),
@@ -175,25 +174,20 @@ function IndexEvolution({
         date: day.format(new Date(mark.at)),
       }));
       const ticks = monthTicks(instants, true);
-      const whole = image
-        ? wholeMarks(
+      const listed = image
+        ? markNotes(
             dated.map((mark) => ({ at: mark.at, text: `${mark.name} ${mark.date}` })),
-            {
-              low: ticks[0] ?? 0,
-              high: ticks.at(-1) ?? 0,
-              last: Date.parse(instants.at(-1) ?? ""),
-              width: IMAGE_PLOT.width,
-              room,
-            },
+            { ...MARGINS, low: ticks[0] ?? 0, high: ticks.at(-1) ?? 0, width: IMAGE_WIDTH },
             measure,
           )
-        : [];
+        : { notes: [], foot: 0 };
       return {
         // Its axis of time is in UTC, the dates of its points having no time zone (`timeAxis`).
         useUTC: true,
         textStyle: { fontFamily: palette.font, color: palette.text },
         // No legend: the curve is named at its end (`curve`).
-        grid: MARGINS,
+        grid: { ...MARGINS, bottom: MARGINS.bottom + listed.foot },
+        imageFoot: listed.foot,
         xAxis: timeAxis(palette, formatLocale(locale), instants, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),
@@ -256,35 +250,46 @@ function IndexEvolution({
                     label: { color: palette.mark, position: "insideStartBottom" as const },
                     data: marks.map((mark, rank) => {
                       const { name: version = "", date = "" } = dated[rank] ?? {};
-                      // In the image, the whole name, unless another mark writes it.
-                      const written = image
-                        ? whole[rank]
-                        : { text: cutMark(version, date, room, measure), left: false };
+                      const written = cutMark(version, date, room, measure);
                       return {
                         xAxis: mark.at,
                         name: `${version} ${date}`,
                         // A function, not the string: ECharts reads a string as a template (`{b}`),
-                        // and a version name is typed by a user.
-                        label:
-                          written === undefined
-                            ? { show: false }
-                            : {
-                                formatter: () => written.text,
-                                ...(image
-                                  ? {
-                                      position: written.left
-                                        ? ("insideStartTop" as const)
-                                        : ("insideStartBottom" as const),
-                                      lineHeight: MARK_LINE_HEIGHT,
-                                      textBorderColor: palette.background,
-                                      textBorderWidth: 2,
-                                    }
-                                  : {}),
-                              },
+                        // and a version name is typed by a user. The image writes its own
+                        // numbers and list instead.
+                        label: image ? { show: false } : { formatter: () => written },
                         lineStyle: { color: palette.mark, type: "solid" as const, width: 1 },
                       };
                     }),
                   },
+                },
+              ]),
+          // The numbers and the list of the image: texts placed from the corner of the plot, each
+          // on a point without a symbol, over the lines of the marks.
+          ...(listed.notes.length === 0
+            ? []
+            : [
+                {
+                  type: "scatter" as const,
+                  name: t("marks"),
+                  silent: true,
+                  symbolSize: 0,
+                  z: 10,
+                  data: listed.notes.map((note) => ({
+                    value: [ticks[0] ?? 0, 0],
+                    label: {
+                      show: true,
+                      // A function, as for the mark: a name is never a template.
+                      formatter: () => note.text,
+                      position: "inside" as const,
+                      offset: [note.x, note.y],
+                      align: note.entry ? ("left" as const) : ("center" as const),
+                      verticalAlign: note.entry ? ("top" as const) : ("bottom" as const),
+                      color: palette.mark,
+                      lineHeight: NOTE_LINE_HEIGHT,
+                      ...(note.entry ? {} : { backgroundColor: palette.background }),
+                    },
+                  })),
                 },
               ]),
         ],

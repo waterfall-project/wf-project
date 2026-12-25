@@ -203,9 +203,10 @@ describe("the export of a chart", () => {
     });
   });
 
-  it("bears in the image of an index curve each version name whole, two of the same start apart [WF-IHM-0130-A] [US-5540]", async () => {
+  it("bears in the image of an index curve its title, the project, the revision, the sub-project filtered and the date of calculation, and each mark numbered, its name listed whole under the plot, the image growing with the list [WF-IHM-0130-A] [US-5540]", async () => {
     const user = userEvent.setup();
     const history = example("index_history") as IndexHistory;
+    const curves = example("earned_value_curves") as CurveSeries;
     const [whole, ...others] = history.scopes;
     const point = whole?.points[0];
     if (whole === undefined || point === undefined) {
@@ -224,24 +225,40 @@ describe("the export of a chart", () => {
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <IndexChart
           kind="cost"
-          curves={example("earned_value_curves") as CurveSeries}
+          curves={curves}
           history={{ ...history, scopes: [{ ...whole, points }, ...others] }}
-          provenance={{ project: PROJECT, code: "PRJ-001", revision: "Current revision" }}
+          provenance={{
+            project: PROJECT,
+            code: "PRJ-001",
+            revision: "Current revision",
+            detail: "Subproject: Command post",
+          }}
         />
       </NextIntlClientProvider>,
     );
     await user.click(screen.getByRole("button", { name: "Export as PNG" }));
     const option = canvas.options[0] as ChartOption;
-    const marks = (option.series as LineSeriesOption[]).at(-1)?.markLine?.data as {
-      label: { formatter: () => string };
-    }[];
+    expect(option.title).toMatchObject({
+      text: `Evolution of the cost index — ${PROJECT}`,
+      subtext: `Revision: Current revision · Subproject: Command post · Computed on ${formatTimestamp(curves.context.computed_at, "en")}`,
+    });
+    const series = option.series as LineSeriesOption[];
+    // Nothing written up the lines: the numbers and the list are the texts of the last series.
+    const lines = series.at(-2)?.markLine?.data as { label: { show: boolean } }[];
+    expect(lines.map((line) => line.label.show)).toEqual([false, false]);
+    const notes = series.at(-1)?.data as unknown as { label: { formatter: () => string } }[];
+    const texts = notes.map((note) => note.label.formatter());
+    expect(texts.slice(0, 2)).toEqual(["1", "2"]);
     // Folded into lines, nothing of a name left out: the letters, the spaces of the folds apart.
     const letters = (text: string) => text.replace(/\s/g, "");
-    expect(marks).toHaveLength(2);
     for (const [rank, name] of names.entries()) {
-      expect(letters(marks[rank]?.label.formatter() ?? "")).toContain(letters(name));
-      expect(marks[rank]?.label.formatter()).not.toContain("…");
+      expect(letters(texts[2 + rank] ?? "")).toContain(letters(`${String(rank + 1)}.${name}`));
+      expect(texts[2 + rank]).not.toContain("…");
     }
+    const foot = option.imageFoot ?? 0;
+    expect(foot).toBeGreaterThan(0);
+    expect(option.grid).toMatchObject({ bottom: 32 + foot });
+    expect(canvas.hosts[0]?.style.height).toBe(`${String(720 + foot)}px`);
     expect(saved[0]?.download).toBe("cpi-evolution-PRJ-001.png");
   });
 });

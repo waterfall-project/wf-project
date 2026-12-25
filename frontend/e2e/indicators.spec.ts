@@ -481,18 +481,25 @@ test("exports each curve of the screen as a PNG image named after its figure and
   page,
 }) => {
   await openHydrated(page, SCREEN);
-  for (const [name, file] of [
-    [NAMES.milestones.chartTitle, NAMES.milestones.file],
-    [NAMES.costCurve.chartTitle, NAMES.costCurve.file],
-    [NAMES.earnedValue.chartTitle, NAMES.earnedValue.file],
-    [NAMES.history.costTitle, NAMES.history.costFile],
-    [NAMES.history.scheduleTitle, NAMES.history.scheduleFile],
+  for (const [name, file, marked] of [
+    [NAMES.milestones.chartTitle, NAMES.milestones.file, false],
+    [NAMES.costCurve.chartTitle, NAMES.costCurve.file, false],
+    [NAMES.earnedValue.chartTitle, NAMES.earnedValue.file, false],
+    [NAMES.history.costTitle, NAMES.history.costFile, true],
+    [NAMES.history.scheduleTitle, NAMES.history.scheduleFile, true],
   ] as const) {
     const command = page
       .getByRole("figure", { name })
       .getByRole("button", { name: catalogue.chart.exportPng });
     const [download] = await Promise.all([page.waitForEvent("download"), command.click()]);
     expect(download.suggestedFilename()).toBe(`${file}-PRJ-001.png`);
-    expect(await pngSize(download)).toEqual([2560, 1440]);
+    const [width, height] = await pngSize(download);
+    expect(width).toBe(2560);
+    // The image of an index curve grows by the list of its marks, under its plot.
+    if (marked) {
+      expect(height).toBeGreaterThan(1440);
+    } else {
+      expect(height).toBe(1440);
+    }
   }
 });
