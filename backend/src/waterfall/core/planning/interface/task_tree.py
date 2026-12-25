@@ -15,14 +15,20 @@ image of more than 100 million pixels is not drawn, the export fails with
 ``TASK_TREE_IMAGE_TOO_LARGE`` (WF-PLA-0120, #2481).
 
 Declared by US-1380/L1; filled by US-1440/L2.
+
+Beside it, ``lineages_held``, the reading that says which lineages a project still has: what the
+writing of the colours of a tree keeps (US-5500, #6712).
 """
 
 import re
 from typing import TYPE_CHECKING, Any, cast
 
+from sqlalchemy import select
+
 from waterfall.core.exchanges.interface import ExportedFile
 from waterfall.core.planning import task_tree_image
 from waterfall.core.planning.label_ink import is_hex_color
+from waterfall.core.planning.tables import Node
 from waterfall.core.planning.task_tree_image import (
     TreeNode,
     draw_task_tree,
@@ -34,11 +40,12 @@ from waterfall.core.planning.tree import read_tree
 from waterfall.core.projects.interface import Viewer, current_day, project_code, project_label
 from waterfall.core.revisions.interface import read_revision, structure_facts
 from waterfall.core.users.interface import read_account
+from waterfall.platform.database import among
 from waterfall.platform.errors import UnprocessableError
 from waterfall.platform.installation import FOLLOWED, read_settings
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Collection, Iterator, Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -51,6 +58,21 @@ MEDIA_TYPE = "image/png"
 # The key of the colours that stands for the node of the project, which has no lineage (US-4630).
 PROJECT_KEY = "project"
 _NOT_IN_A_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def lineages_held(session: Session, project_id: UUID, lineages: Collection[UUID]) -> set[UUID]:
+    """Give those of ``lineages`` that a node of the project holds, in any of its revisions.
+
+    Every revision counts, marked or current, and every structure of each: a lineage is gone once
+    no node of the project holds it. Read in the partition of the project, in one statement of one
+    array parameter whatever the number of lineages; none is read for no lineage.
+    """
+    if not lineages:
+        return set()
+    held = select(Node.lineage_id).where(
+        Node.project_id == project_id, among(Node.lineage_id, lineages)
+    )
+    return set(session.scalars(held.distinct()))
 
 
 def _summaries(

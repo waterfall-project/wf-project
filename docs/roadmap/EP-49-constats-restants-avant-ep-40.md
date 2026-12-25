@@ -438,7 +438,7 @@ coûts réunie d'EP-46, qui reprendra le journal des imports tel qu'il sera.
 
 ## US-5500 — Les couleurs des tâches disparues ne comptent plus dans la borne de l'arborescence
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A`
 - **opérations** : `getMe`, `updateMyPreferences`, `listNodes`
 - **issue** : #7358
