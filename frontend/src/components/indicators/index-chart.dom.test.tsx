@@ -352,7 +352,7 @@ describe("the evolution of an index", () => {
     },
   );
 
-  it("draws the curve over the names of the thresholds and under the numbers [US-4850][US-5540]", () => {
+  it("draws the curve over the names of the thresholds and under the numbers [US-5540]", () => {
     english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const series = lastSeries() as unknown as { z?: number; markLine?: { z?: number } }[];
     const [curve, thresholds] = series;
