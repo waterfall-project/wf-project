@@ -406,7 +406,16 @@ L'ordre des migrations et des instances d'une montée, et ce que le journal dit 
    demande les valeurs vides — et dit lesquelles. À la main, on compare `production.env.example` à
    `.env` et on ajoute ce qui manque.
 
-4. Tirer les images et relancer :
+4. Depuis la 0.4.0 ou une version plus ancienne, **avant tout arrêt de la plateforme**, préparer la
+   machine à l'IPv6 de la porte (« L'IPv6 ») :
+
+   - vérifier que Docker Engine est en 27.0 ou plus récent (`docker version`) ; sinon le mettre à
+     jour, ou écrire `WATERFALL_IPV6=false` dans `.env` ;
+   - sur une machine dont le noyau lit lui-même les annonces de son routeur IPv6, poser
+     `net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit : sans lui, elle perd sa route
+     IPv6 quand la plateforme démarre.
+
+5. Tirer les images et relancer :
 
    ```sh
    docker compose -f compose.prod.yaml pull
@@ -415,9 +424,10 @@ L'ordre des migrations et des instances d'une montée, et ce que le journal dit 
 
    Depuis la 0.4.0 ou une version plus ancienne, `up` crée le réseau `waterfall_door` et recrée Caddy,
    qui le rejoint : la porte ne répond pas pendant une à deux secondes. Aucun autre réseau ne change,
-   et ce changement ne redémarre aucun autre service. Un Docker antérieur à 27.0 arrête `up` sur ce
-   réseau avant tout arrêt : la plateforme en place sert toujours, et « L'IPv6 » dit le réglage à
-   poser.
+   et ce changement ne redémarre aucun autre service. Un Docker antérieur à 27.0 ne sait pas créer ce
+   réseau : `up` échoue sans rien arrêter de lui-même. Depuis la 0.4.0, la plateforme en place sert
+   alors toujours ; depuis la 0.3.0 ou une version plus ancienne, dont la montée demande un arrêt
+   (`docs/exploitation/mise-a-jour.md`), la plateforme arrêtée le reste jusqu'à ce que `up` passe.
 
 Le service `components` contrôle d'abord les composants (`waterfall-check-components`, WF-CMP-0020-A) :
 PostgreSQL en version majeure 18 et réglé pour au moins 1 024 verrous par transaction, Redis en
