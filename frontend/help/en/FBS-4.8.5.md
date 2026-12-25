@@ -12,7 +12,7 @@ The planned value is read on the dates of the reference revision, the earned val
 
 ## Its commands
 
-**Values of the chart** unfolds the evolution as a table. The help button of the chart, in the header of the card, says what is read there and how it is calculated. This chart is not exported.
+**Values of the chart** unfolds the evolution as a table. The help button of the chart, in the header of the card, says what is read there and how it is calculated. **Export as PNG** saves the curve as an image, with the project, the revision and the date of calculation, and the subproject when the banner filters one; the image writes the name of each mark whole, which the screen cuts when it is too long.
 
 ## Its columns and computed values
 

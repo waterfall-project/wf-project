@@ -12,7 +12,7 @@ Un indice ne se lit qu’avec sa tendance : 0,9 qui remonte et 0,9 qui descend n
 
 ## Ses commandes
 
-**Valeurs du graphique** déplie l’évolution en table. Le bouton d’aide du graphique, dans l’en-tête de la carte, dit ce qu’on y lit et comment c’est calculé. Ce graphique ne s’exporte pas.
+**Valeurs du graphique** déplie l’évolution en table. Le bouton d’aide du graphique, dans l’en-tête de la carte, dit ce qu’on y lit et comment c’est calculé. **Exporter en PNG** enregistre la courbe en image, avec le projet, la révision et la date de calcul, et le sous-projet quand le bandeau en filtre un ; l’image écrit en entier le nom de chaque repère, que l’écran coupe quand il est trop long.
 
 ## Ses colonnes et ses valeurs calculées
 

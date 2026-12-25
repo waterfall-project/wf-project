@@ -15,6 +15,8 @@
  * named by their version name and dated (`getIndexHistory`, WF-DAT-0040), those that fall on the
  * axis drawn; a second table names them with the indices their marking kept. The point of the day
  * that `getIndexHistory` still returns is not drawn: the curve ends on the date of calculation.
+ * The chart is offered for export as a PNG image (WF-IHM-0130): a name is cut to its width on the
+ * screen, and written whole in the image (`mark-labels.ts`, #7239).
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
  * marks when the address asks a date (`as_of`): the marks always run to the current day. The tables
@@ -31,13 +33,17 @@ import {
   Chart,
   type ChartOption,
   type ChartPalette,
+  type ChartProvenance,
   END_LABEL_WIDTH,
   GAP,
   curve,
   planningInstant,
   timeAxis,
+  useProvenance,
   valueAxis,
 } from "@/components/chart/chart";
+import { measureIn } from "@/components/chart/legend";
+import { monthTicks } from "@/components/chart/ticks";
 import { CalculationDate } from "@/components/context/indicator";
 import { LocalTime } from "@/components/local-time";
 import { Signal } from "@/components/signal/signal";
@@ -46,6 +52,7 @@ import { compareDecimals, formatDecimal, formatLocale, formatPlanningDate } from
 import type { CurveSeries } from "./curve-series-chart";
 import { type IndexHistory, type IndexHistoryScope, marksOn, scopeOf } from "./index-marks";
 import { IndexFigure, type IndexValue } from "./index-figure";
+import { cutMark, MARK_LINE_HEIGHT, wholeMarks } from "./mark-labels";
 
 export type { IndexHistory };
 
@@ -74,23 +81,18 @@ function useScopeName() {
   );
 }
 
-/** The most characters of a version name a mark writes on the drawing, the ellipsis included. */
-const MARK_NAME_LENGTH = 12;
+/** The margins above and below the plot, and on its left, in pixels. */
+const MARGINS = { left: 48, right: END_LABEL_WIDTH + 16, top: 24, bottom: 32 } as const;
 
 /**
- * A version name as a mark writes it: cut short, so that the text written up its line from the foot
- * of the plot stays under the names of the thresholds (#7203). The table of the marks names it
- * whole.
+ * The plot a mark writes its text in: that of the screen, a drawing 288 px tall (`h-72`), and that
+ * of the exported image, 1280 × 720 under a head of three lines of title at most.
  */
-function shortName(name: string): string {
-  const letters = Array.from(name);
-  return letters.length > MARK_NAME_LENGTH
-    ? `${letters
-        .slice(0, MARK_NAME_LENGTH - 1)
-        .join("")
-        .trimEnd()}…`
-    : name;
-}
+const SCREEN_PLOT = 288 - MARGINS.top - MARGINS.bottom;
+const IMAGE_PLOT = { width: 1280 - MARGINS.left - MARGINS.right, height: 480 } as const;
+
+/** The least room a mark has to write its name and date up its line, thresholds very low. */
+const LEAST_ROOM = 80;
 
 /** The evolution of one index, its marks and its thresholds, for the scope read. */
 export interface IndexChartProps {
@@ -99,15 +101,17 @@ export interface IndexChartProps {
   readonly curves: CurveSeries;
   /** The marks of the marked revisions, for the scope read. */
   readonly history: IndexHistory;
+  /** The project, the revision of the curves and the sub-project, which the image names. */
+  readonly provenance: ChartProvenance;
 }
 
 /** Render the chart of the evolution of one index, and the tables of its values. */
-export function IndexChart({ kind, curves, history }: IndexChartProps) {
+export function IndexChart({ curves, ...rest }: IndexChartProps) {
   const t = useTranslations("projectIndicators.history");
   if (curves.indices === null || curves.indices.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("empty")}</p>;
   }
-  return <IndexEvolution kind={kind} curves={curves} indices={curves.indices} history={history} />;
+  return <IndexEvolution curves={curves} indices={curves.indices} {...rest} />;
 }
 
 /** The chart of an evolution that has points. */
@@ -116,6 +120,7 @@ function IndexEvolution({
   curves,
   indices,
   history,
+  provenance,
 }: IndexChartProps & {
   readonly indices: NonNullable<CurveSeries["indices"]>;
 }) {
@@ -131,9 +136,15 @@ function IndexEvolution({
   const watch = history.thresholds[fields.watch];
   const alert = history.thresholds[fields.alert];
   const name = scope === undefined ? t("whole") : scopeName(scope);
+  const exported = useProvenance(
+    provenance,
+    t(`${kind}Title`),
+    curves.context.computed_at,
+    t(`${kind}File`),
+  );
 
   const option = useCallback(
-    (palette: ChartPalette): ChartOption => {
+    (palette: ChartPalette, image = false): ChartOption => {
       const tick = new Intl.NumberFormat(formatLocale(locale));
       const day = new Intl.DateTimeFormat(formatLocale(locale), { dateStyle: "medium" });
       const thresholds = [
@@ -148,12 +159,41 @@ function IndexEvolution({
           return [planningInstant(point.date), value.is_computable ? (value.value ?? GAP) : GAP];
         }),
       );
+      // A mark writes up its line, from the foot of the plot to the lowest threshold.
+      const low = Math.min(Number(watch), Number(alert));
+      const top = Math.max(
+        Number(watch),
+        Number(alert),
+        ...indices.map((point) => Number(point[fields.point].value.value ?? 0)),
+      );
+      const height = image ? IMAGE_PLOT.height : SCREEN_PLOT;
+      const room = Math.max((height * low) / top - 10, LEAST_ROOM);
+      const measure = measureIn(palette.font, 12);
+      const dated = marks.map((mark) => ({
+        at: Date.parse(mark.at),
+        name: mark.version_name ?? "",
+        date: day.format(new Date(mark.at)),
+      }));
+      const ticks = monthTicks(instants, true);
+      const whole = image
+        ? wholeMarks(
+            dated.map((mark) => ({ at: mark.at, text: `${mark.name} ${mark.date}` })),
+            {
+              low: ticks[0] ?? 0,
+              high: ticks.at(-1) ?? 0,
+              last: Date.parse(instants.at(-1) ?? ""),
+              width: IMAGE_PLOT.width,
+              room,
+            },
+            measure,
+          )
+        : [];
       return {
         // Its axis of time is in UTC, the dates of its points having no time zone (`timeAxis`).
         useUTC: true,
         textStyle: { fontFamily: palette.font, color: palette.text },
         // No legend: the curve is named at its end (`curve`).
-        grid: { left: 48, right: END_LABEL_WIDTH + 16, top: 24, bottom: 32 },
+        grid: MARGINS,
         xAxis: timeAxis(palette, formatLocale(locale), instants, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),
@@ -214,14 +254,33 @@ function IndexEvolution({
                     // At the foot of its line, on its right: on its left, the name of a mark at
                     // the start of the axis is written over the ticks of the ordinate (#7203).
                     label: { color: palette.mark, position: "insideStartBottom" as const },
-                    data: marks.map((mark) => {
-                      const text = `${shortName(mark.version_name ?? "")} ${day.format(new Date(mark.at))}`;
+                    data: marks.map((mark, rank) => {
+                      const { name: version = "", date = "" } = dated[rank] ?? {};
+                      // In the image, the whole name, unless another mark writes it.
+                      const written = image
+                        ? whole[rank]
+                        : { text: cutMark(version, date, room, measure), left: false };
                       return {
                         xAxis: mark.at,
-                        name: text,
+                        name: `${version} ${date}`,
                         // A function, not the string: ECharts reads a string as a template (`{b}`),
                         // and a version name is typed by a user.
-                        label: { formatter: () => text },
+                        label:
+                          written === undefined
+                            ? { show: false }
+                            : {
+                                formatter: () => written.text,
+                                ...(image
+                                  ? {
+                                      position: written.left
+                                        ? ("insideStartTop" as const)
+                                        : ("insideStartBottom" as const),
+                                      lineHeight: MARK_LINE_HEIGHT,
+                                      textBorderColor: palette.background,
+                                      textBorderWidth: 2,
+                                    }
+                                  : {}),
+                              },
                         lineStyle: { color: palette.mark, type: "solid" as const, width: 1 },
                       };
                     }),
@@ -241,6 +300,7 @@ function IndexEvolution({
       description={t(`${kind}Description`, values)}
       note={<CalculationDate context={curves.context} />}
       option={option}
+      exported={exported}
     >
       <div className="space-y-4">
         <table className="w-full text-left">

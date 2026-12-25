@@ -475,7 +475,7 @@ passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
 
 ## US-5540 — Trois graphiques se lisent sans chevauchement ni libellé tronqué
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7219, #7239, #7324
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
 - **issue** : #7362

@@ -211,8 +211,8 @@ describe("the screen of the indicators of a project", () => {
     expect(page).toContain(
       "Financial progress Computed on Financial progress 2.05% Budget consumption 2.06% Actual cost",
     );
-    expect(page).toContain("Evolution of the cost index Computed on");
-    expect(page).toContain("Evolution of the schedule index Computed on");
+    expect(page).toContain("Evolution of the cost index Export as PNG Computed on");
+    expect(page).toContain("Evolution of the schedule index Export as PNG Computed on");
   });
 
   it("shows the amounts as the API gives them, nothing summed nor divided", async () => {
@@ -722,7 +722,8 @@ describe("the curves and the milestones of the screen", () => {
 describe("the provenance of the charts the screen exports", () => {
   it("offers each chart below the cards for export, under its caption", async () => {
     const page = text(html(await IndicatorsPage(at())));
-    expect(page.match(/Export as PNG/g)).toHaveLength(3);
+    // The two evolutions of the indices, in their cards, then the three charts below.
+    expect(page.match(/Export as PNG/g)).toHaveLength(2 + 3);
     expect(page).toContain("Time/time diagram Export as PNG Computed on");
     expect(page).toContain("S-curve Export as PNG Computed on");
   });

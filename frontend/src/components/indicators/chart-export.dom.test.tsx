@@ -16,6 +16,7 @@ import { roomForCharts } from "@/test/chart-room";
 import { example } from "@/test/fixtures";
 
 import { type CurveSeries, CurveSeriesChart } from "./curve-series-chart";
+import { IndexChart, type IndexHistory } from "./index-chart";
 import { MilestoneChart, type MilestoneTracking } from "./milestone-chart";
 
 /** What the instance out of the screen was handed, and what became of it. */
@@ -200,5 +201,47 @@ describe("the export of a chart", () => {
       selectedMode: false,
       data: ["Reference budget", "Actual cost", "Project manager’s projection", "Amendment"],
     });
+  });
+
+  it("bears in the image of an index curve each version name whole, two of the same start apart [WF-IHM-0130-A] [US-5540]", async () => {
+    const user = userEvent.setup();
+    const history = example("index_history") as IndexHistory;
+    const [whole, ...others] = history.scopes;
+    const point = whole?.points[0];
+    if (whole === undefined || point === undefined) {
+      throw new Error("the example has no point");
+    }
+    const names = [
+      `Référence ${"WM".repeat(30)} avenant 1`,
+      `Référence ${"WM".repeat(30)} avenant 2`,
+    ];
+    const points = names.map((version_name, rank) => ({
+      ...point,
+      version_name,
+      at: `2026-0${String(2 + 2 * rank)}-01T09:00:00Z`,
+    }));
+    render(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+        <IndexChart
+          kind="cost"
+          curves={example("earned_value_curves") as CurveSeries}
+          history={{ ...history, scopes: [{ ...whole, points }, ...others] }}
+          provenance={{ project: PROJECT, code: "PRJ-001", revision: "Current revision" }}
+        />
+      </NextIntlClientProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Export as PNG" }));
+    const option = canvas.options[0] as ChartOption;
+    const marks = (option.series as LineSeriesOption[]).at(-1)?.markLine?.data as {
+      label: { formatter: () => string };
+    }[];
+    // Folded into lines, nothing of a name left out: the letters, the spaces of the folds apart.
+    const letters = (text: string) => text.replace(/\s/g, "");
+    expect(marks).toHaveLength(2);
+    for (const [rank, name] of names.entries()) {
+      expect(letters(marks[rank]?.label.formatter() ?? "")).toContain(letters(name));
+      expect(marks[rank]?.label.formatter()).not.toContain("…");
+    }
+    expect(saved[0]?.download).toBe("cpi-evolution-PRJ-001.png");
   });
 });

@@ -772,9 +772,9 @@ export interface ChartProps {
   readonly note?: ReactNode;
   /**
    * The option of the chart in a palette — memoised by the caller: a new function draws the
-   * chart anew.
+   * chart anew; `exported` when it draws the image.
    */
-  readonly option: (palette: ChartPalette) => ChartOption;
+  readonly option: (palette: ChartPalette, exported?: boolean) => ChartOption;
   /** The values of the chart, as a table: shown on demand under the drawing. */
   readonly children: ReactNode;
   /**
@@ -940,7 +940,7 @@ export function Chart({
     const tokens = probes.current;
     if (exported !== undefined && tokens !== null) {
       const palette = readPalette(tokens, patterns);
-      exportPng(option(palette), palette, exported());
+      exportPng(option(palette, true), palette, exported());
     }
   };
 
