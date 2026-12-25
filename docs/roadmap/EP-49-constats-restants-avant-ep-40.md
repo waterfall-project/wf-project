@@ -591,7 +591,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7319, #7390
 - **opérations** : aucune
 - **issue** : #7363
