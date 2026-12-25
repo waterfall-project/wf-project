@@ -2,7 +2,7 @@
 id: EP-40
 titre: Le service ne sature plus sur le jeu de référence — le témoin qui se charge dans son délai, la saturation diagnostiquée puis corrigée, les lectures tenues dans leur partition, et les outils de mesure
 statut: prêt
-depend_de: EP-13, EP-36
+depend_de: EP-13, EP-36, EP-49
 famille: front, back
 issue:
 ---
