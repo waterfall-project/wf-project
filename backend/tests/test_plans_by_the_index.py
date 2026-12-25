@@ -197,12 +197,29 @@ def test_the_tasks_that_bear_an_element_are_asked_by_its_index_and_their_nodes_b
         analyse(connection, tasks, nodes)
         bear(missed)
     mark(stage, revision)
+    # The settings the question is sent under, each held by name: the plan of a partition as small
+    # as this one does not change when the hash or the merge join is left to the planner.
+    names = ("jit", "enable_seqscan", "enable_hashjoin", "enable_mergejoin")
+    sent_under: list[tuple[str, ...]] = []
+
+    def hear(_connection: Any, cursor: Any, statement: str, *_: Any) -> None:
+        if "JOIN task ON" in statement:
+            shown = (cursor.connection.execute(f"SHOW {name}").fetchone()[0] for name in names)
+            sent_under.append(tuple(shown))
+
     with stage.database.transaction() as session:
         set_on(session)
-        with generic_plans(stage.database.engine, "JOIN task ON") as plans:
-            cited = [work_breakdown_item_cited(session, each) for each in (held[0], missed, free)]
+        event.listen(stage.database.engine, "before_cursor_execute", hear)
+        try:
+            with generic_plans(stage.database.engine, "JOIN task ON") as plans:
+                cited = [
+                    work_breakdown_item_cited(session, each) for each in (held[0], missed, free)
+                ]
+        finally:
+            event.remove(stage.database.engine, "before_cursor_execute", hear)
         assert settings_of(session) == {"on"}
     assert cited == [True, True, False]
+    assert sent_under == [("off", "off", "off", "off")] * len(cited)
     assert len(plans) == len(cited)
     for plan in plans:
         of_tasks, of_nodes = reads(plan, tasks), reads(plan, nodes)

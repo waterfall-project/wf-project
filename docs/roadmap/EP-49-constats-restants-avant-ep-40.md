@@ -468,19 +468,24 @@ qui se recoupent :
 | `category_is_employed` (`core/estimate/interface/employment.py`) | `estimate_line.cost_category_id`, d'un `unnest` | une existence par catégorie | **retenue** : `BY_THE_INDEX` (#7341) |
 | `_has_tasks` (`core/planning/interface/skeleton.py`) | `node.structure_id` et `kind`, des paramètres | une existence | **retenue** : `BY_THE_INDEX`, par l'index unique de `node` qui s'ouvre par `structure_id` |
 | `work_breakdown_item_cited` (`core/planning/interface/work_breakdown.py`) | `task.work_package_id` ou `task.order_item_id`, un paramètre ; `node` joint sur sa clé | une tâche au plus par structure | **retenue** : `BY_THE_ELEMENTS`, par les index des deux colonnes puis la clé de `node` |
-| `tasks_left_idle` (`core/planning/interface/reference.py`) | `node.structure_id` parmi une liste, et `kind`, des paramètres | toutes les tâches des structures en cours : la partition presque entière d'un projet jeune | écartée, **à trancher** |
-| `largest_current_revision_nodes` (`core/planning/interface/inventory.py`) | `node.project_id` et `revision_id`, d'un `unnest` | le compte des nœuds de chaque révision en cours, devis propres entiers compris | écartée, **à trancher** |
+| `tasks_left_idle` (`core/planning/interface/reference.py`) | `node.structure_id` parmi une liste, et `kind`, des paramètres | toutes les tâches des structures en cours : la partition presque entière d'un projet jeune | écartée, **à trancher** (#7395) |
+| `largest_current_revision_nodes` (`core/planning/interface/inventory.py`) | `node.project_id` et `revision_id`, d'un `unnest` | le compte des nœuds de chaque révision en cours, devis propres entiers compris | écartée, **à trancher** (#7396) |
 | `kept_documents_of` (`core/indicators/interface/portfolio.py`) | `revision_indicator.revision_id` parmi une liste, un paramètre | les documents d'une révision par projet | écartée : partition petite ; et l'index chercherait chaque révision demandée dans chaque partition, trois cents fois trois cents |
 | `unreviewed` (`core/risks/surveying.py`) | `risk_evaluation` et `risk_review`, par projet et révision, d'un `VALUES` | les risques des révisions demandées | écartée : partitions petites |
 | `current_structures` (`core/revisions/interface/structures.py`) | `cost_structure`, par projet et révision, d'une jointure à `revision` | les structures de toutes les révisions en cours | écartée : partition petite |
-| `_delete_where` (`core/planning/interface/closing.py`) | `task.node_id`, d'une jointure à `node` | les tâches supprimées | écartée : `node_id` est distinct à chaque ligne, la moyenne y est juste ; la jointure ne nomme pas le projet, constat à part |
+| `_delete_where` (`core/planning/interface/closing.py`) | `task.node_id`, d'une jointure à `node` | les tâches supprimées | écartée : `node_id` est distinct à chaque ligne, la moyenne y est juste ; la jointure ne nomme pas le projet, constat à part (#7397) |
 | `_roles_changed` (`core/estimate/interface/calendars.py`) | aucune | les rôles de toutes les lignes | écartée : sans égalité, elle lit tout quel que soit l'échantillon (EP-40, US-5400) |
 | le contrôle de clé étrangère à la suppression d'un poste ou d'un lot (`task`) | `order_item_id`, `work_package_id`, un paramètre | une existence | écartée : PostgreSQL l'écrit et la planifie lui-même ; un élément n'est porté que d'une tâche au plus par structure, la moyenne y reste faible |
 
 `bases_to_split` ne lit toutes les partitions que sans révision, ce qu'aucun appelant ne fait. Une
-*partition petite* tient sous les 30 000 lignes de l'échantillon aux volumes du §4.6.2 (cent
-quatre-vingts révisions de trente risques, soit 5 400 évaluations) : `ANALYZE` la lit entière, et n'y
-manque aucune valeur.
+*partition petite* garde, aux volumes du §4.6.2, un nombre de lignes borné à quelques milliers ou
+une douzaine de milliers : la lire entière a un coût borné, quel que soit l'échantillon. Ce n'est
+pas qu'`ANALYZE` n'y manquerait aucune valeur — une valeur écrite après l'analyse manque aux
+statistiques d'une petite partition comme d'une grande, ce que les tests du lot provoquent. Sur
+cent quatre-vingts révisions : 5 400 évaluations de trente risques ; 11 700 documents au plus dans
+`revision_indicator` pour un projet en cours de dix sous-projets, soit 65 par révision — l'estimation,
+les indicateurs et les trois courbes sur douze périmètres, le reste à engager, et les quatre
+documents du portefeuille.
 
 *Le remède.* `category_is_employed` suit le remède commun : ses réglages, inchangés, sont devenus
 `BY_THE_INDEX` de `platform/database.py`, que `_has_tasks` partage.
