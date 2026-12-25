@@ -723,7 +723,7 @@ au même essai : les deux US touchent `tools/src/wftools/chartupgrade.py` et ses
 
 ## US-5600 — Un visiteur qui arrive en IPv6 est vu sous son adresse
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7414
 - **opérations** : aucune
 - **issue** : #7431
@@ -746,6 +746,13 @@ sur `[::]`, le réseau du projet a `EnableIPv6=false`, et Keycloak lit `ipAddres
 pour une connexion IPv6. La boucle locale passe par `docker-proxy` dans les deux familles : un
 essai qui en part ne prouve rien. Si le runner ne peut pas porter l'essai, le lot rend la main par
 une question.
+
+Réalisé sur un réseau propre à la porte, `door`, que Caddy seul rejoint, et non sur le réseau par
+défaut du projet, que la conception nommait : `enable_ipv6` changé sur `waterfall_default`, Compose
+5.8.1 arrête tous les services pour recréer le réseau — les sessions de Redis perdues — et rend aux
+conteneurs qu'il ne recrée pas leur réseau sans leur nom de service, que les autres ne résolvent plus.
+Un réseau de plus ne recrée que Caddy. L'essai démarre la plateforme sans `compose.isolated.yaml`,
+dont le relais cache l'adresse du client, et y vient d'un conteneur relié à l'hôte par une paire veth.
 
 **Hors périmètre.** Le chart, où l'adresse du client dépend du contrôleur d'entrée de
 l'exploitant.

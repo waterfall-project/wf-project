@@ -304,6 +304,8 @@ paths = [
     # inside, which the trial reads at its end (US-3010).
     "deploy/compose/compose.isolated.yaml",
     "tools/src/wftools/egress.py",
+    # The user who comes to it in IPv6 (US-5600).
+    "deploy/compose/compose.ipv6.yaml",
     "deploy/compose/Caddyfile.prod",
     "deploy/compose/production.env.example",
     # The encryption between its services (US-2840): the proxy of the storage, the access to
@@ -355,7 +357,9 @@ paths = [
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
     "tools/src/wftools/production.py",
+    "tools/src/wftools/productioncommands.py",
     "tools/src/wftools/productiondoor.py",
+    "tools/src/wftools/productionipv6.py",
     "tools/src/wftools/productionmetrics.py",
     "tools/src/wftools/productionport.py",
     # The command line of Redis, which the trial reads (US-5110).
@@ -448,7 +452,9 @@ paths = [
     "tools/upgrade-known.toml",
     "tools/src/wftools/rediscommand.py",
     "tools/src/wftools/production.py",
+    "tools/src/wftools/productioncommands.py",
     "tools/src/wftools/productiondoor.py",
+    "tools/src/wftools/productionipv6.py",
     "tools/src/wftools/productionmetrics.py",
     "tools/src/wftools/productionport.py",
     # What production.py reads the sink of the names by (US-3010).

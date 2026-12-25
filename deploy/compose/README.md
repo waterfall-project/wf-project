@@ -43,8 +43,11 @@ qu'une montée demande de plus.
 
 Il faut :
 
-- une machine Linux avec Docker Engine et son greffon Compose (`docker compose version`) ;
-- un nom pour elle, que le DNS fait pointer sur son adresse publique ;
+- une machine Linux avec Docker Engine, en version 27.0 ou plus récente (`docker version`), et son
+  greffon Compose (`docker compose version`) ; une version plus ancienne demande un réglage
+  (« L'IPv6 ») ;
+- un nom pour elle, que le DNS fait pointer sur son adresse publique — un enregistrement `A`, et un
+  `AAAA` si elle a une adresse IPv6 ;
 - les ports 80 et 443 ouverts depuis Internet : Let's Encrypt vérifie le nom par le port 80, et
   Caddy y renvoie tout vers HTTPS — sauf si l'exploitant donne lui-même le certificat
   (« Le certificat de la porte ») ;
@@ -239,6 +242,40 @@ expiration, puis arrêter la plateforme et la redémarrer (`down`, sans `--volum
 [`docs/exploitation/reseau-isole.md`](../../docs/exploitation/reseau-isole.md) dit comment le
 déposer. Sans ce réglage, rien ne change.
 
+### L'IPv6
+
+La plateforme voit sous son adresse un visiteur qui arrive en IPv6, comme en IPv4 (US-5600) : c'est
+celle que Keycloak inscrit dans ses événements, et celle qu'un bannissement par adresse vise. Le
+réseau `door`, que Caddy seul rejoint, a pour cela l'IPv6 : Docker y traduit une connexion aux ports
+80 et 443 sans en changer l'origine. Les autres services se joignent en IPv4, comme avant.
+
+- **Docker Engine 27.0 ou plus récent** : il choisit seul les adresses du réseau, privées (ULA), et
+  pose ses règles de pare-feu en IPv6. Rien n'est à écrire dans `/etc/docker/daemon.json`. Le paquet
+  `docker.io` de Debian 13 est en 26.1 : Docker se prend dans son dépôt officiel.
+- **Un Docker plus ancien** ne sait pas créer ce réseau, et `up` s'arrête sur
+  `could not find an available, non-overlapping IPv6 address pool`. `WATERFALL_IPV6=false` dans
+  `.env` crée le réseau sans IPv6 : la plateforme démarre et sert comme avant la 0.4.1, et un
+  visiteur en IPv6 y est vu sous l'adresse de la passerelle de Docker. Ne publier alors qu'un
+  enregistrement `A`.
+- **Une machine sans IPv6** — sans adresse IPv6, ou l'IPv6 éteint par
+  `net.ipv6.conf.all.disable_ipv6=1` — n'a rien à régler : la plateforme démarre et sert en IPv4. Un
+  noyau démarré avec `ipv6.disable=1` ne convient pas, et ne convenait pas à la 0.4.0 : Garage, qui
+  écoute sur `[::]`, n'y démarre pas, quel que soit `WATERFALL_IPV6`.
+- **Le pare-feu.** Docker publie 80 et 443 hors de portée d'`ufw`, en IPv6 désormais comme en IPv4 :
+  une règle d'`ufw` qui refuse ces ports en IPv6 n'a plus d'effet, et se retire. Le filtrage
+  d'une adresse passe par la chaîne `DOCKER-USER`, d'`iptables` et d'`ip6tables`.
+- **L'adresse IPv6 de la machine.** Un réseau de Docker en IPv6 fait de la machine un routeur
+  (`net.ipv6.conf.all.forwarding=1`), et le noyau n'écoute alors plus les annonces de son routeur
+  (RA). Rien à faire si l'adresse est fixe, ni si `systemd-networkd` lit ces annonces lui-même,
+  comme dans l'image de Debian 13 pour les hébergeurs. Si c'est le noyau qui les lit — `ip -6 route
+  show default` porte `proto ra` et `/proc/sys/net/ipv6/conf/<interface>/accept_ra` vaut 1 —, la
+  machine perdrait sa route IPv6 : y mettre `net.ipv6.conf.<interface>.accept_ra=2`, par
+  `/etc/sysctl.d`, avant de démarrer la plateforme.
+
+Pour le vérifier, depuis une autre machine — la boucle locale ne prouve rien, `docker-proxy` la sert
+toujours depuis la passerelle — : se tromper de mot de passe en IPv6, puis lire `ipAddress` dans la
+dernière ligne de `docker compose -f compose.prod.yaml logs keycloak | grep LOGIN_ERROR`.
+
 ### La limite de débit de `/login`
 
 Chaque requête `GET /login` sans session commence une connexion : le front en garde la demande
@@ -375,6 +412,12 @@ L'ordre des migrations et des instances d'une montée, et ce que le journal dit 
    docker compose -f compose.prod.yaml pull
    docker compose -f compose.prod.yaml up --detach --wait
    ```
+
+   Depuis la 0.4.0 ou une version plus ancienne, `up` crée le réseau `waterfall_door` et recrée Caddy,
+   qui le rejoint : la porte ne répond pas pendant une à deux secondes. Aucun autre réseau ne change,
+   et ce changement ne redémarre aucun autre service. Un Docker antérieur à 27.0 arrête `up` sur ce
+   réseau avant tout arrêt : la plateforme en place sert toujours, et « L'IPv6 » dit le réglage à
+   poser.
 
 Le service `components` contrôle d'abord les composants (`waterfall-check-components`, WF-CMP-0020-A) :
 PostgreSQL en version majeure 18 et réglé pour au moins 1 024 verrous par transaction, Redis en
@@ -742,8 +785,11 @@ HTTP renvoie à la même page sur l'adresse publiée, port compris, que HTTPS r�
 autres en-têtes de Caddy, que la console de Keycloak et le royaume `master` répondent 404, et que le premier administrateur fixe son mot de passe par le lien, se
 connecte par le front et Keycloak et que le front le nomme ; avec `WATERFALL_TRIAL_RESTORATION=1`,
 il demande à l'API une sauvegarde puis sa restauration, qu'il suit par la sonde de vie jusqu'à
-`ok` — la chaîne la demande, un essai sur un poste peut la laisser de côté ; puis il retire la
-plateforme et ses volumes. Ses secrets viennent de l'environnement, comme `production.env.example` les nomme.
+`ok` — la chaîne la demande, un essai sur un poste peut la laisser de côté ; avec
+`WATERFALL_TRIAL_IPV6=1`, que la chaîne demande aussi et qui veut `sudo` sans mot de passe, il
+redémarre la plateforme sans son isolement, y fait refuser une connexion venue en IPv6 d'une autre
+adresse que la boucle locale, et lit cette adresse dans l'événement de Keycloak
+(`wftools.productionipv6`) ; puis il retire la plateforme et ses volumes. Ses secrets viennent de l'environnement, comme `production.env.example` les nomme.
 
 ## Les parcours d'une version
 
