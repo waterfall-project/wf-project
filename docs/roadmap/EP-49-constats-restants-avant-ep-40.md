@@ -147,7 +147,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #6401 | les tests de v0.3.0 attendent une ressource née à `lock_version` 0 | US-5580 |
 | #6410 | les motifs des entrées #6401 de `migrations-known.toml` reconnaîtraient un échec d'une autre cause | US-5580 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
-| #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat et admet tout suffixe | US-5590 |
+| #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat | US-5590 |
 | #7280 | `run_command` de `slots.py` peut perdre un signal reçu juste avant `waitpid` ; `lock_waiting` de même | US-5590 |
 | #7284 | l'essai de mise à jour : deux tolérances réunies admettent plus que chacune | US-5590 |
 
@@ -170,7 +170,157 @@ Décisions de l'auteur du 2026-12-25, au cadrage :
 
 ## Conception
 
-À écrire à l'étape 2 du cadrage, une fois les US validées.
+Écrite le 2026-12-25, contre `main` à `26392576f` — contrat 1.10.0, migration 0080, version
+0.4.0 publiée. Les fichiers nommés sont ceux de `main`.
+
+### Le principe : onze US indépendantes, aucune migration
+
+Aucune US n'attend une autre pour son code. Elles se partagent pourtant des fichiers — le contrat,
+les outils de l'essai de mise à jour, `tools/queue-known.toml` —, que le plan de lots sépare par
+« Pas avec ». Un seul ordre est imposé : le ménage de la publication (US-5580) passe en premier,
+parce que la file ne passe plus sans lui (ci-dessous).
+
+### Ce que la lecture du code a trouvé, et qui change deux US
+
+- **L'entrée de Redis de `tools/upgrade-known.toml` est périmée.** Elle vaut pour la 0.4.0 ; le tag
+  `v0.4.0` existe depuis le 2026-12-24, et `wftools.upgradeknown.judged` fait alors échouer
+  `make chart-upgrade` en la nommant, « until it is removed ». Lu dans le code, non rejoué. Tout lot
+  dont la pull request réveille la famille du chart échouerait dans la file. Son retrait entre
+  dans US-5580, à côté de celui des entrées `v0.3.0` de `tools/migrations-known.toml`, et forme le
+  premier lot.
+- **`make tracking` admet déjà un lot à suffixe de `b` à `z`** (US-5010, #6831,
+  `tools/tests/test_tracking_letters.py`). Le complément de #6726 est fait ; US-5590 n'en garde que
+  le retrait de la ligne d'un constat.
+
+### Tables et migrations
+
+Aucune. Les deux champs de l'avatar sont déjà dans `user_account` (`avatar_media_type`,
+`avatar_version`). L'élagage des couleurs lit `node` dans la partition du projet, par
+`lineage_id`, sans index nouveau : EP-40 décide de l'index `(project_id, lineage_id)` par la
+mesure d'US-5400 (EP-08 en a retiré un pour son coût d'écriture, #3954), et cette lecture n'a lieu
+qu'à l'écriture des couleurs d'un arbre, deux cents lignées au plus.
+
+US-5520 ne pose aucune statistique dans le schéma (décisions, ci-dessous).
+
+### Le contrat : la version 1.11.0
+
+Une issue « contrat », ouverte avec celles de l'EPIC, porte les deux modifications ; elle cite
+#6575 et #6712, et `docs/api/DECISIONS.md` reçoit l'entrée « La version 1.11.0 : le contrat
+d'EP-49 ».
+
+- `ActorRef` (`docs/api/components/common.yaml`) : pour `kind: user`, `has_avatar` (booléen) et
+  `avatar_version` (entier), tous deux requis, tels que `UserAccount` et `Contributor` les
+  décrivent ; `kind: platform` ne les porte pas. Un ajout de champs requis dans une réponse : un
+  client engendré d'une version antérieure les ignore. Les exemples, les fixtures de `fixtures/api/`
+  et le faux back suivent, pour toute ressource qui cite un auteur.
+- `TaskTreePreferences.colors` (`docs/api/components/schemas/access.yaml`) : la phrase « a colour
+  kept for a lineage the tree no longer has is ignored » dit désormais qu'une couleur dont la
+  lignée n'est plus dans aucune révision du projet est retirée à l'écriture, et que la borne de
+  deux cents se juge après. Aucune forme nouvelle.
+
+Le lot du contrat précède le back et le front d'US-5490 ; il régénère le client
+(`make generate-client`) et les modèles du serveur.
+
+### Modules touchés
+
+**US-5490.** `core/users/interface.py` : `Author` gagne `has_avatar` et `avatar_version`, remplis
+par ses trois lectures, qui lisent déjà `user_account` — aucune requête de plus. `api/actors.py`
+(`actor_ref`) les rend ; `api/audit.py` et `platform/audit_consultation.py` (`journal_actors`,
+`ActorNamed`), qui nomment l'auteur d'un événement sans passer par `Author`, les portent de même.
+Au front, `AccountAvatar` (`components/account/account-avatar.tsx`) se pose à côté du nom dans
+`components/audit/audit-cells.tsx` et `admin/audit-columns.tsx`, l'historique du cycle de vie de
+`projects/project-tables.tsx`, les revues de `risks/risk-detail.tsx` et
+`costs/import-columns.tsx` ; l'adresse de l'image porte `avatar_version`, comme dans les listes de
+comptes.
+
+**US-5500.** `core/planning/interface/task_tree.py` expose une lecture : parmi des lignées
+données, celles qu'un nœud du projet porte encore, toutes révisions confondues. `core/users` ne lit
+pas `node` : c'est `api/me.py`, qui appelle déjà `change_preferences`, qui demande cette lecture
+pour chaque projet dont l'écriture envoie les couleurs, et passe à `core/users` les couleurs à
+garder ; `merged` (`core/users/personal.py`) juge la borne sur ce qui reste. L'écriture d'autres
+préférences ne lit rien de plus. Le faux back n'élague pas : il n'a pas de révisions à lire.
+
+**US-5510.** `deploy/helm/waterfall/templates/postgres.yaml` et `restore-test.yaml`, `values.yaml`
+(`postgresql.sharedMemory`), `tools/tests/test_chart.py` — le commit `5122712c2` retiré de #7333
+se reprend tel quel. `tools/upgrade-known.toml` et `wftools.upgradeknown` admettent un second
+composant, `postgres` : le remplacement de son pod et les requêtes qui disent la base indisponible
+pendant ce remplacement, et rien d'autre ; aucune session n'est perdue, donc aucune reconnexion.
+L'entrée nomme la version 0.4.1, celle que le plan des versions donne aux constats ; si l'auteur en
+publie une autre, l'entrée la suit. `docs/exploitation/mise-a-jour.md`,
+`docs/exploitation/postgresql-fourni.md` et la note de la version le disent.
+
+**US-5520.** Le remède commun est `planned_with` (`platform/database.py`), que #7341 a posé pour
+`category_is_employed` (`core/estimate/interface/employment.py`) : chaque requête recensée
+s'exécute sous les réglages qui la tiennent à son index, locaux à la transaction. Le recensement
+se fait par lecture des requêtes qui joignent ou filtrent une table partitionnée par projet sans
+nommer une partition, avec une égalité sur une valeur venue d'un `unnest`, d'une jointure ou d'un
+paramètre. Chaque requête retenue reçoit un test de plan sur une partition analysée dont
+l'échantillon manque une valeur, comme celui de #7341. `docs/dev/sql.md` décrit le piège.
+
+**US-5530.** `tools/src/wftools/releasepaths.py` donne aux parcours `E2E_RELEASE_RESOLVE`, que
+Chromium reçoit par `--host-resolver-rules` ; le client d'API de Playwright (`request`), lui,
+résout `waterfall.localhost` par le résolveur du système. Hypothèse, que le lot établit d'abord :
+le runner ne résout pas toujours un nom en `.localhost`. La correction donne au client d'API la
+même résolution qu'au navigateur, dans le harnais des parcours et non dans le système du runner.
+Si la cause établie est autre, le lot la dit dans son issue avant de corriger.
+
+**US-5540, US-5550.** Le front seul : `components/workload/`, `components/indicators/index-chart.tsx`,
+`components/chart/`, et quatre pages de `frontend/help/`.
+
+**US-5560.** Des tests seuls, du back et du front ; aucune ligne de production.
+
+**US-5570.** `backend/measure/__main__.py` crée le dossier du rapport avant de mesurer. Le
+chargement du jeu de référence (`load-reference`) juge l'amorçage avant la base et refuse sous un
+code propre, que la cible `service-reference` du `Makefile` traduit en nommant
+`make service-install`.
+
+**US-5580.** `tools/src/wftools/coverage.py` écrit dans `GITHUB_STEP_SUMMARY` les totaux et les
+écarts, la matrice entière dans le fichier de `--output`, que `ci.yml` dépose en artefact.
+`tools/paths.toml` : la liste `shared` se réduit d'après le relevé ; `tools/tests/test_families.py`
+garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools/upgrade-known.toml`
+et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
+
+**US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
+retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
+sans fenêtre où un signal se perd ; `chartupgrade.py` (`Upgrade.under_load`) et
+`upgradeknown.py`, pour le décompte des refus de la fenêtre.
+
+### Fichiers proches de leur limite
+
+`tools/tests/test_tracking.py` fait 998 lignes, `tools/src/wftools/slots.py` 972 et
+`tools/tests/test_chartrestoretest.py` 969, pour une limite de 1 000 (`make sources`). Le lot qui y
+ajoute d'abord en sort une part : les tests de l'option nouvelle de `make tracking` vont dans un
+fichier à eux, comme `test_tracking_letters.py` ; l'attente sans fenêtre de `slots.py` dans un
+module à elle.
+
+### Ordre de construction
+
+1. US-5580, le ménage de la publication : les entrées périmées de `upgrade-known.toml` et de
+   `migrations-known.toml`. Rien ne passe la file avant lui.
+2. Le contrat 1.11.0 (US-5490, US-5500), puis le back et le front d'US-5490, et US-5500.
+3. Le reste, sans ordre : US-5510 à US-5570, les autres parts d'US-5580, US-5590. US-5510 et la
+   part de #7284 d'US-5590 touchent les mêmes fichiers de l'essai de mise à jour et ne se livrent
+   pas ensemble.
+
+### Décisions
+
+| Décision | Option écartée, et pourquoi |
+|---|---|
+| #6712 : élagage au service (auteur, 2026-12-25) | un retrait offert à l'écran : l'utilisateur devrait comprendre pourquoi la borne est atteinte |
+| #6712 : seule une lignée absente de toutes les révisions est élaguée (auteur, 2026-12-25) | l'absence de la révision la plus récente : une révision marquée perdrait les couleurs des tâches supprimées depuis, contre `WF-PLA-0110-A` |
+| #6712 : l'élagage se fait à l'écriture des couleurs, appelé par `api/me.py` | dans `core/users`, qui lirait `node` hors de l'interface de `core/planning` ; une tâche de fond, pour un geste rare |
+| #6712 : aucun index de `node` par sa lignée | le créer ici : EP-40 le décide par la mesure (US-5400), EP-08 en ayant retiré un pour son coût d'écriture (#3954) |
+| #7345 : la 0.4.1 redémarre PostgreSQL une fois, annoncé (auteur, 2026-12-25) — **contre** la décision du 2026-11-26 (#4089), comme Redis dans la 0.4.0 | une montée sans interruption : aucune piste pour une instance unique |
+| #7345 : l'entrée connue nomme un composant, `postgres`, et n'admet que son remplacement | une entrée générale « composant de données » : elle admettrait un redémarrage de Redis non décidé |
+| #7344 : `planned_with` sur chaque requête recensée, avec son test de plan | fixer `n_distinct` : il se pose partition par partition, sur des partitions créées à chaque projet ; relever la cible de statistiques ou des statistiques étendues : le tirage reste un tirage, la chaîne passerait ou non selon lui |
+| #7342 : la résolution est donnée au client d'API par le harnais | une ligne de `/etc/hosts` posée par le workflow : le poste d'un développeur garderait le défaut ; une relance : contre la règle des instabilités |
+| #6575 : `has_avatar` et `avatar_version` requis dans `ActorRef` pour un compte | facultatifs : le front devrait traiter leur absence, que le service ne produit jamais |
+| #6997 : la liste `shared` réduite d'après un relevé (auteur, 2026-12-25) | fermer sans suite, la CI gardant la sélection entière |
+| #7253 : marquer `heavy` maintenant (auteur, 2026-12-25) | attendre US-5370 d'EP-40 |
+| #7284 : les refus de la fenêtre comptent (auteur, 2026-12-25) | assumer la tolérance et l'écrire |
+| #7327 : la limite écrite dans le guide (auteur, 2026-12-25) | garder l'artefact plusieurs jours : une image de Keycloak stockée par passage |
+| #7335 : refuser en nommant `make service-install` (auteur, 2026-12-25) | amorcer d'office : une cible qui écrit plus que son nom ne dit |
+| Le retrait de l'entrée de Redis de `upgrade-known.toml` entre dans US-5580, en premier lot | l'attendre d'US-5510 : la file resterait fermée aux lots du chart d'ici là |
 
 ---
 
@@ -428,6 +578,7 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7330) : le commentaire de l'entrée « Maven Central, préchauffage de build-keycloak suspendu » se lit sans que la parenthèse se rattache à la mauvaise phrase.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
+- propre à l'US (conception, 2026-12-25) : l'entrée de Redis de `tools/upgrade-known.toml`, périmée depuis le tag `v0.4.0`, est retirée, et `make chart-upgrade` passe sans écart connu.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
@@ -451,7 +602,7 @@ et à un signal mal tombé, **afin de** ne pas reprendre à la main ce qu'ils au
 **Critères d'acceptation.**
 
 - propre à l'US (#6726) : `.claude/agents/epic-deliverer.md` fait écrire à chaque livreur ses fichiers temporaires dans un sous-répertoire du scratchpad au nom de son lot.
-- propre à l'US (#6726) : `make tracking` retire la ligne d'un constat de « Constats ouverts », par une option, et admet un lot à tout suffixe d'une lettre (`b`, `c`, …) ; chacun a son test, et `docs/dev/agents.md` comme le README de la roadmap disent l'option.
+- propre à l'US (#6726) : `make tracking` retire la ligne d'un constat de « Constats ouverts », par une option, avec son test ; `docs/dev/agents.md` comme le README de la roadmap disent l'option. Le lot à suffixe de `b` à `z`, que le complément de l'issue demandait, est déjà admis (US-5010, #6831).
 - propre à l'US (#7280) : un signal reçu par `run_command` de `slots.py` juste avant l'attente du fils est relayé, et un SIGINT reçu par `lock_waiting` de `heavyturns.py` juste avant la prise du verrou est traité sans attendre le verrou ; un test échoue sans la correction, pour l'un et pour l'autre.
 - propre à l'US (#7284, décision de l'auteur du 2026-12-25) : dans `Upgrade.under_load`, les refus de cache que la fenêtre de remplacement a sortis comptent dans la comparaison aux sessions perdues : l'assemblage n'admet pas plus que l'entrée connue seule.
 - propre à l'US (#7284) : un test attend `ProductionError` pour un refus de cache après la fenêtre, affirme la reconnexion, et porte la marque d'US-4860b à côté de celle d'US-5110.
