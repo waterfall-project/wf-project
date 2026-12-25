@@ -6,9 +6,11 @@ A family of checks runs a target of the Makefile in its workflow, and whatever t
 harness of Playwright start besides; those targets run modules of wftools and scripts that import
 them. Each module and each script must wake the family, or a pull request could weaken a check
 without the chain running it (tools/paths.toml). So must what those checks judge by: the thresholds,
-the tolerances and the rules they read. Read from the Makefile, the workflows, the imports and the
-paths the modules name, never declared a second time, but for what a command finds by itself
-(`FOUND_BY_ITSELF`).
+the tolerances and the rules they read; and so must the tests they play, with their helpers and
+their conftest. Read from the Makefile, the workflows, the marks, the imports and the paths the
+modules name, never declared a second time, but for what a command finds by itself
+(`FOUND_BY_ITSELF`), the tests a module starts (`PLAYED_BY_A_MODULE`) and what is left asleep, each
+with its reason (`NOT_READ`, `NOT_RELIED_ON`, `ASLEEP_BY_CHOICE`).
 """
 
 import ast
@@ -16,6 +18,7 @@ import dataclasses
 import functools
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -48,7 +51,7 @@ def makefile() -> tuple[str, dict[str, str], dict[str, tuple[list[str], list[str
                 rules[current][1].append(line)
             continue
         current = None
-        if defined := re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:?=\s*(.*)$", line):
+        if defined := re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*[:?]?=\s*(.*)$", line):
             variables[defined.group(1)] = defined.group(2)
         elif (rule := re.match(r"^([a-z][a-z0-9-]*):([^=#]*)(?:#.*)?$", line)) and not re.match(
             r"\s*export\b", rule.group(2)
@@ -78,7 +81,7 @@ def played(targets: list[str]) -> set[str]:
 
     Both tiers are counted: the prerequisites of `full-else` and `full-only` alike.
     """
-    _, _, rules = makefile()
+    _, variables, rules = makefile()
     pending, seen = list(targets), set[str]()
     while pending:
         target = pending.pop()
@@ -86,7 +89,7 @@ def played(targets: list[str]) -> set[str]:
             continue
         seen.add(target)
         prerequisites, recipe = rules[target]
-        pending += re.findall(r"[a-z][a-z0-9-]+", " ".join(prerequisites))
+        pending += re.findall(r"[a-z][a-z0-9-]+", expand(" ".join(prerequisites), variables))
         for line in recipe:
             for called in re.findall(r"\$\(MAKE\)([^;&|]*)", line):
                 pending += re.findall(r"[a-z][a-z0-9-]+", called)
@@ -164,8 +167,13 @@ NOT_READ = {
 }
 
 
+# Where the files lie that a check judges by: the settings of the tools, and the specification,
+# whose requirements the inventory of the contract confronts it with (`make inventory`).
+JUDGED_BY = ("tools/", "docs/spec/")
+
+
 def named(path: Path) -> set[str]:
-    """Return the files of tools/ a module names by their path, `REPOSITORY / "tools" / …`.
+    """Return the files a check judges by that a module names, `REPOSITORY / "tools" / …`.
 
     The expression is read, not the text: a module may speak of a file it does not open.
     """
@@ -181,7 +189,7 @@ def named(path: Path) -> set[str]:
 
     tree = ast.parse(path.read_text(encoding="utf-8"))
     found = {"/".join(parts(node) or ()) for node in ast.walk(tree) if isinstance(node, ast.BinOp)}
-    return {name for name in found if name.startswith("tools/") and (REPOSITORY / name).is_file()}
+    return {name for name in found if name.startswith(JUDGED_BY) and (REPOSITORY / name).is_file()}
 
 
 def played_recipes(targets: list[str]) -> str:
@@ -206,26 +214,158 @@ def settings(family: paths.Family) -> set[str]:
     return {name for name in found if (family.name, name) not in NOT_READ}
 
 
-def borrowed(family: paths.Family) -> set[str]:
-    """Return the modules of wftools that the tests of the back a family plays take.
+# The tests a module of the tools starts by itself, which no recipe says.
+PLAYED_BY_A_MODULE = {
+    # `migrationbackup.RESTORED`: the backup of the last version, restored then migrated.
+    "migrations": ("backend", "backend/tests/test_earlier_backup.py"),
+}
 
-    Those it imports, and the plugins of Pytest it names.
+# The families whose tests take helpers that do not wake them, by choice.
+ASLEEP_BY_CHOICE = {
+    # Full tier only, on a runner of its own, and woken by the migrations and its own tools alone
+    # (tools/paths.toml): the helpers of the tests of the back, which change with its code, would
+    # make each lot of the back pay it.
+    "migrations": "woken by the migrations and its own tools alone",
+}
+
+CONFTEST = "tools/tests/conftest.py"
+# The modules of wftools the conftest of the tools takes for the tests of the tools family alone,
+# which no other family relies on, though it plays tests beside that conftest.
+NOT_RELIED_ON = {
+    # The generation of the fake back, kept once a session: neither the tests of the chart nor
+    # those of the directory read it.
+    ("chart", "mockdata"),
+    ("chart", "mockvolumes"),
+    ("keycloak", "mockdata"),
+    ("keycloak", "mockvolumes"),
+    # The ports of the door, for the tests of the trial of the production (`TRIAL_MODULES`), which
+    # those of the directory are not.
+    ("keycloak", "productionport"),
+}
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Written:
+    """What a file of tests writes: the names it imports, its marks, the modules it names."""
+
+    imports: frozenset[str]
+    marks: frozenset[str]
+    tools: frozenset[str]
+
+
+@functools.cache
+def written(file: str) -> Written:
+    """Read a file of tests, once a session.
+
+    The modules of wftools it names in a string count too: a plugin of Pytest is named so.
     """
-    if not re.search(r"cd backend &&.*\bpytest\b", played_recipes(entries(family))):
-        return set()
+    imports: set[str] = set()
+    marks: set[str] = set()
+    tools: set[str] = set()
+    for node in ast.walk(ast.parse((REPOSITORY / file).read_text(encoding="utf-8"))):
+        match node:
+            case ast.Import():
+                imports |= {alias.name for alias in node.names}
+            case ast.ImportFrom(module=str(module)):
+                imports |= {module, *(f"{module}.{alias.name}" for alias in node.names)}
+            case ast.Attribute(value=ast.Attribute(attr="mark") | ast.Name(id="mark")):
+                marks.add(node.attr)
+            case ast.Constant(value=str(text)) if re.fullmatch(r"wftools\.\w+", text):
+                tools.add(text)
+            case _:
+                pass
+    named_modules = {name for name in imports | tools if name.startswith("wftools.")}
+    return Written(
+        imports=frozenset(name for name in imports if name.split(".")[0] != "wftools"),
+        marks=frozenset(marks),
+        tools=frozenset(name.split(".")[1] for name in named_modules),
+    )
+
+
+@functools.cache
+def files_of_tests(project: str) -> frozenset[str]:
+    """Return the Python files under the tests of a project, their helpers included."""
+    return frozenset(
+        path.relative_to(REPOSITORY).as_posix()
+        for path in (REPOSITORY / project / "tests").rglob("*.py")
+    )
+
+
+def marked(project: str, mark: str | None) -> set[str]:
+    """Return the files of tests of a project that write a mark, all of them without a mark."""
+    files = {file for file in files_of_tests(project) if Path(file).name.startswith("test_")}
+    return {file for file in files if mark is None or mark in written(file).marks}
+
+
+@functools.cache
+def pytest_options(project: str) -> dict[str, Any]:
+    """Return the settings of Pytest of a project."""
+    text = (REPOSITORY / project / "pyproject.toml").read_text(encoding="utf-8")
+    return tomllib.loads(text)["tool"]["pytest"]["ini_options"]
+
+
+@functools.cache
+def beside(project: str, path: str) -> frozenset[str]:
+    """Return the helpers a file of tests imports, and the conftest that apply to it.
+
+    A helper is found where Pytest looks: beside the file, at the root of the tests, and in the
+    `pythonpath` of the project.
+    """
+    tests = REPOSITORY / project / "tests"
+    file = REPOSITORY / path
+    added = pytest_options(project)["pythonpath"]
+    roots = {file.parent, tests, *((REPOSITORY / project / each).resolve() for each in added)}
+    modules = [name.replace(".", "/") for name in written(path).imports]
+    found = {
+        root / candidate
+        for root in roots
+        for module in modules
+        for candidate in (f"{module}.py", f"{module}/__init__.py")
+    }
+    found |= {folder / "conftest.py" for folder in file.parents if folder.is_relative_to(tests)}
+    return frozenset(each.relative_to(REPOSITORY).as_posix() for each in found if each.is_file())
+
+
+def runs_of_pytest(family: paths.Family) -> set[tuple[str, str | None]]:
+    """Return the projects whose tests a family plays, each with the mark that selects them."""
+    return {
+        (run.group(1), mark.group(1) if (mark := re.search(r" -m (\w+)", run.group(2))) else None)
+        for run in re.finditer(r"\bcd (\w+) &&.*\bpytest\b(.*)", played_recipes(entries(family)))
+    }
+
+
+def played_tests(family: paths.Family) -> set[str]:
+    """Return the files of tests a family plays, with their helpers and their conftest."""
+    pending = [
+        (project, file)
+        for project, mark in runs_of_pytest(family)
+        for file in marked(project, mark)
+    ]
+    if family.name in PLAYED_BY_A_MODULE:
+        pending.append(PLAYED_BY_A_MODULE[family.name])
+    found: set[str] = set()
+    while pending:
+        project, file = pending.pop()
+        if file not in found:
+            found.add(file)
+            pending += [(project, helper) for helper in beside(project, file)]
+    return found
+
+
+def borrowed(family: paths.Family) -> set[str]:
+    """Return the modules of wftools that the tests a family plays take, imports included."""
     modules: set[str] = set()
-    for path in sorted((REPOSITORY / "backend" / "tests").rglob("*.py")):
-        if not family.is_touched_by(path.relative_to(REPOSITORY).as_posix()):
-            continue
-        modules |= set(imported(path))
-        modules |= {
-            node.value.removeprefix("wftools.")
-            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-            if isinstance(node, ast.Constant)
-            and isinstance(node.value, str)
-            and re.fullmatch(r"wftools\.\w+", node.value)
-        }
+    for file in played_tests(family):
+        spared = {module for name, module in NOT_RELIED_ON if name == family.name}
+        modules |= written(file).tools - (spared if file == CONFTEST else set())
     return closure(modules, set())
+
+
+def relied_on(family: paths.Family) -> set[str]:
+    """Return what must wake a family beside the tools it runs: its rules and its tests."""
+    if family.name in ASLEEP_BY_CHOICE:
+        return settings(family)
+    return settings(family) | played_tests(family) | borrowed(family)
 
 
 def workflow(path: Path) -> dict[Any, Any]:
@@ -277,19 +417,20 @@ def test_each_family_wakes_on_the_tools_its_checks_run() -> None:
 
 
 def unwoken(declaration: paths.Declaration) -> list[str]:
-    """Return what a family judges by, or its tests of the back take, that would not wake it."""
+    """Return what a family judges by, its tests or what they take, that would not wake it."""
     return [
         f"{family.name}: {path}"
         for family in declaration.families
-        for path in sorted(settings(family) | borrowed(family))
+        for path in sorted(relied_on(family))
         if not wakes(declaration, family, path)
     ]
 
 
 @pytest.mark.story("US-5580")
 def test_each_family_wakes_on_what_its_checks_judge_by() -> None:
-    # [US-5580] #6997: a threshold lowered, a tolerance added, a rule left out, a line of the back
-    # that a test compares to a constant of the tools.
+    # [US-5580] #6997: a threshold lowered, a tolerance added, a rule left out, an assertion
+    # removed from a test or from its helper, a line of the back that a test compares to a constant
+    # of the tools.
     assert unwoken(paths.read()) == []
 
 
@@ -312,6 +453,22 @@ def test_each_family_wakes_on_what_its_checks_judge_by() -> None:
         ("back", "tools/src/wftools/mockexchanges.py", "tools/src/wftools/mock*.py"),
         ("front", "tools/e2e-durations.json", None),
         ("service", "tools/e2e-service-durations.json", None),
+        ("contract", "docs/spec/waterfall-spec.md", None),
+        # The tests of a mark, their helpers — one that is itself a file of tests —, the conftest
+        # they are played beside, and what guards the images they start.
+        ("chart", "tools/tests/test_chartlocations.py", None),
+        ("chart", "tools/tests/test_workbook_limits.py", None),
+        ("chart", "tools/tests/test_transport_trial.py", None),
+        ("chart", "tools/tests/dashboards.py", None),
+        ("chart", "tools/tests/conftest.py", None),
+        ("chart", "tools/src/wftools/mirror.py", None),
+        ("keycloak", "tools/tests/test_openldap_entrypoint.py", None),
+        ("keycloak", "tools/tests/dockerdaemon.py", None),
+        ("keycloak", "tools/tests/imageguard.py", None),
+        ("keycloak", "tools/src/wftools/mirror.py", None),
+        ("keycloak", "backend/tests/test_keycloak_sign_in.py", "backend/tests/test_keycloak_*.py"),
+        ("keycloak", "backend/tests/keycloak_support.py", None),
+        ("keycloak", "backend/tests/realm.py", None),
     ],
 )
 def test_what_a_family_judges_by_taken_out_of_its_paths_is_named(
@@ -325,6 +482,54 @@ def test_what_a_family_judges_by_taken_out_of_its_paths_is_named(
     kept = tuple(each for each in family.paths if each != taken)
     narrowed = dataclasses.replace(family, paths=kept)
     assert f"{name}: {path}" in unwoken(dataclasses.replace(declaration, families=(narrowed,)))
+
+
+@pytest.mark.story("US-5580")
+def test_the_tests_a_family_plays_are_read_from_its_marks_and_their_imports() -> None:
+    # [US-5580] The guard above is only as good as what it reads.
+    by_name = {family.name: family for family in paths.read().families}
+    assert runs_of_pytest(by_name["chart"]) == {("tools", "chart")}
+    assert runs_of_pytest(by_name["keycloak"]) == {("tools", "openldap"), ("backend", "keycloak")}
+    assert runs_of_pytest(by_name["tools"]) == {("tools", None)}
+    assert runs_of_pytest(by_name["back"]) == {("backend", None)}
+    chart = played_tests(by_name["chart"])
+    # One test of the file is marked; one of its helpers is a file of tests played elsewhere.
+    assert {"tools/tests/test_isolated.py", "tools/tests/test_supervision.py", CONFTEST} <= chart
+    assert "tools/tests/test_chartreplay.py" not in chart
+    keycloak = played_tests(by_name["keycloak"])
+    assert {"backend/tests/realm.py", "backend/tests/conftest.py", CONFTEST} <= keycloak
+    assert "backend/tests/examples/conftest.py" not in keycloak
+    assert "backend/tests/examples/conftest.py" in played_tests(by_name["back"])
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("project", ["tools", "backend"])
+def test_a_mark_a_project_leaves_out_is_played_by_a_family(project: str) -> None:
+    # [US-5580] The tests of the tools leave out those of the chart: were no family to select them,
+    # they would be played nowhere.
+    left_out = set(re.findall(r"not (\w+)", " ".join(pytest_options(project)["addopts"])))
+    runs = {run for family in paths.read().families for run in runs_of_pytest(family)}
+    assert left_out
+    assert {(project, mark) for mark in left_out} <= runs
+    # A mark written in a helper would escape the reading of the files of tests.
+    helpers = files_of_tests(project) - marked(project, None)
+    assert [file for file in sorted(helpers) if written(file).marks & left_out] == []
+
+
+@pytest.mark.story("US-5580")
+def test_what_is_left_asleep_is_still_there_to_leave() -> None:
+    # [US-5580] An exception that no longer excepts anything goes.
+    declaration = paths.read()
+    by_name = {family.name: family for family in declaration.families}
+    for name in ASLEEP_BY_CHOICE:
+        family = by_name[name]
+        woken = {file for file in played_tests(family) if wakes(declaration, family, file)}
+        assert PLAYED_BY_A_MODULE[name][1] in woken
+        assert played_tests(family) - woken
+    taken = written(CONFTEST).tools
+    for name, module in NOT_RELIED_ON:
+        assert CONFTEST in played_tests(by_name[name])
+        assert module in taken
 
 
 @pytest.mark.story("US-5580")
@@ -543,6 +748,8 @@ def test_the_reading_sees_what_it_must() -> None:
     assert "docs/api/tools/inventory.py" in contract[1]
     assert "tools/src/wftools/projection.py" in closure(*contract)
     assert "tools/src/wftools/codecoverage.py" in closure(*reached(["check-keycloak"]))
+    # What check-chart runs is named by variables it lets the chain set (`CHART_CHECKS ?=`).
+    assert {"lint-chart", "test-chart", "chart-trial", "chart-upgrade"} <= played(["check-chart"])
     # The scripts run by `python3 $(CURDIR)/…`, and the tools the launcher runs.
     launched = reached(["check-back"])[1]
     assert {"tools/src/wftools/launch.py", "tools/src/wftools/slots.py"} <= launched

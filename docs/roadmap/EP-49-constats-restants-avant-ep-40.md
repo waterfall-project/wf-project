@@ -598,10 +598,10 @@ dans … » exclues ; ses chemins sont ceux de `git diff <fusion>^1...<fusion>^2
 | Lot | Chemin de `shared` | Familles réveillées | Sans `shared` |
 |---|---|---|---|
 | US-5160b (EP-39) | `tools/paths.toml` | 14 | 5 |
-| US-5160c (EP-39) | `ci.yml` | 14 | 3 |
+| US-5160c (EP-39) | `ci.yml` | 14 | 4 |
 | US-5160d (EP-39) | `Makefile`, `changes.py` | 14 | 3 |
 | US-5010d (EP-39) | aucun | 3 | 3 |
-| US-4830/L2 (EP-36) | `Makefile`, `tools/paths.toml` | 14 | 4 |
+| US-4830/L2 (EP-36) | `Makefile`, `tools/paths.toml` | 14 | 5 |
 | US-4910/L2 (EP-45) | `tools/paths.toml` | 14 | 10 |
 | US-5360e (EP-48) | `Makefile`, `ci.yml` | 14 | 9 |
 
@@ -622,9 +622,22 @@ nommerait toutes, ou épargnerait `spec` seule, pour des entrées qu'aucun de ce
 `tools/tests/test_families.py` dérive désormais la liste des jobs `changes` et `gate`, de leurs
 actions locales, de leurs cibles et des imports, et refuse une entrée manquante comme une entrée qui
 reconnaît un autre fichier. Il tient aussi, famille par famille, les seuils, les tolérances et les
-règles que lisent ses contrôles, et les modules de `wftools` que prennent les tests du back. Le gain
-est dans la granularité, non dans la liste : le `Makefile` jugé par cible (proposition 2 de #6997)
-et `tools/paths.toml` par famille, ce que cette conception ne prévoit pas.
+règles que lisent ses contrôles, les fichiers de tests qu'elle joue — ceux que choisit la marque de
+sa recette, leurs aides et leur `conftest.py`, suivis par les imports — et les modules de `wftools`
+que ces tests prennent. Le gain est dans la granularité, non dans la liste : le `Makefile` jugé par
+cible (proposition 2 de #6997) et `tools/paths.toml` par famille, ce que cette conception ne prévoit
+pas.
+
+Les fichiers de tests relevés ainsi manquaient à deux familles. `chart` en ignorait quinze, dont
+huit qui portent ses tests : la famille `tools` écarte la marque `chart`, et un test du chart modifié
+seul ne se jouait nulle part. `keycloak` en ignorait vingt-et-un, tous des aides. S'y ajoutent
+`mirror.py` et `registry.py`, par quoi `imageguard.py` juge les images que ces tests démarrent, et,
+pour `chart`, le greffon `unexecuted.py` et `marks.py`. `contract` se réveille sur
+`docs/spec/waterfall-spec.md` : `make inventory` y confronte les exigences que cite le contrat. Sur
+les mêmes lots, ces chemins auraient réveillé `chart` deux fois de plus et `keycloak` une. Trois
+exceptions sont nommées dans le test, avec leur raison : le générateur du faux back et les ports de la
+porte, que le `conftest.py` des outils importe pour d'autres tests, et `migrations`, qui ne se
+réveille pas sur les aides du test de sauvegarde qu'elle joue, par choix.
 
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 

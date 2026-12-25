@@ -17,9 +17,10 @@
 # the list from the jobs `changes` and `gate` of ci.yml, the local actions they take, the targets they
 # call and the imports, and fails on an entry that is missing as on one that matches another file
 # (US-5580, #6997). The code of a check wakes its family alone: each family names, among its paths, its
-# workflow, the local actions it takes, the modules of wftools its checks run and the thresholds, the
-# tolerances and the rules they judge by, which the same tests hold against the Makefile, the workflows,
-# the modules and the harness of Playwright. The tools family tests every tool.
+# workflow, the local actions it takes, the modules of wftools its checks run, the thresholds, the
+# tolerances and the rules they judge by, and the tests they play with their helpers, which the same
+# tests hold against the Makefile, the workflows, the modules, the marks of the tests and the harness of
+# Playwright. The tools family tests every tool.
 shared = [
     # The targets of every family, and the two that select and judge them.
     "Makefile",
@@ -110,7 +111,9 @@ paths = [
     "frontend/package.json",
     "frontend/pnpm-lock.yaml",
     # The volumes and the readings of the witness (make mock-data), and the projection the
-    # inventory reads.
+    # inventory reads: it lists the requirements the contract does not cite, and fails on a domain
+    # of theirs without a reason.
+    "docs/spec/waterfall-spec.md",
     "tools/src/wftools/mock*.py",
     "tools/src/wftools/projection.py",
 ]
@@ -207,12 +210,38 @@ paths = [
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
     "backend/tests/test_keycloak_*.py",
-    # The entrypoint of the directory, tried by make test-openldap.
+    # The entrypoint of the directory, tried by make test-openldap, with its helpers and the guard of
+    # the images it starts, which reads the manifest of the mirror.
     "tools/tests/test_openldap_entrypoint.py",
+    "tools/tests/dockerdaemon.py",
+    "tools/tests/imageguard.py",
+    "tools/src/wftools/mirror.py",
+    "tools/src/wftools/registry.py",
     "backend/tests/conftest.py",
     "backend/tests/support.py",
     # The accounts and roles written around the service, which they take (#886).
     "backend/tests/access_rows.py",
+    # The helpers those tests and their conftest import, one by one: the others of the back, which no
+    # test of Keycloak takes, do not start the platform.
+    "backend/tests/anonymization_support.py",
+    "backend/tests/backup_support.py",
+    "backend/tests/estimate_support.py",
+    "backend/tests/installations.py",
+    "backend/tests/installed_reference.py",
+    "backend/tests/keycloak_support.py",
+    "backend/tests/loading_watcher.py",
+    "backend/tests/metrics_reading.py",
+    "backend/tests/migrations_support.py",
+    "backend/tests/nodes_support.py",
+    "backend/tests/opening_support.py",
+    "backend/tests/org_node_rows.py",
+    "backend/tests/planning_support.py",
+    "backend/tests/project_rows.py",
+    "backend/tests/projects_support.py",
+    "backend/tests/realm.py",
+    "backend/tests/sharding.py",
+    "backend/tests/task_handlers.py",
+    "backend/tests/witness_template.py",
     # The scratch database and the head of the migrations, that of the bootstrap (US-0420).
     "backend/tests/test_migrations.py",
     "backend/src/waterfall/**",
@@ -489,6 +518,28 @@ paths = [
     "tools/tests/test_alerts.py",
     "tools/tests/test_chartnotification.py",
     "tools/tests/test_notification.py",
+    "tools/tests/test_chartdata.py",
+    "tools/tests/test_chartlocations.py",
+    "tools/tests/test_chartrestoretest_confinement.py",
+    "tools/tests/test_charttransport_trial.py",
+    "tools/tests/test_componentmetrics.py",
+    "tools/tests/test_exporters.py",
+    "tools/tests/test_isolated.py",
+    "tools/tests/test_workbook_limits.py",
+    # What those tests import, two files of tests among them, their conftest, and the guard of the
+    # images they start, which reads the manifest of the mirror.
+    "tools/tests/test_supervision.py",
+    "tools/tests/test_transport_trial.py",
+    "tools/tests/composeloader.py",
+    "tools/tests/conftest.py",
+    "tools/tests/dashboards.py",
+    "tools/tests/dockerdaemon.py",
+    "tools/tests/imageguard.py",
+    "tools/src/wftools/mirror.py",
+    "tools/src/wftools/registry.py",
+    # The plugin that fails a test which skips undeclared, which their conftest loads (US-2440).
+    "tools/src/wftools/unexecuted.py",
+    "tools/src/wftools/marks.py",
     ".github/workflows/chart.yml",
     ".github/actions/**",
 ]
