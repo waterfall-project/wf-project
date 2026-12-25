@@ -130,6 +130,8 @@ export type ChartOption = ComposeOption<
    * the legend of the patterns moves the plot (`plotUnderLegend`); ECharts does not read it.
    */
   readonly plotBand?: number;
+  /** The pixels the exported image grows by, for what the chart writes under its plot. */
+  readonly imageFoot?: number;
 };
 
 /** The colours and the font of a chart, as the document shows the tokens of the charter. */
@@ -531,9 +533,6 @@ export interface ExportSize {
   readonly height: number;
 }
 
-/** The size of an exported image, unless the chart gives its own: that of bars and curves. */
-const EXPORT_SIZE: ExportSize = { width: 1280, height: 720 };
-
 /**
  * The longest side of an image, in pixels (US-4640): the bound of a canvas in the browsers of
  * WF-CMP-0010. An image that would pass it is not drawn, never shrunk to fit.
@@ -682,15 +681,16 @@ function drawsCharts(option: ChartOption): boolean {
  * screen, on a canvas, at the size of an image rather than of the screen, its title and its
  * provenance at its head, its legend and its series as on the screen — their patterns when the
  * palette says the account of who exports asks for them —, on the background of the charter; the
- * instance is released once the image is taken. The image is 1280 × 720 unless the chart gives its
- * size (`size`: the timeline, whose image is the width and the height it takes); one that passes
- * `EXPORT_SIDE_LIMIT` is not drawn, and the side that passes it is returned.
+ * instance is released once the image is taken. The image is 1280 × 720, and `imageFoot` more
+ * in height, unless the chart gives its size (`size`: the timeline, whose image is the width and
+ * the height it takes); one that passes `EXPORT_SIDE_LIMIT` is not drawn, and the side that
+ * passes it is returned.
  */
 export function exportPng(
   option: ChartOption,
   palette: ChartPalette,
   image: ChartExport,
-  size: ExportSizing = EXPORT_SIZE,
+  size: ExportSizing = { width: 1280, height: 720 + (option.imageFoot ?? 0) },
 ): "width" | "height" | undefined {
   const width = typeof size === "function" ? size(0).width : size.width;
   const head = exportHead(image, palette, width);
@@ -772,9 +772,9 @@ export interface ChartProps {
   readonly note?: ReactNode;
   /**
    * The option of the chart in a palette — memoised by the caller: a new function draws the
-   * chart anew.
+   * chart anew; `exported` when it draws the image.
    */
-  readonly option: (palette: ChartPalette) => ChartOption;
+  readonly option: (palette: ChartPalette, exported?: boolean) => ChartOption;
   /** The values of the chart, as a table: shown on demand under the drawing. */
   readonly children: ReactNode;
   /**
@@ -940,7 +940,7 @@ export function Chart({
     const tokens = probes.current;
     if (exported !== undefined && tokens !== null) {
       const palette = readPalette(tokens, patterns);
-      exportPng(option(palette), palette, exported());
+      exportPng(option(palette, true), palette, exported());
     }
   };
 

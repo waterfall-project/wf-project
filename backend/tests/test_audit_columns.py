@@ -172,7 +172,10 @@ def read_page(api: ContractClient, headers: dict[str, str], query: str) -> list[
     return read(api, headers, USERS, query)
 
 
-@pytest.mark.parametrize("table", TABLES)
+# Only the cases of the accounts assert the total, hence the mark of WF-IHM-0130 on them alone.
+@pytest.mark.parametrize(
+    "table", [pytest.param(USERS, marks=pytest.mark.requirement("WF-IHM-0130-A")), ROLES]
+)
 @pytest.mark.parametrize(
     ("query", "kept"),
     [
@@ -208,6 +211,7 @@ def read_page(api: ContractClient, headers: dict[str, str], query: str) -> list[
         ),
     ],
 )
+@pytest.mark.story("US-0360")
 def test_each_column_of_audit_of_the_two_tables_is_filtered(
     api: ContractClient, rows: dict[str, str], table: str, query: str, kept: list[str]
 ) -> None:

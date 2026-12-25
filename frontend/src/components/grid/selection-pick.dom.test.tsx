@@ -99,7 +99,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the rows of a flat table picked one by one [WF-IHM-0040-A] #2916", () => {
+describe("the rows of a flat table picked one by one #2916", () => {
   it("adds a row by Ctrl and a click and takes it off by another, and counts them in the status", () => {
     render(grid({}));
     fireEvent.click(handle(0));

@@ -63,6 +63,17 @@ vi.mock("@/components/indicators/curve-series-chart", async (original) => {
     },
   };
 });
+vi.mock("@/components/indicators/index-chart", async (original) => {
+  const actual = await original<typeof import("@/components/indicators/index-chart")>();
+  const { createElement } = await import("react");
+  return {
+    ...actual,
+    IndexChart: (props: Parameters<typeof actual.IndexChart>[0]) => {
+      exported.charts.push([props.kind, props.provenance]);
+      return createElement(actual.IndexChart, props);
+    },
+  };
+});
 vi.mock("@/components/indicators/milestone-chart", async (original) => {
   const actual = await original<typeof import("@/components/indicators/milestone-chart")>();
   const { createElement } = await import("react");
@@ -211,8 +222,8 @@ describe("the screen of the indicators of a project", () => {
     expect(page).toContain(
       "Financial progress Computed on Financial progress 2.05% Budget consumption 2.06% Actual cost",
     );
-    expect(page).toContain("Evolution of the cost index Computed on");
-    expect(page).toContain("Evolution of the schedule index Computed on");
+    expect(page).toContain("Evolution of the cost index Export as PNG Computed on");
+    expect(page).toContain("Evolution of the schedule index Export as PNG Computed on");
   });
 
   it("shows the amounts as the API gives them, nothing summed nor divided", async () => {
@@ -722,7 +733,8 @@ describe("the curves and the milestones of the screen", () => {
 describe("the provenance of the charts the screen exports", () => {
   it("offers each chart below the cards for export, under its caption", async () => {
     const page = text(html(await IndicatorsPage(at())));
-    expect(page.match(/Export as PNG/g)).toHaveLength(3);
+    // The two evolutions of the indices, in their cards, then the three charts below.
+    expect(page.match(/Export as PNG/g)).toHaveLength(2 + 3);
     expect(page).toContain("Time/time diagram Export as PNG Computed on");
     expect(page).toContain("S-curve Export as PNG Computed on");
   });
@@ -731,6 +743,8 @@ describe("the provenance of the charts the screen exports", () => {
     exported.charts = [];
     html(await IndicatorsPage(at({ subproject_id: SUBPROJECT })));
     expect(exported.charts.map(([chart, provenance]) => [chart, provenance.detail])).toEqual([
+      ["cost", "Subproject: PRJ-001/SP-CMD — Poste de commande"],
+      ["schedule", "Subproject: PRJ-001/SP-CMD — Poste de commande"],
       ["earned-value", "Subproject: PRJ-001/SP-CMD — Poste de commande"],
       ["s-curve", "Subproject: PRJ-001/SP-CMD — Poste de commande"],
       ["milestones", "Whole project, not restricted to the filtered subproject"],
@@ -740,6 +754,8 @@ describe("the provenance of the charts the screen exports", () => {
     server.clients = [];
     html(await IndicatorsPage(at()));
     expect(exported.charts.map(([, provenance]) => provenance.detail)).toEqual([
+      undefined,
+      undefined,
       undefined,
       undefined,
       undefined,

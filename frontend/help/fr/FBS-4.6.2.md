@@ -8,7 +8,7 @@ La carte en tête de l’écran de [gestion des risques](FBS-4.6.md) : le total
 
 ## Ses commandes
 
-La carte n’a pas de commande : le filtre par état, au-dessus du registre, choisit les risques qu’elle totalise.
+La carte n’a pas de commande : le filtre par état choisit les risques qu’elle totalise. Il se trouve dans le panneau « Filtres » du [registre](FBS-4.6.1.md), que le bouton **Filtres** de la barre du registre ouvre ; ce panneau est fermé tant que vous ne l’avez pas ouvert.
 
 ## Ses colonnes et ses valeurs calculées
 
@@ -16,7 +16,7 @@ Toutes les valeurs sont calculées par le serveur. Une provision compte au devis
 
 ## Les gestes au clavier
 
-Les cartes se lisent dans l’ordre de la page, avant le filtre et le registre.
+Les cartes se lisent dans l’ordre de la page, avant la matrice et le registre. Le filtre par état, une fois le panneau « Filtres » ouvert, vient après les commandes de la barre du registre et avant sa grille.
 
 ## Voir aussi
 

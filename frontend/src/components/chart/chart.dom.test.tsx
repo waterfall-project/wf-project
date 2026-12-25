@@ -831,7 +831,7 @@ describe("the size of an exported image [US-4640]", () => {
     expect(exported({ width: 500, height: 16_385 })).toMatchObject({ outcome: "height", drawn: 0 });
   });
 
-  it("draws under the head the plot moved down by the legend of the patterns, in the width of the image [WF-IHM-0070-A]", () => {
+  it("draws under the head the plot moved down by the legend of the patterns, in the width of the image", () => {
     const patterned = { ...palette, patterns: true };
     const option: ChartOption = {
       legend: { top: 0, data: ["Ingénieur mécanicien", "Dessinateur projeteur"] },
