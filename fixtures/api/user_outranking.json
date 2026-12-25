@@ -24,7 +24,7 @@
       {"command":"create_password_link","is_available":false,"missing_conditions":["holds_account_permissions"]},
       {"command":"resend_invitation","is_available":false,"missing_conditions":["holds_account_permissions"]}
     ],
-    "audit": {"created_at":"2025-11-03T08:00:00Z","created_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"},"updated_at":"2025-11-03T08:00:00Z","updated_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"}},
+    "audit": {"created_at":"2025-11-03T08:00:00Z","created_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin","has_avatar":false,"avatar_version":0},"updated_at":"2025-11-03T08:00:00Z","updated_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin","has_avatar":false,"avatar_version":0}},
     "lock_version": 1
   }
 }

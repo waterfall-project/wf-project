@@ -111,8 +111,9 @@ def parameters(*names: str) -> Any:
     return pytest.mark.parametrize("parameter", names)
 
 
-# One test per requirement: the tool that counts them reads the marks on the tests.
-@pytest.mark.requirement("WF-PLA-0080-A")
+# Each cites the criterion of US-1980 alone: none of the Vérif of the requirements that read these
+# parameters says the refusal of the NUL character (#7261).
+@pytest.mark.story("US-1980")
 @parameters(*NODE_LISTS, *NODE_BOUNDS)
 def test_listing_nodes_refuses_a_nul_character_in_a_bare_text_parameter(
     api: ContractClient, reader: Person, paths: dict[str, str], parameter: str
@@ -120,7 +121,7 @@ def test_listing_nodes_refuses_a_nul_character_in_a_bare_text_parameter(
     refuse(api, reader, paths["listNodes"], parameter)
 
 
-@pytest.mark.requirement("WF-REV-0080-A")
+@pytest.mark.story("US-1980")
 @parameters(*COMPARED)
 def test_comparing_revisions_refuses_a_nul_character_in_a_bare_text_parameter(
     api: ContractClient, reader: Person, paths: dict[str, str], parameter: str
@@ -135,7 +136,7 @@ def test_listing_projects_refuses_a_nul_character_in_the_states(
     refuse(api, reader, paths["listProjects"], "states")
 
 
-@pytest.mark.requirement("WF-PRJ-0060-A")
+@pytest.mark.story("US-1980")
 @parameters("kinds", "sort_by")
 def test_listing_contributors_refuses_a_nul_character_in_a_bare_text_parameter(
     api: ContractClient, reader: Person, paths: dict[str, str], parameter: str
@@ -143,28 +144,28 @@ def test_listing_contributors_refuses_a_nul_character_in_a_bare_text_parameter(
     refuse(api, reader, paths["listContributors"], parameter)
 
 
-@pytest.mark.requirement("WF-PRJ-0020-A")
+@pytest.mark.story("US-1980")
 def test_the_work_breakdown_refuses_a_nul_character_in_the_kinds(
     api: ContractClient, reader: Person, paths: dict[str, str]
 ) -> None:
     refuse(api, reader, paths["getWorkBreakdown"], "kinds")
 
 
-@pytest.mark.requirement("WF-REV-0070-A")
+@pytest.mark.story("US-1980")
 def test_listing_revisions_refuses_a_nul_character_in_the_status(
     api: ContractClient, reader: Person, paths: dict[str, str]
 ) -> None:
     refuse(api, reader, paths["listRevisions"], "status")
 
 
-@pytest.mark.requirement("WF-IND-0020-A")
+@pytest.mark.story("US-1980")
 def test_the_estimate_indicators_refuse_a_nul_character_in_the_scope(
     api: ContractClient, reader: Person, paths: dict[str, str]
 ) -> None:
     refuse(api, reader, paths["getEstimateIndicators"], "scope")
 
 
-@pytest.mark.requirement("WF-CRE-0040-A")
+@pytest.mark.story("US-1980")
 @parameters("subproject_id", "sort_by")
 def test_listing_actual_costs_refuses_a_nul_character_in_a_bare_text_parameter(
     api: ContractClient, reader: Person, paths: dict[str, str], parameter: str
@@ -175,7 +176,7 @@ def test_listing_actual_costs_refuses_a_nul_character_in_a_bare_text_parameter(
     refuse(api, reader, paths["listActualCosts"], parameter, value)
 
 
-@pytest.mark.requirement("WF-REF-0050-A")
+@pytest.mark.story("US-1980")
 @parameters("rate_min", "rate_max", "sort_by")
 def test_the_hourly_rate_grid_refuses_a_nul_character_in_a_bare_text_parameter(
     api: ContractClient, reader: Person, paths: dict[str, str], parameter: str
@@ -183,7 +184,7 @@ def test_the_hourly_rate_grid_refuses_a_nul_character_in_a_bare_text_parameter(
     refuse(api, reader, paths["getHourlyRateGrid"], parameter)
 
 
-@pytest.mark.requirement("WF-REF-0090-A")
+@pytest.mark.story("US-1980")
 @parameters("monthly_hours_min", "monthly_hours_max", "headcount_min", "headcount_max")
 def test_listing_resource_roles_refuses_a_nul_character_in_a_bound(
     api: ContractClient, reader: Person, paths: dict[str, str], parameter: str

@@ -191,6 +191,7 @@ def test_the_database_refuses_a_text_beyond_its_bound_and_keeps_one_at_it_or_nul
 
 
 @pytest.mark.story("US-4470")
+@pytest.mark.heavy
 def test_the_migration_goes_through_on_a_database_the_witness_is_loaded_on(
     witness_loaded: Database, owner: Engine
 ) -> None:
