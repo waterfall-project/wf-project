@@ -295,7 +295,6 @@ spec:
           volumeMounts:
             - { name: shared, mountPath: /restore-test, readOnly: true }
             - { name: databases, mountPath: /var/lib/postgresql }
-            - { name: shared-memory, mountPath: /dev/shm }
             - name: files
               mountPath: /docker-entrypoint-initdb.d/restore-test-database.sql
               subPath: restore-test-database.sql
@@ -420,11 +419,6 @@ spec:
             sizeLimit: 1Mi
         - name: databases
           emptyDir: {}
-        # The shared memory of the parallel workers of PostgreSQL (#7328).
-        - name: shared-memory
-          emptyDir:
-            medium: Memory
-            sizeLimit: {{ .Values.postgresql.sharedMemory }}
         # The authority of the test, its key and the certificates it issues, in memory.
         - name: test-authority
           emptyDir:

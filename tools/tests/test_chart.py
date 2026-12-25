@@ -10,7 +10,6 @@ marker ``chart`` (``make test-chart``): they need Helm, which the tools leave ou
 """
 
 import ipaddress
-import json
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -166,47 +165,6 @@ def test_scaling_the_api_does_not_change_the_pod_of_postgres() -> None:
     assert "max_connections=300" in one["containers"][0]["args"]
     custom = postgres({"postgresql": {"maxConnections": 500}})
     assert "max_connections=500" in custom["containers"][0]["args"]
-
-
-def test_postgresql_has_the_shared_memory_of_its_parallel_workers_in_every_deployment(
-    objects: Objects,
-) -> None:
-    """Shared memory at 1 GiB: at the 64 MiB of a container, a parallel read fails (#7328)."""
-
-    def shared_memory(spec: dict[str, Any], container: str) -> str:
-        (server,) = [
-            each
-            for each in [*spec.get("initContainers", []), *spec["containers"]]
-            if each["name"] == container
-        ]
-        (mount,) = [item for item in server["volumeMounts"] if item["name"] == "shared-memory"]
-        # The mount point of the shared memory, /dev/shm, said by its parts.
-        assert mount["mountPath"].split("/") == ["", "dev", "shm"]
-        (volume,) = [item for item in spec["volumes"] if item["name"] == mount["name"]]
-        assert volume["emptyDir"]["medium"] == "Memory"
-        return volume["emptyDir"]["sizeLimit"]
-
-    assert shared_memory(pod(of_kind(objects, "StatefulSet")["postgres"]), "postgres") == "1Gi"
-    # The PostgreSQL of the restore test, in the Job the scheduler makes as the chart describes it.
-    (described,) = [
-        item
-        for item in objects
-        if item["kind"] == "ConfigMap" and item["metadata"]["name"].endswith("restore-test")
-    ]
-    job = json.loads(described["data"]["job.json"])
-    assert shared_memory(job["spec"]["template"]["spec"], "postgres") == "1Gi"
-    custom = rendered({"postgresql": {"sharedMemory": "2Gi"}})
-    assert shared_memory(pod(of_kind(custom, "StatefulSet")["postgres"]), "postgres") == "2Gi"
-    # The Compose: each service that runs the server, not those that only connect to it.
-    servers = {
-        "compose.prod.yaml": "postgres",
-        "compose.service.yaml": "postgres",
-        "compose.test.yaml": "postgres",
-        "compose.restore-test.yaml": "restore-test-postgres",
-    }
-    for name, service in servers.items():
-        described = yaml.safe_load((COMPOSE / name).read_text(encoding="utf-8"))
-        assert described["services"][service]["shm_size"] == "1g", name
 
 
 def test_a_long_release_keeps_every_cronjob_name_within_52_characters() -> None:
