@@ -132,6 +132,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 |---|---|---|
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
 | #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
+| #7378 | un renouvellement de jeton qui échoue pendant l'absence de PostgreSQL ferme la session (relevé par US-5510, 2026-12-25) | US-5510 |
 | #6712 | les couleurs de tâches disparues comptent dans la borne de l'arborescence et ne se retirent jamais | US-5500 |
 | #7345 | le PostgreSQL du chart et celui de l'essai de restauration gardent les 64 Mio de `/dev/shm` d'un pod | US-5510 |
 | #7344 | une égalité paramétrée sur une table partitionnée par projet est estimée par la moyenne de `n_distinct` | US-5520 |
@@ -260,7 +261,11 @@ préférences ne lit rien de plus. Le faux back n'élague pas : il n'a pas de r�
 (`postgresql.sharedMemory`), `tools/tests/test_chart.py` — le commit `5122712c2` retiré de #7333
 se reprend tel quel. `tools/upgrade-known.toml` et `wftools.upgradeknown` admettent un second
 composant, `postgres` : le remplacement de son pod et les requêtes qui disent la base indisponible
-pendant ce remplacement, et rien d'autre ; aucune session n'est perdue, donc aucune reconnexion.
+pendant ce remplacement, et rien d'autre : ni session perdue, ni reconnexion. Une session peut
+pourtant se fermer si son jeton se renouvelle pendant le remplacement, Keycloak lisant la même
+base (#7378, observé sur une grappe le 2026-12-25) : tant que l'entrée vaut, l'essai ouvre une
+session neuve avant chaque passage, et `frontend/src/session/provider.ts` et `tokens.ts` gardent
+la session quand le royaume répond en erreur serveur (US-5510b).
 L'entrée nomme la version 0.4.1, qui porte EP-49 (auteur, 2026-12-25). `docs/exploitation/mise-a-jour.md`,
 `docs/exploitation/postgresql-fourni.md` et la note de la version le disent.
 
@@ -412,7 +417,7 @@ de fond.
 ## US-5510 — Le PostgreSQL du chart a la mémoire partagée de ses lectures parallèles
 
 - **statut** : à faire
-- **exigences** : aucune — #7345, la part Helm de #7328
+- **exigences** : aucune — #7345, la part Helm de #7328 ; #7378
 - **opérations** : aucune
 - **issue** : #7359
 
@@ -426,12 +431,19 @@ volumes de la spécification.
 - propre à l'US : un test des outils tient le réglage dans chaque déploiement, chart compris.
 - propre à l'US (décision de l'auteur du 2026-12-25, **contre** celle du 2026-11-26, #4089) : la version qui porte le volume redémarre PostgreSQL une fois pendant la montée ; l'essai de mise à jour l'admet par une entrée connue et périssable, propre à cette version, et n'admet rien d'autre.
 - propre à l'US : `docs/exploitation/mise-a-jour.md` et la note de la version annoncent ce redémarrage ; `docs/exploitation/postgresql-fourni.md` dit le réglage du chart comme il dit celui des Compose.
+- propre à l'US (question du lot, option 1, décision de l'auteur du 2026-12-25) : tant que l'entrée connue de PostgreSQL vaut, l'essai de mise à jour ouvre une session neuve avant chaque passage, pour que le renouvellement de son jeton tombe loin du remplacement ; l'entrée n'admet ni session perdue ni reconnexion ; le guide et la note de la version disent qu'un utilisateur dont le jeton se renouvelle pendant le redémarrage peut être renvoyé à la connexion.
+- propre à l'US (#7378, décision de l'auteur du 2026-12-25) : un renouvellement de jeton auquel le royaume répond en erreur serveur garde la session et se retente, comme une requête qui n'est pas partie ; un refus du royaume — le jeton consommé par la requête partie compris — ferme la session, comme aujourd'hui.
 
 **Notes de réalisation.** Le commit `5122712c2`, retiré de #7333, portait le volume, la valeur et
 le test ; la file l'a refusé sur `chart / check (kind)` (`chart-upgrade`), 27 requêtes sur 3089
 ayant échoué pendant le redémarrage. Le précédent est Redis dans la 0.4.0 (EP-39, décision du
 2026-12-17), admis par une entrée de `upgrade-known`. #7278 demande à la spécification d'écrire
 l'exception d'une montée qui change un composant de données.
+
+Le critère de #7378 est livré par un lot à part, US-5510b, front seul, après celui du chart, qui
+ne l'attend pas ; l'essai garde sa session neuve jusqu'à la publication de la 0.4.1, parce qu'il
+monte depuis la v0.4.0, dont le front n'a pas le correctif. Écarté : une entrée qui admettrait la
+session perdue, et cacherait une vraie perte de session.
 
 **Hors périmètre.** Une montée de PostgreSQL sans interruption. Les Compose, que #7333 règle.
 
