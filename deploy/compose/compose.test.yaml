@@ -14,6 +14,10 @@ name: waterfall-test
 
 services:
   postgres:
+    # The shared memory of the parallel workers of PostgreSQL (#7328): at the 64 MiB Docker gives
+    # /dev/shm, a parallel read of the reference volumes fails in 500 (DiskFull, "could not resize
+    # shared memory segment"). Memory only taken as it is used.
+    shm_size: 1g
     # The version the platform targets, pinned by the digest of its index. Trusting the connections
     # of the workstation, as the service of the chain does: the role is a superuser who may create
     # the database of each run. The health check asks by TCP, as the platform's (US-1130).

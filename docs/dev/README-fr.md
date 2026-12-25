@@ -20,7 +20,7 @@ y ajoute la section qu'elle établit, et une section encore vide nomme celle qui
 | `frontend/`                                | l'application Next.js ; le client engendré dans `frontend/src/api/` ; les parcours de bout en bout dans `frontend/e2e/`                                                                                       | PBS-1   |
 | `fixtures/`                                | le relevé engendré des exemples chiffrés des Vérif, et les fixtures qui s'y rattachent                                                                                                                        | —       |
 | `tools/`                                   | les outils du dépôt, un seul paquet Python, `wftools`, et leurs tests                                                                                                                                         | PBS-5.2 |
-| `deploy/compose/`, `deploy/helm/`          | l'empaquetage : Compose, puis le chart Helm en EP-13                                                                                                                                                          | PBS-5.1 |
+| `deploy/compose/`, `deploy/helm/`          | l'empaquetage : Compose et le chart Helm                                                                                                                                                                     | PBS-5.1 |
 | `deploy/keycloak/`                         | l'image de Keycloak : l'extension Java (`extension/`), les thèmes, le royaume `waterfall` (`realm/`), et ce que la plateforme de développement lui ajoute (`development/`)                                    | PBS-5.4 |
 | `.github/workflows/`                       | la chaîne                                                                                                                                                                                                     | PBS-5.2 |
 | `docs/spec/`, `docs/api/`, `docs/roadmap/` | la spécification, le contrat, la roadmap                                                                                                                                                                      | —       |
@@ -28,8 +28,7 @@ y ajoute la section qu'elle établit, et une section encore vide nomme celle qui
 | `LICENSES/`, `REUSE.toml`                  | les textes des licences, et la licence des fichiers qui ne portent pas d'en-tête                                                                                                                              | —       |
 | `docs/legal/`                              | l'accord de licence de contribution, et les engagements envers l'édition communautaire                                                                                                                        | —       |
 
-Un répertoire naît avec le lot qui y met le premier fichier : `backend/`, `frontend/`,
-`fixtures/` et `deploy/` n'existent pas encore tous. La conception d'EP-01 dit pourquoi
+Un répertoire naît avec le lot qui y met le premier fichier. La conception d'EP-01 dit pourquoi
 chaque chose est là (`docs/roadmap/EP-01-socle-de-developpement.md`, « Conception »).
 
 ## Le back et les frontières du noyau
@@ -1757,7 +1756,7 @@ requête) ne sont lus que là où la structure liste `edit_remaining` disponible
 donnent pas le sous-menu « Sous-projet » ; la colonne et le sous-menu sont ceux du devis, décrits
 avec le menu contextuel des cellules (`choice-menu.tsx`). Son bandeau ne montre que le
 sous-projet, seul paramètre de contexte que ses lectures prennent, et dit qu'il ne restreint que la
-grille, ses indicateurs étant ceux du projet entier (`gridOnly` de `ContextBanner`, #459). Une ligne
+grille, ses indicateurs étant ceux du projet entier (`restricts` de `ContextBanner`, #459). Une ligne
 qui emploie un objet du référentiel désactivé depuis (`uses_inactive_object`) porte la marque du
 devis et reste lisible (WF-REF-0010). Une saisie qui termine la tâche — le reste nul de sa dernière
 ligne ouverte — est refusée par le service sans la date (422, `COMPLETION_DATE_REQUIRED` sur
@@ -2397,8 +2396,7 @@ au-dessus d'elle (`Reactivations`), la condition nommée pour un 409. La restaur
 passe par le dépôt par morceaux d'EP-03 (#350, `completeChunkedUpload`), offert à qui porte
 `platform_restore` sous la liste, dont la date lue dans le manifeste est celle que la confirmation
 nomme : le même dialogue, l'identifiant du dépôt saisi, sa vérification dite en attente — sa
-restauration la fait (EP-14/L42o). La planification et les emplacements externes, que le service ne
-sert pas encore (404), sont laissés de côté sans emporter la liste.
+restauration la fait (EP-14/L42o).
 
 La planification se modifie, à une session qui porte `backups.write` (`platformOffer`), dans le
 formulaire du référentiel (`ReferenceForm`), qui la renvoie **entière** depuis la version où il
@@ -4318,8 +4316,7 @@ connexion au registre, et aucune construction ne reçoit d'argument ni de secret
   étiquette n'est posée. La pose contre ghcr.io ne s'éprouve pas hors de la chaîne : c'est le
   premier passage réel sur `main` qui monte la version qui la prouve. À la main, `measures` demande le
   rapport de mesures de la version du dépôt (`backend/pyproject.toml`), non d'une version que la
-  chaîne aurait écrite, et n'est pas indulgent : tant que `docs/measures/` n'a pas ce rapport (le
-  dépôt est en 0.3.0, le dernier rapport est celui de la 0.4.0), l'essai à la main échoue à
+  chaîne aurait écrite, et n'est pas indulgent : tant que `docs/measures/` n'a pas ce rapport, l'essai à la main échoue à
   `measures`. `tools/tests/test_release.py` tient l'ordre des travaux et la condition de
   l'étiquette, sur un modèle de la façon dont GitHub saute un travail.
 - **L'étiquette de version est immuable.** Elle ne se pose que depuis `main`, une seule fois, et
@@ -4342,8 +4339,9 @@ connexion au registre, et aucune construction ne reçoit d'argument ni de secret
   qui remplacent ceux de son image de base. Cette immuabilité est tenue par l'outil, non par le
   registre : ghcr.io ne la garantit pas, et laisse réécrire une étiquette à tout jeton qui peut
   écrire les paquets du dépôt — celui d'`images.yml`, mais aussi celui du travail `mirror` d'une
-  pull request (plus bas) —, par un code qui n'appellerait pas l'outil (PLC-10). L'épinglage de la
-  production par empreinte, qui ne dépendrait plus de l'étiquette, est reporté à EP-13.
+  pull request (plus bas) —, par un code qui n'appellerait pas l'outil (PLC-10). La production est
+  épinglée par empreinte depuis EP-13 (`compose.prod.yaml`, le chart), qui ne dépend plus de
+  l'étiquette.
 - **Ce qui refuse une poussée.** Une branche autre que `main` ou `epic/…` ; un dépôt dont le
   commit n'est pas celui que nomme `IMAGE_COMMIT`, ou qui n'est pas propre dans les contextes des
   images (`git status --porcelain -- frontend backend deploy/keycloak`) ; une image construite

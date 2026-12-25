@@ -67,6 +67,10 @@ services:
   # a restoration (compose.prod.yaml); in TLS alone, as the production's (pg_hba.conf).
   restore-test-postgres:
     image: *postgres-image
+    # The shared memory of the parallel workers of PostgreSQL (#7328): at the 64 MiB Docker gives
+    # /dev/shm, a parallel read of the reference volumes fails in 500 (DiskFull, "could not resize
+    # shared memory segment"). Memory only taken as it is used.
+    shm_size: 1g
     profiles: [restore-test]
     command:
       - postgres

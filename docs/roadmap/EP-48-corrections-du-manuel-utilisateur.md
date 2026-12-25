@@ -207,8 +207,9 @@ rapport de mesure de la version (`docs/measures/0.4.0.json`) est repris le même
 sur le jeu de référence engendré de nouveau, et la note de la version (`docs/releases/0.4.0.md`)
 reçoit son brouillon. La mesure relève #7328 — la mémoire partagée de PostgreSQL, laissée aux 64 Mo de
 Docker par chaque déploiement, fait échouer en 500 la lecture des risques de PRJ-001 aux volumes du
-jeu : corrigé par #7333 vers `main`, après la publication, la 0.4.0 le disant dans ses limites
-connues ; et confirme #7161 (EP-40) : la lecture des sous-projets attend près d'une minute sous la
+jeu : corrigé pour les Compose par #7333 vers `main`, après la publication, la 0.4.0 le disant
+dans ses limites connues ; le chart, dont le volume redémarre PostgreSQL à la montée (#4089), par
+#7345, rattaché à un EPIC à désigner ; et confirme #7161 (EP-40) : la lecture des sous-projets attend près d'une minute sous la
 charge, et la grille du devis ne s'ouvre pas. Les constats d'outillage de la mesure sont ouverts à
 trancher : #7334 (`frontend/.e2e` absent d'un worktree neuf), #7335 (`make service-reference` sur
 une installation non amorcée), #7336 (une connexion de la charge à Keycloak, vue une fois).

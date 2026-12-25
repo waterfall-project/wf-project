@@ -160,7 +160,7 @@ le même commit.
 
 ## Emplacement
 
-Tout ce qui concerne la spécification vit dans `docs/spec/` : les deux sources,
+Tout ce qui concerne la spécification vit dans `docs/spec/` : les trois sources,
 la projection, les figures, les outils et les revues. Les chemins des scripts
 sont relatifs à ce répertoire, et `./build.sh` peut être lancé depuis n'importe
 où.

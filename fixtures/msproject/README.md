@@ -3,7 +3,7 @@
 Ce répertoire reçoit le corpus que WF-QUA-0080 exige : des plannings saisis dans MS Project
 (2013 ou plus), enregistrés au format XML avec les dates que MS Project a calculées — sauf le
 fichier 14, synthétique, dont le moteur a calculé les dates lui-même —, et versionnés avec le
-code. Il est fourni par l'auteur, avant le lot US-1430/L3 d'EP-06 (#2342) : pour chaque fichier,
+code. Il a été fourni par l'auteur pour le lot US-1430/L3 d'EP-06 (#2342) : pour chaque fichier,
 un test donne au moteur de Waterfall les tâches, les liaisons, les calendriers de tâche et les
 constantes du fichier, et vérifie qu'il calcule les mêmes dates de début et de fin ; un autre
 test lit le manifeste et nomme tout cas du corps de WF-QUA-0080 qu'aucun fichier ne déclare

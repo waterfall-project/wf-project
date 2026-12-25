@@ -173,7 +173,7 @@ The repository provides:
 
 ### Try it locally
 
-To walk through the screens on a set of examples, with Docker, Node and pnpm:
+To walk through the screens on a set of examples, with Docker, Node, pnpm and uv:
 
 ```bash
 make dev
@@ -189,9 +189,9 @@ The [deployment guide](deploy/compose/README.md) (in French) describes the insta
 
 Waterfall carries data that commits teams and management over several years. Its calculations and its business rules must therefore be understandable, verifiable and tested.
 
-Development rests on a formal specification of **225 requirements**, each one associated with a rationale and an observable acceptance criterion.
+Development rests on a formal specification of **230 requirements**, each one associated with a rationale and an observable acceptance criterion.
 
-The interface contract describes **176 operations**. The acceptance tests are tied to the requirements they verify, and the calculations are confronted with an independent reference set covering 300 projects.
+The interface contract describes **183 operations**. The acceptance tests are tied to the requirements they verify, and the calculations are confronted with an independent reference set covering 300 projects.
 
 This approach has a simple aim: make the business rules explicit, keep track of the decisions and be able to verify the results the application produces.
 
@@ -228,4 +228,4 @@ The OpenAPI interface contract is published under the [Apache License 2.0](LICEN
 
 [REUSE.toml](REUSE.toml) states the licence of every file.
 
-Contributions are received under these licences and under the [Contributor Licence Agreement](docs/legal/CLA.md), signed once. The project's [commitments](docs/legal/ENGAGEMENTS.md) say what a commercial offer will never take from the community edition. [CONTRIBUTING.md](CONTRIBUTING.md) gives the details.
+Contributions are received under these licences and under the [Contributor Licence Agreement](docs/legal/CLA.md) (in French), signed once. The project's [commitments](docs/legal/ENGAGEMENTS.md) (in French) say what a commercial offer will never take from the community edition. [CONTRIBUTING.md](CONTRIBUTING.md) gives the details.
