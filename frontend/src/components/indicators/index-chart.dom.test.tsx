@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChartOption, ChartPalette } from "@/components/chart/chart";
+import { measureIn } from "@/components/chart/legend";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example } from "@/test/fixtures";
 
@@ -88,6 +89,96 @@ function numbers() {
   const notes = lastSeries().at(-1)?.data as unknown as { label: { formatter: () => string } }[];
   return notes.map((note) => note.label.formatter());
 }
+
+/**
+ * The example curves, every month at the index of cost given, the first dated the start of its
+ * month, so that a mark can stand where the names of the thresholds are written.
+ */
+function indexedAt(value: string): CurveSeries {
+  const indices = CURVES.indices?.map((point, rank) => ({
+    ...point,
+    date: rank === 0 ? "2026-02-01" : point.date,
+    cost_index: {
+      ...point.cost_index,
+      value: { ...point.cost_index.value, is_computable: true, value },
+    },
+  }));
+  return { ...CURVES, indices: indices ?? [] };
+}
+
+/** The example history, the project marked at each of the instants given. */
+function markedAt(...instants: string[]): IndexHistory {
+  const [project, ...others] = HISTORY.scopes;
+  const first = project?.points[0];
+  if (project === undefined || first === undefined) {
+    throw new Error("the example has no point");
+  }
+  const points = instants.map((at) => ({ ...first, at }));
+  return { ...HISTORY, scopes: [{ ...project, points }, ...others] };
+}
+
+/** As many instants of a day, a second apart: the same place on the axis. */
+function sameDay(day: string, count: number) {
+  return Array.from({ length: count }, (_, rank) => `${day}T09:00:0${String(rank)}Z`);
+}
+
+/** A box in pixels from the bottom left corner of the plot, upwards. */
+interface Box {
+  readonly left: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly top: number;
+}
+
+const meet = (one: Box, other: Box) =>
+  one.left < other.right &&
+  other.left < one.right &&
+  one.bottom < other.top &&
+  other.bottom < one.top;
+
+/**
+ * Where ECharts draws the thresholds, their names and the numbers of an option, on a plot of the
+ * height given: the lines at their values on the axis; a name of 12 px, padded by 4 px on each
+ * side, 5 px along and above the start of its line, or at the distance and under as it says.
+ */
+function geometry(option: ChartOption | undefined, plot: number) {
+  const measure = measureIn(PALETTE.font, 12);
+  const series = (option?.series ?? []) as LineSeriesOption[];
+  const top = (option?.yAxis as { max: number }).max;
+  const lines = series[1]?.markLine?.data as unknown as {
+    yAxis: string;
+    name: string;
+    label: { position?: string; distance?: [number, number] };
+  }[];
+  const thresholds = lines.map(({ yAxis, name, label }) => {
+    const height = (plot * Number(yAxis)) / top;
+    const [along, away] = label.distance ?? [5, 5];
+    const bottom = label.position === "insideStartBottom" ? height - away - 12 : height + away;
+    const box = { left: along, right: along + measure(name) + 8, bottom, top: bottom + 12 };
+    return { height, box };
+  });
+  const notes = series.at(-1)?.data as unknown as {
+    label: { formatter: () => string; offset: [number, number] };
+  }[];
+  const numbers = notes
+    .map((note) => ({ text: note.label.formatter(), offset: note.label.offset }))
+    // In the image, the entries of the list follow the numbers.
+    .filter(({ text }) => /^\d+$/.test(text))
+    .map(({ text, offset: [x, y] }) => {
+      const half = measure(text) / 2;
+      return { left: x - half, right: x + half, bottom: -y, top: -y + 14 };
+    });
+  return { thresholds, numbers };
+}
+
+/** The height of the plot on the screen, its drawing of 288 px less its margins. */
+function screenPlot(option: ChartOption | undefined) {
+  const { top, bottom } = option?.grid as { top: number; bottom: number };
+  return 288 - top - bottom;
+}
+
+/** The height of the plot of the image, 720 px less its head and margins. */
+const IMAGE_PLOT = 592;
 
 beforeEach(() => {
   drawn.options = [];
@@ -192,5 +283,80 @@ describe("the evolution of an index", () => {
       undefined,
       "insideStartBottom",
     ]);
+  });
+
+  it("keeps every number of marks at the same date out of the lines of the thresholds and of their names on the screen [US-5540]", () => {
+    const history = markedAt(...sameDay("2026-02-10", 6));
+    english(<Indexed kind="cost" curves={indexedAt("6")} history={history} />);
+    // A narrow drawing: the marks stand where the names are written.
+    const option = drawn.options.at(-1)?.(PALETTE, false, 500);
+    const { thresholds, numbers } = geometry(option, screenPlot(option));
+    expect(numbers).toHaveLength(6);
+    expect(thresholds.some(({ box }) => numbers.some((n) => n.left < box.right))).toBe(true);
+    for (const number of numbers) {
+      for (const { height, box } of thresholds) {
+        expect(number.bottom < height && height < number.top).toBe(false);
+        expect(meet(number, box)).toBe(false);
+      }
+    }
+  });
+
+  it("keeps the numbers of the image out of the names of the thresholds, and of them only [US-5540]", () => {
+    const history = markedAt(...sameDay("2026-02-10", 9));
+    english(<Indexed kind="cost" curves={indexedAt("6")} history={history} />);
+    const option = drawn.options.at(-1)?.(PALETTE, true, 500);
+    const { thresholds, numbers } = geometry(option, IMAGE_PLOT);
+    expect(numbers).toHaveLength(9);
+    expect(thresholds.some(({ box }) => numbers.some((n) => n.left < box.right))).toBe(true);
+    for (const number of numbers) {
+      for (const { box } of thresholds) {
+        expect(meet(number, box)).toBe(false);
+      }
+    }
+    // Away from the names, the numbers stand one above the other, the lines notwithstanding.
+    english(
+      <Indexed
+        kind="cost"
+        curves={indexedAt("6")}
+        history={markedAt(...sameDay("2026-05-31", 9))}
+      />,
+    );
+    const away = geometry(drawn.options.at(-1)?.(PALETTE, true, 500), IMAGE_PLOT);
+    expect(away.numbers.map(({ bottom }) => Math.abs(bottom))).toEqual([
+      0, 14, 28, 42, 56, 70, 84, 98, 112,
+    ]);
+  });
+
+  it.each([
+    ["on the screen", "12", false],
+    ["in the image", "30", true],
+  ])(
+    "stands the two names side by side %s when the foot of the plot leaves no room under, both read and clear of the numbers [US-5540]",
+    (_, value, image) => {
+      // Where the lower name is written, and where the upper one stands past it, on either drawing.
+      const history = markedAt(
+        ...sameDay("2026-02-10", 3),
+        ...sameDay("2026-03-01", 3),
+        ...sameDay("2026-04-15", 3),
+      );
+      english(<Indexed kind="cost" curves={indexedAt(value)} history={history} />);
+      const option = drawn.options.at(-1)?.(PALETTE, image, 500);
+      const { thresholds, numbers } = geometry(option, image ? IMAGE_PLOT : screenPlot(option));
+      const [watch, alert] = thresholds;
+      expect(watch && alert && meet(watch.box, alert.box)).toBe(false);
+      for (const number of numbers) {
+        for (const { box } of thresholds) {
+          expect(meet(number, box)).toBe(false);
+        }
+      }
+    },
+  );
+
+  it("draws the curve over the names of the thresholds and under the numbers [US-4850][US-5540]", () => {
+    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
+    const series = lastSeries() as unknown as { z?: number; markLine?: { z?: number } }[];
+    const [curve, thresholds] = series;
+    expect(curve?.z).toBeGreaterThan(thresholds?.markLine?.z ?? Infinity);
+    expect(curve?.z).toBeLessThan(series.at(-1)?.z ?? 0);
   });
 });

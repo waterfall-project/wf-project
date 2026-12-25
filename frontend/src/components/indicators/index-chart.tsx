@@ -21,7 +21,10 @@
  *
  * The axis of values starts at zero and ends on a graduation that reaches the highest point and
  * both thresholds (#7387). The names of the thresholds are written on the surface of the chart,
- * over the lines of the marks (#7389), and the numbers stand clear of the thresholds (#7393).
+ * over the lines of the marks (#7389), and under the curve, which stays seen; two names whose
+ * lines are too close stand one under its line, or side by side when the foot of the plot leaves
+ * no room under. On the screen, the numbers stand clear of the lines of the thresholds and of
+ * their names (#7393); in the image, of their names only, a number there crossing a line.
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
  * marks when the address asks a date (`as_of`): the marks always run to the current day. The tables
@@ -115,9 +118,23 @@ const NAME_ROOM = NOTE_LINE_HEIGHT + 4;
 const UNDER_DISTANCE = 2;
 const UNDER_ROOM = NOTE_LINE_HEIGHT + UNDER_DISTANCE;
 
-/** The distance of the name of a threshold from the start of its line, and its side padding. */
+/**
+ * The distance of the name of a threshold from the start of its line, and from the line it is
+ * written above; its side padding, and the height of its letters.
+ */
 const NAME_INSET = 5;
 const NAME_PADDING = 4;
+const NAME_HEIGHT = 12;
+/** The space between two names side by side. */
+const NAME_GAP = 4;
+
+/**
+ * The levels of the drawing: the names of the thresholds over the lines of the marks (z 5), the
+ * curve over the names, its points never hidden under their surface, and the numbers on top.
+ */
+const THRESHOLDS_Z = 8;
+const CURVE_Z = 9;
+const NUMBERS_Z = 10;
 
 /** A threshold on the plot: where its line is, and whether its name is written under it. */
 interface DrawnThreshold {
@@ -127,41 +144,60 @@ interface DrawnThreshold {
   /** The height of its line above the foot of the plot, in pixels. */
   readonly height: number;
   readonly under: boolean;
+  /** How far its name stands from the start of its line, past the name of the other. */
+  readonly shift: number;
 }
 
 /**
  * The two thresholds on a plot of the height and the top of axis given. Their names are written
  * above their lines; when the two lines are too close for that, the name of the lower goes under
- * its line, if the foot of the plot leaves it the room.
+ * its line, and, when the foot of the plot leaves it no room there, the name of the upper stands
+ * beside it, further along its own line.
  */
 function drawnThresholds(
   thresholds: readonly Pick<DrawnThreshold, "name" | "value" | "type">[],
   plot: number,
   top: number,
+  measure: Measure,
 ): readonly DrawnThreshold[] {
   const heights = thresholds.map(({ value }) => (plot * Number(value)) / top);
   const low = Math.min(...heights);
-  const close = Math.max(...heights) - low < NAME_ROOM && low >= UNDER_ROOM;
-  // The last of the two when they are equal, so that one name alone goes under.
-  const under = close ? heights.lastIndexOf(low) : -1;
+  const high = Math.max(...heights);
+  const close = high - low < NAME_ROOM;
+  // The last of the two when they are equal, so that one name alone goes under, or stays first.
+  const lower = heights.lastIndexOf(low);
+  const under = close && low >= UNDER_ROOM ? lower : -1;
+  const beside = close && low < UNDER_ROOM ? heights.indexOf(high) : -1;
+  const past = measure(thresholds[lower]?.name ?? "") + 2 * NAME_PADDING + NAME_GAP;
   return thresholds.map((threshold, rank) => ({
     ...threshold,
     height: heights[rank] ?? 0,
     under: rank === under,
+    shift: rank === beside ? past : 0,
   }));
 }
 
-/** What the numbers of the marks stay out of: the lines of the thresholds and their names. */
-function obstaclesOf(thresholds: readonly DrawnThreshold[], measure: Measure): Obstacle[] {
-  return thresholds.flatMap(({ name, height, under }) => [
-    { left: -Infinity, right: Infinity, bottom: height - 2, top: height + 2 },
-    {
-      left: 0,
-      right: NAME_INSET + measure(name) + 2 * NAME_PADDING,
-      bottom: under ? height - UNDER_ROOM : height,
-      top: under ? height : height + NAME_ROOM,
-    },
-  ]);
+/** The room the names of the thresholds take, which the numbers stay out of. */
+function nameBoxes(thresholds: readonly DrawnThreshold[], measure: Measure): Obstacle[] {
+  return thresholds.map(({ name, height, under, shift }) => {
+    const bottom = under ? height - UNDER_DISTANCE - NAME_HEIGHT : height + NAME_INSET;
+    return {
+      left: shift + NAME_INSET,
+      right: shift + NAME_INSET + measure(name) + 2 * NAME_PADDING,
+      bottom,
+      top: bottom + NAME_HEIGHT,
+    };
+  });
+}
+
+/** The room the lines of the thresholds take, across the whole plot. */
+function lineBoxes(thresholds: readonly DrawnThreshold[]): Obstacle[] {
+  return thresholds.map(({ height }) => ({
+    left: -Infinity,
+    right: Infinity,
+    bottom: height - 2,
+    top: height + 2,
+  }));
 }
 
 /** The evolution of one index, its marks and its thresholds, for the scope read. */
@@ -242,6 +278,7 @@ function IndexEvolution({
         image ? IMAGE_PLOT : SCREEN_PLOT,
         // Without a top, both thresholds at zero: their lines are the foot of the plot.
         axis.max ?? 1,
+        measure,
       );
       const dated: MarkText[] = marks.map((mark) => ({
         at: Date.parse(mark.at),
@@ -256,9 +293,10 @@ function IndexEvolution({
         width: image || width <= 0 ? IMAGE_WIDTH : width,
       };
       // The image keeps the numbers low and lists the names; the screen has its table for them.
+      const names = nameBoxes(marked, measure);
       const listed = image
-        ? markNotes(dated, frame, measure)
-        : { notes: markNumbers(dated, frame, measure, obstaclesOf(marked, measure)), foot: 0 };
+        ? markNotes(dated, frame, measure, names)
+        : { notes: markNumbers(dated, frame, measure, [...lineBoxes(marked), ...names]), foot: 0 };
       // What a text is written on: the card on the screen, the page in the image.
       const surface = image ? palette.background : palette.card;
       return {
@@ -283,6 +321,7 @@ function IndexEvolution({
         series: [
           {
             ...line,
+            z: CURVE_Z,
             name,
             // Each point in the colour of its zone, which the table says in words.
             data: indices.map((point, rank) => {
@@ -305,8 +344,8 @@ function IndexEvolution({
             markLine: {
               symbol: "none",
               silent: true,
-              // Over the lines of the marks (z 5), which would cross the names (#7389).
-              z: 8,
+              // Over the lines of the marks, which would cross the names (#7389).
+              z: THRESHOLDS_Z,
               // At their left end: the name of the curve is written at its right (#7203).
               label: {
                 color: palette.mark,
@@ -324,6 +363,9 @@ function IndexEvolution({
                         position: "insideStartBottom" as const,
                         distance: [NAME_INSET, UNDER_DISTANCE],
                       }
+                    : {}),
+                  ...(threshold.shift > 0
+                    ? { distance: [NAME_INSET + threshold.shift, NAME_INSET] }
                     : {}),
                 },
                 lineStyle: { color: palette.mark, type: threshold.type },
@@ -365,7 +407,7 @@ function IndexEvolution({
                   // The texts take the opacity of the points, 0.8 by default: pale, and the line
                   // under a number would show through it.
                   itemStyle: { opacity: 1 },
-                  z: 10,
+                  z: NUMBERS_Z,
                   data: listed.notes.map((note) => ({
                     value: [ticks[0] ?? 0, 0],
                     label: {

@@ -7,6 +7,12 @@
  * names are in the table of the marks on the screen; in the image, which has no table, the
  * numbered list of the names and dates is written whole under the plot, the image growing by its
  * height, however many the marks. Layout only: nothing here is a figure the screen shows.
+ *
+ * The numbers of marks too close stand one above the other, without a ceiling, and nothing groups
+ * them: on the screen, whose drawing reaches 256 px above the foot of its plot (232 px of plot and
+ * 24 of margin), 18 numbers at one date hold when nothing is in their way, fewer for each
+ * threshold or name they step over; the next ones leave the drawing. The table of the marks
+ * lists them all.
  */
 "use client";
 
@@ -104,15 +110,16 @@ export function markNumbers(
 /**
  * The numbers of the exported image, and under its axis the list « n. name date » in columns, each
  * whole, on as many lines as it needs; `foot`, the pixels the list takes below the margin of the
- * plot.
+ * plot. The numbers stay out of the obstacles given.
  */
 export function markNotes(
   marks: readonly MarkText[],
   frame: MarkFrame,
   measure: Measure,
+  obstacles: readonly Obstacle[] = [],
 ): { readonly notes: readonly MarkNote[]; readonly foot: number } {
   const { width, left, bottom } = frame;
-  const numbers = markNumbers(marks, frame, measure);
+  const numbers = markNumbers(marks, frame, measure, obstacles);
   const column = (width - 2 * SIDE - (COLUMNS - 1) * COLUMN_GAP) / COLUMNS;
   const each = Math.ceil(marks.length / COLUMNS);
   /** The lines written in each column. */

@@ -88,6 +88,15 @@ describe("the marks of the exported image [US-5540]", () => {
     expect(overlaps(notes)).toEqual([]);
   });
 
+  it("stands the numbers above the obstacles given, the list unchanged", () => {
+    const name = { left: 0, right: 100, bottom: 0, top: 40 };
+    const bare = markNotes(marks(100), FRAME, measure);
+    const { notes, foot } = markNotes(marks(100), FRAME, measure, [name]);
+    expect(notes.map((note) => note.y)[0]).toBe(-40);
+    expect(notes.slice(1)).toEqual(bare.notes.slice(1));
+    expect(foot).toBe(bare.foot);
+  });
+
   it("takes no room without a mark", () => {
     expect(markNotes([], FRAME, measure)).toEqual({ notes: [], foot: 0 });
   });
