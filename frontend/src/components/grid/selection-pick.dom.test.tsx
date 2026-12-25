@@ -289,7 +289,8 @@ describe("the rows of a flat table picked one by one #2916", () => {
   });
 });
 
-describe("the grid that is a tree keeps the contiguous selection [WF-IHM-0040-A] #2916", () => {
+// aucune exigence : des clics et une case absente, non la saisie de WF-IHM-0040 (#2916).
+describe("the grid that is a tree keeps the contiguous selection #2916", () => {
   it("ignores Ctrl and a click, and has no box for all the rows", () => {
     render(grid({}, ESTIMATE_GRID, true));
     fireEvent.click(handle(0));
@@ -300,7 +301,8 @@ describe("the grid that is a tree keeps the contiguous selection [WF-IHM-0040-A]
   });
 });
 
-describe("the grid that offers no selection [WF-IHM-0040-A] #2916", () => {
+// aucune exigence : ce qui manque à une grille sans sélection, non sa saisie (#2916).
+describe("the grid that offers no selection #2916", () => {
   it("has no handle, no box and no bar by default", () => {
     render(grid(undefined));
     expect(screen.queryByRole("checkbox")).toBeNull();

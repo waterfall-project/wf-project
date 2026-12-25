@@ -685,7 +685,7 @@ test("picks accounts one by one or all at once, and lifts the selection from the
   await expect(accounts.getByRole("row", { selected: true })).toHaveCount(0);
 });
 
-test("welcomes the accounts that arrived without a role: filtered « Créé par le fournisseur d’identité » and « Sans rôle », all picked, a role added to each [WF-ADM-0180-A] #2917", async ({
+test("welcomes the accounts that arrived without a role: filtered « Créé par le fournisseur d’identité » and « Sans rôle », all picked, a role added to each [WF-ADM-0180-A] [US-1860] #2917", async ({
   page,
 }) => {
   // The fake back answers its example whatever is asked, and one role for any account: what this
