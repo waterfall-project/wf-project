@@ -95,7 +95,8 @@ def merged(current: Mapping[str, Any], sent: Mapping[str, Any]) -> dict[str, Any
     changes no further than one change may carry, a hundred entries, and a change that would take
     it past them is refused on the table, ``VALUE_TOO_LONG`` (#874, #1235). One that does not
     grow it — that forgets or replaces entries — is never refused for its size. A tree sent with
-    more than two hundred colours is refused likewise, on its colours (#7348).
+    more than two hundred colours is refused likewise, on its colours (#7348): those sent here are
+    those to keep, the caller having withdrawn the colours of the tasks gone (US-5500, #6712).
     """
     preferences = {**current, **{name: value for name, value in sent.items() if name not in TABLES}}
     faults = _tree_color_faults(sent.get(TASK_TREES, {}))
