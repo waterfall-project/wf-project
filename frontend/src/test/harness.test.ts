@@ -132,8 +132,14 @@ function clearedEnvironment(): NodeJS.ProcessEnv {
   return environment;
 }
 
+/** The resolvers of the worker, which reading the harness of a version replaces (US-5530). */
+const { lookup } = dns;
+const { lookup: promised } = dns.promises;
+
 afterEach(() => {
   vi.unstubAllEnvs();
+  Object.assign(dns, { lookup });
+  Object.assign(dns.promises, { lookup: promised });
 });
 
 describe("the end-to-end harness", () => {
@@ -708,13 +714,6 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
   describe("the API client of Playwright, where no system knows the name of the door (#7342)", () => {
     // `.invalid` is resolved nowhere (RFC 2606), as `waterfall.localhost` in the work image.
     const DOOR = "door.invalid";
-    const { lookup } = dns;
-    const { lookup: promised } = dns.promises;
-
-    afterEach(() => {
-      Object.assign(dns, { lookup });
-      Object.assign(dns.promises, { lookup: promised });
-    });
 
     /** Read the harness of a version whose door has that name. */
     async function doorNamed(): Promise<void> {
