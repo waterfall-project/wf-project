@@ -22,8 +22,12 @@
  * The axis of values starts at zero and ends on a graduation that reaches the highest point and
  * both thresholds (#7387). The names of the thresholds are written on the surface of the chart,
  * over the lines of the marks (#7389), and under the curve, which stays seen; two names whose
- * lines are too close stand one under its line, or side by side when the foot of the plot leaves
- * no room under. On the screen, the numbers stand clear of the lines of the thresholds and of
+ * lines are too close stand one under its line, or, when the foot of the plot leaves no room under,
+ * both above the higher line (#7442): side by side, or one above the other when the plot is too
+ * narrow for that. A drawing is narrow when its plot, the margin of the name of the curve taken
+ * off, is narrower than the two names side by side: the curve is then not named at its end, that
+ * margin is not reserved, and the caption of the table names it (#7439). The image is never
+ * narrow. On the screen, the numbers stand clear of the lines of the thresholds and of
  * their names (#7393); in the image, of their names only, a number there crossing a line.
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
@@ -96,8 +100,12 @@ function useScopeName() {
   );
 }
 
-/** The margins above and below the plot, and on its left, in pixels. */
+/**
+ * The margins around the plot, in pixels: on its right, that of the name at the end of the curve,
+ * or the narrow one of a drawing that does not write it.
+ */
 const MARGINS = { left: 48, right: END_LABEL_WIDTH + 16, top: 24, bottom: 32 } as const;
+const NARROW_RIGHT = 16;
 
 /** The height of the plot on the screen, a drawing 288 px tall (`h-72`). */
 const SCREEN_PLOT = 288 - MARGINS.top - MARGINS.bottom;
@@ -136,51 +144,72 @@ const THRESHOLDS_Z = 8;
 const CURVE_Z = 9;
 const NUMBERS_Z = 10;
 
-/** A threshold on the plot: where its line is, and whether its name is written under it. */
-interface DrawnThreshold {
-  readonly name: string;
-  readonly value: string;
-  readonly type: "dashed" | "dotted";
+/** A threshold as the reference sets it, and its name. */
+type Threshold = Readonly<{ name: string; value: string; type: "dashed" | "dotted" }>;
+
+/** A threshold on the plot: where its line is, and where its name is written. */
+interface DrawnThreshold extends Threshold {
   /** The height of its line above the foot of the plot, in pixels. */
   readonly height: number;
   readonly under: boolean;
+  /** How far its name stands above its line, when it is not under it. */
+  readonly rise: number;
   /** How far its name stands from the start of its line, past the name of the other. */
   readonly shift: number;
 }
 
+/** How far the second of two names side by side stands from the start of its line. */
+function pastName(first: string, measure: Measure): number {
+  return measure(first) + 2 * NAME_PADDING + NAME_GAP;
+}
+
+/** The width of the plot that holds the two names side by side, the first the lower one. */
+function sideBySide([first, second]: readonly [string, string], measure: Measure): number {
+  return pastName(first, measure) + NAME_INSET + measure(second) + 2 * NAME_PADDING;
+}
+
 /**
- * The two thresholds on a plot of the height and the top of axis given. Their names are written
+ * The two thresholds on a plot of the height, width and top of axis given. Their names are written
  * above their lines; when the two lines are too close for that, the name of the lower goes under
- * its line, and, when the foot of the plot leaves it no room there, the name of the upper stands
- * beside it, further along its own line.
+ * its line, and, when the foot of the plot leaves it no room there, both stand above the higher
+ * line: the name of the upper beside that of the lower, or above it when the plot is too narrow.
  */
 function drawnThresholds(
-  thresholds: readonly Pick<DrawnThreshold, "name" | "value" | "type">[],
-  plot: number,
+  thresholds: readonly [Threshold, Threshold],
+  plot: { readonly height: number; readonly width: number },
   top: number,
   measure: Measure,
 ): readonly DrawnThreshold[] {
-  const heights = thresholds.map(({ value }) => (plot * Number(value)) / top);
+  const [first, second] = thresholds;
+  const heights = [first, second].map(({ value }) => (plot.height * Number(value)) / top);
   const low = Math.min(...heights);
   const high = Math.max(...heights);
   const close = high - low < NAME_ROOM;
   // The last of the two when they are equal, so that one name alone goes under, or stays first.
   const lower = heights.lastIndexOf(low);
   const under = close && low >= UNDER_ROOM ? lower : -1;
-  const beside = close && low < UNDER_ROOM ? heights.indexOf(high) : -1;
-  const past = measure(thresholds[lower]?.name ?? "") + 2 * NAME_PADDING + NAME_GAP;
-  return thresholds.map((threshold, rank) => ({
-    ...threshold,
-    height: heights[rank] ?? 0,
-    under: rank === under,
-    shift: rank === beside ? past : 0,
-  }));
+  const raised = close && low < UNDER_ROOM;
+  const names: [string, string] =
+    lower === 0 ? [first.name, second.name] : [second.name, first.name];
+  const stacked = raised && plot.width < sideBySide(names, measure);
+  return thresholds.map((threshold, rank) => {
+    const height = heights[rank] ?? 0;
+    const upper = rank !== lower;
+    return {
+      ...threshold,
+      height,
+      under: rank === under,
+      // Over the higher line, whose stroke would otherwise cross the name of the lower (#7442).
+      rise: raised ? high - height + NAME_INSET + (stacked && upper ? NAME_ROOM : 0) : NAME_INSET,
+      shift: raised && !stacked && upper ? pastName(names[0], measure) : 0,
+    };
+  });
 }
 
 /** The room the names of the thresholds take, which the numbers stay out of. */
 function nameBoxes(thresholds: readonly DrawnThreshold[], measure: Measure): Obstacle[] {
-  return thresholds.map(({ name, height, under, shift }) => {
-    const bottom = under ? height - UNDER_DISTANCE - NAME_HEIGHT : height + NAME_INSET;
+  return thresholds.map(({ name, height, under, rise, shift }) => {
+    const bottom = under ? height - UNDER_DISTANCE - NAME_HEIGHT : height + rise;
     return {
       left: shift + NAME_INSET,
       right: shift + NAME_INSET + measure(name) + 2 * NAME_PADDING,
@@ -188,6 +217,22 @@ function nameBoxes(thresholds: readonly DrawnThreshold[], measure: Measure): Obs
       top: bottom + NAME_HEIGHT,
     };
   });
+}
+
+/**
+ * The width of the drawing, whether it is too narrow for the name at the end of the curve — the
+ * plot left beside that name narrower than the two names of the thresholds side by side —, and the
+ * margins around its plot.
+ */
+function drawingOf(image: boolean, width: number, names: number) {
+  // A drawing not laid out yet has no width: it is that of the image until it has.
+  const drawingWidth = image || width <= 0 ? IMAGE_WIDTH : width;
+  const narrow = drawingWidth - MARGINS.left - MARGINS.right < names;
+  return {
+    drawingWidth,
+    narrow,
+    margins: narrow ? { ...MARGINS, right: NARROW_RIGHT } : MARGINS,
+  };
 }
 
 /** The room the lines of the thresholds take, across the whole plot. */
@@ -256,7 +301,7 @@ function IndexEvolution({
       const thresholds = [
         { name: t("watch"), value: watch, type: "dashed" as const },
         { name: t("alert"), value: alert, type: "dotted" as const },
-      ];
+      ] as const;
       const line = curve(
         palette,
         0,
@@ -273,9 +318,17 @@ function IndexEvolution({
           ...indices.map((point) => Number(point[fields.point].value.value ?? 0)),
         ),
       );
+      const { drawingWidth, narrow, margins } = drawingOf(
+        image,
+        width,
+        sideBySide([thresholds[0].name, thresholds[1].name], measure),
+      );
       const marked = drawnThresholds(
         thresholds,
-        image ? IMAGE_PLOT : SCREEN_PLOT,
+        {
+          height: image ? IMAGE_PLOT : SCREEN_PLOT,
+          width: drawingWidth - margins.left - margins.right,
+        },
         // Without a top, both thresholds at zero: their lines are the foot of the plot.
         axis.max ?? 1,
         measure,
@@ -286,11 +339,10 @@ function IndexEvolution({
       }));
       const ticks = monthTicks(instants, true);
       const frame = {
-        ...MARGINS,
+        ...margins,
         low: ticks[0] ?? 0,
         high: ticks.at(-1) ?? 0,
-        // A drawing not laid out yet has no width: the rows are those of the image until it has.
-        width: image || width <= 0 ? IMAGE_WIDTH : width,
+        width: drawingWidth,
       };
       // The image keeps the numbers low and lists the names; the screen has its table for them.
       const names = nameBoxes(marked, measure);
@@ -303,11 +355,11 @@ function IndexEvolution({
         // Its axis of time is in UTC, the dates of its points having no time zone (`timeAxis`).
         useUTC: true,
         textStyle: { fontFamily: palette.font, color: palette.text },
-        // No legend: the curve is named at its end (`curve`).
-        grid: { ...MARGINS, bottom: MARGINS.bottom + listed.foot },
+        // No legend: the curve is named at its end (`curve`), but on a narrow drawing.
+        grid: { ...margins, bottom: margins.bottom + listed.foot },
         imageFoot: listed.foot,
-        // The rows of the numbers depend on the width.
-        followsWidth: marks.length > 0,
+        // The name of the curve, the places of the thresholds' and of the numbers depend on it.
+        followsWidth: true,
         xAxis: timeAxis(palette, formatLocale(locale), instants, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),
@@ -323,6 +375,7 @@ function IndexEvolution({
             ...line,
             z: CURVE_Z,
             name,
+            endLabel: { ...line.endLabel, show: line.endLabel.show && !narrow },
             // Each point in the colour of its zone, which the table says in words.
             data: indices.map((point, rank) => {
               const { zone } = point[fields.point];
@@ -364,8 +417,8 @@ function IndexEvolution({
                         distance: [NAME_INSET, UNDER_DISTANCE],
                       }
                     : {}),
-                  ...(threshold.shift > 0
-                    ? { distance: [NAME_INSET + threshold.shift, NAME_INSET] }
+                  ...(!threshold.under && (threshold.shift > 0 || threshold.rise !== NAME_INSET)
+                    ? { distance: [NAME_INSET + threshold.shift, threshold.rise] }
                     : {}),
                 },
                 lineStyle: { color: palette.mark, type: threshold.type },

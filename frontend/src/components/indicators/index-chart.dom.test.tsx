@@ -235,7 +235,7 @@ describe("the evolution of an index", () => {
     };
     const [wide, wideToo] = rows(1280);
     expect(wideToo).toBe(wide);
-    const [low, above] = rows(320);
+    const [low, above] = rows(200);
     expect(above).toBeLessThan(low ?? 0);
   });
 
@@ -354,6 +354,61 @@ describe("the evolution of an index", () => {
           expect(meet(number, box)).toBe(false);
         }
       }
+    },
+  );
+
+  it.each([
+    ["on the screen", "8", 1280, false],
+    ["on a narrow screen", "8", 320, false],
+    // Higher, so that the lines are as close on the taller plot of the image.
+    ["in the image", "20", 1280, true],
+  ])(
+    "writes both names above the higher line %s when they have no room under their lines, no line across them [US-5540]",
+    (_, value, width, image) => {
+      // At 8 on the screen, lines at 26 and 14.5 px of the foot of the plot: the higher would
+      // cross the name of the lower, written above its own line (#7442).
+      const thresholds = { ...HISTORY.thresholds, cost_watch: "0.9", cost_alert: "0.5" };
+      const history = { ...markedAt(...sameDay("2026-02-10", 3)), thresholds };
+      english(<Indexed kind="cost" curves={indexedAt(value)} history={history} />);
+      const option = drawn.options.at(-1)?.(PALETTE, image, width);
+      const geometries = geometry(option, image ? IMAGE_PLOT : screenPlot(option));
+      const [watch, alert] = geometries.thresholds;
+      const highest = Math.max(watch?.height ?? 0, alert?.height ?? 0);
+      expect(watch?.box.bottom).toBeGreaterThan(highest);
+      expect(alert?.box.bottom).toBeGreaterThan(highest);
+      expect(watch && alert && meet(watch.box, alert.box)).toBe(false);
+      for (const number of geometries.numbers) {
+        for (const { box } of geometries.thresholds) {
+          expect(meet(number, box)).toBe(false);
+        }
+      }
+    },
+  );
+
+  it.each(["6", "12"])(
+    "names no curve at its end on a drawing 320 px wide, the highest index %s, both names of the thresholds within its plot; wider, and in the image, it does [US-5540]",
+    (value) => {
+      const history = markedAt(...sameDay("2026-02-10", 3));
+      english(<Indexed kind="cost" curves={indexedAt(value)} history={history} />);
+      const drawnAt = (width: number, image = false) => {
+        const option = drawn.options.at(-1)?.(PALETTE, image, width);
+        const [curve] = (option?.series ?? []) as LineSeriesOption[];
+        const { left, right } = option?.grid as { left: number; right: number };
+        return { option, named: curve?.endLabel?.show, plot: width - left - right, right };
+      };
+      const narrow = drawnAt(320);
+      expect(narrow).toMatchObject({ named: false, right: 16 });
+      expect(narrow.option?.followsWidth).toBe(true);
+      const { thresholds, numbers } = geometry(narrow.option, screenPlot(narrow.option));
+      const [watch, alert] = thresholds;
+      expect(watch && alert && meet(watch.box, alert.box)).toBe(false);
+      for (const { box } of thresholds) {
+        expect(box.right).toBeLessThanOrEqual(narrow.plot);
+        expect(numbers.some((number) => meet(number, box))).toBe(false);
+      }
+      expect(drawnAt(1280)).toMatchObject({ named: true, right: 144 });
+      expect(drawnAt(320)).toMatchObject({ named: false, right: 16 });
+      expect(drawnAt(320, true)).toMatchObject({ named: true, right: 144 });
     },
   );
 
