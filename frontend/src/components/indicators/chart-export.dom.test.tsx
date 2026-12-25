@@ -244,8 +244,7 @@ describe("the export of a chart", () => {
     });
     const series = option.series as LineSeriesOption[];
     // Nothing written up the lines: the numbers and the list are the texts of the last series.
-    const lines = series.at(-2)?.markLine?.data as { label: { show: boolean } }[];
-    expect(lines.map((line) => line.label.show)).toEqual([false, false]);
+    expect(series.at(-2)?.markLine?.label).toEqual({ show: false });
     const notes = series.at(-1)?.data as unknown as { label: { formatter: () => string } }[];
     const texts = notes.map((note) => note.label.formatter());
     expect(texts.slice(0, 2)).toEqual(["1", "2"]);

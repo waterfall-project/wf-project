@@ -96,6 +96,11 @@ def read_settings(session: Session) -> Settings:
     )
 
 
+def is_bootstrapped(session: Session) -> bool:
+    """Tell whether the bootstrap has written the row of the installation (US-0420)."""
+    return session.get(Installation, THE_ROW) is not None
+
+
 def set_avatar_max_bytes(session: Session, avatar_max_bytes: int) -> bool:
     """Bound the avatars of a bootstrapped installation; tell whether the bound changed.
 

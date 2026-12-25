@@ -53,7 +53,10 @@ ENTRY = 'version = "0.4.0"\ncomponent = "redis"\nissue = "#6682"\nreason = "une 
 def a_redis(template: str, **changes: Any) -> dict[str, Any]:
     """Return a pod of Redis of the Deployment, rendered from ``template``."""
     pod = a_pod(f"waterfall-redis-{template}-x", OF_N, "2026-12-21T09:00:00Z", **changes)
-    pod["metadata"]["labels"] = {chartload.COMPONENT: "redis", upgradeknown.TEMPLATE: template}
+    pod["metadata"]["labels"] = {
+        chartload.COMPONENT: "redis",
+        upgradeknown.TEMPLATES["redis"]: template,
+    }
     return pod
 
 
@@ -178,7 +181,7 @@ def test_the_pods_of_redis_are_those_that_run_with_their_template() -> None:
             a_pod("waterfall-postgres-0", OF_N, "2026-12-21T09:00:00Z"),
         ]
     }
-    assert upgradeknown.templates(listing) == {"waterfall-redis-a-x": "a"}
+    assert upgradeknown.templates(listing, "redis") == {"waterfall-redis-a-x": "a"}
 
 
 @pytest.mark.parametrize(
@@ -197,7 +200,13 @@ def test_redis_is_renewed_only_rendered_anew_and_with_an_entry(
     after: Mapping[str, str],
     renewed: set[str],
 ) -> None:
-    assert upgradeknown.renewed(known, before, after) == renewed
+    def listed(pods: Mapping[str, str]) -> dict[str, Any]:
+        items = [a_redis(template) for template in pods.values()]
+        for item, name in zip(items, pods, strict=True):
+            item["metadata"]["name"] = name
+        return {"items": items}
+
+    assert upgradeknown.renewed(known, "redis", listed(before), listed(after)) == renewed
 
 
 @pytest.mark.parametrize(
@@ -336,9 +345,9 @@ def test_the_500_of_a_session_lost_is_refused_while_pods_of_n_serve_and_redis_is
     assert signed.again == []
 
 
-def test_the_repository_holds_no_entry_once_the_0_4_0_is_published() -> None:
+def test_the_repository_holds_no_entry_of_redis_once_the_0_4_0_is_published() -> None:
     """US-5110: the entry of Redis for the 0.4.0 is removed, the version being published."""
-    assert upgradeknown.read() == ()
+    assert "redis" not in upgradeknown.announced(upgradeknown.read())
     assert upgradeknown.KNOWN == REPOSITORY / "tools" / "upgrade-known.toml"
 
 
@@ -354,7 +363,7 @@ def test_a_file_without_entries_admits_nothing(tmp_path: Path) -> None:
         (ENTRY.replace('issue = "#6682"\n', ""), r"lacks \['issue'\]"),
         (f'{ENTRY}until = "0.5.0"\n', r"does not know \['until'\]"),
         (ENTRY.replace('"0.4.0"', '"v0.4.0"'), "the version is X.Y.Z"),
-        (ENTRY.replace('"redis"', '"postgres"'), "the component is one of redis"),
+        (ENTRY.replace('"redis"', '"storage"'), "the component is one of redis, postgres, not sto"),
         (ENTRY.replace('"#6682"', '"6682"'), "the issue is #n"),
         (ENTRY.replace('"une phrase"', '" "'), "none empty"),
         ("[[known]\n", "cannot be read"),

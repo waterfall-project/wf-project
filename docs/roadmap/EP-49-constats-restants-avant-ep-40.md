@@ -407,7 +407,7 @@ module à elle.
 
 ## US-5490 — L'avatar d'un compte se voit là où ce compte est cité comme auteur
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `listAuditEvents`, `listProjectStateTransitions`, `listRiskReviews`, `reviewRisk`, `listCostImports`, `getUserAvatar`
 - **issue** : #7354
@@ -473,7 +473,7 @@ de fond.
 
 ## US-5510 — Le PostgreSQL du chart a la mémoire partagée de ses lectures parallèles
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7345, la part Helm de #7328 ; #7378
 - **opérations** : aucune
 - **issue** : #7359
@@ -564,7 +564,7 @@ passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
 
 ## US-5540 — Trois graphiques se lisent sans chevauchement ni libellé tronqué
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7219, #7239, #7324, #7387, #7388, #7389, #7393
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
 - **issue** : #7362
@@ -591,7 +591,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7319, #7390
 - **opérations** : aucune
 - **issue** : #7363
@@ -612,7 +612,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
@@ -641,7 +641,7 @@ EP-40 retire la marque de ceux qui repassent sous le seuil.
 
 ## US-5570 — Les outils de mesure marchent dans un worktree neuf
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7334, #7335, #7409
 - **opérations** : aucune
 - **issue** : #7367
@@ -662,7 +662,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385
 - **opérations** : aucune
 - **issue** : #7349
