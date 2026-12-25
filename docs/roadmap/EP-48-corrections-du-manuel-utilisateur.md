@@ -1,7 +1,7 @@
 ---
 id: EP-48
 titre: Corriger ce que la rédaction du manuel utilisateur a relevé — un jalon à date imposée, le total des heures d'une grille, des textes de l'écran qui disent autre chose que le serveur
-statut: en cours
+statut: livré
 depend_de: EP-45
 famille: front, back
 issue: 7089
@@ -207,8 +207,17 @@ rapport de mesure de la version (`docs/measures/0.4.0.json`) est repris le même
 sur le jeu de référence engendré de nouveau, et la note de la version (`docs/releases/0.4.0.md`)
 reçoit son brouillon. La mesure relève #7328 — la mémoire partagée de PostgreSQL, laissée aux 64 Mo de
 Docker par chaque déploiement, fait échouer en 500 la lecture des risques de PRJ-001 aux volumes du
-jeu : corrigé par une PR de l'auteur vers `main`, hors EPIC ; et confirme #7161 (EP-40) : la lecture
-des sous-projets attend près d'une minute sous la charge, et la grille du devis ne s'ouvre pas.
+jeu : corrigé par #7333 vers `main`, après la publication, la 0.4.0 le disant dans ses limites
+connues ; et confirme #7161 (EP-40) : la lecture des sous-projets attend près d'une minute sous la
+charge, et la grille du devis ne s'ouvre pas. Les constats d'outillage de la mesure sont ouverts à
+trancher : #7334 (`frontend/.e2e` absent d'un worktree neuf), #7335 (`make service-reference` sur
+une installation non amorcée), #7336 (une connexion de la charge à Keycloak, vue une fois).
+
+Livré dans `main` le 2026-12-24 par #7331 (`76eb94299`). Sa publication échoue aux parcours :
+`GET cost-categories` en 503, la question d'emploi des catégories passant les 30 s de
+`statement_timeout` sur le jeu de référence (#7339), corrigée par #7340 puis #7341. La v0.4.0 est
+publiée le 2026-12-25 depuis `e5dc52f34` (run 51692801863, relancé après #7342, un nom non résolu
+sur le runner) ; l'étiquette est posée par l'auteur en publiant le brouillon de la release.
 
 ## Conception
 

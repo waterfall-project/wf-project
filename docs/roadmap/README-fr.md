@@ -179,7 +179,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-32](EP-32-planning-moteur-et-gantt.md) | Planning : moteur et Gantt | livré | EP-08 |
 | [EP-33](EP-33-imports-et-exports-de-fichiers.md) | Imports et exports de fichiers | livré | EP-08 |
 | [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie | livré | EP-08 |
-| [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
+| [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | livré | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | livré | EP-13 |
@@ -193,7 +193,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-45](EP-45-gestion-des-branches.md) | Gestion des branches : avenants et devis propres des risques | livré | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | Une seule page des coûts : le devis et le reste à engager réunis | prêt | EP-44, EP-45 |
 | [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients du contrat et compte technique | prêt | EP-39 |
-| [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections relevées à la rédaction du manuel utilisateur | en cours | EP-45 |
+| [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections relevées à la rédaction du manuel utilisateur | livré | EP-45 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en

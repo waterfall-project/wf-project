@@ -343,6 +343,26 @@ def estimated_rows(session: Session, table: str) -> int:
     return max(round(float(estimated or 0)), 0)
 
 
+@contextmanager
+def planned_with(session: Session, settings: Mapping[str, str]) -> Generator[None]:
+    """Plan the statements of the block under settings of the planner of PostgreSQL, then restore.
+
+    What a statement that reads every partition of a table — one by project — asks when the plan
+    the estimates give is not the one it needs (#7339): its plan of thousands of nodes passes the
+    thresholds of the compilation (``jit``), or the estimate of a partition, an average over the
+    values of a column, makes it read the whole partition where its index answers at once
+    (``enable_seqscan``). Each setting is local to the transaction, read before the block and
+    given back after it; a block that raises leaves the transaction to its rollback, which undoes
+    them.
+    """
+    before = {name: session.scalar(select(func.current_setting(name))) for name in settings}
+    for name, value in settings.items():
+        session.execute(select(func.set_config(name, value, true())))
+    yield
+    for name, value in before.items():
+        session.execute(select(func.set_config(name, value, true())))
+
+
 def engine_url(address: str) -> URL:
     """Give the SQLAlchemy URL for a database address: ``postgresql://`` means psycopg 3."""
     url = make_url(address)

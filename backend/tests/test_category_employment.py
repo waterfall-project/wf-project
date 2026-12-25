@@ -22,7 +22,8 @@ from project_rows import base_row, structure_row
 from projects_support import PROJECTS, Scene
 from projects_support import create as create_project
 from projects_support import scene as make_scene
-from sqlalchemy import event, insert, select
+from sqlalchemy import Text, event, func, insert, literal, literal_column, select, text, true
+from sqlalchemy.exc import DataError
 from statements_support import heard
 
 from waterfall.core.cost_settings.interface import (
@@ -31,10 +32,11 @@ from waterfall.core.cost_settings.interface import (
     create_cost_category,
 )
 from waterfall.core.cost_settings.tables import CostType
+from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.resource_settings.tables import ResourceRole
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import Act
-from waterfall.platform.database import utc_now
+from waterfall.platform.database import planned_with, utc_now
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -138,7 +140,8 @@ def test_the_statements_that_ask_which_categories_are_employed_do_not_grow_with_
     def statements() -> int:
         with heard(stage.database.engine) as sent:
             assert employed(stage, categories) == set(categories)
-        return len(sent)
+        # Those that read the lines: the settings of the planner around them are not (#7339).
+        return len([statement for statement in sent if "estimate_line" in statement])
 
     def employing_project() -> None:
         project = create_project(api, stage.manager, label="Employeur")
@@ -195,3 +198,95 @@ def test_the_lines_of_one_project_do_not_hide_the_main_structure_of_another(
     employ(stage, revision_a, shared, in_base=True)
     employ(stage, revision_b, shared)
     assert employed(stage, [only_a_base, shared]) == {shared}
+
+
+@pytest.mark.requirement("WF-REF-0040-A")
+def test_the_question_is_planned_by_the_index_without_compilation_and_gives_the_settings_back(
+    api: ContractClient, stage: Scene
+) -> None:
+    # #7339: the plan of the question holds every partition of the lines and of the nodes; compiled,
+    # or reading a whole partition where the index of the category answers at once, it took seconds
+    # on the reference set where the statement runs in a fraction of one, until the statement
+    # timeout cut it.
+    asked = new_category(stage, "MO-150")
+    revision = UUID(new_revision(api, stage, stage.project["project_id"])["revision_id"])
+    employ(stage, revision, asked)
+    names = ("jit", "enable_seqscan", "enable_bitmapscan")
+    planned: list[tuple[str, ...]] = []
+
+    def hear(_connection: Any, cursor: Any, statement: str, *_: Any) -> None:
+        if "estimate_line" in statement:
+            shown = (cursor.connection.execute(f"SHOW {name}").fetchone()[0] for name in names)
+            planned.append(tuple(shown))
+
+    with stage.database.transaction() as session:
+        for name in names:
+            session.execute(select(func.set_config(name, "on", true())))
+        event.listen(stage.database.engine, "before_cursor_execute", hear)
+        try:
+            assert category_is_employed(session, [asked]) == {asked}
+        finally:
+            event.remove(stage.database.engine, "before_cursor_execute", hear)
+        after = tuple(session.scalar(select(func.current_setting(name))) for name in names)
+    assert (planned, after) == ([("off", "off", "off")], ("on", "on", "on"))
+
+
+@pytest.mark.requirement("WF-REF-0040-A")
+def test_the_question_reads_an_analysed_partition_of_the_lines_by_the_index_of_the_category(
+    api: ContractClient, stage: Scene
+) -> None:
+    # #7339: the planner estimates the lines of a category in a partition by the average over the
+    # categories the partition holds. Analysed, a partition whose lines name few categories is read
+    # whole for each category asked — on the reference set, 3.6 million lines read for each of the
+    # 50 categories of a page, past the statement timeout —; the index of the category answers at
+    # once, and stops at the first line.
+    project = create_project(api, stage.manager, label="Analysé")
+    revision = UUID(new_revision(api, stage, project["project_id"])["revision_id"])
+    held, other = new_category(stage, "MO-160"), new_category(stage, "MO-161")
+    for _ in range(12):
+        employ(stage, revision, held)
+    with stage.owner.begin() as connection:
+        partition = connection.scalar(
+            select(literal_column("tableoid::regclass::text", Text()))
+            .select_from(EstimateLine)
+            .where(EstimateLine.project_id == UUID(project["project_id"]))
+            .limit(1)
+        )
+        connection.execute(text(f"ANALYZE {partition}"))
+    plans: list[str] = []
+
+    def hear(_connection: Any, cursor: Any, statement: str, parameters: Any, *_: Any) -> None:
+        if "estimate_line" in statement:
+            explained = cursor.connection.execute(f"EXPLAIN {statement}", parameters)
+            plans.extend(row[0] for row in explained.fetchall())
+
+    event.listen(stage.database.engine, "before_cursor_execute", hear)
+    try:
+        assert employed(stage, [held, other]) == {held}
+    finally:
+        event.remove(stage.database.engine, "before_cursor_execute", hear)
+    read = [line for line in plans if f" on {partition} " in f"{line} "]
+    assert read, plans
+    assert all("Index Scan" in line for line in read), read
+
+
+@pytest.mark.requirement("WF-REF-0040-A")
+def test_a_block_planned_with_settings_that_raises_leaves_them_to_the_rollback(
+    stage: Scene,
+) -> None:
+    # #7339: the block that fails is not followed by a statement that would hide its error in a
+    # transaction already aborted; the rollback of a savepoint undoes the setting with the rest.
+    with stage.database.transaction() as session:
+        session.execute(select(func.set_config("jit", "on", true())))
+        held = session.begin_nested()
+        within: list[str | None] = []
+
+        def failing() -> None:
+            with planned_with(session, {"jit": "off"}):
+                within.append(session.scalar(select(func.current_setting("jit"))))
+                session.execute(select(literal(1) / literal(0)))
+
+        with pytest.raises(DataError):
+            failing()
+        held.rollback()
+        assert (within, session.scalar(select(func.current_setting("jit")))) == (["off"], "on")

@@ -21,7 +21,7 @@ services:
     # The version the platform targets, pinned by the digest of its index. Trusting the connections
     # of the workstation, as the service of the chain does: the role is a superuser who may create
     # the database of each run. The health check asks by TCP, as the platform's (US-1130).
-    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
+    image: ${WATERFALL_MIRROR:-}postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     # The locks a transaction may hold, the 1 024 Waterfall requires (WF-CMP-0020-A): each process
     # of the back refuses to start on fewer, and the fixture `database` drops the partitions of
     # the projects of a test, fourteen tables each, while two runs of the slot may share the
