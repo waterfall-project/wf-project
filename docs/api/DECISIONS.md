@@ -23,7 +23,8 @@ le contrat d'EP-45 ») dans `main`, et depuis la reprise de main dans EP-39, qui
 `1.7.0` (« La version 1.8.0 : la reprise d'EP-44 dans EP-39 »), dans `epic/EP-39`. `1.9.0` depuis
 la reprise de main dans EP-39 après la livraison d'EP-45, qui réunit les deux `1.8.0` (« La version
 1.9.0 : la reprise d'EP-45 dans EP-39 »). `1.10.0` depuis le contrat d'EP-48 (US-5340, « La version
-1.10.0 : le contrat d'EP-48 »).
+1.10.0 : le contrat d'EP-48 »). `1.11.0` depuis le contrat d'EP-49 (US-5490, « La version 1.11.0 : le
+contrat d'EP-49 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -16021,6 +16022,57 @@ ligne — 2,5 unités de 10,25 h font 25,625 h au pied de la grille et 25,62 h a
 compter d'autres lignes ou d'autres grandeurs : au reste à engager il écarte les lignes des tâches
 terminées, et sur le budget de référence il lit la quantité et la charge de référence d'une ligne qui
 les porte. Aucun calcul n'est changé.
+
+### La version 1.11.0 : le contrat d'EP-49 (US-5490, US-5500, #7348)
+
+**`info.version` passe de `1.10.0` à `1.11.0`** : décision de l'auteur du 2026-12-25 sur l'issue
+« contrat » #7348, qui réunit deux modifications ; la description d'`AvatarVersion` est complétée
+dans la même version (#7391).
+
+**L'auteur d'une écriture porte son avatar (#6575, option 1).** `ActorRef` citait un compte sans
+dire s'il a un avatar : le journal d'audit, l'historique du cycle de vie, les revues d'un risque et
+le journal des imports de coûts ne pouvaient pas le montrer. Pour `kind: user`, il porte désormais
+`has_avatar` et `avatar_version`, requis, tels que `UserAccount` et `Contributor` les décrivent :
+ceux du compte aujourd'hui, et non au moment de l'écriture. Un compte anonymisé (`display_name` nul)
+rend `has_avatar: false` et la version de son avatar d'après l'anonymisation. La plateforme, qui
+n'est pas un compte, n'en porte pas : sa description le dit, sans contrainte de schéma de plus,
+comme pour `user_id` et `display_name`. Une inscription du journal dont le compte n'est plus tenu
+par le service, après une restauration, rend `false` et `0` : `getUserAvatar` n'a pas d'image pour
+lui. `AuditActorFacet`, qui n'est pas un `ActorRef`, ne change pas.
+
+**Les couleurs d'une lignée disparue sont retirées à l'écriture (#6712).** La description de
+`TaskTreePreferences.colors` disait ignorée une couleur gardée pour une lignée que l'arbre n'a plus
+; elle comptait pourtant dans la borne de deux cents. Désormais, à l'écriture, une couleur dont la
+lignée n'est plus dans aucune révision du projet est retirée, et la borne se juge après ; la clé
+réservée `project` n'est jamais retirée. Le service retire ces couleurs par US-5500.
+
+**Le schéma ne porte plus la borne des couleurs, le service la juge (#7348, option 1 de la question
+d'US-5490/L1, décision de l'auteur du 2026-12-25).** `TaskTreePreferences` est aussi le corps de
+`updateMyPreferences` : `maxProperties` 200 y refusait 201 couleurs avant tout retrait, et une
+couleur nouvelle restait refusée à qui en gardait deux cents, dont une d'une lignée disparue.
+`maxProperties` est retiré de `colors` ; la description garde la borne, et le service la juge dès
+US-5490/L1, avec le même refus : 422, `VALUE_TOO_LONG` sur `/task_trees/<projet>/colors`,
+`max_length` à 200, la clé réservée comptée. C'est une contrainte de requête relâchée : aucune forme
+nouvelle, et tout corps admis hier l'est encore. Jugé une fois le compte verrouillé, ce refus vient
+désormais après la transmission de la langue au fournisseur d'identité, comme celui des cent entrées
+(#1235) : la description d'`updateMyPreferences` le dit. Le faux back, qui ne lit que le schéma, ne
+refuse plus 201 couleurs. Les couleurs d'une chronologie gardent leur `maxProperties`. Écartés : un
+plafond relevé, deux bornes pour une règle ; une forme écrite séparée de la forme lue, des schémas
+de plus ; la borne jugée avant le retrait, qui laissait #6712 sans correction.
+
+**L'anonymisation avance la version d'un avatar (#7391).** La description d'`AvatarVersion` ne
+nommait que `putMyAvatar` et `deleteMyAvatar` ; l'anonymisation d'un compte qui porte un avatar le
+retire, et avance sa version d'une unité (US-4600). Elle le dit désormais, et celle
+d'`ActorRef.avatar_version` s'y accorde. Le service ne change pas.
+
+Exemples : tous ceux qui citent un compte comme auteur portent les deux champs, aux valeurs que les
+comptes du témoin ont dans `users` — aucun n'y a d'avatar. Seul `me_with_avatar`, où Camille Martin
+a déposé le sien, la cite avec lui, à la version 1.
+
+Une version mineure : un client engendré d'une version antérieure ignore des champs de plus dans une
+réponse, et une contrainte de requête relâchée ne refuse rien de ce qu'il envoie. Écartées :
+`1.10.0` inchangée, deux contrats sous un même numéro ; `2.0.0`, puisque ni champ ni opération n'est
+retiré ; des champs facultatifs, que le front aurait dû deviner absents.
 
 ## Organisation des fichiers
 

@@ -280,18 +280,24 @@ describe("the reading of the accounts", () => {
 });
 
 describe("the card of the reading of the accounts (US-2100)", () => {
-  it("puts the reading in a card, its command at the right of its title, outlined, its state, its report and its periodicity in its body [US-2100] [WF-IHM-0100-A]", async () => {
+  it("puts the reading in a card, its command among those of its title and never filled, its state and its periodicity in its body [US-2100] [WF-IHM-0100-A]", async () => {
     serve({});
     const { container } = open(undefined);
     const card = section();
     expect(card).toHaveAttribute("data-slot", "section-card");
     const command = within(card).getByRole("button", { name: "Lire les comptes" });
-    // The command is among the commands of the card, not its principal one: outlined, never filled.
+    // The command is among the commands of the card, not its principal one: never filled.
     expect(command.closest("[data-slot='section-card-commands']")).not.toBeNull();
     expect(command.closest("[data-slot='section-card-principal']")).toBeNull();
     expectCommandRule(container);
-    expect(within(card).getByText("Aucune lecture des comptes n’a encore abouti.")).toBeVisible();
-    expect(within(card).getByText("Périodicité de la lecture")).toBeVisible();
+    for (const told of [
+      "Aucune lecture des comptes n’a encore abouti.",
+      "Périodicité de la lecture",
+    ]) {
+      const line = within(card).getByText(told);
+      expect(line).toBeVisible();
+      expect(line.closest("[data-slot='card-content']")).not.toBeNull();
+    }
     await expectAccessible(container);
   });
 

@@ -142,7 +142,7 @@ describe("the accounts", () => {
     expect(card).toBeGreaterThan(-1);
     expect(buttons(page)).toContain("Créer un compte local");
     expect(buttons(page)).toContain("Lire les comptes");
-    // The table of the accounts first, its card then.
+    // The command creating a local account first, the section of the reading then.
     expect(page.indexOf("Créer un compte local")).toBeLessThan(card);
     expect(text(page)).toContain("Dernière lecture achevée le");
     expect(queriesOf("GET /identity-syncs/latest")).toEqual([{}]);
@@ -174,11 +174,11 @@ describe("the accounts", () => {
       "Aucune ligne n’est sélectionnée N° Nom Prénom Adresse électronique Origine Rattachement Rôles d’habilitation État Créé le Créé par Modifié le Modifié par",
       "1 DB Bernard Dominique dominique.bernard@example.com Importé de l’annuaire Aucun Manager Actif La plateforme La plateforme",
       "2 SL Lefèvre Sacha sacha.lefevre@example.com Créé par le fournisseur d’identité Atelier de câblage Aucun rôle Actif La plateforme La plateforme",
-      "3 CM Martin Camille camille.martin@example.com Créé dans Waterfall Aucun Direction de projet Actif La plateforme Camille Martin",
-      "4 AM Moreau Alix alix.moreau@example.com Créé dans Waterfall Bureau d'études électricité Chef de projet Désactivé Camille Martin Camille Martin",
-      "5 LP Petit Lucas lucas.petit@example.com Créé dans Waterfall Aucun Chiffreur Actif Camille Martin Camille Martin",
-      "6 IR Roux Inès ines.roux@example.com Créé dans Waterfall Aucun Pilotage de projet Actif Camille Martin Camille Martin",
-      "7 NV Vidal Noé noe.vidal@example.com Créé dans Waterfall Aucun Auditeur Actif Camille Martin Camille Martin",
+      "3 CM Martin Camille camille.martin@example.com Créé dans Waterfall Aucun Direction de projet Actif La plateforme CM Camille Martin",
+      "4 AM Moreau Alix alix.moreau@example.com Créé dans Waterfall Bureau d'études électricité Chef de projet Désactivé CM Camille Martin CM Camille Martin",
+      "5 LP Petit Lucas lucas.petit@example.com Créé dans Waterfall Aucun Chiffreur Actif CM Camille Martin CM Camille Martin",
+      "6 IR Roux Inès ines.roux@example.com Créé dans Waterfall Aucun Pilotage de projet Actif CM Camille Martin CM Camille Martin",
+      "7 NV Vidal Noé noe.vidal@example.com Créé dans Waterfall Aucun Auditeur Actif CM Camille Martin CM Camille Martin",
       "7 comptes",
     ]);
     expect(sortable(page, "Comptes utilisateurs")).toEqual([
@@ -422,7 +422,7 @@ describe("the accounts", () => {
     server.answers = { ...server.answers, "GET /users": "users_anonymized" };
     const page = rendered(await UsersPage(searched({ is_active: "false" })));
     expect(rows(page, "Comptes utilisateurs").slice(1, 2)).toEqual([
-      "1 Compte anonymisé Créé dans Waterfall Bureau d'études électricité Chef de projet Condition non remplie : compte non anonymisé. Désactivé Camille Martin Camille Martin Anonymiser Condition non remplie : compte non anonymisé.",
+      "1 Compte anonymisé Créé dans Waterfall Bureau d'études électricité Chef de projet Condition non remplie : compte non anonymisé. Désactivé CM Camille Martin CM Camille Martin Anonymiser Condition non remplie : compte non anonymisé.",
     ]);
     expect(text(page)).not.toMatch(/Alix|Moreau|alix\.moreau/);
     // Its reactivation, on the switch of its state, and its anonymisation: both unavailable.
@@ -509,8 +509,8 @@ describe("the accounts", () => {
     const page = rendered(await UsersPage(searched({ offset: "2" })));
     expect(queriesOf("GET /users")).toEqual([{ include_inactive: "true", offset: "2" }]);
     expect(rows(page, "Comptes utilisateurs").slice(1)).toEqual([
-      "1 CM Martin Camille camille.martin@example.com Créé dans Waterfall Aucun Direction de projet Actif La plateforme Camille Martin",
-      "2 AM Moreau Alix alix.moreau@example.com Créé dans Waterfall Bureau d'études électricité Chef de projet Désactivé Camille Martin Camille Martin",
+      "1 CM Martin Camille camille.martin@example.com Créé dans Waterfall Aucun Direction de projet Actif La plateforme CM Camille Martin",
+      "2 AM Moreau Alix alix.moreau@example.com Créé dans Waterfall Bureau d'études électricité Chef de projet Désactivé CM Camille Martin CM Camille Martin",
       "7 comptes",
     ]);
     // The pages before and after: the state of the accounts is a choice, no link.
@@ -549,12 +549,12 @@ describe("the access roles", () => {
     expect(rows(page, "Rôles d’habilitation")).toEqual([
       "Libellé Nature Comptes porteurs Créé le Créé par Modifié le Modifié par",
       "Administrateur Prédéfini 0 La plateforme La plateforme",
-      "Auditeur Composé 1 Camille Martin Camille Martin",
+      "Auditeur Composé 1 CM Camille Martin CM Camille Martin",
       "Chef de projet Prédéfini 1 La plateforme La plateforme",
-      "Chiffreur Composé 1 Camille Martin Camille Martin",
-      "Direction de projet Composé 1 Camille Martin Camille Martin",
+      "Chiffreur Composé 1 CM Camille Martin CM Camille Martin",
+      "Direction de projet Composé 1 CM Camille Martin CM Camille Martin",
       "Manager Prédéfini 1 La plateforme La plateforme",
-      "Pilotage de projet Composé 1 Camille Martin Camille Martin",
+      "Pilotage de projet Composé 1 CM Camille Martin CM Camille Martin",
       "7 rôles",
     ]);
     expect(sortable(page, "Rôles d’habilitation")).toEqual([
@@ -656,7 +656,7 @@ describe("the access roles", () => {
     const asked = { updated_by_user_id: "01926f3a-7c00-7000-8000-000000000303" };
     const deactivated = rendered(await AccessRolesPage(searched(asked)));
     expect(rows(deactivated, "Rôles d’habilitation").slice(1, 2)).toEqual([
-      "Chef de projet Prédéfini 1 La plateforme Alix Moreau",
+      "Chef de projet Prédéfini 1 La plateforme AM Alix Moreau",
     ]);
     // The author chosen in the filter of its column, by the same name.
     expect(text(deactivated)).toContain("Modifié par Alix Moreau");

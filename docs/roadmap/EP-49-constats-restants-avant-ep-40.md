@@ -136,19 +136,29 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #6712 | les couleurs de tâches disparues comptent dans la borne de l'arborescence et ne se retirent jamais | US-5500 |
 | #7345 | le PostgreSQL du chart et celui de l'essai de restauration gardent les 64 Mio de `/dev/shm` d'un pod | US-5510 |
 | #7344 | une égalité paramétrée sur une table partitionnée par projet est estimée par la moyenne de `n_distinct` | US-5520 |
+| #7397 | la suppression des nœuds d'une révision joint les tâches sans nommer le projet, et lit toutes les partitions (relevé par US-5520, 2026-12-25) | US-5520 |
+| #7395 | `tasks_left_idle` lit les tâches de toutes les partitions par une égalité paramétrée (relevé par US-5520) | US-5520 |
+| #7396 | `largest_current_revision_nodes` compte les nœuds de toutes les partitions par une égalité paramétrée (relevé par US-5520) | US-5520 |
 | #7342 | les parcours de la version échouent sur « getaddrinfo ENOTFOUND waterfall.localhost », vu deux fois | US-5530 |
 | #7219 | l'export du plan de charge du portefeuille porte une graduation haute non ronde | US-5540 |
 | #7239 | le nom d'un repère des courbes d'indices, coupé à 12 caractères, l'est aussi dans l'image exportée | US-5540 |
 | #7324 | à 320 px, le nom de l'axe de la projection de dépenses touche le total du premier mois | US-5540 |
+| #7387 | l'axe des courbes d'indices porte une graduation haute non ronde (relevé par US-5540, 2026-12-25) | US-5540 |
+| #7388 | à l'écran, les libellés de deux repères proches des courbes d'indices se superposent (relevé par US-5540) | US-5540 |
+| #7389 | le trait d'un repère proche du début de l'axe traverse le nom d'un seuil (relevé par US-5540) | US-5540 |
+| #7393 | à l'écran, le libellé d'un repère traverse les seuils quand un indice dépasse 2 environ (relevé par US-5540) | US-5540 |
 | #7319 | l'aide de la gestion des risques et celle des provisions situent le filtre par état hors du panneau « Filtres » | US-5550 |
+| #7390 | l'aide des risques situe mal le détail d'un risque, et dit incomplètement ce que totalisent les provisions (relevé par US-5550, 2026-12-25) | US-5550 |
 | #6274 | le test des comptes non locaux d'US-4390 accepte un compte absent de `listUsers` | US-5560 |
 | #7220 | `risks-service.spec.ts` cherche la gravité et la provision dans la ligne entière | US-5560 |
 | #7261 | des citations d'exigences que le test n'éprouve pas ; le tri par date de `listProjects` non éprouvé | US-5560 |
 | #7293 | quatre citations et deux titres disent plus que leur test, sous `src/app` et `e2e` | US-5560 |
 | #7253 | des tests du back passent 60 s sans être marqués `heavy` | US-5560 |
 | #7404 | d'autres citations et titres du front disent plus que leur test (relevé par US-5560/L2, 2026-12-25) | US-5560 |
+| #7416 | trois tests de la place de la légende citent une exigence qu'ils n'éprouvent peut-être pas (relevé par US-5560/L3, 2026-12-25) | US-5560 |
 | #7334 | `make measure-core` échoue à écrire son rapport JSON dans un worktree neuf | US-5570 |
 | #7335 | `make service-reference` sur une plateforme non amorcée se dit « database unavailable » | US-5570 |
+| #7409 | `make service-witness` et `load-branches`, sur une plateforme non amorcée, se disent encore « database unavailable » (relevé par US-5570, 2026-12-25) | US-5570 |
 | #7337 | le résumé de `repo / check` dépasse 1024k, GitHub le refuse en entier | US-5580 |
 | #7325 | `queue-report` laisse « à classer » le port 443 de `production / trial` | US-5580 |
 | #7330 | `queue-known.toml`, une phrase d'US-5360e coupe un commentaire | US-5580 |
@@ -157,10 +167,16 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #6410 | les motifs des entrées #6401 de `migrations-known.toml` reconnaîtraient un échec d'une autre cause | US-5580 |
 | #7379 | `make migrations-backup` ne démarre pas la plateforme de la v0.4.0 ni ne charge son témoin (relevé par US-5580/L1, 2026-12-25) | US-5580 |
 | #7402 | les essais de migrations dépassent leurs 25 minutes depuis la v0.4.0, et la file rejette tout lot qui les joue (relevé par US-5520, 2026-12-25) | US-5580 |
+| #7385 | des dossiers et des fichiers que lisent les tests de `tools` et du front ne réveillent pas leur famille (relevé par US-5580/L4, 2026-12-25) | US-5580 |
+| #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
+| #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
 | #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat | US-5590 |
 | #7280 | `run_command` de `slots.py` peut perdre un signal reçu juste avant `waitpid` ; `lock_waiting` de même | US-5590 |
 | #7284 | l'essai de mise à jour : deux tolérances réunies admettent plus que chacune | US-5590 |
+| #7405 | l'essai de mise à jour peut accuser à tort un ancien pod resté listé quand il refuse une fenêtre (relevé par US-5510, 2026-12-25) | US-5590 |
+| #7407 | trois autres attentes de verrou peuvent retarder un SIGINT reçu juste avant `flock` (relevé par US-5590/L2, 2026-12-25) | US-5590 |
+| #7380 | aucun test ne tient le filtrage des `E2E_RELEASE_*` du shell dans `test_e2ebrowser.py` (relevé par US-5530, 2026-12-25) | US-5530 |
 
 Décisions de l'auteur du 2026-12-25, au cadrage :
 
@@ -306,8 +322,10 @@ garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools
 et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
 `tools/src/wftools/migrationbackup.py` (#7379) lit les condensats des images d'une version publiée
 dans l'asset `digests.env` de sa publication, et extrait `fixtures/` entier.
-`.github/workflows/migrations.yml` (#7402) passe de trois parts à six. Écarté : un délai porté à
-50 minutes, que la file attendrait à chaque passage.
+`.github/workflows/migrations.yml` (#7402) passe de trois parts à neuf : à six, deux parts
+passaient 20 minutes (23 min 07 et 21 min 47, passage 51829744017), les parts étant égales en
+nombre de tests et non en durée. Écarté : un délai porté à 50 minutes, que la file attendrait à
+chaque passage.
 
 **US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
 retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
@@ -354,7 +372,7 @@ module à elle.
 
 ## US-5490 — L'avatar d'un compte se voit là où ce compte est cité comme auteur
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `listAuditEvents`, `listProjectStateTransitions`, `listRiskReviews`, `reviewRisk`, `listCostImports`, `getUserAvatar`
 - **issue** : #7354
@@ -456,7 +474,7 @@ session perdue, et cacherait une vraie perte de session.
 ## US-5520 — Une égalité paramétrée sur une table partitionnée ne dépend plus du tirage d'ANALYZE
 
 - **statut** : à faire
-- **exigences** : aucune — #7344, issu du diagnostic de #7339
+- **exigences** : aucune — #7344, issu du diagnostic de #7339 ; #7397, #7395, #7396
 - **opérations** : aucune
 - **issue** : #7360
 
@@ -470,6 +488,8 @@ secondes d'un jour à l'autre.
 - propre à l'US : chacune est tenue hors du piège par le remède que la conception arrête, et un test de plan, sur une partition analysée dont l'échantillon manque une valeur, le prouve pour chacune, sur le modèle de celui de #7341.
 - propre à l'US : `docs/dev/sql.md` décrit le piège et le remède, pour qu'une requête nouvelle ne le reproduise pas.
 - propre à l'US : `category_is_employed`, que #7341 a corrigée seule, suit le remède commun ou garde le sien, et les notes disent lequel.
+- propre à l'US (#7397, décision de l'auteur du 2026-12-25) : la suppression des nœuds d'une révision joint `Task` à `Node` en nommant le projet ; un test de plan tient qu'elle n'atteint que la partition du projet (`WF-DAT-0050`).
+- propre à l'US (#7395, #7396, décision de l'auteur du 2026-12-25) : `tasks_left_idle` et `largest_current_revision_nodes` restent telles quelles — l'une ne part que si le calendrier par défaut perd toutes ses heures travaillées, l'autre n'a pas montré le piège ; leur docstring dit pourquoi elles ne reçoivent pas `planned_with`.
 
 **Notes de réalisation.** Sur le jeu de référence, la partition du gros projet de `estimate_line`
 tient 3,6 M lignes sur 5 catégories, dont une de 182 lignes ; l'échantillon de 30 000 lignes la
@@ -485,7 +505,7 @@ charge — EP-40.
 ## US-5530 — Les parcours de la chaîne de publication résolvent le nom de leur plateforme
 
 - **statut** : à faire
-- **exigences** : aucune — #7342, instabilité vue deux fois
+- **exigences** : aucune — #7342, instabilité vue deux fois ; #7380
 - **opérations** : aucune
 - **issue** : #7361
 
@@ -497,6 +517,7 @@ résolution de nom incertaine sur le runner, **afin qu'** une publication ne dem
 - propre à l'US : la cause de « getaddrinfo ENOTFOUND waterfall.localhost » au job `paths` d'`images.yml` (`make e2e-release`) est établie — comment le nom est résolu sur le runner pour le client d'API de Playwright, et pourquoi pas toujours — et écrite dans les notes de l'US.
 - propre à l'US : la correction traite cette cause, sans relance ni délai élargi ; un test la tient.
 - propre à l'US : l'entrée de #7342 dans `tools/queue-known.toml`, s'il y en a une, est retirée.
+- propre à l'US (#7380, décision de l'auteur du 2026-12-25) : un test tient que le harnais retire les `E2E_RELEASE_*` hérités du shell et garde ceux qu'on lui passe.
 
 **Notes de réalisation.** Passages 51670085657 et 51692801863, tentative 1 : six parcours en
 échec, toutes les requêtes de `apiRequestContext` refusées dès le début du jeu ; relancés, ils
@@ -508,8 +529,8 @@ passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
 
 ## US-5540 — Trois graphiques se lisent sans chevauchement ni libellé tronqué
 
-- **statut** : fini
-- **exigences** : aucune — #7219, #7239, #7324
+- **statut** : en cours
+- **exigences** : aucune — #7219, #7239, #7324, #7387, #7388, #7389, #7393
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
 - **issue** : #7362
 
@@ -522,6 +543,9 @@ touchent pas, **afin de** présenter leur image sans la retoucher.
 - propre à l'US (#7239) : le nom d'un repère des courbes d'indices est coupé d'après sa largeur mesurée et non d'après un nombre de caractères, et seulement à l'écran ; l'image exportée, qui n'a pas de tableau, porte le nom entier.
 - propre à l'US (#7239) : le commentaire de `frontend/src/components/chart/end-labels.test.ts` (l. 55-59) dit ce que le test vérifie.
 - propre à l'US (#7324) : à 320 px de large, le nom de l'axe de la projection de dépenses ne touche pas le total du premier mois quand sa barre atteint le haut du tracé ; `narrow-legend.dom.test.tsx` le tient.
+- propre à l'US (#7387, décision de l'auteur du 2026-12-25) : l'axe des courbes d'indices finit sur une graduation, comme celui du plan de charge.
+- propre à l'US (#7388, #7393, décision de l'auteur du 2026-12-25) : à l'écran, les repères des courbes d'indices sont numérotés comme dans l'image exportée, leurs noms restant dans la table des repères ; aucun libellé de repère ne se superpose à un autre ni ne traverse un seuil.
+- propre à l'US (#7389, décision de l'auteur du 2026-12-25) : les noms des seuils sont écrits sur un fond, que le trait d'un repère ne traverse pas, à l'écran et dans l'image.
 
 **Notes de réalisation.** #7219 : cause non cherchée, le maximum de l'axe vient de la plus haute
 barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#7309).
@@ -532,8 +556,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
-- **statut** : fini
-- **exigences** : aucune — #7319
+- **statut** : en cours
+- **exigences** : aucune — #7319, #7390
 - **opérations** : aucune
 - **issue** : #7363
 
@@ -545,6 +569,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US : `frontend/help/fr/FBS-4.6.md` et `frontend/help/fr/FBS-4.6.2.md` situent le filtre par état dans le panneau « Filtres » du registre, le retirent de l'ordre « De haut en bas », et nomment le bouton **Filtres** parmi les commandes du registre, à côté de **Rechercher un libellé** et de **Colonnes**.
 - propre à l'US : les deux pages anglaises correspondantes disent de même.
 - propre à l'US : ces pages ne contredisent plus celle de FBS-4.6.1, corrigée par US-5360l.
+- propre à l'US (#7390, décision de l'auteur du 2026-12-25) : les six pages d'aide des risques disent que le détail d'un risque s'ouvre dans un volet à droite, par-dessus la page ; que les provisions totalisent les risques que retiennent la recherche et les filtres du registre ; et nomment, en le situant, le raccourci « Non réexaminés depuis le dernier marquage ».
 
 **Hors périmètre.** L'écran lui-même.
 
@@ -553,7 +578,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
 - **statut** : en cours
-- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404
+- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
 
@@ -566,6 +591,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US (#7220) : le parcours de `risks-service.spec.ts` qui déclare un risque avec une ligne de coût vérifie la gravité et la provision dans leur cellule, et non dans la ligne entière.
 - propre à l'US (#7261, #7293) : chaque citation relevée par les deux issues est jugée contre le Vérif, au barème d'US-3450d : elle cite l'exigence, ou l'US dont un critère écrit est éprouvé, ou rien ; les deux titres relevés disent ce que leur corps vérifie.
 - propre à l'US (#7404, décision de l'auteur du 2026-12-25) : les citations et les titres du front relevés par #7404 et par son complément — la sélection de la grille, la légende et le tracé du graphique, la colonne de tendance, la carte de la synchronisation, le filtre des coûts de référence, les comptes de l'administration — sont jugés au même barème ; aucune exigence n'est ôtée sans qu'un autre test la porte.
+- propre à l'US (#7416, décision de l'auteur du 2026-12-25) : les citations des tests de `frontend/src/components/chart/` sont jugées au même barème, les trois tests de #7416 d'abord ; après ce lot, une citation qui dit plus que son test ne se relève plus hors des fichiers qu'un lot touche.
 - propre à l'US (#7261) : aucune exigence de `test_query_nul.py` n'est ôtée sans avoir vérifié qu'un autre test la porte ; `make requirements` passe.
 - propre à l'US (#7261) : `test_audit_columns.py` porte la marque de ce qu'il affirme, et le tri de `listProjects` par `updated_at` est éprouvé dans les deux sens.
 - propre à l'US (#7253, décision de l'auteur du 2026-12-25) : les dix tests du back que le palier avertit « Slow test not marked heavy » sont marqués `heavy`, et le palier complet n'avertit plus pour aucun.
@@ -581,7 +607,7 @@ EP-40 retire la marque de ceux qui repassent sous le seuil.
 ## US-5570 — Les outils de mesure marchent dans un worktree neuf
 
 - **statut** : à faire
-- **exigences** : aucune — #7334, #7335
+- **exigences** : aucune — #7334, #7335, #7409
 - **opérations** : aucune
 - **issue** : #7367
 
@@ -593,6 +619,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 - propre à l'US (#7334) : `make measure-core JSON=<chemin>` écrit son rapport quand le dossier du chemin n'existe pas ; un test écrit dans un dossier absent.
 - propre à l'US (#7335, décision de l'auteur du 2026-12-25) : sur une installation démarrée et non amorcée, le chargement du jeu de référence refuse sous un code qui dit l'installation non amorcée, et son message nomme `make service-install` ; il ne dit plus la base indisponible, et il n'amorce pas lui-même.
 - propre à l'US : le guide, là où il décrit `make service-reference`, dit le préalable.
+- propre à l'US (#7409, décision de l'auteur du 2026-12-25) : `make service-witness` et `load-branches`, sur une installation démarrée et non amorcée, refusent en nommant `make service-install`, comme `make service-reference` — le défaut, lu dans le code, étant d'abord constaté en lançant les deux cibles.
 
 **Hors périmètre.** #7336, une connexion de la charge à Keycloak vue une fois : surveillée.
 
@@ -601,7 +628,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : en cours
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -617,8 +644,10 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
 - propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
-- propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en six parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0 ; aucune part ne dépasse 20 minutes au passage de file du lot, qui en donne les durées.
+- propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en neuf parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0  ; toutes les parts passent sous le délai au passage de file du lot, qui en donne les durées, et une part qui dépasse 20 minutes se relève en constat.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
+- propre à l'US (#6997, option B du relevé d'US-5580/L4, décision de l'auteur du 2026-12-25) : une modification de `tools/paths.toml` ne réveille que les familles dont la déclaration change — toutes, si la liste `shared` change ; le lot rejoue la simulation du relevé et donne le gain réel. Écartés : un lecteur du `Makefile` par cible, dont une erreur affaiblirait la sélection sans bruit ; les `enums` sortis des catalogues de messages, repris seulement si cette mesure le justifie.
+- propre à l'US (#7385, décision de l'auteur du 2026-12-25) : les dossiers et les fichiers que lisent les tests de `tools` et du front réveillent leur famille, ceux dont le coût se voit compris.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -631,7 +660,7 @@ US-5160d (EP-39) ; `make check CHECK_SHARED=all` garde le palier entier.
 ## US-5590 — Les outils des livreurs ne se marchent plus dessus
 
 - **statut** : à faire
-- **exigences** : aucune — #6726, #7280, #7284
+- **exigences** : aucune — #6726, #7280, #7284, #7374, #7375, #7405, #7407
 - **opérations** : aucune
 - **issue** : #7368
 
@@ -645,6 +674,9 @@ et à un signal mal tombé, **afin de** ne pas reprendre à la main ce qu'ils au
 - propre à l'US (#7280) : un signal reçu par `run_command` de `slots.py` juste avant l'attente du fils est relayé, et un SIGINT reçu par `lock_waiting` de `heavyturns.py` juste avant la prise du verrou est traité sans attendre le verrou ; un test échoue sans la correction, pour l'un et pour l'autre.
 - propre à l'US (#7284, décision de l'auteur du 2026-12-25) : dans `Upgrade.under_load`, les refus de cache que la fenêtre de remplacement a sortis comptent dans la comparaison aux sessions perdues : l'assemblage n'admet pas plus que l'entrée connue seule.
 - propre à l'US (#7284) : un test attend `ProductionError` pour un refus de cache après la fenêtre, affirme la reconnexion, et porte la marque d'US-4860b à côté de celle d'US-5110.
+- propre à l'US (#7374, #7375, décision de l'auteur du 2026-12-25) : le guide étend à l'artefact `front-build` la limite de 24 h qu'il dit pour `keycloak-image`, et nomme `service / paths` parmi les jobs sautés quand `keycloak-image` échoue ; `retention-days` ne change pas.
+- propre à l'US (#7405, décision de l'auteur du 2026-12-25) : quand l'essai de mise à jour refuse une fenêtre, son message ne compte comme temps d'un ancien pod resté listé que le temps où il l'est ; un test rejoue le cas du constat.
+- propre à l'US (#7407, décision de l'auteur du 2026-12-25) : les attentes de verrou des services de test, du registre des créneaux et de `make tracking` ne retardent plus un SIGINT reçu juste avant l'attente.
 
 **Notes de réalisation.** #7284 : exemple de l'issue, 1500 refus dans la fenêtre, 900 après, 1000
 sessions perdues — l'assemblage doit échouer (2400 contre 1000). US-5510 ajoute une entrée connue

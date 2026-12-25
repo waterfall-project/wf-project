@@ -493,7 +493,10 @@ route du front, `/users/[userId]/avatar`, qui relaie `getUserAvatar` en flux com
 tâche : un PNG ou un JPEG seulement, en cache privé du navigateur, sa version en `ETag` et le 304
 relayé ; sans session, sans avatar ou d'un autre type, 404. `AccountAvatar`
 (`frontend/src/components/account/account-avatar.tsx`) la montre là où un compte est cité — le
-menu du compte, la table des utilisateurs, les contributeurs d'un projet, l'écran de l'avatar —,
+menu du compte, la table des utilisateurs, les contributeurs d'un projet, l'écran de l'avatar, et,
+devant le nom que posent `AvatarName` et `ActorAccount` (`avatar-name.tsx`), l'auteur d'une écriture
+au journal d'audit, dans l'historique des états d'un projet, les réexamens d'un risque, le journal
+des imports de coûts réels et les colonnes d'audit des comptes et des rôles d'accès (US-5490) —,
 son adresse nommée par la version de l'avatar (`?v=`), et les initiales sans elle (US-4600).
 
 ### Le nom d'un compte

@@ -17,6 +17,7 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from access_rows import cited
 from fastapi.testclient import TestClient
 from realm import KEY, TestRealm, new_key
 from sqlalchemy import insert
@@ -105,11 +106,7 @@ def test_the_author_of_an_account_is_named_as_it_is_shown(
         session.execute(insert(UserAccount).values(**author))
     account(database, updated_by=author["id"], updated_at=datetime(2026, 10, 2, tzinfo=UTC))
     me = api.get(ME, headers=bearer(realm.token(SUBJECT, KEY))).json()
-    assert me["audit"]["updated_by"] == {
-        "kind": "user",
-        "user_id": str(author["id"]),
-        "display_name": "Inès Roux",
-    }
+    assert me["audit"]["updated_by"] == cited(str(author["id"]), "Inès Roux")
     assert me["audit"]["updated_at"] == "2026-10-02T00:00:00Z"
 
 
