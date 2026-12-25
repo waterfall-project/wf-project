@@ -186,9 +186,10 @@ closes. Four rules, which each slice follows:
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | livré | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | livré | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | livré | EP-13, EP-11, EP-42, EP-43 |
-| [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | prêt | EP-13, EP-36 |
+| [EP-49](EP-49-constats-restants-avant-ep-40.md) | Remaining findings before EP-40 and EP-41 | en cours | rien |
+| [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | prêt | EP-13, EP-36, EP-49 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | livré | EP-08 |
-| [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13 |
+| [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13, EP-49 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Ergonomics and supervision improvements, from the manual trials of December | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activities and hourly rates by activity | livré | EP-35 |
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | livré | EP-42, EP-43 |
