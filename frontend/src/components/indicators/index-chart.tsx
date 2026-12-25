@@ -274,6 +274,9 @@ function IndexEvolution({
                   name: t("marks"),
                   silent: true,
                   symbolSize: 0,
+                  // The texts take the opacity of the points, 0.8 by default: pale, and the line
+                  // under a number would show through it.
+                  itemStyle: { opacity: 1 },
                   z: 10,
                   data: listed.notes.map((note) => ({
                     value: [ticks[0] ?? 0, 0],

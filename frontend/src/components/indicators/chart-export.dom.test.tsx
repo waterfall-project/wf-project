@@ -249,6 +249,8 @@ describe("the export of a chart", () => {
     const notes = series.at(-1)?.data as unknown as { label: { formatter: () => string } }[];
     const texts = notes.map((note) => note.label.formatter());
     expect(texts.slice(0, 2)).toEqual(["1", "2"]);
+    // Opaque, where the points of a scatter are not by default: the texts inherit it.
+    expect(series.at(-1)).toMatchObject({ type: "scatter", itemStyle: { opacity: 1 } });
     // Folded into lines, nothing of a name left out: the letters, the spaces of the folds apart.
     const letters = (text: string) => text.replace(/\s/g, "");
     for (const [rank, name] of names.entries()) {
