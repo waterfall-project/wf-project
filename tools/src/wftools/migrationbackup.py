@@ -8,11 +8,15 @@ WF-DAT-0140-A: after a suite of migrations, the amounts and the indicators a mar
 earlier version kept are unchanged, and an installation of the version N passes to N+1 without
 losing anything. N is the last published version (``wftools.migrationtests``): its Compose of
 production, ``deploy/compose/compose.prod.yaml`` of its tag, is started from its published images
-(``ghcr.io/waterfall-project/<image>:X.Y.Z``, named as that version published them, which its own
+(``ghcr.io/waterfall-project/<image>``, named as that version published them, which its own
 Compose says) under a project of its own, with values drawn for the run for each setting it
-requires; its database and its identity provider are bootstrapped by its own command
+requires, save the digests of its images (``WATERFALL_DIGEST_*``): those are read in the asset
+``digests.env`` of its publication, the GitHub release of its tag (``gh release download``), and
+the tool fails, naming it, when that asset is missing — the tag of an image is never resolved in
+its place (#7379); its database and its identity provider are bootstrapped by its own command
 (``install``), then its witness is loaded by its own (``load-witness``, the
-``fixtures/api`` of its tag) — projects, and revisions marked with their lines and their amounts.
+``fixtures/`` of its tag, whole: the witness reads files beside ``fixtures/api``) — projects, and
+revisions marked with their lines and their amounts.
 Then its worker takes a backup, as a task of the kind ``backup`` deposited by its own code, in its
 container, and the archive it stored is copied out to ``<archive>``. The platform is removed, its
 volumes with it, whatever the outcome; what its services said is printed first when it fails.
@@ -46,7 +50,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from wftools import REPOSITORY
+from wftools import REPOSITORY, images
 from wftools.migrationknown import Ran, judged
 from wftools.migrationtests import (
     REQUIREMENT,
@@ -58,12 +62,15 @@ from wftools.migrationtests import (
 
 TOOL = "wftools.migrationbackup"
 PROJECT = "waterfall-migrations"
-EXTRACTED = ("deploy/compose", "fixtures/api")
+EXTRACTED = ("deploy/compose", "fixtures")
 COMPOSE = Path("deploy/compose")
 PRODUCTION = "compose.prod.yaml"
 OVERRIDE = "compose.migrations.json"
 """The service of the witness the tool adds, written beside the files of N: JSON is YAML too."""
-WITNESS = Path("fixtures/api")
+WITNESS = Path("fixtures")
+MOUNTED = "/fixtures"
+"""Where the fixtures of N are mounted, and its witness read under ``api/``."""
+DIGEST_PREFIX = "WATERFALL_DIGEST_"
 ARCHIVE = "WATERFALL_TEST_EARLIER_BACKUP"
 """What names the archive to the tests of the branch that restore and migrate it."""
 RESTORED = "tests/test_earlier_backup.py"
@@ -131,10 +138,37 @@ def drawn(length: int = 32) -> str:
     return "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(length))
 
 
-def environment_of(
-    names: list[str], version: Version, draw: Callable[[], str] = drawn
+def published(
+    read: Ask, version: Version, folder: Path, given: Mapping[str, str]
 ) -> dict[str, str]:
-    """Give a value to each setting N requires: its tag, the settings above, else a secret drawn.
+    """Return the variable of each image of N with its digest, read in the asset of its publication.
+
+    The asset ``digests.env`` of the GitHub release of N is downloaded into ``folder``. Missing or
+    incomplete, it stops the tool, which names it and the version: no digest is asked the registry.
+    """
+    command = ["gh", "release", "download", version.name, "--pattern", images.ENVIRONMENT]
+    code, said = read([*command, "--dir", str(folder)], given)
+    asset = f"{version.name}: the asset {images.ENVIRONMENT} of its publication"
+    if code or not (folder / images.ENVIRONMENT).is_file():
+        message = f"{asset} cannot be read: {said.strip() or code}"
+        raise MigrationTrialError(message)
+    try:
+        found = images.published_digests(folder)
+    except images.ImageError as error:
+        message = f"{asset} is not whole: {error}"
+        raise MigrationTrialError(message) from error
+    return {images.digest_variable(image): found[image.name] for image in images.IMAGES}
+
+
+def environment_of(
+    names: list[str],
+    version: Version,
+    digests: Mapping[str, str],
+    draw: Callable[[], str] = drawn,
+) -> dict[str, str]:
+    """Give a value to each setting N requires: its tag, its digests, the settings above, a secret.
+
+    A digest the publication of N does not give is never drawn: the tool stops, naming it.
 
     Garage wants the secret of its RPC in 64 hexadecimal digits, and the server of Next a key of 32
     bytes in base64.
@@ -143,6 +177,13 @@ def environment_of(
     for name in names:
         if name == "WATERFALL_IMAGE_TAG":
             values[name] = version.tag
+        elif name in digests:
+            values[name] = digests[name]
+        elif name.startswith(DIGEST_PREFIX):
+            message = (
+                f"{version.name}: the asset {images.ENVIRONMENT} of its publication gives no {name}"
+            )
+            raise MigrationTrialError(message)
         elif name in SETTINGS:
             values[name] = SETTINGS[name]
         elif name == "WATERFALL_STORAGE_RPC_SECRET":
@@ -162,11 +203,11 @@ def witness_service(config: Mapping[str, Any], witness: Path) -> dict[str, Any]:
     api = config["services"]["api"]
     service: dict[str, Any] = {
         "image": api["image"],
-        "environment": {**api.get("environment", {}), "WATERFALL_WITNESS_PATH": "/witness"},
+        "environment": {**api.get("environment", {}), "WATERFALL_WITNESS_PATH": f"{MOUNTED}/api"},
         "command": ["waterfall-api", "load-witness"],
         "profiles": ["witness"],
         "restart": "no",
-        "volumes": [*api.get("volumes", []), f"{witness}:/witness:ro"],
+        "volumes": [*api.get("volumes", []), f"{witness}:{MOUNTED}:ro"],
     }
     return {"services": {"witness": service}}
 
@@ -248,9 +289,11 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
     scratch.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="migration-backup-", dir=scratch) as folder:
         try:
-            found = extract(_archive(version.name), Path(folder))
+            found = extract(archived(version.name), Path(folder))
             production = found / PRODUCTION
-            values = environment_of(required(production.read_text(encoding="utf-8")), version)
+            digests = published(_read, version, Path(folder), given)
+            names = required(production.read_text(encoding="utf-8"))
+            values = environment_of(names, version, digests)
             running = {**given, **values}
             compose = ["docker", "compose", "-p", project, "-f", str(production)]
             witness = witness_service(configured(_read, compose, running), Path(folder) / WITNESS)
@@ -285,7 +328,8 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
     return 0 if judged(version.name, Ran("backup", report, code)) else 1
 
 
-def _archive(name: str) -> bytes:
+def archived(name: str) -> bytes:
+    """Return the archive of what the tag of N gives the run: its Compose and its fixtures."""
     return subprocess.run(
         ["git", "archive", "--format=tar", name, *EXTRACTED],
         cwd=REPOSITORY,

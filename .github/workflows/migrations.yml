@@ -9,7 +9,7 @@
 # migrations-backup, WF-DAT-0140). Each part is judged against the known failures of the version
 # (tools/migrations-known.toml): it fails on a new one, or on a known one that no longer fails. The
 # services are those of the tests of the back (back.yml); the images of the version are read from
-# the registry, where they may be private.
+# the registry, where they may be private, by the digests the release of the version holds.
 name: migrations
 
 on:
@@ -109,6 +109,8 @@ jobs:
       - run: make ${{ matrix.part == 'backup' && 'migrations-backup' || 'migrations-tests' }}
         env:
           SHARD: ${{ matrix.part != 'backup' && matrix.part || '' }}
+          # The backup reads the asset digests.env of the release of the version by gh.
+          GH_TOKEN: ${{ matrix.part == 'backup' && github.token || '' }}
           WATERFALL_TEST_DATABASE_URL: postgresql://postgres@localhost:5432/postgres
           WATERFALL_TEST_REDIS_URL: redis://127.0.0.1:6379/0
           WATERFALL_TEST_STORAGE_URL: http://GK000000000000000000000001:chain-only-storage-secret@127.0.0.1:3900
