@@ -75,7 +75,8 @@ import { scrollingList } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 import { formatTimestamp } from "@/i18n/format";
 
-import { boundedEndLabels, END_LABEL_HEIGHT, namedAtItsEnd } from "./end-labels";
+import { boundedEndLabels, END_LABEL_HEIGHT } from "./end-labels";
+import { followsSize } from "./follows-size";
 import {
   BAR_DECALS,
   legendLook,
@@ -132,6 +133,8 @@ export type ChartOption = ComposeOption<
   readonly plotBand?: number;
   /** The pixels the exported image grows by, for what the chart writes under its plot. */
   readonly imageFoot?: number;
+  /** The option places something by the width of the drawing: it is asked anew at each size. */
+  readonly followsWidth?: boolean;
 };
 
 /** The colours and the font of a chart, as the document shows the tokens of the charter. */
@@ -645,16 +648,6 @@ function exportHead(image: ChartExport, palette: ChartPalette, width: number) {
 }
 
 /**
- * Whether the drawing of an option depends on its size: its legend wraps on other lines, unless
- * the chart sized its marks and its margin itself, its bars may be thin, and the names of its
- * curves are held above the floor of its plot.
- */
-function followsSize({ legend, series }: ChartOption): boolean {
-  const wraps = legend !== undefined && !Array.isArray(legend) && legend.itemHeight === undefined;
-  return wraps || [series ?? []].flat().some((each) => each.type === "bar" || namedAtItsEnd(each));
-}
-
-/**
  * Draw an option, then again when a name at the end of a curve would leave the plot: where each
  * point is, only the chart that drew it says.
  */
@@ -772,9 +765,9 @@ export interface ChartProps {
   readonly note?: ReactNode;
   /**
    * The option of the chart in a palette — memoised by the caller: a new function draws the
-   * chart anew; `exported` when it draws the image.
+   * chart anew; `exported` when it draws the image, and the `width` of the drawing on the screen.
    */
-  readonly option: (palette: ChartPalette, exported?: boolean) => ChartOption;
+  readonly option: (palette: ChartPalette, exported?: boolean, width?: number) => ChartOption;
   /** The values of the chart, as a table: shown on demand under the drawing. */
   readonly children: ReactNode;
   /**
@@ -882,7 +875,7 @@ export function Chart({
     let sized = false;
     const draw = () => {
       const palette = readPalette(tokens, patterns);
-      const declared = option(palette);
+      const declared = option(palette, false, element.clientWidth);
       sized = followsSize(declared);
       const shown = presented(declared, palette, sized ? chart.getWidth() : 0);
       makeRoom(element, chart, legendRoom(declared, shown));

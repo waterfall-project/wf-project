@@ -407,7 +407,9 @@ describe("the screen of the indicators of a project", () => {
         "index_history_without_current_revision",
     };
     const page = text(html(await IndicatorsPage(at())));
-    expect(page.match(/Marked revisions Revision Date Index Zone Référence/g)).toHaveLength(2);
+    expect(page.match(/Marked revisions No\. Revision Date Index Zone 1 Référence/g)).toHaveLength(
+      2,
+    );
     expect(page).not.toContain("At the current day");
     expect(page).not.toContain("Current revision Date");
   });
