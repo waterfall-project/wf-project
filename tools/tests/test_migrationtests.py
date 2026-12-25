@@ -173,6 +173,7 @@ def test_the_chain_plays_every_part_of_the_tests_of_n_once() -> None:
     job = workflow["jobs"]["trial"]
     *parts, backup = job["strategy"]["matrix"]["part"]
     assert backup == "backup"
+    assert parts
     assert parts == [f"{i}/{len(parts)}" for i in range(1, len(parts) + 1)]
     (played,) = [step for step in job["steps"] if "migrations-tests" in step.get("run", "")]
     assert played["env"]["SHARD"] == "${{ matrix.part != 'backup' && matrix.part || '' }}"
