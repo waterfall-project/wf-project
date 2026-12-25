@@ -136,7 +136,7 @@ describe("the accounts", () => {
     expect((await usersMetadata()).title).toBe("Gestion des utilisateurs — Waterfall");
   });
 
-  it("put the reading of the accounts of the identity provider in a card under the table, its report read for it, its command at the right of its title [US-2100]", async () => {
+  it("put the reading of the accounts of the identity provider in a card under the table, its report read for it, its command offered [US-2100]", async () => {
     const page = rendered(await UsersPage(searched()));
     const card = page.indexOf('aria-label="Lecture des comptes du fournisseur d’identité"');
     expect(card).toBeGreaterThan(-1);

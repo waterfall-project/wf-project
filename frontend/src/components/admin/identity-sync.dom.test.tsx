@@ -280,7 +280,7 @@ describe("the reading of the accounts", () => {
 });
 
 describe("the card of the reading of the accounts (US-2100)", () => {
-  it("puts the reading in a card, its command at the right of its title, outlined, its state, its report and its periodicity in its body [WF-ADM-0070-A] [WF-IHM-0100-A]", async () => {
+  it("puts the reading in a card, its command at the right of its title, outlined, its state, its report and its periodicity in its body [US-2100] [WF-IHM-0100-A]", async () => {
     serve({});
     const { container } = open(undefined);
     const card = section();
