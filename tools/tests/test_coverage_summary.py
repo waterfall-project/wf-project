@@ -8,12 +8,13 @@ whole matrix goes to an artifact of the job ``repo / check``. The report itself 
 """
 
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
-from wftools import REPOSITORY, coverage, paths, projection
+from wftools import REPOSITORY, coverage, paths, projection, roadmap
 from wftools.coverage import Citation
 from wftools.records import Record, Records
 
@@ -23,18 +24,23 @@ GITHUB_LIMIT = 1024 * 1024
 MATRIX = ".build/coverage.md"
 
 
-def requirement(identifier: str, flexibility: str = "F0") -> projection.Requirement:
+def requirement(
+    identifier: str, flexibility: str = "F0", verification: str = "Vérif."
+) -> projection.Requirement:
     title = f"Titre de {identifier}"
-    return projection.Requirement("4.7", identifier, title, flexibility, "", "", "", "", "Vérif.")
+    return projection.Requirement(
+        "4.7", identifier, title, flexibility, "", "", "", "", verification
+    )
 
 
 def test_the_summary_tells_the_gaps_and_no_test_that_covers() -> None:
-    covered, lacking, front, skipped, aside, stale = (
-        f"WF-QUA-00{n}0-A" for n in (1, 2, 3, 4, 5, 6)
+    covered, lacking, front, skipped, aside, stale, awaited = (
+        f"WF-QUA-00{n}0-A" for n in (1, 2, 3, 4, 5, 6, 7)
     )
     requirements = [
         *(requirement(i) for i in (covered, lacking, front, skipped, stale)),
         requirement(aside, "F1"),
+        requirement(awaited, verification="Vérifiée en recette."),
     ]
     found = [
         Citation(covered, "backend/tests/t.py::test_covered", "back"),
@@ -48,20 +54,48 @@ def test_the_summary_tells_the_gaps_and_no_test_that_covers() -> None:
 
     text = result.summary(requirements, ["t::unknown: cites WF-XXX-0010-A, unknown"])
 
-    assert "1 exigences F0 couvertes sur 5 ; 1 couvertes par le front seul" in text
+    assert "1 exigences F0 couvertes sur 6 ; 1 couvertes par le front seul" in text
     assert (
-        "### Exigences F0 non couvertes (3)\n\n"
+        "### Exigences F0 non couvertes (4)\n\n"
         f"- `{lacking}` Titre de {lacking}\n"
         f"- `{skipped}` Titre de {skipped}\n"
         f"- `{stale}` Titre de {stale}\n"
+        f"- `{awaited}` Titre de {awaited}\n"
     ) in text
     assert f"### Couvertes par le front seul (1)\n\n- `{front}` Titre de {front}\n" in text
-    assert f"- `{stale}` : périmé, `docs/recette/stale.md`" in text
+    assert (
+        "### Procès-verbaux périmés ou attendus (2)\n\n"
+        f"- `{stale}` : périmé, `docs/recette/stale.md`\n"
+        f"- `{awaited}` : attendu\n"
+    ) in text
     assert f"non exécutés seuls (2)\n\n- `{skipped}`\n- `{aside}`\n" in text
     assert "- t::unknown: cites WF-XXX-0010-A, unknown" in text
     assert covered not in text
     assert "test_skipped" not in text
     assert "a.test.ts" not in text
+
+
+def test_the_report_hands_its_faulty_citations_to_the_summary_of_the_job(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+
+    def unknown_citation(
+        _declaration: paths.Declaration, _repository: Path = Path()
+    ) -> list[Citation]:
+        return [Citation("WF-XXX-0010-A", "t::unknown", "back")]
+
+    monkeypatch.setattr(coverage, "citations", unknown_citation)
+    monkeypatch.setattr(roadmap, "read", lambda: ())
+    monkeypatch.setattr(projection, "read", lambda: (requirement("WF-QUA-0010-A"),))
+
+    assert coverage.main([]) == 1
+
+    assert (
+        "### Citations et procès-verbaux fautifs (1)\n\n"
+        "- t::unknown: cites WF-XXX-0010-A, unknown\n"
+    ) in summary.read_text(encoding="utf-8")
 
 
 def test_the_summary_of_the_repository_holds_with_nothing_covered() -> None:
@@ -86,7 +120,8 @@ def test_a_flood_of_faulty_citations_is_cut_under_the_limit_of_github() -> None:
     assert 2 * len(text.encode()) <= GITHUB_LIMIT
     assert "### Citations et procès-verbaux fautifs (40000)" in text
     assert text.endswith(
-        ", périmée\n\nRésumé coupé : les écarts entiers sont dans le journal du travail.\n"
+        ", périmée\n\nRésumé coupé : les écarts entiers sont dans le journal "
+        "et dans l'artefact du travail.\n"
     )
 
 

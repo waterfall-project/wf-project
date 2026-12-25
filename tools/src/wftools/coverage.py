@@ -116,7 +116,7 @@ SUMMARY_LIMIT = 512 * 1024
 
 A publication from the 1.0 writes two, ``make release-coverage`` then ``requirements-release``.
 """
-_CUT = "\nRésumé coupé : les écarts entiers sont dans le journal du travail.\n"
+_CUT = "\nRésumé coupé : les écarts entiers sont dans le journal et dans l'artefact du travail.\n"
 
 
 class UnreadableCitationError(ValueError):
