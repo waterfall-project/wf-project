@@ -252,7 +252,7 @@ describe("the evolution of an index", () => {
     expect(numbers()).toEqual(["1"]);
   });
 
-  it("writes the names of the thresholds at their left end on the surface of the card, over the lines of the marks, the lower one under its line when the two are too close [US-4850][US-5540]", () => {
+  it("writes the names of the thresholds at their left end on the surface of the card, on the background of the image, over the lines of the marks, the lower one under its line when the two are too close [US-4850][US-5540]", () => {
     const drawnThresholds = () =>
       lastSeries()[1]?.markLine as unknown as {
         z: number;
@@ -270,6 +270,11 @@ describe("the evolution of an index", () => {
       undefined,
       undefined,
     ]);
+    // The image writes on the page, not on a card, and over the lines of the marks too.
+    const image = drawn.options.at(-1)?.(PALETTE, true).series as LineSeriesOption[];
+    const imageThresholds = image[1]?.markLine as ReturnType<typeof drawnThresholds>;
+    expect(imageThresholds.label.backgroundColor).toBe("background");
+    expect(imageThresholds.z).toBeGreaterThan(5);
     // An index of 6: the lines of 0.9 and 0.8 are a few pixels apart.
     const high = CURVES.indices?.map((point) => ({
       ...point,
