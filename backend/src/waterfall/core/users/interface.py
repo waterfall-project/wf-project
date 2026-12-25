@@ -406,7 +406,11 @@ def _label(account: UserAccount) -> AccountLabel:
 
 
 def _author(
-    user_id: UUID, first_name: str | None, last_name: str | None, media_type: str | None, version: int
+    user_id: UUID,
+    first_name: str | None,
+    last_name: str | None,
+    media_type: str | None,
+    version: int,
 ) -> Author:
     # The type of the image says whether there is one, without reading it (``_accounts``).
     return Author(

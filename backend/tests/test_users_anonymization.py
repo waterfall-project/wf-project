@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
-from access_rows import ADMINISTRATION, account, role
+from access_rows import ADMINISTRATION, account, cited, role
 from fastapi.testclient import TestClient
 from realm import KEY, TestRealm
 from sqlalchemy import text
@@ -160,14 +160,8 @@ def test_an_anonymized_account_is_named_on_no_screen_of_the_accounts_and_is_not_
     assert table.status_code == 200
     assert not names_paul(table.json())
     (written,) = [each for each in table.json()["items"] if each["user_id"] == str(lea)]
-    assert written["audit"]["created_by"] == {
-        "kind": "user",
-        "user_id": str(paul),
-        "display_name": None,
-        "has_avatar": False,
-        # Advanced by the withdrawal of the avatar, then kept (US-5490).
-        "avatar_version": 1,
-    }
+    # The version of the avatar withdrawn stays: advanced by the anonymisation, never reset (#7348).
+    assert written["audit"]["created_by"] == cited(paul, None, avatar_version=1)
     searched = client.get(f"{USERS}?include_inactive=true&search=durand", headers=headers)
     assert searched.json()["meta"]["total"] == 0
     # « sa réactivation est refusée », as its command says in advance; and nothing gives it back

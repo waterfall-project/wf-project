@@ -11,13 +11,13 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from access_rows import account, anonymized_account, role
+from access_rows import account, anonymized_account, cited, role
 from avatar_images import PNG
 from realm import KEY
 from support import bearer
 from test_audit_consultation import CLAIRE, Written, write
 
-from waterfall.platform.audit import AuditActor
+from waterfall.platform.audit import AuditActor, AuditValue
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -46,7 +46,7 @@ def reader(database: Database, realm: TestRealm) -> dict[str, str]:
 @pytest.fixture
 def authors(database: Database) -> dict[str, UUID]:
     """Write three accounts: one with an avatar replaced since, one without, one anonymised."""
-    held = {"avatar": PNG, "avatar_media_type": "image/png", "avatar_version": 3}
+    held: dict[str, Any] = {"avatar": PNG, "avatar_media_type": "image/png", "avatar_version": 3}
     return {
         "held": account(database, "Moreau", "Alix", **held),
         "none": account(database, "Petit", "Lucas"),
@@ -56,29 +56,19 @@ def authors(database: Database) -> dict[str, UUID]:
 
 def named(authors: dict[str, UUID]) -> dict[str, dict[str, Any]]:
     """Give each author as the contract names it."""
-    said: dict[str, tuple[str | None, bool, int]] = {
-        "held": ("Alix Moreau", True, 3),
-        "none": ("Lucas Petit", False, 0),
-        "anonymised": (None, False, 2),
-    }
     return {
-        key: {
-            "kind": "user",
-            "user_id": str(authors[key]),
-            "display_name": name,
-            "has_avatar": has_avatar,
-            "avatar_version": version,
-        }
-        for key, (name, has_avatar, version) in said.items()
+        "held": cited(authors["held"], "Alix Moreau", has_avatar=True, avatar_version=3),
+        "none": cited(authors["none"], "Lucas Petit"),
+        "anonymised": cited(authors["anonymised"], None, avatar_version=2),
     }
 
 
 def items(api: ContractClient, headers: dict[str, str], path: str) -> list[dict[str, Any]]:
-    """Read a list whole, under ``items`` or bare."""
+    """Read a list whole: that of the roles bare, the others under ``items``."""
     response = api.get(path, headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    return body["items"] if isinstance(body, dict) else body
+    return body if path == ROLES else body["items"]
 
 
 @pytest.mark.story("US-5490")
@@ -119,7 +109,7 @@ def test_the_author_of_an_inscription_carries_the_avatar_of_its_account_today(
         "platform": None,
     }
     at = datetime(2026, 10, 1, 9, tzinfo=UTC)
-    params = {"permissions": ["audit_log.read"]}
+    params: dict[str, AuditValue] = {"permissions": ["audit_log.read"]}
     write(
         database,
         tuple(
@@ -128,11 +118,5 @@ def test_the_author_of_an_inscription_carries_the_avatar_of_its_account_today(
         ),
     )
     found = {event["object"]["label"]: event["actor"] for event in items(api, reader, EVENTS)}
-    gone = {
-        "kind": "user",
-        "user_id": str(CLAIRE.user_id),
-        "display_name": "Claire Martin",
-        "has_avatar": False,
-        "avatar_version": 0,
-    }
+    gone = cited(CLAIRE.user_id, "Claire Martin")
     assert found == {**named(authors), "gone": gone, "platform": PLATFORM}
