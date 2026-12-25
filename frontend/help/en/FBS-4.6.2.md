@@ -8,7 +8,7 @@ Beside it, the card **Risk coverage** sets the **Risk reserve** of the reference
 
 ## Its commands
 
-The card has no command: the filter by state, above the register, chooses the risks it totals.
+The card has no command: the filter by state chooses the risks it totals. It is in the “Filters” panel of the [register](FBS-4.6.1.md), which the button **Filters** of the bar of the register opens; that panel is closed until you open it.
 
 ## Its columns and computed values
 
@@ -16,7 +16,7 @@ All the values are calculated by the server. A provision counts in the estimate 
 
 ## Keyboard gestures
 
-The cards are read in the order of the page, before the filter and the register.
+The cards are read in the order of the page, before the matrix and the register. The filter by state, once the “Filters” panel is open, comes after the commands of the bar of the register and before its grid.
 
 ## See also
 
