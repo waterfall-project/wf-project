@@ -491,8 +491,11 @@ the result of a task is: a PNG or a JPEG only, in the private cache of the brows
 its `ETag` and the 304 relayed; without a session, without an avatar or of another type, 404.
 `AccountAvatar` (`frontend/src/components/account/account-avatar.tsx`) shows it wherever an
 account is cited — the account menu, the users table, the contributors of a project, the avatar
-screen —, its address named by the version of the avatar (`?v=`), and the initials without it
-(US-4600).
+screen, and, before the name that `AvatarName` and `ActorAccount` (`avatar-name.tsx`) set, the
+author of a write in the journal of audit, in the history of the states of a project, the reviews of
+a risk, the journal of the imports of actual costs and the audit columns of the accounts and the
+access roles (US-5490) —, its address named by the version of the avatar (`?v=`), and the initials
+without it (US-4600).
 
 ### The name of an account
 
