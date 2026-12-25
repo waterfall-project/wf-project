@@ -1,10 +1,10 @@
 ---
 id: EP-49
 titre: Solder les constats restants avant de mesurer — l'avatar d'un compte cité, les couleurs des tâches disparues, la mémoire partagée de PostgreSQL dans le chart, le piège du planificateur, la chaîne de publication, et les mineurs de revue et d'outillage
-statut: prêt
+statut: en cours
 depend_de: rien
 famille: front, back, plateforme
-issue:
+issue: 7347
 ---
 
 # EP-49 — Constats restants avant EP-40 et EP-41
@@ -95,9 +95,11 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
 
 - La v0.4.0 publiée : elle l'est, le 2026-12-25 (`e5dc52f34`) ; les entrées `v0.3.0` de
   `tools/migrations-known.toml` tombent avec elle (US-5580).
-- La pull request #7346 dans `main` : elle retire l'entrée périmée de `tools/upgrade-known.toml`,
-  sans quoi la file rejette l'essai de mise à jour.
-- `epic/EP-49` se tire de `main` ensuite.
+- La pull request #7346 dans `main` : elle y est, depuis le 2026-12-25 (`2039953a2`) ; elle retire
+  l'entrée périmée de `tools/upgrade-known.toml`, sans quoi la file rejette l'essai de mise à jour.
+- L'issue « contrat » #7348, que l'auteur tranche : US-5490/L1, qui écrit la version 1.11.0,
+  l'attend.
+- `epic/EP-49` se tire de `main` au premier lot.
 
 ## Définition de fini
 
@@ -204,8 +206,8 @@ US-5520 ne pose aucune statistique dans le schéma (décisions, ci-dessous).
 
 ### Le contrat : la version 1.11.0
 
-Une issue « contrat », ouverte avec celles de l'EPIC, porte les deux modifications ; elle cite
-#6575 et #6712, et `docs/api/DECISIONS.md` reçoit l'entrée « La version 1.11.0 : le contrat
+Une issue « contrat », #7348, ouverte avec celles de l'EPIC, porte les deux modifications ; elle
+cite #6575 et #6712, et `docs/api/DECISIONS.md` reçoit l'entrée « La version 1.11.0 : le contrat
 d'EP-49 ».
 
 - `ActorRef` (`docs/api/components/common.yaml`) : pour `kind: user`, `has_avatar` (booléen) et
@@ -330,7 +332,7 @@ module à elle.
 - **statut** : à faire
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `listAuditEvents`, `listProjectStateTransitions`, `listRiskReviews`, `reviewRisk`, `listCostImports`, `getUserAvatar`
-- **issue** :
+- **issue** : #7354
 
 **En tant que** chef de projet, **je veux** voir l'avatar de celui qui a fait une écriture, à côté
 de son nom, **afin de** reconnaître d'un coup d'œil qui a agi, dans des listes où les noms se
@@ -360,7 +362,7 @@ coûts réunie d'EP-46, qui reprendra le journal des imports tel qu'il sera.
 - **statut** : à faire
 - **exigences** : `WF-PLA-0110-A`
 - **opérations** : `getMe`, `updateMyPreferences`, `listNodes`
-- **issue** :
+- **issue** : #7358
 
 **En tant que** chef de projet, **je veux** que les couleurs de tâches qui n'existent plus ne
 m'empêchent pas d'en colorer d'autres, **afin de** ne pas buter sur une borne que je ne peux pas
@@ -394,7 +396,7 @@ de fond.
 - **statut** : à faire
 - **exigences** : aucune — #7345, la part Helm de #7328
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7359
 
 **En tant qu'** exploitant, **je veux** que le PostgreSQL installé par le chart ait la mémoire
 partagée dont ses lectures parallèles ont besoin, **afin qu'** aucune lecture n'échoue en 500 aux
@@ -422,7 +424,7 @@ l'exception d'une montée qui change un composant de données.
 - **statut** : à faire
 - **exigences** : aucune — #7344, issu du diagnostic de #7339
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7360
 
 **En tant que** développeur, **je veux** que le plan d'une lecture ne dépende pas de l'échantillon
 qu'`ANALYZE` a tiré, **afin que** la même requête ne passe pas de dix millisecondes à trente
@@ -451,7 +453,7 @@ charge — EP-40.
 - **statut** : à faire
 - **exigences** : aucune — #7342, instabilité vue deux fois
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7361
 
 **En tant que** développeur, **je veux** que les parcours de la version ne dépendent pas d'une
 résolution de nom incertaine sur le runner, **afin qu'** une publication ne demande pas de relance.
@@ -475,7 +477,7 @@ passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
 - **statut** : à faire
 - **exigences** : aucune — #7219, #7239, #7324
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
-- **issue** :
+- **issue** : #7362
 
 **En tant que** manager, **je veux** des graphiques dont les libellés se lisent en entier et ne se
 touchent pas, **afin de** présenter leur image sans la retoucher.
@@ -499,7 +501,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - **statut** : à faire
 - **exigences** : aucune — #7319
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7363
 
 **En tant que** chef de projet, **je veux** une aide qui me dise où est le filtre par état,
 **afin de** le trouver là où l'écran le met.
@@ -519,7 +521,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - **statut** : à faire
 - **exigences** : aucune — #6274, #7220, #7261, #7293, #7253
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
-- **issue** :
+- **issue** : #7364
 
 **En tant que** développeur, **je veux** que chaque test éprouve ce que sa citation annonce,
 **afin que** la couverture des exigences dise vrai.
@@ -546,7 +548,7 @@ EP-40 retire la marque de ceux qui repassent sous le seuil.
 - **statut** : à faire
 - **exigences** : aucune — #7334, #7335
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7367
 
 **En tant que** développeur, **je veux** que les commandes de mesure disent ce qui leur manque
 avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne qui n'existe pas.
@@ -566,7 +568,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 - **statut** : à faire
 - **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #6997
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7349
 
 **En tant que** développeur, **je veux** une chaîne dont le résumé se lit, dont les entrées
 connues reconnaissent ce qu'elles nomment et qui ne lance que les familles utiles, **afin de**
@@ -594,7 +596,7 @@ US-5160d (EP-39) ; `make check CHECK_SHARED=all` garde le palier entier.
 - **statut** : à faire
 - **exigences** : aucune — #6726, #7280, #7284
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7368
 
 **En tant que** développeur, **je veux** des outils de livraison qui tiennent à plusieurs livreurs
 et à un signal mal tombé, **afin de** ne pas reprendre à la main ce qu'ils auraient dû faire.

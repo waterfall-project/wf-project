@@ -184,7 +184,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | livré | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | livré | EP-13, EP-11, EP-42, EP-43 |
-| [EP-49](EP-49-constats-restants-avant-ep-40.md) | Constats restants avant EP-40 et EP-41 | prêt | rien |
+| [EP-49](EP-49-constats-restants-avant-ep-40.md) | Constats restants avant EP-40 et EP-41 | en cours | rien |
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | prêt | EP-13, EP-36, EP-49 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | livré | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Recette d'exploitation : exercice de reprise, test de restauration, réseau isolé, navigateurs | à planifier | EP-13, EP-49 |
