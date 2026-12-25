@@ -22,7 +22,9 @@ afterEach(() => {
 
 roomForCharts();
 
-describe("the names of the curves that end on the floor of the plot [US-4850]", () => {
+// aucune exigence : la place des noms en bout de courbe (US-4850e), dont aucune US n'écrit de
+// critère.
+describe("the names of the curves that end on the floor of the plot (#7203)", () => {
   /** Two curves that both end at zero, in a plot with its dates under it. */
   const floored = (palette: ChartPalette): ChartOption => ({
     grid: { left: 48, right: 144, top: 24, bottom: 32 },
@@ -53,7 +55,7 @@ describe("the names of the curves that end on the floor of the plot [US-4850]", 
     expect(moves(shown?.getOption())).toEqual([-24, -8]);
   });
 
-  it("holds them there in the exported image too [US-4850]", () => {
+  it("holds them there in the exported image too", () => {
     const setOption = vi.fn();
     const chart = {
       setOption,

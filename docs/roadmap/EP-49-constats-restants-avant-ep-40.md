@@ -407,7 +407,7 @@ module à elle.
 
 ## US-5490 — L'avatar d'un compte se voit là où ce compte est cité comme auteur
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `listAuditEvents`, `listProjectStateTransitions`, `listRiskReviews`, `reviewRisk`, `listCostImports`, `getUserAvatar`
 - **issue** : #7354
@@ -591,7 +591,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7319, #7390
 - **opérations** : aucune
 - **issue** : #7363
@@ -612,7 +612,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364

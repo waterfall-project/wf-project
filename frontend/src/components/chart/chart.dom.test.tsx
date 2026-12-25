@@ -237,7 +237,7 @@ describe("the look of a curve", () => {
     ["b", GAP],
   ] as const;
 
-  it("names each of twenty curves at its end, its colour and stroke in turn, a plain dot on its points without the patterns [WF-IHM-0070-A]", () => {
+  it("names each of twenty curves at its end, its colour and stroke in turn, a plain dot on its points without the patterns [US-2160]", () => {
     const looks = Array.from({ length: 20 }, (_, rank) => curve(palette, rank, points));
     // The name of its own series (`{a}`) is what never repeats; names that would overlap move
     // apart.
@@ -491,10 +491,7 @@ describe("the presentation common to the charts (#3097)", () => {
     return option.grid as { left: number; top: number };
   }
 
-  // aucune exigence : la place du tracé sous la légende, détail de réalisation que le Vérif de
-  // WF-IHM-0070, l'identification des séries, ne demande pas. De même pour « leaves the plot… »
-  // et « keeps room besides… », plus bas.
-  it("moves the plot under the legend of the patterns, further down as the width narrows", () => {
+  it("moves the plot under the legend of the patterns, further down as the width narrows [WF-CMP-0010-A]", () => {
     // The canvas of the test paints no text: the names are measured by the number of their
     // letters. What ECharts lays out is compared in `legend.dom.test.ts`.
     const [one, two, four] = [1200, 600, 320].map((width) => plotted(width, true).top);
@@ -506,6 +503,9 @@ describe("the presentation common to the charts (#3097)", () => {
     expect(plotted(600, true, 200).top).toBe(200);
   });
 
+  // aucune exigence : la place du tracé sous la légende, détail de réalisation que le Vérif de
+  // WF-IHM-0070, l'identification des séries, ne demande pas. De même pour « keeps room
+  // besides… », plus bas.
   it("leaves the plot where the chart places it without a width, or under marks of the chart's own size", () => {
     expect(plotted(0, true).top).toBe(48);
     expect(plotted(320, true, 48, 14).top).toBe(48);
@@ -566,17 +566,18 @@ describe("the presentation common to the charts (#3097)", () => {
     await waitFor(() => {
       expect(image.querySelector("svg")).not.toBeNull();
     });
-    // The legend is the bar itself, 22 by 28, not a dot, and the decal of the series is among the
-    // patterns of the drawing: the bar and its entry are told apart without their colour.
+    // The legend is the bar itself, 22 by 28, not a dot, and two paths are filled with the pattern
+    // of the series, the bar and its entry: both are told apart without their colour.
     const [legend] = (getInstanceByDom(image)?.getOption().legend ?? []) as {
       itemWidth: number;
       itemHeight: number;
     }[];
     expect(legend).toMatchObject({ itemWidth: 22, itemHeight: 28 });
-    expect(image.querySelectorAll("pattern").length).toBeGreaterThanOrEqual(1);
+    expect(image.querySelectorAll("pattern")).toHaveLength(1);
+    expect(image.querySelectorAll('path[fill^="url(#"]')).toHaveLength(2);
   });
 
-  it("follows the preference of the account, one point for every chart, and draws again when it changes [WF-ADM-0040-A]", async () => {
+  it("follows the preference of the account, handed by its provider, and draws again when it changes [WF-ADM-0040-A]", async () => {
     const option = vi.fn(line);
     const figure = (patterns: boolean) => (
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>

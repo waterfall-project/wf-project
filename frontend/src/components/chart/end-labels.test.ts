@@ -36,7 +36,9 @@ function layouts({ series }: ChartOption) {
   return [series ?? []].flat().map((each) => (each as { labelLayout: unknown }).labelLayout);
 }
 
-describe("the names at the end of the curves [US-4850] [US-5540]", () => {
+// aucune exigence : la place des noms en bout de courbe (US-4850e), dont aucune US n'écrit de
+// critère.
+describe("the names at the end of the curves (#7203)", () => {
   it("holds above the floor of the plot, apart, the names ECharts would move under it", () => {
     // The floor is at 300: two curves end on it, a third far above.
     expect(layouts(bounded(option(300, 300, 100)))).toEqual([{ dy: -24 }, { dy: -8 }, { dy: 0 }]);
