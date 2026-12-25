@@ -21,7 +21,7 @@ import type { Filtering } from "./filter-bar";
 import type { SelectionBarOptions } from "./selection-bar";
 
 // The rows of a flat table picked one by one, all at once, and acted on from a bar (#2916/L4,
-// WF-IHM-0040, WF-IHM-0100): through a flat configuration over the rows of the example.
+// WF-IHM-0100): through a flat configuration over the rows of the example.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
@@ -99,7 +99,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the rows of a flat table picked one by one [WF-IHM-0040-A] #2916", () => {
+describe("the rows of a flat table picked one by one #2916", () => {
   it("adds a row by Ctrl and a click and takes it off by another, and counts them in the status", () => {
     render(grid({}));
     fireEvent.click(handle(0));
@@ -289,18 +289,23 @@ describe("the rows of a flat table picked one by one [WF-IHM-0040-A] #2916", () 
   });
 });
 
-describe("the grid that is a tree keeps the contiguous selection [WF-IHM-0040-A] #2916", () => {
-  it("ignores Ctrl and a click, and has no box for all the rows", () => {
+// aucune exigence : des clics et une case absente, non la saisie de WF-IHM-0040 (#2916).
+describe("the grid that is a tree keeps the contiguous selection #2916", () => {
+  it("ignores Ctrl and a click, extends by Shift and a click, and has no box for all the rows", () => {
     render(grid({}, ESTIMATE_GRID, true));
     fireEvent.click(handle(0));
     fireEvent.click(handle(2), { ctrlKey: true });
     expect(selected()).toEqual([2]);
+    fireEvent.click(handle(0));
+    fireEvent.click(handle(2), { shiftKey: true });
+    expect(selected()).toEqual([0, 1, 2]);
     expect(screen.queryByRole("checkbox", { name: /toutes les lignes/ })).toBeNull();
     expect(handle(0)).toHaveAttribute("draggable", "true");
   });
 });
 
-describe("the grid that offers no selection [WF-IHM-0040-A] #2916", () => {
+// aucune exigence : ce qui manque à une grille sans sélection, non sa saisie (#2916).
+describe("the grid that offers no selection #2916", () => {
   it("has no handle, no box and no bar by default", () => {
     render(grid(undefined));
     expect(screen.queryByRole("checkbox")).toBeNull();

@@ -1216,6 +1216,8 @@
       "scheduleTitle": "Evolution of the schedule index",
       "costDescription": "Curve of the cost index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
       "scheduleDescription": "Curve of the schedule index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
+      "costFile": "cpi-evolution",
+      "scheduleFile": "spi-evolution",
       "watch": "Watch threshold",
       "alert": "Alert threshold",
       "thresholds": "Thresholds",

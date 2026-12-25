@@ -491,7 +491,10 @@ describe("the presentation common to the charts (#3097)", () => {
     return option.grid as { left: number; top: number };
   }
 
-  it("moves the plot under the legend of the patterns, further down as the width narrows [WF-IHM-0070-A]", () => {
+  // aucune exigence : la place du tracé sous la légende, détail de réalisation que le Vérif de
+  // WF-IHM-0070, l'identification des séries, ne demande pas. De même pour « leaves the plot… »
+  // et « keeps room besides… », plus bas.
+  it("moves the plot under the legend of the patterns, further down as the width narrows", () => {
     // The canvas of the test paints no text: the names are measured by the number of their
     // letters. What ECharts lays out is compared in `legend.dom.test.ts`.
     const [one, two, four] = [1200, 600, 320].map((width) => plotted(width, true).top);
@@ -503,7 +506,7 @@ describe("the presentation common to the charts (#3097)", () => {
     expect(plotted(600, true, 200).top).toBe(200);
   });
 
-  it("leaves the plot where the chart places it without a width, or under marks of the chart's own size [WF-IHM-0070-A]", () => {
+  it("leaves the plot where the chart places it without a width, or under marks of the chart's own size", () => {
     expect(plotted(0, true).top).toBe(48);
     expect(plotted(320, true, 48, 14).top).toBe(48);
     expect(plotted(320, false, 48, 14).top).toBe(48);
@@ -526,7 +529,7 @@ describe("the presentation common to the charts (#3097)", () => {
     expect((oneLine.grid as { top: number }).top).toBe(48);
   });
 
-  it("keeps room besides for the name of an axis of values, written above its top value [WF-IHM-0070-A]", () => {
+  it("keeps room besides for the name of an axis of values, written above its top value", () => {
     const patterned = { ...palette, patterns: true };
     const topOf = (name?: string) => {
       const option = presented(
@@ -772,7 +775,7 @@ describe("the option an exported image is drawn from (WF-IHM-0130)", () => {
   });
 });
 
-describe("the size of an exported image [US-4640]", () => {
+describe("the size of an exported image", () => {
   const palette: ChartPalette = {
     series: ["one", "two", "three", "four"],
     text: "text",
@@ -831,7 +834,9 @@ describe("the size of an exported image [US-4640]", () => {
     expect(exported({ width: 500, height: 16_385 })).toMatchObject({ outcome: "height", drawn: 0 });
   });
 
-  it("draws under the head the plot moved down by the legend of the patterns, in the width of the image [WF-IHM-0070-A]", () => {
+  // aucune exigence : la place du tracé sous la légende dans l'image, qu'aucun critère d'US-4640
+  // ne demande.
+  it("draws under the head the plot moved down by the legend of the patterns, in the width of the image", () => {
     const patterned = { ...palette, patterns: true };
     const option: ChartOption = {
       legend: { top: 0, data: ["Ingénieur mécanicien", "Dessinateur projeteur"] },
@@ -854,6 +859,7 @@ describe("the size of an exported image [US-4640]", () => {
         legend: { top: number };
       };
       // The legend starts under the head: what is left is the room of the plot under it.
+      expect(legend.top).toBeGreaterThan(0);
       return grid.top - legend.top;
     };
     expect(drawnAt(1280)).toBe(56);

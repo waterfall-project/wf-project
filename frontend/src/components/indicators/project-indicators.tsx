@@ -18,6 +18,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { components } from "@/api/generated/schema";
+import type { ChartProvenance } from "@/components/chart/chart";
 import { type CalculationContext, ComputedIndicator } from "@/components/context/indicator";
 import { FiguresCard } from "@/components/figures-card";
 import { Signal } from "@/components/signal/signal";
@@ -172,7 +173,9 @@ function IndexCard({
   history,
   curves,
   currency,
+  provenance,
 }: {
+  readonly provenance: ChartProvenance;
   readonly currency: string | undefined;
   readonly kind: "cost" | "schedule";
   readonly indicators: ProjectIndicators;
@@ -211,7 +214,7 @@ function IndexCard({
         {index.zone === null ? null : <Signal zone={index.zone} />}
       </div>
       <Figures figures={figures} currency={currency} />
-      <IndexChart kind={kind} curves={curves} history={history} />
+      <IndexChart kind={kind} curves={curves} history={history} provenance={provenance} />
     </IndicatorCard>
   );
 }
@@ -226,6 +229,8 @@ export interface ProjectIndicatorCardsProps {
    * the date and the sub-project of the reading.
    */
   readonly curves: CurveSeries;
+  /** What the images of the evolutions of the indices say of the curves. */
+  readonly provenance: ChartProvenance;
   /** The currency of the installation, which every amount carries; none when it is unknown. */
   readonly currency: string | undefined;
 }
@@ -236,6 +241,7 @@ export function ProjectIndicatorCards({
   history,
   curves,
   currency,
+  provenance,
 }: ProjectIndicatorCardsProps) {
   const t = useTranslations("projectIndicators");
   const { context } = indicators;
@@ -292,6 +298,7 @@ export function ProjectIndicatorCards({
         history={history}
         curves={curves}
         currency={currency}
+        provenance={provenance}
       />
       <IndexCard
         kind="schedule"
@@ -299,6 +306,7 @@ export function ProjectIndicatorCards({
         history={history}
         curves={curves}
         currency={currency}
+        provenance={provenance}
       />
     </div>
   );

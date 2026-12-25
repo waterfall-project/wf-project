@@ -42,7 +42,8 @@ ce qu'il touche est dans `main`.
 - les outils de mesure dans un worktree neuf (#7334, #7335) ;
 - la chaîne : le résumé de la couverture, deux entrées de `tools/queue-known.toml`, la limite de
   l'artefact de Keycloak, les entrées `v0.3.0` de `tools/migrations-known.toml`, la liste `shared`
-  de `tools/paths.toml` (#7337, #7325, #7330, #7327, #6401, #6410, #6997) ;
+  de `tools/paths.toml`, l'essai de sauvegarde des migrations contre la v0.4.0 (#7337, #7325,
+  #7330, #7327, #6401, #6410, #7379, #7402, #6997) ;
 - les outils des livreurs : un scratchpad par lot, `make tracking`, les signaux de `slots.py` et
   de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284).
 
@@ -97,8 +98,9 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
   `tools/migrations-known.toml` tombent avec elle (US-5580).
 - La pull request #7346 dans `main` : elle y est, depuis le 2026-12-25 (`2039953a2`) ; elle retire
   l'entrée périmée de `tools/upgrade-known.toml`, sans quoi la file rejette l'essai de mise à jour.
-- L'issue « contrat » #7348, que l'auteur tranche : US-5490/L1, qui écrit la version 1.11.0,
-  l'attend.
+- L'issue « contrat » #7348, tranchée par l'auteur le 2026-12-25 : la proposition est retenue, avec
+  deux précisions que son commentaire porte ; US-5490/L1, qui écrit la version 1.11.0, n'attend
+  plus rien.
 - `epic/EP-49` se tire de `main` au premier lot.
 
 ## Définition de fini
@@ -115,7 +117,7 @@ Constatée sur `epic/EP-49`, avant sa fusion dans `main` :
 - `make e2e-release` passe deux fois de suite dans la chaîne de publication, sans relance ;
 - le résumé de `repo / check` se lit dans la chaîne ;
 - `tools/migrations-known.toml` n'a plus d'entrée `v0.3.0`, et `make migrations-tests` passe
-  contre la v0.4.0 ;
+  contre la v0.4.0, `make migrations-backup` de même ;
 - `make build-openapi`, `make inventory`, `make client-up-to-date` et
   `make server-models-up-to-date` passent, et `docs/api/DECISIONS.md` a son entrée ;
 - `make check BASE=origin/main` passe sur la branche de l'EPIC, la file de fusion est verte ;
@@ -129,6 +131,8 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | Issue | Constat | US |
 |---|---|---|
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
+| #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
+| #7378 | un renouvellement de jeton qui échoue pendant l'absence de PostgreSQL ferme la session (relevé par US-5510, 2026-12-25) | US-5510 |
 | #6712 | les couleurs de tâches disparues comptent dans la borne de l'arborescence et ne se retirent jamais | US-5500 |
 | #7345 | le PostgreSQL du chart et celui de l'essai de restauration gardent les 64 Mio de `/dev/shm` d'un pod | US-5510 |
 | #7344 | une égalité paramétrée sur une table partitionnée par projet est estimée par la moyenne de `n_distinct` | US-5520 |
@@ -142,6 +146,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7261 | des citations d'exigences que le test n'éprouve pas ; le tri par date de `listProjects` non éprouvé | US-5560 |
 | #7293 | quatre citations et deux titres disent plus que leur test, sous `src/app` et `e2e` | US-5560 |
 | #7253 | des tests du back passent 60 s sans être marqués `heavy` | US-5560 |
+| #7404 | d'autres citations et titres du front disent plus que leur test (relevé par US-5560/L2, 2026-12-25) | US-5560 |
 | #7334 | `make measure-core` échoue à écrire son rapport JSON dans un worktree neuf | US-5570 |
 | #7335 | `make service-reference` sur une plateforme non amorcée se dit « database unavailable » | US-5570 |
 | #7337 | le résumé de `repo / check` dépasse 1024k, GitHub le refuse en entier | US-5580 |
@@ -150,6 +155,8 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7327 | l'artefact `keycloak-image`, gardé un jour, empêche de relancer les seuls jobs échoués au-delà de 24 h | US-5580 |
 | #6401 | les tests de v0.3.0 attendent une ressource née à `lock_version` 0 | US-5580 |
 | #6410 | les motifs des entrées #6401 de `migrations-known.toml` reconnaîtraient un échec d'une autre cause | US-5580 |
+| #7379 | `make migrations-backup` ne démarre pas la plateforme de la v0.4.0 ni ne charge son témoin (relevé par US-5580/L1, 2026-12-25) | US-5580 |
+| #7402 | les essais de migrations dépassent leurs 25 minutes depuis la v0.4.0, et la file rejette tout lot qui les joue (relevé par US-5520, 2026-12-25) | US-5580 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
 | #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat | US-5590 |
 | #7280 | `run_command` de `slots.py` peut perdre un signal reçu juste avant `waitpid` ; `lock_waiting` de même | US-5590 |
@@ -200,7 +207,9 @@ Aucune. Les deux champs de l'avatar sont déjà dans `user_account` (`avatar_med
 `avatar_version`). L'élagage des couleurs lit `node` dans la partition du projet, par
 `lineage_id`, sans index nouveau : EP-40 décide de l'index `(project_id, lineage_id)` par la
 mesure d'US-5400 (EP-08 en a retiré un pour son coût d'écriture, #3954), et cette lecture n'a lieu
-qu'à l'écriture des couleurs d'un arbre, deux cents lignées au plus.
+qu'à l'écriture des couleurs d'un arbre. Le schéma ne bornant plus le nombre de couleurs
+envoyées (question d'US-5490/L1, 2026-12-25), US-5500 dit ce que coûte cette lecture pour une
+écriture très large.
 
 US-5520 ne pose aucune statistique dans le schéma (décisions, ci-dessous).
 
@@ -218,7 +227,14 @@ d'EP-49 ».
 - `TaskTreePreferences.colors` (`docs/api/components/schemas/access.yaml`) : la phrase « a colour
   kept for a lineage the tree no longer has is ignored » dit désormais qu'une couleur dont la
   lignée n'est plus dans aucune révision du projet est retirée à l'écriture, et que la borne de
-  deux cents se juge après. Aucune forme nouvelle.
+  deux cents se juge après. Aucune forme nouvelle. `maxProperties: 200` est retiré de `colors`
+  (question d'US-5490/L1, option 1, auteur, 2026-12-25) : ce schéma est aussi le corps de
+  `updateMyPreferences`, et 201 couleurs y étaient refusées avant tout élagage ; le service juge
+  la borne, avec le même refus (422 `VALUE_TOO_LONG`, `max_length` 200, même pointeur). Écartés :
+  un plafond relevé, qui ferait deux bornes pour une règle ; une forme écrite séparée de la forme
+  lue, qui ajoute des schémas.
+- `AvatarVersion` (`docs/api/components/schemas/access.yaml`, #7391) : la description nomme
+  l'anonymisation d'un compte qui porte un avatar parmi les gestes qui avancent la version.
 
 Le lot du contrat précède le back et le front d'US-5490 ; il régénère le client
 (`make generate-client`) et les modèles du serveur.
@@ -233,7 +249,8 @@ Au front, `AccountAvatar` (`components/account/account-avatar.tsx`) se pose à c
 `components/audit/audit-cells.tsx` et `admin/audit-columns.tsx`, l'historique du cycle de vie de
 `projects/project-tables.tsx`, les revues de `risks/risk-detail.tsx` et
 `costs/import-columns.tsx` ; l'adresse de l'image porte `avatar_version`, comme dans les listes de
-comptes.
+comptes. US-5490/L1, qui écrit le contrat, écrit aussi dans `merged` (`core/users/personal.py`) le
+jugement de la borne des couleurs d'un arbre, que le schéma ne porte plus.
 
 **US-5500.** `core/planning/interface/task_tree.py` expose une lecture : parmi des lignées
 données, celles qu'un nœud du projet porte encore, toutes révisions confondues. `core/users` ne lit
@@ -246,7 +263,11 @@ préférences ne lit rien de plus. Le faux back n'élague pas : il n'a pas de r�
 (`postgresql.sharedMemory`), `tools/tests/test_chart.py` — le commit `5122712c2` retiré de #7333
 se reprend tel quel. `tools/upgrade-known.toml` et `wftools.upgradeknown` admettent un second
 composant, `postgres` : le remplacement de son pod et les requêtes qui disent la base indisponible
-pendant ce remplacement, et rien d'autre ; aucune session n'est perdue, donc aucune reconnexion.
+pendant ce remplacement, et rien d'autre : ni session perdue, ni reconnexion. Une session peut
+pourtant se fermer si son jeton se renouvelle pendant le remplacement, Keycloak lisant la même
+base (#7378, observé sur une grappe le 2026-12-25) : tant que l'entrée vaut, l'essai ouvre une
+session neuve avant chaque passage, et `frontend/src/session/provider.ts` et `tokens.ts` gardent
+la session quand le royaume répond en erreur serveur (US-5510b).
 L'entrée nomme la version 0.4.1, qui porte EP-49 (auteur, 2026-12-25). `docs/exploitation/mise-a-jour.md`,
 `docs/exploitation/postgresql-fourni.md` et la note de la version le disent.
 
@@ -283,6 +304,12 @@ code propre, que la cible `service-reference` du `Makefile` traduit en nommant
 `tools/paths.toml` : la liste `shared` se réduit d'après le relevé ; `tools/tests/test_families.py`
 garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools/upgrade-known.toml`
 et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
+`tools/src/wftools/migrationbackup.py` (#7379) lit les condensats des images d'une version publiée
+dans l'asset `digests.env` de sa publication, et extrait `fixtures/` entier.
+`.github/workflows/migrations.yml` (#7402) passe de trois parts à neuf : à six, deux parts
+passaient 20 minutes (23 min 07 et 21 min 47, passage 51829744017), les parts étant égales en
+nombre de tests et non en durée. Écarté : un délai porté à 50 minutes, que la file attendrait à
+chaque passage.
 
 **US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
 retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
@@ -329,7 +356,7 @@ module à elle.
 
 ## US-5490 — L'avatar d'un compte se voit là où ce compte est cité comme auteur
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `listAuditEvents`, `listProjectStateTransitions`, `listRiskReviews`, `reviewRisk`, `listCostImports`, `getUserAvatar`
 - **issue** : #7354
@@ -347,6 +374,7 @@ ressemblent (#6575).
 - propre à l'US : le service remplit ces deux champs partout où il rend un `ActorRef`, colonnes d'audit comprises, sans requête de plus par ligne rendue.
 - propre à l'US : le journal d'audit, l'historique du cycle de vie d'un projet, les revues d'un risque et le journal des imports de coûts montrent l'avatar du compte cité à côté de son nom ; un avatar remplacé s'y voit sans vider le cache du navigateur.
 - propre à l'US : une écriture de la plateforme s'y lit sans avatar, comme aujourd'hui.
+- propre à l'US (#7391, décision de l'auteur du 2026-12-25) : la description d'`AvatarVersion` dit que l'anonymisation d'un compte qui porte un avatar avance la version ; `ActorRef.avatar_version` d'un compte anonymisé est la valeur d'après l'anonymisation.
 
 **Notes de réalisation.** Le corps de `WF-ADM-0080-A` dit que l'image « n’apparaît que là où son
 compte est cité » ; son Vérif n'en dit rien. US-4600/L2 (EP-38) a écarté ces quatre écrans de
@@ -384,7 +412,8 @@ est rangé par lignée (`Node.lineage_id`), que la copie d'une révision conserv
 toutes les couleurs gardées (`keeps: "kept"`, `frontend/src/components/colours/colour-command.tsx`)
 pour ne pas effacer celles des tâches sous le niveau affiché. Écartés par l'auteur le 2026-12-25 :
 un retrait offert à l'écran ; l'élagage des lignées absentes de la seule révision en cours, qui
-ôterait ses couleurs à une révision marquée.
+ôterait ses couleurs à une révision marquée. La borne est jugée par le service depuis US-5490/L1,
+`maxProperties` étant retiré du schéma (auteur, 2026-12-25) : ce lot place l'élagage devant.
 
 **Hors périmètre.** Les couleurs des chronologies. Un élagage hors d'une écriture, par une tâche
 de fond.
@@ -394,7 +423,7 @@ de fond.
 ## US-5510 — Le PostgreSQL du chart a la mémoire partagée de ses lectures parallèles
 
 - **statut** : à faire
-- **exigences** : aucune — #7345, la part Helm de #7328
+- **exigences** : aucune — #7345, la part Helm de #7328 ; #7378
 - **opérations** : aucune
 - **issue** : #7359
 
@@ -408,12 +437,19 @@ volumes de la spécification.
 - propre à l'US : un test des outils tient le réglage dans chaque déploiement, chart compris.
 - propre à l'US (décision de l'auteur du 2026-12-25, **contre** celle du 2026-11-26, #4089) : la version qui porte le volume redémarre PostgreSQL une fois pendant la montée ; l'essai de mise à jour l'admet par une entrée connue et périssable, propre à cette version, et n'admet rien d'autre.
 - propre à l'US : `docs/exploitation/mise-a-jour.md` et la note de la version annoncent ce redémarrage ; `docs/exploitation/postgresql-fourni.md` dit le réglage du chart comme il dit celui des Compose.
+- propre à l'US (question du lot, option 1, décision de l'auteur du 2026-12-25) : tant que l'entrée connue de PostgreSQL vaut, l'essai de mise à jour ouvre une session neuve avant chaque passage, pour que le renouvellement de son jeton tombe loin du remplacement ; l'entrée n'admet ni session perdue ni reconnexion ; le guide et la note de la version disent qu'un utilisateur dont le jeton se renouvelle pendant le redémarrage peut être renvoyé à la connexion.
+- propre à l'US (#7378, décision de l'auteur du 2026-12-25) : un renouvellement de jeton auquel le royaume répond en erreur serveur garde la session et se retente, comme une requête qui n'est pas partie ; un refus du royaume — le jeton consommé par la requête partie compris — ferme la session, comme aujourd'hui.
 
 **Notes de réalisation.** Le commit `5122712c2`, retiré de #7333, portait le volume, la valeur et
 le test ; la file l'a refusé sur `chart / check (kind)` (`chart-upgrade`), 27 requêtes sur 3089
 ayant échoué pendant le redémarrage. Le précédent est Redis dans la 0.4.0 (EP-39, décision du
 2026-12-17), admis par une entrée de `upgrade-known`. #7278 demande à la spécification d'écrire
 l'exception d'une montée qui change un composant de données.
+
+Le critère de #7378 est livré par un lot à part, US-5510b, front seul, après celui du chart, qui
+ne l'attend pas ; l'essai garde sa session neuve jusqu'à la publication de la 0.4.1, parce qu'il
+monte depuis la v0.4.0, dont le front n'a pas le correctif. Écarté : une entrée qui admettrait la
+session perdue, et cacherait une vraie perte de session.
 
 **Hors périmètre.** Une montée de PostgreSQL sans interruption. Les Compose, que #7333 règle.
 
@@ -494,7 +530,7 @@ dépend pas : le nom de la porte n'est plus demandé au système, ni dans les wo
 
 ## US-5540 — Trois graphiques se lisent sans chevauchement ni libellé tronqué
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7219, #7239, #7324
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
 - **issue** : #7362
@@ -518,7 +554,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7319
 - **opérations** : aucune
 - **issue** : #7363
@@ -538,8 +574,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : à faire
-- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253
+- **statut** : fini
+- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
 
@@ -551,6 +587,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US (#6274) : `test_users_outranking.py` lit `listed[str(gone)]` pour les comptes que `listUsers` liste, et nomme les cas que la table omet au lieu de les accepter en silence.
 - propre à l'US (#7220) : le parcours de `risks-service.spec.ts` qui déclare un risque avec une ligne de coût vérifie la gravité et la provision dans leur cellule, et non dans la ligne entière.
 - propre à l'US (#7261, #7293) : chaque citation relevée par les deux issues est jugée contre le Vérif, au barème d'US-3450d : elle cite l'exigence, ou l'US dont un critère écrit est éprouvé, ou rien ; les deux titres relevés disent ce que leur corps vérifie.
+- propre à l'US (#7404, décision de l'auteur du 2026-12-25) : les citations et les titres du front relevés par #7404 et par son complément — la sélection de la grille, la légende et le tracé du graphique, la colonne de tendance, la carte de la synchronisation, le filtre des coûts de référence, les comptes de l'administration — sont jugés au même barème ; aucune exigence n'est ôtée sans qu'un autre test la porte.
 - propre à l'US (#7261) : aucune exigence de `test_query_nul.py` n'est ôtée sans avoir vérifié qu'un autre test la porte ; `make requirements` passe.
 - propre à l'US (#7261) : `test_audit_columns.py` porte la marque de ce qu'il affirme, et le tri de `listProjects` par `updated_at` est éprouvé dans les deux sens.
 - propre à l'US (#7253, décision de l'auteur du 2026-12-25) : les dix tests du back que le palier avertit « Slow test not marked heavy » sont marqués `heavy`, et le palier complet n'avertit plus pour aucun.
@@ -586,7 +623,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : à faire
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #6997
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -601,6 +638,8 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7330) : le commentaire de l'entrée « Maven Central, préchauffage de build-keycloak suspendu » se lit sans que la parenthèse se rattache à la mauvaise phrase.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
+- propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
+- propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en neuf parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0  ; toutes les parts passent sous le délai au passage de file du lot, qui en donne les durées, et une part qui dépasse 20 minutes se relève en constat.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
