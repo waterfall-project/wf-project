@@ -131,6 +131,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | Issue | Constat | US |
 |---|---|---|
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
+| #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
 | #6712 | les couleurs de tâches disparues comptent dans la borne de l'arborescence et ne se retirent jamais | US-5500 |
 | #7345 | le PostgreSQL du chart et celui de l'essai de restauration gardent les 64 Mio de `/dev/shm` d'un pod | US-5510 |
 | #7344 | une égalité paramétrée sur une table partitionnée par projet est estimée par la moyenne de `n_distinct` | US-5520 |
@@ -203,7 +204,9 @@ Aucune. Les deux champs de l'avatar sont déjà dans `user_account` (`avatar_med
 `avatar_version`). L'élagage des couleurs lit `node` dans la partition du projet, par
 `lineage_id`, sans index nouveau : EP-40 décide de l'index `(project_id, lineage_id)` par la
 mesure d'US-5400 (EP-08 en a retiré un pour son coût d'écriture, #3954), et cette lecture n'a lieu
-qu'à l'écriture des couleurs d'un arbre, deux cents lignées au plus.
+qu'à l'écriture des couleurs d'un arbre. Le schéma ne bornant plus le nombre de couleurs
+envoyées (question d'US-5490/L1, 2026-12-25), US-5500 dit ce que coûte cette lecture pour une
+écriture très large.
 
 US-5520 ne pose aucune statistique dans le schéma (décisions, ci-dessous).
 
@@ -221,7 +224,14 @@ d'EP-49 ».
 - `TaskTreePreferences.colors` (`docs/api/components/schemas/access.yaml`) : la phrase « a colour
   kept for a lineage the tree no longer has is ignored » dit désormais qu'une couleur dont la
   lignée n'est plus dans aucune révision du projet est retirée à l'écriture, et que la borne de
-  deux cents se juge après. Aucune forme nouvelle.
+  deux cents se juge après. Aucune forme nouvelle. `maxProperties: 200` est retiré de `colors`
+  (question d'US-5490/L1, option 1, auteur, 2026-12-25) : ce schéma est aussi le corps de
+  `updateMyPreferences`, et 201 couleurs y étaient refusées avant tout élagage ; le service juge
+  la borne, avec le même refus (422 `VALUE_TOO_LONG`, `max_length` 200, même pointeur). Écartés :
+  un plafond relevé, qui ferait deux bornes pour une règle ; une forme écrite séparée de la forme
+  lue, qui ajoute des schémas.
+- `AvatarVersion` (`docs/api/components/schemas/access.yaml`, #7391) : la description nomme
+  l'anonymisation d'un compte qui porte un avatar parmi les gestes qui avancent la version.
 
 Le lot du contrat précède le back et le front d'US-5490 ; il régénère le client
 (`make generate-client`) et les modèles du serveur.
@@ -236,7 +246,8 @@ Au front, `AccountAvatar` (`components/account/account-avatar.tsx`) se pose à c
 `components/audit/audit-cells.tsx` et `admin/audit-columns.tsx`, l'historique du cycle de vie de
 `projects/project-tables.tsx`, les revues de `risks/risk-detail.tsx` et
 `costs/import-columns.tsx` ; l'adresse de l'image porte `avatar_version`, comme dans les listes de
-comptes.
+comptes. US-5490/L1, qui écrit le contrat, écrit aussi dans `merged` (`core/users/personal.py`) le
+jugement de la borne des couleurs d'un arbre, que le schéma ne porte plus.
 
 **US-5500.** `core/planning/interface/task_tree.py` expose une lecture : parmi des lignées
 données, celles qu'un nœud du projet porte encore, toutes révisions confondues. `core/users` ne lit
@@ -352,6 +363,7 @@ ressemblent (#6575).
 - propre à l'US : le service remplit ces deux champs partout où il rend un `ActorRef`, colonnes d'audit comprises, sans requête de plus par ligne rendue.
 - propre à l'US : le journal d'audit, l'historique du cycle de vie d'un projet, les revues d'un risque et le journal des imports de coûts montrent l'avatar du compte cité à côté de son nom ; un avatar remplacé s'y voit sans vider le cache du navigateur.
 - propre à l'US : une écriture de la plateforme s'y lit sans avatar, comme aujourd'hui.
+- propre à l'US (#7391, décision de l'auteur du 2026-12-25) : la description d'`AvatarVersion` dit que l'anonymisation d'un compte qui porte un avatar avance la version ; `ActorRef.avatar_version` d'un compte anonymisé est la valeur d'après l'anonymisation.
 
 **Notes de réalisation.** Le corps de `WF-ADM-0080-A` dit que l'image « n’apparaît que là où son
 compte est cité » ; son Vérif n'en dit rien. US-4600/L2 (EP-38) a écarté ces quatre écrans de
@@ -389,7 +401,8 @@ est rangé par lignée (`Node.lineage_id`), que la copie d'une révision conserv
 toutes les couleurs gardées (`keeps: "kept"`, `frontend/src/components/colours/colour-command.tsx`)
 pour ne pas effacer celles des tâches sous le niveau affiché. Écartés par l'auteur le 2026-12-25 :
 un retrait offert à l'écran ; l'élagage des lignées absentes de la seule révision en cours, qui
-ôterait ses couleurs à une révision marquée.
+ôterait ses couleurs à une révision marquée. La borne est jugée par le service depuis US-5490/L1,
+`maxProperties` étant retiré du schéma (auteur, 2026-12-25) : ce lot place l'élagage devant.
 
 **Hors périmètre.** Les couleurs des chronologies. Un élagage hors d'une écriture, par une tâche
 de fond.
