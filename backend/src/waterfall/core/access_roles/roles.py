@@ -42,7 +42,7 @@ from waterfall.core.users.interface import (
     Author,
     author_order,
     inscribed_actor,
-    read_author,
+    read_authors,
 )
 from waterfall.platform.audit import Act, AuditObject, AuditValue, Inscription, record
 from waterfall.platform.audit_columns import AuditColumnFilters, AuditColumns, audit_criteria
@@ -320,13 +320,16 @@ def _views(session: Session, rows: Sequence[tuple[AccessRole, int]]) -> list[Rol
         .order_by(Permission.position)
     ):
         granted[role_id].append(code)
-    authors: dict[UUID | None, Author | None] = {}
-
-    def author(user_id: UUID | None) -> Author | None:
-        if user_id not in authors:
-            authors[user_id] = read_author(session, user_id)
-        return authors[user_id]
-
+    # Read at once for every role, not one by one.
+    authors = read_authors(
+        session,
+        {
+            user
+            for role, _ in rows
+            for user in (role.created_by, role.updated_by)
+            if user is not None
+        },
+    )
     return [
         RoleView(
             access_role_id=role.id,
@@ -335,9 +338,9 @@ def _views(session: Session, rows: Sequence[tuple[AccessRole, int]]) -> list[Rol
             is_predefined=role.is_predefined,
             holder_count=holders,
             created_at=role.created_at,
-            created_by=author(role.created_by),
+            created_by=None if role.created_by is None else authors.get(role.created_by),
             updated_at=role.updated_at,
-            updated_by=author(role.updated_by),
+            updated_by=None if role.updated_by is None else authors.get(role.updated_by),
             lock_version=role.lock_version,
         )
         for role, holders in rows
