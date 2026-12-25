@@ -237,7 +237,7 @@ describe("the look of a curve", () => {
     ["b", GAP],
   ] as const;
 
-  it("names each of twenty curves at its end, its colour and stroke in turn, a plain dot on its points without the patterns [WF-IHM-0070-A]", () => {
+  it("names each of twenty curves at its end, its colour and stroke in turn, a plain dot on its points without the patterns [US-2160]", () => {
     const looks = Array.from({ length: 20 }, (_, rank) => curve(palette, rank, points));
     // The name of its own series (`{a}`) is what never repeats; names that would overlap move
     // apart.
@@ -566,17 +566,18 @@ describe("the presentation common to the charts (#3097)", () => {
     await waitFor(() => {
       expect(image.querySelector("svg")).not.toBeNull();
     });
-    // The legend is the bar itself, 22 by 28, not a dot, and the decal of the series is among the
-    // patterns of the drawing: the bar and its entry are told apart without their colour.
+    // The legend is the bar itself, 22 by 28, not a dot, and two paths are filled with the pattern
+    // of the series, the bar and its entry: both are told apart without their colour.
     const [legend] = (getInstanceByDom(image)?.getOption().legend ?? []) as {
       itemWidth: number;
       itemHeight: number;
     }[];
     expect(legend).toMatchObject({ itemWidth: 22, itemHeight: 28 });
-    expect(image.querySelectorAll("pattern").length).toBeGreaterThanOrEqual(1);
+    expect(image.querySelectorAll("pattern")).toHaveLength(1);
+    expect(image.querySelectorAll('path[fill^="url(#"]')).toHaveLength(2);
   });
 
-  it("follows the preference of the account, one point for every chart, and draws again when it changes [WF-ADM-0040-A]", async () => {
+  it("follows the preference of the account, handed by its provider, and draws again when it changes [WF-ADM-0040-A]", async () => {
     const option = vi.fn(line);
     const figure = (patterns: boolean) => (
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
