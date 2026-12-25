@@ -42,7 +42,8 @@ ce qu'il touche est dans `main`.
 - les outils de mesure dans un worktree neuf (#7334, #7335) ;
 - la chaîne : le résumé de la couverture, deux entrées de `tools/queue-known.toml`, la limite de
   l'artefact de Keycloak, les entrées `v0.3.0` de `tools/migrations-known.toml`, la liste `shared`
-  de `tools/paths.toml` (#7337, #7325, #7330, #7327, #6401, #6410, #6997) ;
+  de `tools/paths.toml`, l'essai de sauvegarde des migrations contre la v0.4.0 (#7337, #7325,
+  #7330, #7327, #6401, #6410, #7379, #6997) ;
 - les outils des livreurs : un scratchpad par lot, `make tracking`, les signaux de `slots.py` et
   de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284).
 
@@ -116,7 +117,7 @@ Constatée sur `epic/EP-49`, avant sa fusion dans `main` :
 - `make e2e-release` passe deux fois de suite dans la chaîne de publication, sans relance ;
 - le résumé de `repo / check` se lit dans la chaîne ;
 - `tools/migrations-known.toml` n'a plus d'entrée `v0.3.0`, et `make migrations-tests` passe
-  contre la v0.4.0 ;
+  contre la v0.4.0, `make migrations-backup` de même ;
 - `make build-openapi`, `make inventory`, `make client-up-to-date` et
   `make server-models-up-to-date` passent, et `docs/api/DECISIONS.md` a son entrée ;
 - `make check BASE=origin/main` passe sur la branche de l'EPIC, la file de fusion est verte ;
@@ -130,6 +131,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | Issue | Constat | US |
 |---|---|---|
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
+| #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
 | #6712 | les couleurs de tâches disparues comptent dans la borne de l'arborescence et ne se retirent jamais | US-5500 |
 | #7345 | le PostgreSQL du chart et celui de l'essai de restauration gardent les 64 Mio de `/dev/shm` d'un pod | US-5510 |
 | #7344 | une égalité paramétrée sur une table partitionnée par projet est estimée par la moyenne de `n_distinct` | US-5520 |
@@ -151,6 +153,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7327 | l'artefact `keycloak-image`, gardé un jour, empêche de relancer les seuls jobs échoués au-delà de 24 h | US-5580 |
 | #6401 | les tests de v0.3.0 attendent une ressource née à `lock_version` 0 | US-5580 |
 | #6410 | les motifs des entrées #6401 de `migrations-known.toml` reconnaîtraient un échec d'une autre cause | US-5580 |
+| #7379 | `make migrations-backup` ne démarre pas la plateforme de la v0.4.0 ni ne charge son témoin (relevé par US-5580/L1, 2026-12-25) | US-5580 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
 | #6726 | un sous-répertoire du scratchpad par livreur ; `make tracking` retire la ligne d'un constat | US-5590 |
 | #7280 | `run_command` de `slots.py` peut perdre un signal reçu juste avant `waitpid` ; `lock_waiting` de même | US-5590 |
@@ -201,7 +204,9 @@ Aucune. Les deux champs de l'avatar sont déjà dans `user_account` (`avatar_med
 `avatar_version`). L'élagage des couleurs lit `node` dans la partition du projet, par
 `lineage_id`, sans index nouveau : EP-40 décide de l'index `(project_id, lineage_id)` par la
 mesure d'US-5400 (EP-08 en a retiré un pour son coût d'écriture, #3954), et cette lecture n'a lieu
-qu'à l'écriture des couleurs d'un arbre, deux cents lignées au plus.
+qu'à l'écriture des couleurs d'un arbre. Le schéma ne bornant plus le nombre de couleurs
+envoyées (question d'US-5490/L1, 2026-12-25), US-5500 dit ce que coûte cette lecture pour une
+écriture très large.
 
 US-5520 ne pose aucune statistique dans le schéma (décisions, ci-dessous).
 
@@ -219,7 +224,14 @@ d'EP-49 ».
 - `TaskTreePreferences.colors` (`docs/api/components/schemas/access.yaml`) : la phrase « a colour
   kept for a lineage the tree no longer has is ignored » dit désormais qu'une couleur dont la
   lignée n'est plus dans aucune révision du projet est retirée à l'écriture, et que la borne de
-  deux cents se juge après. Aucune forme nouvelle.
+  deux cents se juge après. Aucune forme nouvelle. `maxProperties: 200` est retiré de `colors`
+  (question d'US-5490/L1, option 1, auteur, 2026-12-25) : ce schéma est aussi le corps de
+  `updateMyPreferences`, et 201 couleurs y étaient refusées avant tout élagage ; le service juge
+  la borne, avec le même refus (422 `VALUE_TOO_LONG`, `max_length` 200, même pointeur). Écartés :
+  un plafond relevé, qui ferait deux bornes pour une règle ; une forme écrite séparée de la forme
+  lue, qui ajoute des schémas.
+- `AvatarVersion` (`docs/api/components/schemas/access.yaml`, #7391) : la description nomme
+  l'anonymisation d'un compte qui porte un avatar parmi les gestes qui avancent la version.
 
 Le lot du contrat précède le back et le front d'US-5490 ; il régénère le client
 (`make generate-client`) et les modèles du serveur.
@@ -234,7 +246,8 @@ Au front, `AccountAvatar` (`components/account/account-avatar.tsx`) se pose à c
 `components/audit/audit-cells.tsx` et `admin/audit-columns.tsx`, l'historique du cycle de vie de
 `projects/project-tables.tsx`, les revues de `risks/risk-detail.tsx` et
 `costs/import-columns.tsx` ; l'adresse de l'image porte `avatar_version`, comme dans les listes de
-comptes.
+comptes. US-5490/L1, qui écrit le contrat, écrit aussi dans `merged` (`core/users/personal.py`) le
+jugement de la borne des couleurs d'un arbre, que le schéma ne porte plus.
 
 **US-5500.** `core/planning/interface/task_tree.py` expose une lecture : parmi des lignées
 données, celles qu'un nœud du projet porte encore, toutes révisions confondues. `core/users` ne lit
@@ -284,6 +297,8 @@ code propre, que la cible `service-reference` du `Makefile` traduit en nommant
 `tools/paths.toml` : la liste `shared` se réduit d'après le relevé ; `tools/tests/test_families.py`
 garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools/upgrade-known.toml`
 et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
+`tools/src/wftools/migrationbackup.py` (#7379) lit les condensats des images d'une version publiée
+dans l'asset `digests.env` de sa publication, et extrait `fixtures/` entier.
 
 **US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
 retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
@@ -348,6 +363,7 @@ ressemblent (#6575).
 - propre à l'US : le service remplit ces deux champs partout où il rend un `ActorRef`, colonnes d'audit comprises, sans requête de plus par ligne rendue.
 - propre à l'US : le journal d'audit, l'historique du cycle de vie d'un projet, les revues d'un risque et le journal des imports de coûts montrent l'avatar du compte cité à côté de son nom ; un avatar remplacé s'y voit sans vider le cache du navigateur.
 - propre à l'US : une écriture de la plateforme s'y lit sans avatar, comme aujourd'hui.
+- propre à l'US (#7391, décision de l'auteur du 2026-12-25) : la description d'`AvatarVersion` dit que l'anonymisation d'un compte qui porte un avatar avance la version ; `ActorRef.avatar_version` d'un compte anonymisé est la valeur d'après l'anonymisation.
 
 **Notes de réalisation.** Le corps de `WF-ADM-0080-A` dit que l'image « n’apparaît que là où son
 compte est cité » ; son Vérif n'en dit rien. US-4600/L2 (EP-38) a écarté ces quatre écrans de
@@ -385,7 +401,8 @@ est rangé par lignée (`Node.lineage_id`), que la copie d'une révision conserv
 toutes les couleurs gardées (`keeps: "kept"`, `frontend/src/components/colours/colour-command.tsx`)
 pour ne pas effacer celles des tâches sous le niveau affiché. Écartés par l'auteur le 2026-12-25 :
 un retrait offert à l'écran ; l'élagage des lignées absentes de la seule révision en cours, qui
-ôterait ses couleurs à une révision marquée.
+ôterait ses couleurs à une révision marquée. La borne est jugée par le service depuis US-5490/L1,
+`maxProperties` étant retiré du schéma (auteur, 2026-12-25) : ce lot place l'élagage devant.
 
 **Hors périmètre.** Les couleurs des chronologies. Un élagage hors d'une écriture, par une tâche
 de fond.
@@ -567,7 +584,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : à faire
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #6997
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #6997
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -582,6 +599,7 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7330) : le commentaire de l'entrée « Maven Central, préchauffage de build-keycloak suspendu » se lit sans que la parenthèse se rattache à la mauvaise phrase.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
+- propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
