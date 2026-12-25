@@ -689,7 +689,8 @@ test("welcomes the accounts that arrived without a role: filtered « Créé par 
   page,
 }) => {
   // The fake back answers its example whatever is asked, and one role for any account: what this
-  // proves is the address the filters write and the calls the bar chains, one for each account.
+  // proves is the address the filters write and the calls the bar chains, one for each account:
+  // those modified and those already in the state asked make the number of accounts picked.
   await page.goto("/admin/users");
   const accounts = page.getByRole("grid", { name: "Comptes utilisateurs" });
   await expect(accounts.getByRole("row").last()).toHaveText("7 comptes", { timeout: WORKING });
@@ -714,10 +715,12 @@ test("welcomes the accounts that arrived without a role: filtered « Créé par 
   await role.selectOption({ label: "Chiffreur" });
   await bar.getByRole("button", { name: "Appliquer : Ajouter un rôle" }).click();
   const told = page.getByRole("status", { name: "Commandes des comptes" });
-  await expect(told).toContainText(
-    /comptes? modifiés?(, \d+ comptes? déjà dans l’état demandé)?\./,
-    { timeout: WORKING },
-  );
+  // No refusal: the summary of a partial write does not end there.
+  const summary =
+    /(?:(\d+) comptes? modifiés?|Aucun compte modifié)(?:, (\d+) comptes? déjà dans l’état demandé)?\./;
+  await expect(told).toContainText(summary, { timeout: WORKING });
+  const [, changed = "0", same = "0"] = summary.exec(await told.innerText()) ?? [];
+  expect(Number(changed) + Number(same)).toBe(7);
   // « Rattacher à », « Activer » and « Désactiver » stand beside it.
   await expect(bar.getByRole("combobox", { name: "Rattacher à" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Activer", exact: true })).toBeVisible();

@@ -286,7 +286,7 @@ describe("the card of the reading of the accounts (US-2100)", () => {
     const card = section();
     expect(card).toHaveAttribute("data-slot", "section-card");
     const command = within(card).getByRole("button", { name: "Lire les comptes" });
-    // The command is among the commands of the card, not its principal one: outlined, never filled.
+    // The command is among the commands of the card, not its principal one: never filled.
     expect(command.closest("[data-slot='section-card-commands']")).not.toBeNull();
     expect(command.closest("[data-slot='section-card-principal']")).toBeNull();
     expectCommandRule(container);

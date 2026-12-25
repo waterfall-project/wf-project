@@ -492,7 +492,8 @@ describe("the presentation common to the charts (#3097)", () => {
   }
 
   // aucune exigence : la place du tracé sous la légende, détail de réalisation que le Vérif de
-  // WF-IHM-0070, l'identification des séries, ne demande pas (les deux tests qui suivent aussi).
+  // WF-IHM-0070, l'identification des séries, ne demande pas. De même pour « leaves the plot… »
+  // et « keeps room besides… », plus bas.
   it("moves the plot under the legend of the patterns, further down as the width narrows", () => {
     // The canvas of the test paints no text: the names are measured by the number of their
     // letters. What ECharts lays out is compared in `legend.dom.test.ts`.
