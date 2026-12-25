@@ -126,7 +126,7 @@ def test_two_hundred_coloured_tasks_are_kept_and_a_two_hundred_and_first_is_refu
     assert preferences_of(database, user_id) == {"task_trees": {PROJECT: {"colors": colors}}}
 
 
-@pytest.mark.story("US-5490")
+@pytest.mark.requirement("WF-PLA-0110-A")
 def test_the_bound_of_the_colours_counts_the_project_and_is_judged_for_each_tree_sent(
     api: ContractClient, database: Database, realm: TestRealm
 ) -> None:
