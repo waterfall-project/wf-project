@@ -441,7 +441,7 @@ test("sorts the grid of the hourly rates by the rate of a year, filters the cate
 
 // The roles are read on `/reference/resources`, served since US-0850: the path asserts addresses
 // alone, with the identifiers of the witness, which the fixtures hold; it writes nothing.
-test("filters the roles by calendar, bounds their monthly hours and filters their code by the server @shared", async ({
+test("writes in the address the calendar, the bounds of monthly hours and the code the roles are filtered by @shared", async ({
   page,
 }) => {
   test.slow();

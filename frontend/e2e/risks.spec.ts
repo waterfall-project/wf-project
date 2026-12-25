@@ -180,6 +180,7 @@ test("keeps the register within its pane at 1366 points, the trend column among 
   await openHydrated(page, RISKS);
   const grid = page.getByRole("grid", { name: "Registre des risques" });
   await expect(grid).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "Tendance" })).toBeVisible();
   const pane = page.getByRole("region", { name: "Volet du registre" });
   await expect(pane).toBeVisible();
   // The box of the grid that scrolls, whose width the columns fix, is no wider than the pane.

@@ -142,7 +142,7 @@ describe("the accounts", () => {
     expect(card).toBeGreaterThan(-1);
     expect(buttons(page)).toContain("Créer un compte local");
     expect(buttons(page)).toContain("Lire les comptes");
-    // The table of the accounts first, its card then.
+    // The command creating a local account first, the section of the reading then.
     expect(page.indexOf("Créer un compte local")).toBeLessThan(card);
     expect(text(page)).toContain("Dernière lecture achevée le");
     expect(queriesOf("GET /identity-syncs/latest")).toEqual([{}]);
