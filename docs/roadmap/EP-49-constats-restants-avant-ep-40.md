@@ -306,8 +306,10 @@ garde la règle. `tools/queue-known.toml`, `tools/migrations-known.toml`, `tools
 et le guide (`docs/dev/README-fr.md`, avec sa traduction) pour le reste.
 `tools/src/wftools/migrationbackup.py` (#7379) lit les condensats des images d'une version publiée
 dans l'asset `digests.env` de sa publication, et extrait `fixtures/` entier.
-`.github/workflows/migrations.yml` (#7402) passe de trois parts à six. Écarté : un délai porté à
-50 minutes, que la file attendrait à chaque passage.
+`.github/workflows/migrations.yml` (#7402) passe de trois parts à neuf : à six, deux parts
+passaient 20 minutes (23 min 07 et 21 min 47, passage 51829744017), les parts étant égales en
+nombre de tests et non en durée. Écarté : un délai porté à 50 minutes, que la file attendrait à
+chaque passage.
 
 **US-5590.** `.claude/agents/epic-deliverer.md` ; `tools/src/wftools/tracking.py` (une option qui
 retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le fils ou le verrou
@@ -617,7 +619,7 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
 - propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
-- propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en six parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0 ; aucune part ne dépasse 20 minutes au passage de file du lot, qui en donne les durées.
+- propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en neuf parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0  ; toutes les parts passent sous le délai au passage de file du lot, qui en donne les durées, et une part qui dépasse 20 minutes se relève en constat.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
