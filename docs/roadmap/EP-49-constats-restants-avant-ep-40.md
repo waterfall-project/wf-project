@@ -592,8 +592,9 @@ déclaration du jour sur les 266 lots fusionnés du 10 au 24 décembre : 40 touc
 réveillent les quatorze familles. Le chemin en cause : le `Makefile` 22 fois, `tools/paths.toml` 20,
 `ci.yml` 6, `changes.py` 1, les six autres entrées jamais (un lot peut en toucher deux). Un lot est
 ici une pull request dont `git log origin/main --merges` porte, du 10 au 24 décembre inclus (temps
-universel), un commit de fusion intitulé `[US-…] … (#n)`, comptée une fois, les six « Reprise de main
-dans … » exclues ; ses chemins sont ceux de `git diff <fusion>^1...<fusion>^2`.
+universel), un commit de fusion intitulé `[US-…] … (#n)`, comptée une fois, les six reprises de `main`
+exclues : #6621, #7158, #7252, #7285 et #7321, intitulées « Reprise de main dans … », et #6790,
+« Reprise de `main` dans `epic/EP-39` … » ; ses chemins sont ceux de `git diff <fusion>^1...<fusion>^2`.
 
 | Lot | Chemin de `shared` | Familles réveillées | Sans `shared` |
 |---|---|---|---|
@@ -633,11 +634,35 @@ huit qui portent ses tests : la famille `tools` écarte la marque `chart`, et un
 seul ne se jouait nulle part. `keycloak` en ignorait vingt-et-un, tous des aides. S'y ajoutent
 `mirror.py` et `registry.py`, par quoi `imageguard.py` juge les images que ces tests démarrent, et,
 pour `chart`, le greffon `unexecuted.py` et `marks.py`. `contract` se réveille sur
-`docs/spec/waterfall-spec.md` : `make inventory` y confronte les exigences que cite le contrat. Sur
-les mêmes lots, ces chemins auraient réveillé `chart` deux fois de plus et `keycloak` une. Trois
+`docs/spec/waterfall-spec.md` : `make inventory` y confronte les exigences que cite le contrat. Trois
 exceptions sont nommées dans le test, avec leur raison : le générateur du faux back et les ports de la
 porte, que le `conftest.py` des outils importe pour d'autres tests, et `migrations`, qui ne se
-réveille pas sur les aides du test de sauvegarde qu'elle joue, par choix.
+réveille pas sur les aides du test de sauvegarde qu'elle joue, par choix ; elle se réveille sur ce
+test, et sur `unexecuted.py` et `marks.py`, avec quoi il se joue.
+
+Les fichiers que ces tests comparent manquaient aussi. `tools/tests/testreadings.py` les dérive des
+expressions de chemin (`REPOSITORY / …`, `Path(__file__).parents[2] / …`, une constante d'un module
+ou d'une aide), test par test : la marque de la fonction compte, avec les fonctions, les fixtures et
+les constantes qu'elle prend. `chart` gagne cinq chemins (`Caddyfile.prod`, `drain.py` et les trois
+`Dockerfile` des images), `tools` quatorze (dont `docs/measures/processes.json` et quatre pages de
+`docs/exploitation/`), `back` six (dont `compose.prod.yaml`, `prometheus-alerts.yml` et les deux
+catalogues du front). La dérivation a été confrontée aux fichiers réellement ouverts par une
+exécution entière de `make test-chart` et de `make test-tools` ; pour `back` et `keycloak`, aux seules
+expressions de leurs tests. Elle ne voit pas :
+
+- un chemin bâti d'un paramètre, de la variable d'une boucle ou d'un texte composé : les sept fichiers
+  relevés ainsi sont nommés un à un dans `READ_OTHERWISE` (`test_families.py`) ; un huitième ne serait
+  pas vu ;
+- le contenu d'un dossier qu'un test parcourt : pour `tools`, les migrations (`test_exporters.py`), le
+  témoin du back (`test_data_origin.py`), les paquets du noyau (`test_chain.py`), `docs/dev/` et
+  `docs/exploitation/` (`test_images.py`), et `backend/tests/`, que lit `test_families.py` lui-même ;
+- ce qu'un module de `wftools` ouvre pour un test, hors de `tools/` et de `docs/spec/` ;
+- les tests du front, en TypeScript.
+
+Sur les mêmes 266 lots, réveils par famille, avant le lot puis après : `back` 159 puis 196, `chart` 53
+puis 55, `keycloak` 130 puis 131, `tools` 211 puis 212, les dix autres inchangées, `migrations`
+comprise (56). Des 37 réveils de plus de `back`, 35 viennent de `frontend/messages/*.json`, dont
+`test_cell_reading.py` ne lit que les `enums`, changés par huit de ces lots.
 
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 

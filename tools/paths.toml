@@ -18,8 +18,8 @@
 # call and the imports, and fails on an entry that is missing as on one that matches another file
 # (US-5580, #6997). The code of a check wakes its family alone: each family names, among its paths, its
 # workflow, the local actions it takes, the modules of wftools its checks run, the thresholds, the
-# tolerances and the rules they judge by, and the tests they play with their helpers, which the same
-# tests hold against the Makefile, the workflows, the modules, the marks of the tests and the harness of
+# tolerances and the rules they judge by, the tests they play with their helpers, and the files those
+# tests compare, which the same tests hold against the Makefile, the workflows, the modules, the marks of the tests and the harness of
 # Playwright. The tools family tests every tool.
 shared = [
     # The targets of every family, and the two that select and judge them.
@@ -49,7 +49,8 @@ target = "check-repo"
 # against — the contract, the specification, the fixtures —, the files of the platforms and of the
 # chain they hold to their rules, and the few files of the back and of the front they confront:
 # what was found by tracing the files they open (#2157). A change of the roadmap or of a guide
-# alone does not run them; the checks of the repo and roadmap families read those.
+# alone does not run them, but for the pages a test names below; the checks of the repo and roadmap
+# families read those.
 paths = [
     "tools/**",
     "docs/api/**",
@@ -82,6 +83,25 @@ paths = [
     # What the check of the production image of the front removes one by one (test_frontimage.py).
     "frontend/src/startup.ts",
     "frontend/src/session/settings.ts",
+    # The files their tests compare to those of the platforms and to the tools, one by one, found by
+    # tools/tests/test_families.py (US-5580): the pages of the exploitation, the measure the limits
+    # of memory come from, that of the version and its notes, the template of a record, the metrics
+    # the dashboards query, the key of PostgreSQL, the name of the archive of the reference, the
+    # password of the accounts of the paths and the overrides of Prism.
+    "docs/exploitation/anonymisation.md",
+    "docs/exploitation/chiffrement-chart.md",
+    "docs/exploitation/postgresql-fourni.md",
+    "docs/exploitation/reseau-isole.md",
+    "docs/measures/0.4.0.json",
+    "docs/measures/processes.json",
+    "docs/recette/WF-EXP-0060-AAAA-MM-JJ.md",
+    "docs/releases/0.4.0.md",
+    "backend/pgdg.asc",
+    "backend/src/waterfall/platform/metrics.py",
+    "backend/src/waterfall/witness/reference_archive.py",
+    "frontend/e2e/service/realm.ts",
+    "frontend/pnpm-workspace.yaml",
+    "frontend/src/metrics/front-metrics.ts",
 ]
 target = "check-repo-tools"
 
@@ -144,6 +164,15 @@ paths = [
     # The script of the role of the exporter of PostgreSQL, which
     # backend/tests/test_monitor_role_script.py plays on the server of the tests (US-4410).
     "deploy/compose/monitor-database-role.sql",
+    # The other files of the platforms its tests compare: the role of the backups, the scheduler of the
+    # production and the alerts on the copy of the backups; the Redis of the chain of the front; and
+    # the labels of the front, which the cells of a workbook are read by (test_cell_reading.py).
+    "deploy/compose/backup-database-role.sql",
+    "deploy/compose/compose.prod.yaml",
+    "deploy/compose/prometheus-alerts.yml",
+    ".github/workflows/front.yml",
+    "frontend/messages/en.json",
+    "frontend/messages/fr.json",
     ".github/workflows/back.yml",
     # The thresholds of the coverage.
     "tools/src/wftools/codecoverage.py",
@@ -460,6 +489,13 @@ paths = [
     # trial installs.
     "backend/src/waterfall/platform/authority.py",
     "backend/src/waterfall/platform/authority_secrets.py",
+    # What its tests compare the chart to: the paths of Keycloak the door of the production admits, the
+    # idle delay of the API, and the user and the variables of the three images.
+    "deploy/compose/Caddyfile.prod",
+    "backend/src/waterfall/api/drain.py",
+    "backend/Dockerfile",
+    "deploy/keycloak/Dockerfile",
+    "frontend/Dockerfile",
     # The launcher the Makefile starts the slots by, and the turns of the heavy runs the trial waits for.
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
@@ -570,6 +606,10 @@ paths = [
     "tools/tests/test_migrationbackup.py",
     "tools/tests/test_migrationknown.py",
     "tools/tests/test_migrationreport.py",
+    # The plugin that fails a test which skips undeclared, which the conftest of the back loads: were it
+    # weakened, the test of the earlier backup could skip unseen.
+    "tools/src/wftools/unexecuted.py",
+    "tools/src/wftools/marks.py",
     ".github/workflows/migrations.yml",
 ]
 target = "check-migrations"
