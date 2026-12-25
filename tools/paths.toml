@@ -499,6 +499,8 @@ paths = [
     "tools/src/wftools/heavyturns.py",
     "tools/src/wftools/migrationtests.py",
     "tools/src/wftools/migrationbackup.py",
+    # What reads the digests of the images of the version in its publication (#7379).
+    "tools/src/wftools/images.py",
     # The known failures of the version, which judge the outcomes the plugin writes.
     "tools/src/wftools/migrationknown.py",
     "tools/src/wftools/migrationreport.py",

@@ -11,9 +11,15 @@ if TYPE_CHECKING:
 
 
 def actor_ref(author: Author | None) -> ActorRef:
-    """Name the author of a row: an account by its name, or the platform (WF-DAT-0070)."""
+    """Name the author of a row: an account, its name and its avatar, or the platform."""
     if author is None:
         return ActorRef.model_validate({"kind": "platform"})
     return ActorRef.model_validate(
-        {"kind": "user", "user_id": author.user_id, "display_name": author.display_name}
+        {
+            "kind": "user",
+            "user_id": author.user_id,
+            "display_name": author.display_name,
+            "has_avatar": author.has_avatar,
+            "avatar_version": author.avatar_version,
+        }
     )
