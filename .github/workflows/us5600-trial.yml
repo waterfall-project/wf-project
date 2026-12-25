@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Temporary: the trial of US-5600 on a runner, with IPv6 on the network of the door and without.
+name: us5600-trial
+on:
+  push:
+    branches: [lot/US-5600]
+permissions:
+  contents: read
+  packages: read
+env:
+  WATERFALL_MIRROR: ghcr.io/waterfall-project/mirror/
+jobs:
+  trial:
+    runs-on: ubuntu-26.04
+    # The images — Keycloak's loaded, those of the front and of the back built —, then the platform:
+    # Keycloak and the application of its realm are the longest of it.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ipv6: ["true", "false"]
+    env:
+      # The platform lives for the job and is reachable from the runner alone: values of the chain,
+      # visible, named as such. Those written in a URL hold letters and digits alone.
+      WATERFALL_POSTGRES_ADMIN_PASSWORD: chain-only-postgres-admin
+      WATERFALL_POSTGRES_PASSWORD: chainonlypostgres
+      WATERFALL_SERVICE_DATABASE_PASSWORD: chainonlyservice
+      WATERFALL_BACKUP_DATABASE_PASSWORD: chainonlybackup
+      WATERFALL_REDIS_PASSWORD: chainonlyredis
+      WATERFALL_KEYCLOAK_DATABASE_PASSWORD: chain-only-keycloak-database
+      WATERFALL_KEYCLOAK_ADMIN_PASSWORD: chain-only-keycloak-admin
+      WATERFALL_FRONT_CLIENT_SECRET: chain-only-front-client
+      WATERFALL_SERVICE_CLIENT_SECRET: chain-only-service-client
+      WATERFALL_INSTALLATION_CLIENT_SECRET: chain-only-installation-client
+      # 32 bytes in base64, as the server of Next asks.
+      WATERFALL_SERVER_ACTIONS_KEY: Y2hhaW4tb25seS1zZXJ2ZXItYWN0aW9ucy1rZXktMzI=
+      WATERFALL_STORAGE_SECRET: chain-only-storage-secret
+      # Garage wants the secret of its RPC in 64 hexadecimal digits.
+      WATERFALL_STORAGE_RPC_SECRET: c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff
+      WATERFALL_GRAFANA_ADMIN_PASSWORD: chain-only-grafana-admin
+      WATERFALL_STORAGE_METRICS_TOKEN: chain-only-storage-metrics
+      WATERFALL_MONITOR_DATABASE_PASSWORD: chainonlymonitor
+      # The trial backs the platform up, then restores it, by its API (US-0440, #948).
+      WATERFALL_TRIAL_RESTORATION: "1"
+      # Then a user comes in IPv6 from another address than the loopback, and Keycloak must see them
+      # under it (US-5600): the runner gives root without a prompt, which the link of that user asks.
+      WATERFALL_TRIAL_IPV6: "1"
+      WATERFALL_IPV6: ${{ matrix.ipv6 }}
+      # The slice the containers of the platform run under, bounded by the step below.
+      WATERFALL_PRODUCTION_CGROUP_PARENT: waterfall-bounded.slice
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The cache of the builds of images, written after a merge (images.yml).
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - uses: ./.github/actions/bound-platform
+      - run: |
+          for pair in FRONT:frontend WATERFALL:backend KEYCLOAK:keycloak; do
+            digest=$(docker buildx imagetools inspect "ghcr.io/waterfall-project/wf-project-${pair#*:}:epic-EP-49" --format '{{.Manifest.Digest}}')
+            echo "WATERFALL_DIGEST_${pair%:*}=$digest" >> "$GITHUB_ENV"
+          done
+      - run: make production-trial
