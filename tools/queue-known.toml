@@ -482,22 +482,22 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
 # `keycloak-image`, seul à construire l'image au palier complet : `chart` et `production` la
-# chargent depuis US-5360e (#7273), et leurs passages d'avant restent dits dans la `frequency`
-# (la première entrée suit la cause, établie, de #5240 : la couche de préchauffage est rejouée dans
-# la file, qui ne lit que le cache gha de sa réf et de main ; #5145 est fermée). Ce n'est vrai que
-# des réfs qui ont repris US-5360e (`main` l'a depuis la livraison d'EP-48) : sur les autres,
-# `chart` et `production` construisent encore l'image, et une telle expiration y sera rendue
-# « à classer », ce que le lot accepte. Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
-# « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
-# reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
-# commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
-# `$attempt`. Ces entrées précèdent celle de #4790 : un journal dont le dernier essai a expiré est
-# classé ici ; un journal où un essai a expiré puis un autre a été refusé est classé sous #4790, la
-# ligne « within … » du premier tombant hors des 30 lignes que l'outil lit avant le `##[error]`
-# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde
-# entrée classe le passage du 2026-11-28, d'avant la borne : le job annulé n'a pas de message,
-# l'étape seule le reconnaît, et `runs` le borne au passage relevé (un job annulé sans sortie ne
-# se distingue pas d'un autre).
+# chargent depuis US-5360e (#7273), et leurs passages d'avant restent dits dans la `frequency` (la
+# première entrée suit la cause, établie, de #5240 : la couche de préchauffage est rejouée dans la
+# file, qui ne lit que le cache gha de sa réf et de main ; #5145 est fermée). Que ce job soit seul à
+# la construire n'est vrai que des réfs qui ont repris US-5360e (`main` l'a depuis la livraison
+# d'EP-48) : sur les autres, `chart` et `production` construisent encore l'image, et une telle
+# expiration y sera rendue « à classer », ce que le lot accepte. Depuis US-2800/L11, chaque essai
+# est borné à 240 s, et un essai qui expire écrit « Maven Central did not give the dependencies
+# within 240 s at attempt N » : la première entrée le reconnaît, sans `runs`, pour que la file
+# éprouve la borne. Le motif veut un nombre : la ligne de commande que BuildKit répète dans son
+# erreur porte le même texte, mais avec `$bound` et `$attempt`. Ces entrées précèdent celle de
+# #4790 : un journal dont le dernier essai a expiré est classé ici ; un journal où un essai a expiré
+# puis un autre a été refusé est classé sous #4790, la ligne « within … » du premier tombant hors
+# des 30 lignes que l'outil lit avant le `##[error]` (tests/queue/keycloak-warm-up-mixed.log,
+# éprouvé par test_queue_known.py, #5241). La seconde entrée classe le passage du 2026-11-28,
+# d'avant la borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le
+# borne au passage relevé (un job annulé sans sortie ne se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
