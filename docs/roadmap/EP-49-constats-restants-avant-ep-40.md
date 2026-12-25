@@ -1,7 +1,7 @@
 ---
 id: EP-49
 titre: Solder les constats restants avant de mesurer — l'avatar d'un compte cité, les couleurs des tâches disparues, la mémoire partagée de PostgreSQL dans le chart, le piège du planificateur, la chaîne de publication, et les mineurs de revue et d'outillage
-statut: à planifier
+statut: prêt
 depend_de: rien
 famille: front, back, plateforme
 issue:
@@ -95,7 +95,9 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
 
 - La v0.4.0 publiée : elle l'est, le 2026-12-25 (`e5dc52f34`) ; les entrées `v0.3.0` de
   `tools/migrations-known.toml` tombent avec elle (US-5580).
-- Rien d'autre : `epic/EP-49` se tire de `main`.
+- La pull request #7346 dans `main` : elle retire l'entrée périmée de `tools/upgrade-known.toml`,
+  sans quoi la file rejette l'essai de mise à jour.
+- `epic/EP-49` se tire de `main` ensuite.
 
 ## Définition de fini
 
@@ -177,17 +179,15 @@ Décisions de l'auteur du 2026-12-25, au cadrage :
 
 Aucune US n'attend une autre pour son code. Elles se partagent pourtant des fichiers — le contrat,
 les outils de l'essai de mise à jour, `tools/queue-known.toml` —, que le plan de lots sépare par
-« Pas avec ». Un seul ordre est imposé : le ménage de la publication (US-5580) passe en premier,
-parce que la file ne passe plus sans lui (ci-dessous).
+« Pas avec ». Un seul ordre est imposé : le contrat avant le code qui le consomme.
 
-### Ce que la lecture du code a trouvé, et qui change deux US
+### Ce que la lecture du code a trouvé
 
-- **L'entrée de Redis de `tools/upgrade-known.toml` est périmée.** Elle vaut pour la 0.4.0 ; le tag
-  `v0.4.0` existe depuis le 2026-12-24, et `wftools.upgradeknown.judged` fait alors échouer
-  `make chart-upgrade` en la nommant, « until it is removed ». Lu dans le code, non rejoué. Tout lot
-  dont la pull request réveille la famille du chart échouerait dans la file. Son retrait entre
-  dans US-5580, à côté de celui des entrées `v0.3.0` de `tools/migrations-known.toml`, et forme le
-  premier lot.
+- **L'entrée de Redis de `tools/upgrade-known.toml` est périmée.** Elle vaut pour la 0.4.0 ; la
+  version publiée, `wftools.upgradeknown.judged` fait échouer `make chart-upgrade` en la nommant,
+  « until it is removed ». Lu dans le code, non rejoué. Le défaut touche toute pull request dont la
+  file joue l'essai, au-delà de cet EPIC : son retrait part par la pull request #7346 vers `main`
+  (décision de l'auteur du 2026-12-25), que `epic/EP-49` reprend en se tirant.
 - **`make tracking` admet déjà un lot à suffixe de `b` à `z`** (US-5010, #6831,
   `tools/tests/test_tracking_letters.py`). Le complément de #6726 est fait ; US-5590 n'en garde que
   le retrait de la ligne d'un constat.
@@ -245,13 +245,15 @@ préférences ne lit rien de plus. Le faux back n'élague pas : il n'a pas de r�
 se reprend tel quel. `tools/upgrade-known.toml` et `wftools.upgradeknown` admettent un second
 composant, `postgres` : le remplacement de son pod et les requêtes qui disent la base indisponible
 pendant ce remplacement, et rien d'autre ; aucune session n'est perdue, donc aucune reconnexion.
-L'entrée nomme la version 0.4.1, celle que le plan des versions donne aux constats ; si l'auteur en
-publie une autre, l'entrée la suit. `docs/exploitation/mise-a-jour.md`,
+L'entrée nomme la version 0.4.1, qui porte EP-49 (auteur, 2026-12-25). `docs/exploitation/mise-a-jour.md`,
 `docs/exploitation/postgresql-fourni.md` et la note de la version le disent.
 
 **US-5520.** Le remède commun est `planned_with` (`platform/database.py`), que #7341 a posé pour
 `category_is_employed` (`core/estimate/interface/employment.py`) : chaque requête recensée
-s'exécute sous les réglages qui la tiennent à son index, locaux à la transaction. Le recensement
+s'exécute sous les réglages qui la tiennent à son index, locaux à la transaction. Il ne se pose
+que sur une requête dont l'index répond toujours mieux — une question d'existence ou d'emploi, qui
+cherche peu de lignes ; une requête recensée qui ramène une grande part de la partition ne le
+reçoit pas : elle est notée dans l'US et soumise à l'auteur (décision du 2026-12-25). Le recensement
 se fait par lecture des requêtes qui joignent ou filtrent une table partitionnée par projet sans
 nommer une partition, avec une égalité sur une valeur venue d'un `unnest`, d'une jointure ou d'un
 paramètre. Chaque requête retenue reçoit un test de plan sur une partition analysée dont
@@ -295,10 +297,9 @@ module à elle.
 
 ### Ordre de construction
 
-1. US-5580, le ménage de la publication : les entrées périmées de `upgrade-known.toml` et de
-   `migrations-known.toml`. Rien ne passe la file avant lui.
+1. La pull request #7346 dans `main`, avant que `epic/EP-49` s'en tire.
 2. Le contrat 1.11.0 (US-5490, US-5500), puis le back et le front d'US-5490, et US-5500.
-3. Le reste, sans ordre : US-5510 à US-5570, les autres parts d'US-5580, US-5590. US-5510 et la
+3. Le reste, sans ordre : US-5510 à US-5590. US-5510 et la
    part de #7284 d'US-5590 touchent les mêmes fichiers de l'essai de mise à jour et ne se livrent
    pas ensemble.
 
@@ -312,7 +313,7 @@ module à elle.
 | #6712 : aucun index de `node` par sa lignée | le créer ici : EP-40 le décide par la mesure (US-5400), EP-08 en ayant retiré un pour son coût d'écriture (#3954) |
 | #7345 : la 0.4.1 redémarre PostgreSQL une fois, annoncé (auteur, 2026-12-25) — **contre** la décision du 2026-11-26 (#4089), comme Redis dans la 0.4.0 | une montée sans interruption : aucune piste pour une instance unique |
 | #7345 : l'entrée connue nomme un composant, `postgres`, et n'admet que son remplacement | une entrée générale « composant de données » : elle admettrait un redémarrage de Redis non décidé |
-| #7344 : `planned_with` sur chaque requête recensée, avec son test de plan | fixer `n_distinct` : il se pose partition par partition, sur des partitions créées à chaque projet ; relever la cible de statistiques ou des statistiques étendues : le tirage reste un tirage, la chaîne passerait ou non selon lui |
+| #7344 : `planned_with` sur chaque requête recensée dont l'index répond toujours mieux, avec son test de plan (auteur, 2026-12-25) | fixer `n_distinct` : il se pose partition par partition, sur des partitions créées à chaque projet ; relever la cible de statistiques ou des statistiques étendues : le tirage reste un tirage, la chaîne passerait ou non selon lui |
 | #7342 : la résolution est donnée au client d'API par le harnais | une ligne de `/etc/hosts` posée par le workflow : le poste d'un développeur garderait le défaut ; une relance : contre la règle des instabilités |
 | #6575 : `has_avatar` et `avatar_version` requis dans `ActorRef` pour un compte | facultatifs : le front devrait traiter leur absence, que le service ne produit jamais |
 | #6997 : la liste `shared` réduite d'après un relevé (auteur, 2026-12-25) | fermer sans suite, la CI gardant la sélection entière |
@@ -320,7 +321,7 @@ module à elle.
 | #7284 : les refus de la fenêtre comptent (auteur, 2026-12-25) | assumer la tolérance et l'écrire |
 | #7327 : la limite écrite dans le guide (auteur, 2026-12-25) | garder l'artefact plusieurs jours : une image de Keycloak stockée par passage |
 | #7335 : refuser en nommant `make service-install` (auteur, 2026-12-25) | amorcer d'office : une cible qui écrit plus que son nom ne dit |
-| Le retrait de l'entrée de Redis de `upgrade-known.toml` entre dans US-5580, en premier lot | l'attendre d'US-5510 : la file resterait fermée aux lots du chart d'ici là |
+| Le retrait de l'entrée de Redis de `upgrade-known.toml` part par une pull request vers `main`, #7346 (auteur, 2026-12-25) | un premier lot d'US-5580 : il ne débloquerait que `epic/EP-49`, quand `main` et les autres EPIC restent fermés |
 
 ---
 
@@ -578,7 +579,6 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7330) : le commentaire de l'entrée « Maven Central, préchauffage de build-keycloak suspendu » se lit sans que la parenthèse se rattache à la mauvaise phrase.
 - propre à l'US (#7327, décision de l'auteur du 2026-12-25) : le guide dit, là où il décrit la reprise d'un job échoué, qu'au-delà de 24 h l'artefact `keycloak-image` n'existe plus et que le passage entier se relance ; `retention-days` ne change pas.
 - propre à l'US (#6401, #6410) : les entrées `v0.3.0` de `tools/migrations-known.toml` sont retirées, la v0.4.0 étant la dernière version publiée, et `make migrations-tests` passe contre elle.
-- propre à l'US (conception, 2026-12-25) : l'entrée de Redis de `tools/upgrade-known.toml`, périmée depuis le tag `v0.4.0`, est retirée, et `make chart-upgrade` passe sans écart connu.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
