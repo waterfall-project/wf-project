@@ -213,8 +213,11 @@ charge, et la grille du devis ne s'ouvre pas. Les constats d'outillage de la mes
 trancher : #7334 (`frontend/.e2e` absent d'un worktree neuf), #7335 (`make service-reference` sur
 une installation non amorcée), #7336 (une connexion de la charge à Keycloak, vue une fois).
 
-Livré dans `main` le 2026-12-24 par #7331 (`76eb94299`), qui publie la v0.4.0 ; l'étiquette est
-posée par l'auteur en publiant le brouillon de la release.
+Livré dans `main` le 2026-12-24 par #7331 (`76eb94299`). Sa publication échoue aux parcours :
+`GET cost-categories` en 503, la question d'emploi des catégories passant les 30 s de
+`statement_timeout` sur le jeu de référence (#7339), corrigée par #7340 puis #7341. La v0.4.0 est
+publiée le 2026-12-25 depuis `e5dc52f34` (run 51692801863, relancé après #7342, un nom non résolu
+sur le runner) ; l'étiquette est posée par l'auteur en publiant le brouillon de la release.
 
 ## Conception
 
