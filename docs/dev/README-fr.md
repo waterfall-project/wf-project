@@ -5030,12 +5030,16 @@ sont pas vus : le test compte comme exécuté. Une citation dans un commentaire 
 le fait échouer en nommant le fichier et la ligne.
 
 _Contrôles_ : `make requirements` lit les citations dans les fichiers de test, sans les lancer, et
-publie le relevé — chaque exigence F0 avec les tests qui la couvrent et leur famille, celle que
+écrit le relevé — chaque exigence F0 avec les tests qui la couvrent et leur famille, celle que
 `tools/paths.toml` déclare pour leur chemin dans sa table `[tests]` : bout en bout contre le service
 (`frontend/e2e/service/**`, qui prime sur les autres parcours), bout en bout (`frontend/e2e/**`, qui
 prime sur le reste de `frontend/`), front, back, keycloak (les tests JUnit de l'extension, qui ne
-citent aucune exigence), outils — dans le résumé du travail de la chaîne ; une citation d'un
-identifiant inconnu, ou d'un indice de révision que le document a dépassé, le fait échouer. Les
+citent aucune exigence), outils — dans `.build/coverage.md`, que la chaîne dépose en artefact
+`coverage-matrix` du travail `repo / check` ; le résumé du travail ne porte que les totaux et les
+écarts — exigences F0 non couvertes ou couvertes par le front seul, procès-verbaux périmés ou
+attendus, exigences que seuls des tests non exécutés citent, citations fautives —, GitHub refusant
+en entier un résumé de plus de 1024k. Une citation d'un identifiant inconnu, ou d'un indice de
+révision que le document a dépassé, fait échouer le relevé. Les
 tests du front citent des exigences que d'autres EPIC clôturent, par la phrase du Vérif qu'ils
 éprouvent ; une exigence que seuls le front et le bout en bout citent, et qu'un EPIC clôt sans avoir
 `front` pour seule famille — d'après la table « Exigences réalisées » de la roadmap et le champ

@@ -315,11 +315,15 @@ def test_the_report_goes_to_the_job_summary(
     monkeypatch.setattr(coverage, "citations", one_citation)
     monkeypatch.setattr(roadmap, "read", lambda: ())
     monkeypatch.setattr(projection, "read", lambda: document(("WF-QUA-0010-A", "F0")))
-    assert coverage.main([]) == 0
+    matrix = tmp_path / "out" / "coverage.md"
+    assert coverage.main(["--output", str(matrix)]) == 0
     text = summary.read_text(encoding="utf-8")
     assert "## Couverture des exigences par les tests" in text
-    assert "| Exigence | Flex | Titre | Familles | Tests |" in text
-    assert "WF-QUA-0010-A" in text
+    assert "1 exigences F0 couvertes sur 1" in text
+    assert "tests/test_x.py::test_y" not in text
+    whole = matrix.read_text(encoding="utf-8")
+    assert "| Exigence | Flex | Titre | Familles | Tests |" in whole
+    assert "`tests/test_x.py::test_y`" in whole
 
 
 # US-2440: the report counts only what runs.

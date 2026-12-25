@@ -54,9 +54,12 @@ each requirement, and the front matter of each epic its families: one cited by t
 families alone, and closed by an epic that is not the front's alone, is listed apart and does
 not count as covered.
 
-The report lists every F0 requirement of the document with the tests that cover it, and is
-added to the summary of the chain's job when it runs there. A citation of an unknown
-identifier, or of a revision the document has moved past, always fails. With
+The report lists every F0 requirement of the document with the tests that cover it. The summary of
+the chain's job, when it runs there, takes the totals and the gaps alone — the F0 requirements not
+covered or covered by the front alone, the records of acceptance awaited or out of date, the
+requirements only tests not run cite, and the faulty citations —, without the tests that cover:
+GitHub refuses a summary over 1024k whole (#7337), and this one is cut well under it. A citation of
+an unknown identifier, or of a revision the document has moved past, always fails. With
 ``--release``, an F0 requirement no test covers — the front alone covers, or tests not run
 alone cite — fails too, and is named: a release is refused while one is uncovered. A
 requirement whose Vérif opens with « Vérifiée en recette » awaits its record of acceptance, a file
@@ -66,8 +69,9 @@ requirement as out of date, which covers nothing, and says « procès-verbal att
 requirement that has none. The retirement of a test, or of a record, makes its requirement appear
 among those uncovered.
 
-``--output FILE`` also writes the report to a file, the report a publication keeps with its
-version (``make release-coverage``, US-3000).
+``--output FILE`` also writes the whole report to a file: the one the job ``repo / check`` keeps as
+its artifact (``make requirements``), and the one a publication keeps with its version
+(``make release-coverage``, US-3000).
 """
 
 import argparse
@@ -106,6 +110,13 @@ _CITING = ("requirement", STORY)
 """The marks of Pytest that cite: a requirement, a story."""
 _TYPESCRIPT = frozenset({".ts", ".tsx"})
 _Test = ast.FunctionDef | ast.AsyncFunctionDef
+_HEADING = "## Couverture des exigences par les tests"
+SUMMARY_LIMIT = 512 * 1024
+"""The most bytes a summary of the job takes: two in one step stay under the 1024k of GitHub.
+
+A publication from the 1.0 writes two, ``make release-coverage`` then ``requirements-release``.
+"""
+_CUT = "\nRésumé coupé : les écarts entiers sont dans le journal et dans l'artefact du travail.\n"
 
 
 class UnreadableCitationError(ValueError):
@@ -575,17 +586,10 @@ class Report:
 
     def markdown(self, requirements: list[projection.Requirement]) -> str:
         """Return the report: every product requirement, only the F0 ones counting."""
-        mandatory = sum(requirement.is_mandatory for requirement in requirements)
         lines = [
-            "## Couverture des exigences par les tests",
+            _HEADING,
             "",
-            (
-                f"{mandatory - len(self.missing)} exigences F0 couvertes sur {mandatory} ; "
-                f"{len(self.front_only)} couvertes par le front seul, closes par un autre "
-                "EPIC, ne comptent pas ; "
-                f"les {len(requirements) - mandatory} exigences F1 et F2 figurent sans "
-                "compter dans l'échec (WF-QUA-0010)."
-            ),
+            self._totals(requirements),
             "",
             "| Exigence | Flex | Titre | Familles | Tests |",
             "|---|---|---|---|---|",
@@ -607,6 +611,62 @@ class Report:
                 for story, cited in sorted(self.stories.items())
             )
         return "\n".join(lines) + "\n"
+
+    def summary(self, requirements: list[projection.Requirement], faults: list[str]) -> str:
+        """Return the totals and the gaps, for the summary of the job: no test that covers.
+
+        ``faults`` says each faulty citation and each file that is no record. The text is cut at a
+        line under ``SUMMARY_LIMIT`` bytes, whatever the gaps.
+        """
+        titled = {r.identifier: r.title for r in requirements}
+        records_due = {
+            i: f"périmé, `{record.path}`"
+            for i, record in self.outdated_records.items()
+            if i not in self.covered
+        }
+        for identifier in self.acceptance:
+            if identifier not in self.covered:
+                records_due.setdefault(identifier, "attendu")
+        only_unexecuted = [
+            i
+            for i in titled
+            if i in self.unexecuted and i not in self.covered and i not in self.covering_records
+        ]
+        sections = (
+            ("Exigences F0 non couvertes", [f"`{i}` {titled[i]}" for i in self.uncovered]),
+            ("Couvertes par le front seul", [f"`{i}` {titled[i]}" for i in self.front_only]),
+            (
+                "Procès-verbaux périmés ou attendus",
+                [f"`{i}` : {records_due[i]}" for i in titled if i in records_due],
+            ),
+            ("Citées par des tests non exécutés seuls", [f"`{i}`" for i in only_unexecuted]),
+            ("Citations et procès-verbaux fautifs", faults),
+        )
+        lines = [
+            _HEADING,
+            "",
+            self._totals(requirements),
+            "",
+            (
+                "La matrice entière, avec les tests de chaque exigence, est dans l'artefact du "
+                "travail (le fichier de `--output`)."
+            ),
+        ]
+        for title, gaps in sections:
+            if gaps:
+                lines += ["", f"### {title} ({len(gaps)})", ""]
+                lines += [f"- {gap}" for gap in gaps]
+        return _cut("\n".join(lines) + "\n")
+
+    def _totals(self, requirements: list[projection.Requirement]) -> str:
+        mandatory = sum(requirement.is_mandatory for requirement in requirements)
+        return (
+            f"{mandatory - len(self.missing)} exigences F0 couvertes sur {mandatory} ; "
+            f"{len(self.front_only)} couvertes par le front seul, closes par un autre "
+            "EPIC, ne comptent pas ; "
+            f"les {len(requirements) - mandatory} exigences F1 et F2 figurent sans "
+            "compter dans l'échec (WF-QUA-0010)."
+        )
 
     def _cell(self, requirement: projection.Requirement) -> str:
         identifier = requirement.identifier
@@ -645,6 +705,28 @@ def unknown_message(citation: Citation) -> str:
         else:
             message += " (a requirement goes under `requirement`, not `story`)"
     return message
+
+
+def _cut(text: str) -> str:
+    """Keep the whole lines of a summary that hold under ``SUMMARY_LIMIT``, and say it was cut."""
+    encoded = text.encode()
+    if len(encoded) <= SUMMARY_LIMIT:
+        return text
+    head = encoded[: SUMMARY_LIMIT - len(_CUT.encode())]
+    return head[: head.rindex(b"\n") + 1].decode() + _CUT
+
+
+def _faults(result: Report, errors: tuple[str, ...]) -> list[str]:
+    """Say each file that is no record, and each citation that matches nothing."""
+    return [
+        *errors,
+        *(unknown_message(citation) for citation in result.unknown),
+        *(f"{c.test}: cites {c.requirement}, now {current}" for c, current in result.outdated),
+        *(
+            f"{c.test}: cites {c.requirement}, a story no file of docs/roadmap holds"
+            for c in result.unknown_stories
+        ),
+    ]
 
 
 def report(
@@ -778,29 +860,17 @@ def main(arguments: list[str]) -> int:
         report(requirements, found, declaration, front_closed, known_stories), held
     )
     mandatory = [requirement for requirement in requirements if requirement.is_mandatory]
+    listed = [r for r in requirements if not r.is_example]
+    faults = _faults(result, held.errors)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with Path(summary).open("a", encoding="utf-8") as output:
-            output.write(result.markdown([r for r in requirements if not r.is_example]))
+            output.write(result.summary(listed, faults))
     if options.output:
         options.output.parent.mkdir(parents=True, exist_ok=True)
-        options.output.write_text(
-            result.markdown([r for r in requirements if not r.is_example]), encoding="utf-8"
-        )
-    for error in held.errors:
-        print(error, file=sys.stderr)
-    for citation in result.unknown:
-        print(unknown_message(citation), file=sys.stderr)
-    for citation, current in result.outdated:
-        print(
-            f"{citation.test}: cites {citation.requirement}, now {current}",
-            file=sys.stderr,
-        )
-    for citation in result.unknown_stories:
-        print(
-            f"{citation.test}: cites {citation.requirement}, a story no file of docs/roadmap holds",
-            file=sys.stderr,
-        )
+        options.output.write_text(result.markdown(listed), encoding="utf-8")
+    for fault in faults:
+        print(fault, file=sys.stderr)
     _print(result, mandatory)
     failed = bool(result.unknown or result.outdated or result.unknown_stories or held.errors)
     if options.release and result.missing:
