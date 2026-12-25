@@ -397,7 +397,7 @@ test("sorts, searches and filters the accounts by the server, under the names of
   await expect(toggle).toBeFocused();
 });
 
-test("sets the reading of the accounts of the identity provider in a card under the table, its command at the right of its title, its state and its periodicity in its body [US-2100]", async ({
+test("offers the reading of the accounts of the identity provider in a region of its own, with its command and its periodicity, and no button to open its state and commands [US-2100]", async ({
   page,
 }) => {
   await page.goto("/admin/users");
@@ -649,7 +649,7 @@ test("enters the node an account is attached to in its cell, among the active no
   }
 });
 
-test("picks accounts one by one or all at once, and lifts the selection from the bar above the table [WF-IHM-0040-A] #2916", async ({
+test("picks accounts one by one or all at once, and lifts the selection from the bar above the table #2916", async ({
   page,
 }) => {
   await page.goto("/admin/users");
