@@ -305,5 +305,5 @@ run = 46200000000
 [[extract]]
 log = "known/7430-legend-timeout.log"
 job = "front / tests (2/2)"
-step = "Run make coverage-front"
+step = "Run make check-front-tests"
 run = 51839490897
