@@ -18,6 +18,7 @@ from access_rows import account, anonymized_account, cited, role
 from avatar_images import PNG
 from costs_support import cost_line_row
 from estimate_support import costing
+from project_rows import STAMP
 from projects_support import person
 from projects_support import scene as make_scene
 from realm import KEY
@@ -28,7 +29,7 @@ from support import bearer
 from test_audit_consultation import CLAIRE, Written, write
 from test_cost_imports_filters import entry, jan
 
-from waterfall.core.cost_settings.tables import CostType, ReferenceSetting
+from waterfall.core.cost_settings.tables import Activity, CostType, ReferenceSetting
 from waterfall.core.costs.tables import CostLine
 from waterfall.core.projects.tables import Project, ProjectStateTransition
 from waterfall.core.risks.tables import RiskReview
@@ -285,7 +286,9 @@ def test_a_reading_sends_as_many_statements_for_many_authors_as_for_few(
     reviews = f"{risks.base}/risks/{risk['risk_id']}/reviews"
     transitions = f"{risks.base}/state-transitions"
     imports = f"{risks.base}/cost-imports"
-    paths = (EVENTS, ROLES, transitions, reviews, imports)
+    lines = f"{risks.base}/actual-costs"
+    activities = "/api/v1/reference/activities"
+    paths = (EVENTS, ROLES, USERS, transitions, reviews, imports, lines, activities)
 
     def written_by_another(number: int) -> None:
         name = f"Auteur {number}"
@@ -297,7 +300,16 @@ def test_a_reading_sends_as_many_statements_for_many_authors_as_for_few(
         write(database, (done,))
         transit(risks, who, number)
         review(risks, risk, who, number)
-        entry(risks.stage, jan(number), who, (1, 0, 0, 0))
+        imported = entry(risks.stage, jan(number), who, (1, 0, 0, 0))
+        account(database, f"Ecrit {number}", "Un", created_by=who)
+        stamps = {"created_by": who, "updated_by": None}
+        line = cost_line_row(
+            risks.project.project_id, imported, document_number=f"DOC-{number}", **stamps
+        )
+        activity = {"id": uuid4(), "code": f"A{number}", "label": name, "is_active": True}
+        with risks.stage.owner.begin() as connection:
+            connection.execute(insert(CostLine).values(**line))
+            connection.execute(insert(Activity).values(**activity, **STAMP | stamps))
 
     def sent(path: str) -> tuple[int, int]:
         """Count the statements of a reading, and the accounts with an avatar it cites."""
@@ -316,10 +328,10 @@ def test_a_reading_sends_as_many_statements_for_many_authors_as_for_few(
     assert {path: count for path, (count, _) in many.items()} == {
         path: count for path, (count, _) in few.items()
     }
-    # A role is written and changed by its author: cited twice.
-    assert {path: cited_now for path, (_, cited_now) in few.items()} == dict.fromkeys(paths, 1) | {
-        ROLES: 2
-    }
-    assert {path: cited_now for path, (_, cited_now) in many.items()} == dict.fromkeys(paths, 7) | {
-        ROLES: 14
-    }
+    # A role is written and changed by its author: cited twice. In the accounts, the author is a
+    # row of the list too, with its own avatar.
+    twice = (ROLES, USERS)
+    cited_few = {path: cited_now for path, (_, cited_now) in few.items()}
+    assert cited_few == dict.fromkeys(paths, 1) | dict.fromkeys(twice, 2)
+    cited_many = {path: cited_now for path, (_, cited_now) in many.items()}
+    assert cited_many == dict.fromkeys(paths, 7) | dict.fromkeys(twice, 14)
