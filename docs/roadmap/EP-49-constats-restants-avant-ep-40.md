@@ -97,8 +97,9 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
   `tools/migrations-known.toml` tombent avec elle (US-5580).
 - La pull request #7346 dans `main` : elle y est, depuis le 2026-12-25 (`2039953a2`) ; elle retire
   l'entrée périmée de `tools/upgrade-known.toml`, sans quoi la file rejette l'essai de mise à jour.
-- L'issue « contrat » #7348, que l'auteur tranche : US-5490/L1, qui écrit la version 1.11.0,
-  l'attend.
+- L'issue « contrat » #7348, tranchée par l'auteur le 2026-12-25 : la proposition est retenue, avec
+  deux précisions que son commentaire porte ; US-5490/L1, qui écrit la version 1.11.0, n'attend
+  plus rien.
 - `epic/EP-49` se tire de `main` au premier lot.
 
 ## Définition de fini
