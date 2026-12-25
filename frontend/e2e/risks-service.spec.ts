@@ -270,8 +270,11 @@ test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 6
     await expect(line).toHaveCount(1, { timeout: WORKING });
     await openHydrated(page, risks);
     const row = page.getByRole("row").filter({ hasText: "Retard du fournisseur" });
-    await expect(row).toContainText("200,00");
-    await expect(row).toContainText("60,00");
+    const register = page.getByRole("grid", { name: "Registre des risques" });
+    const at = await columnsOf(register, { severity: /Gravité$/, provision: /Provision$/ });
+    // Each amount in its own cell, and whole: no digit before it nor after it.
+    await expect(row.getByRole("gridcell").nth(at.severity)).toHaveText(/^\D*200,00\D*$/);
+    await expect(row.getByRole("gridcell").nth(at.provision)).toHaveText(/^\D*60,00\D*$/);
   } finally {
     await calls.dispose();
   }
