@@ -491,10 +491,7 @@ describe("the presentation common to the charts (#3097)", () => {
     return option.grid as { left: number; top: number };
   }
 
-  // aucune exigence : la place du tracé sous la légende, détail de réalisation que le Vérif de
-  // WF-IHM-0070, l'identification des séries, ne demande pas. De même pour « leaves the plot… »
-  // et « keeps room besides… », plus bas.
-  it("moves the plot under the legend of the patterns, further down as the width narrows", () => {
+  it("moves the plot under the legend of the patterns, further down as the width narrows [WF-CMP-0010-A]", () => {
     // The canvas of the test paints no text: the names are measured by the number of their
     // letters. What ECharts lays out is compared in `legend.dom.test.ts`.
     const [one, two, four] = [1200, 600, 320].map((width) => plotted(width, true).top);
@@ -506,6 +503,9 @@ describe("the presentation common to the charts (#3097)", () => {
     expect(plotted(600, true, 200).top).toBe(200);
   });
 
+  // aucune exigence : la place du tracé sous la légende, détail de réalisation que le Vérif de
+  // WF-IHM-0070, l'identification des séries, ne demande pas. De même pour « keeps room
+  // besides… », plus bas.
   it("leaves the plot where the chart places it without a width, or under marks of the chart's own size", () => {
     expect(plotted(0, true).top).toBe(48);
     expect(plotted(320, true, 48, 14).top).toBe(48);

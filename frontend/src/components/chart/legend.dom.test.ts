@@ -108,13 +108,11 @@ beforeAll(() => {
 describe("the plot under the legend, as ECharts lays it out", () => {
   const widths = Array.from({ length: 1161 }, (_, rank) => 240 + rank);
 
-  // aucune exigence : la place du tracé sous la légende des motifs, détail de réalisation que le
-  // Vérif de WF-IHM-0070, l'identification des séries, ne demande pas.
   it.each([
     ["bars", bars],
     ["curves", curve],
   ] as const)(
-    "keeps the legend of %s above the plot at every width, 771 px among them",
+    "keeps the legend of %s above the plot at every width, 771 px among them [WF-CMP-0010-A]",
     (_, drawn) => {
       const shown = option(drawn);
       const gaps = widths.map((width) => {
