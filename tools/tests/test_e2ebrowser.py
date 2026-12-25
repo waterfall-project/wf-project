@@ -285,6 +285,16 @@ def test_the_server_resolves_the_door_of_a_version_where_the_browser_does_and_no
     assert json.loads(run.stdout) == [found, "ENOTFOUND"]
 
 
+@pytest.mark.story("US-5530")
+def test_a_release_variable_of_the_shell_is_left_out_and_a_given_one_is_kept(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#7380: a shell that exports E2E_RELEASE_* turns no play into one of a version."""
+    monkeypatch.setenv("E2E_RELEASE_DOMAIN", "door.invalid")
+    assert "E2E_RELEASE_DOMAIN" not in environment_of_a_server()
+    assert environment_of_a_server(E2E_RELEASE_DOMAIN="x")["E2E_RELEASE_DOMAIN"] == "x"
+
+
 PLAYWRIGHT = REPOSITORY / "frontend" / "node_modules" / "@playwright" / "test" / "cli.js"
 
 
