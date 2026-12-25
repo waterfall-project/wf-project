@@ -75,6 +75,10 @@ paths = [
     # What the check of the production image of the front removes one by one (test_frontimage.py).
     "frontend/src/startup.ts",
     "frontend/src/session/settings.ts",
+    # What Node loads as it is, by stripping its types, in the code of e2e-run-server
+    # (test_e2ebrowser.py): an enum or an import without its extension would pass Vitest and
+    # Playwright and fail at the publication alone (US-5530).
+    "frontend/e2e/door-name.ts",
 ]
 target = "check-repo-tools"
 

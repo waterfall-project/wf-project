@@ -478,14 +478,15 @@ le DNS (`hosts: files dns`), et Docker lui recopie le `/etc/resolv.conf` du runn
 `systemd-resolved`. Reproduit sur un poste, le conteneur mis sur un DNS qui ne le connaît pas : le
 même message, le navigateur et le client des workers passant.
 
-Pourquoi pas toujours : une hypothèse, non prouvée sur nos runners. Une partie des runners
-hébergés met en tête de `/etc/resolv.conf` le résolveur d'un proxy de sortie (127.0.0.100, ticket
-15583 d'`actions/runner-images`, quatre runners sur quarante, à la même version d'image que la
-nôtre) ; s'il répond que `*.localhost` n'existe pas, la glibc n'interroge pas le suivant. Les
-journaux de nos passages ne montrent pas ce fichier. La correction n'en dépend pas : le nom de la
-porte n'est plus demandé au système, ni dans les workers (`playwright.config.ts`), ni dans le
-serveur de l'image (`e2e-run-server`, `Makefile`), par `frontend/e2e/door-name.ts`.
-`tools/queue-known.toml` n'avait pas d'entrée de #7342.
+Pourquoi pas toujours : une hypothèse, non prouvée sur nos runners. Une partie des runners hébergés
+met en tête de `/etc/resolv.conf` le résolveur d'un proxy de sortie (127.0.0.100, ticket 15583
+d'`actions/runner-images`, quatre runners sur quarante, à la même version d'image que la nôtre) ;
+s'il répond que `*.localhost` n'existe pas, la glibc n'interroge pas le suivant. Les journaux de nos
+passages ne montrent pas ce fichier. Le runner, lui, garderait alors le nom par sa propre
+configuration de noms (`nss-myhostname` ou `nss-resolve`), non vérifiée non plus. La correction n'en
+dépend pas : le nom de la porte n'est plus demandé au système, ni dans les workers
+(`playwright.config.ts`), ni dans le serveur de l'image (`e2e-run-server`, `Makefile`), par
+`frontend/e2e/door-name.ts`. `tools/queue-known.toml` n'avait pas d'entrée de #7342.
 
 **Hors périmètre.** Les autres jobs de la chaîne de publication.
 

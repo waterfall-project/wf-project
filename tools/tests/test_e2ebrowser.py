@@ -58,6 +58,17 @@ probe: ; @cd . && {{ $(e2e-browser) $(COMMAND); }}
 """
 
 
+def environment_of_a_server(**given: str) -> dict[str, str]:
+    """Return the environment of a play of e2e-run-server: of a version, only what is given.
+
+    The code reads E2E_RELEASE_*: those a shell exports would turn any play into one of a version.
+    """
+    inherited = {
+        name: value for name, value in os.environ.items() if not name.startswith("E2E_RELEASE_")
+    }
+    return {**inherited, **given}
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -212,7 +223,7 @@ def test_node_hands_the_path_to_playwrights_command_line_and_not_to_its_own_argu
     subprocess.run(
         [node, "-e", code.group(1), "run-server", "--host", "127.0.0.1", "--port", "1", "--unsafe"],
         cwd=tmp_path,
-        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        env=environment_of_a_server(E2E_BROWSER_PATH=drawn),
         check=True,
         timeout=60,
     )
@@ -262,7 +273,9 @@ def test_the_server_resolves_the_door_of_a_version_where_the_browser_does_and_no
     run = subprocess.run(
         [node, "-e", code.group(1), "run-server"],
         cwd=tmp_path,
-        env={**os.environ, "E2E_BROWSER_PATH": "drawn", **(door if part == "release" else {})},
+        env=environment_of_a_server(
+            E2E_BROWSER_PATH="drawn", **(door if part == "release" else {})
+        ),
         check=True,
         capture_output=True,
         text=True,
@@ -310,7 +323,7 @@ def test_the_real_playwright_serves_at_the_path_the_makefiles_code_hands_it() ->
     server = subprocess.Popen(
         [node, "-e", code.group(1), "run-server", *flags],
         cwd=PLAYWRIGHT.parents[3],
-        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        env=environment_of_a_server(E2E_BROWSER_PATH=drawn),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,
