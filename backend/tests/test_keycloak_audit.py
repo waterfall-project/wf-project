@@ -186,7 +186,13 @@ def test_each_action_of_the_platform_produces_an_inscription_dated_and_attribute
     end = datetime.now(UTC)
     page = done(api.get(f"{EVENTS}?{urlencode({'limit': 500})}", headers=headers))
     events = page["items"][::-1]
-    claire = {"kind": "user", "user_id": author, "display_name": "Claire Martin"}
+    claire = {
+        "kind": "user",
+        "user_id": author,
+        "display_name": "Claire Martin",
+        "has_avatar": False,
+        "avatar_version": 0,
+    }
     assert [
         (event["action"], event["actor"], event["object"]["object_id"]) for event in events
     ] == [

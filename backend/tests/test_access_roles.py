@@ -262,6 +262,8 @@ def test_a_role_is_given_with_its_permissions_in_the_order_of_the_catalogue(
         "kind": "user",
         "user_id": str(author),
         "display_name": "Claire Martin",
+        "has_avatar": False,
+        "avatar_version": 0,
     }
     assert body["lock_version"] == 1
 
@@ -575,7 +577,13 @@ def test_the_roles_and_the_catalogue_are_read_by_a_known_caller_only(
 
 
 # The caller as the rows and the journal name it.
-CAMILLE = {"kind": "user", "user_id": str(CALLER), "display_name": "Camille Martin"}
+CAMILLE = {
+    "kind": "user",
+    "user_id": str(CALLER),
+    "display_name": "Camille Martin",
+    "has_avatar": False,
+    "avatar_version": 0,
+}
 
 
 def journal(database: Database) -> list[AuditEntry]:

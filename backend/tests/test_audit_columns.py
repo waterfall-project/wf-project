@@ -231,13 +231,21 @@ def test_a_deactivated_author_stays_named_and_an_anonymised_one_is_said_by_no_na
     # écran […] ne présente plus son nom ni son adresse »).
     key = "last_name" if table == USERS else "label"
     found = {row[key]: row["audit"] for row in read(api, rows, table, "?sort_by=created_at")}
-    alix = {"kind": "user", "user_id": str(authors["Alix Moreau"]), "display_name": "Alix Moreau"}
+    alix = {
+        "kind": "user",
+        "user_id": str(authors["Alix Moreau"]),
+        "display_name": "Alix Moreau",
+        "has_avatar": False,
+        "avatar_version": 0,
+    }
     assert found["Bernard"]["updated_by"] == alix
     assert found["Petit"]["created_by"] == alix
     assert found["Petit"]["updated_by"] == {
         "kind": "user",
         "user_id": str(authors["anonymised"]),
         "display_name": None,
+        "has_avatar": False,
+        "avatar_version": 0,
     }
     assert found["Bernard"]["created_by"] == {"kind": "platform"}
     assert found["Roux"]["created_by"]["display_name"] == "Camille Martin"

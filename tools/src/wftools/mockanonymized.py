@@ -4,7 +4,8 @@
 
 An anonymised account has no name any more (WF-ADM-0060), and the contract renders none nor any
 sentence in its place (WF-ARC-0110): `Contributor.display_name` is null, as `ActorRef.display_name`
-is. ``contributors_anonymized.json`` reads the list of the witness (``contributors``) once the
+is, and its avatar is withdrawn, the version staying.
+``contributors_anonymized.json`` reads the list of the witness (``contributors``) once the
 accounts that ``users_anonymized`` anonymises today are: their rows say no name, and the list
 without sort, by kind then by name, ranges them after the others of their kind, as a sort ranges a
 row without value after the others in the ascending order (``mocklists.ordered``). Nothing else
@@ -29,7 +30,7 @@ def anonymized_contributors(contributors: JsonObject) -> list[JsonObject]:
         if each["anonymized_at"] is not None
     }
     rows = [
-        {**each, "display_name": None} if each["user_id"] in anonymized else each
+        {**each, "display_name": None, "has_avatar": False} if each["user_id"] in anonymized else each
         for each in cast("list[JsonObject]", contributors["items"])
     ]
     return [

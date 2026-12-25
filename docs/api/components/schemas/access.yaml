@@ -522,9 +522,11 @@ TaskTreePreferences:
         to the node of the project by the reserved key `project`: a colour `#rrggbb`, six
         hexadecimal digits in lower case, kept in the preferences of the user alone — it changes
         neither the same task in a timeline nor the view of another user (WF-ADM-0040). A task
-        without a colour takes the default one; a colour kept for a lineage the tree no longer has
-        is ignored. Two hundred coloured nodes at most — a tree of three levels exceeds the
-        sixty-four of a timeline —: beyond, 422 `VALUE_TOO_LONG` on
+        without a colour takes the default one. On write, a colour whose lineage is no longer in
+        any revision of the project is withdrawn, and the response returns the colours kept; the
+        reserved key `project` is never withdrawn (#6712). Two hundred coloured nodes at most,
+        judged after that withdrawal — a tree of three levels exceeds the sixty-four of a
+        timeline —: beyond, 422 `VALUE_TOO_LONG` on
         `/task_trees/<project>/colors`, as under `timelines` (`DisplayPreferences`); a key of more
         than 64 characters likewise, on the same pointer, `fields[].params.max_length` at `64`. A
         value that is not such a colour is refused with 422, `VALIDATION_FAILED` on
@@ -818,11 +820,11 @@ AvatarVersion:
     The version of the avatar of an account: 0 for an account that has never carried one, and
     advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, so that an image
     replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside
-    `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers` and the
-    contributors of a project (`Contributor`) —, and given by `getUserAvatar` as its `ETag`. Opaque
-    to the client, which only compares it: an account without an avatar may carry a version above
-    0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the
-    avatar does not advance.
+    `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers`, the
+    contributors of a project (`Contributor`) and the author of a write (`ActorRef`) —, and given
+    by `getUserAvatar` as its `ETag`. Opaque to the client, which only compares it: an account
+    without an avatar may carry a version above 0, once its avatar has been withdrawn. Not a
+    counter of the account (`lock_version`), which the avatar does not advance.
 
 AvatarEntityTag:
   type: string

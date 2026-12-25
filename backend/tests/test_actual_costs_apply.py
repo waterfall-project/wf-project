@@ -518,6 +518,8 @@ def test_the_log_presents_each_import_dated_with_its_author_and_its_counts_lates
         "kind": "user",
         "user_id": str(stage.participant.user_id),
         "display_name": "Inès Martin",
+        "has_avatar": False,
+        "avatar_version": 0,
     }
     assert (oldest["period_from"], oldest["period_to"], counts(oldest)) == (
         "2026-04-01",

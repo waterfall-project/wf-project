@@ -211,6 +211,8 @@ def test_an_inscription_is_read_as_it_was_written_by_its_codes_and_its_data(
             "kind": "user",
             "user_id": str(CLAIRE.user_id),
             "display_name": "Claire Martin",
+            "has_avatar": False,
+            "avatar_version": 0,
         },
         "action": "user_access_roles_set",
         "object": {

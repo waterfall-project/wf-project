@@ -164,6 +164,9 @@ def test_an_anonymized_account_is_named_on_no_screen_of_the_accounts_and_is_not_
         "kind": "user",
         "user_id": str(paul),
         "display_name": None,
+        "has_avatar": False,
+        # Advanced by the withdrawal of the avatar, then kept (US-5490).
+        "avatar_version": 1,
     }
     searched = client.get(f"{USERS}?include_inactive=true&search=durand", headers=headers)
     assert searched.json()["meta"]["total"] == 0

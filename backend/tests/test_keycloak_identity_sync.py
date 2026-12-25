@@ -444,6 +444,8 @@ def test_the_accounts_of_a_directory_withdrawn_stay_deactivated_then_sign_in_onc
             "kind": "user",
             "user_id": str(dominique.id),
             "display_name": "Dominique Annuaire",
+            "has_avatar": False,
+            "avatar_version": 0,
         }
         federate()
     assert counts(read_accounts(database, reading)) == (0, 1, 0, [], [])

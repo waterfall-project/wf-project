@@ -109,6 +109,8 @@ def test_the_author_of_an_account_is_named_as_it_is_shown(
         "kind": "user",
         "user_id": str(author["id"]),
         "display_name": "Inès Roux",
+        "has_avatar": False,
+        "avatar_version": 0,
     }
     assert me["audit"]["updated_at"] == "2026-10-02T00:00:00Z"
 
