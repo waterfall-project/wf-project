@@ -77,7 +77,7 @@ def test_the_author_of_a_row_carries_its_avatar_and_the_platform_none(
 ) -> None:
     # [US-5490] « `ActorRef` porte `has_avatar` et `avatar_version` pour un compte, comme
     # `UserAccount` et `Contributor` ; la plateforme, qui n'est pas un compte, n'en porte pas. »
-    # An anonymised account has no avatar; its avatar version is the one after anonymisation (#7391).
+    # An anonymised account has no avatar; its version is the one after anonymisation (#7391).
     for key, author in authors.items():
         account(database, key, "Écrit", email=f"{key}@example.org", created_by=author)
         role(database, key, author=author)
