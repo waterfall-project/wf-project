@@ -898,7 +898,7 @@ class AvatarVersion(RootModel[int]):
     root: Annotated[
         int,
         Field(
-            description="The version of the avatar of an account: 0 for an account that has never carried one, and advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, so that an image replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers` and the contributors of a project (`Contributor`) —, and given by `getUserAvatar` as its `ETag`. Opaque to the client, which only compares it: an account without an avatar may carry a version above 0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the avatar does not advance.",
+            description="The version of the avatar of an account: 0 for an account that has never carried one, and advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, and at the anonymisation of an account that carries an avatar, which withdraws it (WF-ADM-0060; #7391), so that an image replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers`, the contributors of a project (`Contributor`) and the author of a write (`ActorRef`) —, and given by `getUserAvatar` as its `ETag`. Opaque to the client, which only compares it: an account without an avatar may carry a version above 0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the avatar does not advance.",
             ge=0,
         ),
     ]
@@ -916,6 +916,18 @@ class ActorRef(ContractModel):
         str | None,
         Field(
             description="Display name of the account, kept after its deactivation (WF-ADM-0060); null for an anonymised account, which the front presents under the neutral label of its catalogue, the API returning no sentence (WF-ADM-0060, WF-ARC-0110). Absent for the platform."
+        ),
+    ] = None
+    has_avatar: Annotated[
+        bool | None,
+        Field(
+            description="True when the account carries an avatar today, as `UserAccount.has_avatar` says: the screen shows it beside the name, and an account without one by its initials, without asking `getUserAvatar` for each author (WF-ADM-0080; #6575). False for an anonymised account, whose avatar is withdrawn (WF-ADM-0060). Absent for the platform."
+        ),
+    ] = None
+    avatar_version: Annotated[
+        AvatarVersion | None,
+        Field(
+            description="The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an image replaced shows beside the name without emptying the cache (WF-ADM-0080; #6575). That of an anonymised account is its version after the anonymisation, which advances it when the account carried an avatar (`AvatarVersion`; #7391). Absent for the platform."
         ),
     ] = None
 
@@ -1146,8 +1158,7 @@ class TaskTreePreferences(ContractModel):
     colors: Annotated[
         dict[Annotated[str, StringConstraints(max_length=64)], ColorsAdditionalProperty],
         Field(
-            description="The colour the user has given to each task of the tree, by its lineage (`lineage_id`), and to the node of the project by the reserved key `project`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in a timeline nor the view of another user (WF-ADM-0040). A task without a colour takes the default one; a colour kept for a lineage the tree no longer has is ignored. Two hundred coloured nodes at most — a tree of three levels exceeds the sixty-four of a timeline —: beyond, 422 `VALUE_TOO_LONG` on `/task_trees/<project>/colors`, as under `timelines` (`DisplayPreferences`); a key of more than 64 characters likewise, on the same pointer, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/task_trees/<project>/colors/<task>`, nothing being kept, as under `timelines` (#6348).",
-            max_length=200,
+            description="The colour the user has given to each task of the tree, by its lineage (`lineage_id`), and to the node of the project by the reserved key `project`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in a timeline nor the view of another user (WF-ADM-0040). A task without a colour takes the default one. On write, a colour whose lineage is no longer in any revision of the project is withdrawn, and the response returns the colours kept; the reserved key `project` is never withdrawn (#6712). Two hundred coloured nodes at most, judged after that withdrawal — a tree of three levels exceeds the sixty-four of a timeline —, the reserved key counted: beyond, 422 `VALUE_TOO_LONG` on `/task_trees/<project>/colors`, `fields[].params.max_length` at `200`, as under `timelines` (`DisplayPreferences`). The service judges that bound and this schema does not carry it: a write may send more colours than are kept (#7348). A key of more than 64 characters is refused likewise, on the same pointer, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/task_trees/<project>/colors/<task>`, nothing being kept, as under `timelines` (#6348)."
         ),
     ]
 
