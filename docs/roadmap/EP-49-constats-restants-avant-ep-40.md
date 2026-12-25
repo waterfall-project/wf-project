@@ -450,7 +450,7 @@ charge — EP-40.
 
 ## US-5530 — Les parcours de la chaîne de publication résolvent le nom de leur plateforme
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7342, instabilité vue deux fois
 - **opérations** : aucune
 - **issue** : #7361
@@ -467,6 +467,25 @@ résolution de nom incertaine sur le runner, **afin qu'** une publication ne dem
 **Notes de réalisation.** Passages 51670085657 et 51692801863, tentative 1 : six parcours en
 échec, toutes les requêtes de `apiRequestContext` refusées dès le début du jeu ; relancés, ils
 passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
+
+La cause, établie le 2026-12-25 (preuves dans #7361). La requête en échec, `context.request.post`
+(`e2e/service/realm.ts`), ne part pas du runner : avec `E2E_IMAGE`, le navigateur tourne dans
+l'image des parcours, et les requêtes de son contexte partent du serveur de Playwright, dans ce
+conteneur. Le runner, lui, résolvait le nom dans les deux passages : `release-administrator`, qui
+demande la porte depuis un worker, y réussit. L'image ne connaît les noms que par `/etc/hosts` et
+le DNS (`hosts: files dns`), et Docker lui recopie le `/etc/resolv.conf` du runner :
+`waterfall.localhost` n'y existe que si le premier serveur DNS le synthétise, comme le fait
+`systemd-resolved`. Reproduit sur un poste, le conteneur mis sur un DNS qui ne le connaît pas : le
+même message, le navigateur et le client des workers passant.
+
+Pourquoi pas toujours : une hypothèse, non prouvée sur nos runners. Une partie des runners
+hébergés met en tête de `/etc/resolv.conf` le résolveur d'un proxy de sortie (127.0.0.100, ticket
+15583 d'`actions/runner-images`, quatre runners sur quarante, à la même version d'image que la
+nôtre) ; s'il répond que `*.localhost` n'existe pas, la glibc n'interroge pas le suivant. Les
+journaux de nos passages ne montrent pas ce fichier. La correction n'en dépend pas : le nom de la
+porte n'est plus demandé au système, ni dans les workers (`playwright.config.ts`), ni dans le
+serveur de l'image (`e2e-run-server`, `Makefile`), par `frontend/e2e/door-name.ts`.
+`tools/queue-known.toml` n'avait pas d'entrée de #7342.
 
 **Hors périmètre.** Les autres jobs de la chaîne de publication.
 

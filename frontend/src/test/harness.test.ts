@@ -1,11 +1,14 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from "node:child_process";
+import dns from "node:dns";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { type AddressInfo, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createServer as createSecureServer } from "node:tls";
 
-import type { PlaywrightTestConfig } from "@playwright/test";
+import { type PlaywrightTestConfig, request } from "@playwright/test";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The platform of `make dev`, whose servers the end-to-end paths must never play against (#150).
@@ -700,6 +703,81 @@ describe("the paths of a version on the Compose of production (US-2990) [WF-QUA-
       ]);
       expect(project.use?.ignoreHTTPSErrors).toBeUndefined();
     }
+  });
+
+  describe("the API client of Playwright, where no system knows the name of the door (#7342)", () => {
+    // `.invalid` is resolved nowhere (RFC 2606), as `waterfall.localhost` in the work image.
+    const DOOR = "door.invalid";
+    const { lookup } = dns;
+    const { lookup: promised } = dns.promises;
+
+    afterEach(() => {
+      Object.assign(dns, { lookup });
+      Object.assign(dns.promises, { lookup: promised });
+    });
+
+    /** Read the harness of a version whose door has that name. */
+    async function doorNamed(): Promise<void> {
+      againstARelease();
+      vi.stubEnv("E2E_RELEASE_DOMAIN", DOOR);
+      await harness();
+    }
+
+    it("reaches the door by its name, which the request keeps, and no other name [US-5530]", async () => {
+      // Answers the Host header it was asked with.
+      const door = createServer((socket) => {
+        socket.once("data", (asked) => {
+          const host = /^host: (.*)$/im.exec(asked.toString("latin1"))?.[1]?.trim() ?? "";
+          socket.end(
+            `HTTP/1.1 200 OK\r\nContent-Length: ${String(host.length)}\r\nConnection: close\r\n\r\n${host}`,
+          );
+        });
+      });
+      await new Promise<void>((resolve) => door.listen(0, "127.0.0.1", resolve));
+      const port = String((door.address() as AddressInfo).port);
+      const calls = await request.newContext();
+      try {
+        await expect(calls.get(`http://${DOOR}:${port}/`)).rejects.toThrow(/ENOTFOUND/);
+        await doorNamed();
+        const answer = await calls.get(`http://${DOOR}:${port}/`);
+        expect(await answer.text()).toBe(`${DOOR}:${port}`);
+        await expect(calls.get(`http://other.${DOOR}:${port}/`)).rejects.toThrow(/ENOTFOUND/);
+      } finally {
+        await calls.dispose();
+        door.close();
+      }
+    });
+
+    it("asks the door for its certificate by its name [US-5530]", async () => {
+      const named: string[] = [];
+      // Refused once named: the name asked is what is read, no certificate is needed.
+      const door = createSecureServer({
+        SNICallback: (name, answer) => {
+          named.push(name);
+          answer(new Error("no certificate"));
+        },
+      });
+      await new Promise<void>((resolve) => door.listen(0, "127.0.0.1", resolve));
+      const calls = await request.newContext();
+      try {
+        await doorNamed();
+        const port = String((door.address() as AddressInfo).port);
+        await expect(calls.get(`https://${DOOR}:${port}/`)).rejects.toThrow();
+        expect(named).toEqual([DOOR]);
+      } finally {
+        await calls.dispose();
+        door.close();
+      }
+    });
+
+    it("leaves the names to the system in the other parts [US-5530]", async () => {
+      againstTheService();
+      vi.stubEnv("E2E_RELEASE_DOMAIN", DOOR);
+      vi.stubEnv("E2E_RELEASE_RESOLVE", "127.0.0.1");
+      await harness();
+      expect(dns.lookup).toBe(lookup);
+      expect(dns.promises.lookup).toBe(promised);
+    });
   });
 
   it.each(Object.keys(RELEASE))("refuses a run without %s", async (variable) => {

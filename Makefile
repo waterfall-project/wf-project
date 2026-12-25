@@ -992,7 +992,10 @@ e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2
 # reads `--path` from its arguments alone, so that Node adds it to its own list, after it started,
 # before it hands the list to Playwright's command line: what `ps` reads, the arguments Node was
 # started with, holds no path. The first argument left is the name of the command, as Playwright's.
-e2e-run-server = process.argv.push("--path", "/" + process.env.E2E_BROWSER_PATH); process.argv.splice(1, 0, "cli"); require(require("path").resolve("node_modules/@playwright/test/cli.js"))
+# The requests of a context of the browser (`context.request`) leave from this server, not from the
+# runner: for the part release, it resolves the name of the door where the browser does
+# (frontend/e2e/door-name.ts), whatever the DNS servers of the runner know of *.localhost (#7342).
+e2e-run-server = if (process.env.E2E_RELEASE_DOMAIN) require(require("path").resolve("e2e/door-name.ts")).resolveAt(process.env.E2E_RELEASE_DOMAIN, process.env.E2E_RELEASE_RESOLVE); process.argv.push("--path", "/" + process.env.E2E_BROWSER_PATH); process.argv.splice(1, 0, "cli"); require(require("path").resolve("node_modules/@playwright/test/cli.js"))
 e2e-port-free = python3 -c 'import socket, sys; sys.exit(socket.socket().connect_ex(("127.0.0.1", $(E2E_BROWSER_PORT))) == 0)'
 e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); E2E_BROWSER_PATH=$$secret $(e2e-in-image) node -e '$(e2e-run-server)' run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
 
