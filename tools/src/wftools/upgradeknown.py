@@ -39,8 +39,8 @@ StatefulSet derives likewise — admits:
 - that requests in flight while it is replaced say the database unavailable, on the page of the
   account — as the first of the 27 requests refused in the queue of 2026-12-24 (#7333), whose front
   logged that failure and no other of a component —, in the window
-  ``wftools.chartreplacement`` observes, from the last moment the Service led to the old pod to the
-  first it led to the new one.
+  ``wftools.chartreplacement`` observes, from the last moment the Service led to the old pod, not
+  yet being deleted, to the first a connection to the Service reached the new one.
 
 Keycloak uses the same database: a user whose token is renewed during the replacement may be led
 back to sign in. The entry does not admit it: no session is admitted lost and nobody signs in again;

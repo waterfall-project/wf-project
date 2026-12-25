@@ -66,8 +66,9 @@ A database of one instance cannot change its image without an interruption: a pa
 the image of PostgreSQL or of Redis admits the requests that fail while its pod is replaced, and
 those alone (the author's decision of 2026-12-23, #7268): the refusal of that component,
 ``WATERFALL_COMPONENT_UNAVAILABLE;database`` or ``;cache``, by a request in flight between the last
-moment the Service led to the old pod and the first it led to the new one, as observed
-(``wftools.chartreplacement``). A replacement whose looks leave too long a hole admits nothing.
+moment the Service led to the old pod, not yet being deleted, and the first a connection to the
+Service reached the new one, as observed (``wftools.chartreplacement``). A replacement whose looks
+leave too long a hole admits nothing.
 Requests are then held a while more, and the trial fails if too few are: any other failure, or a
 refusal of a request begun after the pod was back, still fails it, a session Redis lost included,
 unless such an entry admits it. The replacement of PostgreSQL such an entry announces, its image the
@@ -607,7 +608,7 @@ class Upgrade:
         trial = self.trial
         before = self.data_listing("list the pods of the databases")
         said: list[str] = []
-        look = partial(chartreplacement.look, trial.read, trial.kubectl, DATA_PODS)
+        look = partial(chartreplacement.look, trial.read, trial.kubectl, DATA_PODS, set[str]())
         try:
             with (
                 chartload.requests_held(trial.sender(), browser, trial.platform, ADMIN) as held,

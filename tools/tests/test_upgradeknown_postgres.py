@@ -79,6 +79,8 @@ class PostgresCluster(Cluster):
         if "endpointslices" in command:
             endpoint = {"targetRef": {"uid": f"uid-postgres-{self.renewals}"}}
             return json.dumps({"items": [{"endpoints": [endpoint]}]})
+        if "pg_isready" in command:
+            return ""
         return super().job_or_exporter(command)
 
     def read(self, command: list[str]) -> tuple[int, str]:
@@ -250,7 +252,14 @@ def test_a_new_pod_of_postgresql_that_restarted_is_not_admitted(
 def looks_of(component: str, apart: float = 1.0) -> list[Look]:
     """Return two looks, the pod of a component made anew between them, its image the same."""
     return [
-        Look(at, at + 0.5, {uid: (component, frozenset({IMAGE}))}, frozenset({uid}), {uid: uid})
+        Look(
+            at,
+            at + 0.5,
+            {uid: (component, frozenset({IMAGE}))},
+            routed=frozenset({uid}),
+            reached=frozenset({uid}),
+            revisions={uid: uid},
+        )
         for at, uid in ((0.0, "a"), (apart, "b"))
     ]
 
@@ -282,7 +291,7 @@ def test_a_replacement_the_looks_left_a_hole_in_admits_nothing() -> None:
 
 def test_a_look_reads_the_template_of_the_pods_of_postgresql() -> None:
     cluster = PostgresCluster(digests=OF_BRANCH)
-    found = chartreplacement.look(cluster.read, ["kubectl"], chartupgrade.DATA_PODS)
+    found = chartreplacement.look(cluster.read, ["kubectl"], chartupgrade.DATA_PODS, set())
     assert found is not None
     assert found.revisions == {"uid-postgres-0": "branch"}
 

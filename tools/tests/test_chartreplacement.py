@@ -6,7 +6,7 @@ import json
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
@@ -32,9 +32,12 @@ OLD = frozenset({"postgres:18@sha256:old"})
 NEW = frozenset({"postgres:18@sha256:new"})
 
 
-def seen(at: float, images: dict[str, frozenset[str]], routed: str = "") -> Look:
+def seen(
+    at: float, images: dict[str, frozenset[str]], routed: str = "", *, unreached: bool = False
+) -> Look:
     pods = {uid: ("postgres", image) for uid, image in images.items()}
-    return Look(at, at + 0.5, pods, frozenset(routed.split()))
+    led = frozenset(routed.split())
+    return Look(at, at + 0.5, pods, led, frozenset() if unreached else led)
 
 
 REPLACED = [
@@ -49,6 +52,36 @@ REPLACED = [
 
 def test_the_window_runs_from_the_last_look_led_to_the_old_pod_to_the_first_to_the_new() -> None:
     assert chartreplacement.windows_of(REPLACED) == [Window("postgres", 10.0, 14.5, 2.5)]
+
+
+@pytest.mark.story("US-5510")
+def test_the_window_ends_when_the_service_reaches_the_new_pod_not_when_its_endpoint_is_ready() -> (
+    None
+):
+    # The refusal of 2026-12-25: begun 0.13 s after the look that read the endpoint ready, the node
+    # not yet serving it. One begun once the pod was reached is a refusal of its own.
+    looks = [
+        seen(0.0, {"a": OLD}, "a"),
+        seen(1.0, {"b": NEW}),
+        seen(2.0, {"b": NEW}, "b", unreached=True),
+        seen(3.0, {"b": NEW}, "b"),
+        seen(4.0, {"b": NEW}, "b"),
+    ]
+    windows = chartreplacement.windows_of(looks)
+    assert windows == [Window("postgres", 0.0, 3.5, 1.5)]
+    held = tally((f"{DOWN}database", 2.63, 3.75), (f"{DOWN}database", 3.51, 3.6))
+    kept = chartreplacement.admit(held, windows, "the rollback")
+    assert kept.failed == [f"{DOWN}database"]
+    assert chartreplacement.windows_of(looks[:3]) == []
+
+
+@pytest.mark.story("US-5510")
+def test_the_refusals_begun_after_the_window_are_said_with_their_delay(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    held = tally((f"{DOWN}database", 14.63, 15.7), (f"{DOWN}cache", 14.6, 14.7))
+    chartreplacement.admit(held, [Window("postgres", 10.0, 14.5)], "the upgrade")
+    assert "admitted; 1 begun 0.13 s after it or later are not" in capsys.readouterr().out
 
 
 def test_looks_a_minute_apart_in_a_replacement_admit_nothing(
@@ -71,7 +104,7 @@ def test_a_hole_outside_the_replacement_does_not_count() -> None:
 
 def test_a_replaced_redis_admits_the_refusals_of_the_cache_alone() -> None:
     looks = [
-        Look(at, at + 0.5, {uid: ("redis", images)}, frozenset({uid}))
+        Look(at, at + 0.5, {uid: ("redis", images)}, frozenset({uid}), frozenset({uid}))
         for at, uid, images in ((0.0, "a", OLD), (1.0, "b", NEW))
     ]
     windows = chartreplacement.windows_of(looks)
@@ -172,21 +205,88 @@ def test_a_look_reads_the_ready_endpoints_and_the_pods() -> None:
         ]
     }
     pod = {
-        "metadata": {"uid": "a", "labels": {chartload.COMPONENT: "postgres"}},
+        "metadata": {
+            "uid": "a",
+            "name": "waterfall-postgres-0",
+            "labels": {chartload.COMPONENT: "postgres"},
+        },
         "spec": {"containers": [{"image": "postgres:new"}]},
     }
     asked: list[list[str]] = []
 
     def read(command: list[str]) -> tuple[int, str]:
         asked.append(command)
+        if "exec" in command:
+            return 0, ""
         return 0, json.dumps(slices if "endpointslices" in command else {"items": [pod]})
 
-    found = chartreplacement.look(read, ["kubectl"], "component")
+    found = chartreplacement.look(read, ["kubectl"], "component", set())
     assert found is not None
     assert found.routed == {"a"}
     assert found.pods == {"a": ("postgres", frozenset({"postgres:new"}))}
     assert "kubernetes.io/service-name in (waterfall-postgres,waterfall-redis)" in asked[0]
-    assert chartreplacement.look(lambda _: (1, "refused"), ["kubectl"], "component") is None
+    assert chartreplacement.look(lambda _: (1, "refused"), ["kubectl"], "component", set()) is None
+
+
+@dataclass
+class Led:
+    """A cluster whose Service has one ready endpoint, that of a pod of a component."""
+
+    component: str
+    deleting: bool = False
+    answers: bool = True
+    """Whether a connection to the Service is answered."""
+    connections: list[list[str]] = field(default_factory=list[list[str]])
+
+    def read(self, command: list[str]) -> tuple[int, str]:
+        if "exec" in command:
+            self.connections.append(command)
+            return (0, "") if self.answers else (2, "no response")
+        if "endpointslices" in command:
+            return 0, json.dumps({"items": [{"endpoints": [{"targetRef": {"uid": "a"}}]}]})
+        metadata: dict[str, Any] = {
+            "uid": "a",
+            "name": "the-pod",
+            "labels": {chartload.COMPONENT: self.component},
+        }
+        if self.deleting:
+            metadata["deletionTimestamp"] = "2026-12-25T12:32:10Z"
+        pod = {"metadata": metadata, "spec": {"containers": [{"image": "the:image"}]}}
+        return 0, json.dumps({"items": [pod]})
+
+    def look(self, reached: set[str]) -> Look:
+        found = chartreplacement.look(self.read, ["kubectl"], "component", reached)
+        assert found is not None
+        return found
+
+
+@pytest.mark.story("US-5510")
+@pytest.mark.parametrize(
+    ("component", "asked"),
+    [
+        ("postgres", "pg_isready --timeout=1 --host=waterfall-postgres"),
+        ("redis", "redis-cli -t 1 --tls --cacert /tls/ca.crt -h waterfall-redis ping"),
+    ],
+)
+def test_a_ready_endpoint_is_reached_once_its_service_answers_and_is_asked_no_more(
+    component: str, asked: str
+) -> None:
+    cluster, reached = Led(component, answers=False), set[str]()
+    refused = cluster.look(reached)
+    assert (refused.routed, refused.reached) == ({"a"}, frozenset())
+    cluster.answers = True
+    assert cluster.look(reached).reached == {"a"}
+    assert cluster.look(reached).reached == {"a"}
+    assert cluster.connections == [["kubectl", "exec", "the-pod", "--", *asked.split()]] * 2
+
+
+@pytest.mark.story("US-5510")
+def test_a_pod_being_deleted_is_no_longer_led_to_though_its_endpoint_is_ready() -> None:
+    # Seen on 2026-12-25: the endpoint ready still, the pod deleted, its server refusing 0.06 s on.
+    cluster = Led("postgres", deleting=True)
+    found = cluster.look({"a"})
+    assert (found.routed, found.reached) == (frozenset(), frozenset())
+    assert cluster.connections == []
 
 
 def test_the_looks_are_taken_before_during_and_after_the_block(
@@ -302,8 +402,11 @@ class Replaced:
         if "endpointslices" in command:
             endpoint = {"targetRef": {"uid": self.uid}}
             return 0, json.dumps({"items": [{"endpoints": [endpoint]}]})
+        if "exec" in command:
+            return 0, ""
+        labels = {chartload.COMPONENT: "postgres"}
         pod: dict[str, Any] = {
-            "metadata": {"uid": self.uid, "labels": {chartload.COMPONENT: "postgres"}},
+            "metadata": {"uid": self.uid, "name": "waterfall-postgres-0", "labels": labels},
             "spec": {"containers": [{"image": "postgres:new" if self.uid == "b" else self.image}]},
         }
         return 0, json.dumps({"items": [pod]})
@@ -393,7 +496,7 @@ class ReplacedRedis(Replaced):
 
     def read(self, command: list[str]) -> tuple[int, str]:
         code, output = super().read(command)
-        if "endpointslices" in command:
+        if "endpointslices" in command or "exec" in command:
             return code, output
         labels = {chartload.COMPONENT: "redis", upgradeknown.TEMPLATES["redis"]: self.uid}
         item = json.loads(output)["items"][0]

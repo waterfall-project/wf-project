@@ -5,11 +5,20 @@
 A database of one instance cannot change its image without an interruption. ``wftools.chartupgrade``
 looks at the pods of PostgreSQL and Redis, and at what their Services lead to, all through a
 passage: when the image of one changes, the window of its replacement runs from the last look that
-saw the Service lead to the old pod — from the moment that look began — to the first that saw it
-lead to the new one — to the moment that look ended —, on the clock of the requests held. Nothing
-is assumed of how long it lasts, and the times of Kubernetes, truncated to the second, are not
-read. A request that was in flight during the window and said that component unavailable is
-admitted; no other is.
+saw the Service lead to the old pod, not yet being deleted — from the moment that look began — to
+the first that reached the new one by the Service — to the moment that look ended —, on the clock of
+the requests held. Nothing is assumed of how long it lasts, and the times of Kubernetes, truncated
+to the second, are not read. A request that was in flight during the window and said that component
+unavailable is admitted; no other is.
+
+What the API server says of a Service is not what a connection meets, at either end (US-5510). The
+endpoint of a pod being deleted may still be ready for a moment, its server already stopping: such
+a pod is no longer led to. And the endpoint of the new pod is ready before the proxy of the node has
+rewritten its rules: a connection made meanwhile is refused still, as was a request begun 0.13 s
+after the first look that read the endpoint ready, a connection by the Service begun 0.10 s before
+it having taken 1.07 s (2026-12-25, a node held to 4 processors). So the new pod is reached when a
+connection to the Service, made from it, is answered (``REACHED``) — in a cluster of one node, as
+that of the trial, whose rules are those the API meets.
 
 A version may also announce, by an entry of ``tools/upgrade-known.toml``, that it renders the pod of
 PostgreSQL anew, its image unchanged (``wftools.upgradeknown``, US-5510): its replacement is
@@ -43,6 +52,15 @@ if TYPE_CHECKING:
 
 REFUSALS = {"postgres": "database", "redis": "cache"}
 """The component whose new image may refuse requests, and how the front says it unavailable."""
+REACHED = {
+    "postgres": ("pg_isready", "--timeout=1", f"--host={chart.RELEASE}-postgres"),
+    "redis": (
+        *("redis-cli", "-t", "1", "--tls", "--cacert", "/tls/ca.crt"),
+        *("-h", f"{chart.RELEASE}-redis", "ping"),
+    ),
+}
+"""What a pod of each component runs to be answered through its own Service, within a second: a
+packet lost while the rules change is sent again after one, and the next look asks anew."""
 SERVICE_LABEL = "kubernetes.io/service-name"
 """The label of an EndpointSlice that names its Service."""
 PAUSE = 0.2
@@ -53,7 +71,8 @@ HOLE = 10.0
 """The most seconds from the beginning of a look to the end of the next, within a window. A look is
 two ``kubectl get``, and ``PAUSE`` follows it: two looks spanned 0.3 to 0.4 s at most through the
 replacements of three passages (2026-12-23, a workstation of 32 processors). Twenty-five times that
-leaves a slow runner its room, and is still short beside a passage."""
+leaves a slow runner its room, and the second a connection to a new pod may take besides, and is
+still short beside a passage."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +84,9 @@ class Look:
     pods: Mapping[str, tuple[str, frozenset[str]]]
     """The component and images of each pod of the data components, by its identifier."""
     routed: frozenset[str]
-    """The identifiers of the pods a Service leads to: its ready endpoints."""
+    """The identifiers of the pods a Service leads to: its ready endpoints, not being deleted."""
+    reached: frozenset[str] = frozenset()
+    """Those of ``routed`` a connection to the Service was answered by, at this look or before."""
     revisions: Mapping[str, str] = field(default_factory=dict[str, str])
     """The template each pod of PostgreSQL is made from, by its identifier."""
 
@@ -98,9 +119,16 @@ class Window:
 
 
 def look(
-    read: Callable[[list[str]], tuple[int, str]], kubectl: list[str], selector: str
+    read: Callable[[list[str]], tuple[int, str]],
+    kubectl: list[str],
+    selector: str,
+    reached: set[str],
 ) -> Look | None:
-    """Look at the Services of the databases, then at the pods of ``selector``; None if unread."""
+    """Look at the Services of the databases, then at the pods of ``selector``; None if unread.
+
+    A pod a Service leads to is connected to by it until it answers once: ``reached`` keeps the
+    identifiers of those that did, from one look of a passage to the next.
+    """
     services = ",".join(f"{chart.RELEASE}-{component}" for component in REFUSALS)
     began = time.monotonic()
     code, slices = read(
@@ -111,7 +139,6 @@ def look(
     code, listing = read([*kubectl, "get", "pods", "--selector", selector, "-o", "json"])
     if code != 0:
         return None
-    ended = time.monotonic()
     listed: list[dict[str, Any]] = json.loads(listing)["items"]
     sliced: list[dict[str, Any]] = json.loads(slices)["items"]
     endpoints: list[dict[str, Any]] = []
@@ -124,18 +151,29 @@ def look(
         )
         for item in listed
     }
-    routed = frozenset(
+    ready = {
         endpoint["targetRef"]["uid"]
         for endpoint in endpoints
         if endpoint.get("conditions", {}).get("ready", True) and "targetRef" in endpoint
-    )
+    }
+    staying = {
+        item["metadata"]["uid"]: item["metadata"]["name"]
+        for item in listed
+        if "deletionTimestamp" not in item["metadata"]
+    }
+    routed = frozenset(ready & staying.keys())
+    for uid in routed - reached:
+        asked = [*kubectl, "exec", staying[uid], "--", *REACHED[pods[uid][0]]]
+        if read(asked)[0] == 0:
+            reached.add(uid)
+    ended = time.monotonic()
     revision = upgradeknown.TEMPLATES[upgradeknown.POSTGRES]
     revisions = {
         item["metadata"]["uid"]: item["metadata"].get("labels", {}).get(revision, "")
         for item in listed
         if pods[item["metadata"]["uid"]][0] == upgradeknown.POSTGRES
     }
-    return Look(began, ended, pods, routed, revisions)
+    return Look(began, ended, pods, routed, routed & reached, revisions)
 
 
 @contextmanager
@@ -170,7 +208,7 @@ def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> li
 
     Those for a new image, and that of PostgreSQL rendered anew when ``announced``, the components
     the entries of the known gaps name, holds it. Another pod replaced with its image unchanged
-    gives none, nor one whose replacement no look saw led to.
+    gives none, nor one no look reached by its Service.
     """
     found: list[Window] = []
     for component in REFUSALS:
@@ -186,7 +224,7 @@ def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> li
             new = {
                 uid: images
                 for uid, (of, images) in seen.pods.items()
-                if of == component and uid in seen.routed
+                if of == component and uid in seen.reached
             }
             imaged = any(images not in old.values() for images in new.values())
             changed = any(seen.revisions.get(uid, "") not in rendered for uid in new)
@@ -243,11 +281,17 @@ def admit(tally: Tally, windows: list[Window], passage: str) -> Tally:
             if window.explains(failure, began, ended)
         }
         admitted |= refused
+        late = [
+            began - window.end
+            for failure, (began, _) in zip(tally.failed, tally.spans, strict=True)
+            if failure.endswith(digest) and began > window.end
+        ]
+        after = f"; {len(late)} begun {min(late):.2f} s after it or later are not" if late else ""
         print(
             f"  {passage} replaced the pod of {window.component} {window.reason()}: {len(refused)} "
             f"of {tally.sent} requests refused with {digest} during the "
             f"{window.end - window.start:.1f} s of the replacement, its looks {window.apart:.1f} s "
-            "apart at most, are admitted",
+            f"apart at most, are admitted{after}",
             flush=True,
         )
     return chartload.Tally(
