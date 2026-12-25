@@ -45,7 +45,10 @@ ce qu'il touche est dans `main`.
   de `tools/paths.toml`, l'essai de sauvegarde des migrations contre la v0.4.0 (#7337, #7325,
   #7330, #7327, #6401, #6410, #7379, #7402, #6997) ;
 - les outils des livreurs : un scratchpad par lot, `make tracking`, les signaux de `slots.py` et
-  de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284).
+  de `heavyturns.py`, les tolérances de l'essai de mise à jour (#6726, #7280, #7284) ;
+- trois constats du déploiement de la v0.4.0 sur la machine de démonstration, reçus le 2026-12-25 :
+  l'adresse d'un visiteur en IPv6, le bannissement d'une adresse qui accumule les échecs de
+  connexion, la messagerie du royaume réglée sans la console de Keycloak (#7414, #7415, #7420).
 
 ## Ce qui n'en fait pas partie
 
@@ -122,6 +125,10 @@ Constatée sur `epic/EP-49`, avant sa fusion dans `main` :
   `make server-models-up-to-date` passent, et `docs/api/DECISIONS.md` a son entrée ;
 - `make check BASE=origin/main` passe sur la branche de l'EPIC, la file de fusion est verte ;
   `make roadmap` et `make requirements` passent ;
+- la machine de démonstration, mise à jour vers la version qui porte US-5600, US-5610 et US-5620,
+  ne garde aucun fichier ni réglage qui lui soit propre pour l'IPv6, le bannissement d'une adresse
+  et la messagerie du royaume (décision de l'auteur du 2026-12-25) — constaté par l'auteur à la
+  mise à jour, après la publication, et non par la chaîne ;
 - chacune des vingt-six issues est fermée par le lot qui la corrige.
 
 ## Constats reçus
@@ -130,6 +137,9 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 
 | Issue | Constat | US |
 |---|---|---|
+| #7414 | en IPv6, la plateforme Compose voit tout visiteur sous l'adresse de la passerelle Docker (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5600 |
+| #7415 | rien ne bannit une adresse qui accumule les échecs de connexion ; le filtre fail2ban de la notice ne vaut que pour la maquette (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5610 |
+| #7420 | la procédure « Administrer Keycloak » n'atteint pas la console, et la messagerie du royaume ne se règle que par elle (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5620 |
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
 | #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
 | #7378 | un renouvellement de jeton qui échoue pendant l'absence de PostgreSQL ferme la session (relevé par US-5510, 2026-12-25) | US-5510 |
@@ -189,6 +199,10 @@ Décisions de l'auteur du 2026-12-25, au cadrage :
 Aucune US n'attend une autre pour son code. Elles se partagent pourtant des fichiers — le contrat,
 les outils de l'essai de mise à jour, `tools/queue-known.toml` —, que le plan de lots sépare par
 « Pas avec ». Un seul ordre est imposé : le contrat avant le code qui le consomme.
+
+Trois US s'y ajoutent le 2026-12-25, US-5600 à US-5620, pour les constats du déploiement de la
+v0.4.0 sur la machine de démonstration. Elles n'attendent rien, et ne se livrent pas ensemble :
+toutes trois touchent `deploy/compose/compose.prod.yaml` et `deploy/compose/README.md`.
 
 ### Ce que la lecture du code a trouvé
 
@@ -316,6 +330,20 @@ retire la ligne d'un constat) ; `slots.py` et `heavyturns.py`, qui attendent le 
 sans fenêtre où un signal se perd ; `chartupgrade.py` (`Upgrade.under_load`) et
 `upgradeknown.py`, pour le décompte des refus de la fenêtre.
 
+**US-5600.** `deploy/compose/compose.prod.yaml` : le réseau par défaut du projet, celui de la
+porte, n'a pas d'IPv6, et une connexion IPv6 passe par `docker-proxy`, qui la rouvre depuis la
+passerelle ; `enable_ipv6` la fait traduire comme une IPv4. L'essai de `production / trial`, et la
+notice.
+
+**US-5610.** `deploy/compose/Caddyfile.prod`, qui n'écrit aucun journal d'accès ; un fichier
+Compose fourni pour journald ; `deploy/compose/fail2ban/`, un répertoire nouveau ; un test des
+outils sur les expressions ; `deploy/compose/README.md`.
+
+**US-5620.** `deploy/keycloak/realm/waterfall.yaml` (`smtpServer`, à côté de
+`resetPasswordAllowed`), `deploy/keycloak/realm-service.sh`, `compose.prod.yaml`,
+`production.env.example`, `deploy/helm/waterfall/values.yaml` et le Secret de la plateforme ;
+`docs/exploitation/reseau-isole.md` et `deploy/compose/README.md`, « Administrer Keycloak ».
+
 ### Fichiers proches de leur limite
 
 `tools/tests/test_tracking.py` fait 998 lignes, `tools/src/wftools/slots.py` 972 et
@@ -331,6 +359,7 @@ module à elle.
 3. Le reste, sans ordre : US-5510 à US-5590. US-5510 et la
    part de #7284 d'US-5590 touchent les mêmes fichiers de l'essai de mise à jour et ne se livrent
    pas ensemble.
+4. US-5600, US-5610 et US-5620, sans ordre entre elles, une à la fois.
 
 ### Décisions
 
@@ -351,6 +380,12 @@ module à elle.
 | #7327 : la limite écrite dans le guide (auteur, 2026-12-25) | garder l'artefact plusieurs jours : une image de Keycloak stockée par passage |
 | #7335 : refuser en nommant `make service-install` (auteur, 2026-12-25) | amorcer d'office : une cible qui écrit plus que son nom ne dit |
 | Le retrait de l'entrée de Redis de `upgrade-known.toml` part par une pull request vers `main`, #7346 (auteur, 2026-12-25) | un premier lot d'US-5580 : il ne débloquerait que `epic/EP-49`, quand `main` et les autres EPIC restent fermés |
+| #7414, #7415, #7420 : pris ici, pour la v0.4.1 ; la machine de démonstration ne garde ensuite rien qui lui soit propre (auteur, 2026-12-25) | EP-41, la recette d'exploitation, encore « à planifier » : la machine garderait ses fichiers jusque-là, et ils s'oublieraient à la mise à jour |
+| #7414 : l'IPv6 sur le réseau de la porte (auteur, 2026-12-25) | l'écrire dans la notice et ne publier qu'un enregistrement `A` : la plateforme resterait fermée à l'IPv6 |
+| #7415 : la protection portée par la version — journal d'accès sur un réglage, fichier Compose pour journald, filtres et prisons livrés (auteur, 2026-12-25) | la documenter seulement : chaque exploitant réécrirait les expressions, et la copie de `Caddyfile.prod` qu'il lui faudrait se périmerait à chaque version |
+| #7415 : le journal d'accès éteint par défaut, et borné à `GET /login` et `POST /grafana/login` | un journal de toutes les requêtes : il inscrirait l'adresse de chaque visiteur à chaque page, sans besoin |
+| #7420 : la messagerie du royaume dans `.env`, appliquée par `keycloak-realm` (auteur, 2026-12-25) | la régler par l'API d'administration : une restauration, qui remplace la base de Keycloak, l'effacerait |
+| #7420 : la notice décrit `kcadm.sh` dans le conteneur, et ne promet plus la console | rouvrir la console en relayant le royaume `master` par la porte : contre US-5060 |
 
 ---
 
@@ -653,3 +688,99 @@ sessions perdues — l'assemblage doit échouer (2400 contre 1000). US-5510 ajou
 au même essai : les deux US touchent `tools/src/wftools/chartupgrade.py` et ses voisins.
 
 **Hors périmètre.** La sélection des familles — US-5580.
+
+---
+
+## US-5600 — Un visiteur qui arrive en IPv6 est vu sous son adresse
+
+- **statut** : à faire
+- **exigences** : aucune — #7414
+- **opérations** : aucune
+- **issue** : #7431
+
+**En tant qu'** exploitant, **je veux** que la plateforme Compose voie sous son adresse un visiteur
+qui arrive en IPv6, **afin que** ses journaux et un bannissement par adresse le distinguent des
+autres.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-25, #7414, proposition 1) : le réseau par lequel la porte reçoit ses connexions a l'IPv6 dans `compose.prod.yaml` ; une connexion IPv6 à 80 ou 443 garde son adresse d'origine jusqu'à Caddy, comme une connexion IPv4.
+- propre à l'US : un essai de la chaîne provoque un échec de connexion en IPv6 depuis une autre adresse que la boucle locale, et lit dans la ligne `LOGIN_ERROR` de Keycloak une `ipAddress` qui n'est pas celle de la passerelle du réseau.
+- propre à l'US : sur une machine sans IPv6, la plateforme démarre et sert comme avant.
+- propre à l'US : la notice dit ce que Docker doit savoir faire, et ce que la montée depuis la v0.4.0 fait au réseau ; le geste de l'exploitant, s'il en faut un, y est écrit.
+- propre à l'US : ce que l'API et le journal d'audit inscrivent comme adresse d'un client en IPv6, que #7414 n'a pas vérifié, est relevé et écrit dans l'issue.
+- propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, rouvre 80 et 443 en IPv6 et publie son enregistrement `AAAA` sans garder de réglage qui lui soit propre.
+
+**Notes de réalisation.** Constaté sur Docker 29.10.2 : Compose publie les ports sur `0.0.0.0` et
+sur `[::]`, le réseau du projet a `EnableIPv6=false`, et Keycloak lit `ipAddress="172.21.0.1"`
+pour une connexion IPv6. La boucle locale passe par `docker-proxy` dans les deux familles : un
+essai qui en part ne prouve rien. Si le runner ne peut pas porter l'essai, le lot rend la main par
+une question.
+
+**Hors périmètre.** Le chart, où l'adresse du client dépend du contrôleur d'entrée de
+l'exploitant.
+
+---
+
+## US-5610 — L'exploitant bannit une adresse qui accumule les échecs de connexion
+
+- **statut** : à faire
+- **exigences** : aucune — #7415
+- **opérations** : aucune
+- **issue** : #7432
+
+**En tant qu'** exploitant, **je veux** que la version livre de quoi bannir une adresse qui
+accumule les échecs de connexion ou inonde `/login`, **afin de** protéger une plateforme publique
+sans rien écrire qui soit propre à ma machine.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-25, #7415, proposition 2) : `Caddyfile.prod` écrit, sur un réglage de `.env` éteint par défaut, un journal d'accès en JSON des seules requêtes `GET /login` et `POST /grafana/login` ; sans le réglage, la porte n'écrit rien de plus qu'aujourd'hui.
+- propre à l'US : un fichier Compose fourni, posé par-dessus `compose.prod.yaml`, envoie dans journald les journaux de Keycloak et de la porte, sous un nom qui ne change pas à la recréation d'un conteneur.
+- propre à l'US : `deploy/compose/fail2ban/` livre trois filtres et leurs prisons — les refus d'identifiants de Keycloak (`LOGIN_ERROR`), les `GET /login`, les `POST /grafana/login` répondus `401` —, sur la chaîne `DOCKER-USER`, les réseaux de Docker exclus.
+- propre à l'US : le filtre de Keycloak lit l'adresse dans `ipAddress`, à sa place dans la ligne, avant ce que le visiteur a saisi : un nom d'utilisateur qui porte une adresse ne fait bannir personne.
+- propre à l'US : un test des outils tient chaque expression sur des lignes réelles gardées en exemple, préfixe de journald compris — celles qu'elle reconnaît, et celles qu'elle ne reconnaît pas —, et tient que `Caddyfile.prod` n'écrit le journal que sous le réglage.
+- propre à l'US : `deploy/compose/README.md` décrit la protection et sa mise en place ; « La limite de débit de `/login` » y renvoie ; « Ouvrir la démonstration au public » dit que son filtre ne vaut que pour la maquette.
+- propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, retire sa copie de `Caddyfile.prod`, son fichier Compose et ses filtres écrits à la main, et garde la même protection par les fichiers livrés.
+
+**Notes de réalisation.** Les expressions et les seuils de la machine de démonstration sont le
+point de départ : dix échecs en dix minutes, trente `GET /login` en une minute, une heure de
+bannissement (commentaires de #7415). Lue dans journald, une ligne arrive à fail2ban précédée du
+nom de la machine et de l'étiquette du conteneur : une expression ancrée sur le début du message
+ne reconnaît rien. Un échec de connexion répond `200` — Keycloak réaffiche sa page — : seule la
+ligne `LOGIN_ERROR` le dit. fail2ban n'est pas joué dans la chaîne ; la protection entière
+s'éprouve à la mise à jour de la machine de démonstration.
+
+**Hors périmètre.** Une limite par adresse devant Keycloak. Le chart. Le verrouillage d'un compte
+(`WF-ADM-0140-A`), qui ne change pas.
+
+---
+
+## US-5620 — La messagerie du royaume se règle dans .env, sans la console de Keycloak
+
+- **statut** : à faire
+- **exigences** : aucune — #7420
+- **opérations** : aucune
+- **issue** : #7433
+
+**En tant qu'** exploitant, **je veux** régler la messagerie du royaume dans `.env`, comme celle
+des alertes, **afin que** les invitations et « Mot de passe oublié » partent sans que j'aie à
+atteindre la console de Keycloak, et que le réglage tienne après une restauration.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-25, #7420, proposition 3) : des variables `WATERFALL_KEYCLOAK_SMTP_*`, nommées comme celles des alertes, règlent le serveur de messagerie du royaume `waterfall` ; `keycloak-realm` l'applique à chaque démarrage ; le mot de passe est avec les secrets, et n'est écrit dans aucun journal.
+- propre à l'US : sans hôte, le royaume n'a pas de messagerie, comme aujourd'hui ; un réglage incomplet est refusé en nommant la variable, avant toute écriture.
+- propre à l'US : le chart porte le même réglage, le mot de passe dans le Secret de la plateforme.
+- propre à l'US : un test du service éprouve que le royaume appliqué porte le serveur, qu'une seconde application le remplace, et qu'un royaume sans hôte n'en porte pas.
+- propre à l'US : `docs/exploitation/reseau-isole.md` et `deploy/compose/README.md` disent le réglage par `.env`.
+- propre à l'US (décision de l'auteur du 2026-12-25) : « Administrer Keycloak » ne promet plus la console par `compose.admin.yaml` ; elle décrit la voie sans navigateur, `kcadm.sh` dans le conteneur, que le lot éprouve sur un réglage du royaume.
+- propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, règle sa messagerie par `.env` et ne refait plus le réglage par l'API d'administration.
+
+**Notes de réalisation.** La console s'authentifie auprès du royaume `master` à l'adresse publique
+(`KC_HOSTNAME`), que la porte ne relaie pas depuis US-5060 : `KC_HOSTNAME_ADMIN` ne déplace que la
+console, et le navigateur s'arrête sur « Timeout when waiting for 3rd party check iframe
+message ». Constaté sur Keycloak 26.8.3 : le réglage fait par l'API d'administration tient à un
+redémarrage de Keycloak ; une restauration remplace la base de Keycloak.
+
+**Hors périmètre.** Rouvrir la console de Keycloak par la porte.
