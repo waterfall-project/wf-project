@@ -171,6 +171,9 @@ function geometry(option: ChartOption | undefined, plot: number) {
   return { thresholds, numbers };
 }
 
+/** A threshold on the plot: the height of its line, and the box of its name. */
+type Placed = ReturnType<typeof geometry>["thresholds"][number];
+
 /** The height of the plot on the screen, its drawing of 288 px less its margins. */
 function screenPlot(option: ChartOption | undefined) {
   const { top, bottom } = option?.grid as { top: number; bottom: number };
@@ -358,19 +361,18 @@ describe("the evolution of an index", () => {
   );
 
   it.each([
-    ["on the screen", "8", 1280, false],
-    ["on a narrow screen", "8", 320, false],
+    ["on the screen", "8", false],
     // Higher, so that the lines are as close on the taller plot of the image.
-    ["in the image", "20", 1280, true],
+    ["in the image", "20", true],
   ])(
     "writes both names above the higher line %s when they have no room under their lines, no line across them [US-5540]",
-    (_, value, width, image) => {
+    (_, value, image) => {
       // At 8 on the screen, lines at 26 and 14.5 px of the foot of the plot: the higher would
       // cross the name of the lower, written above its own line (#7442).
       const thresholds = { ...HISTORY.thresholds, cost_watch: "0.9", cost_alert: "0.5" };
       const history = { ...markedAt(...sameDay("2026-02-10", 3)), thresholds };
       english(<Indexed kind="cost" curves={indexedAt(value)} history={history} />);
-      const option = drawn.options.at(-1)?.(PALETTE, image, width);
+      const option = drawn.options.at(-1)?.(PALETTE, image, 1280);
       const geometries = geometry(option, image ? IMAGE_PLOT : screenPlot(option));
       const [watch, alert] = geometries.thresholds;
       const highest = Math.max(watch?.height ?? 0, alert?.height ?? 0);
@@ -385,8 +387,53 @@ describe("the evolution of an index", () => {
     },
   );
 
+  // A window of 320 px leaves a drawing of about 232 to 259 px.
+  it.each([
+    ["12", "0.9", "0.8"],
+    ["8", "0.9", "0.5"],
+  ])(
+    "stands the name of watch above that of alert on a drawing 240 px wide, the highest index %s and the thresholds %s and %s, both above the higher line, within the plot and clear of the numbers [US-5540]",
+    (value, watchAt, alertAt) => {
+      const thresholds = { ...HISTORY.thresholds, cost_watch: watchAt, cost_alert: alertAt };
+      const history = { ...markedAt(...sameDay("2026-02-10", 3)), thresholds };
+      english(<Indexed kind="cost" curves={indexedAt(value)} history={history} />);
+      const option = drawn.options.at(-1)?.(PALETTE, false, 240);
+      const geometries = geometry(option, screenPlot(option));
+      // The two thresholds of an index, which the option always draws.
+      const [watch, alert] = geometries.thresholds as [Placed, Placed];
+      expect(alert.box.bottom).toBeGreaterThan(Math.max(watch.height, alert.height));
+      expect(watch.box.bottom).toBeGreaterThan(alert.box.top);
+      expect(watch.box.left).toBe(alert.box.left);
+      expect(watch.box.top).toBeLessThan(screenPlot(option));
+      expect(geometries.numbers).toHaveLength(3);
+      for (const number of geometries.numbers) {
+        for (const { box } of geometries.thresholds) {
+          expect(meet(number, box)).toBe(false);
+        }
+      }
+    },
+  );
+
+  it("stands the two names one above the other where side by side they would reach the name of the curve, which starts at its last point [US-5540]", () => {
+    const thresholds = { ...HISTORY.thresholds, cost_watch: "0.9", cost_alert: "0.5" };
+    english(<Indexed kind="cost" curves={indexedAt("8")} history={{ ...HISTORY, thresholds }} />);
+    const drawnAt = (width: number) => {
+      const option = drawn.options.at(-1)?.(PALETTE, false, width);
+      const [curve] = (option?.series ?? []) as LineSeriesOption[];
+      const [watch, alert] = geometry(option, screenPlot(option)).thresholds;
+      return { named: curve?.endLabel?.show, watch: watch?.box, alert: alert?.box };
+    };
+    // A plot wider than the two names side by side, its last point before their end.
+    const near = drawnAt(460);
+    expect(near.named).toBe(true);
+    expect(near.watch?.bottom).toBeGreaterThan(near.alert?.top ?? Infinity);
+    const wide = drawnAt(1280);
+    expect(wide.watch?.bottom).toBe(wide.alert?.bottom);
+    expect(wide.watch?.left).toBeGreaterThan(wide.alert?.right ?? Infinity);
+  });
+
   it.each(["6", "12"])(
-    "names no curve at its end on a drawing 320 px wide, the highest index %s, both names of the thresholds within its plot; wider, and in the image, it does [US-5540]",
+    "names no curve at its end on a drawing 240 px wide, the highest index %s, both names of the thresholds within its plot; wider, and in the image, it does [US-5540]",
     (value) => {
       const history = markedAt(...sameDay("2026-02-10", 3));
       english(<Indexed kind="cost" curves={indexedAt(value)} history={history} />);
@@ -396,7 +443,7 @@ describe("the evolution of an index", () => {
         const { left, right } = option?.grid as { left: number; right: number };
         return { option, named: curve?.endLabel?.show, plot: width - left - right, right };
       };
-      const narrow = drawnAt(320);
+      const narrow = drawnAt(240);
       expect(narrow).toMatchObject({ named: false, right: 16 });
       expect(narrow.option?.followsWidth).toBe(true);
       const { thresholds, numbers } = geometry(narrow.option, screenPlot(narrow.option));
@@ -407,8 +454,8 @@ describe("the evolution of an index", () => {
         expect(numbers.some((number) => meet(number, box))).toBe(false);
       }
       expect(drawnAt(1280)).toMatchObject({ named: true, right: 144 });
-      expect(drawnAt(320)).toMatchObject({ named: false, right: 16 });
-      expect(drawnAt(320, true)).toMatchObject({ named: true, right: 144 });
+      expect(drawnAt(240)).toMatchObject({ named: false, right: 16 });
+      expect(drawnAt(240, true)).toMatchObject({ named: true, right: 144 });
     },
   );
 

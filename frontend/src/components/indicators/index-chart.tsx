@@ -24,7 +24,8 @@
  * over the lines of the marks (#7389), and under the curve, which stays seen; two names whose
  * lines are too close stand one under its line, or, when the foot of the plot leaves no room under,
  * both above the higher line (#7442): side by side, or one above the other when the plot is too
- * narrow for that. A drawing is narrow when its plot, the margin of the name of the curve taken
+ * narrow for that, or when their end side by side would reach where the name of the curve starts,
+ * at its last point. A drawing is narrow when its plot, the margin of the name of the curve taken
  * off, is narrower than the two names side by side: the curve is then not named at its end, that
  * margin is not reserved, and the caption of the table names it (#7439). The image is never
  * narrow. On the screen, the numbers stand clear of the lines of the thresholds and of
@@ -169,14 +170,16 @@ function sideBySide([first, second]: readonly [string, string], measure: Measure
 }
 
 /**
- * The two thresholds on a plot of the height, width and top of axis given. Their names are written
+ * The two thresholds on a plot of the height, width and top of axis given, the name of the curve
+ * starting at `nameStart` from its left, `Infinity` when it is not written. Their names are written
  * above their lines; when the two lines are too close for that, the name of the lower goes under
  * its line, and, when the foot of the plot leaves it no room there, both stand above the higher
- * line: the name of the upper beside that of the lower, or above it when the plot is too narrow.
+ * line: the name of the upper beside that of the lower, or above it when the plot is too narrow, or
+ * when the two would reach the name of the curve.
  */
 function drawnThresholds(
   thresholds: readonly [Threshold, Threshold],
-  plot: { readonly height: number; readonly width: number },
+  plot: { readonly height: number; readonly width: number; readonly nameStart: number },
   top: number,
   measure: Measure,
 ): readonly DrawnThreshold[] {
@@ -191,7 +194,8 @@ function drawnThresholds(
   const raised = close && low < UNDER_ROOM;
   const names: [string, string] =
     lower === 0 ? [first.name, second.name] : [second.name, first.name];
-  const stacked = raised && plot.width < sideBySide(names, measure);
+  const span = sideBySide(names, measure);
+  const stacked = raised && (plot.width < span || plot.nameStart <= span);
   return thresholds.map((threshold, rank) => {
     const height = heights[rank] ?? 0;
     const upper = rank !== lower;
@@ -323,12 +327,24 @@ function IndexEvolution({
         width,
         sideBySide([thresholds[0].name, thresholds[1].name], measure),
       );
+      const ticks = monthTicks(instants, true);
+      const frame = {
+        ...margins,
+        low: ticks[0] ?? 0,
+        high: ticks.at(-1) ?? 0,
+        width: drawingWidth,
+      };
+      const plotWidth = drawingWidth - margins.left - margins.right;
+      // The name of the curve starts at its last point.
+      const named = line.endLabel.show && !narrow;
+      const last = line.data.filter(([, value]) => value !== GAP).at(-1);
+      const nameStart =
+        named && last !== undefined
+          ? (plotWidth * (Date.parse(String(last[0])) - frame.low)) / (frame.high - frame.low)
+          : Infinity;
       const marked = drawnThresholds(
         thresholds,
-        {
-          height: image ? IMAGE_PLOT : SCREEN_PLOT,
-          width: drawingWidth - margins.left - margins.right,
-        },
+        { height: image ? IMAGE_PLOT : SCREEN_PLOT, width: plotWidth, nameStart },
         // Without a top, both thresholds at zero: their lines are the foot of the plot.
         axis.max ?? 1,
         measure,
@@ -337,13 +353,6 @@ function IndexEvolution({
         at: Date.parse(mark.at),
         text: `${mark.version_name ?? ""} ${day.format(new Date(mark.at))}`,
       }));
-      const ticks = monthTicks(instants, true);
-      const frame = {
-        ...margins,
-        low: ticks[0] ?? 0,
-        high: ticks.at(-1) ?? 0,
-        width: drawingWidth,
-      };
       // The image keeps the numbers low and lists the names; the screen has its table for them.
       const names = nameBoxes(marked, measure);
       const listed = image
@@ -375,7 +384,7 @@ function IndexEvolution({
             ...line,
             z: CURVE_Z,
             name,
-            endLabel: { ...line.endLabel, show: line.endLabel.show && !narrow },
+            endLabel: { ...line.endLabel, show: named },
             // Each point in the colour of its zone, which the table says in words.
             data: indices.map((point, rank) => {
               const { zone } = point[fields.point];
