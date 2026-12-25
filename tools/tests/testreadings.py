@@ -99,23 +99,36 @@ def _imports(tree: ast.Module) -> dict[str, tuple[str, str]]:
     return found
 
 
-def _module(project: str, file: Path, name: str) -> object:
-    """Return a module a file imports, when a path can come from it: a helper by its constants."""
+def _module(
+    project: str, file: Path, name: str, opened: frozenset[Path], cuts: set[Path]
+) -> object:
+    """Return a module a file imports, when a path can come from it: a helper by its constants.
+
+    None for a helper among the files being read: helpers may import one another, under
+    `TYPE_CHECKING` for one. The helper so left is added to `cuts`.
+    """
     if name in ("pathlib", "wftools") or name.startswith("wftools."):
         return importlib.import_module(name)
     helper = _helper(project, file, name)
     if helper is None:
         return None
-    return SimpleNamespace(**{"__file__": str(helper), **read(project, helper).values})
+    if helper in opened:
+        cuts.add(helper)
+        return None
+    values = read(project, helper, opened, cuts).values
+    return SimpleNamespace(**{"__file__": str(helper), **values})
 
 
-def _imported(project: str, file: Path, module: str, name: str) -> object:
+def _imported(
+    project: str, file: Path, origin: tuple[str, str], opened: frozenset[Path], cuts: set[Path]
+) -> object:
     """Return the value of a name a file imports, None when no path can come from it."""
-    owner = _module(project, file, module)
+    module, name = origin
+    owner = _module(project, file, module, opened, cuts)
     if name and hasattr(owner, name):
         return getattr(owner, name)
     if name and isinstance(owner, ModuleType) and hasattr(owner, "__path__"):
-        return _module(project, file, f"{module}.{name}")
+        return _module(project, file, f"{module}.{name}", opened, cuts)
     return None if name else owner
 
 
@@ -173,7 +186,11 @@ def _reads(under: list[ast.AST], values: dict[str, Any]) -> frozenset[str]:
     """Return the files of the repository that expressions name."""
     found: set[str] = set()
     for each in under:
-        path = evaluated(each, values) if isinstance(each, ast.BinOp | ast.Attribute) else None
+        path = (
+            evaluated(each, values)
+            if isinstance(each, ast.BinOp | ast.Attribute | ast.Name)
+            else None
+        )
         if isinstance(path, Path) and path.is_file():
             resolved = path.resolve()
             if resolved.is_relative_to(REPOSITORY):
@@ -213,13 +230,29 @@ def _definition(node: ast.stmt, values: dict[str, Any]) -> Definition:
     )
 
 
-@functools.cache
-def read(project: str, file: Path) -> FileOfTests:
-    """Read a file of tests or a helper, once a session."""
+_READ: dict[tuple[str, Path], FileOfTests] = {}
+"""The readings no cycle cut short: each says the same whoever asks for it."""
+
+
+def read(
+    project: str,
+    file: Path,
+    opened: frozenset[Path] = frozenset(),
+    cuts: set[Path] | None = None,
+) -> FileOfTests:
+    """Read a file of tests or a helper, once a session.
+
+    `opened` holds the files whose reading asked for this one. A reading that had to leave one of
+    them aside is partial: it is not kept, and `cuts` tells the one that asked which were left.
+    """
+    if (project, file) in _READ:
+        return _READ[project, file]
+    left: set[Path] = set()
     tree = ast.parse(file.read_text(encoding="utf-8"))
     imports = _imports(tree)
     values: dict[str, Any] = {
-        name: _imported(project, file, *origin) for name, origin in imports.items()
+        name: _imported(project, file, origin, opened | {file}, left)
+        for name, origin in imports.items()
     }
     values["__file__"] = str(file)
     nodes: dict[str, ast.stmt] = {}
@@ -236,12 +269,26 @@ def read(project: str, file: Path) -> FileOfTests:
             case _:
                 pass
     definitions = {name: _definition(node, values) for name, node in nodes.items()}
-    return FileOfTests(definitions=definitions, imports=imports, values=values)
+    found = FileOfTests(definitions=definitions, imports=imports, values=values)
+    left.discard(file)
+    if not left:
+        _READ[project, file] = found
+    elif cuts is not None:
+        cuts |= left
+    return found
 
 
 @functools.cache
-def _defined(project: str, file: Path, name: str) -> tuple[Path, str] | None:
-    """Return where a name a file writes is defined: there, in a helper, or in a conftest."""
+def _defined(
+    project: str, file: Path, name: str, asked: frozenset[Path] = frozenset()
+) -> tuple[Path, str] | None:
+    """Return where a name a file writes is defined: there, in a helper, or in a conftest.
+
+    None for a name that helpers import from one another and none of them defines: `asked` holds
+    the files already asked.
+    """
+    if file in asked:
+        return None
     known = read(project, file)
     if name in known.definitions:
         return file, name
@@ -250,7 +297,7 @@ def _defined(project: str, file: Path, name: str) -> tuple[Path, str] | None:
         module, imported = known.imports[owner]
         helper = _helper(project, file, module)
         wanted = imported or attribute
-        return _defined(project, helper, wanted) if helper and wanted else None
+        return _defined(project, helper, wanted, asked | {file}) if helper and wanted else None
     return next(
         (
             (each, name)

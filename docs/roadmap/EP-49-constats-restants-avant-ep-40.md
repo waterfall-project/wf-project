@@ -668,7 +668,8 @@ expressions de leurs tests. Elle ne voit pas :
 Sur les mêmes 266 lots, réveils par famille, avant le lot puis après : `back` 159 puis 196, `chart` 53
 puis 55, `keycloak` 130 puis 131, `tools` 211 puis 212, les dix autres inchangées, `migrations`
 comprise (56). Des 37 réveils de plus de `back`, 35 viennent de `frontend/messages/*.json`, dont
-`test_cell_reading.py` ne lit que les `enums`, changés par huit de ces lots.
+`test_cell_reading.py` ne lit que les `enums` : quatre lots seulement de ces 35 les changent (#7156, #6780,
+#6638, #6197) ; huit est le compte sur les 266 lots.
 
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 

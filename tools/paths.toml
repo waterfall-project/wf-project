@@ -19,8 +19,8 @@
 # (US-5580, #6997). The code of a check wakes its family alone: each family names, among its paths, its
 # workflow, the local actions it takes, the modules of wftools its checks run, the thresholds, the
 # tolerances and the rules they judge by, the tests they play with their helpers, and the files those
-# tests compare, which the same tests hold against the Makefile, the workflows, the modules, the marks of the tests and the harness of
-# Playwright. The tools family tests every tool.
+# tests compare, which the same tests hold against the Makefile, the workflows, the modules, the
+# marks of the tests and the harness of Playwright. The tools family tests every tool.
 shared = [
     # The targets of every family, and the two that select and judge them.
     "Makefile",

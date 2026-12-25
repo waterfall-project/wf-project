@@ -50,12 +50,31 @@ def test_the_expression_of_a_path_is_followed_or_left(expression: str, path: Pat
         ("tools", "test_chartdrain.py", "chart", "backend/src/waterfall/api/drain.py"),
         ("tools", "test_exporters.py", None, "docs/exploitation/chiffrement-chart.md"),
         ("tools", "test_workbook_limits.py", None, "docs/measures/processes.json"),
+        # By a constant imported from a module of the tools and written alone.
+        ("tools", "test_migrationknown.py", None, "tools/migrations-known.toml"),
         ("backend", "test_contributors.py", None, "docs/api/openapi.yaml"),
         ("backend", "test_worker_process.py", None, "deploy/compose/compose.prod.yaml"),
     ],
 )
 def test_a_file_a_test_names_is_read(project: str, test: str, mark: str | None, path: str) -> None:
     assert path in testreadings.readings(project, f"{project}/tests/{test}", mark)
+
+
+def test_helpers_that_import_one_another_are_read(tmp_path: Path) -> None:
+    head = "from wftools import REPOSITORY\n"
+    first = tmp_path / "test_first.py"
+    first.write_text(
+        f"{head}from second import THERE, Nowhere\n"
+        'HERE = REPOSITORY / "tools"\n'
+        "def test_one() -> None:\n    THERE, Nowhere\n"
+    )
+    second = tmp_path / "second.py"
+    second.write_text(
+        f'{head}from test_first import HERE, Nowhere\nTHERE = REPOSITORY / "tools" / "paths.toml"\n'
+    )
+    assert testreadings.readings("tools", str(first), None) == {"tools/paths.toml"}
+    # What was read of the second file while the cycle was cut is not kept.
+    assert testreadings.read("tools", second).values["HERE"] == REPOSITORY / "tools"
 
 
 @pytest.mark.parametrize(
