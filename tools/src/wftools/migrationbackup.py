@@ -147,8 +147,12 @@ def published(
     incomplete, it stops the tool, which names it and the version: no digest is asked the registry.
     """
     command = ["gh", "release", "download", version.name, "--pattern", images.ENVIRONMENT]
-    code, said = read([*command, "--dir", str(folder)], given)
     asset = f"{version.name}: the asset {images.ENVIRONMENT} of its publication"
+    try:
+        code, said = read([*command, "--dir", str(folder)], given)
+    except OSError as error:
+        message = f"{asset} cannot be read: {error}"
+        raise MigrationTrialError(message) from error
     if code or not (folder / images.ENVIRONMENT).is_file():
         message = f"{asset} cannot be read: {said.strip() or code}"
         raise MigrationTrialError(message)

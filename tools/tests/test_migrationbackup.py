@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
+from test_release import WORKFLOWS
 
 from wftools import images, migrationbackup
 from wftools.migrationbackup import (
@@ -236,6 +238,29 @@ def test_a_digest_the_asset_lacks_stops_the_tool_and_is_named(tmp_path: Path) ->
         MigrationTrialError, match=r"v0\.4\.0.*digests\.env.*WATERFALL_DIGEST_KEYCLOAK"
     ):
         published(Publication(lines(partial)).read, Version("v0.4.0"), tmp_path, {})
+
+
+@pytest.mark.story("US-5580")
+def test_without_gh_the_asset_and_version_are_named(tmp_path: Path) -> None:
+    def absent(command: list[str], environment: Mapping[str, str]) -> tuple[int, str]:
+        del environment
+        message = f"No such file or directory: '{command[0]}'"
+        raise FileNotFoundError(message)
+
+    with pytest.raises(MigrationTrialError, match=r"v0\.4\.0.*digests\.env.*cannot be read.*'gh'"):
+        published(absent, Version("v0.4.0"), tmp_path, {})
+
+
+@pytest.mark.story("US-5580")
+def test_the_chain_gives_the_part_of_the_backup_the_token_gh_reads_with() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "migrations.yml").read_text(encoding="utf-8"))
+    (step,) = [
+        step
+        for step in workflow["jobs"]["trial"]["steps"]
+        if "migrations-backup" in step.get("run", "")
+    ]
+    given = {"GH_TOKEN": "${{ matrix.part == 'backup' && github.token || '' }}"}
+    assert given.items() <= step["env"].items()
 
 
 @pytest.mark.story("US-5580")
