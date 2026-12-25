@@ -26,7 +26,7 @@ from uuid import UUID, uuid4
 
 import keycloak_support
 import pytest
-from access_rows import ADMINISTRATION, SIGNED_IN, role
+from access_rows import ADMINISTRATION, SIGNED_IN, cited, role
 from keycloak_support import Administrator
 from sqlalchemy import Engine, delete, insert, select, update
 from support import ContractClient, Logs, Watching, nowhere, raw_account
@@ -440,11 +440,7 @@ def test_the_accounts_of_a_directory_withdrawn_stay_deactivated_then_sign_in_onc
         assert (withdrawn.id, withdrawn.state) == (dominique.id, "deactivated")
         # Her act stays hers.
         audit = api.get(f"{USERS}/{paul['id']}", headers=administrator.headers).json()["audit"]
-        assert audit["updated_by"] == {
-            "kind": "user",
-            "user_id": str(dominique.id),
-            "display_name": "Dominique Annuaire",
-        }
+        assert audit["updated_by"] == cited(dominique.id, "Dominique Annuaire")
         federate()
     assert counts(read_accounts(database, reading)) == (0, 1, 0, [], [])
     attached = of_the_directory(database)

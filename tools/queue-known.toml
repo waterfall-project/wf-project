@@ -482,23 +482,22 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
 # `keycloak-image`, seul à construire l'image au palier complet : `chart` et `production` la
-# chargent depuis US-5360e (#7273), et leurs passages d'avant restent dits dans la `frequency`. Ce
-# n'est vrai que des réfs qui ont repris ce lot : sur les autres (`main` jusqu'à la livraison
-# d'EP-48, les autres branches d'EPIC), `chart` et `production` construisent encore l'image, et une
-# telle expiration y sera rendue « à classer », ce que le lot accepte
-# (la première entrée suit la cause, établie, de #5240 : la couche de
-# préchauffage est rejouée dans la file, qui ne lit que le cache gha de sa réf et de main ; #5145
-# est fermée). Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
-# « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
-# reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
-# commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
-# `$attempt`. Ces entrées précèdent celle de #4790 : un journal dont le dernier essai a expiré est
-# classé ici ; un journal où un essai a expiré puis un autre a été refusé est classé sous #4790, la
-# ligne « within … » du premier tombant hors des 30 lignes que l'outil lit avant le `##[error]`
-# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde
-# entrée classe le passage du 2026-11-28, d'avant la borne : le job annulé n'a pas de message,
-# l'étape seule le reconnaît, et `runs` le borne au passage relevé (un job annulé sans sortie ne
-# se distingue pas d'un autre).
+# chargent depuis US-5360e (#7273), et leurs passages d'avant restent dits dans la `frequency` (la
+# première entrée suit la cause, établie, de #5240 : la couche de préchauffage est rejouée dans la
+# file, qui ne lit que le cache gha de sa réf et de main ; #5145 est fermée). Que ce job soit seul à
+# la construire n'est vrai que des réfs qui ont repris US-5360e (`main` l'a depuis la livraison
+# d'EP-48) : sur les autres, `chart` et `production` construisent encore l'image, et une telle
+# expiration y sera rendue « à classer », ce que le lot accepte. Depuis US-2800/L11, chaque essai
+# est borné à 240 s, et un essai qui expire écrit « Maven Central did not give the dependencies
+# within 240 s at attempt N » : la première entrée le reconnaît, sans `runs`, pour que la file
+# éprouve la borne. Le motif veut un nombre : la ligne de commande que BuildKit répète dans son
+# erreur porte le même texte, mais avec `$bound` et `$attempt`. Ces entrées précèdent celle de
+# #4790 : un journal dont le dernier essai a expiré est classé ici ; un journal où un essai a expiré
+# puis un autre a été refusé est classé sous #4790, la ligne « within … » du premier tombant hors
+# des 30 lignes que l'outil lit avant le `##[error]` (tests/queue/keycloak-warm-up-mixed.log,
+# éprouvé par test_queue_known.py, #5241). La seconde entrée classe le passage du 2026-11-28,
+# d'avant la borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le
+# borne au passage relevé (un job annulé sans sortie ne se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
@@ -837,14 +836,17 @@ frequency = "1 passage de la file sur 1 000 du 2026-11-19 au 2026-12-17 (4482530
 cause = "hypothèse : une relecture de la liste des comptes concurrente de l'écriture — les préférences de la grille écrites 0,1 s avant le PATCH du compte, puis la page relue (GET /users, GET /reference/org-nodes) — a rendu la ligne sans le nœud dans l'ancienne cellule, une liste native que le parcours rechoisissait jusqu'à ce que la région dise l'écriture ; le journal ne garde ni le corps de l'écriture ni la ligne relue, et aucun passage ne l'a reproduite"
 
 # Le port 443 de l'hôte déjà pris quand la porte de la plateforme d'essai démarre
-# (`make production-trial`, job `production / trial`, #6768).
+# (`make production-trial`, job `production / trial`, #6768). Compose arrête et retire ensuite toute
+# la plateforme : la ligne de Docker précède l'erreur de `make` de 186 lignes (51408936676) et de
+# 236 (50354504434), hors des 30 que `message` lit. `log` la cherche dans le journal entier (#7325) ;
+# `job`, `step` et `runs` la bornent aux passages relevés.
 [[known]]
 class = "infrastructure"
 family = "production / trial, le port 443 de l'hôte déjà pris"
 issue = "#6768"
 job = '^production / trial$'
 step = 'Run make check-production|production-trial'
-message = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
+log = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
 runs = [50354504434, 51408936676]
 frequency = "2 passages (50354504434, le 2026-12-18, job 155340843061, file d'`epic/EP-45`, pr-6765 ; 51408936676, le 2026-12-23, job 158848311381, file d'`epic/EP-48`, pr-7300)"
 cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte. Correction : US-5160b (#6825), dans `main`, et dans `epic/EP-48` depuis US-5350b (#7252)"
@@ -868,3 +870,16 @@ job = '^service / paths(?: \(\d+/\d+\))?$'
 log = '"reason": "\(psycopg\.errors\.ConnectionTimeout\)[^\n]*"event": "request\.database_unreachable"'
 frequency = "2 passages (46060334276, le 2026-11-27, file d'`epic/EP-13`, pr-5171, `risks-service.spec.ts:16` ; 51270439510, le 2026-12-23, job 158375065029, file d'`epic/EP-48`, pr-7265, `planning-service.spec.ts:657`)"
 cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s toutes origines confondues (Keycloak, worker, `psql` des parcours et de la mesure compris, pas le seul pool de l'API). L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"
+
+# La disposition d'un graphique à chaque largeur, dans un seul cas, hors du délai de Vitest (#7430).
+# Le message attendu est celui du délai : une légende mal placée, qui échoue en `AssertionError`,
+# reste « à classer ».
+[[known]]
+class = "known flakiness"
+family = "la légende des courbes disposée à chaque largeur, hors délai"
+issue = "#7430"
+job = '^front / tests(?: \(\d+/\d+\))?$'
+test = 'src/components/chart/legend\.dom\.test\.ts\b.*keeps the legend of curves above the plot at every width'
+message = 'TestTimeoutError: Test timed out in 15000ms'
+frequency = "1 passage (51839490897, le 2026-12-25, job 160267037285, file d'`epic/EP-49`, pr-7382, `front / tests (2/2)`) ; le même job avait réussi au passage précédent (51836677897)"
+cause = "hypothèse : le test dispose un graphique ECharts à chaque largeur, de 240 à 1 400 px, dans un seul cas, et dépasse les 15 s sur un runner lent sous la mesure de couverture ; ni la durée du cas ni la charge du runner n'ont été mesurées"

@@ -173,7 +173,7 @@ run = 49203707472
 log = "known/6768-trial-port.log"
 job = "production / trial"
 step = "Run make check-production"
-run = 50354504434
+run = 51408936676
 
 [[extract]]
 log = "known/2932-lint-back.log"
@@ -301,3 +301,9 @@ job = "keycloak-image"
 step = "Run make build-keycloak"
 run = 46200000000
 
+
+[[extract]]
+log = "known/7430-legend-timeout.log"
+job = "front / tests (2/2)"
+step = "Run make check-front-tests"
+run = 51839490897

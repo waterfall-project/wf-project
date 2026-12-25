@@ -58,3 +58,23 @@ def test_a_warm_up_expired_then_refused_is_classified_by_the_refusal() -> None:
     assert "within 240 s at attempt 1" in text
     kind, entry = queue.read_catalogue().classify(failure)
     assert (kind, entry.issue if entry else None) == (queue.INFRASTRUCTURE, "#4790")
+
+
+@pytest.mark.story("US-5580")
+def test_the_taken_port_of_the_trial_is_recognized_far_above_the_error_of_make() -> None:
+    # #7325: in run 51408936676 the platform is taken down between the line of Docker and the
+    # error of make, so the symptom is far above the last 30 lines the tool reads before it.
+    job = queue.Job(1, "production / trial", "failure", None, None, "Run make check-production")
+    text = (EXTRACTS / "known" / "6768-trial-port.log").read_text(encoding="utf-8")
+    lines = queue.clean(text)
+    (symptom,) = (i for i, line in enumerate(lines) if "address already in use" in line)
+    (error,) = (i for i, line in enumerate(lines) if line.startswith("make: ***"))
+    assert error - symptom == 186
+    catalogue = queue.read_catalogue()
+    (failure,) = queue.failures_of(51408936676, job, text)
+    kind, entry = catalogue.classify(failure)
+    assert (kind, entry.issue if entry else None) == (queue.INFRASTRUCTURE, "#6768")
+    # The same job failed by another cause, in the same run, stays to classify.
+    other = "\n".join(line for i, line in enumerate(text.splitlines()) if i != symptom)
+    (failure,) = queue.failures_of(51408936676, job, other)
+    assert catalogue.classify(failure)[0] == queue.TO_CLASSIFY

@@ -151,16 +151,19 @@ ActorRef:
   type: object
   required: [kind]
   description: >-
-    The author of a write: an account, by its identifier and its display name, both
-    required for `user` (WF-DAT-0070, WF-ADM-0060), or the platform, which has neither.
+    The author of a write: an account, by its identifier, its display name and its avatar —
+    `has_avatar` and `avatar_version` —, all four required for `user` (WF-DAT-0070,
+    WF-ADM-0060, WF-ADM-0080), or the platform, which is no account and has none of them.
   if:
     properties: { kind: { const: user } }
   then:
-    required: [kind, user_id, display_name]
+    required: [kind, user_id, display_name, has_avatar, avatar_version]
     properties:
       kind: { const: user }
       user_id: { $ref: '#/Uuid' }
       display_name: { anyOf: [{ type: string }, { type: 'null' }] }
+      has_avatar: { type: boolean }
+      avatar_version: { $ref: schemas/access.yaml#/AvatarVersion }
   properties:
     kind:
       type: string
@@ -172,6 +175,20 @@ ActorRef:
         Display name of the account, kept after its deactivation (WF-ADM-0060); null for an
         anonymised account, which the front presents under the neutral label of its catalogue, the
         API returning no sentence (WF-ADM-0060, WF-ARC-0110). Absent for the platform.
+    has_avatar:
+      type: boolean
+      description: >-
+        True when the account carries an avatar today, as `UserAccount.has_avatar` says: the
+        screen shows it beside the name, and an account without one by its initials, without
+        asking `getUserAvatar` for each author (WF-ADM-0080; #6575). False for an anonymised
+        account, whose avatar is withdrawn (WF-ADM-0060). Absent for the platform.
+    avatar_version:
+      allOf: [{ $ref: schemas/access.yaml#/AvatarVersion }]
+      description: >-
+        The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an
+        image replaced shows beside the name without emptying the cache (WF-ADM-0080; #6575). That
+        of an anonymised account is its version after the anonymisation, which advances it when the
+        account carried an avatar (`AvatarVersion`; #7391). Absent for the platform.
 
 Problem:
   type: object

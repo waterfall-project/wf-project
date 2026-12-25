@@ -420,9 +420,10 @@ service-witness: ## Load the witness, the examples of the contract (fixtures/api
 REFERENCE_PROJECTS ?= 300
 REFERENCE_REVISIONS ?= 180
 REFERENCE_COST_LINES ?= 18000
-service-reference: ## Load the reference set (the witness, then the 300 projects and the 180 revisions of PRJ-001) on the service platform, started and bootstrapped; REFERENCE_PROJECTS, REFERENCE_REVISIONS, REFERENCE_COST_LINES for less; taken up where it stopped
+service-reference: ## Load the reference set (the witness, then the 300 projects and the 180 revisions of PRJ-001) on the service platform, started (make service-up) and bootstrapped (make service-install, which this target does not run); REFERENCE_PROJECTS, REFERENCE_REVISIONS, REFERENCE_COST_LINES for less; taken up where it stopped
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
-	@$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-reference --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES)
+	@$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-reference --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES) \
+		|| { rc=$$?; [ $$rc -ne 3 ] || echo 'make service-reference: the installation of the service platform is not bootstrapped: run make service-install, then make service-reference again.' >&2; exit $$rc; }
 
 service-reference-check: ## Check the reference set the service platform holds: its volumes, its identifiers, the sums of its portfolio (same REFERENCE_* variables); ends 1 on a fault
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
