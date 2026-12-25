@@ -208,6 +208,8 @@ def read_page(api: ContractClient, headers: dict[str, str], query: str) -> list[
         ),
     ],
 )
+@pytest.mark.story("US-0360")
+@pytest.mark.requirement("WF-IHM-0130-A")
 def test_each_column_of_audit_of_the_two_tables_is_filtered(
     api: ContractClient, rows: dict[str, str], table: str, query: str, kept: list[str]
 ) -> None:
