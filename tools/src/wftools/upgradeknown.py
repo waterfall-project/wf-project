@@ -73,7 +73,7 @@ SHOWN = "tools/upgrade-known.toml"
 REDIS = "redis"
 """The component whose restart signs its users out."""
 POSTGRES = "postgres"
-"""The component whose restart leaves the database unavailable meanwhile, its sessions kept."""
+"""The component whose restart leaves the database unavailable meanwhile, no sign-out admitted."""
 TEMPLATES = {REDIS: "pod-template-hash", POSTGRES: "controller-revision-hash"}
 """The label that says which template each component's pod is made from: the one its Deployment, or
 its StatefulSet, derives from the pod it renders."""
