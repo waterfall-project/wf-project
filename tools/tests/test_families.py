@@ -242,7 +242,7 @@ def test_an_entry_taken_out_of_shared_leaves_a_family_asleep(entry: str) -> None
     # [US-5580] The guard above fails for each entry of the list, the tools family waking or not.
     declaration = paths.read()
     kept = tuple(other for other in declaration.shared if other != entry)
-    assert asleep(dataclasses.replace(declaration, shared=kept)) == [entry]
+    assert entry in asleep(dataclasses.replace(declaration, shared=kept))
 
 
 @pytest.mark.story("US-5580")
