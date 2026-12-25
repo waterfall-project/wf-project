@@ -565,7 +565,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #6997
 - **opérations** : aucune
 - **issue** : #7349

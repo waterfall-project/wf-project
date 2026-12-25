@@ -60,10 +60,10 @@ RESTORATIONS = (
 )
 """The tests of N that restore a backup, run in a process of their own (US-5010f, #7007).
 
-A restoration of N that fails (#5141) leaves a connection of psycopg open, that the garbage
-collector closes in the test that runs then, as a failure of its own. The files that restore a
-backup are those the entry of #5141 of ``tools/migrations-known.toml`` names; in a process apart,
-that failure falls on them alone, not on a file that is new to it each time. The measure: 12 to 15
+A restoration of N that fails leaves a connection of psycopg open, that the garbage collector
+closes in the test that runs then, as a failure of its own: those of v0.3.0 did (#5141). The files
+here are those that restore a backup; in a process apart, such a failure falls on them alone, not
+on a file that is new to it each time. The measure, on v0.3.0: 12 to 15
 connections left open in the files of the group, none anywhere else (``test_users.py`` and
 ``test_users_password_link.py`` included).
 """
