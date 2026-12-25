@@ -21,9 +21,11 @@ connection to the Service, made from it, is answered (``REACHED``) — in a clus
 that of the trial, whose rules are those the API meets. That connection goes to the Service, not to
 a pod: it is asked only once no other pod of the component is listed, the old pod of Redis, still
 there while its replacement starts, able to answer it. It is bounded (``REACH_LIMIT``). And when
-more than ``HOLE`` passes from the endpoint read ready to the pod reached, the window admits
-nothing, which the trial says: what kept the Service unanswered so long may be an outage of another
-cause.
+more than ``HOLE`` passes from the endpoint read ready, no other pod of the component listed, to
+the pod reached, the window admits nothing, which the trial says: what kept the Service unanswered
+so long may be an outage of another cause. The time another pod stays listed is not counted, nothing
+being asked of the Service meanwhile; should it stay listed to the last look (a pod ``Failed`` or
+``Evicted``), there is no window, nothing is admitted, and the trial says that too.
 
 A version may also announce, by an entry of ``tools/upgrade-known.toml``, that it renders the pod of
 PostgreSQL anew, its image unchanged (``wftools.upgradeknown``, US-5510): its replacement is
@@ -110,8 +112,8 @@ class Window:
     """The longest time two consecutive looks of the window span, from the beginning of the first to
     the end of the second."""
     unserved: float = 0.0
-    """From the beginning of the first look that read the endpoint of the new pod ready to the end
-    of the one that reached it."""
+    """From the beginning of the first look that read the endpoint of the new pod ready, no other
+    pod of the component listed, to the end of the one that reached it."""
     announced: bool = False
     """Whether the image is the same, and an entry of the known gaps admits the replacement."""
 
@@ -127,6 +129,11 @@ class Window:
         if self.announced and not failure.startswith(chartload.SIGNED_OUT):
             return False
         return said and began <= self.end and ended >= self.start
+
+
+def others(pods: Mapping[str, tuple[str, frozenset[str]]], uid: str) -> int:
+    """Count the pods listed of the component of ``uid``, but that one."""
+    return sum(component == pods[uid][0] for component, _ in pods.values()) - 1
 
 
 def look(
@@ -174,9 +181,9 @@ def look(
     }
     routed = frozenset(ready & staying.keys())
     for uid in routed - reached:
-        component = pods[uid][0]
-        if any(of == component for other, (of, _) in pods.items() if other != uid):
+        if others(pods, uid):
             continue
+        component = pods[uid][0]
         bound = ["timeout", "--kill-after=1", str(REACH_LIMIT)]
         asked = [*bound, *kubectl, "exec", staying[uid], "--", *REACHED[component]]
         if read(asked)[0] == 0:
@@ -246,7 +253,9 @@ def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> li
             if start is not None and (imaged or (anew and changed)):
                 apart = max(b.ended - a.began for a, b in pairwise(looks[start : place + 1]))
                 ready = next(
-                    look for look in looks[start + 1 : place + 1] if look.routed & new.keys()
+                    look
+                    for look in looks[start + 1 : place + 1]
+                    if any(not others(look.pods, uid) for uid in look.routed & new.keys())
                 )
                 found.append(
                     Window(
@@ -260,6 +269,31 @@ def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> li
                 )
                 break
     return found
+
+
+def say_unclosed(looks: list[Look], announced: frozenset[str], passage: str) -> None:
+    """Say which replacement has no window since another pod of its component stayed listed.
+
+    That is, at the last look, a new pod a Service leads to was never connected to by it, another
+    pod of its component being listed beside it. Nothing is admitted for it (``windows_of``).
+    """
+    if not looks:
+        return
+    first, last = looks[0], looks[-1]
+    for uid in last.routed - last.reached:
+        component = last.pods[uid][0]
+        old = [(one, images) for one, (of, images) in first.pods.items() if of == component]
+        anew = component == upgradeknown.POSTGRES and component in announced
+        rendered = {first.revisions.get(one, "") for one, _ in old}
+        imaged = last.pods[uid][1] not in [images for _, images in old]
+        changed = last.revisions.get(uid, "") not in rendered
+        if old and (imaged or (anew and changed)) and others(last.pods, uid):
+            print(
+                f"  {passage} replaced the pod of {component}, but another pod of {component} was "
+                "still listed at the last look: the Service was not asked whether it reached the "
+                "new one, and no refusal is admitted",
+                flush=True,
+            )
 
 
 def hold_after(tally: Tally) -> None:

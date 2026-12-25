@@ -619,9 +619,19 @@ class Upgrade:
         if upgradeknown.POSTGRES in upgradeknown.announced(self.known):
             # Last before the load, which copies its cookies: nothing slow between it and Helm.
             opened = time.monotonic()
-            browser = upgradeknown.fresh_session(
-                trial.sender(), trial.platform, ADMIN, browser.password
-            )
+            try:
+                browser = upgradeknown.fresh_session(
+                    trial.sender(), trial.platform, ADMIN, browser.password
+                )
+            except ProductionError as error:
+                print(
+                    f"  what the serving pods said as no session opened before {what}:\n"
+                    f"{self.witness()}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                message = f"no session could be opened before {what}: {error}"
+                raise ProductionError(message) from error
         try:
             with (
                 chartload.requests_held(trial.sender(), browser, trial.platform, ADMIN) as held,
@@ -631,6 +641,7 @@ class Upgrade:
                     passage()
                     passed = held.sent  # those of the passage itself, not held after it
                 windows = chartreplacement.windows_of(looks, upgradeknown.announced(self.known))
+                chartreplacement.say_unclosed(looks, upgradeknown.announced(self.known), what)
                 if windows:
                     chartreplacement.hold_after(held)
         finally:

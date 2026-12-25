@@ -350,6 +350,62 @@ def test_a_new_pod_reached_long_after_its_endpoint_was_ready_admits_nothing(
     assert (refused in capsys.readouterr().out) is not admitted
 
 
+def a_redis_seen(at: float, images: dict[str, frozenset[str]], routed: str, reached: str) -> Look:
+    pods = {uid: ("redis", image) for uid, image in images.items()}
+    return Look(at, at + 0.5, pods, frozenset(routed.split()), frozenset(reached.split()))
+
+
+@pytest.mark.story("US-5510")
+def test_the_time_the_old_pod_stays_listed_is_not_counted_as_unserved(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The new endpoint is ready at 1.0, the old Redis listed until 16.0, more than HOLE later:
+    # nothing was asked of the Service meanwhile.
+    looks = [a_redis_seen(0.0, {"a": OLD}, "a", "a")]
+    looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "b", "") for at in range(1, 16)]
+    looks += [a_redis_seen(16.0, {"b": NEW}, "b", ""), a_redis_seen(17.0, {"b": NEW}, "b", "b")]
+    windows = chartreplacement.windows_of(looks)
+    assert windows == [Window("redis", 0.0, 17.5, 1.5, 1.5)]
+    held = tally((f"{DOWN}cache", 16.1, 16.2), (f"{DOWN}cache", 17.6, 17.7))
+    kept = chartreplacement.admit(held, windows, "the upgrade")
+    assert kept.failed == [f"{DOWN}cache"]
+    chartreplacement.say_unclosed(looks, frozenset(), "the upgrade")
+    assert "still listed" not in capsys.readouterr().out
+
+
+@pytest.mark.story("US-5510")
+def test_a_pod_that_stays_listed_to_the_end_gives_no_window_and_is_said(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    looks = [a_redis_seen(0.0, {"a": OLD}, "a", "a")]
+    looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "b", "") for at in (1, 2, 30)]
+    assert chartreplacement.windows_of(looks) == []
+    chartreplacement.say_unclosed(looks, frozenset(), "the upgrade")
+    said = capsys.readouterr().out
+    assert "another pod of redis was still listed at the last look" in said
+    assert "no refusal is admitted" in said
+
+
+@pytest.mark.story("US-5510")
+@pytest.mark.parametrize(
+    "looks",
+    [
+        [],
+        [a_redis_seen(0.0, {"a": OLD}, "a", "a"), a_redis_seen(1.0, {"b": NEW}, "b", "")],
+        [
+            a_redis_seen(0.0, {"a": OLD}, "a", "a"),
+            a_redis_seen(1.0, {"a": OLD, "b": OLD}, "b", ""),
+        ],
+    ],
+    ids=["no look", "no other pod listed", "the same image"],
+)
+def test_nothing_is_said_of_a_listed_pod_when_it_is_not_what_closed_no_window(
+    capsys: pytest.CaptureFixture[str], looks: list[Look]
+) -> None:
+    chartreplacement.say_unclosed(looks, frozenset(), "the upgrade")
+    assert capsys.readouterr().out == ""
+
+
 @pytest.mark.story("US-5510")
 def test_a_pod_being_deleted_is_no_longer_led_to_though_its_endpoint_is_ready() -> None:
     # Seen on 2026-12-25: the endpoint ready still, the pod deleted, its server refusing 0.06 s on.

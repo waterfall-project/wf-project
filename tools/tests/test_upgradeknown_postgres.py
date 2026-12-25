@@ -36,7 +36,7 @@ from wftools.production import Answer, Browser, Platform, ProductionError
 from wftools.upgradeknown import Known, KnownError
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Mapping
+    from collections.abc import Callable, Generator, Mapping
     from pathlib import Path
 
 pytestmark = pytest.mark.story("US-5510")
@@ -122,7 +122,13 @@ class PostgresCluster(Cluster):
         return 0, json.dumps({"items": [postgres, redis]})
 
 
-def play(cluster: PostgresCluster, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def play(
+    cluster: PostgresCluster,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    opening: Callable[[object, object, str, str], Browser] | None = None,
+) -> None:
     """Install N, upgrade, roll back and upgrade again, requests held through each passage."""
 
     @contextmanager
@@ -153,7 +159,7 @@ def play(cluster: PostgresCluster, folder: Path, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(Trial, "hold", hold)
     monkeypatch.setattr(Trial, "sender", nothing)
     monkeypatch.setattr(upgradeknown, "sign_in_again", sign_in_again)
-    monkeypatch.setattr(upgradeknown, "fresh_session", fresh_session)
+    monkeypatch.setattr(upgradeknown, "fresh_session", opening or fresh_session)
     # Requests are sent while ``hold_after`` waits, once PostgreSQL is back, and only then.
     monkeypatch.setattr(
         chartreplacement, "time", SimpleNamespace(monotonic=time.monotonic, sleep=wait)
@@ -217,6 +223,27 @@ def test_a_session_lost_during_a_passage_fails_the_trial_though_it_was_just_open
         play(cluster, tmp_path, monkeypatch)
     assert cluster.events == ["install", "session", "upgrade"]
     assert cluster.again == []
+
+
+def test_a_session_that_does_not_open_names_its_passage_and_prints_what_the_pods_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cluster = PostgresCluster()
+
+    def fail_the_second(_send: object, _platform: object, _email: str, password: str) -> Browser:
+        cluster.events.append("session")
+        if cluster.events.count("session") == 2:
+            message = "Keycloak answered 500"
+            raise ProductionError(message)
+        return Browser(unsent, {"session": "1"}, password=password)
+
+    said = r"no session could be opened before the rollback to .*: Keycloak answered 500"
+    with pytest.raises(ProductionError, match=said):
+        play(cluster, tmp_path, monkeypatch, opening=fail_the_second)
+    # No second attempt, and no passage after it.
+    assert cluster.events == ["install", "session", "upgrade", "session"]
+    printed = capsys.readouterr().err
+    assert "what the serving pods said as no session opened before the rollback to" in printed
 
 
 def test_a_fresh_session_signs_in_by_the_form_with_no_earlier_cookie() -> None:
