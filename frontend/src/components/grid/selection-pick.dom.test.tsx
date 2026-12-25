@@ -234,7 +234,7 @@ describe("the rows of a flat table picked one by one #2916", () => {
     expect(header()).toBeDisabled();
   });
 
-  it("has a box for all the rows shown: unchecked, mixed, checked [US-1860]", () => {
+  it("has a box for all the rows shown: unchecked, mixed, checked", () => {
     render(grid({}));
     expect(header()).toHaveAttribute("aria-checked", "false");
     fireEvent.click(handle(0));

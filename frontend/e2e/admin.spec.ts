@@ -649,7 +649,7 @@ test("enters the node an account is attached to in its cell, among the active no
   }
 });
 
-test("picks accounts one by one or all at once, and lifts the selection from the bar above the table [US-1860] #2916", async ({
+test("picks accounts one by one or all at once, and lifts the selection from the bar above the table #2916", async ({
   page,
 }) => {
   await page.goto("/admin/users");

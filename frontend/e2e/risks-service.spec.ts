@@ -272,9 +272,10 @@ test("declares a risk with a cost line of 200 at 30 %: severity 200, provision 6
     const row = page.getByRole("row").filter({ hasText: "Retard du fournisseur" });
     const register = page.getByRole("grid", { name: "Registre des risques" });
     const at = await columnsOf(register, { severity: /Gravité$/, provision: /Provision$/ });
-    // Each amount in its own cell, and whole: no digit before it nor after it.
-    await expect(row.getByRole("gridcell").nth(at.severity)).toHaveText(/^\D*200,00\D*$/);
-    await expect(row.getByRole("gridcell").nth(at.provision)).toHaveText(/^\D*60,00\D*$/);
+    // Each amount in its own cell, whole and positive: no digit before it nor after it, no minus
+    // before it. The cell holds the formatted amount alone, its mark Σ being an image.
+    await expect(row.getByRole("gridcell").nth(at.severity)).toHaveText(/^[^\d−-]*200,00\D*$/);
+    await expect(row.getByRole("gridcell").nth(at.provision)).toHaveText(/^[^\d−-]*60,00\D*$/);
   } finally {
     await calls.dispose();
   }
