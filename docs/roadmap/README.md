@@ -195,7 +195,7 @@ closes. Four rules, which each slice follows:
 | [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | livré | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | prêt | EP-44, EP-45 |
 | [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | prêt | EP-39 |
-| [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections found while writing the user manual | en cours | EP-45 |
+| [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections found while writing the user manual | livré | EP-45 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
