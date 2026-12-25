@@ -240,6 +240,7 @@ def workbook_hours(witness: Database, revision: UUID) -> Decimal:
     return total
 
 
+@pytest.mark.heavy
 def test_at_the_witness_the_total_of_the_estimate_is_that_of_the_workload_and_of_the_workbook(
     api: ContractClient, witness: Database, realm: TestRealm, monkeypatch: pytest.MonkeyPatch
 ) -> None:
