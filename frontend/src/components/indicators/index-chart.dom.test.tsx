@@ -405,6 +405,8 @@ describe("the evolution of an index", () => {
       expect(watch.box.bottom).toBeGreaterThan(alert.box.top);
       expect(watch.box.left).toBe(alert.box.left);
       expect(watch.box.top).toBeLessThan(screenPlot(option));
+      // The plot of this drawing: 240 px less its margins of 48 on the left and 16 on the right.
+      expect(Math.max(watch.box.right, alert.box.right)).toBeLessThanOrEqual(240 - 48 - 16);
       expect(geometries.numbers).toHaveLength(3);
       for (const number of geometries.numbers) {
         for (const { box } of geometries.thresholds) {
