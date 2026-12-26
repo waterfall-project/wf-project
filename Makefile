@@ -403,11 +403,16 @@ service-install: ## Bootstrap the installation of the service platform, started,
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install
 	@$(COMPOSE_SERVICE) run --rm --no-TTY install
 
+# What follows a command of a target that loads the witness, $(1) the target asked for: the status 3
+# of an installation not bootstrapped (waterfall.witness.main) names the remedy of make; every status
+# is kept.
+name-bootstrap = || { rc=$$?; [ $$rc -ne 3 ] || echo 'make $(1): the installation of the service platform is not bootstrapped: run make service-install, then make $(1) again.' >&2; exit $$rc; }
+
 # The witness (EP-05), once the platform is bootstrapped: the examples of the contract written on it
 # by `waterfall-api load-witness`, as the role of the service; run again, it writes nothing.
-service-witness: ## Load the witness, the examples of the contract (fixtures/api and fixtures/witness), on the service platform, started and bootstrapped
+service-witness: ## Load the witness, the examples of the contract (fixtures/api and fixtures/witness), on the service platform, started (make service-up) and bootstrapped (make service-install, which this target does not run)
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
-	@$(COMPOSE_SERVICE) run --rm --no-TTY witness
+	@$(COMPOSE_SERVICE) run --rm --no-TTY witness $(call name-bootstrap,service-witness)
 
 # The reference set of WF-QUA-0040 (US-2950), on the platform that holds the witness or not: the
 # service `witness` runs `waterfall-api load-reference` in place of `load-witness`, which the command
@@ -423,7 +428,7 @@ REFERENCE_COST_LINES ?= 18000
 service-reference: ## Load the reference set (the witness, then the 300 projects and the 180 revisions of PRJ-001) on the service platform, started (make service-up) and bootstrapped (make service-install, which this target does not run); REFERENCE_PROJECTS, REFERENCE_REVISIONS, REFERENCE_COST_LINES for less; taken up where it stopped
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
 	@$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-reference --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES) \
-		|| { rc=$$?; [ $$rc -ne 3 ] || echo 'make service-reference: the installation of the service platform is not bootstrapped: run make service-install, then make service-reference again.' >&2; exit $$rc; }
+		$(call name-bootstrap,service-reference)
 
 service-reference-check: ## Check the reference set the service platform holds: its volumes, its identifiers, the sums of its portfolio (same REFERENCE_* variables); ends 1 on a fault
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
@@ -495,7 +500,7 @@ measure-core: measure-secrets ## Measure the core in process, the workstation fo
 
 $(call slot-export,measure-core-run,$(SLOT_SERVICE))
 measure-core-run: measure-fresh-witness
-	@$(if $(filter branches,$(ONLY)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches)
+	@$(if $(filter branches,$(ONLY)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches $(call name-bootstrap,measure-core))
 	@cd $(BACK) && PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
 		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) --commit "$$(git rev-parse HEAD)"
 

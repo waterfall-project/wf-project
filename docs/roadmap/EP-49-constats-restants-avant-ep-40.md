@@ -325,9 +325,10 @@ Si la cause établie est autre, le lot la dit dans son issue avant de corriger.
 **US-5560.** Des tests seuls, du back et du front ; aucune ligne de production.
 
 **US-5570.** `backend/measure/__main__.py` crée le dossier du rapport avant de mesurer. Le
-chargement du jeu de référence (`load-reference`) juge l'amorçage avant la base et refuse sous un
-code propre, que la cible `service-reference` du `Makefile` traduit en nommant
-`make service-install`.
+chargement du témoin (`witness/main.py`, que `load-witness`, `load-reference` et `load-branches`
+passent tous trois) juge l'amorçage avant de charger et refuse sous un code propre, que les cibles
+du `Makefile` qui le lancent (`service-witness`, `service-reference`, `measure-core-run`) traduisent
+en nommant `make service-install`.
 
 **US-5580.** `tools/src/wftools/coverage.py` écrit dans `GITHUB_STEP_SUMMARY` les totaux et les
 écarts, la matrice entière dans le fichier de `--output`, que `ci.yml` dépose en artefact.
@@ -714,7 +715,7 @@ EP-40 retire la marque de ceux qui repassent sous le seuil.
 
 ## US-5570 — Les outils de mesure marchent dans un worktree neuf
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7334, #7335, #7409
 - **opérations** : aucune
 - **issue** : #7367
@@ -820,7 +821,7 @@ ou d'une aide), test par test : la marque de la fonction compte, avec les foncti
 les constantes qu'elle prend. `chart` gagne cinq chemins (`Caddyfile.prod`, `drain.py` et les trois
 `Dockerfile` des images), `tools` seize (dont `docs/measures/processes.json` et cinq pages de
 `docs/exploitation/`, `mise-a-jour.md` comprise, qu'un test lit depuis US-5510, comme
-`witness/reference_load.py` depuis US-5570), `back` six (dont `compose.prod.yaml`, `prometheus-alerts.yml` et les deux
+`witness/main.py` depuis US-5570), `back` six (dont `compose.prod.yaml`, `prometheus-alerts.yml` et les deux
 catalogues du front). La dérivation a été confrontée aux fichiers réellement ouverts par une
 exécution entière de `make test-chart` et de `make test-tools` ; pour `back` et `keycloak`, aux seules
 expressions de leurs tests. Elle ne voit pas :
