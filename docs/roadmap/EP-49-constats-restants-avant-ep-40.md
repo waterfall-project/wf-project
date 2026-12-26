@@ -144,6 +144,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7448 | à la montée du Compose depuis la v0.4.0, le contrôle des composants échoue souvent sur Keycloak, PostgreSQL recréé (relevé par US-5600, 2026-12-25) | US-5600 |
 | #7415 | rien ne bannit une adresse qui accumule les échecs de connexion ; le filtre fail2ban de la notice ne vaut que pour la maquette (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5610 |
 | #7460 | le mot de passe de Grafana s'essaie en authentification Basic sur `/grafana/api`, hors de toute prison (relevé par US-5610, 2026-12-26) | US-5610 |
+| #7497 | `/grafana/metrics` se lit sans authentification à travers la porte (relevé par US-5610b, 2026-12-26) | US-5650 |
 | #7449 | la porte de la maquette (`compose.demo.yaml`) voit un visiteur en IPv6 sous la passerelle de Docker (relevé par US-5600) | US-5610 |
 | #7461 | après un redémarrage, une adresse bannie peut passer si fail2ban démarre avant Docker (relevé par US-5610) | US-5610 |
 | #7462 | le `compose.override.yaml` de la copie externe n'est pas chargé par les commandes de sa page (relevé par US-5610) | US-5610 |
@@ -409,6 +410,8 @@ module à elle.
 7. Les constats relevés ensuite restent dans l'EPIC, par des lots ajoutés (auteur, 2026-12-26,
    après-midi) : la règle du matin, qui les gardait « à trancher » pour un prochain EPIC, est
    levée. Un lot dont la pull request est ouverte n'est pas élargi.
+8. US-5650, les métriques de Grafana, jamais avec le lot « b » d'US-5600, qui touche les mêmes
+   fichiers du Compose (#7497, 2026-12-26).
 
 ### Décisions
 
@@ -1151,3 +1154,29 @@ request fusionnait : le texte n'y est pas. L'outil de suivi n'admettant qu'un lo
 les trois constats sont réunis dans une US à un seul lot.
 
 **Hors périmètre.** Le renouvellement du jeton, qu'US-5510b a traité.
+
+---
+
+## US-5650 — Les métriques de Grafana ne se lisent pas à travers la porte
+
+- **statut** : à faire
+- **exigences** : aucune — #7497
+- **opérations** : aucune
+- **issue** : #7515
+
+**En tant qu'** exploitant, **je veux** que les métriques de Grafana ne se lisent pas à travers la
+porte, **afin qu'** un visiteur sans compte n'y lise ni sa version, ni ses compteurs de connexions,
+ni le nombre de ses comptes.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7497, décision de l'auteur du 2026-12-26) : `/grafana/metrics` ne répond plus 200 sans authentification à travers la porte du Compose, ni à travers l'Ingress du chart.
+- propre à l'US : le remède suit ce que le lot constate d'abord — Grafana n'expose plus ses métriques (`GF_METRICS_ENABLED`) si Prometheus ne les collecte pas ; sinon la porte et l'Ingress refusent ce chemin, les métriques restant lues de l'intérieur.
+- propre à l'US : un test tient le réglage dans chaque déploiement, maquette comprise, et un essai sur la plateforme, en TLS, le constate.
+
+**Notes de réalisation.** L'en-tête de `deploy/compose/Caddyfile.prod` dit que la porte n'atteint
+pas les métriques (TFX-09) ; le relais de `/grafana/*` y faisait exception. Relevé par la revue
+d'US-5610b, qui a fermé l'authentification Basic de Grafana (#7460). L'outil de suivi n'admettant
+qu'un lot détaché par US, le constat est une US à part.
+
+**Hors périmètre.** Les autres chemins de l'API de Grafana, qu'US-5610 et son lot « b » traitent.

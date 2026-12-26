@@ -28,19 +28,29 @@ def taken(nodes: list[ast.AST]) -> set[str]:
 
 
 def reading_names(text: str) -> set[str]:
-    """Return `generated` and the members of `Declaration` that read it, however indirectly.
+    """Return `generated` and what of `paths.py` reads it, however indirectly.
 
-    `keeps_the_rules_of` takes none of them from a declaration: it only sets `generated` aside.
+    That is the members of `Declaration` and the functions of the module. `keeps_the_rules_of`
+    takes none of them from a declaration: it only sets `generated` aside.
     """
-    members = {
-        member.name: taken(list(ast.walk(member)))
-        for node in ast.parse(text).body
+    body = ast.parse(text).body
+    functions = [node for node in body if isinstance(node, ast.FunctionDef)]
+    members = [
+        member
+        for node in body
         if isinstance(node, ast.ClassDef) and node.name == "Declaration"
         for member in node.body
         if isinstance(member, ast.FunctionDef)
-    }
+    ]
+    # A function of the module is taken by its bare name there; a local variable is not one.
+    by_name = {function.name for function in functions}
+    used: dict[str, set[str]] = {}
+    for function in functions + members:
+        nodes = list(ast.walk(function))
+        loaded = {node.id for node in nodes if isinstance(node, ast.Name)}
+        used.setdefault(function.name, set()).update(taken(nodes), loaded & by_name)
     names = {"generated"}
-    while found := {name for name, used in members.items() if used & names} - names:
+    while found := {name for name, takes in used.items() if takes & names} - names:
         names |= found
     return names
 
@@ -51,9 +61,9 @@ NAMES = reading_names((REPOSITORY / READER).read_text(encoding="utf-8"))
 def reads_generated(path: Path, names: set[str] = NAMES) -> bool:
     """Tell whether a Python file reads `generated`, of the declaration or of its text.
 
-    It takes one of the names, as an attribute, by a class pattern or as a string, and has the
-    declaration at hand: it names paths.toml, or takes `wftools.paths`, be it through the modules it
-    imports.
+    It takes one of the names, as an attribute, by a class pattern, as a string or by importing it
+    from `wftools.paths`, and has the declaration at hand: it names paths.toml, or takes
+    `wftools.paths`, be it through the modules it imports.
     """
     text = path.read_text(encoding="utf-8")
     if not any(name in text for name in names):
@@ -62,7 +72,13 @@ def reads_generated(path: Path, names: set[str] = NAMES) -> bool:
     strings = {
         node.value for node in nodes if isinstance(node, ast.Constant) and type(node.value) is str
     }
-    return bool(names & (taken(nodes) | strings)) and (
+    brought = {
+        alias.name
+        for node in nodes
+        if isinstance(node, ast.ImportFrom) and node.module == "wftools.paths"
+        for alias in node.names
+    }
+    return bool(names & (taken(nodes) | strings | brought)) and (
         any(string.endswith("paths.toml") for string in strings)
         or READER in closure(set(imported(path)), set())
     )
@@ -93,7 +109,12 @@ def running(files: set[str]) -> dict[str, set[str]]:
 def test_a_change_of_generated_wakes_the_families_that_read_it() -> None:
     """[US-5580] #7466: a new reader is run by a family the change wakes, or this fails.
 
-    What it does not see: a name composed at run time; a declaration handed to a module that takes
+    What it does not see: a name composed at run time. In `paths.py`, it follows the `def`s written
+    directly in the module or in `Declaration`, and so misses a reading made by an `async def`, by
+    a function defined under an `if` of the module, by a lambda or a value of the module, or by a
+    method of another class; it also misses one that takes `generated` by a string or through the
+    declaration as a whole (`vars`, `asdict`). Elsewhere, it misses a function of `paths.py`
+    imported by `*` or by a relative import; a declaration handed to a module that takes
     `wftools.paths` by no import; a check that relies on `generated` as a whole, by comparing or
     printing the declaration; a reader started by a module as a process, or by a workflow otherwise
     than by `make`; and what `test_families.NOT_RELIED_ON` sets aside by hand, the generator of the
@@ -164,7 +185,8 @@ def test_a_reading_of_generated_is_seen_whatever_its_form(
 
 @pytest.mark.story("US-5580")
 def test_a_member_that_reads_generated_makes_its_callers_readers(tmp_path: Path) -> None:
-    # [US-5580] #7466: a method or property added to `Declaration` one day is followed.
+    # [US-5580] #7466: a method or property added to `Declaration` one day is followed, as is a
+    # function of the module.
     declaration = """
 class Declaration:
     def writer(self, path):
@@ -176,14 +198,34 @@ class Declaration:
 
     def keeps_the_rules_of(self, before):
         return replace(self, generated=()) == replace(before, generated=())
+
+
+def written_by(declaration, path):
+    return declaration.writer(path)
+
+
+def report(declaration):
+    return written_by(declaration, "a")
+
+
+def parse(text):
+    generated = text.split()
+    return Declaration(generated=generated)
 """
     names = reading_names(declaration)
-    assert names == {"generated", "writer", "written"}
-    (tmp_path / "fake.py").write_text("from wftools import paths\nfound = paths.read().written\n")
-    assert reads_generated(tmp_path / "fake.py", names)
+    # #7482: the functions of the module too, through a member or through one another.
+    assert names == {"generated", "writer", "written", "written_by", "report"}
+    for text in (
+        "from wftools import paths\nfound = paths.read().written\n",
+        "from wftools import paths\nfound = paths.report(paths.read())\n",
+        "from wftools.paths import read, written_by\nfound = written_by(read(), 'a')\n",
+        "from wftools.paths import report as told\nfound = told\n",
+    ):
+        (tmp_path / "fake.py").write_text(text)
+        assert reads_generated(tmp_path / "fake.py", names), text
     # Those of the declaration of the repository.
     assert {"generated", "is_generated"} <= NAMES
-    assert "keeps_the_rules_of" not in NAMES
+    assert not {"keeps_the_rules_of", "parse", "read"} & NAMES
 
 
 @pytest.mark.story("US-5580")
