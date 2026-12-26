@@ -31,8 +31,8 @@ def test_a_pull_refused_by_docker_hub_is_known_where_the_chain_still_pulls_from_
     assert classified(name) == (queue.INFRASTRUCTURE, "#6310")
 
 
-@pytest.mark.parametrize("name", ["tools / check", "tools / tests (1/3)"])
+@pytest.mark.parametrize("name", ["tools / check", "tools / tests (1/4)"])
 def test_a_pull_refused_by_docker_hub_in_the_tests_of_the_tools_is_to_classify(name: str) -> None:
     # They pull from the mirror since US-5160c: that failure is a defect, not Docker Hub's. The job
-    # of the tests is `tools / tests (i/3)` since US-4830/L2, `tools / check` before.
+    # of the tests is `tools / tests (i/N)` since US-4830/L2, `tools / check` before.
     assert classified(name) == (queue.TO_CLASSIFY, None)
