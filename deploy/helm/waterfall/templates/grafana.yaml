@@ -118,6 +118,9 @@ spec:
               value: /tls/tls.key
             - name: GF_AUTH_ANONYMOUS_ENABLED
               value: "false"
+            # The password is taken by the form of sign-in alone (compose.prod.yaml, #7460).
+            - name: GF_AUTH_BASIC_ENABLED
+              value: "false"
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
             # The address of the platform is in HTTPS: the cookie of the session never goes in the clear.

@@ -180,6 +180,7 @@ def test_the_chart_runs_the_grafana_of_the_compose_on_its_dashboard_and_its_one_
 
 
 @pytest.mark.story("US-2880")
+@pytest.mark.story("US-5610")
 def test_grafana_has_its_own_account_whose_password_is_a_secret_the_chart_cannot_do_without(
     objects: list[dict[str, Any]],
 ) -> None:
@@ -191,6 +192,8 @@ def test_grafana_has_its_own_account_whose_password_is_a_secret_the_chart_cannot
     assert variables["GF_SECURITY_ADMIN_PASSWORD"]["secretKeyRef"]["key"] == DASHBOARD_KEY
     assert variables["GF_SECURITY_ADMIN_USER"] == "operator"
     assert variables["GF_AUTH_ANONYMOUS_ENABLED"] == "false"
+    # US-5610, #7460: as in the Compose, no password in Authorization: Basic.
+    assert variables["GF_AUTH_BASIC_ENABLED"] == "false"
     assert variables["GF_USERS_ALLOW_SIGN_UP"] == "false"
     assert variables["GF_SECURITY_COOKIE_SECURE"] == "true"
     assert not [name for name in variables if name.startswith(("GF_AUTH_GENERIC", "GF_DATABASE"))]
