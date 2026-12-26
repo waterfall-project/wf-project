@@ -97,10 +97,10 @@ seulement si le harnais t'y oblige, en disant dans le relevé que le développeu
   ATTACHED=… DECISION=…`, et, pour un lot coupé, `make tracking ISSUE=<n> ADD_LOT=<identifiant>
   AFTER=<lot> [DEPENDS=…] [MODEL=…] [LOT_ISSUE=<n>]`, `LOT=<identifiant> DEPENDS=<liste>` et
   `REPLACE_DEPENDENCY='<ancien>=<nouveau>'`. `make tracking ISSUE=<n> FINDING=<n> REMOVE=1` retire
-  de « Constats ouverts » la ligne d'un constat. Il relit le corps sous un verrou du poste juste
-  avant de l'écrire et ne change que la ligne demandée : tu ne relis ni ne réécris ce corps
-  toi-même, d'autres livreurs y écrivent en même temps. Une ligne qu'il refuse (introuvable) se
-  rapporte, elle ne se contourne pas.
+  de « Constats ouverts » la ligne d'un constat. `make tracking` relit le corps sous un verrou du
+  poste juste avant de l'écrire et ne change que la ligne demandée : tu ne relis ni ne réécris ce
+  corps toi-même, d'autres livreurs y écrivent en même temps. Une ligne qu'il refuse (introuvable)
+  se rapporte, elle ne se contourne pas.
 - Le tableau a une colonne « Pas avec » : les lots de l'EPIC avec lesquels le tien ne se livre
   pas en même temps. Le pilote la respecte pour lancer ; tu n'y touches pas.
 - Une issue de lot incomplète, ou qui contredit le fichier, t'arrête : tu le dis comme une
