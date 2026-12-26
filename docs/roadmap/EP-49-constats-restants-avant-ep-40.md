@@ -739,7 +739,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416, #7430, #7486, #7498
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
@@ -764,6 +764,13 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 **Notes de réalisation.** Les dix tests de #7253 sont les quatre du constat et les six de son
 complément du 2026-12-24. Trois attendent le chargement du témoin, qu'US-5370 (EP-40) raccourcit :
 EP-40 retire la marque de ceux qui repassent sous le seuil.
+
+*Mesure de #7498 (US-5560/L7, 2026-12-26).* `READING` court de « ready » reçu aux lignes rendues, sans
+le démarrage du processus à part. Avec le classeur du test, sur le poste (16 cœurs, 32 fils), elle dure
+4 ms de médiane au repos (5 au plus, 60 lectures) et, sous la couverture avec 32 boucles de calcul en
+plus, 6 ms de médiane et 18 au plus (160 lectures, charge de 27 à 36) : quelque 55 fois sous la
+seconde. La marge n'est pas mince, le test reste tel quel. `READING` n'est lue qu'une fois, à
+l'ouverture : la réduire après les lignes rendues n'aurait aucun effet.
 
 **Hors périmètre.** Une relecture de toutes les citations du dépôt. Le chargement du témoin.
 
