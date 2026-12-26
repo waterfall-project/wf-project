@@ -1,0 +1,36 @@
+2026-12-26T17:05:28.9276526Z   ✘   7 [shared-serial] › e2e/reference-resources.spec.ts:128:1 › creates a role in its form, moves a node under an active one, and designates the default calendar as its row lists it, with no mock-up notice @shared @serial [WF-REF-0090-A] [WF-REF-0080-A] [WF-REF-0120-A] (31.0s)
+2026-12-26T17:06:07.9465862Z 
+2026-12-26T17:06:07.9472265Z 
+2026-12-26T17:06:07.9483542Z   1) [shared-serial] › e2e/reference-resources.spec.ts:128:1 › creates a role in its form, moves a node under an active one, and designates the default calendar as its row lists it, with no mock-up notice @shared @serial [WF-REF-0090-A] [WF-REF-0080-A] [WF-REF-0120-A] 
+2026-12-26T17:06:07.9484614Z 
+2026-12-26T17:06:07.9485199Z     Error: expect(locator).toContainText(expected) failed
+2026-12-26T17:06:07.9498034Z 
+2026-12-26T17:06:07.9498826Z     Locator: getByRole('grid', { name: 'Calendriers' }).getByRole('row').filter({ hasText: 'Semaine de quatre jours' })
+2026-12-26T17:06:07.9500157Z     Expected substring: "Calendrier par défaut"
+2026-12-26T17:06:07.9504516Z     Received string:    "Semaine de quatre jours10101010000DésignerEnregistrement en cours…ActifDésactiverCondition non remplie : calendrier non porté par un rôle de ressource actif.ModifierEnregistrement en cours…"
+2026-12-26T17:06:07.9506024Z     Timeout: 15000ms
+2026-12-26T17:06:07.9506197Z 
+2026-12-26T17:06:07.9506302Z     Call log:
+2026-12-26T17:06:07.9507061Z       - Expect "toContainText" getByRole('grid', { name: 'Calendriers' }).getByRole('row').filter({ hasText: 'Semaine de quatre jours' }) with timeout 15000ms
+2026-12-26T17:06:07.9508149Z       - waiting for getByRole('grid', { name: 'Calendriers' }).getByRole('row').filter({ hasText: 'Semaine de quatre jours' })
+2026-12-26T17:06:07.9509171Z         33 × locator resolved to <tr aria-rowindex="3" data-slot="table-row" class="group/row h-7">…</tr>
+2026-12-26T17:06:07.9510678Z            - unexpected value "Semaine de quatre jours10101010000DésignerEnregistrement en cours…ActifDésactiverCondition non remplie : calendrier non porté par un rôle de ressource actif.ModifierEnregistrement en cours…"
+2026-12-26T17:06:07.9511579Z 
+2026-12-26T17:06:07.9511586Z 
+2026-12-26T17:06:07.9512441Z       222 |     // Found by its label, not by its position: the bootstrap writes a calendar of its own, which
+2026-12-26T17:06:07.9513067Z       223 |     // sorts before this one by label.
+2026-12-26T17:06:07.9513778Z     > 224 |     await expect(calendarRow("Semaine de quatre jours")).toContainText("Calendrier par défaut", {
+2026-12-26T17:06:07.9514354Z           |                                                          ^
+2026-12-26T17:06:07.9514725Z       225 |       timeout: WORKING,
+2026-12-26T17:06:07.9514992Z       226 |     });
+2026-12-26T17:06:07.9515233Z       227 |     await expect(
+2026-12-26T17:06:07.9515749Z         at /home/runner/work/wf-project/wf-project/frontend/e2e/reference-resources.spec.ts:224:58
+2026-12-26T17:06:07.9516142Z 
+2026-12-26T17:06:07.9516638Z     Error Context: test-results/reference-resources-create-5639e-F-REF-0080-A-WF-REF-0120-A--shared-serial/error-context.md
+2026-12-26T17:06:07.9517203Z 
+2026-12-26T17:06:07.9520927Z   1 failed
+2026-12-26T17:06:07.9522391Z     [shared-serial] › e2e/reference-resources.spec.ts:128:1 › creates a role in its form, moves a node under an active one, and designates the default calendar as its row lists it, with no mock-up notice @shared @serial [WF-REF-0090-A] [WF-REF-0080-A] [WF-REF-0120-A] 
+2026-12-26T17:06:07.9523432Z   10 did not run
+2026-12-26T17:06:07.9523666Z   10 passed (1.9m)
+2026-12-26T17:06:09.0487761Z make: *** [Makefile:1149: e2e-service] Error 1
+2026-12-26T17:06:09.0505788Z ##[error]Process completed with exit code 2.

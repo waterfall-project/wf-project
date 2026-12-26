@@ -302,6 +302,12 @@ step = "Run make build-keycloak"
 run = 46200000000
 
 [[extract]]
+log = "known/7517-default-calendar.log"
+job = "service / paths (5/5)"
+step = "Run make e2e-service"
+run = 51977780479
+
+[[extract]]
 log = "known/7514-finalize-artifact.log"
 job = "keycloak-image"
 step = "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"

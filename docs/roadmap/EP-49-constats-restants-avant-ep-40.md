@@ -1061,7 +1061,7 @@ auprès de Grafana, mais `test_grafanalive.py` le faisait : il passe par le form
 
 ## US-5620 — La messagerie du royaume se règle dans .env, sans la console de Keycloak
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7420, #7478
 - **opérations** : aucune
 - **issue** : #7433
