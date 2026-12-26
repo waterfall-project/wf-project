@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import yaml
 from dockerdaemon import answers
-from test_caddyfile import CADDYFILE, LOCAL, NO_OPENSSL, caddy_image
+from test_caddyfile import BAD_GATEWAY, CADDYFILE, LOCAL, NO_OPENSSL, caddy_image
 from test_egress import STARTED_WITHIN, docker
 from test_grafanalive import trust
 
@@ -221,7 +221,9 @@ def test_the_door_logs_these_two_requests_alone_and_nothing_the_visitor_chose(
 ) -> None:
     """« des seules requêtes GET /login et POST /grafana/login », as its own filter reads them.
 
-    Caddy started with the setting, its servers absent: what it relays is answered 502.
+    Caddy started with the setting, its servers absent: what it relays is answered 502. HEAD /login,
+    which Next serves by the handler of GET and no line counts, is answered 405 by the door itself,
+    in every spelling it takes for /login, and is not relayed.
     """
     name = f"waterfall-door-us5610-{uuid.uuid4().hex[:8]}"
     started = docker(
@@ -251,25 +253,40 @@ def test_the_door_logs_these_two_requests_alone_and_nothing_the_visitor_chose(
             ("GET", "/grafana/login"),
             ("GET", "/auth/realms/waterfall/protocol/openid-connect/auth"),
             ("GET", "/auth/admin"),
+            # A spelling of /login that Next serves too.
+            ("GET", "/a/../login"),
         ):
             ask(port, method, path)
+        for path in (
+            "/login",
+            "/login?next=/a",
+            "/LOGIN",
+            "/%6Cogin",
+            "//login",
+            "/a/../login",
+            "/%2e/login",
+        ):
+            assert ask(port, "HEAD", path) == (405, "GET"), path
+        # Another path goes on to the front, as before.
+        for path in ("/", "/login/", "/login/unavailable"):
+            assert ask(port, "HEAD", path) == (BAD_GATEWAY, None), path
         # The access log is alone on the standard output; the other logs go to the standard error.
         written = docker("logs", name).stdout.splitlines()
     finally:
         docker("rm", "--force", name)
     requests = [json.loads(line)["request"] for line in written]
-    assert [sorted(request) for request in requests] == [["method", "remote_ip"]] * 3
-    assert [request["method"] for request in requests] == ["GET", "POST", "POST"]
+    assert [sorted(request) for request in requests] == [["method", "remote_ip"]] * 4
+    assert [request["method"] for request in requests] == ["GET", "POST", "POST", "GET"]
     assert "visitor" not in "".join(written)
     visitor = requests[0]["remote_ip"]
-    (sign_in, refused, _) = (f"machine waterfall-caddy[1]: {line}" for line in written)
+    (sign_in, refused, _, _) = (f"machine waterfall-caddy[1]: {line}" for line in written)
     assert banned(sign_in) == {"login": visitor}
     assert banned(refused) == {}
     assert banned(refused.replace('"status":502', '"status":401')) == {"grafana": visitor}
 
 
-def ask(port: int, method: str, path: str) -> None:
-    """Ask the door for a path, with headers the visitor chose."""
+def ask(port: int, method: str, path: str) -> tuple[int, str | None]:
+    """Ask the door for a path, with headers the visitor chose; give its status and ``Allow``."""
     trusting = ssl.create_default_context()
     trusting.check_hostname = False
     trusting.verify_mode = ssl.CERT_NONE
@@ -277,6 +294,8 @@ def ask(port: int, method: str, path: str) -> None:
     try:
         chosen = {"X-Forwarded-For": TARGET, "User-Agent": "visitor", "Cookie": "session=visitor"}
         connection.request(method, path, headers=chosen)
-        connection.getresponse().read()
+        answer = connection.getresponse()
+        answer.read()
+        return answer.status, answer.getheader("Allow")
     finally:
         connection.close()

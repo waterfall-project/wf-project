@@ -302,7 +302,7 @@ des ports 80 et 443 :
 
 | Prison | Ce qu'elle compte | Seuil |
 |---|---|---|
-| `waterfall-keycloak` | un utilisateur inconnu ou un mot de passe faux (`LOGIN_ERROR` de Keycloak) | 10 en 10 minutes |
+| `waterfall-keycloak` | un refus d'identifiants (`LOGIN_ERROR` de Keycloak) : utilisateur inconnu, mot de passe faux, essai sur un compte verrouillé ou désactivé | 10 en 10 minutes |
 | `waterfall-login` | une connexion commencée, `GET /login` | 30 en 1 minute |
 | `waterfall-grafana` | un mot de passe refusé par Grafana, `POST /grafana/login` répondu 401 | 10 en 10 minutes |
 
@@ -320,18 +320,24 @@ officiel :
    WATERFALL_DOOR_ACCESS_LOG=true
    ```
 
+   Une machine qui posait déjà un fichier par-dessus (`compose.override.yaml`, par exemple) l'ajoute à
+   la fin de `COMPOSE_FILE`, après un `:`.
+
    La première fait poser `compose.journald.yaml` par-dessus `compose.prod.yaml` à chaque commande :
    Keycloak et Caddy écrivent dans le journal de la machine, sous les noms `waterfall-keycloak` et
    `waterfall-caddy`, qu'un conteneur recréé garde. La seconde fait écrire à Caddy une ligne par
    `GET /login` et par `POST /grafana/login`, qui ne dit que l'heure, l'adresse, la méthode et la
-   réponse. Vide ou `false`, il n'écrit pas ce journal ; toute autre valeur l'empêche de démarrer, et
-   son journal la nomme (`File to import not found: access-log-…`).
+   réponse. Il répond alors lui-même 405 à un `HEAD /login`, que le front servirait comme un `GET`
+   sans qu'il soit compté. Vide ou `false`, il n'écrit pas ce journal et relaie `HEAD` comme avant ;
+   toute autre valeur l'empêche de démarrer, et son journal la nomme
+   (`File to import not found: access-log-…`).
 
 2. **Désormais, taper chaque commande de cette notice et de `docs/exploitation` sans
    `-f compose.prod.yaml`**, depuis ce répertoire : `docker compose up --detach --wait`. Un `-f`
    l'emporte sur `COMPOSE_FILE` : un `up` qui le garde recrée Keycloak et Caddy hors du journal, et
    éteint la protection sans rien dire. Une commande qui nomme un autre fichier
-   (`compose.restore-test.yaml`) garde le sien.
+   (`compose.restore-test.yaml`) garde le sien ; celle qui ouvre la console de Keycloak les nomme
+   tous (« Administrer Keycloak »).
 
    ```sh
    docker compose up --detach --wait
@@ -340,7 +346,17 @@ officiel :
 
    `up` recrée Caddy et Keycloak : aucune connexion n'est possible le temps que Keycloak redémarre, et
    une session dont le jeton se renouvelle à ce moment se ferme. La seconde commande doit dire
-   `journald` pour les deux.
+   `journald` pour les deux. Elle ne dit rien du journal de la porte : demander `/login`, puis le lire
+   dans le journal de la machine.
+
+   ```sh
+   curl -sS -o /dev/null https://<domaine>/login
+   sudo journalctl --since=-5min CONTAINER_TAG=waterfall-caddy | grep -F http.log.access.bans
+   ```
+
+   La seconde commande doit montrer la ligne de cette demande. Rien : `WATERFALL_DOOR_ACCESS_LOG=true`
+   manque dans `.env`, ou Caddy n'a pas été recréé depuis, et les prisons `waterfall-login` et
+   `waterfall-grafana` ne comptent rien.
 
 3. Installer fail2ban et lui donner les filtres et les prisons **par des liens**, pour qu'ils suivent
    la version sans être recopiés :
@@ -353,12 +369,13 @@ officiel :
    ```
 
 Pour l'éprouver, une fois les services sains et depuis une autre machine dont on peut perdre l'accès
-une heure : se tromper dix fois de mot de passe, puis `sudo fail2ban-client status waterfall-keycloak`
+une heure, et dont l'adresse, vue de la plateforme, n'est pas dans les plages exclues (ci-dessous) : se
+tromper dix fois de mot de passe, puis `sudo fail2ban-client status waterfall-keycloak`
 montre l'adresse, et `sudo fail2ban-client unban <adresse>` la libère.
 
-**À chaque mise à jour**, une fois le répertoire remplacé et la plateforme relancée, reprendre la
-commande `docker inspect` ci-dessus, puis faire relire les filtres ; les bannissements en cours
-tiennent :
+**À chaque mise à jour**, une fois le répertoire remplacé et la plateforme relancée, reprendre les
+contrôles de l'étape 2 — `docker inspect`, puis `curl` et `journalctl` —, puis faire relire les
+filtres ; les bannissements en cours tiennent :
 
 ```sh
 sudo fail2ban-client -t && sudo fail2ban-client reload
@@ -380,6 +397,9 @@ Ce qu'il faut savoir :
   l'IPv6 (« L'IPv6 ») : la bannir couperait tous les visiteurs en IPv6 ; aucun ne l'est donc. Un
   utilisateur d'un réseau local dans ces plages ne l'est pas non plus. Si `daemon.json` donne d'autres
   plages à Docker (`default-address-pools`), les ajouter dans `waterfall.local`.
+- **Une page d'un autre site peut faire bannir un visiteur** : il lui suffit de faire demander `/login`
+  trente fois en une minute par son navigateur, et l'adresse de ce visiteur est bannie une heure, avec
+  toutes les personnes qui sortent par elle. `sudo fail2ban-client unban <adresse>` la libère.
 - **Le bannissement passe par la chaîne `DOCKER-USER`**, d'`iptables` ou d'`ip6tables` selon l'adresse :
   Docker publie ses ports hors des chaînes d'`ufw`. Un Docker réglé sur nftables
   (`firewall-backend`) n'a pas cette chaîne, et rien n'y est banni.
@@ -471,6 +491,13 @@ services:
 docker compose -f compose.prod.yaml -f compose.admin.yaml up --detach --wait keycloak
 ```
 
+Sur une machine qui bannit des adresses (« Bannir une adresse »), la commande nomme aussi
+`compose.journald.yaml`, sans quoi Keycloak serait recréé hors du journal de la machine :
+
+```sh
+docker compose -f compose.prod.yaml -f compose.journald.yaml -f compose.admin.yaml up --detach --wait keycloak
+```
+
 Depuis un poste, un tunnel SSH y mène : `ssh -L 8443:127.0.0.1:8443 <machine>`, puis
 `https://localhost:8443/auth/admin/master/console/` dans le navigateur du poste — qui avertit,
 sauf si on y importe la racine de la plateforme, que donne `docker compose -f compose.prod.yaml cp
@@ -480,6 +507,12 @@ finie, Keycloak redémarre sans la surcharge, et le port se referme :
 
 ```sh
 docker compose -f compose.prod.yaml up --detach --wait keycloak
+```
+
+Une machine qui bannit des adresses referme sans aucun `-f`, `COMPOSE_FILE` nommant ses fichiers :
+
+```sh
+docker compose up --detach --wait keycloak
 ```
 
 ## Mettre à jour

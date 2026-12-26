@@ -6,7 +6,9 @@
 # Keycloak 26.8.3, Caddy 2.11.9 — and read back in the journal, as fail2ban 1.1.0 presents them:
 # "<machine> <tag>[<pid>]: " and the line. The visitor came from a network of the ranges kept for
 # documentation; the name of the machine alone was changed. In what they typed, 192.0.2.66 is the
-# address the visitor tries to have banned: no filter ever reads it.
+# address the visitor tries to have banned: no filter ever reads it. "a disabled account" was
+# written the same day by the image of Keycloak of the repository alone, started for the trial with
+# its log in the journal, the address of the visitor given by X-Forwarded-For.
 #
 # `bans`: the jail that counts the line, and the address it counts it for; absent, none does.
 
@@ -67,7 +69,13 @@ text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:55,405 WARN  [org.k
 
 [[line]]
 what = "an account already locked"
+bans = { keycloak = "203.0.113.3" }
 text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:34:18,990 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="2fe4a176-7649-4459-beb1-481154e0ca80", ipAddress="203.0.113.3", error="user_temporarily_disabled", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="qX0e6p0yUfU3ke26IqK8G8M3", username="admin@waterfall.test"'''
+
+[[line]]
+what = "a disabled account"
+bans = { keycloak = "203.0.113.3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 03:15:36,693 WARN  [org.keycloak.events] (executor-thread-1) type="LOGIN_ERROR", realmId="0b65d60a-96f9-4547-806e-749a2e66e4fc", realmName="waterfall", clientId="waterfall-front", userId="8fdea19b-6b65-49d9-82e2-0786cfd12acb", ipAddress="203.0.113.3", error="user_disabled", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost/auth/callback", code_id="EAnTniYa8WEw4zHmYTzEktyk", username="off@waterfall.test"'''
 
 [[line]]
 what = "a link too old"
