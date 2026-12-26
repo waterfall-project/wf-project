@@ -35,9 +35,10 @@ SLOT = (
 TARGETS = {
     "service-witness": (["service-witness"], "*--no-TTY\\ witness", "service-witness"),
     "service-reference": (["service-reference"], "*load-reference*", "service-reference"),
-    # The part branches of the measure alone: the witness freshly loaded before it is left out.
+    # The part branches of the measure alone: the witness freshly loaded before it is left out, and
+    # MAKE=false makes a sub-make fail instead of dropping and starting the platform (#7426).
     "measure-core-run": (
-        ["measure-core-run", "--old-file=measure-fresh-witness", "ONLY=branches"],
+        ["measure-core-run", "--old-file=measure-fresh-witness", "ONLY=branches", "MAKE=false"],
         "*load-branches*",
         "measure-core",
     ),
