@@ -411,10 +411,11 @@ service-witness: ## Load the witness, the examples of the contract (fixtures/api
 
 # The demonstration set (fixtures/demo), on a platform bootstrapped that holds no witness:
 # `waterfall-api load-demo` writes it, its accounts in Keycloak too, and prints the link that sets
-# the password of each account that has none; run again, it writes nothing.
+# the password of each account that has none; run again, it writes nothing. Its projects
+# (fixtures/demo/projects) are dated around the month DEMO_ANCHOR (YYYY-MM), the current one if unset.
 service-demo: ## Load the demonstration set (fixtures/demo) on the service platform, started and bootstrapped, and print the password links of its accounts
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet demo
-	@$(COMPOSE_SERVICE) run --rm --no-TTY demo
+	@$(COMPOSE_SERVICE) run --rm --no-TTY demo$(if $(DEMO_ANCHOR), waterfall-api load-demo --anchor $(DEMO_ANCHOR))
 
 # The reference set of WF-QUA-0040 (US-2950), on the platform that holds the witness or not: the
 # service `witness` runs `waterfall-api load-reference` in place of `load-witness`, which the command

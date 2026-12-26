@@ -105,7 +105,7 @@ company besides), and three files of its own, read by strict models: `activities
 added to the three delivered ones (« Visiteur », which consults the reference, the portfolio and every
 project, and changes and administers nothing), and `accounts.json`, the accounts — last name, first
 name, address in `acme.example`, node, roles, named by the key of a role of the file or of a delivered
-one (`administrator`, `project_manager`, `manager`). Its present content is a placeholder. The command
+one (`administrator`, `project_manager`, `manager`). The command
 reads `WATERFALL_DATABASE_URL`, the role of the service, `WATERFALL_DEMO_PATH`, the directory of the
 description, and reaches Keycloak: the service account creates the accounts, the client of the
 bootstrap (`WATERFALL_INSTALLATION_CLIENT_SECRET`) makes their links. Under an advisory lock of its
@@ -122,6 +122,29 @@ a password, its address and the link that sets it, valid until it is used; the l
 ceases to be valid. The service Compose offers it (service `demo`, `make service-demo`), the
 production one does not. `backend/tests/test_demo.py` tries it, an identity provider played in place
 of Keycloak.
+
+**The projects of the demonstration.** `fixtures/demo/projects/` describes one project per file, read
+by strict models (`waterfall.demo.project_format`): its key and seed, its identity (label, client,
+description, activity code, code given at creation or at the order — `code_at` —, inflation, win
+probability), its creation and the start of its planning, its contributors by address, its
+subprojects (code `<code>/<key>`), its work breakdown, its timelines, then its history, dated and
+ordered events: `offer` (a round of offer, a marked revision that bears its assumptions), `order`
+(the last marked revision becomes the reference), `review` (a monthly review: changes, risks, actual
+costs), `amendment` (a differential opened, filled, merged), `draft` (a revision left open) and
+`exit`. A change adds, removes or sets a task, replaces its lines or reestimates one of them; a risk
+is declared with its own estimate, reviewed, dismissed or occurred. The dates are relative to a month
+of anchor (`{"month": -3, "day": "first_monday"}`), by default the last month whose first Monday has
+passed, `load-demo --anchor YYYY-MM` (`make service-demo DEMO_ANCHOR=YYYY-MM`) imposing it; `{mois}`
+in the name or the description of a revision and `{fin}` in that of a task are replaced. The
+progress, the remaining to commit and the actual costs of each review are derived from the dates the
+engine computes (`project_tracking`): a task finished is completed, a task started is so to its share
+of the working days, the costs of labour follow that share and the purchases fall at completion, with
+a spread drawn from the seed. Before anything is written, every file is judged: years of the grid of
+rates (`demo_anchor_out_of_rates`), events in the past (`demo_anchor_in_the_future`), keys named
+(`demo_project_names_unknown`). Each project is written in one transaction, its identifiers in its
+own series; a project held is skipped, even under another anchor, and a loading stopped is taken up
+at the next one. `backend/tests/test_demo_projects.py` tries it on the two projects of
+`backend/tests/demo_projects/`.
 
 **The reference set (EP-13, US-2950).** `waterfall-api load-reference` loads the reference data set of
 WF-QUA-0040: the witness first, as `load-witness` loads it (or nothing, on a platform that holds

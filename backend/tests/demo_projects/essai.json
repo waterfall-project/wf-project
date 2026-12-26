@@ -1,0 +1,807 @@
+{
+ "summary": "Projet d'essai de la démonstration : chaque point du format.",
+ "value": {
+  "key": "essai",
+  "seed": 11,
+  "project": {
+   "label": "Projet d'essai",
+   "client": "Client fictif",
+   "description": "Un projet court qui exerce le format.",
+   "activity": "DA",
+   "code": "DA.9001",
+   "code_at": "order",
+   "inflation_rate": "0.02",
+   "win_probability": "0.5"
+  },
+  "created": {
+   "month": -9,
+   "day": 1
+  },
+  "planning_start": {
+   "month": -6,
+   "day": "first_monday"
+  },
+  "contributors": [
+   {
+    "email": "claire.besson@acme.example",
+    "kind": "project_manager"
+   },
+   {
+    "email": "karim.benali@acme.example",
+    "kind": "contributor"
+   },
+   {
+    "email": "visiteur@acme.example",
+    "kind": "contributor"
+   }
+  ],
+  "subprojects": [
+   {
+    "key": "SYS",
+    "label": "Systèmes"
+   },
+   {
+    "key": "ELE",
+    "label": "Électronique"
+   },
+   {
+    "key": "LOG",
+    "label": "Logiciel"
+   }
+  ],
+  "work_packages": [
+   {
+    "key": "wp",
+    "label": "Réalisation",
+    "order_items": [
+     {
+      "key": "poste",
+      "label": "Calculateur",
+      "deliverables": [
+       "Dossier de définition",
+       "Prototype"
+      ]
+     }
+    ]
+   }
+  ],
+  "timelines": [
+   {
+    "key": "jalons",
+    "label": "Jalons contractuels"
+   }
+  ],
+  "events": [
+   {
+    "type": "offer",
+    "at": {
+     "month": -8,
+     "day": "first_monday"
+    },
+    "name": "Offre v1",
+    "description": "Hypothèses : carte neuve.",
+    "changes": [
+     {
+      "op": "add",
+      "task": {
+       "key": "kom",
+       "label": "Lancement (KOM)",
+       "milestone": true,
+       "inscriptions": [
+        {"kind": "timeline", "timeline": "jalons"}, {"kind": "milestone_tracking"}
+       ],
+       "produces": [
+        "Plan de management"
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "spec",
+       "label": "Spécification"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "exi",
+       "label": "Exigences",
+       "parent": "spec",
+       "duration": "20d",
+       "links": [
+        {
+         "after": "kom"
+        }
+       ],
+       "order_item": "poste",
+       "description": "Entrées : Plan de management",
+       "produces": [
+        "STB"
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ING-EXI",
+         "hours": "120",
+         "subproject": "SYS"
+        },
+        {
+         "key": "q",
+         "label": "Qualité projet",
+         "role": "ING-QPROJ",
+         "hours": "14",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "arch",
+       "label": "Architecture",
+       "parent": "spec",
+       "duration": "20d",
+       "links": [
+        {
+         "after": "exi"
+        }
+       ],
+       "produces": [
+        "Dossier d'architecture"
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ARCH-SYS",
+         "hours": "100",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "pdr",
+       "label": "PDR",
+       "milestone": true,
+       "links": [
+        {
+         "after": "arch"
+        }
+       ],
+       "inscriptions": [
+        {"kind": "timeline", "timeline": "jalons"}, {"kind": "milestone_tracking"}
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "dev",
+       "label": "Développement"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "carte",
+       "label": "Carte",
+       "parent": "dev",
+       "duration": "30d",
+       "links": [
+        {
+         "after": "pdr"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ING-CARTE",
+         "hours": "200",
+         "subproject": "ELE"
+        },
+        {
+         "key": "proto",
+         "label": "Composants du prototype",
+         "category": "ACH-COMP",
+         "unit_disbursement": "4000",
+         "quantity": "1",
+         "subproject": "ELE"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "soft",
+       "label": "Logiciel",
+       "parent": "dev",
+       "duration": "40d",
+       "links": [
+        {
+         "after": "pdr"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "DEV",
+         "hours": "300",
+         "subproject": "LOG"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "banc",
+       "label": "Banc de test",
+       "parent": "dev",
+       "duration": "20d",
+       "links": [
+        {
+         "after": "carte"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ING-IVV",
+         "hours": "80",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "commande",
+       "label": "Commande de la carte sur étagère",
+       "parent": "dev",
+       "milestone": true,
+       "links": [
+        {
+         "after": "pdr"
+        }
+       ],
+       "description": "AR reçu le {fin} — délai 6 semaines"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "livraison",
+       "label": "Livraison de la carte sur étagère",
+       "parent": "dev",
+       "milestone": true,
+       "links": [
+        {
+         "after": "commande",
+         "lag": "6w"
+        }
+       ],
+       "lines": [
+        {
+         "key": "carte",
+         "label": "Carte sur étagère",
+         "category": "ACH-COTS",
+         "unit_disbursement": "9000",
+         "quantity": "2",
+         "subproject": "ELE"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "st",
+       "label": "Sous-traitance du boîtier"
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "stspec",
+       "label": "Spécification fournisseur",
+       "parent": "st",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "pdr"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ING-EXI",
+         "hours": "40",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "stconsult",
+       "label": "Consultation",
+       "parent": "st",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "stspec"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ING-EXI",
+         "hours": "16",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "stsign",
+       "label": "Contractualisation",
+       "parent": "st",
+       "milestone": true,
+       "links": [
+        {
+         "after": "stconsult"
+        }
+       ],
+       "lines": [
+        {
+         "key": "p",
+         "label": "Boîtier — 20 %",
+         "category": "ST-ETU",
+         "unit_disbursement": "2000",
+         "quantity": "1",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "stpdr",
+       "label": "PDR fournisseur",
+       "parent": "st",
+       "milestone": true,
+       "links": [
+        {
+         "after": "stsign",
+         "lag": "4w"
+        }
+       ],
+       "lines": [
+        {
+         "key": "p",
+         "label": "Boîtier — 25 %",
+         "category": "ST-ETU",
+         "unit_disbursement": "2500",
+         "quantity": "1",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "strec",
+       "label": "Recette fournisseur",
+       "parent": "st",
+       "milestone": true,
+       "links": [
+        {
+         "after": "stpdr",
+         "lag": "8w"
+        }
+       ],
+       "lines": [
+        {
+         "key": "p",
+         "label": "Boîtier — 55 %",
+         "category": "ST-ETU",
+         "unit_disbursement": "5500",
+         "quantity": "1",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "integ",
+       "label": "Intégration",
+       "duration": "20d",
+       "links": [
+        {
+         "after": "soft"
+        },
+        {
+         "after": "banc"
+        },
+        {
+         "after": "livraison"
+        },
+        {
+         "after": "strec"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ING-IVV",
+         "hours": "150",
+         "subproject": "SYS"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "recette",
+       "label": "Recette",
+       "milestone": true,
+       "links": [
+        {
+         "after": "integ"
+        }
+       ],
+       "inscriptions": [
+        {"kind": "timeline", "timeline": "jalons"}, {"kind": "milestone_tracking"}
+       ]
+      }
+     }
+    ],
+    "risks": [
+     {
+      "op": "declare",
+      "key": "appro",
+      "label": "Retard du composant principal",
+      "description": "Composant à long délai.",
+      "mitigation": "Commande anticipée.",
+      "probability": "0.4",
+      "provision_task": "recette",
+      "subproject": "ELE",
+      "tasks": [
+       {
+        "key": "r1",
+        "label": "Substitution du composant",
+        "duration": "10d",
+        "links": [
+         {
+          "after": "pdr"
+         }
+        ],
+        "lines": [
+         {
+          "key": "h",
+          "label": "Travaux",
+          "role": "ING-CARTE",
+          "hours": "80",
+          "subproject": "ELE"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "declare",
+      "key": "format",
+      "label": "Format de boîtier",
+      "description": "Tenue thermique.",
+      "mitigation": "Calcul anticipé.",
+      "probability": "0.3",
+      "provision_task": "recette",
+      "tasks": [
+       {
+        "key": "r2",
+        "label": "Reprise thermique",
+        "duration": "5d",
+        "links": [
+         {
+          "after": "pdr"
+         }
+        ],
+        "lines": [
+         {
+          "key": "h",
+          "label": "Travaux",
+          "role": "ING-CALC",
+          "hours": "40",
+          "subproject": "SYS"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "offer",
+    "at": {
+     "month": -7,
+     "day": "first_monday"
+    },
+    "name": "Offre v2",
+    "description": "Hypothèses : carte réutilisée, banc supprimé.",
+    "changes": [
+     {
+      "op": "remove",
+      "task": "banc"
+     },
+     {
+      "op": "lines",
+      "task": "carte",
+      "lines": [
+       {
+        "key": "h",
+        "label": "Travaux",
+        "role": "ING-CARTE",
+        "hours": "120",
+        "subproject": "ELE"
+       },
+       {
+        "key": "proto",
+        "label": "Composants du prototype",
+        "category": "ACH-COMP",
+        "unit_disbursement": "4000",
+        "quantity": "1",
+        "subproject": "ELE"
+       }
+      ]
+     }
+    ],
+    "risks": [
+     {
+      "op": "review",
+      "key": "format",
+      "probability": "0",
+      "state": "dismissed"
+     },
+     {
+      "op": "declare",
+      "key": "compat",
+      "label": "Compatibilité de la carte réutilisée",
+      "description": "Interfaces anciennes.",
+      "mitigation": "Essais précoces.",
+      "probability": "0.5",
+      "provision_task": "recette",
+      "tasks": [
+       {
+        "key": "r3",
+        "label": "Adaptation des interfaces",
+        "duration": "10d",
+        "links": [
+         {
+          "after": "pdr"
+         }
+        ],
+        "lines": [
+         {
+          "key": "h",
+          "label": "Travaux",
+          "role": "ING-CARTE",
+          "hours": "60",
+          "subproject": "ELE"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "order",
+    "at": {
+     "month": -6,
+     "day": "first_monday",
+     "hour": 8
+    }
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -5,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Démarrage.",
+    "cost_factor": "0.98"
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -4,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Glissement de l'architecture ; sous-tâches logicielles.",
+    "changes": [
+     {
+      "op": "set",
+      "task": "arch",
+      "duration": "25d"
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "softihm",
+       "label": "Écran de maintenance non prévu",
+       "parent": "soft",
+       "duration": "10d",
+       "links": [
+        {
+         "after": "pdr"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "DEV",
+         "hours": "60",
+         "subproject": "LOG"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "softbase",
+       "label": "Socle logiciel",
+       "parent": "soft",
+       "duration": "40d",
+       "links": [
+        {
+         "after": "pdr"
+        }
+       ]
+      }
+     }
+    ],
+    "risks": [
+     {
+      "op": "review",
+      "key": "appro",
+      "probability": "0.3"
+     }
+    ]
+   },
+   {
+    "type": "amendment",
+    "at": {
+     "month": -4,
+     "day": 20
+    },
+    "label": "Avenant n°1",
+    "name": "Avenant n°1",
+    "description": "Liaison chiffrée ajoutée.",
+    "changes": [
+     {
+      "op": "add",
+      "task": {
+       "key": "chiffre",
+       "label": "Liaison chiffrée",
+       "parent": "dev",
+       "duration": "20d",
+       "links": [
+        {
+         "after": "pdr"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "DEV",
+         "hours": "120",
+         "subproject": "LOG"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -3,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Réestimation du logiciel.",
+    "changes": [
+     {
+      "op": "estimate",
+      "task": "integ",
+      "line": "h",
+      "hours": "180",
+      "reason": "Intégration plus longue que prévu"
+     }
+    ],
+    "cost_factor": "1.02"
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -2,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Un risque survient.",
+    "risks": [
+     {
+      "op": "occur",
+      "key": "appro"
+     },
+     {
+      "op": "review",
+      "key": "compat",
+      "probability": "0.2"
+     }
+    ]
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -1,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Suivi.",
+    "risks": [
+     {
+      "op": "review",
+      "key": "compat",
+      "probability": "0",
+      "state": "dismissed"
+     }
+    ]
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": 0,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Suivi."
+   },
+   {
+    "type": "draft",
+    "at": {
+     "month": 0,
+     "day": "first_monday",
+     "hour": 12
+    }
+   }
+  ]
+ }
+}

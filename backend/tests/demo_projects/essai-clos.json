@@ -1,0 +1,134 @@
+{
+ "summary": "Projet d'essai clos : code à la création, sortie.",
+ "value": {
+  "key": "essai-clos",
+  "seed": 12,
+  "project": {
+   "label": "Projet court clos",
+   "client": "Client fictif",
+   "description": "Clos, code donné à la création.",
+   "activity": "EN",
+   "code": "EN.9002",
+   "code_at": "creation",
+   "inflation_rate": "0",
+   "win_probability": "0.9"
+  },
+  "created": {
+   "month": -9,
+   "day": 20
+  },
+  "planning_start": {
+   "month": -7,
+   "day": "first_monday"
+  },
+  "contributors": [
+   {
+    "email": "mathieu.lacroix@acme.example",
+    "kind": "project_manager"
+   },
+   {
+    "email": "visiteur@acme.example",
+    "kind": "contributor"
+   }
+  ],
+  "events": [
+   {
+    "type": "offer",
+    "at": {
+     "month": -8,
+     "day": "first_monday"
+    },
+    "name": "Offre v1",
+    "description": "Offre unique.",
+    "changes": [
+     {
+      "op": "add",
+      "task": {
+       "key": "kom",
+       "label": "Lancement",
+       "milestone": true
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "etude",
+       "label": "Étude",
+       "duration": "15d",
+       "links": [
+        {
+         "after": "kom"
+        }
+       ],
+       "lines": [
+        {
+         "key": "h",
+         "label": "Travaux",
+         "role": "ING-EXI",
+         "hours": "60"
+        }
+       ]
+      }
+     },
+     {
+      "op": "add",
+      "task": {
+       "key": "fin",
+       "label": "Recette",
+       "milestone": true,
+       "links": [
+        {
+         "after": "etude"
+        }
+       ],
+       "lines": [
+        {
+         "key": "f",
+         "label": "Déplacements",
+         "category": "FR-DEPL",
+         "unit_disbursement": "500",
+         "quantity": "1"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "type": "order",
+    "at": {
+     "month": -7,
+     "day": "first_monday",
+     "hour": 8
+    }
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -6,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Étude terminée."
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -5,
+     "day": "first_monday"
+    },
+    "name": "Revue de {mois}",
+    "description": "Clôture."
+   },
+   {
+    "type": "exit",
+    "at": {
+     "month": -5,
+     "day": 20
+    },
+    "state": "completed",
+    "reason": "Recette prononcée."
+   }
+  ]
+ }
+}

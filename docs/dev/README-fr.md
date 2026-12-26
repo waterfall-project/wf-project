@@ -106,8 +106,7 @@ les taux par défaut (`waterfall.demo.activities`) ; `access_roles.json`, les r�
 d'habilitation ajoutés aux trois livrés (« Visiteur », qui consulte le référentiel, le portefeuille
 et les projets, tous, et ne modifie ni n'administre rien), et `accounts.json`, les comptes — nom,
 prénom, adresse en `acme.example`, nœud de rattachement, rôles, nommés par la clé d'un rôle du
-fichier ou d'un rôle livré (`administrator`, `project_manager`, `manager`). Son contenu actuel est un
-bouchon. La commande lit `WATERFALL_DATABASE_URL`, le rôle du service, `WATERFALL_DEMO_PATH`, le
+fichier ou d'un rôle livré (`administrator`, `project_manager`, `manager`). La commande lit `WATERFALL_DATABASE_URL`, le rôle du service, `WATERFALL_DEMO_PATH`, le
 répertoire de la description, et joint Keycloak : le compte de service crée les comptes, le client de
 l'amorçage (`WATERFALL_INSTALLATION_CLIENT_SECRET`) fait leurs liens. Sous un verrou consultatif à
 elle, elle crée les comptes chez le fournisseur d'identité, puis écrit tout en une transaction,
@@ -123,6 +122,30 @@ sur sa sortie, pour chaque compte sans mot de passe, son adresse et le lien qui 
 jusqu'à son emploi ; le lien précédent cesse alors de valoir. Le Compose de service l'offre (service
 `demo`, `make service-demo`), celui de production non. `backend/tests/test_demo.py` l'éprouve, un
 fournisseur d'identité joué à la place de Keycloak.
+
+**Les projets de la démonstration.** `fixtures/demo/projects/` décrit un projet par fichier, lu par
+des modèles stricts (`waterfall.demo.project_format`) : sa clé et sa graine, son identité (libellé,
+client, description, code d'activité, code donné à la création ou à la commande — `code_at` —,
+inflation, probabilité de gain), sa création et le début de son planning, ses contributeurs par
+adresse, ses sous-projets (code `<code>/<clé>`), son lotissement, ses échéanciers, puis son histoire,
+des événements datés et ordonnés : `offer` (un tour d'offre, une révision marquée qui porte ses
+hypothèses), `order` (la dernière révision marquée devient la référence), `review` (une revue
+mensuelle : changements, risques, coûts réels), `amendment` (un différentiel ouvert, rempli,
+fusionné), `draft` (une révision laissée ouverte) et `exit`. Un changement ajoute, retire ou modifie
+une tâche, remplace ses lignes ou réestime l'une d'elles ; un risque est déclaré avec son devis
+propre, réexaminé, écarté ou survenu. Les dates sont relatives à un mois d'ancrage (`{"month": -3,
+"day": "first_monday"}`), par défaut le dernier mois dont le premier lundi est passé,
+`load-demo --anchor AAAA-MM` (`make service-demo DEMO_ANCHOR=AAAA-MM`) l'imposant ; `{mois}` dans le
+nom ou la description d'une révision et `{fin}` dans celle d'une tâche sont remplacés. L'avancement,
+le reste à engager et les coûts réels de chaque revue se déduisent des dates que le moteur calcule
+(`project_tracking`) : une tâche finie est terminée, une tâche commencée l'est à sa part des jours
+ouvrés, les coûts de main-d'œuvre suivent cette part et les achats tombent à l'achèvement, avec une
+dispersion tirée de la graine. Avant d'écrire quoi que ce soit, tous les fichiers sont jugés : années
+de la grille des taux (`demo_anchor_out_of_rates`), événements passés (`demo_anchor_in_the_future`),
+clés nommées (`demo_project_names_unknown`). Chaque projet s'écrit en une transaction, ses
+identifiants dans sa propre série ; un projet présent est passé, même sous un autre ancrage, et un
+chargement interrompu reprend au suivant. `backend/tests/test_demo_projects.py` l'éprouve sur les
+deux projets de `backend/tests/demo_projects/`.
 
 **Le jeu de référence (EP-13, US-2950).** `waterfall-api load-reference` charge le jeu de données de
 référence de WF-QUA-0040 : le témoin d'abord, comme `load-witness` le charge (ou rien, sur une
