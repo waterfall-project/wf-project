@@ -300,6 +300,22 @@ service. *Contrôle* : `tests/test_plans_by_the_index.py` et `tests/test_categor
 les requêtes tenues ; pour une requête nouvelle, la revue. Le recensement de décembre 2026 est dans
 les notes d'US-5520 (`docs/roadmap/EP-49-constats-restants-avant-ep-40.md`).
 
+### Une copie vérifie ses clés étrangères sans leurs valeurs
+
+Une clé étrangère se vérifie ligne à ligne, par une requête que PostgreSQL planifie avec les valeurs
+de la ligne. Une copie écrit une structure qui vient de naître, donc absente des statistiques. Quand
+les valeurs fréquentes de `structure_id` couvrent toute la colonne — selon l'échantillon
+d'`ANALYZE` —, le planificateur croit cette structure vide, et cherche chaque nœud par l'index de la
+structure plutôt que par sa clé : chaque ligne relit toutes celles déjà copiées (#7517).
+
+**Le remède.** Un `INSERT … SELECT` dont les lignes citent des nœuds copiés s'envoie dans
+`planned_with`, sous `KEYS_WITHOUT_VALUES` : le plan sans les valeurs compte une structure de taille
+moyenne, et prend la clé. Il ne connaît plus la longueur des tableaux d'un `unnest` non plus, et en
+croise deux par une boucle : tout ce que la copie donne tient donc dans un seul tableau de colonnes.
+
+*Contrôle* : `tests/test_copies_by_the_key.py`, qui compte les lignes lues et non une durée ; pour
+une copie nouvelle, la revue.
+
 ### Verrous
 
 - Une écriture qui dépend de l'état d'une ligne partagée la verrouille **avant** de la lire
