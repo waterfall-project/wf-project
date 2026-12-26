@@ -892,6 +892,12 @@ Réveils de plus dus à #7385, sur les 266 lots : `tools` 212 puis 246 (34 de pl
 (huit de plus, tous par `deploy/**`), les autres familles inchangées. Le front lit aussi
 `fixtures/planning/label_ink_cases.json`, que #7385 ne nommait pas : ajouté.
 
+*Mesure de #7466 (US-5580/L7, 2026-12-26).* La même simulation, rejouée avec le code du lot, retrouve les
+mêmes 266 lots, dont les 40 qui touchent `shared`. Une modification de `generated` n'y réveille plus que
+ses lecteurs, `repo`, `tools` et `contract` : 11,6 familles par lot, contre 12,9 après L5 et 14 avant, et
+**quinze lots allégés** au lieu de six. Les neuf de plus (#7216, #7160, #7032, #6983, #6885, #6836, #6743,
+#6489, #6388) en réveillent huit chacun, dix pour #6983.
+
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 
 ---

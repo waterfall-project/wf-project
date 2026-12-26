@@ -304,6 +304,15 @@ def judged(repository: Path) -> Path:
             [],
             id="the order of shared",
         ),
+        pytest.param(('"make inventory"', '"make other"'), ["check-contract"], id="generated"),
+        pytest.param(
+            (
+                '"fixtures/**"]\ntarget = "check-back"\n\n[[generated]]\npaths = [',
+                '"new/**"]\ntarget = "check-back"\n\n[[generated]]\npaths = ["new.md", ',
+            ),
+            ["check-contract", "check-back"],
+            id="generated and a family",
+        ),
     ],
 )
 def test_a_change_of_the_declaration_wakes_the_families_it_declares_otherwise(
@@ -330,7 +339,6 @@ def test_a_change_of_the_declaration_wakes_the_families_it_declares_otherwise(
     [
         pytest.param('["Makefile", ', "[", id="shared"),
         pytest.param(', "tools/paths.toml"]', "]", id="the declaration out of shared"),
-        pytest.param('"make inventory"', '"make other"', id="generated"),
         pytest.param('["legacy/**"]', '["**"]', id="exceptions"),
         pytest.param('["backend/tests/**"]', '["backend/**"]', id="tests"),
         pytest.param(CONTRACT, "", id="a family gone"),
@@ -353,6 +361,42 @@ def test_a_rule_common_to_the_families_wakes_them_all(
     assert targets == [*ALWAYS, *(["check-contract"] if after == "[families.api]" else [])]
     assert paths.DECLARED_IN in said
     assert "left to the CI" in said
+
+
+@pytest.mark.story("US-5580")
+def test_a_common_rule_changed_with_generated_wakes_them_all(
+    judged: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # [US-5580] #7466: only `generated` changed alone, or with the families, spares any.
+    text = JUDGED.replace('"make inventory"', '"make other"').replace('["legacy/**"]', '["**"]')
+    (judged / paths.DECLARED_IN).write_text(text)
+    assert selected(capsys) == ([*ALWAYS, "check-contract", "check-back"], "")
+
+
+@pytest.mark.story("US-5580")
+def test_a_family_that_does_not_read_generated_wakes_by_the_other_paths_changed(
+    judged: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (judged / paths.DECLARED_IN).write_text(JUDGED.replace('"make inventory"', '"make other"'))
+    (judged / "backend").mkdir()
+    (judged / "backend" / "a.py").write_text("")
+    assert selected(capsys) == ([*ALWAYS, "check-contract", "check-back"], "")
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Grown(paths.Declaration):
+    """The declaration with a table added to it one day."""
+
+    added: tuple[str, ...] = ()
+
+
+@pytest.mark.story("US-5580")
+def test_a_table_added_to_the_declaration_wakes_every_family_without_being_named() -> None:
+    read = paths.parse(JUDGED)
+    before = Grown(read.shared, read.families, read.generated, read.tests, read.exceptions)
+    after = dataclasses.replace(before, added=("rule",))
+    assert changes.selected(after, before, [paths.DECLARED_IN]) == (read.families, [])
+    assert changes.selected(before, before, [paths.DECLARED_IN])[0] != read.families
 
 
 @pytest.mark.story("US-5580")
@@ -422,16 +466,19 @@ def test_the_two_declarations_are_those_of_the_ends_the_paths_are_compared_betwe
     assert selected(capsys, "HEAD") == ([*ALWAYS, "check-contract"], "")
 
 
-def weakened(declaration: paths.Declaration) -> Iterator[tuple[paths.Declaration, str | None]]:
-    """Yield the declaration with one thing less at a time, and the family that relied on it.
+def weakened(
+    declaration: paths.Declaration,
+) -> Iterator[tuple[paths.Declaration, frozenset[str] | None]]:
+    """Yield the declaration with one thing less at a time, and the families that relied on it.
 
     None for what they all rely on. The fields are read from the class: one added is held too.
     """
     for field in dataclasses.fields(declaration):
         entries = getattr(declaration, field.name)
+        relying = changes.GENERATED_READERS if field.name == "generated" else None
         for entry in entries:
             kept = tuple(each for each in entries if each != entry)
-            yield dataclasses.replace(declaration, **{field.name: kept}), None
+            yield dataclasses.replace(declaration, **{field.name: kept}), relying
     for family in declaration.families:
         others = tuple(
             dataclasses.replace(family, paths=tuple(each for each in family.paths if each != path))
@@ -443,22 +490,24 @@ def weakened(declaration: paths.Declaration) -> Iterator[tuple[paths.Declaration
             dataclasses.replace(family, always=not family.always),
         ):
             families = tuple(changed if each == family else each for each in declaration.families)
-            yield dataclasses.replace(declaration, families=families), family.name
+            yield dataclasses.replace(declaration, families=families), frozenset({family.name})
 
 
 @pytest.mark.story("US-5580")
 def test_no_change_of_the_declaration_weakens_a_check_without_waking_the_family_it_serves() -> None:
     # [US-5580] #6997: whatever is taken out of tools/paths.toml, the family that relied on it runs,
-    # all of them for a common rule; and the tools family, whose tests hold the file, always does.
+    # all of them for a common rule, its readers for `generated` (#7466); and the tools family,
+    # whose tests hold the file, always does.
     before = paths.read()
-    taken: set[str | None] = set()
+    taken: set[frozenset[str] | None] = set()
     for after, relying in weakened(before):
         woken = {family.name for family in changes.selected(after, before, [paths.DECLARED_IN])[0]}
-        expected = {relying, "tools"} if relying else {family.name for family in after.families}
+        expected = relying or {family.name for family in after.families}
         assert expected - {"tools"} <= woken, relying
         assert "tools" in woken or "tools" not in {family.name for family in after.families}
         taken.add(relying)
-    assert taken == {None, *(family.name for family in before.families)}
+    alone = {frozenset({family.name}) for family in before.families}
+    assert taken == {None, changes.GENERATED_READERS, *alone}
 
 
 def family_accesses(root: Path) -> set[str]:

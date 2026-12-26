@@ -4409,12 +4409,14 @@ The families, the paths that wake them, the generated paths and those of the tes
 declared in `tools/paths.toml`, and nowhere else. A path of `shared` — the
 Makefile, `ci.yml`, the declaration itself and the code that reads it — wakes every
 family. The declaration is judged by what changes in it (US-5580): compared with the one at the merge
-base, it wakes only the families whose table changes, and `tools`, whose tests hold it. It wakes them
-all when `shared` or a common rule (`generated`, `tests`, `exceptions`) changes, when a family is gone
+base, it wakes only the families whose table changes, and `tools`, whose tests hold it; when
+`generated` changes, the families whose checks read it are added, `repo`, `tools` and `contract`,
+which `tools/tests/test_generated_readers.py` finds in the code. It wakes them
+all when `shared` or a common rule (`tests`, `exceptions`) changes, when a family is gone
 or renamed, and when the earlier declaration is absent or no longer reads. A comment, or the order of
 the paths of a family or of `shared`, wakes only `tools`, and `repo`, which always runs; the order in
-`generated`, `tests` and `exceptions` does count, and wakes every family. The rest of the tools wakes the families that use them: each names
-among its paths its workflow, the local actions it takes, the modules of `wftools` its checks run,
+`tests` and `exceptions` does count, and wakes every family, and in `generated`, its three readers.
+The rest of the tools wakes the families that use them: each names among its paths its workflow, the local actions it takes, the modules of `wftools` its checks run,
 the thresholds, the tolerances and the rules they read, and the files its tests compare.
 `tools/tests/test_families.py` holds them against the Makefile, the workflows and the
 Playwright harness, imports included: a module run by a family, or a file of thresholds or of a test it

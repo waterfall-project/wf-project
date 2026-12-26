@@ -17,7 +17,15 @@ from urllib.parse import urlencode
 import pytest
 from test_chartupgrade import OF_BRANCH, OF_N, Cluster, a_pod, upgrade_on
 
-from wftools import REPOSITORY, chartconsole, chartload, charttrial, chartupgrade, upgradeknown
+from wftools import (
+    REPOSITORY,
+    chartconsole,
+    chartload,
+    chartreplacement,
+    charttrial,
+    chartupgrade,
+    upgradeknown,
+)
 from wftools.chartload import ANSWERED, LED_TO_SIGN_IN, SIGNED_OUT, Tally
 from wftools.charttrial import Trial
 from wftools.production import Answer, Browser, Platform, ProductionError
@@ -264,6 +272,35 @@ def test_an_entry_admits_the_cache_unavailable_while_redis_is_replaced_then_its_
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
     known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+    assert signed.again == [charttrial.ADMIN] * 3
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.story("US-5590")
+def test_a_cache_back_after_the_passage_alone_is_admitted_by_the_sessions_then_lost(
+    tmp_path: Path, signed: Signed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # [US-5590] #7469: every request of the passage finds the cache unavailable; those still held
+    # after it find their session lost, and count as following it and outnumbering it.
+    tallies: list[Tally] = []
+
+    @contextmanager
+    def requests_held(*_: object) -> Generator[Tally]:
+        tallies.append(Tally(sent=chartload.LEAST, failed=[CACHE, CACHE]))
+        yield tallies[-1]
+
+    def hold_after(tally: Tally) -> None:
+        tally.sent += chartload.LEAST
+        tally.failed += [LOST] * 3
+
+    def windows_of(*_: object) -> list[chartreplacement.Window]:
+        return [chartreplacement.Window("redis", 0.0, 1.0)]
+
+    monkeypatch.setattr(chartload, "requests_held", requests_held)
+    monkeypatch.setattr(chartreplacement, "windows_of", windows_of)
+    monkeypatch.setattr(chartreplacement, "hold_after", hold_after)
+    known_upgrade(RedisCluster(), tmp_path, (REDIS,)).hold({})
+    assert [len(tally.failed) for tally in tallies] == [5] * 3
     assert signed.again == [charttrial.ADMIN] * 3
 
 

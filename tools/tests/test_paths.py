@@ -128,6 +128,9 @@ def test_a_star_stays_within_a_directory() -> None:
         ('shared = "Makefile"\n', "shared: needs a list of paths"),
         ('[families.x]\ntarget = "t"\npaths = "a/**"\n', "family x: needs a list of paths"),
         ('[families.x]\ntarget = "t"\npaths = ["a", 1]\n', "family x: needs a list of paths"),
+        # [US-5580] #7465: one of its letters is `*`, which matches every file of the root.
+        ('[[generated]]\npaths = "a/**"\nby = "b"\n', "generated entry 1: needs a list of paths"),
+        ('[[exceptions]]\npaths = "a/**"\nreason = "r"\n', "exception 1: needs a list of paths"),
     ],
 )
 def test_a_malformed_declaration_is_refused(text: str, message: str) -> None:
