@@ -11,6 +11,7 @@ on a true one by ``backend/tests/test_keycloak_mail_server.py``, and the chart's
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from typing import TYPE_CHECKING, Any
@@ -248,7 +249,15 @@ def test_the_notices_say_the_setting_and_no_longer_promise_the_console() -> None
         assert "pas pris en charge" in notice
     for elsewhere in (said, section(release, "Mise à jour depuis 0.4.0")):
         assert "« Mettre à jour »" in elsewhere
-    assert 'get realms/waterfall --fields "smtpServer(*)"' in section(compose, "Mettre à jour")
+    # No cluster plays the reading under Helm : it is the one the step of the Compose plays.
+    assert read_in_the_container(said) == read_in_the_container(section(compose, "Mettre à jour"))
+
+
+def read_in_the_container(notice: str) -> str:
+    """Return the script of the ``bash -c`` by which a section of a notice reads the mail server."""
+    (script,) = re.findall(r"bash -c '([^']*)'", notice)
+    assert '--fields "smtpServer(*)"' in script
+    return str(script)
 
 
 def read_by_compose(tmp_path: Path, written: list[str]) -> list[str]:
