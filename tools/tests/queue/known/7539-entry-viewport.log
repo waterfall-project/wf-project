@@ -1,0 +1,31 @@
+2026-12-26T21:38:42.7796301Z   1) [chromium] › e2e/entry.spec.ts:140:1 › enters a whole line of the estimate without the mouse — label, role, quantity, effort —, and the last cell validated places the cursor on the next row [WF-IHM-0040-A] 
+2026-12-26T21:38:42.7797248Z 
+2026-12-26T21:38:42.7797442Z     Error: expect(locator).toBeInViewport() failed
+2026-12-26T21:38:42.7797764Z 
+2026-12-26T21:38:42.7798475Z     Locator:  getByRole('treegrid', { name: 'Grille de devis' }).getByRole('row').and(getByRole('treegrid', { name: 'Grille de devis' }).locator('[aria-rowindex="9"]')).getByRole('gridcell').nth(2)
+2026-12-26T21:38:42.7799430Z     Expected: in viewport
+2026-12-26T21:38:42.7799735Z     Received: viewport ratio 0
+2026-12-26T21:38:42.7800044Z     Timeout:  10000ms
+2026-12-26T21:38:42.7800224Z 
+2026-12-26T21:38:42.7800320Z     Call log:
+2026-12-26T21:38:42.7801539Z       - Expect "toBeInViewport" getByRole('treegrid', { name: 'Grille de devis' }).getByRole('row').and(getByRole('treegrid', { name: 'Grille de devis' }).locator('[aria-rowindex="9"]')).getByRole('gridcell').nth(2) with timeout 10000ms
+2026-12-26T21:38:42.7803209Z       - waiting for getByRole('treegrid', { name: 'Grille de devis' }).getByRole('row').and(getByRole('treegrid', { name: 'Grille de devis' }).locator('[aria-rowindex="9"]')).getByRole('gridcell').nth(2)
+2026-12-26T21:38:42.7806411Z         23 × locator resolved to <td data-row="7" tabindex="0" data-column="label" data-slot="table-cell" aria-keyshortcuts="Shift+F10 Alt+- Alt+Plus Alt+*" class="border-b px-2 align-middle whitespace-nowrap overflow-hidden text-ellipsis outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sticky z-10 border-r bg-card group-hover/row:bg-row-hover">…</td>
+2026-12-26T21:38:42.7807943Z            - unexpected value "viewport ratio 0"
+2026-12-26T21:38:42.7808122Z 
+2026-12-26T21:38:42.7808126Z 
+2026-12-26T21:38:42.7808246Z       186 |   const next = cellAt(grid, LINE + 1, at.label);
+2026-12-26T21:38:42.7808540Z       187 |   await expect(next).toBeFocused();
+2026-12-26T21:38:42.7808809Z     > 188 |   await expect(next).toBeInViewport();
+2026-12-26T21:38:42.7809058Z           |                      ^
+2026-12-26T21:38:42.7809311Z       189 |   // The four cells written, one after the other.
+2026-12-26T21:38:42.7809611Z       190 |   await expect.poll(() => writes.length).toBe(4);
+2026-12-26T21:38:42.7810126Z       191 |   // The line as the server last answered it — the fake back keeps nothing of what it is sent —,
+2026-12-26T21:38:42.7810782Z         at /__w/wf-project/wf-project/frontend/e2e/entry.spec.ts:188:22
+2026-12-26T21:38:42.7811102Z 
+2026-12-26T21:38:42.7816458Z   1 failed
+2026-12-26T21:38:42.7817853Z     [chromium] › e2e/entry.spec.ts:140:1 › enters a whole line of the estimate without the mouse — label, role, quantity, effort —, and the last cell validated places the cursor on the next row [WF-IHM-0040-A] 
+2026-12-26T21:38:42.7818755Z   11 skipped
+2026-12-26T21:38:42.7818949Z   175 passed (3.8m)
+2026-12-26T21:38:42.8064561Z make: *** [Makefile:1026: e2e] Error 1
+2026-12-26T21:38:42.8113743Z ##[error]Process completed with exit code 2.

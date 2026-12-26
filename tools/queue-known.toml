@@ -881,3 +881,17 @@ job = '^keycloak-image$'
 message = 'Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT'
 frequency = "1 passage, le 2026-12-26 (51974300872, job 160696478064, file d'`epic/EP-49`, pr-7505, `keycloak-image`, étape `actions/upload-artifact` : contenu transféré à 16:21:28, échec à 16:23:43, 2 min 15 après « Finalizing artifact upload »)"
 cause = "hypothèse : le service d'artefacts de GitHub ou le réseau du runner est passagèrement indisponible ; ni l'un ni l'autre n'est établi"
+
+# La saisie d'une ligne entière du devis, dont la cellule de la ligne suivante prend le focus et reste
+# hors de la fenêtre (#7539, récurrence de #5859). Le titre reconnaît le parcours, dont la ligne a
+# bougé de 141 à 140 ; le message exige un ratio nul, pour qu'une cellule en partie visible, absente
+# ou sans focus reste « à classer ».
+[[known]]
+class = "known flakiness"
+family = "la saisie d'une ligne entière du devis, la ligne suivante hors de la fenêtre"
+issue = "#7539"
+job = '^e2e / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/entry\.spec\.ts:\d+ enters a whole line of the estimate without the mouse\b'
+message = 'toBeInViewport\(\) failed[\s\S]*Received: viewport ratio 0(?![.\d])'
+frequency = "2 passages (47692898443, le 2026-12-06, file d'`epic/EP-35`, pr-5855, #5859 ; 52011633457, le 2026-12-26, job 160815848270, file d'`epic/EP-49`, pr-7530)"
+cause = "hypothèse : sous la charge de la file, la grille virtualisée ne ramène pas dans la fenêtre la cellule qui a reçu le focus"
