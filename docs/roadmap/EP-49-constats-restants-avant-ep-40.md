@@ -58,6 +58,9 @@ ce qu'il touche est dans `main`.
 - #7479, relevé par US-5640 : l'entrée « Provision » du glossaire, que la notion « Provision et
   réserve » de l'aide cite, dit encore qu'un risque survenu ou écarté n'en porte plus ; l'auteur la
   porte à la même révision, et la notion la suit (décision du 2026-12-26) ;
+- la part de spécification de #7499 : les deux phrases qui font régler l'annuaire, le fournisseur
+  externe et les comptes techniques « dans la console du fournisseur » ; l'auteur les porte à la
+  même révision, et US-5680 écrit la page des gestes (décision du 2026-12-26) ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
@@ -145,6 +148,11 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7415 | rien ne bannit une adresse qui accumule les échecs de connexion ; le filtre fail2ban de la notice ne vaut que pour la maquette (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5610 |
 | #7460 | le mot de passe de Grafana s'essaie en authentification Basic sur `/grafana/api`, hors de toute prison (relevé par US-5610, 2026-12-26) | US-5610 |
 | #7497 | `/grafana/metrics` se lit sans authentification à travers la porte (relevé par US-5610b, 2026-12-26) | US-5650 |
+| #7517 | la désignation du calendrier par défaut dépasse 15 s, et `reference-resources.spec.ts:128` échoue dans la file (relevé par US-5620b, 2026-12-26) | US-5660 |
+| #7500 | quatre commentaires parlent encore de la console de Keycloak, et la lecture de la messagerie sous Helm n'est pas jouée (relevé par US-5620b) | US-5670 |
+| #7506 | deux corrections de la page d'anonymisation ne sont pas entièrement tenues par un test (relevé par US-5620b) | US-5670 |
+| #7507 | des pages nomment les objets du chart d'après la release seule (relevé par US-5620b) | US-5670 |
+| #7499 | l'annuaire, le fournisseur externe et les comptes techniques se règlent « dans la console du fournisseur », qui ne s'ouvre pas (relevé par US-5620b) | US-5680 pour la page ; la spécification hors de l'EPIC |
 | #7449 | la porte de la maquette (`compose.demo.yaml`) voit un visiteur en IPv6 sous la passerelle de Docker (relevé par US-5600) | US-5610 |
 | #7461 | après un redémarrage, une adresse bannie peut passer si fail2ban démarre avant Docker (relevé par US-5610) | US-5610 |
 | #7462 | le `compose.override.yaml` de la copie externe n'est pas chargé par les commandes de sa page (relevé par US-5610) | US-5610 |
@@ -187,6 +195,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7416 | trois tests de la place de la légende citent une exigence qu'ils n'éprouvent peut-être pas (relevé par US-5560/L3, 2026-12-25) | US-5560 |
 | #7430 | `legend.dom.test.ts`, le test de la légende des courbes à chaque largeur dépasse 15 s dans la file (relevé par US-5580/L1, 2026-12-25) | US-5560 |
 | #7486 | `test_workbook_apart.py` dépasse sa borne de dix secondes sur un poste chargé (relevé par US-5620, 2026-12-26) | US-5560 |
+| #7498 | `test_workbook_apart.py`, la lecture qui a rendu ses lignes dispose d'une seconde, marge non mesurée sous charge (relevé par US-5560/L6, 2026-12-26) | US-5560 |
 | #7334 | `make measure-core` échoue à écrire son rapport JSON dans un worktree neuf | US-5570 |
 | #7335 | `make service-reference` sur une plateforme non amorcée se dit « database unavailable » | US-5570 |
 | #7409 | `make service-witness` et `load-branches`, sur une plateforme non amorcée, se disent encore « database unavailable » (relevé par US-5570, 2026-12-25) | US-5570 |
@@ -206,6 +215,9 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7469 | l'essai de mise à jour compte parmi les sessions perdues celles des requêtes tenues après le passage (relevé par US-5590/L3, 2026-12-26) | US-5580 |
 | #7482 | le test des lecteurs de `generated` ne suit pas une fonction de module de `paths.py` (relevé par US-5580/L7, 2026-12-26) | US-5580 |
 | #7490 | le gain de la quatrième part des tests des outils n'est pas établi (relevé par US-5580/L6, 2026-12-26) | US-5580 |
+| #7501 | la reconnaissance des chemins engendrés recompile ses 528 motifs à chaque chemin (relevé par US-5580/L8, 2026-12-26) | US-5580 |
+| #7502 | chaque processus des tests des outils paie la première génération du faux back (relevé par US-5580/L8) | US-5580 |
+| #7514 | `keycloak-image` échoue quand le service d'artefacts de GitHub ne répond pas à la finalisation (relevé par US-5580/L8) | US-5580 |
 | #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
 | #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
@@ -412,6 +424,8 @@ module à elle.
    levée. Un lot dont la pull request est ouverte n'est pas élargi.
 8. US-5650, les métriques de Grafana, jamais avec le lot « b » d'US-5600, qui touche les mêmes
    fichiers du Compose (#7497, 2026-12-26).
+9. US-5660 à US-5680, les constats du 2026-12-26 au soir : US-5670 et US-5680 après le lot « b »
+   d'US-5620, qui écrit les mêmes pages, et jamais ensemble.
 
 ### Décisions
 
@@ -726,7 +740,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
 - **statut** : fini
-- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416, #7430, #7486
+- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416, #7430, #7486, #7498
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
 
@@ -745,10 +759,18 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US (#7261) : `test_audit_columns.py` porte la marque de ce qu'il affirme, et le tri de `listProjects` par `updated_at` est éprouvé dans les deux sens.
 - propre à l'US (#7253, décision de l'auteur du 2026-12-25) : les dix tests du back que le palier avertit « Slow test not marked heavy » sont marqués `heavy`, et le palier complet n'avertit plus pour aucun.
 - propre à l'US (#7486, décision de l'auteur du 2026-12-26) : les tests de `test_workbook_apart.py` bornent l'absence d'attente sans compter le démarrage du processus à part, mesuré d'abord ; la borne n'est pas simplement élargie.
+- propre à l'US (#7498, décision de l'auteur du 2026-12-26) : la part que borne la seconde de `READING` est mesurée sous charge ; si la marge est mince, le délai de la lecture est séparé de celui qui est dépassé avant la fermeture.
 
 **Notes de réalisation.** Les dix tests de #7253 sont les quatre du constat et les six de son
 complément du 2026-12-24. Trois attendent le chargement du témoin, qu'US-5370 (EP-40) raccourcit :
 EP-40 retire la marque de ceux qui repassent sous le seuil.
+
+*Mesure de #7498 (US-5560/L7, 2026-12-26).* `READING` court de « ready » reçu aux lignes rendues, sans
+le démarrage du processus à part. Avec le classeur du test, sur le poste (16 cœurs, 32 fils), elle dure
+4 ms de médiane au repos (5 au plus, 60 lectures) et, sous la couverture avec 32 boucles de calcul en
+plus, 6 ms de médiane et 18 au plus (160 lectures, charge de 27 à 36) : quelque 55 fois sous la
+seconde. La marge n'est pas mince, le test reste tel quel. `READING` n'est lue qu'une fois, à
+l'ouverture : la réduire après les lignes rendues n'aurait aucun effet.
 
 **Hors périmètre.** Une relecture de toutes les citations du dépôt. Le chargement du témoin.
 
@@ -778,7 +800,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : en cours
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490, #7501, #7502, #7514
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -806,6 +828,9 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7469, option 1, décision de l'auteur du 2026-12-26) : la docstring de `upgradeknown.py` dit que les sessions perdues des requêtes tenues après le passage comptent aussi ; le code ne change pas.
 - propre à l'US (#7482, option 1, décision de l'auteur du 2026-12-26) : le test qui tient la liste des lecteurs de `generated` suit aussi une fonction de module de `paths.py`, et sa docstring dit ce qu'il ne voit pas.
 - propre à l'US (#7490, décision de l'auteur du 2026-12-26) : le gain de la quatrième part de `tools / tests` est établi sur les passages de la file ; sans gain, on revient à trois parts ; la docstring de la collecte dit ce que `forget_generation` fait payer.
+- propre à l'US (#7501, décision de l'auteur du 2026-12-26) : la reconnaissance des chemins compile chaque motif une seule fois, avec la sémantique de `full_match` ; un test tient l'équivalence sur les motifs de `tools/paths.toml`.
+- propre à l'US (#7502, option 1, décision de l'auteur du 2026-12-26) : la première génération du faux back est profilée ; elle est accélérée si une part nette s'y prête sans changer ce qui est engendré, sinon le profil est écrit et le lot s'arrête là.
+- propre à l'US (#7514, décision de l'auteur du 2026-12-26) : l'envoi de l'artefact `keycloak-image` est retenté une fois quand sa finalisation échoue.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -1043,7 +1068,7 @@ auprès de Grafana, mais `test_grafanalive.py` le faisait : il passe par le form
 
 ## US-5620 — La messagerie du royaume se règle dans .env, sans la console de Keycloak
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7420, #7478
 - **opérations** : aucune
 - **issue** : #7433
@@ -1180,3 +1205,75 @@ d'US-5610b, qui a fermé l'authentification Basic de Grafana (#7460). L'outil de
 qu'un lot détaché par US, le constat est une US à part.
 
 **Hors périmètre.** Les autres chemins de l'API de Grafana, qu'US-5610 et son lot « b » traitent.
+
+---
+
+## US-5660 — La désignation du calendrier par défaut tient sous le délai du parcours
+
+- **statut** : à faire
+- **exigences** : aucune — #7517
+- **opérations** : aucune
+- **issue** : #7518
+
+**En tant que** développeur, **je veux** savoir pourquoi la désignation du calendrier par défaut a
+pris seize secondes dans la file, **afin qu'** un lot sans défaut ne soit pas rejeté par ce
+parcours.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7517, décision de l'auteur du 2026-12-26) : la durée de cette écriture est mesurée sur le témoin et dans plusieurs passages de la file, et ce qui a défait la correction d'US-3070/L3b est écrit dans les notes de l'US avant toute correction.
+- propre à l'US : un remède local est livré avec un test qui le tient ; si le remède est de sortir de la requête le recalcul des révisions courantes, le lot s'arrête et le chantier rejoint #6478 dans EP-40.
+- propre à l'US : le délai du parcours n'est pas élargi ; l'instabilité a son entrée dans `tools/queue-known.toml`, retirée si le remède est livré.
+
+**Notes de réalisation.** Même symptôme que #4874, fermée : l'écriture redate les structures de
+toutes les révisions courantes. Vu une fois sous cette forme (passage 51977780479).
+
+**Hors périmètre.** Le recalcul hors de la requête, que porte #6478 (EP-40).
+
+---
+
+## US-5670 — Les reliquats de Keycloak et du chart
+
+- **statut** : à faire
+- **exigences** : aucune — #7500, #7506, #7507
+- **opérations** : aucune
+- **issue** : #7519
+
+**En tant qu'** exploitant, **je veux** des pages dont les commandes trouvent leurs objets quel que
+soit le nom de ma release, et qui ne m'envoient plus à une console qui ne s'ouvre pas, **afin de**
+suivre la notice sans la corriger.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7500, décision de l'auteur du 2026-12-26) : les commentaires d'`apply-realm.sh`, de `realm-service.sh` et de `hooks.yaml` disent `kcadm.sh` et non la console ; la lecture de la messagerie sous Helm de la page de mise à jour est jouée sur un cluster.
+- propre à l'US (#7506, décision de l'auteur du 2026-12-26) : un test tient que la page d'anonymisation nomme `<release>` dans ses sélecteurs et ses commandes Helm, et que le redémarrage de Keycloak précède les commandes `kcadm`.
+- propre à l'US (#7507, décision de l'auteur du 2026-12-26) : les pages d'exploitation nomment les objets du chart par `<installation>`, défini une fois ; une commande est rejouée sur un cluster avec une release sans « waterfall » dans son nom.
+
+**Notes de réalisation.** Relevés par la revue d'US-5620b, dont la pull request était ouverte : un
+lot dont la pull request est ouverte n'est pas élargi.
+
+**Hors périmètre.** Les gestes de raccordement, qu'US-5680 écrit.
+
+---
+
+## US-5680 — Raccorder un annuaire, un fournisseur externe et déclarer un compte technique par kcadm
+
+- **statut** : à faire
+- **exigences** : aucune — #7499, part documentation
+- **opérations** : aucune
+- **issue** : #7520
+
+**En tant qu'** administrateur de l'installation, **je veux** les gestes qui raccordent un annuaire
+ou un fournisseur externe et qui déclarent un compte technique, sans la console de Keycloak,
+**afin de** faire ce que la spécification me confie.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7499, décision de l'auteur du 2026-12-26) : une page d'exploitation donne ces trois gestes par `kcadm.sh`, chacun éprouvé sur une plateforme avant d'être écrit ; la voie du chart est dite.
+- propre à l'US : un test des outils tient les commandes de la page.
+
+**Notes de réalisation.** `WF-ADM-0180` et « Compte technique » disent « dans la console du
+fournisseur » : l'auteur porte ces deux phrases à la prochaine révision de la spécification, et
+#7499 reste ouverte pour elles.
+
+**Hors périmètre.** La spécification.

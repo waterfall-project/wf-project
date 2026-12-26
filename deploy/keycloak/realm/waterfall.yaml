@@ -3,9 +3,10 @@
 
 # The realm of Waterfall, applied at each deployment by keycloak-config-cli
 # (/opt/keycloak/bin/apply-realm, #215): idempotent, and limited to what this file declares. The
-# directory federated and the external providers, which an administrator connects in the
-# console (WF-ADM-0180), are kinds of resources this file does not declare: they are neither
-# overwritten nor removed.
+# directory federated and the external providers, which an administrator connects by the
+# administration API of Keycloak, with kcadm.sh (WF-ADM-0180, docs/exploitation/
+# administrer-keycloak.md) — its console is served by no deployment —, are kinds of resources this
+# file does not declare: they are neither overwritten nor removed.
 #
 # The secrets of the clients and the addresses of the front are variables of the environment of
 # keycloak-config-cli, which it substitutes by their name (comments included: none is written
