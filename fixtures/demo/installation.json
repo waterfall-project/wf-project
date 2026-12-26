@@ -1,0 +1,9 @@
+{
+  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — la borne des avatars, seule valeur que le chargeur en lit.",
+  "value": {
+    "default_language": "fr",
+    "time_zone": "Europe/Paris",
+    "avatar_max_bytes": 2097152,
+    "external_backup_max_bytes": 21474836480
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les rôles d'habilitation ajoutés aux trois livrés ; « Visiteur » consulte tout et ne modifie rien.",
+  "value": {
+    "roles": [
+      {
+        "key": "visitor",
+        "access_role_id": "01940000-de00-7000-8000-000000000051",
+        "label": "Visiteur",
+        "permissions": [
+          "portfolio_projects.read",
+          "portfolio_workload.read",
+          "portfolio_performance.read",
+          "portfolio_cost_structure.read",
+          "portfolio_risks.read",
+          "portfolio_cost_curve.read",
+          "portfolio_pilot_health.read",
+          "cost_settings.read",
+          "resource_settings.read",
+          "risk_settings.read",
+          "indicator_settings.read",
+          "revisions.read",
+          "project_settings.read",
+          "planning.read",
+          "estimate.read",
+          "remaining.read",
+          "risks.read",
+          "actual_costs.read",
+          "project_indicators.read",
+          "lifecycle.read",
+          "all_projects_read"
+        ]
+      }
+    ]
+  }
+}

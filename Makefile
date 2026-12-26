@@ -32,7 +32,7 @@ COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/c
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
 # The profiles of the services of that file the platform starts: service-down stops them, and the
 # logs are read under them, Compose leaving out of its commands the services of a profile not given.
-SERVICE_PROFILES = e2e install witness load
+SERVICE_PROFILES = e2e install witness demo load
 COMPOSE_SERVICE_ALL = $(COMPOSE_SERVICE) $(addprefix --profile ,$(SERVICE_PROFILES))
 # The services of the tests (US-1110), under the project of the slot of the worktree.
 COMPOSE_TEST = docker compose -f deploy/compose/compose.test.yaml -p $(WATERFALL_TEST_PROJECT)
@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
-	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
+	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
 	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version release-coverage release-kubernetes release-measures release-assets check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
@@ -190,7 +190,7 @@ SLOT_SERVICE := WATERFALL_SERVICE_PROJECT WATERFALL_KEYCLOAK_IMAGE WATERFALL_OPE
 	WATERFALL_POSTGRES_PORT WATERFALL_REDIS_PORT WATERFALL_API_PORT WATERFALL_KEYCLOAK_PORT \
 	WATERFALL_MAILPIT_PORT WATERFALL_PROXY_PORT
 SLOT_PATHS := E2E_API_PORT E2E_FRONT_PORT E2E_METRICS_FRONT_PORT E2E_METRICS_PORT
-$(call slot-export,service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
+$(call slot-export,service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
 	test-keycloak e2e-service e2e-reference,$(SLOT_SERVICE))
 # e2e-down is not tolerant of a worktree without a slot, on purpose: its first command, stop-servers,
 # already stops on "run make slot" (US-1300), because without a slot there are no ports to look at and
@@ -409,6 +409,13 @@ service-witness: ## Load the witness, the examples of the contract (fixtures/api
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
 	@$(COMPOSE_SERVICE) run --rm --no-TTY witness
 
+# The demonstration set (fixtures/demo), on a platform bootstrapped that holds no witness:
+# `waterfall-api load-demo` writes it, its accounts in Keycloak too, and prints the link that sets
+# the password of each account that has none; run again, it writes nothing.
+service-demo: ## Load the demonstration set (fixtures/demo) on the service platform, started and bootstrapped, and print the password links of its accounts
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet demo
+	@$(COMPOSE_SERVICE) run --rm --no-TTY demo
+
 # The reference set of WF-QUA-0040 (US-2950), on the platform that holds the witness or not: the
 # service `witness` runs `waterfall-api load-reference` in place of `load-witness`, which the command
 # runs first itself. Taken up where it stopped, a project and a month of PRJ-001 each in a transaction
@@ -584,7 +591,7 @@ lint-compose: ## Validate the Compose files
 		WATERFALL_FRONT_CLIENT_SECRET=stand-in WATERFALL_SERVICE_CLIENT_SECRET=stand-in \
 		WATERFALL_INSTALLATION_CLIENT_SECRET=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_STORAGE_RPC_SECRET=stand-in \
-		$(COMPOSE_SERVICE_FILE) --profile e2e --profile install --profile witness config --quiet
+		$(COMPOSE_SERVICE_FILE) --profile e2e --profile install --profile witness --profile demo config --quiet
 	@WATERFALL_DOMAIN=waterfall.localhost WATERFALL_ACME_EMAIL=stand-in $(STAND_IN_DIGESTS) \
 		WATERFALL_ADMIN_EMAIL=stand-in WATERFALL_SERVER_ACTIONS_KEY=stand-in \
 		WATERFALL_CURRENCY=EUR WATERFALL_COMPANY_NAME=stand-in \

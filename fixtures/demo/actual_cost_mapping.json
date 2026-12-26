@@ -1,0 +1,59 @@
+{
+  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les intitulés des colonnes de l'extraction des coûts réels.",
+  "value": {
+    "columns": [
+      {
+        "column": "wbs_element",
+        "required": true,
+        "labels": [
+          "Elément d'OTP"
+        ]
+      },
+      {
+        "column": "document_number",
+        "required": true,
+        "labels": [
+          "Nº pièce référence"
+        ]
+      },
+      {
+        "column": "document_item",
+        "required": false,
+        "labels": [
+          "Poste"
+        ]
+      },
+      {
+        "column": "document_date",
+        "required": true,
+        "labels": [
+          "Date de la pièce"
+        ]
+      },
+      {
+        "column": "amount",
+        "required": true,
+        "labels": [
+          "Val./Devise objet"
+        ]
+      }
+    ],
+    "kept_columns": [
+      "Fournisseur",
+      "Texte de commande"
+    ],
+    "is_complete": true,
+    "missing_columns": [],
+    "lock_version": 1,
+    "audit": {
+      "created_at": "2026-01-01T09:00:00Z",
+      "created_by": {
+        "kind": "platform"
+      },
+      "updated_at": "2026-01-01T09:00:00Z",
+      "updated_by": {
+        "kind": "platform"
+      }
+    }
+  }
+}

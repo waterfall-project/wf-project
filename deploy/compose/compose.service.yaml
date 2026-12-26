@@ -386,6 +386,26 @@ services:
       postgres:
         condition: service_healthy
 
+  # The loader of the demonstration set, fixtures/demo, the reference of a fictitious company and
+  # accounts that sign in: written on a platform bootstrapped that holds no witness — then stops.
+  # Run by `make service-demo` alone, once the realm is applied; the production platform has no such
+  # service. As the role of the service; Keycloak as its service account, which creates the
+  # accounts, and as the client of the bootstrap, which makes their password links (#652).
+  demo:
+    <<: *back
+    profiles: [demo]
+    environment:
+      <<: [*back-environment, *keycloak-client-environment]
+      WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?export WATERFALL_INSTALLATION_CLIENT_SECRET}
+      WATERFALL_DEMO_PATH: /fixtures/demo
+    volumes:
+      - ../../fixtures/demo:/fixtures/demo:ro
+    command: ["waterfall-api", "load-demo"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   # The object storage (PBS-3.3): Garage on one node, its layout made at its start and the key of
   # the platform taken from the environment (garage.toml). It keeps its data in a volume, as the
   # databases do; its memory is bounded, for the machine of a demonstration (WF-CMP-0020).

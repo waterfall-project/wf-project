@@ -861,6 +861,19 @@ class WitnessSettings(PlatformSettings):
     witness_path: str = Field(min_length=1)
 
 
+class DemoSettings(KeycloakSettings):
+    """What the loader of the demonstration set reads, ``waterfall-api load-demo``.
+
+    ``database_url`` designates the role of the service; ``demo_path`` the directory of the
+    description (``fixtures/demo``). The accounts are created as the service account of the
+    realm, their links made by the client of the bootstrap, whose secret is
+    ``installation_client_secret`` (#652).
+    """
+
+    demo_path: str = Field(min_length=1)
+    installation_client_secret: SecretStr = Field(min_length=1)
+
+
 class ReferenceBackupSettings(WitnessSettings, Settings, StorageSettings):
     """What ``waterfall-api backup-reference`` reads (US-2950, #4114).
 
@@ -937,6 +950,11 @@ def load_installation_settings() -> InstallationSettings:
 def load_components_settings() -> ComponentsSettings:
     """Read the settings of the check of the components, as ``load_settings`` does."""
     return _load(ComponentsSettings)
+
+
+def load_demo_settings() -> DemoSettings:
+    """Read the settings of the loader of the demonstration set, as ``load_settings`` does."""
+    return _load(DemoSettings)
 
 
 def load_witness_settings() -> WitnessSettings:

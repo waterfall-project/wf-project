@@ -381,9 +381,14 @@ def _inscribe(
     record(session, Inscription(action, actor, audited, act.at, params=params))
 
 
-def create_role(session: Session, new: RoleWrite, act: Act) -> RoleView:
-    """Create a role with its permissions, inscribe it, and read it back."""
-    role_id = new_id()
+def create_role(
+    session: Session, new: RoleWrite, act: Act, identifier: UUID | None = None
+) -> RoleView:
+    """Create a role with its permissions, inscribe it, and read it back.
+
+    ``identifier`` is the one the demonstration set imposes; the service draws its own otherwise.
+    """
+    role_id = new_id() if identifier is None else identifier
     session.execute(
         insert(AccessRole).values(
             id=role_id,

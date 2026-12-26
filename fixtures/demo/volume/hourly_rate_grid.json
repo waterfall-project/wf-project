@@ -1,0 +1,528 @@
+{
+  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les taux horaires, de 2021 à 2030.",
+  "value": {
+    "years": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ],
+    "rows": [
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000011",
+        "code": "ING-001",
+        "label": "Ingénierie",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2021,
+            "amount": "60.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2022,
+            "amount": "61.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2023,
+            "amount": "63.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2024,
+            "amount": "64.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2025,
+            "amount": "66.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2026,
+            "amount": "67.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2027,
+            "amount": "69.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2028,
+            "amount": "70.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2029,
+            "amount": "72.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000011",
+            "year": 2030,
+            "amount": "73.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          }
+        ]
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000012",
+        "code": "PRD-001",
+        "label": "Production",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2021,
+            "amount": "45.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2022,
+            "amount": "46.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2023,
+            "amount": "48.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2024,
+            "amount": "49.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2025,
+            "amount": "51.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2026,
+            "amount": "52.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2027,
+            "amount": "54.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2028,
+            "amount": "55.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2029,
+            "amount": "57.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000012",
+            "year": 2030,
+            "amount": "58.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          }
+        ]
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000013",
+        "code": "CDP-001",
+        "label": "Conduite de projet",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2021,
+            "amount": "75.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2022,
+            "amount": "76.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2023,
+            "amount": "78.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2024,
+            "amount": "79.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2025,
+            "amount": "81.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2026,
+            "amount": "82.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2027,
+            "amount": "84.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2028,
+            "amount": "85.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2029,
+            "amount": "87.00",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01940000-de00-7000-8000-000000000013",
+            "year": 2030,
+            "amount": "88.50",
+            "audit": {
+              "created_at": "2026-01-01T09:00:00Z",
+              "created_by": {
+                "kind": "platform"
+              },
+              "updated_at": "2026-01-01T09:00:00Z",
+              "updated_by": {
+                "kind": "platform"
+              }
+            },
+            "lock_version": 1
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "limit": 500,
+      "offset": 0,
+      "total": 3
+    }
+  }
+}

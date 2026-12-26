@@ -320,6 +320,7 @@ def test_the_production_platform_offers_no_loader_of_the_witness() -> None:
     # The witness is the platform of the tests' (EP-05): a real installation holds none.
     commands = [service.get("command", []) for service in services().values()]
     assert not [command for command in commands if "load-witness" in command]
+    assert not [command for command in commands if "load-demo" in command]
 
 
 def test_the_restoration_has_a_service_of_its_own_always_started_and_the_realm_its_own() -> None:

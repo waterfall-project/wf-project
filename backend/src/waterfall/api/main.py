@@ -68,7 +68,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     The service takes no argument but ``--version``: any other one is refused with status 2, but
     ``install``, which ``waterfall.bootstrap`` takes before it (US-0420), and ``load-witness`` and
-    ``load-reference``, which ``waterfall.witness`` takes before them both (EP-05, US-2950). The
+    ``load-reference``, which ``waterfall.witness`` takes before them both (EP-05, US-2950), and
+    ``load-demo``, which ``waterfall.demo`` takes before all three. The
     settings are read here before any process starts, so that a missing one stops the service with
     status 2, naming it.
     """

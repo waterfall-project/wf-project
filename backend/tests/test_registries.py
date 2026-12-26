@@ -34,6 +34,7 @@ ENTRY_POINTS = {
     "api": "waterfall.api.app",
     "worker": "waterfall.worker.main",
     "loader": "waterfall.witness.main",
+    "demo": "waterfall.demo.main",
 }
 # The registries only the loader of the witness reads.
 WITNESS = "witness."
