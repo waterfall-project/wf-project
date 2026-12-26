@@ -461,6 +461,58 @@ describe("the evolution of an index", () => {
     },
   );
 
+  // A month's first days: the last point falls where the names of the thresholds are written.
+  it.each([
+    ["at the height of the name of watch", "0.95", 500, false, false],
+    ["at the height of that of alert", "0.85", 500, false, false],
+    ["above both names", "1.1", 500, false, true],
+    ["under both names", "0.5", 500, false, true],
+    // The foot of the plot holds the name of the curve up, onto that of a threshold near it.
+    ["on the foot of the plot, a threshold just over it", "0", 500, false, false, "0.02"],
+    ["at the height of the name of watch, in the image", "0.92", 1280, true, false],
+    ["above both names, in the image", "1.1", 1280, true, true],
+  ])(
+    "on a history of two days, its last point %s, names the curve at its end only when it covers no name of a threshold [US-5640] (#7447)",
+    (_, value, width, image, named, alert = "0.8") => {
+      const thresholds = { ...HISTORY.thresholds, cost_watch: "0.9", cost_alert: alert };
+      const curves = indexedAt(value);
+      const [first, second] = curves.indices ?? [];
+      if (first === undefined || second === undefined) {
+        throw new Error("the example has no two points");
+      }
+      const indices = [
+        {
+          ...first,
+          cost_index: { ...first.cost_index, value: { ...first.cost_index.value, value: "1" } },
+        },
+        { ...second, date: "2026-02-03" },
+      ];
+      const history = { ...HISTORY, thresholds };
+      english(<Indexed kind="cost" curves={{ ...curves, indices }} history={history} />);
+      const option = drawn.options.at(-1)?.(PALETTE, image, width);
+      const [curve] = (option?.series ?? []) as LineSeriesOption[];
+      expect(curve?.endLabel?.show).toBe(named);
+      // Unnamed, as on a narrow drawing, the margin of the name goes to the plot.
+      expect(option?.grid).toMatchObject({ right: named ? 144 : 16 });
+      // Where ECharts writes the name: 8 px past the last point of a February of 28 days, half a
+      // line of 16 px over the foot of the plot at least.
+      const plot = image ? IMAGE_PLOT : screenPlot(option);
+      const { max } = option?.yAxis as { max: number };
+      const middle = Math.max((plot * Number(value)) / max, 8);
+      const left = ((width - 48 - 144) * 2) / 28 + 8;
+      const name = { left, right: left + 128, bottom: middle - 6, top: middle + 6 };
+      const covers = geometry(option, plot).thresholds.some(({ box }) => meet(name, box));
+      expect(covers).toBe(!named);
+    },
+  );
+
+  it("names the curve at its end when its last point, at the height of a threshold's name, is past it [US-5640] (#7447)", () => {
+    english(<Indexed kind="cost" curves={indexedAt("0.95")} history={HISTORY} />);
+    const [curve] = (drawn.options.at(-1)?.(PALETTE, false, 500).series ??
+      []) as LineSeriesOption[];
+    expect(curve?.endLabel?.show).toBe(true);
+  });
+
   it("draws the curve over the names of the thresholds and under the numbers [US-5540]", () => {
     english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
     const series = lastSeries() as unknown as { z?: number; markLine?: { z?: number } }[];

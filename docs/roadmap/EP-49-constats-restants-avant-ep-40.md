@@ -1079,7 +1079,7 @@ constat est une US à part plutôt qu'un troisième lot d'US-5540.
 
 ## US-5640 — Trois reliquats du front : la connexion sans le royaume, l'aide des provisions, une courbe courte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7458, #7435, #7447
 - **opérations** : aucune
 - **issue** : #7476

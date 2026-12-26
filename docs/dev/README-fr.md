@@ -577,7 +577,8 @@ employé ou trop vieux recommence la connexion ; une connexion que le royaume re
 retour, un code refusé, un nonce faux — mène à l'accueil sans session, jamais à `/login`, que la
 session de Keycloak bouclerait, et laisse un témoin court (`__Host-wf_sign_in_refused`, quelques minutes,
 `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) qu'une connexion réussie efface (#2914). Keycloak ou
-Redis injoignable, ou Keycloak muet au-delà du délai, `/login` et `/auth/callback` mènent à
+Redis injoignable, Keycloak muet au-delà du délai, ou qui répond à l'échange du code par une erreur
+serveur (5xx, jugée à son statut seul, #7458), `/login` et `/auth/callback` mènent à
 `/login/unavailable` en oubliant le témoin `__Host-wf_session` — la page relirait sinon Redis pour
 lui —, qui dit le service injoignable et offre de recommencer vers l'écran visé, jamais à une erreur
 500 nue (#687). `/login` efface aussi le témoin `__Host-wf_session` : la déconnexion y mène sans y
