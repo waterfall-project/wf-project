@@ -32,11 +32,15 @@ from waterfall.core.access_roles.interface import (
     roles_held,
 )
 from waterfall.core.access_roles.predefined import CONSULTATION
-from waterfall.core.cost_settings.interface import read_reference_settings
+from waterfall.core.cost_settings.interface import (
+    activities_named,
+    read_reference_settings,
+    resolved_rates,
+)
 from waterfall.core.resource_settings.interface import NodeWrite, create_node
 from waterfall.core.users.interface import read_account, set_state
 from waterfall.demo import main as demo
-from waterfall.demo.description import read_description
+from waterfall.demo.description import ACTIVITIES_FILE, DemoActivities, read_description
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Base, Database, utc_now
@@ -250,6 +254,28 @@ def test_the_set_is_loaded_its_roles_and_its_accounts_read_back(
     assert roles["Visiteur"].holder_count == 1
 
 
+@pytest.mark.requirement("WF-REF-0210-A")
+def test_each_activity_bears_its_own_rates_over_the_default_ones(
+    platform: Database, service_database_url: str, provider: Provider
+) -> None:
+    assert loaded(service_database_url)[0] == 0
+    declared = Witness(DEMO, Act(None, utc_now())).read(ACTIVITIES_FILE, DemoActivities)
+    identifiers = [each.activity_id for each in declared.activities]
+    with platform.transaction() as session:
+        assert [activities_named(session, identifiers)[key].label for key in identifiers] == [
+            "Énergie",
+            "Défense / Aéronautique",
+        ]
+        for each in declared.activities:
+            for rate in each.own_rates:
+                category = rate.cost_category_id
+                for year, amount in rate.amounts.items():
+                    own = resolved_rates(session, [category], year, activity_id=each.activity_id)
+                    usual = resolved_rates(session, [category], year, activity_id=None)
+                    assert own[category] == amount != usual[category]
+    assert provider.accounts
+
+
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.usefixtures("provider")
 def test_the_visitor_consults_the_reference_the_portfolio_and_projects_and_changes_nothing(
@@ -270,6 +296,18 @@ def test_the_visitor_consults_the_reference_the_portfolio_and_projects_and_chang
     headers = bearer(realm.token(account.subject, KEY))
     assert api.get("/api/v1/reference/cost-types", headers=headers).status_code == 200
     assert api.get("/api/v1/portfolio/projects", headers=headers).status_code == 200
+    activities = api.get("/api/v1/reference/activities", headers=headers).json()["items"]
+    assert len(activities) == 2
+    energy = activities[0] if activities[0]["code"] == "ENE" else activities[1]
+    grid = api.get(
+        f"/api/v1/reference/hourly-rates?activity_id={energy['activity_id']}", headers=headers
+    )
+    assert grid.status_code == 200, grid.text
+    assert any(
+        cell is not None and cell.get("activity_id") == energy["activity_id"]
+        for row in grid.json()["rows"]
+        for cell in row["cells"]
+    )
     refused = api.post(
         "/api/v1/reference/cost-types",
         headers=headers,
@@ -324,6 +362,7 @@ def test_two_platforms_loaded_hold_the_same_data(
         assert first[name] == second[name], name
     assert first["user_account"]
     assert first["hourly_rate"]
+    assert first["activity"]
 
 
 def test_a_platform_that_holds_another_tree_is_refused_and_nothing_is_written(

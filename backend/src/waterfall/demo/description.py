@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""What the demonstration set says beside the reference: the roles it adds, and its accounts.
+"""What the set says beside the reference of the witness: activities, roles, accounts.
 
-``access_roles.json`` and ``accounts.json`` have no equivalent in the contract: they are read by
+``activities.json`` (the activities and their own rates, WF-REF-0200 and WF-REF-0210),
+``access_roles.json`` and ``accounts.json`` take no form of the contract: they are read by
 strict models, every key read and none missing, in the envelope of the other files (``value``).
 """
 
+from decimal import Decimal
 from typing import TYPE_CHECKING, Self
 from uuid import UUID
 
@@ -19,6 +21,7 @@ if TYPE_CHECKING:
 
 ROLES_FILE = "access_roles.json"
 ACCOUNTS_FILE = "accounts.json"
+ACTIVITIES_FILE = "activities.json"
 # The keys an account names the three delivered roles by; the others are declared in ROLES_FILE.
 PREDEFINED_KEYS = ("administrator", "project_manager", "manager")
 
@@ -55,8 +58,47 @@ class DemoAccounts(Strict):
     accounts: tuple[DemoAccount, ...]
 
 
+class DemoOwnRate(Strict):
+    """The own hourly rates of an activity for a category of labour, by year (WF-REF-0210)."""
+
+    cost_category_id: UUID
+    amounts: dict[int, Decimal] = Field(min_length=1)
+
+
+class DemoActivity(Strict):
+    """An activity of the set, with the rates that are its own: elsewhere, the default ones hold."""
+
+    activity_id: UUID
+    code: str = Field(min_length=1, max_length=20, pattern=r"\S")
+    label: str = Field(min_length=1, max_length=200, pattern=r"\S")
+    own_rates: tuple[DemoOwnRate, ...]
+
+
+class DemoActivities(Strict):
+    """The activities of ``activities.json``."""
+
+    activities: tuple[DemoActivity, ...]
+
+    @model_validator(mode="after")
+    def _once(self) -> Self:
+        said = {
+            "activity identifier": [each.activity_id for each in self.activities],
+            "activity code": [each.code for each in self.activities],
+            "rated category of an activity": [
+                (each.activity_id, rate.cost_category_id)
+                for each in self.activities
+                for rate in each.own_rates
+            ],
+        }
+        for what, values in said.items():
+            if len(set(values)) != len(values):
+                message = f"the demonstration set says a {what} twice"
+                raise ValueError(message)
+        return self
+
+
 class Description(Strict):
-    """The two files read together: every key an account names is a role, nothing said twice."""
+    """The roles and the accounts read together: every key named is a role, nothing said twice."""
 
     roles: tuple[DemoRole, ...]
     accounts: tuple[DemoAccount, ...]

@@ -99,7 +99,10 @@ démonstration, l'entreprise fictive Acme Inc. : ce n'est pas le témoin, qui re
 Sa description est `fixtures/demo/` : les fichiers du référentiel du témoin, sous les mêmes noms et
 dans la forme du contrat, que lisent les mêmes tranches (`waterfall.demo.loader`, qui prend celles de
 `waterfall.witness.loader` hors la chronologie, et demande en plus aux paramètres communs le nom de
-l'entreprise), et deux fichiers propres, lus par des modèles stricts : `access_roles.json`, les rôles
+l'entreprise), et trois fichiers propres, lus par des modèles stricts : `activities.json`, les activités
+(WF-REF-0200) et, pour chacune, ses taux propres (WF-REF-0210) — `own_rates`, par catégorie de
+main-d'œuvre, `amounts` par année ; ailleurs, les taux par défaut de la grille valent —, écrits après
+les taux par défaut (`waterfall.demo.activities`) ; `access_roles.json`, les rôles
 d'habilitation ajoutés aux trois livrés (« Visiteur », qui consulte le référentiel, le portefeuille
 et les projets, tous, et ne modifie ni n'administre rien), et `accounts.json`, les comptes — nom,
 prénom, adresse en `acme.example`, nœud de rattachement, rôles, nommés par la clé d'un rôle du

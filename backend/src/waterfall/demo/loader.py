@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """What the demonstration set writes in Waterfall, in one transaction, and what refuses it first.
 
-The reference first, by the slices of the witness (``witness.loader``), its chronology left out;
-then the roles the set adds and its accounts, under the identifiers the description imposes. The
-story of the projects of the set comes after them. Each slice writes nothing the platform holds
-already, as those of the witness do: a second loading writes nothing, and a platform that holds a
+The reference first, by the slices of the witness (``witness.loader``), its chronology left out,
+and the activities of the set after the default rates (``activities``); then the roles the set adds
+and its accounts, under the identifiers the description imposes. The story of the projects of the
+set comes after them. Each slice writes nothing the platform holds already, as those of the witness
+do: a second loading writes nothing, and a platform that holds a
 part of an object is refused (409 ``ALREADY_EXISTS``).
 
 A platform that holds a tree of organisation or a project, and not the tree of the set, is not one
@@ -37,6 +38,7 @@ from waterfall.core.users.interface import (
     identity_faults,
     read_account,
 )
+from waterfall.demo import activities
 from waterfall.demo.description import PREDEFINED_KEYS
 from waterfall.platform.errors import VALIDATION_FAILED, NotFoundError, UnprocessableError
 from waterfall.platform.installation import THE_ROW, Installation
@@ -67,11 +69,15 @@ _NAMED = partial(reference_settings.load, fields=(*reference_settings.SET, "comp
 
 def reference_slices() -> tuple[tuple[str, Slice], ...]:
     """Give the slices of the reference of the set, in the order of the loader of the witness."""
-    return tuple(
-        (name, _NAMED if name == "reference_settings" else load)
-        for name, load in witness_loader.SLICES
-        if name not in WITNESS_ONLY
-    )
+    slices: list[tuple[str, Slice]] = []
+    for name, load in witness_loader.SLICES:
+        if name in WITNESS_ONLY:
+            continue
+        slices.append((name, _NAMED if name == "reference_settings" else load))
+        if name == "hourly_rates":
+            # The rates the activities own stand over the default ones of the same categories.
+            slices.append(("activities", activities.load))
+    return tuple(slices)
 
 
 class PlatformRefusedError(Exception):

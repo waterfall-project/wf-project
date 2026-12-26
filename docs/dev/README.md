@@ -98,7 +98,10 @@ fictitious company Acme Inc.: it is not the witness, which stays the data of the
 description is `fixtures/demo/`: the files of the reference of the witness, under the same names and
 in the form of the contract, read by the same slices (`waterfall.demo.loader`, which takes those of
 `waterfall.witness.loader` but the chronology, and asks the shared settings for the name of the
-company besides), and two files of its own, read by strict models: `access_roles.json`, the roles
+company besides), and three files of its own, read by strict models: `activities.json`, the activities
+(WF-REF-0200) and, for each, its own rates (WF-REF-0210) — `own_rates`, by category of labour,
+`amounts` by year; elsewhere the default rates of the grid hold —, written after the default rates
+(`waterfall.demo.activities`); `access_roles.json`, the roles
 added to the three delivered ones (« Visiteur », which consults the reference, the portfolio and every
 project, and changes and administers nothing), and `accounts.json`, the accounts — last name, first
 name, address in `acme.example`, node, roles, named by the key of a role of the file or of a delivered

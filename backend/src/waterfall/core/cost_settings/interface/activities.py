@@ -203,14 +203,18 @@ def _collision(
     return error
 
 
-def create_activity(session: Session, write: ActivityDraft, act: Act) -> ActivityView:
+def create_activity(
+    session: Session, write: ActivityDraft, act: Act, identifier: UUID | None = None
+) -> ActivityView:
     """Create an active activity, with a code no activity holds.
+
+    ``identifier`` is the one the demonstration set imposes; the service draws its own otherwise.
 
     A code another activity holds, deactivated or not, is refused naming it (409): the unique index
     decides when two creations meet, the second one waits for the first and is refused.
     """
     _refuse_taken(session, write.code, besides=None)
-    activity_id = new_id()
+    activity_id = new_id() if identifier is None else identifier
     try:
         with session.begin_nested():
             session.execute(

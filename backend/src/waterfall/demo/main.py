@@ -31,7 +31,7 @@ from waterfall import schema
 from waterfall.api import main as api
 from waterfall.demo import accounts as demo_accounts
 from waterfall.demo import loader
-from waterfall.demo.description import read_description
+from waterfall.demo.description import ACTIVITIES_FILE, DemoActivities, read_description
 from waterfall.platform.audit import Act
 from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Database, create_database_engine, utc_now
@@ -130,6 +130,8 @@ def _write_then_link(
 ) -> bool:
     source = Witness(directory, Act(None, utc_now()))
     description = read_description(source)
+    # Read ahead of its slice, so that a file that strays stops before the provider is asked.
+    source.read(ACTIVITIES_FILE, DemoActivities)
     with database.transaction() as session:
         missing = loader.check(session, source, description)
     provider = demo_accounts.ProviderAccounts(admin)
