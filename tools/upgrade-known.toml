@@ -25,8 +25,9 @@
 # pod, pourvu qu'une session perdue suive la dernière d'entre elles parmi les requêtes tenues, et que
 # ces redirections soient plus nombreuses qu'elles — Redis revenu, sans ses sessions, plus longtemps qu'il
 # n'a manqué. Les requêtes tenues sont celles du passage et celles tenues encore après lui
-# (wftools.chartreplacement.hold_after) : les sessions que perdent celles-ci comptent (#7469). La fenêtre du remplacement de Redis (wftools.chartreplacement) n'en admet alors aucune :
-# l'entrée les juge toutes, celles de la fenêtre comprises (#7284).
+# (wftools.chartreplacement.hold_after) : les sessions que perdent celles-ci comptent (#7469). La
+# fenêtre du remplacement de Redis (wftools.chartreplacement) n'en admet alors aucune : l'entrée les
+# juge toutes, celles de la fenêtre comprises (#7284).
 #
 # `postgres` (son `controller-revision-hash` change) — le remplacement de ce pod, dont le nouveau
 # n'a pas redémarré ; les pages du compte qui disent la base indisponible
