@@ -12,7 +12,7 @@ import json
 import sys
 from typing import TYPE_CHECKING
 
-from wftools import REPOSITORY, demodronestory, demoreference
+from wftools import REPOSITORY, demodronestory, demoreference, demostationstory
 from wftools.demodrone import RATE_YEAR
 from wftools.demojson import Writer
 
@@ -24,11 +24,13 @@ DEMO = REPOSITORY / "fixtures" / "demo"
 
 def projects() -> dict[str, str]:
     """Give the files of the projects, by their path under the set."""
-    found = demodronestory.project(Writer(RATE_YEAR))
-    document = {"summary": f"{demoreference.SUMMARY} — {found['key']}.", "value": found}
-    return {
-        f"projects/{found['key']}.json": json.dumps(document, ensure_ascii=False, indent=1) + "\n"
-    }
+    written: dict[str, str] = {}
+    for story in (demodronestory, demostationstory):
+        found = story.project(Writer(RATE_YEAR))
+        document = {"summary": f"{demoreference.SUMMARY} — {found['key']}.", "value": found}
+        name = f"projects/{found['key']}.json"
+        written[name] = json.dumps(document, ensure_ascii=False, indent=1) + "\n"
+    return written
 
 
 def files(directory: Path = DEMO) -> dict[str, str]:

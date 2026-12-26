@@ -115,7 +115,7 @@ def test_the_projects_of_the_set_are_read_and_judged() -> None:
     act = Act(None, utc_now())
     source = Witness(DEMO, act)
     judged = projects.judge(source, read_description(source), ANCHOR, utc_now())
-    assert [each.key for each in judged.projects] == ["drone"]
+    assert [each.key for each in judged.projects] == ["drone", "station"]
 
 
 def test_the_projects_are_loaded_and_read_back_by_the_api(
