@@ -882,6 +882,22 @@ message = 'Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT'
 frequency = "1 passage, le 2026-12-26 (51974300872, job 160696478064, file d'`epic/EP-49`, pr-7505, `keycloak-image`, étape `actions/upload-artifact` : contenu transféré à 16:21:28, échec à 16:23:43, 2 min 15 après « Finalizing artifact upload »)"
 cause = "hypothèse : le service d'artefacts de GitHub ou le réseau du runner est passagèrement indisponible ; ni l'un ni l'autre n'est établi"
 
+# Le téléchargement de l'artefact `keycloak-image` qui prend douze minutes : `make check-chart`,
+# à sa durée ordinaire, est alors annulé par le délai du job (#7546). Le job annulé n'a pour message
+# que l'annulation, et l'outil retire les horodatages : la durée du téléchargement n'est exprimable
+# par aucun motif. `runs` borne donc l'entrée au passage relevé ; une autre annulation de ce job
+# reste « à classer ».
+[[known]]
+class = "infrastructure"
+family = "chart / check (kind), le délai atteint après un téléchargement d'artefact lent"
+issue = "#7546"
+job = '^chart / check \(kind\)$'
+step = '^Run make check-chart$'
+message = 'The operation was canceled'
+runs = [52021907136]
+frequency = "1 passage, le 2026-12-26 (52021907136, job 160848640344, file d'`epic/EP-49`, pr-7530, `chart / check (kind)` : `actions/download-artifact` en 728 s, contre 3 à 15 s aux quatre passages précédents lus, puis `make check-chart` annulé à 1 650 s)"
+cause = "hypothèse : une lenteur passagère du service d'artefacts de GitHub ou du réseau du runner ; ni l'un ni l'autre n'est établi"
+
 # La saisie d'une ligne entière du devis, dont la cellule de la ligne suivante prend le focus et reste
 # hors de la fenêtre (#7539, récurrence de #5859). Le titre reconnaît le parcours, dont la ligne a
 # bougé de 141 à 140 ; le message exige un ratio nul, pour qu'une cellule en partie visible, absente
