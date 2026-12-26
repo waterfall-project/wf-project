@@ -63,6 +63,8 @@ paths = [
     ".gitignore",
     ".gitattributes",
     ".claude/settings.json",
+    # The rules of the deliverer, whose scratchpad of a lot a test holds (test_tracking_removal.py).
+    ".claude/agents/epic-deliverer.md",
     "backend/Dockerfile",
     "backend/.dockerignore",
     "backend/pyproject.toml",
