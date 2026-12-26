@@ -12,7 +12,7 @@ password is read in the database of Keycloak, as its API never says it. Then the
 """
 
 import re
-import subprocess
+import secrets
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,6 +26,7 @@ from witness_template import TEST_DATABASE_VARIABLE
 from waterfall.platform.database import create_database_engine, engine_url
 
 if TYPE_CHECKING:
+    import subprocess
     from collections.abc import Iterator
 
 pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
@@ -78,8 +79,8 @@ def applied_once(files: str | None = None, **server: str) -> subprocess.Complete
 
 @pytest.mark.usefixtures("platform_server")
 def test_the_realm_has_the_server_of_the_deployment_then_another_then_none() -> None:
-    # « le royaume appliqué porte le serveur, une seconde application le remplace, et un royaume sans
-    # hôte n'en porte pas »
+    # « le royaume appliqué porte le serveur, une seconde application le remplace, et un royaume
+    # sans hôte n'en porte pas »
     first = applied_once(HOST="smtp.example.test:587", REQUIRE_TLS="true", USER="u", PASSWORD=HARD)
     assert first.returncode == 0, first.stderr[-3000:]
     server = kept()
@@ -115,7 +116,8 @@ def test_the_realm_has_the_server_of_the_deployment_then_another_then_none() -> 
 @pytest.mark.usefixtures("platform_server")
 def test_a_setting_or_a_realm_refused_leaves_the_server_and_says_no_password() -> None:
     before = kept()
-    incomplete = applied_once(HOST="smtp.example.test:587", FROM="", USER="u", PASSWORD="hidden-1")
+    unsaid = secrets.token_hex(16)
+    incomplete = applied_once(HOST="smtp.example.test:587", FROM="", USER="u", PASSWORD=unsaid)
     assert incomplete.returncode == 2
     assert f"{PREFIX}FROM must be an e-mail address" in incomplete.stderr
     # A realm Keycloak refuses (400), and a file keycloak-config-cli cannot read: what they say is
@@ -126,12 +128,12 @@ def test_a_setting_or_a_realm_refused_leaves_the_server_and_says_no_password() -
         assert written.returncode == 0, written.stderr
         file = written.stdout.strip()
         try:
-            refused = applied_once(f"file:{file}", HOST="h.test:25", USER="u", PASSWORD="hidden-2")
+            refused = applied_once(f"file:{file}", HOST="h.test:25", USER="u", PASSWORD=unsaid)
         finally:
             in_realm_container("sh", "-c", GIVE_BACK, "sh", file)
         assert refused.returncode == 2, refused.stderr[-3000:]
         said += refused.stdout + refused.stderr
-    assert "hidden" not in said
+    assert unsaid not in said
     assert kept() == before
 
 
