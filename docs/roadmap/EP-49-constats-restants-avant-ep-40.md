@@ -766,7 +766,7 @@ complément du 2026-12-24. Trois attendent le chargement du témoin, qu'US-5370 
 EP-40 retire la marque de ceux qui repassent sous le seuil.
 
 *Mesure de #7498 (US-5560/L7, 2026-12-26).* `READING` court de « ready » reçu aux lignes rendues, sans
-le démarrage du processus à part. Avec le classeur du test, sur le poste à 32 cœurs, cette part dure
+le démarrage du processus à part. Avec le classeur du test, sur le poste (16 cœurs, 32 fils), elle dure
 4 ms de médiane au repos (5 au plus, 60 lectures) et, sous la couverture avec 32 boucles de calcul en
 plus, 6 ms de médiane et 18 au plus (160 lectures, charge de 27 à 36) : quelque 55 fois sous la
 seconde. La marge n'est pas mince, le test reste tel quel. `READING` n'est lue qu'une fois, à
