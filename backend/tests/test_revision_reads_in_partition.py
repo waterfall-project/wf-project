@@ -36,7 +36,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from day_indicators_support import material
-from estimate_support import Costing, Lines, costing
+from estimate_support import Costing, Lines, costing, give_a_line
 from nodes_support import Tree, inscribed, instant, mark, opened
 from planning_support import DAY, insert_task, main_structure
 from project_rows import insert_revision, projects_with_partitions
@@ -530,7 +530,7 @@ def test_the_deletion_of_the_nodes_of_a_revision_reaches_the_partition_of_its_pr
         revision_id = UUID(opened(api, each)["revision_id"])
         with owner.begin() as connection:
             project_id, main = main_structure(connection, revision_id)
-            insert_task(connection, project_id, revision_id, main)
+            give_a_line(connection, insert_task(connection, project_id, revision_id, main))
         held.append((project_id, revision_id))
     (project_id, revision_id), (other, _) = held
     with statements_of(database.engine) as sent, database.transaction() as session:
@@ -545,6 +545,11 @@ def test_the_deletion_of_the_nodes_of_a_revision_reaches_the_partition_of_its_pr
     expected = {parent: {f"{parent}_p_{project_id.hex}"} for parent in PARTITIONED_REVISED}
     joined = [found for statement, found in explained if "JOIN task" in statement]
     assert joined == [{parent: expected[parent] for parent in ("node", "task")}]
+    # The facets of the lines go by their own deletion, before their nodes.
+    lines_deleted = [
+        found for statement, found in explained if statement.startswith("DELETE FROM estimate_line")
+    ]
+    assert lines_deleted == [{"estimate_line": expected["estimate_line"]}]
     wrong = [
         f"{strays(found, expected)}\n{statement}"
         for statement, found in explained
