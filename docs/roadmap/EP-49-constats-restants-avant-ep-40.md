@@ -840,6 +840,20 @@ comprise (56). Des 37 réveils de plus de `back`, 35 viennent de `frontend/messa
 `test_cell_reading.py` ne lit que les `enums` : quatre lots seulement de ces 35 les changent (#7156, #6780,
 #6638, #6197) ; huit est le compte sur les 266 lots.
 
+*Mesure de #6997 et de #7385 (US-5580/L5, 2026-12-26).* La même simulation, avec le code du lot :
+chaque lot est jugé par sa propre déclaration, à sa base de fusion et à son bout. Sur les 40 lots qui
+touchent `shared`, 14 familles par lot avant, 12,9 après ; **six lots allégés** (#7085, #7074, #7035,
+#7000, #6886, #6189, de quatre à dix familles). C'est moins que les 11,5 familles et les 15 lots de
+l'estimation : elle ne comptait pas une modification de `generated` comme une règle commune. Or neuf
+des vingt lots qui touchent `tools/paths.toml` y déclarent ou en retirent des exemples engendrés, et
+réveillent donc tout ; sans cette règle, la simulation retrouve 11,6 familles et 15 lots. Les cinq
+autres touchent aussi le `Makefile`. L'estimation portait sur 38 lots, le relevé en compte 40 ; ces
+38 n'ont pas été retrouvés à l'identique.
+
+Réveils de plus dus à #7385, sur les 266 lots : `tools` 212 puis 246 (34 de plus), `front` 178 puis 186
+(huit de plus, tous par `deploy/**`), les autres familles inchangées. Le front lit aussi
+`fixtures/planning/label_ink_cases.json`, que #7385 ne nommait pas : ajouté.
+
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 
 ---

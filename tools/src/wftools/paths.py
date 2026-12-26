@@ -8,7 +8,7 @@ whether it is a test. They read it here, from one declaration.
 """
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
 
@@ -17,7 +17,8 @@ from wftools import REPOSITORY
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-DECLARATION = REPOSITORY / "tools" / "paths.toml"
+DECLARED_IN = "tools/paths.toml"
+DECLARATION = REPOSITORY / DECLARED_IN
 
 _TOP = {"shared", "families", "generated", "tests", "exceptions"}
 _EXCEPTION = {"paths", "reason"}
@@ -118,6 +119,34 @@ class Declaration:
             if family.always or any(family.is_touched_by(path) for path in paths)
         )
 
+    def keeps_the_rules_of(self, before: Declaration) -> bool:
+        """Whether nothing every family depends on changed since an earlier declaration.
+
+        That is all but the families themselves — a table added to the declaration one day counts
+        without being named here — and no family gone or renamed, whose checks no family of this
+        declaration would run. The order of `shared` selects nothing; elsewhere it may, and counts.
+        """
+        ours, theirs = (
+            replace(each, families=(), shared=tuple(sorted(set(each.shared))))
+            for each in (self, before)
+        )
+        kept = {family.name for family in self.families}
+        return ours == theirs and kept >= {family.name for family in before.families}
+
+    def redeclared_since(self, before: Declaration) -> frozenset[str]:
+        """Return the names of the families added or changed since an earlier declaration.
+
+        The order of the paths of a family selects nothing, and does not count.
+        """
+
+        def said(declaration: Declaration) -> set[Family]:
+            return {
+                replace(family, paths=tuple(sorted(set(family.paths))))
+                for family in declaration.families
+            }
+
+        return frozenset(family.name for family in said(self) - said(before))
+
 
 def parse(text: str) -> Declaration:
     """Read a declaration; raises DeclarationError on a key it does not know or lacks."""
@@ -133,7 +162,7 @@ def parse(text: str) -> Declaration:
         for number, entry in enumerate(data.get("exceptions", []), start=1)
     )
     return Declaration(
-        shared=tuple(data.get("shared", ())),
+        shared=_patterns(data.get("shared", []), "shared"),
         families=families,
         generated=generated,
         tests=tests,
@@ -148,22 +177,31 @@ def read(path: Path = DECLARATION) -> Declaration:
 
 def _family(name: str, entry: dict[str, Any]) -> Family:
     _only(entry, _FAMILY, f"family {name}")
-    if "target" not in entry:
+    if not isinstance(entry.get("target"), str):
         message = f"family {name} has no target"
         raise DeclarationError(message)
     always = bool(entry.get("always", False))
-    paths = tuple(entry.get("paths", ()))
+    paths = _patterns(entry.get("paths", []), f"family {name}")
     if always == bool(paths):
         message = f"family {name} needs either paths or always = true, not both"
         raise DeclarationError(message)
     return Family(name=name, target=entry["target"], paths=paths, always=always)
 
 
-def _tests(name: str, entry: Any) -> Tests:
-    items = cast("list[object]", entry) if isinstance(entry, list) else []
+def _patterns(entry: Any, where: str) -> tuple[str, ...]:
+    """Return a list of paths; a text in its place would match nothing, one letter at a time."""
+    items = cast("list[object]", entry) if isinstance(entry, list) else [None]
     patterns = tuple(item for item in items if isinstance(item, str))
-    if not patterns or len(patterns) != len(items):
-        message = f"[tests] {name}: needs a non-empty list of paths"
+    if len(patterns) != len(items):
+        message = f"{where}: needs a list of paths"
+        raise DeclarationError(message)
+    return patterns
+
+
+def _tests(name: str, entry: Any) -> Tests:
+    patterns = _patterns(entry, f"[tests] {name}")
+    if not patterns:
+        message = f"[tests] {name}: needs a list of paths that is not empty"
         raise DeclarationError(message)
     return Tests(name=name, paths=patterns)
 
