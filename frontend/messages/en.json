@@ -1214,8 +1214,8 @@
     "history": {
       "costTitle": "Evolution of the cost index",
       "scheduleTitle": "Evolution of the schedule index",
-      "costDescription": "Curve of the cost index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
-      "scheduleDescription": "Curve of the schedule index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
+      "costDescription": "Curve of the cost index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as numbered marks, the watch threshold at {watch} and the alert threshold at {alert}.",
+      "scheduleDescription": "Curve of the schedule index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as numbered marks, the watch threshold at {watch} and the alert threshold at {alert}.",
       "costFile": "cpi-evolution",
       "scheduleFile": "spi-evolution",
       "watch": "Watch threshold",
@@ -1224,6 +1224,7 @@
       "marks": "Marked revisions",
       "whole": "Whole project",
       "empty": "Nothing to draw: the earned value has no point yet.",
+      "number": "No.",
       "revision": "Revision",
       "date": "Date",
       "value": "Index",
@@ -1293,12 +1294,12 @@
       "tooltip": "What this chart shows and how it is computed.",
       "notion": "To go further, the “<link>{notion}</link>” page of the help, in the help menu of the screen, notions section.",
       "costIndex": {
-        "reads": "The cost index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are marks across the chart, named and dated. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point, and the table says so.",
+        "reads": "The cost index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are numbered marks across the chart, named and dated in the table of the marked revisions. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point, and the table says so.",
         "computed": "At each month end, it is the cumulative earned value divided by the cumulative actual cost up to that date: with an earned value of 400 against an actual cost of 500, 0.8. A month with no actual cost has no index. The figures are those of the earned value curves, computed by the service; a mark gives the indices its marking kept.",
         "notion": "Cost and schedule indices"
       },
       "scheduleIndex": {
-        "reads": "The schedule index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are marks across the chart, named and dated. Below 1, less work was done than planned at that date; a month whose index cannot be computed carries no point, and the table says so.",
+        "reads": "The schedule index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are numbered marks across the chart, named and dated in the table of the marked revisions. Below 1, less work was done than planned at that date; a month whose index cannot be computed carries no point, and the table says so.",
         "computed": "At each month end, it is the cumulative earned value divided by the cumulative planned value at the same date. A month with a planned value of zero has no index. The figures are those of the earned value curves, computed by the service; a mark gives the indices its marking kept.",
         "notion": "Cost and schedule indices"
       },

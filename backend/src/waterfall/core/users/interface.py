@@ -286,11 +286,14 @@ class AccountLabel:
 class Author:
     """The account that wrote a row, named as it is shown; the platform is no author (``None``).
 
-    An anonymised account is named by no name (``None``).
+    An anonymised account is named by no name (``None``), and has no avatar; the version of its
+    avatar stays (WF-ADM-0060, WF-ADM-0080).
     """
 
     user_id: UUID
     display_name: str | None
+    has_avatar: bool
+    avatar_version: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -402,12 +405,34 @@ def _label(account: UserAccount) -> AccountLabel:
     )
 
 
+def _author(
+    user_id: UUID,
+    first_name: str | None,
+    last_name: str | None,
+    media_type: str | None,
+    version: int,
+) -> Author:
+    # The type of the image says whether there is one, without reading it (``_accounts``).
+    return Author(
+        user_id,
+        display_name(first_name, last_name),
+        has_avatar=media_type is not None,
+        avatar_version=version,
+    )
+
+
 def read_author(session: Session, user_id: UUID | None) -> Author | None:
     """Name the author of a row, an account; ``None`` for the platform."""
     if user_id is None:
         return None
     author = session.get_one(UserAccount, user_id)
-    return Author(user_id, display_name(author.first_name, author.last_name))
+    return _author(
+        user_id,
+        author.first_name,
+        author.last_name,
+        author.avatar_media_type,
+        author.avatar_version,
+    )
 
 
 def read_authors(session: Session, user_ids: Collection[UUID]) -> dict[UUID, Author]:
@@ -417,14 +442,17 @@ def read_authors(session: Session, user_ids: Collection[UUID]) -> dict[UUID, Aut
     """
     if not user_ids:
         return {}
-    found = session.execute(
-        select(UserAccount.id, UserAccount.first_name, UserAccount.last_name).where(
-            UserAccount.id.in_(user_ids)
-        )
+    named = (
+        UserAccount.id,
+        UserAccount.first_name,
+        UserAccount.last_name,
+        UserAccount.avatar_media_type,
+        UserAccount.avatar_version,
     )
+    found = session.execute(select(*named).where(UserAccount.id.in_(user_ids)))
     return {
-        user_id: Author(user_id, display_name(first_name, last_name))
-        for user_id, first_name, last_name in found
+        user_id: _author(user_id, first_name, last_name, media_type, version)
+        for user_id, first_name, last_name, media_type, version in found
     }
 
 
@@ -676,15 +704,7 @@ def list_accounts(
 
 def _authors(session: Session, user_ids: Iterable[UUID | None]) -> dict[UUID, Author]:
     """Name the authors of rows at once; the platform, ``None``, is no author."""
-    wanted = {user_id for user_id in user_ids if user_id is not None}
-    if not wanted:
-        return {}
-    rows = session.execute(
-        select(UserAccount.id, UserAccount.first_name, UserAccount.last_name).where(
-            UserAccount.id.in_(wanted)
-        )
-    )
-    return {user_id: Author(user_id, display_name(first, last)) for user_id, first, last in rows}
+    return read_authors(session, {user_id for user_id in user_ids if user_id is not None})
 
 
 def _account(session: Session, account: UserAccount) -> Account:
