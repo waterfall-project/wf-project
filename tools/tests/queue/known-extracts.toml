@@ -300,10 +300,3 @@ log = "keycloak-warm-up-mixed.log"
 job = "keycloak-image"
 step = "Run make build-keycloak"
 run = 46200000000
-
-
-[[extract]]
-log = "known/7430-legend-timeout.log"
-job = "front / tests (2/2)"
-step = "Run make check-front-tests"
-run = 51839490897
