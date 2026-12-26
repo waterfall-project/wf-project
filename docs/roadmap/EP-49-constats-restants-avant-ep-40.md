@@ -592,7 +592,7 @@ charge — EP-40.
 
 ## US-5530 — Les parcours de la chaîne de publication résolvent le nom de leur plateforme
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7342, instabilité vue deux fois ; #7380
 - **opérations** : aucune
 - **issue** : #7361
@@ -610,6 +610,26 @@ résolution de nom incertaine sur le runner, **afin qu'** une publication ne dem
 **Notes de réalisation.** Passages 51670085657 et 51692801863, tentative 1 : six parcours en
 échec, toutes les requêtes de `apiRequestContext` refusées dès le début du jeu ; relancés, ils
 passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
+
+La cause, établie le 2026-12-25 (preuves dans #7361). La requête en échec, `context.request.post`
+(`e2e/service/realm.ts`), ne part pas du runner : avec `E2E_IMAGE`, le navigateur tourne dans
+l'image des parcours, et les requêtes de son contexte partent du serveur de Playwright, dans ce
+conteneur. Le runner, lui, résolvait le nom dans les deux passages : `release-administrator`, qui
+demande la porte depuis un worker, y réussit. L'image ne connaît les noms que par `/etc/hosts` et
+le DNS (`hosts: files dns`), et Docker lui recopie le `/etc/resolv.conf` du runner :
+`waterfall.localhost` n'y existe que si le premier serveur DNS le synthétise, comme le fait
+`systemd-resolved`. Reproduit sur un poste, le conteneur mis sur un DNS qui ne le connaît pas : le
+même message, le navigateur et le client des workers passant.
+
+Pourquoi pas toujours : une hypothèse, non prouvée sur nos runners. Une partie des runners hébergés
+met en tête de `/etc/resolv.conf` le résolveur d'un proxy de sortie (127.0.0.100, ticket 15583
+d'`actions/runner-images`, quatre runners sur quarante, à la même version d'image que la nôtre) ;
+s'il répond que `*.localhost` n'existe pas, la glibc n'interroge pas le suivant. Les journaux de nos
+passages ne montrent pas ce fichier. Le runner, lui, garderait alors le nom par sa propre
+configuration de noms (`nss-myhostname` ou `nss-resolve`), non vérifiée non plus. La correction n'en
+dépend pas : le nom de la porte n'est plus demandé au système, ni dans les workers
+(`playwright.config.ts`), ni dans le serveur de l'image (`e2e-run-server`, `Makefile`), par
+`frontend/e2e/door-name.ts`. `tools/queue-known.toml` n'avait pas d'entrée de #7342.
 
 **Hors périmètre.** Les autres jobs de la chaîne de publication.
 
@@ -740,6 +760,85 @@ croire ses relevés et de ne pas payer des passages inutiles.
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
 US-5160d (EP-39) ; `make check CHECK_SHARED=all` garde le palier entier.
+
+*Relevé de #6997 (US-5580/L4, 2026-12-25).* `wftools.changes`, sans `--local`, rejoué avec la
+déclaration du jour sur les 266 lots fusionnés du 10 au 24 décembre : 40 touchent `shared` et
+réveillent les quatorze familles. Le chemin en cause : le `Makefile` 22 fois, `tools/paths.toml` 20,
+`ci.yml` 6, `changes.py` 1, les six autres entrées jamais (un lot peut en toucher deux). Un lot est
+ici une pull request dont `git log origin/main --merges` porte, du 10 au 24 décembre inclus (temps
+universel), un commit de fusion intitulé `[US-…] … (#n)`, comptée une fois, les six reprises de `main`
+exclues : #6621, #7158, #7252, #7285 et #7321, intitulées « Reprise de main dans … », et #6790,
+« Reprise de `main` dans `epic/EP-39` … » ; ses chemins sont ceux de `git diff <fusion>^1...<fusion>^2`.
+
+| Lot | Chemin de `shared` | Familles réveillées | Sans `shared` |
+|---|---|---|---|
+| US-5160b (EP-39) | `tools/paths.toml` | 14 | 5 |
+| US-5160c (EP-39) | `ci.yml` | 14 | 4 |
+| US-5160d (EP-39) | `Makefile`, `changes.py` | 14 | 3 |
+| US-5010d (EP-39) | aucun | 3 | 3 |
+| US-4830/L2 (EP-36) | `Makefile`, `tools/paths.toml` | 14 | 5 |
+| US-4910/L2 (EP-45) | `tools/paths.toml` | 14 | 10 |
+| US-5360e (EP-48) | `Makefile`, `ci.yml` | 14 | 9 |
+
+Ce que chaque entrée protège, et pour qui :
+
+- `Makefile` : la cible de chaque famille, et `make changes` et `make gate` ;
+- `ci.yml` : le job `changes`, la condition et le palier de chaque famille, la porte ;
+- `tools/paths.toml` : les chemins de chaque famille, lus par `changes` ;
+- `changes.py` et `paths.py` : le choix des familles ; `gate.py` : le verdict sur toutes ;
+- `tools/pyproject.toml`, `tools/uv.lock`, `tools/.python-version` et `wftools/__init__.py` : le
+  projet, son interpréteur et le paquet où `changes` et `gate` s'exécutent, comme les modules des
+  contrôles de treize familles (`spec` n'en lance aucun).
+
+La liste passe de neuf à dix entrées : `tools/.python-version`, qui choisit l'interpréteur des deux
+jobs, n'y était pas et ne réveillait que `repo` et `tools`. Aucune ne sort : chacune sert à choisir
+ou à juger toutes les familles. En déplacer une dans les `paths` des familles qui s'y fient les
+nommerait toutes, ou épargnerait `spec` seule, pour des entrées qu'aucun de ces lots n'a touchées.
+`tools/tests/test_families.py` dérive désormais la liste des jobs `changes` et `gate`, de leurs
+actions locales, de leurs cibles et des imports, et refuse une entrée manquante comme une entrée qui
+reconnaît un autre fichier. Il tient aussi, famille par famille, les seuils, les tolérances et les
+règles que lisent ses contrôles, les fichiers de tests qu'elle joue — ceux que choisit la marque de
+sa recette, leurs aides et leur `conftest.py`, suivis par les imports — et les modules de `wftools`
+que ces tests prennent. Le gain est dans la granularité, non dans la liste : le `Makefile` jugé par
+cible (proposition 2 de #6997) et `tools/paths.toml` par famille, ce que cette conception ne prévoit
+pas.
+
+Les fichiers de tests relevés ainsi manquaient à deux familles. `chart` en ignorait quinze, dont
+huit qui portent ses tests : la famille `tools` écarte la marque `chart`, et un test du chart modifié
+seul ne se jouait nulle part. `keycloak` en ignorait vingt-et-un, tous des aides. S'y ajoutent
+`mirror.py` et `registry.py`, par quoi `imageguard.py` juge les images que ces tests démarrent, et,
+pour `chart`, le greffon `unexecuted.py` et `marks.py`. `contract` se réveille sur
+`docs/spec/waterfall-spec.md` : `make inventory` y confronte les exigences que cite le contrat. Trois
+exceptions sont nommées dans le test, avec leur raison : le générateur du faux back et les ports de la
+porte, que le `conftest.py` des outils importe pour d'autres tests, et `migrations`, qui ne se
+réveille pas sur les aides du test de sauvegarde qu'elle joue, par choix ; elle se réveille sur ce
+test, et sur `unexecuted.py` et `marks.py`, avec quoi il se joue.
+
+Les fichiers que ces tests comparent manquaient aussi. `tools/tests/testreadings.py` les dérive des
+expressions de chemin (`REPOSITORY / …`, `Path(__file__).parents[2] / …`, une constante d'un module
+ou d'une aide), test par test : la marque de la fonction compte, avec les fonctions, les fixtures et
+les constantes qu'elle prend. `chart` gagne cinq chemins (`Caddyfile.prod`, `drain.py` et les trois
+`Dockerfile` des images), `tools` seize (dont `docs/measures/processes.json` et cinq pages de
+`docs/exploitation/`, `mise-a-jour.md` comprise, qu'un test lit depuis US-5510, comme
+`witness/reference_load.py` depuis US-5570), `back` six (dont `compose.prod.yaml`, `prometheus-alerts.yml` et les deux
+catalogues du front). La dérivation a été confrontée aux fichiers réellement ouverts par une
+exécution entière de `make test-chart` et de `make test-tools` ; pour `back` et `keycloak`, aux seules
+expressions de leurs tests. Elle ne voit pas :
+
+- un chemin bâti d'un paramètre, de la variable d'une boucle ou d'un texte composé : les sept fichiers
+  relevés ainsi sont nommés un à un dans `READ_OTHERWISE` (`test_families.py`) ; un huitième ne serait
+  pas vu ;
+- le contenu d'un dossier qu'un test parcourt : pour `tools`, les migrations (`test_exporters.py`), le
+  témoin du back (`test_data_origin.py`), les paquets du noyau (`test_chain.py`), `docs/dev/` et
+  `docs/exploitation/` (`test_images.py`), et `backend/tests/`, que lit `test_families.py` lui-même ;
+- ce qu'un module de `wftools` ouvre pour un test, hors de `tools/` et de `docs/spec/` ;
+- les tests du front, en TypeScript.
+
+Sur les mêmes 266 lots, réveils par famille, avant le lot puis après : `back` 159 puis 196, `chart` 53
+puis 55, `keycloak` 130 puis 131, `tools` 211 puis 212, les dix autres inchangées, `migrations`
+comprise (56). Des 37 réveils de plus de `back`, 35 viennent de `frontend/messages/*.json`, dont
+`test_cell_reading.py` ne lit que les `enums` : quatre lots seulement de ces 35 les changent (#7156, #6780,
+#6638, #6197) ; huit est le compte sur les 266 lots.
 
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 
