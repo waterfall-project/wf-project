@@ -8,18 +8,21 @@ path of ``/auth`` (US-5060, ``Caddyfile.prod``). The trial asks for them as they
 spellings a server behind could read as them — a ``;`` or its ``%3B``, repeated slashes, another
 case, dots behind a prefix the door admits —, and each must answer 404 at the first request. The
 point of metrics, served on a port of its own inside the network, answers 404 too, with the error
-of the contract (TFX-09). ``wftools.production`` runs both; ``wftools.charttrial`` asks the ingress
-for the same paths, under its own rule.
+of the contract (TFX-09). The metrics of Grafana, which the door relays under /grafana, are turned
+off (US-5650): without a session, their paths send to its form. ``wftools.production`` runs the
+three; ``wftools.charttrial`` asks the ingress for the same paths, the console under its own rule.
 """
 
 import json
 from typing import TYPE_CHECKING, cast
+from urllib.parse import urljoin
 
 from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
     from wftools.production import Browser, Platform
 
+FOUND = 302
 NOT_FOUND = 404
 NOT_FOUND_CODE = "NOT_FOUND"
 HIDDEN = ("/auth/admin/", "/auth/realms/master/")
@@ -61,6 +64,11 @@ the ingress sends them to the front, or to Keycloak, which refuses each (``wftoo
 METRICS = ("/metrics", "/api/v1/metrics")
 """The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
+GRAFANA_METRICS = ("/grafana/metrics", "/grafana/metrics/plugins/prometheus")
+"""The metrics of Grafana and those of its plugins, a path of their own, which it serves without a
+session unless they are turned off (US-5650, #7497)."""
+GRAFANA_LOGIN = "/grafana/login"
+"""The form of Grafana, where it sends a request without a session for a page it does not serve."""
 
 
 def check_console_answers_not_found(browser: Browser, platform: Platform) -> None:
@@ -97,4 +105,22 @@ def check_metrics_hidden(browser: Browser, platform: Platform) -> None:
             raise ProductionError(message)
         if _code(answer.body) != NOT_FOUND_CODE:
             message = f"{path} answered {NOT_FOUND} without the NOT_FOUND of the contract"
+            raise ProductionError(message)
+
+
+def check_grafana_metrics_hidden(browser: Browser, platform: Platform) -> None:
+    """Hold that Grafana, asked through the public door without a session, serves no metrics.
+
+    It must send both paths to its form: another status than 200 would also be that of a Grafana
+    that does not answer, which proves nothing.
+    """
+    form = f"{platform.address}{GRAFANA_LOGIN}"
+    for path in GRAFANA_METRICS:
+        url = f"{platform.address}{path}"
+        answer = browser.request("GET", url)
+        location = answer.header("Location")
+        sent = None if location is None else urljoin(url, location).partition("?")[0]
+        if answer.status != FOUND or sent != form:
+            to = "" if location is None else f" to {location}"
+            message = f"{path} answered {answer.status}{to}, not {FOUND} to {GRAFANA_LOGIN}"
             raise ProductionError(message)

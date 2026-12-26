@@ -6,11 +6,12 @@ The image pinned by its digest runs with the variables GF_* and the mounts of th
 compose.prod.yaml, and a password of the test: it answers under /grafana, loads the dashboard the
 platform delivers and the one source that is Prometheus, read in HTTPS against the root of the
 platform (US-2840), and the account ``operator`` opens a session there by the form of sign-in, a
-wrong password not; no password is taken in ``Authorization: Basic`` (US-5610, #7460). It serves in
-HTTPS alone (#4508), with the certificate of a folder of the test, as the volume of its certificates
-holds the one the authority issues it; the volume trust, where the platform writes its root, is a
-folder of the test that holds one. A docker daemon and OpenSSL are needed: a test skips without
-them, and says so; the image is pulled behind ``WATERFALL_MIRROR``, as the Compose pulls it (#4321).
+wrong password not; no password is taken in ``Authorization: Basic`` (US-5610, #7460), and its own
+metrics are served to no one (US-5650, #7497). It serves in HTTPS alone (#4508), with the
+certificate of a folder of the test, as the volume of its certificates holds the one the authority
+issues it; the volume trust, where the platform writes its root, is a folder of the test that holds
+one. A docker daemon and OpenSSL are needed: a test skips without them, and says so; the
+image is pulled behind ``WATERFALL_MIRROR``, as the Compose pulls it (#4321).
 """
 
 import base64
@@ -23,6 +24,7 @@ import subprocess
 import time
 import uuid
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 import pytest
 import yaml
@@ -46,7 +48,10 @@ PHRASE = "grafana-test-only"
 SERVED = ssl.create_default_context()
 START_WITHIN = 120.0
 OK = 200
+MOVED = 301
+FOUND = 302
 UNAUTHORIZED = 401
+NOT_FOUND = 404
 BAD_REQUEST = 400
 
 
@@ -94,13 +99,26 @@ def sign_in(port: int, password: str) -> tuple[int, dict[str, str]]:
 
 
 def get(port: int, path: str, headers: dict[str, str] | None = None) -> tuple[int, Any]:
-    """Read an address of Grafana, with the headers of a session when they are given."""
+    """Read an address of Grafana, with the headers of a session if given; give its JSON, if any."""
     connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=SERVED)
     try:
         connection.request("GET", path, headers=headers or {})
         answer = connection.getresponse()
         body = answer.read()
-        return answer.status, json.loads(body) if answer.status == OK else None
+        said = answer.headers.get_content_type() == "application/json"
+        return answer.status, json.loads(body) if said and answer.status == OK else None
+    finally:
+        connection.close()
+
+
+def sent_to(port: int, path: str) -> tuple[int, str | None]:
+    """Ask an address of Grafana without a session; give its status, and where it sends."""
+    connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=SERVED)
+    try:
+        connection.request("GET", path)
+        answer = connection.getresponse()
+        answer.read()
+        return answer.status, answer.headers["Location"]
     finally:
         connection.close()
 
@@ -226,6 +244,22 @@ def test_grafana_refuses_the_right_password_out_of_its_form(grafana: int) -> Non
     until("/grafana/api/health", grafana)
     for path in ("/grafana/api/user", "/grafana/api/org", "/grafana/api/datasources"):
         assert get(grafana, path, basic(PHRASE))[0] == UNAUTHORIZED, path
+
+
+@pytest.mark.story("US-5650")
+def test_grafana_serves_its_metrics_to_no_one(grafana: int) -> None:
+    # #7497: « /grafana/metrics ne répond plus 200 sans authentification », nor the metrics of its
+    # plugins, a path of their own: it sends to its form, and with a session it knows no such page.
+    until("/grafana/api/health", grafana)
+    opened, session = sign_in(grafana, PHRASE)
+    assert opened == OK
+    for path in ("/grafana/metrics", "/grafana/metrics/plugins/prometheus"):
+        status, location = sent_to(grafana, path)
+        assert (status, str(location).partition("?")[0]) == (FOUND, "/grafana/login"), path
+        assert get(grafana, path, session)[0] == NOT_FOUND, path
+    # Out of its path, which the door never relays, it sends to the first of them.
+    status, location = sent_to(grafana, "/metrics")
+    assert (status, urlsplit(str(location)).path) == (MOVED, "/grafana/metrics")
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")

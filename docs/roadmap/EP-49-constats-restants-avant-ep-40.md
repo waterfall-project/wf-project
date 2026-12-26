@@ -153,6 +153,10 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7506 | deux corrections de la page d'anonymisation ne sont pas entièrement tenues par un test (relevé par US-5620b) | US-5670 |
 | #7507 | des pages nomment les objets du chart d'après la release seule (relevé par US-5620b) | US-5670 |
 | #7499 | l'annuaire, le fournisseur externe et les comptes techniques se règlent « dans la console du fournisseur », qui ne s'ouvre pas (relevé par US-5620b) | US-5680 pour la page ; la spécification hors de l'EPIC |
+| #7524 | changer `WATERFALL_API_PROCESSES` recrée PostgreSQL, et le contrôle des composants laisse souvent la plateforme sans API (relevé par US-5600b, 2026-12-26) | US-5690 |
+| #7527 | la version de Grafana se lit sans session à travers la porte, hors de ses métriques (relevé par US-5650) | US-5700 |
+| #7528 | des commentaires du chart nomment encore ses objets d'après la release seule (relevé par US-5670) | US-5700 |
+| #7525 | `workbook_reading.py`, la docstring dit que `READING` borne la lecture jusqu'aux pics (relevé par US-5560/L7) | US-5700 |
 | #7449 | la porte de la maquette (`compose.demo.yaml`) voit un visiteur en IPv6 sous la passerelle de Docker (relevé par US-5600) | US-5610 |
 | #7461 | après un redémarrage, une adresse bannie peut passer si fail2ban démarre avant Docker (relevé par US-5610) | US-5610 |
 | #7462 | le `compose.override.yaml` de la copie externe n'est pas chargé par les commandes de sa page (relevé par US-5610) | US-5610 |
@@ -218,6 +222,8 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7501 | la reconnaissance des chemins engendrés recompile ses 528 motifs à chaque chemin (relevé par US-5580/L8, 2026-12-26) | US-5580 |
 | #7502 | chaque processus des tests des outils paie la première génération du faux back (relevé par US-5580/L8) | US-5580 |
 | #7514 | `keycloak-image` échoue quand le service d'artefacts de GitHub ne répond pas à la finalisation (relevé par US-5580/L8) | US-5580 |
+| #7533 | `test_egress.py` tire son image sans nouvel essai, et une connexion coupée fait échouer le job (relevé par US-5670, 2026-12-26) | US-5580 |
+| #7531 | aucun test ne tient les contrôles qu'appelle le chemin principal de l'essai du chart (relevé par US-5650) | US-5580 |
 | #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
 | #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
@@ -426,6 +432,8 @@ module à elle.
    fichiers du Compose (#7497, 2026-12-26).
 9. US-5660 à US-5680, les constats du 2026-12-26 au soir : US-5670 et US-5680 après le lot « b »
    d'US-5620, qui écrit les mêmes pages, et jamais ensemble.
+10. US-5690 et US-5700, les constats du 2026-12-26 dans la nuit : US-5700 après US-5650, et jamais
+    avec US-5690, pour les fichiers du Compose.
 
 ### Décisions
 
@@ -800,7 +808,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : en cours
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490, #7501, #7502, #7514
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490, #7501, #7502, #7514, #7533, #7531
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -831,6 +839,8 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7501, décision de l'auteur du 2026-12-26) : la reconnaissance des chemins compile chaque motif une seule fois, avec la sémantique de `full_match` ; un test tient l'équivalence sur les motifs de `tools/paths.toml`.
 - propre à l'US (#7502, option 1, décision de l'auteur du 2026-12-26) : la première génération du faux back est profilée ; elle est accélérée si une part nette s'y prête sans changer ce qui est engendré, sinon le profil est écrit et le lot s'arrête là.
 - propre à l'US (#7514, décision de l'auteur du 2026-12-26) : l'envoi de l'artefact `keycloak-image` est retenté une fois quand sa finalisation échoue.
+- propre à l'US (#7533, décision de l'auteur du 2026-12-26) : la fixture de `test_egress.py` tire son image avec nouvel essai, et la forme `httpReadSeeker` de la coupure est reconnue dans les instabilités connues.
+- propre à l'US (#7531, décision de l'auteur du 2026-12-26) : un test tient chacun des contrôles qu'appelle le chemin principal de l'essai du chart.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -1184,7 +1194,7 @@ les trois constats sont réunis dans une US à un seul lot.
 
 ## US-5650 — Les métriques de Grafana ne se lisent pas à travers la porte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7497
 - **opérations** : aucune
 - **issue** : #7515
@@ -1210,7 +1220,7 @@ qu'un lot détaché par US, le constat est une US à part.
 
 ## US-5660 — La désignation du calendrier par défaut tient sous le délai du parcours
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7517
 - **opérations** : aucune
 - **issue** : #7518
@@ -1225,8 +1235,30 @@ parcours.
 - propre à l'US : un remède local est livré avec un test qui le tient ; si le remède est de sortir de la requête le recalcul des révisions courantes, le lot s'arrête et le chantier rejoint #6478 dans EP-40.
 - propre à l'US : le délai du parcours n'est pas élargi ; l'instabilité a son entrée dans `tools/queue-known.toml`, retirée si le remède est livré.
 
-**Notes de réalisation.** Même symptôme que #4874, fermée : l'écriture redate les structures de
-toutes les révisions courantes. Vu une fois sous cette forme (passage 51977780479).
+**Notes de réalisation.** Même parcours que #4874, fermée, et rien n'a défait sa correction, que
+portait en partie US-3090/L4 (#5085) et non US-3070/L3b. Elle n'explique pas à elle seule la
+baisse : le 04/12, avec elle, l'écriture prenait encore 11 à 14 s (#7517 ; passages 47305316627,
+11,2 et 12,3 s, et 47352927789, 13,5 et 14,1 s), et le commit qui a fait le reste n'est pas établi.
+
+- **Dans la file.** La seconde désignation, qui ne fait que redater, prend 4,6 à 7,8 s depuis le
+  2026-12-09, contre 12 à 18 s dans `epic/EP-30` jusqu'au 4 décembre. La première prend plus depuis
+  qu'US-4880/L2 y scinde la base qu'un avenant partage avec un devis propre (#6737) : 5,7 s dans un
+  passage qui ne l'a pas (50926718891), 8,1 à 9,3 s dans les autres, et 14,9 et 16,3 s dans les deux
+  rejetés (51243266687, le 2026-12-23, et 51977780479). Aucune requête concurrente de plus de 300 ms
+  dans ces deux-là, et un runner comparable aux autres.
+- **La cause, établie sur le témoin.** La scission copie 5 999 nœuds dans une structure absente des
+  statistiques. Quand l'échantillon d'`ANALYZE` couvre toutes les autres, PostgreSQL la croit vide,
+  et vérifie chaque clé étrangère par l'index de la structure : il relit tout ce qui est déjà copié.
+  Que ce plan ait joué dans la file reste une hypothèse, aucun plan n'y étant journalisé.
+- **Le remède.** La copie s'envoie sous `KEYS_WITHOUT_VALUES` (sql.md, « Une copie vérifie ses clés
+  étrangères sans leurs valeurs »), et `test_copies_by_the_key.py` compte les lignes relues : 4,5
+  millions sans le remède, pour mille tâches.
+- **Avant et après**, sur le poste (charge de 11 à 15), statistiques défavorables puis ordinaires :
+  première désignation 6,0 → 3,8 s et 4,3 → 3,4 s ; ouverture d'une révision de PRJ-001, qui passe
+  par la même copie, 11,7 → 3,7 s et 4,8 → 3,6 s.
+- **Ce qui reste dans la requête** : le recalcul des révisions en cours (#6478, EP-40). Avec 315
+  projets, la désignation prend encore 7 à 8 s sur le poste, dont la moitié dans les `UPDATE` des
+  tâches, envoyés un par un.
 
 **Hors périmètre.** Le recalcul hors de la requête, que porte #6478 (EP-40).
 
@@ -1277,3 +1309,50 @@ fournisseur » : l'auteur porte ces deux phrases à la prochaine révision de la
 #7499 reste ouverte pour elles.
 
 **Hors périmètre.** La spécification.
+
+---
+
+## US-5690 — Changer le nombre de processus de l'API ne laisse pas la plateforme sans API
+
+- **statut** : à faire
+- **exigences** : aucune — #7524
+- **opérations** : aucune
+- **issue** : #7534
+
+**En tant qu'** exploitant, **je veux** changer `WATERFALL_API_PROCESSES` et relancer la plateforme
+sans qu'elle reste sans API, **afin de** suivre le geste de la notice en une commande.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7524, option 1, décision de l'auteur du 2026-12-26) : le contrôle des composants réessaie, dans un délai borné, tant que Keycloak est injoignable ou répond en 5xx, et échoue aussitôt s'il est incompatible ; des tests tiennent les trois cas.
+- propre à l'US : la borne vient d'une mesure du temps que Keycloak met à se remettre, écrite dans les notes de l'US, et ne dépasse pas le délai du Job du chart.
+- propre à l'US : le geste de la notice est rejoué au moins cinq fois avant et cinq fois après la correction, sur une machine virtuelle, et le nombre d'échecs donné.
+
+**Notes de réalisation.** Mesuré par US-5600b : trois échecs sur cinq, PostgreSQL étant recréé sans
+Keycloak. La montée depuis la v0.4.0 n'est pas touchée (aucun échec sur six).
+
+**Hors périmètre.** Redémarrer Keycloak avec PostgreSQL.
+
+---
+
+## US-5700 — La version de Grafana, et deux textes faux
+
+- **statut** : à faire
+- **exigences** : aucune — #7527, #7528, #7525
+- **opérations** : aucune
+- **issue** : #7535
+
+**En tant qu'** exploitant, **je veux** qu'un visiteur sans compte ne lise pas la version de
+Grafana, et des commentaires qui disent ce que le code fait, **afin de** ne rien exposer ni lire
+de faux.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7527, décision de l'auteur du 2026-12-26) : `/grafana/api/health` ne répond pas à travers la porte, sous Compose et dans le chart, et les contrôles de santé le lisent toujours de l'intérieur ; le réglage qui cache la version est essayé, et ce que donne encore la page de connexion est écrit dans les notes de l'US.
+- propre à l'US (#7528, décision de l'auteur du 2026-12-26) : les commentaires du chart nomment ses objets par `<installation>`.
+- propre à l'US (#7525, décision de l'auteur du 2026-12-26) : la docstring de `workbook_reading.py` dit que `READING` borne la lecture de « ready » aux lignes rendues, et que `SILENCE` tient la demande des pics.
+
+**Notes de réalisation.** Relevés par les revues d'US-5650, d'US-5670 et d'US-5560/L7, hors de leur
+périmètre.
+
+**Hors périmètre.** Les autres chemins de l'API de Grafana.

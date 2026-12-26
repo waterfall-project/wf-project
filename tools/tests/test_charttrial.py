@@ -34,7 +34,7 @@ from wftools.chartrun import TrialError
 from wftools.charttrial import ADMIN, Tools, Trial, hold_the_rest
 from wftools.kubetools import Binary, ToolError
 from wftools.production import Answer, Browser, Platform, ProductionError
-from wftools.productiondoor import DISGUISED, HIDDEN
+from wftools.productiondoor import DISGUISED, GRAFANA_METRICS, HIDDEN
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -222,6 +222,33 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
     trial.hold("a@b.test")
     assert seen == [("waterfall.localhost", (*HIDDEN, *DISGUISED))]
     assert metrics == ["waterfall.localhost"]
+
+
+@pytest.mark.story("US-5650")
+def test_the_trial_asks_the_ingress_for_the_metrics_of_grafana_without_a_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    asked: list[tuple[str, Mapping[str, str]]] = []
+    status = [302]
+
+    def send(_method: str, url: str, _body: object, headers: Mapping[str, str]) -> Answer:
+        asked.append((url, headers))
+        return Answer(status[0], (("Location", "/grafana/login"),), "")
+
+    def sender(_: Platform) -> Callable[[Path], object]:
+        return lambda _ca: send
+
+    monkeypatch.setattr(charttrial, "sender", sender)
+    trial = Trial(
+        Tools(["kind"], ["kubectl"], ["helm"]), lambda _: 0, lambda _: (0, "x"), tmp_path, PLATFORM
+    )
+    trial.hold_grafana_metrics()
+    assert [url for url, _ in asked] == [f"{PLATFORM.address}{path}" for path in GRAFANA_METRICS]
+    assert not [headers for _, headers in asked if "Cookie" in headers]
+    assert "send to /grafana/login at the ingress: ok" in capsys.readouterr().out
+    status[0] = 200
+    with pytest.raises(ProductionError, match="/grafana/metrics answered 200"):
+        trial.hold_grafana_metrics()
 
 
 def _console_browser(answers: dict[str, Answer]) -> Browser:
@@ -684,6 +711,7 @@ def test_the_replay_is_played_after_the_restore_test_and_before_the_removal(
         "provide",
         "install",
         "hold",
+        "hold_grafana_metrics",
         "hold_provided",
     ):
         monkeypatch.setattr(Trial, name, _recorder(seen, name))
@@ -698,3 +726,5 @@ def test_the_replay_is_played_after_the_restore_test_and_before_the_removal(
     browser = Browser(send)
     hold_the_rest(_replay_trial(tmp_path), {}, browser, ({}, {}, "t"))
     assert seen.index("hold_restore_test") < seen.index("hold_replay") < seen.index("remove")
+    # US-5650: the chart beside the components of an operator is asked for its metrics too.
+    assert seen[-3:] == ["hold", "hold_grafana_metrics", "hold_provided"]

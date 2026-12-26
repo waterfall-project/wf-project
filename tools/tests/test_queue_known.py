@@ -78,3 +78,18 @@ def test_the_taken_port_of_the_trial_is_recognized_far_above_the_error_of_make()
     other = "\n".join(line for i, line in enumerate(text.splitlines()) if i != symptom)
     (failure,) = queue.failures_of(51408936676, job, other)
     assert catalogue.classify(failure)[0] == queue.TO_CLASSIFY
+
+
+@pytest.mark.story("US-5660")
+def test_the_default_calendar_designated_too_late_is_to_classify_again() -> None:
+    # #7517: corrected, its entry is withdrawn; the entry of #2941, which recognizes the path by its
+    # title, must not take a return of it for the state the paths share.
+    job = queue.Job(1, "service / paths (5/5)", "failure", None, None, "Run make check-service")
+    text = (EXTRACTS / "known" / "7517-default-calendar.log").read_text(encoding="utf-8")
+    catalogue = queue.read_catalogue()
+    (failure,) = queue.failures_of(51977780479, job, text)
+    assert catalogue.classify(failure)[0] == queue.TO_CLASSIFY
+    # The same wait, no designation in flight: another path wrote the default, #2941 keeps it.
+    (failure,) = queue.failures_of(51977780479, job, text.replace("Enregistrement en cours…", ""))
+    _, entry = catalogue.classify(failure)
+    assert (entry.issue if entry else None) == "#2941"

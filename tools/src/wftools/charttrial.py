@@ -111,7 +111,14 @@ from wftools.production import (
     set_password,
     sign_in,
 )
-from wftools.productiondoor import METRICS, NOT_FOUND, check_metrics_hidden
+from wftools.productiondoor import (
+    GRAFANA_LOGIN,
+    GRAFANA_METRICS,
+    METRICS,
+    NOT_FOUND,
+    check_grafana_metrics_hidden,
+    check_metrics_hidden,
+)
 from wftools.restoration_trial import access_token
 from wftools.transport import TransportError, check_clear_refused
 
@@ -524,6 +531,16 @@ class Trial:
         )
         return browser
 
+    def hold_grafana_metrics(self) -> None:
+        """Hold that the ingress gives no metrics of Grafana without a session (US-5650).
+
+        Apart from ``hold``, which an upgrade also holds its version N by: N may still serve them.
+        Grafana is ready, its deployment rolled out (``rolled_out``).
+        """
+        check_grafana_metrics_hidden(Browser(self.sender()), self.platform)
+        said = f"{' and '.join(GRAFANA_METRICS)} send to {GRAFANA_LOGIN} at the ingress"
+        print(f"  {said}: ok", flush=True)
+
     def hold_transport(self) -> None:
         """Hold that every server refuses the clear and serves in TLS, inside the cluster.
 
@@ -814,6 +831,7 @@ def hold_the_rest(
     trial.provide(drawn, given.get("WATERFALL_MIRROR", ""))
     trial.install(chartdata.provided_values(values))
     trial.hold(ADMIN)
+    trial.hold_grafana_metrics()
     trial.hold_provided()
 
 
@@ -857,6 +875,7 @@ def main(environment: Mapping[str, str] | None = None) -> int:
             trial.prepare()
             trial.install(values)
             browser = trial.hold(ADMIN)
+            trial.hold_grafana_metrics()
             trial.hold_transport()
             rediscommand.hold_cluster(_read, trial.kubectl, drawn)
             trial.hold_confined_at_start(tag)

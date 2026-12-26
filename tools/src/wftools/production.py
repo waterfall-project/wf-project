@@ -32,6 +32,8 @@ gives them; no file holds them. Then it holds that:
   themselves, HSTS first, under the certificate given, if it was;
 - the console of Keycloak and its realm master are not served (404), nor any other spelling of
   them a server behind could read as them (``wftools.productiondoor``, US-5060);
+- the metrics of Grafana are not served either: asked without a session, they send to its form
+  (US-5650);
 - the login page offers no « Mot de passe oublié », whose mail could not leave: the Compose says
   false unless the operator says otherwise (``WATERFALL_KEYCLOAK_RESET_PASSWORD``, US-5060);
 - the first administrator sets their password by the link, signs in through the front, at the root
@@ -103,10 +105,13 @@ from wftools import (
 from wftools.productioncommands import asker, reader, runner
 from wftools.productiondoor import (
     DISGUISED,
+    GRAFANA_LOGIN,
+    GRAFANA_METRICS,
     HIDDEN,
     METRICS,
     NOT_FOUND,
     check_console_answers_not_found,
+    check_grafana_metrics_hidden,
     check_metrics_hidden,
 )
 from wftools.productionmetrics import (
@@ -547,6 +552,8 @@ def trial(
         )
         check_metrics_hidden(Browser(sent), platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
+        check_grafana_metrics_hidden(Browser(sent), platform)
+        print(f"  {' and '.join(GRAFANA_METRICS)} send to {GRAFANA_LOGIN}: no metrics")
         check_no_forgotten_password(Browser(sent), platform)
         print("  the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)")
         browser = Browser(sent)
