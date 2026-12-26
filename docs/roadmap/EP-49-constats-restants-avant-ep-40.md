@@ -138,12 +138,20 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | Issue | Constat | US |
 |---|---|---|
 | #7414 | en IPv6, la plateforme Compose voit tout visiteur sous l'adresse de la passerelle Docker (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5600 |
+| #7448 | à la montée du Compose depuis la v0.4.0, le contrôle des composants échoue souvent sur Keycloak, PostgreSQL recréé (relevé par US-5600, 2026-12-25) | US-5600 |
 | #7415 | rien ne bannit une adresse qui accumule les échecs de connexion ; le filtre fail2ban de la notice ne vaut que pour la maquette (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5610 |
+| #7460 | le mot de passe de Grafana s'essaie en authentification Basic sur `/grafana/api`, hors de toute prison (relevé par US-5610, 2026-12-26) | US-5610 |
+| #7449 | la porte de la maquette (`compose.demo.yaml`) voit un visiteur en IPv6 sous la passerelle de Docker (relevé par US-5600) | US-5610 |
+| #7461 | après un redémarrage, une adresse bannie peut passer si fail2ban démarre avant Docker (relevé par US-5610) | US-5610 |
+| #7462 | le `compose.override.yaml` de la copie externe n'est pas chargé par les commandes de sa page (relevé par US-5610) | US-5610 |
+| #7453 | la page de mise à jour ne dit pas qu'une montée depuis la 0.3.0 reste arrêtée si Docker ne crée pas le réseau de la porte (relevé par US-5600) | US-5610 |
 | #7420 | la procédure « Administrer Keycloak » n'atteint pas la console, et la messagerie du royaume ne se règle que par elle (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5620 |
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
 | #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
 | #7378 | un renouvellement de jeton qui échoue pendant l'absence de PostgreSQL ferme la session (relevé par US-5510, 2026-12-25) | US-5510 |
 | #6712 | les couleurs de tâches disparues comptent dans la borne de l'arborescence et ne se retirent jamais | US-5500 |
+| #7451 | l'arborescence juge la borne de deux cents couleurs avant d'écrire, et l'élagage du service n'est pas atteint (relevé par US-5500, 2026-12-25) | US-5500 |
+| #7452 | `TaskTreePreferences.colors` ne dit pas que les couleurs d'un projet non consultable sont gardées telles quelles (relevé par US-5500) | US-5500 |
 | #7345 | le PostgreSQL du chart et celui de l'essai de restauration gardent les 64 Mio de `/dev/shm` d'un pod | US-5510 |
 | #7344 | une égalité paramétrée sur une table partitionnée par projet est estimée par la moyenne de `n_distinct` | US-5520 |
 | #7397 | la suppression des nœuds d'une révision joint les tâches sans nommer le projet, et lit toutes les partitions (relevé par US-5520, 2026-12-25) | US-5520 |
@@ -160,9 +168,11 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7442 | le trait du seuil haut peut passer dans le nom du seuil bas, sur les courbes d'indices (relevé par US-5540b, 2026-12-25) | US-5540 |
 | #7439 | à 320 px, le nom de la courbe d'indices et celui du seuil de vigilance se recouvrent (relevé par US-5540b) | US-5540 |
 | #7438 | les courbes d'indices gardent leur largeur quand la fenêtre se rétrécit à 320 px (relevé par US-5540b) | US-5630 |
+| #7458 | à la connexion, une erreur serveur de Keycloak à l'échange du code donne une erreur 500 nue au lieu de l'écran « indisponible » (relevé par US-5510b, 2026-12-25) | US-5640 |
+| #7447 | sur un historique très court, le nom de la courbe d'indices peut recouvrir ceux des seuils (relevé par US-5540b) | US-5640 |
 | #7319 | l'aide de la gestion des risques et celle des provisions situent le filtre par état hors du panneau « Filtres » | US-5550 |
 | #7390 | l'aide des risques situe mal le détail d'un risque, et dit incomplètement ce que totalisent les provisions (relevé par US-5550, 2026-12-25) | US-5550 |
-| #7435 | l'aide des risques dit qu'un risque survenu ou écarté ne porte plus de provision, et tait « Risque précédent » et « Risque suivant » (relevé par US-5550b, 2026-12-25) | US-5550 |
+| #7435 | l'aide des risques dit qu'un risque survenu ou écarté ne porte plus de provision, et tait « Risque précédent » et « Risque suivant » (relevé par US-5550b, 2026-12-25) | US-5640 |
 | #6274 | le test des comptes non locaux d'US-4390 accepte un compte absent de `listUsers` | US-5560 |
 | #7220 | `risks-service.spec.ts` cherche la gravité et la provision dans la ligne entière | US-5560 |
 | #7261 | des citations d'exigences que le test n'éprouve pas ; le tri par date de `listProjects` non éprouvé | US-5560 |
@@ -184,6 +194,10 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7402 | les essais de migrations dépassent leurs 25 minutes depuis la v0.4.0, et la file rejette tout lot qui les joue (relevé par US-5520, 2026-12-25) | US-5580 |
 | #7385 | des dossiers et des fichiers que lisent les tests de `tools` et du front ne réveillent pas leur famille (relevé par US-5580/L4, 2026-12-25) | US-5580 |
 | #7436 | en neuf parts, une part des essais de migrations prend encore 20 min 06 (relevé par US-5580/L1, 2026-12-25) | US-5580 |
+| #7457 | `tools / tests (1/3)` dépasse son délai de 20 minutes, à 96 % de ses tests (relevé par US-5500, 2026-12-25) | US-5580 |
+| #7466 | une modification de `generated` dans `tools/paths.toml` réveille toutes les familles, et réduit le gain de #6997 (relevé par US-5580/L5, 2026-12-26) | US-5580 |
+| #7465 | `paths.toml` accepte un texte à la place d'une liste dans `generated` et `exceptions` (relevé par US-5580/L5) | US-5580 |
+| #7469 | l'essai de mise à jour compte parmi les sessions perdues celles des requêtes tenues après le passage (relevé par US-5590/L3, 2026-12-26) | US-5580 |
 | #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
 | #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
@@ -383,6 +397,9 @@ module à elle.
    pas ensemble.
 4. US-5600, US-5610 et US-5620, sans ordre entre elles, une à la fois.
 5. US-5630, après le lot « b » d'US-5540, qui touche les mêmes courbes (#7438, 2026-12-25).
+6. US-5640, les reliquats du front, jamais avec US-5630 (2026-12-26). Dernier tri qui ajoute des
+   lots : un constat relevé ensuite, qui ne bloque pas la file et ne vient pas du lot lui-même,
+   reste « à trancher » pour un prochain EPIC de nettoyage (auteur, 2026-12-26).
 
 ### Décisions
 
@@ -445,8 +462,8 @@ coûts réunie d'EP-46, qui reprendra le journal des imports tel qu'il sera.
 
 ## US-5500 — Les couleurs des tâches disparues ne comptent plus dans la borne de l'arborescence
 
-- **statut** : fini
-- **exigences** : `WF-PLA-0110-A`
+- **statut** : en cours
+- **exigences** : `WF-PLA-0110-A` ; #7451, #7452
 - **opérations** : `getMe`, `updateMyPreferences`, `listNodes`
 - **issue** : #7358
 
@@ -463,7 +480,9 @@ libérer (#6712).
 - propre à l'US (décision de l'auteur du 2026-12-25) : à l'écriture des couleurs de l'arborescence d'un projet, le service retire celles dont la lignée n'est plus dans aucune révision de ce projet ; la clé réservée `project` n'est jamais retirée.
 - propre à l'US : la borne de deux cents couleurs se juge après l'élagage : deux cents couleurs gardées, dont une d'une lignée disparue, plus une couleur nouvelle, sont acceptées ; deux cent une couleurs de tâches présentes sont refusées par 422 `VALUE_TOO_LONG`, comme aujourd'hui.
 - propre à l'US : les couleurs d'un autre projet, et celles des chronologies, ne sont pas touchées par l'écriture.
-- propre à l'US : l'écran ne change pas ; la réponse à l'écriture rend les couleurs gardées après l'élagage.
+- propre à l'US : l'écran ne changeait pas à la livraison du service, et c'est ce qui laissait #6712 entier (#7451) ; la réponse à l'écriture rend les couleurs gardées après l'élagage.
+- propre à l'US (#7451, option 1, décision de l'auteur du 2026-12-26) : l'arborescence ne juge plus seule la borne : elle écrit, montre le refus 422 `VALUE_TOO_LONG` du service s'il vient, et adopte les couleurs rendues ; depuis l'écran, deux cents couleurs gardées dont une d'une lignée disparue, plus une couleur nouvelle, sont acceptées. Écartée : une lecture des préférences qui élague.
+- propre à l'US (#7452, décision de l'auteur du 2026-12-26) : les couleurs d'un projet inexistant, ou dont l'appelant ne peut pas consulter le planning, sont gardées telles qu'envoyées (`WF-ADM-0110`) ; la description de `TaskTreePreferences.colors` le dit, dans la version 1.11.0, qui n'est pas publiée.
 
 **Notes de réalisation.** `TaskTreePreferences.colors` (`docs/api/components/schemas/access.yaml`)
 est rangé par lignée (`Node.lineage_id`), que la copie d'une révision conserve. L'arbre écrit sur
@@ -673,8 +692,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5550 — L'aide des risques situe le filtre par état dans le panneau « Filtres »
 
-- **statut** : en cours
-- **exigences** : aucune — #7319, #7390, #7435
+- **statut** : fini
+- **exigences** : aucune — #7319, #7390
 - **opérations** : aucune
 - **issue** : #7363
 
@@ -687,7 +706,6 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US : les deux pages anglaises correspondantes disent de même.
 - propre à l'US : ces pages ne contredisent plus celle de FBS-4.6.1, corrigée par US-5360l.
 - propre à l'US (#7390, décision de l'auteur du 2026-12-25) : les six pages d'aide des risques disent que le détail d'un risque s'ouvre dans un volet à droite, par-dessus la page ; que les provisions totalisent les risques que retiennent la recherche et les filtres du registre ; et nomment, en le situant, le raccourci « Non réexaminés depuis le dernier marquage ».
-- propre à l'US (#7435, décision de l'auteur du 2026-12-25) : l'aide dit qu'un risque survenu ou écarté ne porte plus de ligne de provision, sa provision étant celle de la révision de référence ; et nomme « Risque précédent » et « Risque suivant » dans le détail d'un risque.
 
 **Hors périmètre.** L'écran lui-même.
 
@@ -747,7 +765,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : en cours
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -768,6 +786,10 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#6997, option B du relevé d'US-5580/L4, décision de l'auteur du 2026-12-25) : une modification de `tools/paths.toml` ne réveille que les familles dont la déclaration change — toutes, si la liste `shared` change ; le lot rejoue la simulation du relevé et donne le gain réel. Écartés : un lecteur du `Makefile` par cible, dont une erreur affaiblirait la sélection sans bruit ; les `enums` sortis des catalogues de messages, repris seulement si cette mesure le justifie.
 - propre à l'US (#7385, décision de l'auteur du 2026-12-25) : les dossiers et les fichiers que lisent les tests de `tools` et du front réveillent leur famille, ceux dont le coût se voit compris.
 - propre à l'US (#7436, décision de l'auteur du 2026-12-25) : les tests les plus longs des parts 5/9 et 6/9 des essais de migrations sont lus, et répartis entre les parts si un ordre de tirage y suffit ; sinon la marge est écrite dans le commentaire du workflow. Le délai de 25 minutes et le nombre de parts ne changent pas.
+- propre à l'US (#7457, décision de l'auteur du 2026-12-26) : `tools / tests (1/3)`, coupé à 20 minutes, reçoit le même travail : ses tests les plus longs lus, puis répartis, ou une part de plus ; le délai n'est pas relevé.
+- propre à l'US (#7466, option 2, décision de l'auteur du 2026-12-26) : quand `generated` change seul dans `tools/paths.toml`, seules `repo`, `tools` et `contract` se réveillent ; un test tient la liste de ses lecteurs. C'est le gain que #6997 attendait de l'option B : six lots allégés sur quarante à la mesure d'US-5580/L5, quinze estimés.
+- propre à l'US (#7465, décision de l'auteur du 2026-12-26) : `paths.toml` refuse un texte à la place d'une liste dans `generated` et `exceptions`, comme ailleurs.
+- propre à l'US (#7469, option 1, décision de l'auteur du 2026-12-26) : la docstring de `upgradeknown.py` dit que les sessions perdues des requêtes tenues après le passage comptent aussi ; le code ne change pas.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -887,8 +909,8 @@ au même essai : les deux US touchent `tools/src/wftools/chartupgrade.py` et ses
 
 ## US-5600 — Un visiteur qui arrive en IPv6 est vu sous son adresse
 
-- **statut** : fini
-- **exigences** : aucune — #7414
+- **statut** : en cours
+- **exigences** : aucune — #7414, #7448
 - **opérations** : aucune
 - **issue** : #7431
 
@@ -904,6 +926,7 @@ autres.
 - propre à l'US : la notice dit ce que Docker doit savoir faire, et ce que la montée depuis la v0.4.0 fait au réseau ; le geste de l'exploitant, s'il en faut un, y est écrit.
 - propre à l'US : ce que l'API et le journal d'audit inscrivent comme adresse d'un client en IPv6, que #7414 n'a pas vérifié, est relevé et écrit dans l'issue.
 - propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, rouvre 80 et 443 en IPv6 et publie son enregistrement `AAAA` sans garder de réglage qui lui soit propre.
+- propre à l'US (#7448, décision de l'auteur du 2026-12-26) : la cause de l'échec du contrôle des composants sur Keycloak, à la montée du Compose depuis la v0.4.0, PostgreSQL recréé, est établie avec les images de la version à venir ; si le défaut se confirme, le contrôle attend que Keycloak réponde de nouveau, dans un délai borné, et `up --wait` ne s'arrête plus sur lui.
 
 **Notes de réalisation.** Constaté sur Docker 29.10.2 : Compose publie les ports sur `0.0.0.0` et
 sur `[::]`, le réseau du projet a `EnableIPv6=false`, et Keycloak lit `ipAddress="172.21.0.1"`
@@ -925,8 +948,8 @@ l'exploitant.
 
 ## US-5610 — L'exploitant bannit une adresse qui accumule les échecs de connexion
 
-- **statut** : fini
-- **exigences** : aucune — #7415
+- **statut** : en cours
+- **exigences** : aucune — #7415, #7460, #7449, #7461, #7462, #7453
 - **opérations** : aucune
 - **issue** : #7432
 
@@ -943,6 +966,10 @@ sans rien écrire qui soit propre à ma machine.
 - propre à l'US : un test des outils tient chaque expression sur des lignes réelles gardées en exemple, préfixe de journald compris — celles qu'elle reconnaît, et celles qu'elle ne reconnaît pas —, et tient que `Caddyfile.prod` n'écrit le journal que sous le réglage.
 - propre à l'US : `deploy/compose/README.md` décrit la protection et sa mise en place ; « La limite de débit de `/login` » y renvoie ; « Ouvrir la démonstration au public » dit que son filtre ne vaut que pour la maquette.
 - propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, retire sa copie de `Caddyfile.prod`, son fichier Compose et ses filtres écrits à la main, et garde la même protection par les fichiers livrés.
+- propre à l'US (#7460, décision de l'auteur du 2026-12-26) : Grafana n'accepte plus son mot de passe en authentification Basic (`GF_AUTH_BASIC_ENABLED`), dans le Compose, et dans le chart s'il a le même défaut ; un test tient le réglage.
+- propre à l'US (#7449, décision de l'auteur du 2026-12-26) : la porte de la maquette a le réseau en IPv6 de celle de production.
+- propre à l'US (#7461, décision de l'auteur du 2026-12-26) : un complément d'unité systemd, livré avec les filtres, fait démarrer fail2ban après Docker.
+- propre à l'US (#7462, #7453, décision de l'auteur du 2026-12-26) : la page de la copie externe charge son `compose.override.yaml` dans ses commandes ; la page de mise à jour dit de vérifier la version de Docker avant tout arrêt, et ce que devient une montée depuis la 0.3.0.
 
 **Notes de réalisation.** Les expressions et les seuils de la machine de démonstration sont le
 point de départ : dix échecs en dix minutes, trente `GET /login` en une minute, une heure de
@@ -1022,3 +1049,29 @@ base : le défaut est préexistant. L'outil de suivi n'admettant qu'un lot déta
 constat est une US à part plutôt qu'un troisième lot d'US-5540.
 
 **Hors périmètre.** Les noms des seuils et des repères, qu'US-5540 traite.
+
+---
+
+## US-5640 — Trois reliquats du front : la connexion sans le royaume, l'aide des provisions, une courbe courte
+
+- **statut** : à faire
+- **exigences** : aucune — #7458, #7435, #7447
+- **opérations** : aucune
+- **issue** : #7476
+
+**En tant qu'** utilisateur, **je veux** qu'une connexion qui revient pendant une indisponibilité
+du royaume me mène à l'écran « indisponible », que l'aide des risques dise vrai sur les provisions,
+et que le nom d'une courbe d'indices ne recouvre pas ceux des seuils, **afin de** ne pas buter sur
+trois reliquats que leurs lots n'ont pas pu prendre.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7458, décision de l'auteur du 2026-12-26) : à la connexion, une réponse 5xx du royaume à l'échange du code mène à `/login/unavailable`, comme un royaume injoignable, et non à une erreur 500 nue ; un refus 4xx garde son comportement.
+- propre à l'US (#7435, décision de l'auteur du 2026-12-26) : l'aide dit qu'un risque survenu ou écarté ne porte plus de ligne de provision, sa provision étant celle de la révision de référence ; et nomme « Risque précédent » et « Risque suivant » dans le détail d'un risque.
+- propre à l'US (#7447, décision de l'auteur du 2026-12-26) : sur un historique très court, le nom en fin de courbe d'indices n'est pas écrit quand il recouvrirait ceux des seuils.
+
+**Notes de réalisation.** #7435 avait été rattaché à US-5550b le 2026-12-25, au moment où sa pull
+request fusionnait : le texte n'y est pas. L'outil de suivi n'admettant qu'un lot détaché par US,
+les trois constats sont réunis dans une US à un seul lot.
+
+**Hors périmètre.** Le renouvellement du jeton, qu'US-5510b a traité.
