@@ -35,7 +35,8 @@ A version may also announce, by an entry of ``tools/upgrade-known.toml``, that i
 PostgreSQL anew, its image unchanged (``wftools.upgradeknown``, US-5510): its replacement is
 observed the same way, and the page of the account that says the database unavailable is admitted in
 that window alone, and in no other form. The entry of Redis opens no window: it has rules of its
-own.
+own; while it holds and Redis was made anew, the window of Redis, its image new, is not given to
+``admit`` either, the entry alone judging its refusals (``wftools.chartupgrade``, #7284).
 
 A look that fails is not kept, so a window says how far apart its looks were: two of them more than
 ``HOLE`` apart, from its first to its last, and it admits nothing, which the trial says — what was

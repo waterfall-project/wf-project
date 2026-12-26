@@ -322,40 +322,6 @@ def test_caches_unavailable_as_many_as_the_sessions_lost_are_all_kept(
     assert "and 0 of 2 that said the cache" in capsys.readouterr().out
 
 
-def failing(*groups: tuple[str, int]) -> Tally:
-    failed = [failure for failure, times in groups for _ in range(times)]
-    return Tally(sent=len(failed), failed=failed)
-
-
-@pytest.mark.story("US-4860")
-@pytest.mark.parametrize(
-    ("windowed", "after", "admitted"),
-    [(1500, 900, False), (99, 900, True), (100, 900, False), (1500, 0, True)],
-    ids=["the example of #7284", "one under the sessions lost", "as many", "none left to judge"],
-)
-def test_the_caches_the_window_admitted_count_against_the_sessions_lost(
-    capsys: pytest.CaptureFixture[str], windowed: int, after: int, admitted: bool
-) -> None:
-    held = failing((CACHE, windowed + after), (LOST, 1000))
-    left = failing((CACHE, after), (LOST, 1000))
-    kept = upgradeknown.unexplained(left, held)
-    assert kept.failed == ([] if admitted else [CACHE] * after)
-    said = capsys.readouterr().out
-    refused = (
-        f"None of them is: {windowed + after} said the cache unavailable, {windowed} of them "
-        "admitted by the window of the replacement, not fewer than the sessions lost"
-    )
-    assert (refused in said) is not admitted
-
-
-@pytest.mark.story("US-4860")
-def test_the_refusals_of_the_database_a_window_admitted_do_not_count() -> None:
-    database = CACHE.replace(";cache", ";database")
-    held = failing((database, 5), (CACHE, 2), (LOST, 3))
-    left = failing((CACHE, 2), (LOST, 3))
-    assert upgradeknown.unexplained(left, held).failed == []
-
-
 @pytest.mark.requirement("WF-EXP-0030-A")
 @pytest.mark.story("US-5170")
 def test_the_500_of_a_session_lost_is_refused_while_pods_of_n_serve_and_redis_is_made_anew(

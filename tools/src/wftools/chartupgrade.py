@@ -79,7 +79,9 @@ same, is observed and held likewise. The requests held after the passage do not 
 least it must hold. A passage that changes neither image, nor makes PostgreSQL anew as an entry
 announces, admits no failure of this kind. The refusals admitted here are taken out before the entry
 is judged on what remains: the tally it rebuilds has not the times of the requests, which the window
-is read against.
+is read against. But while an entry of Redis holds and Redis was made anew, the window of Redis
+admits nothing, which the trial says: the entry judges all the refusals of the cache, so that the
+two together admit no more than it does alone (#7284).
 
 The supervision is not held so: a version that changes its rules or its dashboards restarts it, by
 design, and no request of a user goes through it.
@@ -602,8 +604,8 @@ class Upgrade:
 
         But the refusals of PostgreSQL or Redis while the passage replaces its pod for a new image,
         which ``wftools.chartreplacement`` observes and admits, and the gaps an entry of
-        ``wftools.upgradeknown`` announces, judged after them on what remains, the caches
-        unavailable already admitted counting against the sessions lost. While one announces
+        ``wftools.upgradeknown`` announces, judged after them on what remains; the refusals of the
+        cache are judged by the entry of Redis alone when it holds. While one announces
         the restart of PostgreSQL, the requests are those of a session opened here, just before the
         passage, so that the renewal of its token falls far from the replacement.
 
@@ -652,7 +654,21 @@ class Upgrade:
                     file=sys.stderr,
                     flush=True,
                 )
-        kept = chartreplacement.admit(held, windows, what)
+        after = self.data_listing("list the pods of the databases")
+        redis, postgres = (
+            upgradeknown.renewed(self.known, component, before, after)
+            for component in (upgradeknown.REDIS, upgradeknown.POSTGRES)
+        )
+        # Where the entry of Redis holds, it alone judges the refusals of the cache: with those
+        # of the window taken out first, the two would admit more than it does (#7284).
+        judged = [window for window in windows if redis and window.component == upgradeknown.REDIS]
+        for window in judged:
+            print(
+                f"  {what} replaced the pod of {window.component} {window.reason()}: its window "
+                f"admits no refusal, {upgradeknown.SHOWN} judges them all",
+                flush=True,
+            )
+        kept = chartreplacement.admit(held, [one for one in windows if one not in judged], what)
         if opened is not None:
             for window in windows:
                 print(
@@ -661,15 +677,9 @@ class Upgrade:
                     flush=True,
                 )
         admitted = len(held.failed) - len(kept.failed)
-        after = self.data_listing("list the pods of the databases")
-        redis, postgres = (
-            upgradeknown.renewed(self.known, component, before, after)
-            for component in (upgradeknown.REDIS, upgradeknown.POSTGRES)
-        )
         if redis:
-            # After ``admit``, not before: the tally ``unexplained`` rebuilds has no times. ``held``
-            # says how many caches unavailable ``admit`` took, counted against the sessions lost.
-            kept = upgradeknown.unexplained(kept, held)
+            # After ``admit``, not before: the tally ``unexplained`` rebuilds has no times.
+            kept = upgradeknown.unexplained(kept)
         chartload.check_uninterrupted(kept, passed)
         but = f" but the {admitted} admitted" if admitted else ""
         print(f"  {held.sent} requests were held through {what}, none failed{but}", flush=True)

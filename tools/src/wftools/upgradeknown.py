@@ -26,7 +26,9 @@ passage from before it — admits:
   lost follows the last of them in the passage, and those redirections outnumber them: Redis
   came back, lost its sessions, and stayed back longer than it was gone. A cache that stays out of
   reach to the end of the passage, or most of it, is not admitted. Any other failure — another
-  status, another error, a request that does not end — still fails the trial;
+  status, another error, a request that does not end — still fails the trial. The window of the
+  replacement of Redis (``wftools.chartreplacement``) then admits nothing: its refusals are judged
+  here with the others, so that the two together admit no more than the entry alone (#7284);
 - and, once the passage is over, the first administrator signs in again, whose session the next
   passage holds: from there, every request must name them again.
 
@@ -242,12 +244,7 @@ def restarting(failure: str) -> bool:
     return failure.startswith((SIGNED_OUT, ERROR)) and digest_of(failure) == CACHE
 
 
-def caches_unavailable(tally: Tally) -> int:
-    """Count the failed requests whose digest says the cache unavailable, however they were said."""
-    return sum(digest_of(failure) == CACHE for failure in tally.failed)
-
-
-def unexplained(tally: Tally, held: Tally | None = None) -> Tally:
+def unexplained(tally: Tally) -> Tally:
     """Return the tally without the requests Redis made anew explains; say how many there were.
 
     The requests signed out, and those that said the cache unavailable before the last session
@@ -256,12 +253,6 @@ def unexplained(tally: Tally, held: Tally | None = None) -> Tally:
     and 2023 sessions lost in the passages of 2026-12-21. The sign-in page itself, without a
     digest, does not say Redis came back. One that says the cache unavailable after the last session
     lost, or a cache out of reach longer than Redis was back, is not explained.
-
-    ``held`` is the tally before the window of the replacement admitted its refusals
-    (``wftools.chartreplacement``), ``tally`` what it left. The caches unavailable it admitted stay
-    admitted, and count with the others against the sessions lost: together as many as them, or
-    more, and none of those left is admitted, so that the window and the entry admit no more than
-    the entry alone would. A refusal of the database the window admitted does not count.
     """
     # The order of the tally is the order in which requests ended, on THREADS threads: a request
     # that said the cache unavailable may end just after a session lost another thread saw, the two
@@ -272,26 +263,17 @@ def unexplained(tally: Tally, held: Tally | None = None) -> Tally:
     before = {
         place for place, failure in enumerate(tally.failed) if place < last and restarting(failure)
     }
-    windowed = 0 if held is None else caches_unavailable(held) - caches_unavailable(tally)
-    outnumbered = windowed + len(before) < len(screens)
-    restarted: set[int] = before if outnumbered else set()
+    restarted: set[int] = before if len(before) < len(screens) else set()
     kept = [
         failure
         for place, failure in enumerate(tally.failed)
         if place not in restarted and not signed_out(failure)
     ]
     signed = sum(1 for failure in tally.failed if signed_out(failure))
-    why = ""
-    if before and not outnumbered:
-        why = (
-            f". None of them is: {windowed + len(before)} said the cache unavailable, "
-            f"{windowed} of them admitted by the window of the replacement, not fewer than the "
-            "sessions lost"
-        )
     print(
         f"  {signed} requests no longer named the first administrator, {len(screens)} of them on "
         f"the redirection of a session lost, and {len(restarted)} of {len(before)} that said the "
-        f"cache unavailable before Redis came back were admitted, Redis made anew ({SHOWN}){why}",
+        f"cache unavailable before Redis came back were admitted, Redis made anew ({SHOWN})",
         flush=True,
     )
     return Tally(sent=tally.sent, failed=kept)
