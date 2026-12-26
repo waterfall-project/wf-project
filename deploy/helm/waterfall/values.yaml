@@ -175,10 +175,22 @@ bootstrap:
 keycloak:
   resources: {}
   # « Mot de passe oublié » on the login page, WATERFALL_KEYCLOAK_RESET_PASSWORD of the Compose
-  # (US-5060): false, the page offers no link, whose mail could not leave; true once the mail server
-  # of the realm is set in the console of Keycloak (docs/exploitation/reseau-isole.md). Anything but
-  # true or false stops the rendering.
+  # (US-5060): false, the page offers no link, whose mail could not leave; true with the mail server of
+  # the realm, below (docs/exploitation/reseau-isole.md). Anything but true or false stops the
+  # rendering.
   resetPassword: false
+  # The mail server Keycloak sends the invitations and the links of a password through (US-5620),
+  # WATERFALL_KEYCLOAK_SMTP_HOST, _FROM, _REQUIRE_TLS and _USER of the Compose, given to the realm at
+  # each installation and upgrade: without a `host`, the realm has none, even one set otherwise. With
+  # requireTls, STARTTLS, or TLS at once on the port 465. The password of that server, if it asks to
+  # sign in, is the key WATERFALL_KEYCLOAK_SMTP_PASSWORD of the Secret of the platform (secrets),
+  # which nothing requires. A value that is not what it must be fails the Job of the realm, naming it.
+  smtp:
+    # host:port of the mail server.
+    host: ""
+    from: ""
+    requireTls: true
+    user: ""
   realm:
     resources: {}
   # The Prometheus of the operator (prometheus.enabled false), as the peers of a NetworkPolicy — a

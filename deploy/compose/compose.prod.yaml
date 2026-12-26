@@ -805,7 +805,7 @@ services:
       timeout: 3s
       retries: 60
 
-  # Applies the realm of the image at each start: a setting changed by hand in the console comes back
+  # Applies the realm of the image at each start: a setting changed by hand (kcadm.sh) comes back
   # to what the realm says. Keycloak tells the front of a closed session on its back channel, inside
   # the network of the platform (#731), in HTTPS, through the proxy of the front (TFX-17). Then
   # stays, and applies it again when the service of the restoration asks, over the database it has
@@ -825,8 +825,14 @@ services:
       WATERFALL_FRONT_ADDRESS: *address
       WATERFALL_FRONT_BACKCHANNEL: https://front-proxy:3443
       # « Mot de passe oublié » on the login page: false unless the operator says true, once the
-      # realm has a mail server, set in the console (docs/exploitation/reseau-isole.md, US-5060).
+      # realm has a mail server, below (docs/exploitation/reseau-isole.md, US-5060).
       WATERFALL_KEYCLOAK_RESET_PASSWORD: ${WATERFALL_KEYCLOAK_RESET_PASSWORD:-false}
+      # The mail server of the realm (US-5620): without a host, it has none, whatever it had.
+      WATERFALL_KEYCLOAK_SMTP_HOST: ${WATERFALL_KEYCLOAK_SMTP_HOST:-}
+      WATERFALL_KEYCLOAK_SMTP_FROM: ${WATERFALL_KEYCLOAK_SMTP_FROM:-}
+      WATERFALL_KEYCLOAK_SMTP_REQUIRE_TLS: ${WATERFALL_KEYCLOAK_SMTP_REQUIRE_TLS:-true}
+      WATERFALL_KEYCLOAK_SMTP_USER: ${WATERFALL_KEYCLOAK_SMTP_USER:-}
+      WATERFALL_KEYCLOAK_SMTP_PASSWORD: ${WATERFALL_KEYCLOAK_SMTP_PASSWORD:-}
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?set WATERFALL_FRONT_CLIENT_SECRET in .env}
       WATERFALL_SERVICE_CLIENT_SECRET: ${WATERFALL_SERVICE_CLIENT_SECRET:?set WATERFALL_SERVICE_CLIENT_SECRET in .env}
       WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?set WATERFALL_INSTALLATION_CLIENT_SECRET in .env}

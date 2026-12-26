@@ -1,0 +1,164 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The mail server of the realm is the deployment's, given with the realm (US-5620).
+
+``realm-service.sh`` gives it to the realm at each application, from WATERFALL_KEYCLOAK_SMTP_*. The
+realm is applied here as the Job of the chart applies it, ``realm-service --once``, in the container
+of ``keycloak-realm`` of the service platform, with other values of these variables for that one
+command; asked again in the end, the service gives back the server of the platform, Mailpit. The
+password is read in the database of Keycloak, as its API never says it. Then the commands of
+« Administrer Keycloak » (``deploy/compose/README.md``) are played as they are written there. Run by
+``make test-keycloak``; no other test runs meanwhile.
+"""
+
+import re
+import subprocess
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+from sqlalchemy import text
+from test_keycloak_door import GIVE_BACK, REFUSED_REALM, WRITE, in_realm_container
+from test_keycloak_master_admin import applied_again
+from test_keycloak_platform import administering, required
+from witness_template import TEST_DATABASE_VARIABLE
+
+from waterfall.platform.database import create_database_engine, engine_url
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
+
+README = Path(__file__).resolve().parents[2] / "deploy" / "compose" / "README.md"
+PREFIX = "WATERFALL_KEYCLOAK_SMTP_"
+MAILPIT = {"host": "mailpit", "port": "1025", "starttls": "false", "ssl": "false", "auth": "false"}
+# What a shell, YAML, JSON or keycloak-config-cli would read as something else.
+HARD = "{ s\"e'c\\ret $(env:HOME) ${x} $$ #a: b é€😀 "
+KEPT = text(
+    "SELECT realm_smtp_config.name, realm_smtp_config.value FROM realm_smtp_config"
+    " JOIN realm ON realm.id = realm_smtp_config.realm_id WHERE realm.name = 'waterfall'"
+)
+# What the shell of the notice leaves in the temporary folders it made: nothing.
+LEFT = "find /tmp/tmp.* -type f 2>/dev/null; true"
+
+
+@pytest.fixture
+def platform_server() -> Iterator[None]:
+    """Give the realm back the server of the platform after the test, whatever happens."""
+    yield
+    outcome = applied_again()
+    # The mark of the service that its realm is applied, which a run beside it removes.
+    in_realm_container("sh", "-c", "touch /tmp/realm-applied")
+    assert outcome == "done"
+    assert {name: value for name, value in kept().items() if name != "from"} == MAILPIT
+
+
+def kept() -> dict[str, str]:
+    """Read the mail server of the realm in the database of Keycloak, its password included."""
+    url = engine_url(required(TEST_DATABASE_VARIABLE)).set(database="keycloak")
+    engine = create_database_engine(url.render_as_string(hide_password=False))
+    try:
+        with engine.connect() as connection:
+            return {str(name): str(value) for name, value in connection.execute(KEPT)}
+    finally:
+        engine.dispose()
+
+
+def applied_once(files: str | None = None, **server: str) -> subprocess.CompletedProcess[str]:
+    """Apply the realm, or ``files``, once, with the variables of the mail server given."""
+    environment = {f"{PREFIX}{name}": value for name, value in server.items()}
+    if files is not None:
+        environment["WATERFALL_REALM_FILES"] = files
+    return in_realm_container(
+        *("/opt/keycloak/bin/realm-service", "--once", "/opt/keycloak/bin/apply-realm"),
+        environment=environment,
+    )
+
+
+@pytest.mark.usefixtures("platform_server")
+def test_the_realm_has_the_server_of_the_deployment_then_another_then_none() -> None:
+    # « le royaume appliqué porte le serveur, une seconde application le remplace, et un royaume sans
+    # hôte n'en porte pas »
+    first = applied_once(HOST="smtp.example.test:587", REQUIRE_TLS="true", USER="u", PASSWORD=HARD)
+    assert first.returncode == 0, first.stderr[-3000:]
+    server = kept()
+    assert server.pop("from") == "waterfall@waterfall.test"
+    assert server == {
+        "host": "smtp.example.test",
+        "port": "587",
+        "starttls": "true",
+        "ssl": "false",
+        "auth": "true",
+        "user": "u",
+        "password": HARD,
+    }
+    # « le mot de passe n'est écrit dans aucun journal »
+    assert "ret $(env" not in first.stdout + first.stderr
+    second = applied_once(HOST="other.example.test:465", REQUIRE_TLS="true")
+    assert second.returncode == 0, second.stderr[-3000:]
+    # Whole: nothing of the first is left, neither its user nor its password.
+    server = kept()
+    assert server.pop("from") == "waterfall@waterfall.test"
+    assert server == {
+        "host": "other.example.test",
+        "port": "465",
+        "starttls": "false",
+        "ssl": "true",
+        "auth": "false",
+    }
+    none = applied_once(HOST="")
+    assert none.returncode == 0, none.stderr[-3000:]
+    assert kept() == {}
+
+
+@pytest.mark.usefixtures("platform_server")
+def test_a_setting_or_a_realm_refused_leaves_the_server_and_says_no_password() -> None:
+    before = kept()
+    incomplete = applied_once(HOST="smtp.example.test:587", FROM="", USER="u", PASSWORD="hidden-1")
+    assert incomplete.returncode == 2
+    assert f"{PREFIX}FROM must be an e-mail address" in incomplete.stderr
+    # A realm Keycloak refuses (400), and a file keycloak-config-cli cannot read: what they say is
+    # copied to the log.
+    said = incomplete.stderr
+    for content in (REFUSED_REALM, "realm: [waterfall\n"):
+        written = in_realm_container("sh", "-c", WRITE, given=content)
+        assert written.returncode == 0, written.stderr
+        file = written.stdout.strip()
+        try:
+            refused = applied_once(f"file:{file}", HOST="h.test:25", USER="u", PASSWORD="hidden-2")
+        finally:
+            in_realm_container("sh", "-c", GIVE_BACK, "sh", file)
+        assert refused.returncode == 2, refused.stderr[-3000:]
+        said += refused.stdout + refused.stderr
+    assert "hidden" not in said
+    assert kept() == before
+
+
+def notice() -> str:
+    """Return what « Administrer Keycloak » has the operator type in the container."""
+    written = README.read_text(encoding="utf-8")
+    section = re.search(r"^## Administrer Keycloak\n(.*?)^## ", written, re.MULTILINE | re.DOTALL)
+    assert section is not None
+    opening, *typed = re.findall(r"^```sh\n(.*?)^```", section.group(1), re.MULTILINE | re.DOTALL)
+    assert opening == "docker compose -f compose.prod.yaml exec keycloak-realm bash\n"
+    return "".join(typed)
+
+
+def test_the_commands_of_the_notice_change_a_setting_of_the_realm_and_leave_no_session() -> None:
+    # « la voie sans navigateur, kcadm.sh dans le conteneur, que le lot éprouve sur un réglage du
+    # royaume »
+    typed = notice()
+    assert "update realms/waterfall -s adminEventsEnabled=true" in typed
+    with administering() as realm:
+        before = realm.get("").json()["adminEventsEnabled"]
+        assert before is False
+        try:
+            done = in_realm_container("bash", given=typed)
+            assert done.returncode == 0, done.stderr
+            assert '"adminEventsEnabled" : false' in done.stdout
+            assert realm.get("").json()["adminEventsEnabled"] is True
+        finally:
+            realm.put("", json={"adminEventsEnabled": before})
+    left = in_realm_container("sh", "-c", LEFT)
+    assert left.stdout == ""

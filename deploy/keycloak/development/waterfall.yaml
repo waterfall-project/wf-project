@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # What the development platform adds to the realm of Waterfall, and nothing else: the directory
-# of test it federates, the external provider it relays to — the realm `external` of this same
-# Keycloak — and Mailpit, which receives the mails. This is what lets the Definition of done of
+# of test it federates, and the external provider it relays to — the realm `external` of this same
+# Keycloak. Its mail server, Mailpit, comes by the variables an operator sets
+# (WATERFALL_KEYCLOAK_SMTP_*, compose.service.yaml). This is what lets the Definition of done of
 # EP-03 be seen on a workstation (WF-ADM-0180, WF-ADM-0140). An installation connects its own in
 # the console; this file never reaches the image (deploy/keycloak/.dockerignore).
 #
@@ -15,12 +16,6 @@ realm: waterfall
 # The platform of development speaks French until a bootstrap gives the realm the language of its
 # installation (#873), and again at each start: its tests read the pages of the realm in French.
 defaultLocale: fr
-
-smtpServer:
-  host: mailpit
-  port: "1025"
-  from: waterfall@waterfall.test
-  fromDisplayName: Waterfall (development)
 
 clients:
   # The tokens the tests of the platform sign in for by a password (#644): a public client that

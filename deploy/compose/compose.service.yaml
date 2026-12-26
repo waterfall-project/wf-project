@@ -524,6 +524,10 @@ services:
       # The realm of this platform has a mail server, Mailpit: the login page offers « Mot de passe
       # oublié », whose mail its tests read (US-5060).
       WATERFALL_KEYCLOAK_RESET_PASSWORD: "true"
+      # Set as an operator sets theirs (US-5620); Mailpit speaks no TLS.
+      WATERFALL_KEYCLOAK_SMTP_HOST: mailpit:1025
+      WATERFALL_KEYCLOAK_SMTP_FROM: waterfall@waterfall.test
+      WATERFALL_KEYCLOAK_SMTP_REQUIRE_TLS: "false"
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?export WATERFALL_FRONT_CLIENT_SECRET}
       WATERFALL_SERVICE_CLIENT_SECRET: ${WATERFALL_SERVICE_CLIENT_SECRET:?export WATERFALL_SERVICE_CLIENT_SECRET}
       WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?export WATERFALL_INSTALLATION_CLIENT_SECRET}
