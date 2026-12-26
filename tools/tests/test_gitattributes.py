@@ -50,6 +50,7 @@ def test_the_lf_files_include_each_kind_whose_line_endings_matter() -> None:
     assert "fixtures/examples.json" in files
     assert "frontend/src/api/generated/schema.d.ts" in files
     assert "frontend/messages/fr.json" in files
+    assert "frontend/messages/enums.fr.json" in files
     assert "docs/spec/waterfall-spec.md" in files
     assert "docs/assets/waterfall_logo.svg" in files
     assert "docs/spec/build.sh" in files

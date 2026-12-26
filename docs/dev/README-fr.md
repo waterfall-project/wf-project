@@ -6603,9 +6603,14 @@ contrat qu'il vient d'assembler (`wftools.catalogs`) — les deux catalogues ont
 clés, chaque valeur est un texte non vide, chaque valeur d'énumération, chaque code d'erreur
 et chaque permission du contrat a la sienne, et aucune clé sous `enums`, `errors` ou
 `permissions` ne survit à la valeur que le contrat a retirée ; un texte emploie les mêmes
-arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois par fichier, et
-aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il demande au moins
-deux catalogues, et nomme chaque clé qui manque et le catalogue qui la porte ; `make test-front` joue
+arguments ICU que celui du catalogue français, une clé ne s'écrit qu'une fois par fichier, un
+espace de noms ne s'écrit que dans un des deux fichiers d'une langue — l'assemblage ne garderait
+que celui du second —, et aucune énumération ne s'écrit en ligne, hors `sort_by` et les sondes. Il
+lit les quatre fichiers, assemblés par langue comme le fait le front, demande au moins deux
+catalogues, et nomme chaque clé qui manque, le fichier où elle manque et celui qui la porte ;
+`make test-tools` (`tools/tests/test_front_messages.py`) tient que les tests du back ne lisent, des messages
+du front, que les fichiers `enums.<langue>.json`, et que `back` ne se réveille que sur eux ;
+`make test-front` joue
 `frontend/src/i18n/client-namespaces.test.ts`, qui recense, par l'analyseur de TypeScript, les espaces
 que lisent les modules du navigateur (ceux en `"use client"` et tout ce qu'ils importent, hors un
 module d'actions serveur, `"use server"`, dont le navigateur ne reçoit que des références), échoue
