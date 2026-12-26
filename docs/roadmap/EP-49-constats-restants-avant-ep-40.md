@@ -55,6 +55,9 @@ ce qu'il touche est dans `main`.
 - les trois issues de spécification — #6078 (`WF-DAT-0090-A`), #7179 (`WF-RIS-0040-A`), #7278
   (`WF-EXP-0030-A`) : l'auteur les porte à la prochaine révision de la spécification (décision du
   2026-12-25) ;
+- #7479, relevé par US-5640 : l'entrée « Provision » du glossaire, que la notion « Provision et
+  réserve » de l'aide cite, dit encore qu'un risque survenu ou écarté n'en porte plus ; l'auteur la
+  porte à la même révision, et la notion la suit (décision du 2026-12-26) ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
