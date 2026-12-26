@@ -1121,10 +1121,12 @@ ssh vps 'mkdir -p ~/waterfall-demo'
 scp -r docs/api/waterfall.mock.json deploy/compose/{compose.demo.yaml,Caddyfile.demo,mock.Dockerfile,demo.env.example,prism} vps:~/waterfall-demo/
 ```
 
+Si le noyau de la machine lit lui-même les annonces de son routeur IPv6, y poser d'abord
+`accept_ra=2` (« L'IPv6 », ci-dessus), avant tout `up`.
+
 Sur la machine, le DNS de `demo.waterfall-project.pro` pointant déjà vers elle (A et AAAA), et Docker
 Engine en 27.0 ou plus récent — un plus ancien demande `WATERFALL_IPV6=false` dans `.env`, et un
-enregistrement `A` seul. Si le noyau de la machine lit lui-même les annonces de son routeur IPv6,
-poser d'abord `accept_ra=2` (« L'IPv6 », ci-dessus) — :
+enregistrement `A` seul — :
 
 ```sh
 cd ~/waterfall-demo
@@ -1162,8 +1164,9 @@ Une démonstration installée avant la 0.4.1 reçoit l'IPv6 en remplaçant `comp
 même `up --detach --wait`, qui recrée Caddy ; l'ancien réseau reste, vide, et
 `docker network rm waterfall-demo_default` le retire. **Avant ce `up`**, vérifier que Docker Engine est
 en 27.0 ou plus récent (`docker version`) — sinon le mettre à jour, ou écrire `WATERFALL_IPV6=false`
-dans `.env` — et, sur une machine dont le noyau lit lui-même les annonces de son routeur IPv6, poser
-`net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit : sans lui, elle perd sa route IPv6.
+dans `.env` et ne garder que l'enregistrement `A` — et, sur une machine dont le noyau lit lui-même les
+annonces de son routeur IPv6, poser `net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit :
+sans lui, elle perd sa route IPv6.
 
 ### Ouvrir la démonstration au public
 
