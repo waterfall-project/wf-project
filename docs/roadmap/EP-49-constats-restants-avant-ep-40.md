@@ -1258,7 +1258,7 @@ lot dont la pull request est ouverte n'est pas élargi.
 
 ## US-5680 — Raccorder un annuaire, un fournisseur externe et déclarer un compte technique par kcadm
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7499, part documentation
 - **opérations** : aucune
 - **issue** : #7520

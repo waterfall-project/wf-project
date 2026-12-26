@@ -14,12 +14,18 @@ from pathlib import Path
 import httpx2
 import pytest
 from test_keycloak_door import in_realm_container
-from test_keycloak_identity_sync import directory, directory_retaining
+from test_keycloak_identity_sync import (
+    BIND_CREDENTIAL,
+    directory,
+    directory_removed,
+    directory_retaining,
+)
 from test_keycloak_mail_server import LEFT, notice
 from test_keycloak_platform import (
     ADDRESS_VARIABLE,
     DIRECTORY_EMAIL,
     administering,
+    claims,
     directory_unsynced,
     required,
 )
@@ -37,8 +43,20 @@ def gestures(page: str) -> list[str]:
     return re.findall(r"^ *(kcadm .+)$", written, re.MULTILINE)
 
 
-def typed(line: str, status: int = 0, **given: str) -> str:
-    """Type a line of a page in a session prepared as the notice says; return what it wrote."""
+def documents(page: str) -> list[str]:
+    """Return what a page has typed after its commands that end by ``-f -``, in its order."""
+    written = (PAGES / page).read_text(encoding="utf-8")
+    return re.findall(r"^ *```json\n(.*?)^ *```$", written, re.MULTILINE | re.DOTALL)
+
+
+def typed(line: str, status: int = 0, /, *, document: str = "", **given: str) -> str:
+    """Type a line of a page in a session prepared as the notice says; return what it wrote.
+
+    ``document`` is what the page has typed after the line, on the input of its command, whose
+    message, the identifier of what it made, is then returned too: kcadm writes it on its error.
+    """
+    if document:
+        line = f"{line} 2>&1 <<'DOCUMENT'\n{document}DOCUMENT"
     for name, value in given.items():
         line = line.replace(f"<{name}>", value)
     assert not re.search(r"<\w+>", line), line
@@ -49,15 +67,20 @@ def typed(line: str, status: int = 0, **given: str) -> str:
     return done.stdout if status == 0 else done.stderr
 
 
-def signs_in(realm: str, client: str, secret: str) -> bool:
-    """Tell whether a client obtains a token of a realm by a secret."""
+def token_of(realm: str, client: str, secret: str) -> str | None:
+    """Return the token a client obtains of a realm by a secret, ``None`` if it is refused."""
     answer = httpx2.post(
         f"{required(ADDRESS_VARIABLE).rstrip('/')}/realms/{realm}/protocol/openid-connect/token",
         data={"grant_type": "client_credentials", "client_id": client, "client_secret": secret},
         timeout=30,
     )
     assert answer.status_code in {200, 401}, answer.text
-    return answer.status_code == 200
+    return str(answer.json()["access_token"]) if answer.status_code == 200 else None
+
+
+def signs_in(realm: str, client: str, secret: str) -> bool:
+    """Tell whether a client obtains a token of a realm by a secret."""
+    return token_of(realm, client, secret) is not None
 
 
 def test_a_realm_besides_the_installation_s_is_removed_from_the_copy() -> None:
@@ -143,3 +166,97 @@ def test_the_local_account_removed_the_person_of_the_directory_takes_its_address
     finally:
         typed(remove, compte=account)
     assert "federationLink" in typed(find, adresse=DIRECTORY_EMAIL)
+
+
+CONNECTING = "raccorder-un-fournisseur.md"
+ANOTHER = "development-only-other"
+
+
+def made(output: str) -> str:
+    """Return the identifier ``kcadm create`` says of what it made."""
+    (identifier,) = re.findall(r"with id '([^']+)'", output)
+    return str(identifier)
+
+
+@pytest.mark.story("US-5680")
+def test_a_directory_is_connected_read_and_removed_as_the_page_says() -> None:
+    page = gestures(CONNECTING)[:11]
+    declare, attempt, mappers, correct, drop, replace, read, people, renew, suspend, remove = page
+    declared, first_name, credential, *_ = documents(CONNECTING)
+    # The directory of the platform serves in the clear, inside its network.
+    server = {"serveur": "openldap", "lecteur": "cn=admin,dc=waterfall,dc=test"}
+    plain = declared.replace("ldaps:", "ldap:")
+    attempt = attempt.replace("ldaps:", "ldap:")
+    branch = "ou=people,dc=waterfall,dc=test"
+    with directory_removed():
+        connected = made(
+            typed(declare, document=plain, branche=branch, secret=BIND_CREDENTIAL, **server)
+        )
+        try:
+            assert typed(attempt, annuaire=connected, **server) == ""
+            rows = [line.split(",") for line in typed(mappers, annuaire=connected).splitlines()]
+            named = {name: identifier for identifier, name in rows}
+            typed(correct, mapper=named["first name"])
+            assert '"added" : 1,' in typed(read, annuaire=connected)
+            person = f'"Dominique","Annuaire","{DIRECTORY_EMAIL}"'
+            assert f"{person},true" in typed(people)
+            # The mapper Active Directory is given in the place of its own does the same.
+            typed(drop, mapper=named["first name"])
+            typed(replace, document=first_name, annuaire=connected)
+            typed(read, annuaire=connected)
+            assert f"{person},true" in typed(people)
+            typed(renew, document=credential, annuaire=connected, secret=ANOTHER)
+            refused = typed(attempt, 1, annuaire=connected, **server)
+            assert "AuthenticationFailure" in refused
+            typed(renew, document=credential, annuaire=connected, secret=BIND_CREDENTIAL)
+            assert typed(attempt, annuaire=connected, **server) == ""
+            typed(suspend, annuaire=connected)
+            assert f"{person},false" in typed(people)
+        finally:
+            typed(remove, annuaire=connected)
+        assert DIRECTORY_EMAIL not in typed(people)
+
+
+@pytest.mark.story("US-5680")
+def test_an_external_provider_is_declared_suspended_and_removed_as_the_page_says() -> None:
+    addresses, declare, renew, suspend, remove = gestures(CONNECTING)[11:16]
+    declared, credential = documents(CONNECTING)[3:5]
+    issuer = "http://localhost:8080/auth/realms/external"
+    said = dict(re.findall(r'"(\w+)" : "([^"]+)"', typed(addresses, emetteur=issuer)))
+    known = {name: value for name, value in said.items() if f"<{name}>" in declared}
+    assert len(known) == 6
+    given = {"bouton": "Second", "identifiant": "waterfall", "secret": "development-only"}
+    typed(declare, document=declared, alias="second", **given, **known)
+    try:
+        with administering() as realm:
+            held = realm.get("/identity-provider/instances/second").json()
+            assert held["enabled"]
+            assert known.items() <= held["config"].items()
+            typed(renew, document=credential, alias="second", secret=ANOTHER)
+            typed(suspend, alias="second")
+            suspended = realm.get("/identity-provider/instances/second").json()
+        assert suspended == {**held, "enabled": False}
+    finally:
+        typed(remove, alias="second")
+
+
+@pytest.mark.story("US-5680")
+def test_a_technical_account_signs_in_for_the_api_by_the_secret_the_page_reads() -> None:
+    declare, read, find, renew, suspend, remove = gestures(CONNECTING)[16:]
+    account = "import-couts"
+    technical = documents(CONNECTING)[5]
+    client = made(typed(declare, document=technical, compte=account, nom="Import des coûts"))
+    try:
+        assert typed(find, compte=account) == f"{client},{account},true\n"
+        (former,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))
+        token = token_of("waterfall", account, former)
+        assert token is not None
+        assert claims(token)["aud"] == "waterfall-api"
+        (secret,) = re.findall(r'"value" : "([^"]+)"', typed(renew, client=client))
+        assert not signs_in("waterfall", account, former)
+        assert signs_in("waterfall", account, secret)
+        typed(suspend, client=client)
+        assert not signs_in("waterfall", account, secret)
+    finally:
+        typed(remove, client=client)
+    assert typed(find, compte=account) == ""
