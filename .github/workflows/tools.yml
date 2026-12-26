@@ -45,14 +45,14 @@ jobs:
       matrix:
         part: ["1/3", "2/3", "3/3"]
     # In three parts, the longest job of a pass took 599 to 1138 s, median 880 s, over the 34 passes
-    # of the queue of epic/EP-49 from run 51777024350 to run 51934976132, and 1/3 was once cut at
-    # 20 min 15, at 96 % of its tests, none failing (run 51862337156, #7457). A fourth part
-    # (US-5580/L6) gained nothing that could be established: 783, 920 and 841 s for the longest job
-    # of three passes (runs 51937918604 to 51944500410), and 2554 to 2762 s of pytest summed over
-    # the parts, against a median of 2009 s over the last 16 passes in three: back to three (#7490).
-    # Each process of a part that read the fake back paid its first generation, minutes of a core:
-    # they share it since (tools/tests/generation.py), but for the tests that run the generator
-    # themselves. The delay stays at 20 minutes.
+    # of the queue of epic/EP-49 from run 51777024350 to run 51934976132, and 1/3 was twice cut by
+    # the delay, no test failing: at 20 min 15, at 96 % of its tests (run 51862337156), then at 98 %
+    # (job 160554968769, pull request #7487) (#7457). A fourth part (US-5580/L6) gained nothing that
+    # could be established: 783, 920 and 841 s for the longest job of three passes (runs 51937918604
+    # to 51944500410), and 2554 to 2762 s of pytest summed over the parts, against a median of 2009 s
+    # over the last 16 passes in three: back to three (#7490). Measured: each process of a part that
+    # reads the fake back pays its own first generation, minutes of a core; that this explains the
+    # gap between three and four parts is not established. The delay stays at 20 minutes.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

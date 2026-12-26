@@ -109,11 +109,12 @@ def running(files: set[str]) -> dict[str, set[str]]:
 def test_a_change_of_generated_wakes_the_families_that_read_it() -> None:
     """[US-5580] #7466: a new reader is run by a family the change wakes, or this fails.
 
-    What it does not see: a name composed at run time; in `paths.py`, a reading that is neither in
-    a function of the module nor in a method of `Declaration` (a lambda or a value of the module,
-    a method of another class), or one that takes `generated` by a string, by a class pattern on
-    the bare name of a function or by the declaration as a whole (`vars`, `asdict`); a function of
-    `paths.py` imported by `*` or by a relative import; a declaration handed to a module that takes
+    What it does not see: a name composed at run time. In `paths.py`, it follows the `def`s written
+    directly in the module or in `Declaration`, and so misses a reading made by an `async def`, by
+    a function defined under an `if` of the module, by a lambda or a value of the module, or by a
+    method of another class; it also misses one that takes `generated` by a string or through the
+    declaration as a whole (`vars`, `asdict`). Elsewhere, it misses a function of `paths.py`
+    imported by `*` or by a relative import; a declaration handed to a module that takes
     `wftools.paths` by no import; a check that relies on `generated` as a whole, by comparing or
     printing the declaration; a reader started by a module as a process, or by a workflow otherwise
     than by `make`; and what `test_families.NOT_RELIED_ON` sets aside by hand, the generator of the

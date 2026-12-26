@@ -3,12 +3,13 @@
 """Fixtures shared by the tests of the repository tools.
 
 The two entry points of the universe of the fake back — ``mockdata.named`` and
-``mockvolumes.volumes`` — recompute it at every call. The first time in a process, the caches of
-the generator empty, ``named`` takes minutes: 148 s of a core alone, 258 s each for four processes
-on two cores, on a workstation; some fifteen seconds afterwards (#7490). A session generates them
-once (US-4830), and its processes share that generation (``generation``): the tests that launch the
-generator read it, and the tests that change what it reads — a register, the actual costs, the
-fixtures — run it themselves, around themselves, by the fixture ``forget_generation``.
+``mockvolumes.volumes`` — recompute it at every call. The first generation of a process, the caches
+of the generator empty, takes minutes, and the next ones some fifteen seconds: ``named`` took 159 s
+of a core alone and 186 to 191 s each for four processes at once, then 17 to 19 s, on a 32-core
+workstation busy otherwise (load 14 to 22), on 2026-12-26 (#7490). A session generates them once
+(US-4830): the tests that launch the generator read that one generation, and the tests that change
+what it reads — a register, the actual costs, the fixtures — run it themselves, around themselves,
+by the fixture ``forget_generation``.
 """
 
 import json
@@ -18,7 +19,6 @@ from typing import TYPE_CHECKING, Any, cast
 
 import imageguard
 import pytest
-from generation import Once, shared_file
 
 from wftools import heavyturns, mockdata, mockvolumes, productionport
 
@@ -89,10 +89,9 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     themselves (``forget_generation``) are counted apart, to spread them evenly, as the heavy tests
     of the back are (backend/tests/sharding.py).
 
-    Each part pays one first generation, which its processes share (``generation``), and each
-    process the caches its own tests fill. A test that asks ``forget_generation`` has the memos
-    emptied before and after it: it runs the generator, and so does the next reader of the same
-    process, which shares no more.
+    Each process of a part that reads the fake back pays a first generation. A test that asks
+    ``forget_generation`` has the memos emptied before and after it: it runs the generator again,
+    and so does the next reader of the same process.
     """
     shard = cast("str | None", config.getoption("shard"))
     if shard is None:
@@ -197,26 +196,44 @@ def user_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return own
 
 
-_named_once = Once(mockdata.named)
+class _Once:
+    """A pure computation, run once a session of a worker and shared by its tests (US-4830).
+
+    The memo is the generation of the session: empty it — ``forget`` — and the next call computes
+    it anew, for the tests that change what the generator reads.
+    """
+
+    def __init__(self, compute: Callable[[], Any]) -> None:
+        self._compute = compute
+        self._value: Any = None
+        self._computed = False
+
+    def __call__(self) -> Any:
+        if not self._computed:
+            self._value = self._compute()
+            self._computed = True
+        return self._value
+
+    def forget(self) -> None:
+        """Empty the memo: the next call computes anew."""
+        self._value = None
+        self._computed = False
+
+
+_named_once = _Once(mockdata.named)
 """The named examples of the witness, generated once a session — unless a test forgets it."""
 
-_volumes_once = Once(mockvolumes.volumes)
+_volumes_once = _Once(mockvolumes.volumes)
 """The volumes of the fake back, generated once a session — unless a test forgets it."""
 
 
 @pytest.fixture(scope="session", autouse=True)
-def generated_once(
-    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
-) -> Iterator[None]:
+def generated_once() -> Iterator[None]:
     """Generate the witness and the data of the fake back once a session, not once a test (US-4830).
 
     The tests that launch the generator — a third of the suite — read that one generation; a test
     that changes what the generator reads runs it itself: it asks for ``forget_generation``.
     """
-    worker = cast("dict[str, str] | None", getattr(request.config, "workerinput", None))
-    for name, once in (("named", _named_once), ("volumes", _volumes_once)):
-        if (file := shared_file(worker, tmp_path_factory.getbasetemp(), name)) is not None:
-            once.share(file)
     patch = pytest.MonkeyPatch()
     patch.setattr(mockdata, "named", _named_once)
     patch.setattr(mockvolumes, "volumes", _volumes_once)
