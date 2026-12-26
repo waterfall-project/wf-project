@@ -49,6 +49,7 @@ TRIAL_MODULES = (
     "test_production",
     "test_production_door",
     "test_production_events",
+    "test_production_ipv6",
     "test_production_restoration",
     "test_productionport",
     "test_publication",

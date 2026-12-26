@@ -26,7 +26,7 @@ from test_production import (
     realm_routes,
 )
 
-from wftools import production, productionport, trialregistry
+from wftools import production, productioncommands, productionport, trialregistry
 from wftools.productionmetrics import ProductionError
 
 if TYPE_CHECKING:
@@ -202,7 +202,7 @@ def test_the_reader_of_the_trial_kills_a_report_that_hangs(
     tool.write_text(f"#!/bin/sh\necho $$ > {pid}\nexec sleep 60\n", encoding="utf-8")
     tool.chmod(0o755)
     monkeypatch.setattr(productionport, "LIMIT", 0.5)
-    read = production.reader({"PATH": f"{tmp_path}:/usr/bin:/bin"})
+    read = productioncommands.reader({"PATH": f"{tmp_path}:/usr/bin:/bin"})
     said = productionport.holders(read)
     assert "ss gives no answer in 0.5 s" in said
     with pytest.raises(ProcessLookupError):
@@ -217,7 +217,7 @@ def test_only_the_reports_of_the_ports_are_bounded(monkeypatch: pytest.MonkeyPat
         return subprocess.CompletedProcess(command, 0, "", "")
 
     monkeypatch.setattr(subprocess, "run", run)
-    read = production.reader({})
+    read = productioncommands.reader({})
     for command in (productionport.SOCKETS, productionport.CONTAINERS, ["docker", "ps", "-a"]):
         read(list(command))
     assert limits == [productionport.LIMIT, productionport.LIMIT, None]

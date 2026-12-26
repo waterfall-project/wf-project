@@ -52,7 +52,10 @@ gives them; no file holds them. Then it holds that:
   (``compose.isolated.yaml``), and every name its services asked that is not the platform's, which
   the sink of its names writes down, fails the trial, naming the service that asked
   (``wftools.egress``, US-3010, WF-CMP-0030) — Caddy's asking for a certificate under a public name
-  included.
+  included;
+- asked for by ``WATERFALL_TRIAL_IPV6=1``, as the chain does, a user who comes in IPv6 is seen under
+  their address: the platform started again as an operator starts it, a sign-in refused from another
+  address than the loopback is read in the events of Keycloak (``wftools.productionipv6``, US-5600).
 
 Given ``WATERFALL_PRODUCTION_CGROUP_PARENT`` (a slice of the cgroups of the host, which the
 chain bounds to four cores and eight gigabytes before it starts the trial, ``production.yml``),
@@ -61,9 +64,9 @@ under it, by the override ``wftools.bounded`` writes: the platform holds all of 
 machine of those characteristics, data components and supervision included (WF-CMP-0020-A,
 US-2810).
 
-Every request reaches the platform at the loopback, under the name of the domain, which no resolver
-is asked for. The platform is removed at the end, its volumes with it, whatever the outcome; what
-its services said is printed first when it fails. The project of Compose is
+Every other request reaches the platform at the loopback, under the name of the domain, which no
+resolver is asked for. The platform is removed at the end, its volumes with it, whatever the
+outcome; what its services said is printed first when it fails. The project of Compose is
 ``WATERFALL_PRODUCTION_PROJECT`` (``waterfall-production-trial``), so that a workstation tries it
 beside its other platforms.
 """
@@ -90,12 +93,14 @@ from wftools import (
     REPOSITORY,
     bounded,
     egress,
+    productionipv6,
     productionmetrics,
     productionport,
     rediscommand,
     transport,
     trialregistry,
 )
+from wftools.productioncommands import asker, reader, runner
 from wftools.productiondoor import (
     DISGUISED,
     HIDDEN,
@@ -123,7 +128,7 @@ from wftools.restoration_trial import (
     probe_of,
     wanted,
 )
-from wftools.restoretest_trial import GRACE, Run, restore_test, scheduled_backup
+from wftools.restoretest_trial import Run, restore_test, scheduled_backup
 from wftools.transport import SERVED, TransportError, check_clear_refused
 from wftools.trialregistry import RegistryError
 
@@ -204,6 +209,7 @@ OWNER_RIGHTS = (
 )
 """What the owner of the tables may do on the server, asked as its administrator."""
 SESSION_COOKIE = "__Host-wf_session"
+LOOPBACK = "127.0.0.1"
 HTTPS_PORT = 443
 HTTP_PORT = 80
 PARENT = "WATERFALL_PRODUCTION_CGROUP_PARENT"
@@ -265,13 +271,15 @@ Send = Callable[[str, str, bytes | None, Mapping[str, str]], Answer]
 class Platform:
     """Where the trial reaches the platform: its domain and its two ports on the loopback.
 
-    ``door`` is the folder of the certificate of the door the trial gives, under a public name.
+    ``door`` is the folder of the certificate of the door the trial gives, under a public name;
+    ``reached`` the address the requests are sent to, whatever the name.
     """
 
     domain: str
     https_port: int
     http_port: int
     door: Path | None = None
+    reached: str = LOOPBACK
 
     @property
     def address(self) -> str:
@@ -525,12 +533,7 @@ def trial(
         raise ProductionError(str(error)) from error
     print(f"  {', '.join(SERVED)} refuse a connection in the clear, and serve in TLS")
     with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
-        authority = Path(folder) / "root.crt"
-        if platform.door is None:
-            _output(read, [*compose, "cp", AUTHORITY, str(authority)])
-        else:
-            authority = platform.door / DOOR_ROOT
-        sent = send(authority)
+        sent = send(authority_of(compose, read, platform, Path(folder)))
         check_https_alone(Browser(sent), platform)
         print(f"  HTTP sends to {platform.address}")
         check_security_headers(Browser(sent), platform)
@@ -564,6 +567,29 @@ def trial(
         return again
 
     return signed_in, sent
+
+
+def authority_of(compose: list[str], read: Read, platform: Platform, folder: Path) -> Path:
+    """Return the root of the certificate of the door: the one given, or Caddy's, read from it."""
+    if platform.door is not None:
+        return platform.door / DOOR_ROOT
+    authority = folder / "root.crt"
+    _output(read, [*compose, "cp", AUTHORITY, str(authority)])
+    return authority
+
+
+def refused_at(
+    read: Read, platform: Platform, email: str, send: Callable[[Platform], Callable[[Path], Send]]
+) -> productionipv6.Refuse:
+    """Return what has the platform refuse a sign-in, its requests sent to an address."""
+
+    def refuse(compose: list[str], address: str) -> None:
+        there = replace(platform, reached=address)
+        with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
+            sent = send(there)(authority_of(compose, read, there, Path(folder)))
+            refuse_sign_in(Browser(sent), there, email)
+
+    return refuse
 
 
 def check_no_egress(compose: list[str], read: Read, project: str, domain: str) -> None:
@@ -640,16 +666,17 @@ def back_up_and_restore(
     RestorationTrial(api, administrator, probe, restoration.clock).run()
 
 
-class _Loopback(http.client.HTTPSConnection):
-    """A connection in HTTPS to a name, made at the loopback: no resolver is asked for it."""
+class _Reached(http.client.HTTPSConnection):
+    """A connection in HTTPS to a name, made at an address: no resolver is asked for the name."""
 
-    def __init__(self, host: str, port: int, tls: ssl.SSLContext) -> None:
-        super().__init__(host, port, context=tls, timeout=TIMEOUT)
+    def __init__(self, platform: Platform, port: int, tls: ssl.SSLContext) -> None:
+        super().__init__(platform.domain, port, context=tls, timeout=TIMEOUT)
+        self.reached = platform.reached
         self.tls = tls
 
     def connect(self) -> None:
-        """Connect at the loopback, and check the certificate for the name."""
-        plain = socket.create_connection(("127.0.0.1", self.port), self.timeout)
+        """Connect at the address, and check the certificate for the name."""
+        plain = socket.create_connection((self.reached, self.port), self.timeout)
         self.sock = self.tls.wrap_socket(plain, server_hostname=self.host)
 
 
@@ -665,12 +692,12 @@ def sender(platform: Platform) -> Callable[[Path], Send]:
                 message = f"a page sent away from the platform, to {parts.hostname}"
                 raise ProductionError(message)
             if parts.scheme == "https":
-                connection: http.client.HTTPConnection = _Loopback(
-                    platform.domain, parts.port or HTTPS_PORT, tls
+                connection: http.client.HTTPConnection = _Reached(
+                    platform, parts.port or HTTPS_PORT, tls
                 )
             else:
                 connection = http.client.HTTPConnection(
-                    "127.0.0.1", parts.port or HTTP_PORT, timeout=TIMEOUT
+                    platform.reached, parts.port or HTTP_PORT, timeout=TIMEOUT
                 )
             target = parts.path or "/"
             if parts.query:
@@ -875,7 +902,7 @@ def hold(
     restoration = None
     if wanted(started):
         secret = started.get("WATERFALL_FRONT_CLIENT_SECRET", "")
-        restoration = Restoration(ask or _asker(started), secret)
+        restoration = Restoration(ask or asker(started), secret)
     project = started.get("WATERFALL_PRODUCTION_PROJECT") or PROJECT
     given = started.get(OVERRIDE)
     compose = compose_command(project, Path(given) if given else None, local=platform.local)
@@ -902,6 +929,10 @@ def hold(
             restore_test(compose, run, read, project)
         rediscommand.hold_compose(read, compose, started)
         check_no_egress(compose, read, project, platform.domain)
+        if productionipv6.wanted(started):
+            again = productionipv6.compose_command(project, local=platform.local)
+            refuse = refused_at(read, platform, email, send)
+            productionipv6.hold(again, compose, run, read, refuse)
         failed = False
     except (ProductionError, TrialError) as error:
         print(f"wftools.production: {error}", file=sys.stderr)
@@ -917,67 +948,6 @@ def _head() -> str:
     return subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=REPOSITORY, capture_output=True, text=True, check=True
     ).stdout.strip()
-
-
-def runner(environment: Mapping[str, str]) -> Run:
-    """Return the function that runs a command, bounded by its ``limit`` if it has one."""
-
-    def run(command: list[str], limit: float | None = None) -> int:
-        with subprocess.Popen(command, cwd=REPOSITORY, env=dict(environment)) as process:
-            try:
-                return process.wait(timeout=limit)
-            except subprocess.TimeoutExpired:
-                # TERM, not KILL: the script removes its platform in a trap. ``command`` is
-                # ``env ... sh script``, and ``env`` executes: the process is the shell itself.
-                process.terminate()
-                try:
-                    process.wait(timeout=GRACE)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
-                raise
-
-    return run
-
-
-def reader(environment: Mapping[str, str]) -> Read:
-    """Return the function that runs a command and reads what it says; the reports are bounded."""
-
-    def read(command: list[str]) -> tuple[int, str]:
-        # The report of the holders of the ports is bounded, its child killed beyond (#6876).
-        limit = productionport.LIMIT if productionport.is_report(command) else None
-        done = subprocess.run(
-            command,
-            cwd=REPOSITORY,
-            env=dict(environment),
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=limit,
-        )
-        if done.returncode != 0:
-            print(done.stderr, file=sys.stderr)
-        return done.returncode, done.stdout
-
-    return read
-
-
-def _asker(environment: Mapping[str, str]) -> Ask:
-    def ask(command: list[str], given: str) -> tuple[int, str]:
-        done = subprocess.run(
-            command,
-            cwd=REPOSITORY,
-            env=dict(environment),
-            input=given,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if done.returncode != 0:
-            print(done.stderr, file=sys.stderr)
-        return done.returncode, done.stdout
-
-    return ask
 
 
 if __name__ == "__main__":

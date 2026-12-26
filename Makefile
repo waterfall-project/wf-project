@@ -600,7 +600,8 @@ lint-compose: ## Validate the Compose files
 		WATERFALL_MONITOR_DATABASE_PASSWORD=stand-in \
 		PRISM_VERSION=$(PRISM_VERSION) WATERFALL_RELEASE_API_PORT=1 WATERFALL_RELEASE_KEYCLOAK_PORT=1 \
 		WATERFALL_RELEASE_POSTGRES_PORT=1 WATERFALL_RELEASE_PROXY_PORT=1 WATERFALL_HTTP_PORT=1 WATERFALL_HTTPS_PORT=1 \
-		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml --profile install config --quiet
+		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml \
+		-f deploy/compose/compose.ipv6.yaml --profile install config --quiet
 	@WATERFALL_DOMAIN=waterfall.localhost $(STAND_IN_DIGESTS) WATERFALL_SERVICE_DATABASE_PASSWORD=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_RESTORE_TEST_PASSWORD=stand-in \
 		docker compose -f deploy/compose/compose.restore-test.yaml --profile restore-test config --quiet
