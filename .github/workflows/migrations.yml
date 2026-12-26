@@ -25,17 +25,13 @@ jobs:
     runs-on: ubuntu-26.04
     # The tests of the back of the version in nine parts (make migrations-tests SHARD=i/9), and its
     # backup on a runner of its own (make migrations-backup); every part runs to its end, and the
-    # gate counts each (ci.yml). The 25 minutes are judged against v0.4.0, whose suite passes and
-    # runs whole (9774 passed on a workstation, no failure): in three parts, a part was cut at them
-    # at 73 or 77 % (runs 51803694999 and 51785850191). In six (run 51829744017), the jobs of the
-    # parts took 23 min 07, 21 min 47, 18 min 04, 17 min 51, 14 min 28 and 18 min 25: the parts are
-    # alike in their number of tests, not in their duration. In nine (run 51839490897, a pass of the
-    # merge queue, every part passing), from 1/9 to 9/9: 12 min 10, 12 min 44, 12 min 29, 12 min 29,
-    # 20 min 06, 18 min 09, 11 min 21, 13 min 00, 10 min 06, and 10 min 59 for the backup: 10 to 20
-    # minutes a part, the longest 20 min 06 (5/9). The parts of v0.3.0 were short because a large
-    # share of its suite failed at once. The job of the backup took 9 min 27 on the run in six parts.
-    # From the start of the platform to its archive, the backup took 3 minutes on a runner, 2 on the
-    # workstation in all.
+    # gate counts each (ci.yml). The 25 minutes are judged against v0.4.0. Over 11 passes (from run
+    # 51839490897 to run 51905987791, US-5580), a part took 10 to 21 minutes, the longest 21 min 24:
+    # a margin of three minutes and a half. What sets a duration is first the runner: loading the
+    # template of the witness, the same work in every part, took 242 to 560 s, and the duration of
+    # the job followed it (correlation 0.96). At the same loading time, the parts differ by two and a
+    # half minutes (4/9 the longest, 7/9 and 8/9 the shortest): no part gathers the long tests, so
+    # the order of the collection is kept (tools/src/wftools/migrationtests.py).
     strategy:
       fail-fast: false
       matrix:
