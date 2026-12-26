@@ -5,7 +5,8 @@
  * no token, only the opaque identifier of its session in the cookie `__Host-wf_session`; the
  * server of Next finds the tokens under it in Redis, and refreshes the access token when it expires
  * within thirty seconds — under the lock of the session, so that two requests never present the
- * same refresh token.
+ * same refresh token together. A refresh the realm answers by a server error keeps the session, and
+ * the next request tries again (#7378).
  *
  * When the session its cookie names lives no more — closed by the back channel, its refresh
  * refused by the realm, or over —, the request does not leave: it fails with `SessionLost`. A read
@@ -191,6 +192,17 @@ function fresh(session: FrontSession): boolean {
 }
 
 /**
+ * The access token of a session that could not be refreshed, while it lives; the request is then
+ * the service out of reach, as its screen says, and the session stays (#687).
+ */
+function unrefreshed(session: FrontSession, cause?: unknown): string {
+  if (session.expiresAt > Date.now()) {
+    return session.accessToken;
+  }
+  throw new Unreachable(cause, "the session of the front cannot be refreshed by the realm");
+}
+
+/**
  * Refresh a session under its lock, held by `holder`: the session as it is then, its access token.
  */
 async function renew(id: string, holder: string): Promise<string | undefined> {
@@ -207,12 +219,10 @@ async function renew(id: string, holder: string): Promise<string | undefined> {
       if (!(error instanceof RealmUnreachable)) {
         throw error;
       }
-      // The realm out of reach closes no session: its access token serves as long as it lives,
-      // and the request is then the service out of reach, as its screen says (#687).
-      if (session.expiresAt > Date.now()) {
-        return session.accessToken;
-      }
-      throw new Unreachable(error, "the session of the front cannot reach the realm");
+      // The realm out of reach, or answering by a server error, closes no session. The lock given
+      // back, the next request presents the same refresh token: had the realm taken it before it
+      // failed, it refuses it then, which closes the session (#7378).
+      return unrefreshed(session, error);
     }
     if (tokens === undefined) {
       await forgetSession(id);
@@ -229,7 +239,7 @@ async function renew(id: string, holder: string): Promise<string | undefined> {
 /**
  * The access token of a session, refreshed when it expires within thirty seconds; none when the
  * session does not live. A request that finds the refresh under way waits for it, as long as the
- * lock lives at most, then carries the token it has.
+ * lock lives at most, then carries the token it has while it lives.
  */
 export async function bearerOf(
   id: string,
@@ -246,7 +256,7 @@ export async function bearerOf(
       return renew(id, holder);
     }
     if (Date.now() >= deadline) {
-      return session.accessToken;
+      return unrefreshed(session);
     }
     await sleep(timing.wait);
   }

@@ -20,7 +20,7 @@ import { TEST_SETTINGS, type TestRealm, testRealm } from "@/test/identity-provid
 import { type CookieJar, cookieJar, withTestRedis } from "@/test/session";
 
 import { createIdentityProvider, type IdentityProvider, type Send } from "./provider";
-import { closeStore, type FrontSession, openSession, readSession } from "./store";
+import { closeStore, type FrontSession, holdRefresh, openSession, readSession } from "./store";
 import {
   bearerOf,
   closeRequestSessions,
@@ -110,6 +110,14 @@ function failingAfter(send: Send, fail: () => Promise<Response>): Send {
     const answer = await send(url, init);
     return url.endsWith("/token") ? fail() : answer;
   };
+}
+
+/** The realm failing before it takes a refresh token: its token endpoint answers 500. */
+function failingBefore(send: Send): Send {
+  return (url, init) =>
+    url.endsWith("/token")
+      ? Promise.resolve(Response.json({ error: "unknown_error" }, { status: 500 }))
+      : send(url, init);
 }
 
 /** What a read of a page throws, or nothing when it reads. */
@@ -298,27 +306,72 @@ describe("the token of a request", () => {
     }
   });
 
-  it.each([
-    ["a proxy answering 502 for it", () => Promise.resolve(new Response("", { status: 502 }))],
-    ["its connection cut", () => Promise.reject(new TypeError("fetch failed"))],
-  ])(
-    "closes the session when a refresh fails once sent, %s: the token the realm turned is never presented again (#687)",
-    async (_, fail) => {
-      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      state.provider = createIdentityProvider(TEST_SETTINGS, failingAfter(realm.send, fail));
-      const id = await signedIn(randomUUID(), 0);
-      await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
-      await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
-      expect(realm.refreshes).toHaveLength(1);
-      expect(await readSession(id)).toBeUndefined();
-      // The refresh that failed once sent says so, once: the second read finds the session closed.
-      expect(error).toHaveBeenCalledExactlyOnceWith(
-        "A refresh failed once sent: its session is closed",
-        expect.anything(),
-      );
-      error.mockRestore();
-    },
-  );
+  it("closes the session when the connection of a refresh is cut once sent: the token the realm turned is never presented again [US-5510] (#687)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const cut = () => Promise.reject(new TypeError("fetch failed"));
+    state.provider = createIdentityProvider(TEST_SETTINGS, failingAfter(realm.send, cut));
+    const id = await signedIn(randomUUID(), 0);
+    await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
+    await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
+    expect(realm.refreshes).toHaveLength(1);
+    expect(await readSession(id)).toBeUndefined();
+    // The refresh that failed once sent says so, once: the second read finds the session closed.
+    expect(error).toHaveBeenCalledExactlyOnceWith(
+      "A refresh failed once sent: its session is closed",
+      expect.anything(),
+    );
+  });
+
+  it("keeps the session when the realm answers a refresh by a server error: the access token serves while it lives, then the request is the service out of reach, and the next one refreshes [US-5510] (#7378)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    state.provider = createIdentityProvider(TEST_SETTINGS, failingBefore(realm.send));
+    const alive = await signedIn(randomUUID(), 20_000);
+    expect(await requestBearer()).toBe((await living(alive)).accessToken);
+
+    const id = await signedIn(randomUUID(), -1000);
+    const before = await living(id);
+    await expect(requestBearer()).rejects.toMatchObject({ digest: UNREACHABLE_DIGEST });
+    expect(await living(id)).toEqual(before);
+    expect(error).not.toHaveBeenCalledWith(
+      "A refresh failed once sent: its session is closed",
+      expect.anything(),
+    );
+
+    // The realm serves again: the lock was given back, and the next request refreshes at once.
+    state.provider = createIdentityProvider(TEST_SETTINGS, realm.send);
+    const token = await requestBearer();
+    const after = await living(id);
+    expect(realm.refreshes).toEqual([before.refreshToken]);
+    expect(token).toBe(after.accessToken);
+    expect(after.accessToken).not.toBe(before.accessToken);
+    expect(after.refreshToken).not.toBe(before.refreshToken);
+    expect(after.expiresAt - Date.now()).toBeGreaterThan(REFRESH_MARGIN);
+  });
+
+  it("closes the session at the next refresh, which the realm refuses, when it took the refresh token before it answered by a server error [US-5510] (#7378)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const unavailable = () => Promise.resolve(new Response("", { status: 503 }));
+    state.provider = createIdentityProvider(TEST_SETTINGS, failingAfter(realm.send, unavailable));
+    const id = await signedIn(randomUUID(), 0);
+    const { refreshToken } = await living(id);
+    await expect(requestBearer()).rejects.toMatchObject({ digest: UNREACHABLE_DIGEST });
+    expect(await readSession(id)).toBeDefined();
+
+    // The realm serves again, and refuses the token it has taken: `invalid_grant`.
+    state.provider = createIdentityProvider(TEST_SETTINGS, realm.send);
+    await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
+    expect(realm.refreshes).toEqual([refreshToken, refreshToken]);
+    expect(await readSession(id)).toBeUndefined();
+  });
+
+  it("is the service out of reach, the session kept, when the refresh of another lasts past the wait and the access token has expired [US-5510] (#7378)", async () => {
+    const timing = { lock: 50, wait: 10 };
+    const id = await signedIn(randomUUID(), -1000);
+    expect(await holdRefresh(id, "another", 10_000)).toBe(true);
+    await expect(bearerOf(id, timing)).rejects.toMatchObject({ digest: UNREACHABLE_DIGEST });
+    expect(await readSession(id)).toBeDefined();
+    expect(realm.refreshes).toEqual([]);
+  });
 
   it("interrupts a write when the session has expired: it does not leave, is not applied, and the screen is told to lead to the sign-in [WF-SEC-0020-A]", async () => {
     const subject = randomUUID();
