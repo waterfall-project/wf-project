@@ -14,7 +14,8 @@ bases, ceux de Prometheus : `prometheus.sh`, `prometheus.yml` et `prometheus-ale
 d'Alertmanager, `alertmanager.sh`, `alertmanager-web.yml` et `alertmanager-client.yml`, ceux de
 Grafana : `grafana-datasource.yml`, `grafana-dashboards.yml` et les cinq `grafana-dashboard-*.json`, et ceux
 du chiffrement : `pg_hba.conf`, `Caddyfile.storage`, `Caddyfile.front`, `prometheus-web.yml` et
-`prometheus-client.yml`.
+`prometheus-client.yml` ; et sauf `compose.journald.yaml` et `fail2ban/`, qui bannissent une adresse
+(« Bannir une adresse »).
 
 La plateforme compte un frontal Caddy, seul port ouvert, qui obtient ses certificats de Let's
 Encrypt et sert le front à la racine, Keycloak sous `/auth`, hors sa console, et Grafana sous `/grafana` ; le front, l'API, le worker et le
@@ -51,7 +52,8 @@ Il faut :
 - les ports 80 et 443 ouverts depuis Internet : Let's Encrypt vérifie le nom par le port 80, et
   Caddy y renvoie tout vers HTTPS — sauf si l'exploitant donne lui-même le certificat
   (« Le certificat de la porte ») ;
-- ce répertoire, `deploy/compose`, copié sur la machine — ou le dépôt cloné.
+- ce répertoire, `deploy/compose`, copié entier sur la machine, sous-répertoires compris — ou le dépôt
+  cloné.
 
 Sur un réseau sans accès à Internet, les images viennent d'un registre interne, et les noms du
 serveur de messagerie, de l'autorité de certification et du serveur de temps sont ceux du réseau :
@@ -286,9 +288,139 @@ d'éviction. La plateforme ne limite pas ce débit : c'est l'affaire du frontal 
 module tiers, que l'image n'embarque pas : la limite se pose devant lui, dans le mandataire, le
 répartiteur ou le pare-feu applicatif qui reçoit le trafic d'Internet, sur le seul chemin `/login`
 et par adresse de client — quelques dizaines de requêtes par minute suffisent à une personne qui se
-connecte. Sous Kubernetes, l'exemple de l'ingress est dans
+connecte. Sur une machine seule, sans rien devant Caddy, fail2ban bannit l'adresse qui inonde
+`/login` : « Bannir une adresse », ci-dessous. Sous Kubernetes, l'exemple de l'ingress est dans
 [`docs/exploitation/chiffrement-chart.md`](../../docs/exploitation/chiffrement-chart.md),
 « La limite de débit de `/login` ».
+
+### Bannir une adresse
+
+Keycloak verrouille un compte après dix échecs, mais rien n'arrête une adresse qui essaie d'un compte
+à l'autre, ni celle qui inonde `/login`. La version livre de quoi les bannir par fail2ban (US-5610),
+éteint par défaut. Trois prisons, `fail2ban/jail.d/waterfall.conf`, bannissent une adresse une heure
+des ports 80 et 443 :
+
+| Prison | Ce qu'elle compte | Seuil |
+|---|---|---|
+| `waterfall-keycloak` | un refus d'identifiants (`LOGIN_ERROR` de Keycloak) : utilisateur inconnu, mot de passe faux, essai sur un compte verrouillé ou désactivé | 10 en 10 minutes |
+| `waterfall-login` | une connexion commencée, `GET /login` | 30 en 1 minute |
+| `waterfall-grafana` | un mot de passe refusé par Grafana, `POST /grafana/login` répondu 401 | 10 en 10 minutes |
+
+**À ne pas poser derrière un mandataire ou un répartiteur** : la plateforme n'y voit qu'une adresse, la
+sienne, et la bannir couperait tout le monde. La limite se pose alors sur lui. De même, les personnes
+d'un réseau qui sort par une seule adresse sont comptées, et bannies, ensemble.
+
+Pour la mettre en place, sur une machine à systemd (Debian 13) dont Docker vient de son dépôt
+officiel :
+
+1. Écrire dans `.env` les deux lignes que le modèle commente :
+
+   ```sh
+   COMPOSE_FILE=compose.prod.yaml:compose.journald.yaml
+   WATERFALL_DOOR_ACCESS_LOG=true
+   ```
+
+   Une machine qui posait déjà un fichier par-dessus (`compose.override.yaml`, par exemple) l'ajoute à
+   la fin de `COMPOSE_FILE`, après un `:`.
+
+   La première fait poser `compose.journald.yaml` par-dessus `compose.prod.yaml` à chaque commande :
+   Keycloak et Caddy écrivent dans le journal de la machine, sous les noms `waterfall-keycloak` et
+   `waterfall-caddy`, qu'un conteneur recréé garde. La seconde fait écrire à Caddy une ligne par
+   `GET /login` et par `POST /grafana/login`, qui ne dit que l'heure, l'adresse, la méthode et la
+   réponse. Il répond alors lui-même 405 à un `HEAD /login`, que le front servirait comme un `GET`
+   sans qu'il soit compté. Vide ou `false`, il n'écrit pas ce journal et relaie `HEAD` comme avant ;
+   toute autre valeur l'empêche de démarrer, et son journal la nomme
+   (`File to import not found: access-log-…`).
+
+2. **Désormais, taper chaque commande de cette notice et de `docs/exploitation` sans
+   `-f compose.prod.yaml`**, depuis ce répertoire : `docker compose up --detach --wait`. Un `-f`
+   l'emporte sur `COMPOSE_FILE` : un `up` qui le garde recrée Keycloak et Caddy hors du journal, et
+   éteint la protection sans rien dire. Une commande qui nomme un autre fichier
+   (`compose.restore-test.yaml`) garde le sien ; celle qui ouvre la console de Keycloak les nomme
+   tous (« Administrer Keycloak »).
+
+   ```sh
+   docker compose up --detach --wait
+   docker inspect --format '{{.Name}} {{.HostConfig.LogConfig.Type}}' $(docker compose ps --quiet caddy keycloak)
+   ```
+
+   `up` recrée Caddy et Keycloak : aucune connexion n'est possible le temps que Keycloak redémarre, et
+   une session dont le jeton se renouvelle à ce moment se ferme. La seconde commande doit dire
+   `journald` pour les deux. Elle ne dit rien du journal de la porte : demander `/login`, puis le lire
+   dans le journal de la machine.
+
+   ```sh
+   curl -sS -o /dev/null https://<domaine>/login
+   sudo journalctl --since=-5min CONTAINER_TAG=waterfall-caddy | grep -F http.log.access.bans
+   ```
+
+   La seconde commande doit montrer la ligne de cette demande. Rien : `WATERFALL_DOOR_ACCESS_LOG=true`
+   manque dans `.env`, ou Caddy n'a pas été recréé depuis, et les prisons `waterfall-login` et
+   `waterfall-grafana` ne comptent rien.
+
+3. Installer fail2ban et lui donner les filtres et les prisons **par des liens**, pour qu'ils suivent
+   la version sans être recopiés :
+
+   ```sh
+   sudo apt install fail2ban iptables
+   sudo ln -s "$PWD"/fail2ban/filter.d/waterfall-*.conf /etc/fail2ban/filter.d/
+   sudo ln -s "$PWD"/fail2ban/jail.d/waterfall.conf /etc/fail2ban/jail.d/
+   sudo fail2ban-client -t && sudo systemctl restart fail2ban
+   ```
+
+Pour l'éprouver, une fois les services sains et depuis une autre machine dont on peut perdre l'accès
+une heure, et dont l'adresse, vue de la plateforme, n'est pas dans les plages exclues (ci-dessous) : se
+tromper dix fois de mot de passe, puis `sudo fail2ban-client status waterfall-keycloak`
+montre l'adresse, et `sudo fail2ban-client unban <adresse>` la libère.
+
+**À chaque mise à jour**, une fois le répertoire remplacé et la plateforme relancée, reprendre les
+contrôles de l'étape 2 — `docker inspect`, puis `curl` et `journalctl` —, puis faire relire les
+filtres ; les bannissements en cours tiennent :
+
+```sh
+sudo fail2ban-client -t && sudo fail2ban-client reload
+sudo fail2ban-client status
+```
+
+La dernière commande doit nommer les trois prisons. Si le répertoire change de place, refaire les liens
+(`ln -sf`) : un lien rompu éteint sa prison, et celui de `waterfall.conf` les trois, sans que
+`fail2ban-client -t` le dise.
+
+Ces fichiers ne se retouchent pas. Un réglage à soi va dans `/etc/fail2ban/jail.d/waterfall.local`, lu
+après eux ; un `ignoreip` y remplace toute la liste, réseaux de Docker compris, qu'il faut donc y
+reprendre.
+
+Ce qu'il faut savoir :
+
+- **Les réseaux de Docker ne sont jamais bannis** : `172.16.0.0/12`, `192.168.0.0/16` et `fd00::/8`, où
+  Docker prend ses adresses. Un visiteur en IPv6 y est vu sous une passerelle quand Docker n'a pas
+  l'IPv6 (« L'IPv6 ») : la bannir couperait tous les visiteurs en IPv6 ; aucun ne l'est donc. Un
+  utilisateur d'un réseau local dans ces plages ne l'est pas non plus. Si `daemon.json` donne d'autres
+  plages à Docker (`default-address-pools`), les ajouter dans `waterfall.local`.
+- **Une page d'un autre site peut faire bannir un visiteur** : il lui suffit de faire demander `/login`
+  trente fois en une minute par son navigateur, et l'adresse de ce visiteur est bannie une heure, avec
+  toutes les personnes qui sortent par elle. `sudo fail2ban-client unban <adresse>` la libère.
+- **Le bannissement passe par la chaîne `DOCKER-USER`**, d'`iptables` ou d'`ip6tables` selon l'adresse :
+  Docker publie ses ports hors des chaînes d'`ufw`. Un Docker réglé sur nftables
+  (`firewall-backend`) n'a pas cette chaîne, et rien n'y est banni.
+- **Après un redémarrage de la machine**, une adresse bannie avant lui peut passer jusqu'à la fin de
+  son heure, si fail2ban démarre avant Docker ; `sudo systemctl restart fail2ban` la bannit de nouveau.
+  Les nouveaux bannissements ne sont pas touchés.
+- **Un bannissement vise une adresse**, non un réseau : il n'arrête ni un flot réparti sur beaucoup
+  d'adresses, ni un visiteur en IPv6 qui en change dans son préfixe.
+- **Les journaux** de Keycloak et de Caddy se lisent toujours par `docker compose logs` ; leur durée est
+  désormais celle de journald (`/etc/systemd/journald.conf`).
+
+Une machine qui avait écrit sa propre protection la retire après la mise à jour, avant de poser les
+liens : sa copie de `Caddyfile.prod` et le fichier Compose qui la montait et envoyait les journaux dans
+journald, avec ce qui le nommait (`COMPOSE_FILE`, un `-f`) ; et ses filtres et prisons, sans quoi
+chaque échec serait compté deux fois. Sur la machine de démonstration, aux noms que montre
+`ls /etc/fail2ban/filter.d /etc/fail2ban/jail.d` :
+
+```sh
+sudo rm /etc/fail2ban/filter.d/keycloak-waterfall.* /etc/fail2ban/filter.d/caddy-login.* /etc/fail2ban/filter.d/caddy-grafana.*
+sudo rm /etc/fail2ban/jail.d/keycloak-waterfall.* /etc/fail2ban/jail.d/caddy-login.* /etc/fail2ban/jail.d/caddy-grafana.*
+```
 
 ## Amorcer
 
@@ -359,6 +491,15 @@ services:
 docker compose -f compose.prod.yaml -f compose.admin.yaml up --detach --wait keycloak
 ```
 
+Sur une machine qui bannit des adresses (« Bannir une adresse »), la commande nomme aussi
+`compose.journald.yaml`, sans quoi Keycloak serait recréé hors du journal de la machine. Elle nomme de
+même, avant `compose.admin.yaml`, tout autre fichier que porte `COMPOSE_FILE` dans `.env`
+(`compose.override.yaml`, par exemple), qu'un `-f` écarterait :
+
+```sh
+docker compose -f compose.prod.yaml -f compose.journald.yaml -f compose.admin.yaml up --detach --wait keycloak
+```
+
 Depuis un poste, un tunnel SSH y mène : `ssh -L 8443:127.0.0.1:8443 <machine>`, puis
 `https://localhost:8443/auth/admin/master/console/` dans le navigateur du poste — qui avertit,
 sauf si on y importe la racine de la plateforme, que donne `docker compose -f compose.prod.yaml cp
@@ -370,12 +511,23 @@ finie, Keycloak redémarre sans la surcharge, et le port se referme :
 docker compose -f compose.prod.yaml up --detach --wait keycloak
 ```
 
+Une machine qui bannit des adresses referme sans aucun `-f`, `COMPOSE_FILE` nommant ses fichiers :
+
+```sh
+docker compose up --detach --wait keycloak
+```
+
 ## Mettre à jour
 
 L'ordre des migrations et des instances d'une montée, et ce que le journal dit d'un verrou attendu :
 `docs/exploitation/mise-a-jour.md`.
 
-1. Prendre une sauvegarde (ci-dessous).
+Une machine qui bannit des adresses tape ces commandes sans `-f compose.prod.yaml` et contrôle ensuite
+sa protection (« Bannir une adresse », « À chaque mise à jour »).
+
+1. Prendre une sauvegarde (ci-dessous), puis remplacer les fichiers de ce répertoire par ceux de la
+   version, sous-répertoires compris ; `.env`, `authority/`, `door/` et les fichiers que `.env` nomme
+   restent.
 2. Remplacer dans `.env` les trois empreintes `WATERFALL_DIGEST_…` par celles de la nouvelle
    version. La plateforme ne désigne ses images que par leur empreinte, jamais par une étiquette,
    qu'un travail qui peut écrire les paquets du registre pourrait déplacer (#3726). On les trouve :
@@ -941,7 +1093,9 @@ Changer le mot de passe : un nouveau hash dans `.env`, puis `up --detach` recré
 
 Le mot de passe est comparé en bcrypt, ce qui ralentit chaque essai, mais rien ne limite leur
 nombre. Caddy écrit chaque requête dans `/var/log/caddy/access.log` ; fail2ban bannit ceux qui
-accumulent les 401 :
+accumulent les 401. **Ce filtre ne vaut que pour la maquette**, `compose.demo.yaml`, dont Caddy demande
+lui-même le mot de passe : sur la plateforme réelle, un échec de connexion répond 200, ce fichier
+n'existe pas, et la protection est celle de « Bannir une adresse ».
 
 ```ini
 # /etc/fail2ban/filter.d/caddy-demo.conf
