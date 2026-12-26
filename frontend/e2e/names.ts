@@ -4,7 +4,7 @@
  * The names of the controls the paths look for, read from the catalogue of French texts rather
  * than written again in each path (#5051).
  */
-import catalogue from "../messages/fr.json" with { type: "json" };
+import catalogue from "./catalogue";
 
 /**
  * A pattern anchored at the start of a text of the catalogue, up to its first placeholder, escaped:

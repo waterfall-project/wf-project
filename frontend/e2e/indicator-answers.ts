@@ -10,9 +10,9 @@
  */
 import { type APIRequestContext, type Browser, expect, type Locator } from "@playwright/test";
 
-import catalogue from "../messages/fr.json" with { type: "json" };
 import type { components } from "../src/api/generated/schema";
 import { formatDecimal, formatMoney, formatPlanningDate, formatShare } from "../src/i18n/format";
+import catalogue from "./catalogue";
 import { API, frontToken, type Person } from "./service/realm";
 
 type Schemas = components["schemas"];

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import en from "../../messages/en.json";
+import { CATALOGUES } from "./catalogues";
 
 /** Every text of a catalogue, with the key that holds it. */
 function texts(node: unknown, key = ""): [string, string][] {
@@ -21,7 +21,7 @@ function texts(node: unknown, key = ""): [string, string][] {
 
 /** The texts that match a variant set aside, once what is allowed is taken out. */
 function found(variant: RegExp, allowed?: RegExp, outside = ""): string[] {
-  return texts(en)
+  return texts(CATALOGUES.en)
     .filter(([key]) => outside === "" || !key.startsWith(outside))
     .filter(([, text]) => variant.test(allowed === undefined ? text : text.replace(allowed, "")))
     .map(([key]) => key);

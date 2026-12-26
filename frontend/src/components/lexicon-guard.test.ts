@@ -6,8 +6,8 @@
  * "recomposer", "élagué", "réduit", "devis propre", "ce qu'il désigne" - are no longer said to
  * the user, who reads of the amendment, the risk, the project and what the amendment or the risk
  * changes. The sources are read, as the other guards of this directory read them: every text of
- * the catalogs `messages/fr.json` and `en.json`, and every page of help (`help/`), in both
- * languages. The words are matched by precise expressions, because a bare "base" would refuse
+ * the catalogs, the enums among them (`src/i18n/catalogues.ts`), and every page of help (`help/`),
+ * in both languages. The words are matched by precise expressions: a bare "base" would refuse
  * "base de données", "database" or "base amount", which mean nothing of a branch:
  *
  * - French: "différentiel" (and "structure différentielle"), "structure principale",
@@ -38,6 +38,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { CATALOGUES } from "@/i18n/catalogues";
 
 const FRONT = join(import.meta.dirname, "..", "..");
 
@@ -87,14 +89,14 @@ function catalogTexts(language: Language): Shown[] {
   const found: Shown[] = [];
   const walk = (node: unknown, path: readonly string[]): void => {
     if (typeof node === "string") {
-      found.push({ where: `${language}.json:${path.join(".")}`, text: node });
+      found.push({ where: `catalog ${language}:${path.join(".")}`, text: node });
     } else if (node !== null && typeof node === "object") {
       for (const [key, child] of Object.entries(node)) {
         walk(child, [...path, key]);
       }
     }
   };
-  walk(JSON.parse(readFileSync(join(FRONT, "messages", `${language}.json`), "utf-8")), []);
+  walk(CATALOGUES[language], []);
   return found;
 }
 

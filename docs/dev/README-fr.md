@@ -6510,8 +6510,12 @@ ses paramètres, jamais une phrase.
 
 ## Clés de traduction
 
-Les textes de l'interface vivent dans deux catalogues jumeaux, que lit next-intl :
-`frontend/messages/fr.json`, la référence, et `frontend/messages/en.json`. La langue
+Les textes de l'interface vivent dans deux catalogues jumeaux, que lit next-intl : le français, la
+référence, et l'anglais. Chacun s'écrit dans deux fichiers de `frontend/messages/`,
+`<langue>.json` et `enums.<langue>.json`, qui porte seul l'espace de noms `enums`, et seul est lu
+par les tests du back (US-5580) ; `frontend/src/i18n/catalogues.ts` les assemble, et
+`frontend/e2e/catalogue.ts` pour les parcours. Un test qui parcourt un catalogue le prend là : un
+fichier lu seul n'a qu'une part des textes. La langue
 n'apparaît pas dans l'adresse — un lien partagé s'ouvre chez chacun dans la sienne
 (WF-INTF-0170) — : le serveur la résout à chaque requête (`frontend/src/i18n/request.ts`),
 d'après la préférence du compte si elle vaut `fr` ou `en`, sinon la première langue offerte
@@ -6552,7 +6556,8 @@ langue se choisit.
   espace insécable avant les deux-points, fine insécable avant le point-virgule et les points
   d'exclamation et d'interrogation, apostrophe typographique ; l'anglais suit l'orthographe
   britannique.
-- **Ajouter une clé**, c'est l'écrire dans les deux catalogues, au même endroit, et la lire par
+- **Ajouter une clé**, c'est l'écrire dans les deux catalogues, au même endroit — dans
+  `enums.<langue>.json` si elle est sous `enums` —, et la lire par
   `useTranslations` — composant client, ou serveur sans `await` — ou par `createTranslator`
   et `requestLanguage()` dans un composant serveur asynchrone. Une valeur ajoutée à une
   énumération du contrat ajoute sa clé dans la même modification.

@@ -9,8 +9,8 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import catalogue from "../messages/fr.json" with { type: "json" };
 import { WORKING } from "./bounds";
+import catalogue from "./catalogue";
 import { openHydrated, untilHydrated } from "./hydration";
 import { test } from "./mode";
 

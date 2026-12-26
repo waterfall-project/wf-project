@@ -10,8 +10,8 @@
  */
 import { expect } from "@playwright/test";
 
-import catalogue from "../messages/fr.json" with { type: "json" };
 import { WORKING } from "./bounds";
+import catalogue from "./catalogue";
 import { openHydrated } from "./hydration";
 import { test } from "./mode";
 

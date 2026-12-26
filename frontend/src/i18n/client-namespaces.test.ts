@@ -54,14 +54,13 @@ import { dirname, join, relative } from "node:path";
 import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import fr from "../../messages/fr.json";
-
+import { CATALOGUES } from "./catalogues";
 import { CLIENT_NAMESPACES } from "./client-namespaces";
 
 const SOURCES = join(import.meta.dirname, "..");
 
 /** The namespaces of the reference catalogue. */
-const NAMESPACES = new Set(Object.keys(fr));
+const NAMESPACES = new Set(Object.keys(CATALOGUES.fr));
 
 /** The calls of a translator that take a key first. */
 const KEYED = new Set(["rich", "markup", "raw", "has"]);
@@ -859,7 +858,7 @@ describe("the namespaces of the catalogue the client components read [US-3850]",
   });
 
   it("hands the client components every namespace they read, and none else", () => {
-    const ordered = Object.keys(fr).filter((namespace) => used.has(namespace));
+    const ordered = Object.keys(CATALOGUES.fr).filter((namespace) => used.has(namespace));
     expect([...used].filter((namespace) => !NAMESPACES.has(namespace))).toEqual([]);
     expect(CLIENT_NAMESPACES).toEqual(ordered);
   });
