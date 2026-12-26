@@ -87,6 +87,15 @@ def tasks_left_idle(session: Session, change: CalendarChange) -> tuple[IdleProje
     judged are those of the structures the change replays: an own estimate not consumed and its
     base are left out, as the recalculation leaves them, and their update refuses, the task named
     (#5083).
+
+    The tasks are read in the partition of every project, by an equality on parameters, and the
+    reading is not held to its index (``planned_with``; sql.md, « Une égalité paramétrée sur toutes
+    les partitions »): it brings back nearly the whole partition of a young project, which the index
+    does not always serve better, and it is rare, sent only when the default calendar loses all its
+    worked hours (#7395, decided on 2026-12-25). Measured on a trial database of sixty projects, one
+    of a million nodes, not on the reference data set, under the generic plan then the plan on the
+    values: 142 and 71 ms as it is, 11 and 12 ms with ``jit`` and ``enable_seqscan`` off, 165 and
+    170 ms under ``BY_THE_INDEX``, which forbids the bitmap too.
     """
     if not change.default or sum(change.weekly_hours.values()) > 0:
         return ()
