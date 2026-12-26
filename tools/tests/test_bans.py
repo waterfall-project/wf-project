@@ -169,6 +169,22 @@ def test_no_jail_bans_a_network_of_docker_nor_the_machine_and_each_bans_a_visito
             assert not any(ipaddress.ip_address(visitor) in each for each in spared), visitor
 
 
+def test_fail2ban_starts_after_docker_and_does_without_it() -> None:
+    """#7461: « un complément d'unité systemd fait démarrer fail2ban après Docker », an order alone.
+
+    A requirement would stop the other jails of the machine, sshd's among them, with Docker. The
+    notice has it linked where systemd reads the drop-ins of this very unit.
+    """
+    drop_in = BANS / "fail2ban.service.d" / "waterfall.conf"
+    read = ini(drop_in)
+    assert {name: dict(read[name]) for name in read.sections()} == {
+        "Unit": {"after": "docker.service"},
+    }
+    notice = (COMPOSE / "README.md").read_text(encoding="utf-8")
+    given = f'sudo ln -s "$PWD"/{drop_in.relative_to(COMPOSE)}'
+    assert f"{given} /etc/systemd/system/fail2ban.service.d/\n" in notice
+
+
 def adapt(caddyfile: Path, setting: str | None) -> subprocess.CompletedProcess[str]:
     """Adapt a Caddyfile by the image of the Compose; ``None``, the setting is absent."""
     given = LOCAL if setting is None else {**LOCAL, SETTING: setting}

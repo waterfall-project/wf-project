@@ -972,7 +972,7 @@ l'exploitant.
 
 ## US-5610 — L'exploitant bannit une adresse qui accumule les échecs de connexion
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7415, #7460, #7449, #7461, #7462, #7453
 - **opérations** : aucune
 - **issue** : #7432
@@ -1014,6 +1014,15 @@ réglage, elle y répond elle-même 405. Constaté par la porte, le front et Red
 ni aucune autre forme du chemin, n'ouvre une connexion sans être comptée. Le fichier
 Compose se pose par `COMPOSE_FILE` dans `.env`, et les filtres par des liens : la machine ne garde rien
 à elle, mais un `-f compose.prod.yaml` éteindrait la protection, ce que la notice dit de contrôler.
+
+Constaté le 2026-12-26 sur une machine Debian 13 (Docker 29.10.2, fail2ban 1.1.0), par les filtres
+livrés et trente-trois `GET /login` dans chaque famille d'adresses : sans le complément d'unité, un
+redémarrage lance fail2ban avant Docker, `fail2ban-client status` montre les deux adresses bannies et
+elles passent ; avec lui, elles restent bannies. systemd lit ses unités avant de monter les autres
+partitions : le lien vers un répertoire sur un `/home` à part reste sans effet au démarrage, sans que rien
+le dise, et la notice le fait contrôler. La porte de la maquette voyait un visiteur en IPv6 sous
+`172.21.0.1` ; sur le réseau `door`, sous son adresse. Aucun outil livré ne s'authentifiait en Basic
+auprès de Grafana, mais `test_grafanalive.py` le faisait : il passe par le formulaire.
 
 **Hors périmètre.** Une limite par adresse devant Keycloak. Le chart. Le verrouillage d'un compte
 (`WF-ADM-0140-A`), qui ne change pas.
