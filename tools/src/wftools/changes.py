@@ -11,9 +11,15 @@ Without ``--targets``, prints one ``family=true`` or ``family=false`` line per f
 form GitHub Actions reads from ``$GITHUB_OUTPUT``. With it, prints the Makefile targets of
 the touched families, one per line, for ``make check``.
 
-With ``--local`` (what ``make check`` passes unless ``CHECK_SHARED=all``), a path of
-``shared`` wakes the family of the tools only, not every family: the other families are left
-to the chain, which never passes it (US-5160d).
+A path of ``shared`` wakes every family, but ``tools/paths.toml``, which is judged by what it
+declares (US-5580): the declaration at the merge base is compared with the one at the tip, and a
+change of it wakes the families whose own table changed, besides those whose paths name the file.
+It still wakes them all when anything else in it changed, when a family is gone or renamed, or when
+the earlier declaration is absent or no longer reads.
+
+With ``--local`` (what ``make check`` passes unless ``CHECK_SHARED=all``), what wakes every
+family wakes the family of the tools only, besides those the change wakes by itself: the other
+families are left to the chain, which never passes it (US-5160d).
 """
 
 import argparse
@@ -31,48 +37,112 @@ def changed_paths(base: str, head: str | None = None) -> list[str]:
     pull request shows it. Without one, it is what the working tree adds to that merge
     base, uncommitted and untracked files included: what `make check` sees before a commit.
     """
+    started = merge_base(base, head)
     if head is not None:
-        return _git("diff", "--name-only", "--no-renames", f"{base}...{head}")
-    (merge_base,) = _git("merge-base", base, "HEAD")
-    changed = _git("diff", "--name-only", "--no-renames", merge_base)
-    untracked = _git("ls-files", "--others", "--exclude-standard")
+        return _lines("diff", "--name-only", "--no-renames", started, head)
+    changed = _lines("diff", "--name-only", "--no-renames", started)
+    untracked = _lines("ls-files", "--others", "--exclude-standard")
     return sorted(set(changed) | set(untracked))
 
 
-def _git(*arguments: str) -> list[str]:
-    result = subprocess.run(
-        ["git", *arguments], cwd=REPOSITORY, capture_output=True, text=True, check=True
-    )
-    output: str = result.stdout or ""
-    return [line for line in output.splitlines() if line]
+def merge_base(base: str, head: str | None = None) -> str:
+    """Return the commit a change starts from: its paths and its declaration are read from it."""
+    return _lines("merge-base", base, head or "HEAD")[0]
+
+
+def declaration_at(head: str | None = None) -> paths.Declaration:
+    """Return the declaration at the tip of a change: of a commit, or of the working tree."""
+    if head is None:
+        return paths.read(REPOSITORY / paths.DECLARED_IN)
+    return paths.parse(_git("show", f"{head}:{paths.DECLARED_IN}"))
+
+
+def earlier_declaration(commit: str) -> paths.Declaration | None:
+    """Return the declaration a change starts from, None if absent or refused by today's reader."""
+    try:
+        return declaration_at(commit)
+    except subprocess.CalledProcessError, ValueError, TypeError, AttributeError:
+        # No such file; not TOML, or not the shape expected, a table that is none included.
+        return None
+
+
+def _git(*arguments: str) -> str:
+    return subprocess.run(
+        ["git", *arguments], cwd=REPOSITORY, capture_output=True, encoding="utf-8", check=True
+    ).stdout
+
+
+def _lines(*arguments: str) -> list[str]:
+    return [line for line in _git(*arguments).splitlines() if line]
 
 
 TOOLS_TARGET = "check-repo-tools"
 
 
-def local_families(
-    declaration: paths.Declaration, changed: list[str]
-) -> tuple[tuple[paths.Family, ...], list[str]]:
-    """Return the families a local run checks, and the paths of `shared` it leaves to the chain.
+def for_every_family(
+    declaration: paths.Declaration, before: paths.Declaration | None, changed: list[str]
+) -> list[str]:
+    """Return the changed paths that wake every family.
 
-    A path of `shared` wakes the family of the tools only; every path, a shared one too, wakes
-    the families whose own `paths` it matches. Fails if no family has the tools' target: the
-    coupling by name would otherwise wake nothing, silently.
+    Those of `shared`, but the declaration, which does by what changed in it: anything but the
+    families, or all that is not known when there is nothing to compare it with.
     """
-    shared = [path for path in changed if paths.matches(path, declaration.shared)]
-    if not shared:
-        return declaration.touched(changed), []
+    ruled = before is not None and declaration.keeps_the_rules_of(before)
+    return [
+        path
+        for path in changed
+        if (not ruled if path == paths.DECLARED_IN else paths.matches(path, declaration.shared))
+    ]
+
+
+def own_families(
+    declaration: paths.Declaration, before: paths.Declaration | None, changed: list[str]
+) -> tuple[paths.Family, ...]:
+    """Return the families a change wakes by itself, `shared` left aside.
+
+    Those that always run, those whose `paths` it touches, and those it declares otherwise: a path
+    taken out of a family wakes it still, though the declaration at the tip no longer says so.
+    """
+    redeclared = (
+        declaration.redeclared_since(before)
+        if before is not None and paths.DECLARED_IN in changed
+        else frozenset[str]()
+    )
+    woken = dataclasses.replace(declaration, shared=()).touched(changed)
+    return tuple(
+        family for family in declaration.families if family in woken or family.name in redeclared
+    )
+
+
+def selected(
+    declaration: paths.Declaration,
+    before: paths.Declaration | None,
+    changed: list[str],
+    *,
+    local: bool = False,
+) -> tuple[tuple[paths.Family, ...], list[str]]:
+    """Return the families a change runs, and the paths whose other families are left to the chain.
+
+    What wakes every family wakes, locally, that of the tools only, besides those the change wakes
+    by itself. Fails then if no family has the tools' target: the coupling by name would otherwise
+    wake nothing, silently.
+    """
+    widely = for_every_family(declaration, before, changed)
+    own = own_families(declaration, before, changed)
+    if not widely:
+        return own, []
+    if not local:
+        return declaration.families, []
     if not any(family.target == TOOLS_TARGET for family in declaration.families):
         message = f"no family has the target {TOOLS_TARGET}, which a local run needs"
         raise paths.DeclarationError(message)
-    woken = dataclasses.replace(declaration, shared=()).touched(changed)
     return (
         tuple(
             family
             for family in declaration.families
-            if family in woken or family.target == TOOLS_TARGET
+            if family in own or family.target == TOOLS_TARGET
         ),
-        shared,
+        widely,
     )
 
 
@@ -87,21 +157,23 @@ def main(arguments: list[str]) -> int:
     parser.add_argument(
         "--local",
         action="store_true",
-        help="a path of shared wakes the tools only; the other families are left to the chain",
+        help="what wakes every family (a path of shared, a rule common to them all) wakes the "
+        "tools only, besides those the change wakes by itself; the others are left to the chain",
     )
     options = parser.parse_args(arguments)
-    declaration = paths.read()
-    # No base — a run by hand — means no change to compare: every family runs.
-    everything = not options.base
+    declaration = declaration_at(options.head)
     left_to_chain: list[str] = []
-    if everything:
-        touched = declaration.families
-    elif options.local:
-        touched, left_to_chain = local_families(
-            declaration, changed_paths(options.base, options.head)
+    if options.base:
+        changed = changed_paths(options.base, options.head)
+        before = (
+            earlier_declaration(merge_base(options.base, options.head))
+            if paths.DECLARED_IN in changed
+            else None
         )
+        touched, left_to_chain = selected(declaration, before, changed, local=options.local)
     else:
-        touched = declaration.touched(changed_paths(options.base, options.head))
+        # No base — a run by hand — means no change to compare: every family runs.
+        touched = declaration.families
     if left_to_chain:
         print(
             f"  shared paths touched: {', '.join(left_to_chain)}; the other families are left "
