@@ -13,9 +13,10 @@ the touched families, one per line, for ``make check``.
 
 A path of ``shared`` wakes every family, but ``tools/paths.toml``, which is judged by what it
 declares (US-5580): the declaration at the merge base is compared with the one at the tip, and a
-change of it wakes the families whose own table changed, besides those whose paths name the file.
-It still wakes them all when anything else in it changed, when a family is gone or renamed, or when
-the earlier declaration is absent or no longer reads.
+change of it wakes the families whose own table changed, besides those whose paths name the file,
+and, when ``generated`` changed, the families whose checks read it (``GENERATED_READERS``). It still
+wakes them all when anything else in it changed, when a family is gone or renamed, or when the
+earlier declaration is absent or no longer reads.
 
 With ``--local`` (what ``make check`` passes unless ``CHECK_SHARED=all``), what wakes every
 family wakes the family of the tools only, besides those the change wakes by itself: the other
@@ -78,6 +79,10 @@ def _lines(*arguments: str) -> list[str]:
 
 TOOLS_TARGET = "check-repo-tools"
 
+GENERATED_READERS = frozenset({"repo", "tools", "contract"})
+"""The families whose checks read `generated`: the rules of sources, the tests of the tools, and the
+fake back held up to date. `tools/tests/test_generated_readers.py` derives them from the code."""
+
 
 def for_every_family(
     declaration: paths.Declaration, before: paths.Declaration | None, changed: list[str]
@@ -85,7 +90,7 @@ def for_every_family(
     """Return the changed paths that wake every family.
 
     Those of `shared`, but the declaration, which does by what changed in it: anything but the
-    families, or all that is not known when there is nothing to compare it with.
+    families and `generated`, or all that is not known when there is nothing to compare it with.
     """
     ruled = before is not None and declaration.keeps_the_rules_of(before)
     return [
@@ -100,14 +105,15 @@ def own_families(
 ) -> tuple[paths.Family, ...]:
     """Return the families a change wakes by itself, `shared` left aside.
 
-    Those that always run, those whose `paths` it touches, and those it declares otherwise: a path
-    taken out of a family wakes it still, though the declaration at the tip no longer says so.
+    Those that always run, those whose `paths` it touches, those it declares otherwise — a path
+    taken out of a family wakes it still, though the declaration at the tip no longer says so —,
+    and those that read `generated` when it changes.
     """
-    redeclared = (
-        declaration.redeclared_since(before)
-        if before is not None and paths.DECLARED_IN in changed
-        else frozenset[str]()
-    )
+    redeclared = frozenset[str]()
+    if before is not None and paths.DECLARED_IN in changed:
+        redeclared = declaration.redeclared_since(before)
+        if declaration.generated != before.generated:
+            redeclared |= GENERATED_READERS
     woken = dataclasses.replace(declaration, shared=()).touched(changed)
     return tuple(
         family for family in declaration.families if family in woken or family.name in redeclared

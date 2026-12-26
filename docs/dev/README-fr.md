@@ -4444,12 +4444,13 @@ Les familles, les chemins qui les réveillent, les chemins engendrés et ceux de
 déclarés dans `tools/paths.toml`, et nulle part ailleurs. Un chemin de `shared` — le
 Makefile, `ci.yml`, la déclaration elle-même et le code qui la lit — réveille toutes les
 familles. La déclaration se juge à ce qui y change (US-5580) : comparée à celle de la base de
-fusion, elle ne réveille que les familles dont la table change, et `tools`, dont les tests la tiennent.
-Elle les réveille toutes quand change `shared` ou une règle commune (`generated`, `tests`,
-`exceptions`), quand une famille disparaît ou change de nom, et quand la déclaration d'avant manque
-ou ne se lit plus. Un commentaire, ou l'ordre des chemins d'une famille ou de `shared`, ne réveille
-que `tools`, et `repo`, qui tourne toujours ; l'ordre dans `generated`, `tests` et `exceptions`, lui,
-compte et réveille toutes les familles. Le reste des
+fusion, elle ne réveille que les familles dont la table change, et `tools`, dont les tests la tiennent ;
+quand change `generated`, s'y ajoutent les familles dont les contrôles le lisent, `repo`, `tools` et
+`contract`, que `tools/tests/test_generated_readers.py` retrouve dans le code.
+Elle les réveille toutes quand change `shared` ou une règle commune (`tests`, `exceptions`), quand
+une famille disparaît ou change de nom, et quand la déclaration d'avant manque ou ne se lit plus. Un commentaire, ou l'ordre des chemins d'une famille ou de `shared`, ne réveille
+que `tools`, et `repo`, qui tourne toujours ; l'ordre dans `tests` et `exceptions`, lui,
+compte et réveille toutes les familles, et dans `generated`, ses trois lectrices. Le reste des
 outils réveille les familles qui s'en servent : chacune nomme parmi ses chemins son workflow, les
 actions locales qu'il prend, les modules de `wftools` que ses contrôles lancent, les seuils, les
 tolérances et les règles qu'ils lisent, et les fichiers que ses tests comparent.
