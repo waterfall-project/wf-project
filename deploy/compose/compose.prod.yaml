@@ -178,6 +178,8 @@ services:
       # "given" when the operator gives the certificate of the domain, which Caddy then serves and
       # asks no one for (WF-CMP-0030); empty, Caddy obtains it (Caddyfile.prod).
       WATERFALL_DOOR_CERTIFICATE: ${WATERFALL_DOOR_DIRECTORY:+given}
+      # "true": the door logs the requests a ban counts, for fail2ban (US-5610, Caddyfile.prod).
+      WATERFALL_DOOR_ACCESS_LOG: ${WATERFALL_DOOR_ACCESS_LOG:-}
     volumes:
       - ./Caddyfile.prod:/etc/caddy/Caddyfile.prod:ro
       # The certificates and the account of Let's Encrypt: kept, or every start would ask again.
