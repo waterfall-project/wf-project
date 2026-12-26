@@ -522,16 +522,18 @@ TaskTreePreferences:
         hexadecimal digits in lower case, kept in the preferences of the user alone — it changes
         neither the same task in a timeline nor the view of another user (WF-ADM-0040). A task
         without a colour takes the default one. On write, a colour whose lineage is no longer in
-        any revision of the project is withdrawn, and the response returns the colours kept; the
-        reserved key `project` is never withdrawn (#6712). Two hundred coloured nodes at most,
-        judged after that withdrawal — a tree of three levels exceeds the sixty-four of a
-        timeline —, the reserved key counted: beyond, 422 `VALUE_TOO_LONG` on
-        `/task_trees/<project>/colors`, `fields[].params.max_length` at `200`, as under `timelines`
-        (`DisplayPreferences`). The service judges that bound and this schema does not carry it: a
-        write may send more colours than are kept (#7348). A key of more than 64 characters is
-        refused likewise, on the same pointer, `fields[].params.max_length` at `64`. A value
-        that is not such a colour is refused with 422, `VALIDATION_FAILED` on
-        `/task_trees/<project>/colors/<task>`, nothing being kept, as under `timelines` (#6348).
+        any revision of the project is withdrawn, for a project whose planning the caller may
+        consult; for any other, existing or not, the colours are kept as sent (WF-ADM-0110,
+        #7452). The response returns the colours kept; the reserved key `project` is never
+        withdrawn (#6712). Two hundred coloured nodes at most, judged after that withdrawal — a
+        tree of three levels exceeds the sixty-four of a timeline —, the reserved key counted:
+        beyond, 422 `VALUE_TOO_LONG` on `/task_trees/<project>/colors`,
+        `fields[].params.max_length` at `200`, as under `timelines` (`DisplayPreferences`). The
+        service judges that bound and this schema does not carry it: a write may send more colours
+        than are kept (#7348). A key of more than 64 characters is refused likewise, on the same
+        pointer, `fields[].params.max_length` at `64`. A value that is not such a colour is
+        refused with 422, `VALIDATION_FAILED` on `/task_trees/<project>/colors/<task>`, nothing
+        being kept, as under `timelines` (#6348).
       additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
 
 GridPreferences:

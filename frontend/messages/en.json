@@ -613,8 +613,7 @@
     "depths": "Level shown",
     "depth": "Level {level}",
     "noSummary": "This plan has no summary task: the tree comes down to the project.",
-    "hint": "A click or Space selects a task; Ctrl and click adds or removes one; Shift and click, or Shift and an arrow, extends the selection. “Colour” colours the selection.",
-    "colorsFull": "A task tree keeps the colour of 200 tasks at most: nothing changed."
+    "hint": "A click or Space selects a task; Ctrl and click adds or removes one; Shift and click, or Shift and an arrow, extends the selection. “Colour” colours the selection."
   },
   "timelines": {
     "summary": "The tasks and milestones inscribed to each timeline of the project, inscribed from the planning.",
@@ -3969,6 +3968,7 @@
     "codedName": "{label} ({code})",
     "projectState": "State of the project: {state}.",
     "max_columns": "The grid accepts at most {max_columns, plural, one {# column} other {# columns}} from this cell.",
+    "task_tree_colors": "A task tree keeps the colour of {count, plural, one {# task} other {# tasks}} at most: the last colours given were not kept.",
     "minimum": "Minimum value: {minimum}.",
     "maximum": "Maximum value: {maximum}.",
     "pendingUploadsMaximum": "Maximum number of pending imports: {maximum}.",

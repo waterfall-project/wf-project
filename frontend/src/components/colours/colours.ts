@@ -5,8 +5,8 @@
  * the tasks and the milestones of a timeline (`TimelinePreferences.colors`), the tasks of the task
  * tree and its project (`TaskTreePreferences.colors`). What a screen shows of the colours its
  * account keeps, how a gesture changes them, and the colour a selection shares, whatever the
- * screen; the most the account keeps is the screen's (`bound`), as is what it sends. A computation
- * of presentation, with no directive: a screen and its image both read it.
+ * screen; the most the account keeps, and what it is sent, are the screen's. A computation of
+ * presentation, with no directive: a screen and its image both read it.
  */
 
 import { isHexColor } from "@/components/ui/color-tint";
@@ -32,19 +32,16 @@ export function shownColors(
 
 /**
  * The colours once some items are given a colour, or the default one (`undefined`), which takes
- * theirs away; `full` when the account would keep more than `bound`, the most it holds for the
- * screen, and nothing is changed.
+ * theirs away.
  */
 export function painted(
   colors: Colors,
   ids: readonly string[],
   colour: string | undefined,
-  bound: number,
-): Record<string, string> | "full" {
+): Record<string, string> {
   const others = Object.entries(colors).filter(([id]) => colour !== undefined || !ids.includes(id));
   const given = colour === undefined ? [] : ids.map((id): [string, string] => [id, colour]);
-  const next = Object.fromEntries([...others, ...given]);
-  return Object.keys(next).length > bound ? "full" : next;
+  return Object.fromEntries([...others, ...given]);
 }
 
 /** The colour that all of some items share; none when they differ, or when one has none. */
