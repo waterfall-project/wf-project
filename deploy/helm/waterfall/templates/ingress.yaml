@@ -28,6 +28,12 @@
 # back to Keycloak; the same path in another case reaches no route of the front, whose routes are
 # matched in their case. Said, not tried: the trial of the chart asks for none of them.
 #
+# With a public account (platform.publicAccount), the console of account of the realm and its API go
+# to the front too, which has no page there, for every account. The rest of what Caddyfile.prod then
+# refuses — an action asked of a sign-in by kc_action, and what would carry it — has no rule in
+# networking.k8s.io/v1, which matches no query: it stays open behind this ingress
+# (docs/exploitation/compte-public.md).
+#
 # Each of the three is reached in HTTPS alone, no port in the clear behind the ingress (US-2840,
 # WF-SEC-0010; the author's decision of 2026-11-22, #4087): an Ingress of its own for each, the
 # annotations of ingress.annotations and of its own, ingress.backends.<name>.annotations, which tell
@@ -41,6 +47,10 @@
     (list "/auth/realms/waterfall" "Prefix") (list "/auth/resources" "Prefix")
     (list "/auth/backchannel-logout" "Exact")))
   (list "grafana" (list (list "/grafana" "Prefix"))) }}
+{{- if .Values.platform.publicAccount }}
+{{- $front := index (index $routes 0) 1 }}
+{{- $routes = prepend (rest $routes) (list "front" (append $front (list "/auth/realms/waterfall/account" "Prefix"))) }}
+{{- end }}
 {{- range $index, $route := $routes }}
 {{- $backend := index $route 0 }}
 {{- $annotations := merge (dict) (index $.Values.ingress.backends $backend).annotations $.Values.ingress.annotations }}

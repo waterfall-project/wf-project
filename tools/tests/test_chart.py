@@ -288,6 +288,34 @@ def test_the_ingress_and_caddy_admit_the_same_prefixes_of_keycloak_bare_ones_inc
     )
 
 
+def test_a_public_account_is_named_to_the_api_and_the_front_and_its_console_is_not_routed(
+    objects: Objects,
+) -> None:
+    address = "visitor@example.org"
+    shared = rendered({"platform": {"publicAccount": address}})
+
+    def environment(found: Objects, component: str) -> dict[str, str]:
+        container = pod(of_kind(found, "Deployment")[component])["containers"][0]
+        return {item["name"]: item.get("value", "") for item in container["env"]}
+
+    def routes(found: Objects) -> set[tuple[str, str, str]]:
+        return {
+            (path["path"], path["pathType"], path["backend"]["service"]["name"])
+            for item in found
+            if item["kind"] == "Ingress"
+            for rule in item["spec"]["rules"]
+            for path in rule["http"]["paths"]
+        }
+
+    for component in ("api", "front"):
+        assert environment(shared, component)["WATERFALL_PUBLIC_ACCOUNT"] == address
+        assert "WATERFALL_PUBLIC_ACCOUNT" not in environment(objects, component)
+    assert routes(shared) - routes(objects) == {
+        ("/auth/realms/waterfall/account", "Prefix", "waterfall-front")
+    }
+    assert routes(objects) <= routes(shared)
+
+
 def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(
     objects: Objects,
 ) -> None:

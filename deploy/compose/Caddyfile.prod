@@ -63,6 +63,48 @@
 (certificate-) {
 }
 
+# The public account of the installation (WATERFALL_PUBLIC_ACCOUNT): its credentials are given to
+# everyone, who must not change them at the identity provider. "shared" when the setting names one
+# (compose.prod.yaml); the door does not know who is signed in, so what follows is refused to every
+# account, with a 404:
+# - the console of account of the realm and its API, under /auth/realms/waterfall/account: the name,
+#   the sessions;
+# - an action of account asked of a sign-in, kc_action, anywhere under /auth: the password, a second
+#   factor, the deletion;
+# - what would carry that action out of the sight of the door: a request posted to the endpoint of
+#   authorization, or its parameters in an object, request or request_uri. The front does neither.
+# Each name of a parameter is taken as Keycloak reads it, percent-encoded or not, after "&" or ";".
+# The links of a password go by /login-actions/action-token, which carries none. Empty: nothing here.
+(public-account-shared) {
+	@account_console path /auth/realms/waterfall/account /auth/realms/waterfall/account/*
+	handle @account_console {
+		respond 404
+	}
+	@account_action {
+		path /auth /auth/*
+		vars_regexp {http.request.uri.query} (^|[&;])(k|%6[Bb])(c|%63)(_|%5[Ff])(a|%61)(c|%63)(t|%74)(i|%69)(o|%6[Ff])(n|%6[Ee])(=|[&;]|$)
+	}
+	handle @account_action {
+		respond 404
+	}
+	@authorization_object {
+		path /auth/realms/waterfall/protocol/openid-connect/*
+		vars_regexp {http.request.uri.query} (^|[&;])(r|%72)(e|%65)(q|%71)(u|%75)(e|%65)(s|%73)(t|%74)((_|%5[Ff])(u|%75)(r|%72)(i|%69))?(=|[&;]|$)
+	}
+	handle @authorization_object {
+		respond 404
+	}
+	@authorization_posted {
+		path /auth/realms/waterfall/protocol/openid-connect/auth /auth/realms/waterfall/protocol/openid-connect/auth/ /auth/realms/waterfall/protocol/openid-connect/registrations* /auth/realms/waterfall/protocol/openid-connect/forgot-credentials*
+		not method GET HEAD
+	}
+	handle @authorization_posted {
+		respond 404
+	}
+}
+(public-account-) {
+}
+
 # The front, behind its proxy in TLS (Caddyfile.front).
 (front) {
 	reverse_proxy https://front-proxy:3443 {
@@ -91,6 +133,9 @@ http://{$WATERFALL_DOMAIN} {
 		X-Frame-Options SAMEORIGIN
 		defer
 	}
+
+	# Refused to everyone when the installation names a public account (above): tried first.
+	import public-account-{$WATERFALL_PUBLIC_DOOR}
 
 	# The routes of the front under /auth: the return from the realm, and the end of its session.
 	# Its back channel, which Keycloak reaches inside the network of the platform, is not served

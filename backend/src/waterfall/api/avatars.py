@@ -16,7 +16,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from waterfall.api.authentication import Caller, ServicesOf, Transaction, caller
+from waterfall.api.authentication import (
+    OwnAccountWriter,
+    ServicesOf,
+    Transaction,
+    caller,
+)
 from waterfall.api.lengths import announced_length
 from waterfall.core.users.interface import (
     Avatar,
@@ -106,7 +111,9 @@ async def received_avatar(request: Request, bound: Annotated[int, Depends(avatar
 
 @router.put("/me/avatar", operation_id="putMyAvatar", status_code=204, tags=["me"])
 def put_my_avatar(
-    account: Caller, avatar: Annotated[Avatar, Depends(received_avatar)], session: Transaction
+    account: OwnAccountWriter,
+    avatar: Annotated[Avatar, Depends(received_avatar)],
+    session: Transaction,
 ) -> Response:
     """Put an avatar on the caller's account, or replace the one it had (WF-ADM-0080).
 
@@ -117,7 +124,7 @@ def put_my_avatar(
 
 
 @router.delete("/me/avatar", operation_id="deleteMyAvatar", status_code=204, tags=["me"])
-def delete_my_avatar(account: Caller, session: Transaction) -> Response:
+def delete_my_avatar(account: OwnAccountWriter, session: Transaction) -> Response:
     """Withdraw the caller's avatar: its account shows its image by default (WF-ADM-0080)."""
     withdraw_avatar(session, account.user_id)
     return Response(status_code=204)

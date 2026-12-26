@@ -158,6 +158,20 @@ def test_the_setting_gives_caddy_the_certificate_and_the_front_its_root() -> Non
 
 @NO_DOCKER
 @UNEXECUTED
+def test_the_public_account_reaches_the_api_and_the_front_and_tells_the_door_it_is_shared() -> None:
+    address = "visitor@example.org"
+    shared = compose(PRODUCTION, given={"WATERFALL_PUBLIC_ACCOUNT": address})["services"]
+    for name in ("api", "front"):
+        assert shared[name]["environment"]["WATERFALL_PUBLIC_ACCOUNT"] == address
+    assert shared["caddy"]["environment"]["WATERFALL_PUBLIC_DOOR"] == "shared"
+    alone = compose(PRODUCTION)["services"]
+    for name in ("api", "front"):
+        assert alone[name]["environment"]["WATERFALL_PUBLIC_ACCOUNT"] == ""
+    assert alone["caddy"]["environment"]["WATERFALL_PUBLIC_DOOR"] == ""
+
+
+@NO_DOCKER
+@UNEXECUTED
 def test_without_the_setting_caddy_obtains_the_certificate_and_the_front_trusts_the_platform() -> (
     None
 ):
@@ -271,6 +285,7 @@ def start_caddy(network: Network, folder: Path, door: Path | None) -> str:
         "WATERFALL_ADDRESS": f"https://{DOMAIN}",
         "WATERFALL_ACME_EMAIL": "operator@waterfall.test",
         "WATERFALL_DOOR_CERTIFICATE": "given" if door else "",
+        "WATERFALL_PUBLIC_DOOR": "",
     }
     assert set(variables) == set(caddy["environment"])
     if door is None:

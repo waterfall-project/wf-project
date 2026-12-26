@@ -83,6 +83,10 @@ spec:
             # The ingress answers inside the cluster on 443, whatever port the browser reaches it on.
             - name: WATERFALL_KEYCLOAK_BACKCHANNEL
               value: {{ printf "https://%s/auth" .Values.platform.domain | quote }}
+            {{- with .Values.platform.publicAccount }}
+            - name: WATERFALL_PUBLIC_ACCOUNT
+              value: {{ . | quote }}
+            {{- end }}
             {{- include "waterfall.secretEnv" (list . "WATERFALL_FRONT_CLIENT_SECRET") | nindent 12 }}
             {{- include "waterfall.secretEnv" (list . "WATERFALL_REDIS_PASSWORD") | nindent 12 }}
             # Redis in TLS, its certificate checked against the roots NODE_EXTRA_CA_CERTS gives.

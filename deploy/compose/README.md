@@ -876,6 +876,11 @@ Un nouveau contrat : refaire `make mock-spec`, copier `waterfall.mock.json`, pui
 `WATERFALL_IMAGE_TAG` dans `.env`, puis `docker compose -f compose.demo.yaml up --detach --wait`.
 Changer le mot de passe : un nouveau hash dans `.env`, puis `up --detach` recrée Caddy.
 
+### Un compte donné au public
+
+Pour donner à tous le mot de passe d'un compte en lecture seule, nommez-le par
+`WATERFALL_PUBLIC_ACCOUNT` : [docs/exploitation/compte-public.md](../../docs/exploitation/compte-public.md).
+
 ### Ouvrir la démonstration au public
 
 Le mot de passe est comparé en bcrypt, ce qui ralentit chaque essai, mais rien ne limite leur

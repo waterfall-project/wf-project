@@ -227,6 +227,8 @@ services:
       <<: [*back-environment, *keycloak-client-environment, *storage-environment, *external-locations]
       WATERFALL_INDICATORS_CACHE_TTL: ${WATERFALL_INDICATORS_CACHE_TTL:-600}
       WATERFALL_API_PROCESSES: *api-processes
+      # The public account of the installation, if the shell exports one; none by default.
+      WATERFALL_PUBLIC_ACCOUNT: ${WATERFALL_PUBLIC_ACCOUNT:-}
     secrets:
       - external-locations
     volumes:

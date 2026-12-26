@@ -31,6 +31,7 @@ from wftools import REPOSITORY, productiondoor
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
 
 pytestmark = [
     pytest.mark.skipif(not answers(), reason="no docker daemon answers"),
@@ -92,8 +93,11 @@ def caddy_image() -> str:
     return mirrored(str(services["caddy"]["image"]))
 
 
-def adapted() -> dict[str, Any]:
-    """Adapt the Caddyfile of production with the image of the Compose."""
+def adapted(caddyfile: Path = CADDYFILE, door_setting: str | None = None) -> dict[str, Any]:
+    """Adapt the Caddyfile of production with the image of the Compose.
+
+    ``door_setting`` is WATERFALL_PUBLIC_DOOR, not given by default.
+    """
     image = caddy_image()
     done = subprocess.run(
         [
@@ -101,7 +105,8 @@ def adapted() -> dict[str, Any]:
             *("--env", "WATERFALL_DOMAIN=waterfall.test"),
             *("--env", "WATERFALL_ADDRESS=https://waterfall.test"),
             *("--env", "WATERFALL_ACME_EMAIL=operator@waterfall.test"),
-            *("--volume", f"{CADDYFILE.resolve()}:/etc/caddy/Caddyfile.prod:ro"),
+            *(() if door_setting is None else ("--env", f"WATERFALL_PUBLIC_DOOR={door_setting}")),
+            *("--volume", f"{caddyfile.resolve()}:/etc/caddy/Caddyfile.prod:ro"),
             image,
             *("caddy", "adapt", "--config", "/etc/caddy/Caddyfile.prod"),
             *("--adapter", "caddyfile"),
@@ -179,6 +184,19 @@ def test_the_route_of_grafana_is_tried_before_that_of_keycloak_and_that_of_the_f
 
 @pytest.fixture(scope="module")
 def door(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Door]:
+    """Start Caddy as an installation without a public account does."""
+    yield from started_door(tmp_path_factory, {})
+
+
+@pytest.fixture(scope="module")
+def shared_door(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Door]:
+    """Start Caddy as an installation that names a public account does."""
+    yield from started_door(tmp_path_factory, {"WATERFALL_PUBLIC_DOOR": "shared"})
+
+
+def started_door(
+    tmp_path_factory: pytest.TempPathFactory, settings: dict[str, str]
+) -> Iterator[Door]:
     """Start Caddy on the Caddyfile of production under a local name, its servers absent.
 
     Every server behind it is named at the loopback of its container, where none answers: a path
@@ -187,7 +205,7 @@ def door(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Door]:
     name = f"waterfall-door-us5060-{uuid.uuid4().hex[:8]}"
     started = docker(
         *("run", "--detach", "--name", name),
-        *(f"--env={key}={value}" for key, value in LOCAL.items()),
+        *(f"--env={key}={value}" for key, value in {**LOCAL, **settings}.items()),
         *("--volume", f"{CADDYFILE.resolve()}:/etc/caddy/Caddyfile.prod:ro"),
         *("--volume", f"{trust(tmp_path_factory.mktemp('trust'))}:/trust:ro"),
         *(f"--add-host={server}:127.0.0.1" for server in ("front-proxy", "keycloak", "grafana")),
@@ -217,13 +235,13 @@ class Door:
     port: int
     tls: ssl.SSLContext
 
-    def reached(self, paths: tuple[str, ...]) -> dict[str, str]:
+    def reached(self, paths: tuple[str, ...], method: str = "GET") -> dict[str, str]:
         """Ask for each path as it is spelt; give who answered: the door, Keycloak or the front."""
         statuses: dict[str, int] = {}
         for path in paths:
             connection = http.client.HTTPSConnection("localhost", self.port, context=self.tls)
             try:
-                connection.request("GET", path)
+                connection.request(method, path)
                 statuses[path] = connection.getresponse().status
             finally:
                 connection.close()
@@ -257,3 +275,94 @@ def test_caddy_relays_to_keycloak_its_realm_and_resources_alone_however_a_path_i
     refused = (*productiondoor.HIDDEN, *productiondoor.DISGUISED, *OTHERS_UNDER_AUTH)
     assert door.reached(refused) == dict.fromkeys(refused, "door 404")
     assert door.reached(tuple(RELAYED)) == RELAYED
+
+
+AUTHORIZATION = "/auth/realms/waterfall/protocol/openid-connect/auth"
+EMAILED_LINK = "/auth/realms/waterfall/login-actions/action-token?key=a.b.c&client_id=account"
+CHANGES_OF_AN_ACCOUNT = (
+    "/auth/realms/waterfall/account",
+    "/auth/realms/waterfall/account/",
+    "/auth/realms/waterfall/account/sessions/devices",
+    "/auth/realms/waterfall/x/../account",
+    "/auth/realms//waterfall/account",
+    f"{AUTHORIZATION}?client_id=account&kc_action=UPDATE_PASSWORD",
+    f"{AUTHORIZATION}?kc_action=CONFIGURE_TOTP&client_id=account",
+    f"{AUTHORIZATION}?client_id=account&kc%5Faction=UPDATE_PASSWORD",
+    f"{AUTHORIZATION}?%6b%63%5f%61%63%74%69%6F%6E=delete_account",
+    f"{AUTHORIZATION}?client_id=account;kc_action=UPDATE_PASSWORD",
+    f"{AUTHORIZATION}?x=%zz&kc_action=UPDATE_PASSWORD",
+    "/auth/realms/waterfall/login-actions/authenticate?kc_action=UPDATE_PASSWORD",
+    "/auth/callback?kc_action=UPDATE_PASSWORD",
+    f"{AUTHORIZATION}?client_id=account&request=eyJ.eyJ.",
+    f"{AUTHORIZATION}?client_id=account&request%5Furi=urn%3Ax",
+)
+"""What changes an account at Keycloak: its console, and an action asked of a sign-in."""
+POSTED_AUTHORIZATIONS = (
+    AUTHORIZATION,
+    f"{AUTHORIZATION}/",
+    "/auth/realms/waterfall/protocol/openid-connect/registrations",
+    "/auth/realms/waterfall/protocol/openid-connect/forgot-credentials",
+)
+STILL_RELAYED = (
+    f"{AUTHORIZATION}?client_id=front&response_type=code&state=kc_action&nonce=request",
+    EMAILED_LINK,
+    "/auth/realms/waterfall/login-actions/required-action?execution=UPDATE_PASSWORD",
+    "/auth/realms/waterfall/accounts",
+)
+"""What a sign-in and the link of a password take, which a public account leaves as it was."""
+POSTED_STILL = (
+    "/auth/realms/waterfall/protocol/openid-connect/token",
+    "/auth/realms/waterfall/login-actions/authenticate?session_code=a",
+    "/auth/realms/waterfall/login-actions/required-action?execution=UPDATE_PASSWORD",
+)
+
+
+@NO_OPENSSL
+@pytest.mark.story("US-5060")
+@pytest.mark.unexecuted("skipped where no docker daemon answers, or openssl is not installed")
+def test_a_door_of_a_public_account_refuses_every_change_of_an_account_at_keycloak(
+    shared_door: Door,
+) -> None:
+    assert shared_door.reached(CHANGES_OF_AN_ACCOUNT) == dict.fromkeys(
+        CHANGES_OF_AN_ACCOUNT, "door 404"
+    )
+    posted = shared_door.reached(POSTED_AUTHORIZATIONS, "POST")
+    assert posted == dict.fromkeys(POSTED_AUTHORIZATIONS, "door 404")
+
+
+@NO_OPENSSL
+@pytest.mark.story("US-5060")
+@pytest.mark.unexecuted("skipped where no docker daemon answers, or openssl is not installed")
+def test_a_door_of_a_public_account_still_relays_the_sign_in_and_the_links_of_a_password(
+    shared_door: Door,
+) -> None:
+    assert shared_door.reached(STILL_RELAYED) == dict.fromkeys(STILL_RELAYED, "keycloak")
+    posted = shared_door.reached(POSTED_STILL, "POST")
+    assert posted == dict.fromkeys(POSTED_STILL, "keycloak")
+    assert shared_door.reached(tuple(RELAYED)) == RELAYED
+
+
+@NO_OPENSSL
+@pytest.mark.story("US-5060")
+@pytest.mark.unexecuted("skipped where no docker daemon answers, or openssl is not installed")
+def test_a_door_without_a_public_account_relays_what_changes_an_account(door: Door) -> None:
+    changes = tuple(p for p in CHANGES_OF_AN_ACCOUNT if ".." not in p and "//" not in p)
+    front = "/auth/callback?kc_action=UPDATE_PASSWORD"
+    expected = {path: "front" if path == front else "keycloak" for path in changes}
+    assert door.reached(changes) == expected
+    posted = door.reached(POSTED_AUTHORIZATIONS, "POST")
+    assert posted == dict.fromkeys(POSTED_AUTHORIZATIONS, "keycloak")
+
+
+@pytest.mark.story("US-5060")
+def test_without_a_public_account_the_caddyfile_is_as_if_it_said_nothing_of_it(
+    tmp_path: Path,
+) -> None:
+    line = "\timport public-account-{$WATERFALL_PUBLIC_DOOR}\n"
+    text = CADDYFILE.read_text(encoding="utf-8")
+    assert text.count(line) == 1
+    silent = tmp_path / "Caddyfile.prod"
+    silent.write_text(text.replace(line, ""), encoding="utf-8")
+    without = adapted(silent)
+    assert adapted() == adapted(door_setting="") == without
+    assert adapted(door_setting="shared") != without

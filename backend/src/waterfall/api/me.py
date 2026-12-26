@@ -4,7 +4,8 @@
 
 Each acts on the caller's own account, and asks for no permission: nobody reads or changes through
 them the account of another (WF-ADM-0040). The avatar, the other personal setting, is in
-``avatars``.
+``avatars``. The public account of an installation reads its own and writes none of it
+(``OwnAccountWriter``).
 """
 
 from collections.abc import Sequence
@@ -13,7 +14,7 @@ from typing import Any
 from fastapi import APIRouter, Response
 
 from waterfall.api.access_roles import KNOWN_PERMISSIONS
-from waterfall.api.authentication import Caller, ServicesOf, Transaction
+from waterfall.api.authentication import Caller, OwnAccountWriter, ServicesOf, Transaction
 from waterfall.api.contract.models import DisplayPreferences, GridPreferences, UserSelf
 from waterfall.api.users import account_fields
 from waterfall.core.access_roles.interface import HeldRole, holding, known_held
@@ -119,7 +120,7 @@ def preference_change(body: DisplayPreferences) -> dict[str, Any]:
     "/me/preferences", operation_id="updateMyPreferences", response_model_exclude_unset=True
 )
 def patch_my_preferences(
-    body: DisplayPreferences, account: Caller, services: ServicesOf
+    body: DisplayPreferences, account: OwnAccountWriter, services: ServicesOf
 ) -> DisplayPreferences:
     """Change the preferences of the caller, and give them as they now are (WF-ADM-0040).
 
@@ -150,7 +151,7 @@ def patch_my_preferences(
 
 
 @router.delete("/me/sessions", operation_id="closeMySessions", status_code=204)
-def close_my_sessions(account: Caller, services: ServicesOf) -> Response:
+def close_my_sessions(account: OwnAccountWriter, services: ServicesOf) -> Response:
     """Close every session of the caller, on every device: its tokens no longer serve.
 
     Any account the API knows closes its own: the operation asks for no permission. The moment is

@@ -69,10 +69,14 @@
       closing, and the person signs in again by re-entering their credentials (#855). The
       deactivation of an account and the removal of all its roles follow the same path
       (`setUserActivation`, `setUserAccessRoles`).
+      The public account of the installation
+      (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
+      `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
     responses:
       '204':
         description: Sessions of the account closed.
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -98,6 +102,9 @@
       default — Created, Pricing and In progress —, is kept in the grid of that list,
       `projects`, like any filter of a grid: `filters.states`, the chosen states as the address
       writes them (`GridPreferences.filters`; #1401, #1747).
+      The public account of the installation
+      (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
+      `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
     requestBody:
       required: true
       content:
@@ -121,6 +128,7 @@
               task_tree_colors: { $ref: ../../../fixtures/api/preferences_task_tree_colors.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
       '422':
         description: >-
           `VALIDATION_FAILED`, `fields` designating the faulty field. A column width narrower
@@ -188,6 +196,9 @@
       Only the decoded content determines the type kept: a JPEG declared as PNG is saved as
       `image/jpeg`. Before the bootstrap of the installation (WF-EXP-0020), the operation
       returns 503 `COMPONENT_UNAVAILABLE`, `component` at `database`.
+      The public account of the installation
+      (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
+      `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
     requestBody:
       required: true
       content:
@@ -208,6 +219,7 @@
             examples:
               empty_body: { $ref: ../../../fixtures/api/avatar_malformed.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
       '413':
         description: >-
           Image beyond `Installation.avatar_max_bytes`: `FILE_TOO_LARGE`, refused before
@@ -244,9 +256,13 @@
     summary: Remove my avatar
     description: >-
       The account gets its default avatar back (WF-ADM-0080).
+      The public account of the installation
+      (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403
+      `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
     responses:
       '204':
         description: Avatar removed; the account is displayed with a default image (WF-ADM-0080).
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }

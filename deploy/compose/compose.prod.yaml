@@ -178,6 +178,10 @@ services:
       # "given" when the operator gives the certificate of the domain, which Caddy then serves and
       # asks no one for (WF-CMP-0030); empty, Caddy obtains it (Caddyfile.prod).
       WATERFALL_DOOR_CERTIFICATE: ${WATERFALL_DOOR_DIRECTORY:+given}
+      # "shared" when the installation names a public account: the door then refuses the changes
+      # of an account at Keycloak, to everyone (Caddyfile.prod). The address itself is not its
+      # business.
+      WATERFALL_PUBLIC_DOOR: ${WATERFALL_PUBLIC_ACCOUNT:+shared}
     volumes:
       - ./Caddyfile.prod:/etc/caddy/Caddyfile.prod:ro
       # The certificates and the account of Let's Encrypt: kept, or every start would ask again.
@@ -270,6 +274,8 @@ services:
       # The server of Next reaches Keycloak through Caddy, on its name in the network, in HTTPS: its
       # client of the realm admits no address in HTTP.
       WATERFALL_KEYCLOAK_BACKCHANNEL: https://${WATERFALL_DOMAIN:?set WATERFALL_DOMAIN in .env}/auth
+      # The public account of the installation, if any: the API's variable, under the same name.
+      WATERFALL_PUBLIC_ACCOUNT: ${WATERFALL_PUBLIC_ACCOUNT:-}
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?set WATERFALL_FRONT_CLIENT_SECRET in .env}
       # The port of the metrics of the front (WF-OBS-0010), the worker's variable: published nowhere,
       # and the door sends to its proxy alone, whose front answers 404 to /metrics (TFX-09).
@@ -521,6 +527,9 @@ services:
       WATERFALL_DATABASE_LOCK_TIMEOUT: ${WATERFALL_DATABASE_LOCK_TIMEOUT:-10}
       WATERFALL_DATABASE_STATEMENT_TIMEOUT: ${WATERFALL_DATABASE_STATEMENT_TIMEOUT:-30}
       WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT: ${WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT:-60}
+      # The account whose credentials are given to everyone, by its address: it changes nothing
+      # of itself; the front and the door read the same setting. None when empty.
+      WATERFALL_PUBLIC_ACCOUNT: ${WATERFALL_PUBLIC_ACCOUNT:-}
       # The capacities of the spaces, of which the metrics say what is left, and without which the
       # alert of a full storage could never appear (#4229).
       WATERFALL_DATABASE_CAPACITY_BYTES: ${WATERFALL_DATABASE_CAPACITY_BYTES:?set WATERFALL_DATABASE_CAPACITY_BYTES in .env}

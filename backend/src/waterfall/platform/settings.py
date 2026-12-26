@@ -547,6 +547,7 @@ class OperatingParameters:
 class ApiSettings(ServiceSettings):
     """What the API reads besides: on how many processes it serves (US-2230), and its capacities.
 
+    ``public_account`` is the address of the public account, refused what it would change of itself.
     ``api_processes`` is the number of the processes of uvicorn that serve the requests, each with
     its own services and its own reserve of connections to the database: one by default, so that
     the tests and the workstation serve on the process that starts them.
@@ -572,6 +573,7 @@ class ApiSettings(ServiceSettings):
     """
 
     api_processes: int = Field(default=1, ge=1)
+    public_account: Annotated[str | None, BeforeValidator(_none_when_empty)] = None
     database_capacity_bytes: int | None = Field(default=None, ge=1)
     storage_capacity_bytes: int | None = Field(default=None, ge=1)
     tls_certificate: Annotated[str | None, BeforeValidator(_none_when_empty)] = None
