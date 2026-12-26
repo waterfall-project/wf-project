@@ -586,6 +586,10 @@ sa protection (« Bannir une adresse », « À chaque mise à jour »).
    '
    ```
 
+   Depuis la 0.3.0 ou une version plus ancienne, la commande dit d'abord que
+   `/opt/keycloak/bin/trust-root.sh` n'existe pas (« No such file or directory ») : c'est attendu,
+   l'image en place ne l'a pas et son Keycloak répond en HTTP ; la lecture se poursuit.
+
    Keycloak y masque le mot de passe. La montée remplace ce réglage **en entier** : `.env` ne porte que
    l'hôte, le port, l'expéditeur, TLS, l'utilisateur et son mot de passe. Le nom affiché
    (`fromDisplayName`), l'adresse de réponse (`replyTo`, `replyToDisplayName`), l'expéditeur

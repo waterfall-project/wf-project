@@ -277,9 +277,13 @@ def test_compose_reads_a_password_written_as_the_notices_say(tmp_path: Path) -> 
     example, writing = 'a"b$c\\', '"a\\"b\\$c\\\\"'
     model = (COMPOSE / "production.env.example").read_text(encoding="utf-8")
     notice = section(ISOLATED.read_text(encoding="utf-8"), "Le serveur de messagerie interne")
-    for said in (" ".join(model.replace("#", " ").split()), notice):
-        assert "entre guillemets" in said
-        assert f"{example} s'écrit {writing}" in said.replace("`", "")
+    comment = " ".join(model.replace("#", " ").split())
+    for said, quoting, written in (
+        (comment, "between double quotes", "is written"),
+        (notice, "entre guillemets", "s'écrit"),
+    ):
+        assert quoting in said
+        assert f"{example} {written} {writing}" in said.replace("`", "")
     passwords = [
         example,
         HARD,

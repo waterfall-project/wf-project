@@ -1044,8 +1044,9 @@ redémarrage de Keycloak ; une restauration remplace la base de Keycloak.
 Le serveur n'est pas déclaré dans `realm/waterfall.yaml`, contrairement à la conception :
 `realm-service` le donne au royaume par l'entrée de `kcadm.sh`, juste après keycloak-config-cli.
 Constaté sur keycloak-config-cli 6.6.0 : une valeur substituée qui commence par `{` ou `[` l'arrête, un
-`$(env:…)` qu'elle contient est substitué à son tour, et le message d'un échec de lecture recopie la
-valeur. Un mot de passe n'y passait donc ni toujours intact, ni toujours tu.
+`$(env:…)` qu'elle contient est substitué à son tour (une valeur `x$(env:OTHER)y` a nommé le royaume
+`xreplacedy`), et le message d'un échec de lecture recopie la valeur. Un mot de passe n'y passait donc
+ni toujours intact, ni toujours tu.
 
 **Hors périmètre.** Rouvrir la console de Keycloak par la porte.
 
