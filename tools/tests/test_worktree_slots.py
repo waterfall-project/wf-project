@@ -751,7 +751,7 @@ def test_a_target_of_a_worktree_without_a_slot_stops_saying_make_slot(
     assert workstation.make(tree, "lint-front").returncode == 0, "a target without ports runs"
 
 
-PROFILES = "--profile e2e --profile install --profile witness --profile load"
+PROFILES = "--profile e2e --profile install --profile witness --profile demo --profile load"
 
 
 def test_the_targets_of_a_slot_get_its_ports_and_names(workstation: Workstation) -> None:
