@@ -61,6 +61,10 @@ ce qu'il touche est dans `main`.
 - la part de spécification de #7499 : les deux phrases qui font régler l'annuaire, le fournisseur
   externe et les comptes techniques « dans la console du fournisseur » ; l'auteur les porte à la
   même révision, et US-5680 écrit la page des gestes (décision du 2026-12-26) ;
+- reportés le 2026-12-27, l'auteur ne gardant dans l'EPIC que ce qui n'est pas mineur : #7543, de
+  la spécification ; la cause de #7539, dans le défilement au focus de la grille ; #7542, le réglage
+  d'une autorité interne de plus dans le chart ; #7540, des redémarrages de PostgreSQL vus sur une
+  plateforme de service, surveillés — à un EPIC que l'auteur désignera ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
@@ -157,6 +161,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7527 | la version de Grafana se lit sans session à travers la porte, hors de ses métriques (relevé par US-5650) | US-5700 |
 | #7528 | des commentaires du chart nomment encore ses objets d'après la release seule (relevé par US-5670) | US-5700 |
 | #7525 | `workbook_reading.py`, la docstring dit que `READING` borne la lecture jusqu'aux pics (relevé par US-5560/L7) | US-5700 |
+| #7541 | une lecture des comptes faite pendant que l'annuaire refuse la liaison désactive tous les comptes qui en viennent (relevé par US-5680, 2026-12-27) | US-5710 |
 | #7449 | la porte de la maquette (`compose.demo.yaml`) voit un visiteur en IPv6 sous la passerelle de Docker (relevé par US-5600) | US-5610 |
 | #7461 | après un redémarrage, une adresse bannie peut passer si fail2ban démarre avant Docker (relevé par US-5610) | US-5610 |
 | #7462 | le `compose.override.yaml` de la copie externe n'est pas chargé par les commandes de sa page (relevé par US-5610) | US-5610 |
@@ -224,6 +229,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7514 | `keycloak-image` échoue quand le service d'artefacts de GitHub ne répond pas à la finalisation (relevé par US-5580/L8) | US-5580 |
 | #7533 | `test_egress.py` tire son image sans nouvel essai, et une connexion coupée fait échouer le job (relevé par US-5670, 2026-12-26) | US-5580 |
 | #7531 | aucun test ne tient les contrôles qu'appelle le chemin principal de l'essai du chart (relevé par US-5650) | US-5580 |
+| #7539 | `entry.spec.ts:140` rejette un second passage de la file (relevé par US-5580/L9, 2026-12-26) | US-5580 pour l'entrée connue ; la cause hors de l'EPIC |
 | #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
 | #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
@@ -434,6 +440,7 @@ module à elle.
    d'US-5620, qui écrit les mêmes pages, et jamais ensemble.
 10. US-5690 et US-5700, les constats du 2026-12-26 dans la nuit : US-5700 après US-5650, et jamais
     avec US-5690, pour les fichiers du Compose.
+11. US-5710, le constat du 2026-12-27 : après US-5680, qui écrit la page du raccordement.
 
 ### Décisions
 
@@ -808,7 +815,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : en cours
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490, #7501, #7502, #7514, #7533, #7531
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490, #7501, #7502, #7514, #7533, #7531, #7539 (entrée connue)
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -841,6 +848,7 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7514, décision de l'auteur du 2026-12-26) : l'envoi de l'artefact `keycloak-image` est retenté une fois quand sa finalisation échoue.
 - propre à l'US (#7533, décision de l'auteur du 2026-12-26) : la fixture de `test_egress.py` tire son image avec nouvel essai, et la forme `httpReadSeeker` de la coupure est reconnue dans les instabilités connues.
 - propre à l'US (#7531, décision de l'auteur du 2026-12-26) : un test tient chacun des contrôles qu'appelle le chemin principal de l'essai du chart.
+- propre à l'US (#7539, décision de l'auteur du 2026-12-27) : `entry.spec.ts:140` a son entrée dans les instabilités connues ; la recherche de sa cause est hors de l'EPIC.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -1356,3 +1364,27 @@ de faux.
 périmètre.
 
 **Hors périmètre.** Les autres chemins de l'API de Grafana.
+
+---
+
+## US-5710 — Une lecture des comptes ne désactive personne quand l'annuaire refuse la liaison
+
+- **statut** : à faire
+- **exigences** : aucune — #7541
+- **opérations** : aucune
+- **issue** : #7544
+
+**En tant qu'** administrateur de l'installation, **je veux** qu'une lecture des comptes s'arrête
+quand l'annuaire refuse la liaison de Keycloak, **afin qu'** un secret faux ne désactive pas tous
+les comptes qui en viennent.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7541, décision de l'auteur du 2026-12-27) : la liaison de chaque annuaire est essayée avant la lecture ; si un essai échoue, la lecture s'arrête avec une erreur et aucun compte n'est désactivé ; des tests tiennent la liaison refusée, l'annuaire injoignable et le cas nominal.
+- propre à l'US : l'essai ne demande au compte de service aucun droit de plus, ou le lot s'arrête et pose la question.
+- propre à l'US : la page du raccordement dit ce que fait la lecture.
+
+**Notes de réalisation.** Joué par US-5680 sur le Compose de production : un secret de liaison faux
+désactive tous les comptes de l'annuaire, et la lecture suivante n'en réactive aucun.
+
+**Hors périmètre.** La règle de réactivation d'un compte désactivé, qui relève de la spécification.
