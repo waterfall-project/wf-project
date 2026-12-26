@@ -24,6 +24,7 @@ import subprocess
 import time
 import uuid
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 import pytest
 import yaml
@@ -106,6 +107,18 @@ def get(port: int, path: str, headers: dict[str, str] | None = None) -> tuple[in
         body = answer.read()
         said = answer.headers.get_content_type() == "application/json"
         return answer.status, json.loads(body) if said and answer.status == OK else None
+    finally:
+        connection.close()
+
+
+def sent_to(port: int, path: str) -> tuple[int, str | None]:
+    """Ask an address of Grafana without a session; give its status, and where it sends."""
+    connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=SERVED)
+    try:
+        connection.request("GET", path)
+        answer = connection.getresponse()
+        answer.read()
+        return answer.status, answer.headers["Location"]
     finally:
         connection.close()
 
@@ -241,10 +254,12 @@ def test_grafana_serves_its_metrics_to_no_one(grafana: int) -> None:
     opened, session = sign_in(grafana, PHRASE)
     assert opened == OK
     for path in ("/grafana/metrics", "/grafana/metrics/plugins/prometheus"):
-        assert get(grafana, path)[0] == FOUND, path
+        status, location = sent_to(grafana, path)
+        assert (status, str(location).partition("?")[0]) == (FOUND, "/grafana/login"), path
         assert get(grafana, path, session)[0] == NOT_FOUND, path
     # Out of its path, which the door never relays, it sends to the first of them.
-    assert get(grafana, "/metrics")[0] == MOVED
+    status, location = sent_to(grafana, "/metrics")
+    assert (status, urlsplit(str(location)).path) == (MOVED, "/grafana/metrics")
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
