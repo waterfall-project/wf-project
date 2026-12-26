@@ -46,6 +46,8 @@ class Writer:
                 "quantity": str(line.quantity),
                 "payment_delay_days": line.delay,
             }
+            if line.engaged_by is not None:
+                found["engaged_by"] = line.engaged_by
         if line.subproject is not None:
             found["subproject"] = line.subproject
         return found

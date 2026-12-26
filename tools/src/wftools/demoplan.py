@@ -28,6 +28,8 @@ class Line:
     quantity: int = 1
     delay: int = 0
     subproject: str | None = None
+    # The task that commits a disbursement, the order of a purchase.
+    engaged_by: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

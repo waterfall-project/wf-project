@@ -93,7 +93,7 @@ from waterfall.demo.project_model import (
     identifier,
     lag_of,
 )
-from waterfall.demo.project_tracking import Spending, done_share, lay_state, left_of
+from waterfall.demo.project_tracking import Spending, done_share, lay_state, left_of, weekly
 from waterfall.platform.identifiers import new_id
 from waterfall.witness.estimate_lines import write_lines
 from waterfall.witness.filling import Inscription, LineRow, LinkRow, Moment, TaskRow
@@ -573,14 +573,9 @@ class ProjectWriting:
                 continue
             for line in state.lines.values():
                 left_of(state, line, finishes[key], day)
-                if state.started_on is not None:
-                    shares[self._id("line", key, line.spec.key)] = (
-                        Decimal(1)
-                        if state.progress == COMPLETED
-                        else done_share(state.started_on, finishes[key], day)
-                        if line.spec.role is not None
-                        else Decimal(0)
-                    )
+                share = self._consumed(state, line, finishes[key], day - timedelta(days=1))
+                if share is not None:
+                    shares[self._id("line", key, line.spec.key)] = share
         for key, state in changed:
             if key in summaries:
                 continue
@@ -597,6 +592,27 @@ class ProjectWriting:
             for _, state in changed
             if state.spec.milestone and state.progress == COMPLETED and state.completed_on
         ]
+
+    def _consumed(
+        self, state: TaskState, line: LineState, finish: date, day: date
+    ) -> Decimal | None:
+        """Give the share of a line consumed by the end of a day, none before its task starts.
+
+        A disbursement committed by another task is consumed whole once that task is completed, and
+        nothing of it is left to commit from then on.
+        """
+        if line.spec.engaged_by is not None:
+            if self.model.task(line.spec.engaged_by).progress != COMPLETED:
+                return None
+            line.figures = line.planned.nought()
+            return Decimal(1)
+        if state.started_on is None:
+            return None
+        if state.progress == COMPLETED:
+            return Decimal(1)
+        if line.spec.role is None:
+            return Decimal(0)
+        return done_share(state.started_on, finish, day)
 
     def _close_own_lines(self, place: Place, key: str, state: TaskState, act: Act) -> None:
         """Set to nought the own lines of a summary that finishes, by the gesture of the review.
@@ -641,26 +657,21 @@ class ProjectWriting:
                 self.spending.estimated[lineage] = line.reestimated_amount
 
     def _import(self, shares: Mapping[UUID, Decimal], factor: Decimal, act: Act) -> None:
-        """Import what was spent and not booked yet, each cost under its line's subproject."""
+        """Import what was spent and not booked yet, each cost on the date it was committed.
+
+        The import covers the days since the last review, to the day before this one.
+        """
         due = self.spending.due(shares, factor)
         if not due:
             return
         self.imports += 1
-        day = act.at.date()
         after = self.last_review or self.planning_start - timedelta(days=1)
-        document = max(after + timedelta(days=1), day - timedelta(days=4))
-        lines = {
-            self._id("line", key, line.spec.key): line.spec
-            for key, state in self.model.tasks.items()
-            for line in state.lines.values()
-        }
+        last = act.at.date() - timedelta(days=1)
+        first = min(after + timedelta(days=1), last)
         loads: list[CostLineLoad] = []
-        for lineage, amount in due.items():
-            spec = lines[lineage]
+        for (document, subproject), amount in sorted(self._pieces(due, (first, last)).items()):
             self.documents += 1
-            code = None
-            if spec.subproject is not None:
-                code = f"{self.file.project.code}/{spec.subproject}"
+            code = f"{self.file.project.code}/{subproject}" if subproject else None
             loads.append(
                 CostLineLoad(
                     cost_line_id=self._id("cost", self.documents),
@@ -673,7 +684,38 @@ class ProjectWriting:
                 )
             )
         entry = self._id("import", self.imports)
-        write_import(self.session, self.project_id, (entry, loads), (self.manager.user_id, act))
+        requested = (self.manager.user_id, act)
+        write_import(self.session, self.project_id, (entry, loads), requested, (first, last))
+
+    def _pieces(
+        self, due: Mapping[UUID, Decimal], period: tuple[date, date]
+    ) -> dict[tuple[date, str], Decimal]:
+        """Date the amounts due within the period of an import, by date and subproject.
+
+        A disbursement bears the day of what commits it; labour is spread over the weeks worked of
+        its task, one piece a week and a subproject for all its lines.
+        """
+        first, last = period
+        held = {
+            self._id("line", key, line.spec.key): (state, line.spec)
+            for key, state in self.model.tasks.items()
+            for line in state.lines.values()
+        }
+        pieces: dict[tuple[date, str], Decimal] = {}
+        for lineage, amount in due.items():
+            state, spec = held[lineage]
+            subproject = spec.subproject or ""
+            if spec.role is None:
+                committed = state if spec.engaged_by is None else self.model.task(spec.engaged_by)
+                day = committed.completed_on or last
+                dated = [(min(max(day, first), last), amount)]
+            else:
+                end = min(state.completed_on or last, last)
+                start = max(state.started_on or end, first)
+                dated = weekly(min(start, max(end, first)), max(end, first), amount)
+            for day, share in dated:
+                pieces[day, subproject] = pieces.get((day, subproject), Decimal(0)) + share
+        return {key: amount for key, amount in pieces.items() if amount > 0}
 
     def _amendment(self, event: Amendment, act: Act) -> None:
         revision_id, opened = self._open(act)

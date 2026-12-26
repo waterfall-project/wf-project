@@ -9,14 +9,17 @@ and a project closed. The anchor is a month of the past, so that the runs are al
 
 import shutil
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 import pytest
 from demo_support import DEMO, Provider, installed, loaded, refusals, rows
 from project_rows import empty_database
 from realm import KEY
+from sqlalchemy import create_engine, text
 from support import bearer
 
 from waterfall.demo import main as demo
@@ -24,6 +27,7 @@ from waterfall.demo import projects
 from waterfall.demo.description import read_description
 from waterfall.demo.project_format import Anchor
 from waterfall.demo.project_model import identifier
+from waterfall.demo.project_tracking import Spending, weekly
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 from waterfall.platform.identifiers import drawn_in_order
@@ -91,6 +95,22 @@ def described(tmp_path: Path) -> Path:
     return directory
 
 
+def test_a_factor_changed_books_nothing_of_what_is_booked() -> None:
+    line = UUID(int=1)
+    spending = Spending(1, {line: Decimal(1000)})
+    first = spending.due({line: Decimal(1)}, Decimal("0.90"))[line]
+    assert first > 0
+    assert spending.due({line: Decimal(1)}, Decimal("1.10")) == {}
+
+
+def test_labour_is_dated_over_the_weeks_worked_of_its_period() -> None:
+    pieces = weekly(date(2026, 3, 26), date(2026, 4, 8), Decimal("100.00"))
+    days = [day for day, _ in pieces]
+    # A week that straddles two months gives a piece to each.
+    assert days == [date(2026, 3, 27), date(2026, 3, 31), date(2026, 4, 3), date(2026, 4, 8)]
+    assert sum(amount for _, amount in pieces) == Decimal("100.00")
+
+
 def test_the_projects_of_the_set_are_read_and_judged() -> None:
     act = Act(None, utc_now())
     source = Witness(DEMO, act)
@@ -128,13 +148,43 @@ def test_the_projects_are_loaded_and_read_back_by_the_api(
     assert (coverage["reserve"], coverage["occurred_cost"]) == ("5292.00", "7840.00")
     last = next(each for each in revisions if each["version_name"] == "Revue de novembre 2026")
     indicators = read(f"/projects/{essai}/indicators?revision_id={last['revision_id']}")
-    assert (indicators["reference_budget"], indicators["actual_cost"]) == ("130548.00", "137162.15")
+    assert (indicators["reference_budget"], indicators["actual_cost"]) == ("130548.00", "135963.42")
+    _costs_are_dated_when_committed(loading.url)
     closed = read(f"/projects/{identifier('essai-clos', 'project')}/indicators")
     assert (closed["remaining"], closed["earned_value"]) == ("0.00", "5900.00")
     risks = {each["label"]: each["state"] for each in read(f"/projects/{essai}/risks")["items"]}
     assert sorted(risks.values()) == ["dismissed", "dismissed", "occurred"]
     for path in (f"/projects/{essai}", f"/projects/{essai}/subprojects"):
         read(path)
+
+
+def _costs_are_dated_when_committed(url: str) -> None:
+    """Check each import covers its month, and a purchase bears the day of its order."""
+    engine = create_engine(url)
+    essai = identifier("essai", "project")
+    with engine.connect() as connection:
+        imports = connection.execute(
+            text(
+                "SELECT i.imported_at, i.period_from, i.period_to, min(l.document_date),"
+                " max(l.document_date) FROM cost_import i JOIN cost_line l"
+                " ON l.project_id = i.project_id AND l.last_import_id = i.id"
+                " WHERE i.project_id = :project GROUP BY i.imported_at, i.period_from, i.period_to"
+            ),
+            {"project": essai},
+        ).all()
+        dates = [
+            row[0]
+            for row in connection.execute(
+                text("SELECT document_date FROM cost_line WHERE project_id = :project"),
+                {"project": essai},
+            )
+        ]
+    engine.dispose()
+    assert imports
+    for imported, first, last, earliest, latest in imports:
+        assert first <= earliest <= latest <= last < imported.date()
+    # No piece falls on a weekend: labour bears a day worked, a purchase that of its order.
+    assert all(each.weekday() < date(2026, 1, 3).weekday() for each in dates)
 
 
 @pytest.mark.usefixtures("platform")

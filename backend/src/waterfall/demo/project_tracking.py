@@ -6,8 +6,10 @@ At the day of a review, a task whose computed finish is past is completed, one w
 is past is started; the state a task reached is kept, whatever the dates become. The remaining of a
 line of a started task is its planned figures less the share of the working days of its task gone
 by; that of a completed task is nought. The actual cost of a line is what was consumed of its
-estimated amount, at the factor of the review and a dispersion of its own, drawn from the seed; a
-review books what is not booked yet.
+estimated amount and not booked yet, at the factor of the review and a dispersion of its own,
+drawn from the seed; a factor changed by a later review changes nothing of what is booked. A cost
+bears the date it is committed on: that of the order for a disbursement, the weeks worked for
+labour.
 """
 
 from dataclasses import dataclass, field
@@ -81,6 +83,29 @@ def dispersion(seed: int, lineage_id: UUID) -> Decimal:
     return Decimal(LOWEST + int.from_bytes(digest[:8]) % (HIGHEST - LOWEST + 1)) / Decimal(100)
 
 
+def weekly(first: date, last: date, amount: Decimal) -> list[tuple[date, Decimal]]:
+    """Spread an amount over the days worked from a day to another: a piece a week of a month.
+
+    Each piece bears the last day worked of its week, or of the part of its week in its month, and
+    its share of the amount by its days; the last one takes what the rounding leaves. A span without
+    a day worked gives one piece, on its last day.
+    """
+    days = [first + timedelta(days=each) for each in range((last - first).days + 1)]
+    worked = [each for each in days if each.weekday() < SATURDAY]
+    if not worked:
+        return [(last, amount)]
+    weeks: dict[tuple[int, int, int], list[date]] = {}
+    for each in worked:
+        weeks.setdefault((each.year, each.month, each.isocalendar().week), []).append(each)
+    pieces: list[tuple[date, Decimal]] = []
+    left = amount
+    for rank, held in enumerate(weeks.values(), start=1):
+        share = left if rank == len(weeks) else (amount * len(held) / len(worked)).quantize(CENT)
+        pieces.append((held[-1], share))
+        left -= share
+    return pieces
+
+
 @dataclass(slots=True)
 class Spending:
     """The estimated amount of each line at its planned figures, and what was booked of it."""
@@ -90,13 +115,18 @@ class Spending:
     booked: dict[UUID, Decimal] = field(default_factory=dict["UUID", Decimal])
 
     def due(self, shares: Mapping[UUID, Decimal], factor: Decimal) -> dict[UUID, Decimal]:
-        """Give what is spent and not booked yet of each line, its share gone by; and book it."""
+        """Give what is spent and not booked yet of each line, its share gone by; and book it.
+
+        What is booked is held at the estimate, so that the factor and the dispersion bear on what a
+        review books alone.
+        """
         found: dict[UUID, Decimal] = {}
         for lineage_id, share in shares.items():
             amount = self.estimated.get(lineage_id, NOUGHT)
-            spent = (amount * share * factor * dispersion(self.seed, lineage_id)).quantize(CENT)
-            delta = spent - self.booked.get(lineage_id, NOUGHT)
-            if delta > NOUGHT:
-                found[lineage_id] = delta
-                self.booked[lineage_id] = spent
+            consumed = amount * share
+            delta = consumed - self.booked.get(lineage_id, NOUGHT)
+            spent = (delta * factor * dispersion(self.seed, lineage_id)).quantize(CENT)
+            if spent > NOUGHT:
+                found[lineage_id] = spent
+                self.booked[lineage_id] = consumed
         return found
