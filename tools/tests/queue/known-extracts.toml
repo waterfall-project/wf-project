@@ -14,6 +14,12 @@ step = "Run make e2e-service"
 run = 45000000010
 
 [[extract]]
+log = "known/7517-default-calendar.log"
+job = "service / paths (5/5)"
+step = "Run make check-service"
+run = 51977780479
+
+[[extract]]
 log = "known/3448-deactivated-costs.log"
 job = "service / paths (2/4)"
 step = "Run make e2e-service"

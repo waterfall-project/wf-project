@@ -162,6 +162,21 @@ message = 'e2e/own-project\.ts:\d+\b'
 frequency = "17 passages du 2026-11-08 au 2026-11-11, tous sans 0026 ; ici 2 passages : :391 (42528177632) et :353 (42704761295)"
 cause = "établie : 500 de `POST /projects`, blocage mutuel (`DeadlockDetected`) de `create_project_partitions` (migration 0025) entre deux créations ; corrigé par la migration 0026 (US-1560/L3, #2603/#2667, 69ee969b), dans main le 2026-11-09 à 22 h 27. La boîte « Créer » n'affiche alors que l'erreur, et l'adresse reste `/` : `own-project.ts` attend en vain"
 
+# La première désignation du calendrier par défaut dépasse `WORKING` (#7517, US-5660). Le même parcours
+# est reconnu plus bas par son seul titre (#2941) : cette entrée-ci vient avant, et ne prend que
+# l'attente de « Calendrier par défaut » expirée avec, au journal de l'API, une désignation de 14 s
+# ou plus (14 885 ms du côté de l'API suffisent à passer les 15 s de l'écran).
+[[known]]
+class = "known flakiness"
+family = "désignation du calendrier par défaut au-delà de 15 s"
+issue = "#7517"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/reference-resources\.spec\.ts\b.*creates a role in its form, moves a node under an active one'
+message = 'toContainText[\s\S]*Expected substring: "Calendrier par défaut"[\s\S]*Timeout: 15000ms'
+log = '"method": "PUT", "path": "/api/v1/reference/calendars/[0-9a-f-]+/default", "status": 200, "duration_ms": (?:1[4-9]|[2-9]\d)\d{3}\.'
+frequency = "2 passages (51243266687, le 2026-12-23, file de `main`, pr-7236, `service / paths (5/5)`, `reference-resources.spec.ts:127` à la ligne 223, 14 885 ms ; 51977780479, le 2026-12-26, job 160707772459, file d'`epic/EP-49`, pr-7508, `:128` à la ligne 224, 16 343 ms)"
+cause = "hypothèse : la scission de la base partagée copie 5 999 nœuds, et les clés étrangères de la copie se vérifient par l'index de la structure, qui relit les lignes déjà copiées, quand l'échantillon d'`ANALYZE` couvre toutes les structures (établi en local sur le témoin ; aucun plan n'est journalisé dans la file)"
+
 # Famille B — un état partagé entre parcours : les préférences relues portent le filtre d'un
 # autre parcours, ou le calendrier par défaut n'est plus celui que le parcours a désigné.
 # US-1890/L2 (#3046) a traité ces parcours, et déplacé leurs lignes : les entrées visent donc le
