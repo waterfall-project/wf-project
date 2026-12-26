@@ -1060,7 +1060,7 @@ ni toujours intact, ni toujours tu.
 
 ## US-5630 — Les courbes d'indices rétrécissent avec la fenêtre
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7438
 - **opérations** : aucune
 - **issue** : #7443
@@ -1078,6 +1078,32 @@ page.
 **Notes de réalisation.** Relevé par US-5540b, dont le développeur a obtenu le même résultat sur la
 base : le défaut est préexistant. L'outil de suivi n'admettant qu'un lot détaché par US, le
 constat est une US à part plutôt qu'un troisième lot d'US-5540.
+
+*La cause, établie avant la correction (2026-12-26), dans Chromium, contre le faux back.* Ce qui
+retient la largeur est la grille des cartes de `project-indicators.tsx`
+(`grid gap-6 lg:grid-cols-2`), hors des trois fichiers des courbes. Sous 1024 px, elle ne déclare
+aucune colonne : le navigateur en fait une implicite, `auto`, jamais plus étroite que le contenu
+minimal de ses cartes. Or ECharts écrit en pixels la largeur de son dessin. Mesuré :
+
+- de 1280 à 320 px, la grille passe à 280 px, sa colonne reste à 460 : 418 du dessin, plus les
+  marges et les bords de la carte. Le dessin garde donc sa taille, son `ResizeObserver` n'a rien à
+  suivre, et la page défile en largeur (480 px pour 320). De 1000 à 320 px, il reste de même à 662.
+- Le dessin sorti du flux, sans autre changement, la colonne descend ; la colonne déclarée
+  `minmax(0, 1fr)`, sans autre changement, les cinq courbes de l'écran font 238 px, sans
+  défilement de la page.
+- Les trois autres courbes sont dans une `SectionCard`, dont la section porte `min-w-0` : leur
+  plancher est nul, et leur dessin suit la fenêtre.
+- Le premier chargement à 320 px n'était pas tout à fait juste : les courbes d'indices y font
+  259 px, non 238. La même colonne y est tenue à 301 px par la table des projections, de 259 px au
+  moins. Sans plancher, cette table dépasse de 21 px le contenu de sa carte.
+- Dix autres écrans mesurés de même — risques, plan de charge, dépenses, et sept vues du
+  portefeuille — n'ont pas le défaut ; `CardRow`, au portefeuille, a la même grille sans colonne
+  déclarée, mais ses enfants sont des `SectionCard`.
+
+*La correction.* La grille déclare sa colonne unique (`grid-cols-1`, de plancher nul), et la table
+des projections, que ce plancher ne tient plus dans sa carte à 320 px, y défile, au clavier aussi
+(`scrollingList`, comme les valeurs d'un graphique). Le parcours est dans
+`e2e/risks-indicators-cards.spec.ts` ; sans la correction, il échoue sur 418 px au lieu de 238.
 
 **Hors périmètre.** Les noms des seuils et des repères, qu'US-5540 traite.
 
