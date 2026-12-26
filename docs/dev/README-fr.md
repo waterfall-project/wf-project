@@ -3580,7 +3580,8 @@ Contre le faux back, l'écran des chronologies dessine tout le volume que Prism 
 `listNodes`, quelle que soit la chronologie : les parcours de la frise et du focus n'y jugent que la
 disposition, et leur sélection se prouve contre le service.
 L'arborescence de tâches prend de la réponse les couleurs que le compte garde (US-5500) : en
-maquette, une couleur donnée quitte l'écran après la pause, l'exemple n'en gardant aucune.
+maquette, une couleur donnée quitte l'écran après la pause, l'exemple n'en gardant aucune, et la zone
+d'état garde sa phrase, qui annonce la couleur donnée.
 
 _Contrôles_ : `make lint-openapi` (exemples conformes aux schémas, volumes compris),
 `make mock-data-up-to-date` (les volumes versionnés sont ceux que l'outil écrit, dans la

@@ -5,7 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ApiClient } from "@/api/client";
+import { type ApiClient, createApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import type { Colors } from "@/components/colours/colours";
 import type { NodeList } from "@/components/grid/nodes";
@@ -30,6 +30,12 @@ const server = vi.hoisted((): { client: (ApiClient & FakeClient) | undefined } =
   client: undefined,
 }));
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+// The router of Next, which a notice asks to read the page anew after a write that may be done.
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => router,
+}));
 
 beforeEach(() => {
   server.client = fakeClient({ "PATCH /me/preferences": "preferences_task_tree_colors" });
@@ -493,6 +499,27 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
     expect(box(/^1 Études/).style.backgroundColor).toBe("");
     expect(box(/^8 Poste/)).toHaveStyle({ backgroundColor: SAND });
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("keeps saying a colour given, and shows it, when its write is lost once it left: it may have been done [US-5500]", async () => {
+    const user = userEvent.setup();
+    // The connection is lost once the request left, as undici says it: the client marks it sent.
+    const cause = Object.assign(new Error("socket"), { code: "UND_ERR_SOCKET" });
+    server.client = Object.assign(
+      createApiClient({
+        address: "http://fake.invalid",
+        fetch: () => Promise.reject(new TypeError("fetch failed", { cause })),
+      }),
+      { calls: [] },
+    );
+    renderTree();
+    await user.click(box(/^1 Études/));
+    await colour(user, "Vert");
+    await screen.findByRole("alert", {}, { timeout: WRITE_DELAY * 4 });
+    // The write is told as one that may have been done, not as a refusal.
+    expect(router.refresh).toHaveBeenCalled();
+    expect(screen.getByText("1 élément a pris cette couleur.")).toBeInTheDocument();
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: GREEN });
   });
 
   it("keeps saying the selection made since, when the colour given before is refused [US-5500]", async () => {

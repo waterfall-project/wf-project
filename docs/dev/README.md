@@ -3554,7 +3554,8 @@ read anew. Against the fake back, the timelines screen draws the
 whole volume Prism renders for `listNodes`, whatever the timeline: the paths of the frieze and of
 the focus judge only the layout there, and their selection is proven against the service. The task
 tree takes from the answer the colours the account keeps (US-5500): in the mock-up, a colour given
-leaves the screen after the pause, the example keeping none.
+leaves the screen after the pause, the example keeping none, and the status region keeps its
+sentence, which announces the colour given.
 
 _Checks_: `make lint-openapi` (examples conforming to the schemas, volumes included),
 `make mock-data-up-to-date` (the versioned volumes are those the tool writes, in the
