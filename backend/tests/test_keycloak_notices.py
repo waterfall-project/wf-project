@@ -110,8 +110,10 @@ def test_a_person_is_left_out_by_the_filter_or_disabled_unless_the_directory_is_
     assert '"enabled" : true' in typed(read_again, personne=person)
     with directory_unsynced():
         typed(disable, personne=person)
-        assert '"enabled" : false' in typed(read_again, personne=person)
-        typed(disable.replace("false", "true"), personne=person)
+        try:
+            assert '"enabled" : false' in typed(read_again, personne=person)
+        finally:
+            typed(disable.replace("false", "true"), personne=person)
     # The filter written takes the place of the one there; the federation keeps its credential.
     with directory_retaining("(uid=*)"):
         typed(leave_out, fédération=federation, uid="dominique.annuaire")

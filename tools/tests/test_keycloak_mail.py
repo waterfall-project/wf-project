@@ -17,6 +17,7 @@ import subprocess
 from typing import TYPE_CHECKING, Any
 
 import pytest
+import yaml
 from test_production_keycloak import (
     COMPOSE,
     ISOLATED,
@@ -275,6 +276,32 @@ def test_no_page_of_the_operator_sends_to_the_console_and_each_deployment_has_it
     chart = REPOSITORY / "deploy" / "helm" / "waterfall" / "templates" / "restore.yaml"
     staying = '- name: realm image: {{ include "waterfall.image" (list . "keycloak") }}'
     assert staying in " ".join(chart.read_text(encoding="utf-8").split())
+
+
+def test_the_clients_whose_secret_the_copy_keeps_are_those_the_deployment_gives_one() -> None:
+    # Every other client, waterfall-api included, would keep the secret of production (#7478).
+    realm = yaml.safe_load((KEYCLOAK / "realm" / "waterfall.yaml").read_text(encoding="utf-8"))
+    given = {
+        client["clientId"]
+        for client in realm["clients"]
+        if str(client.get("secret", "")).startswith("$(env:")
+    }
+    page = REPOSITORY / "docs" / "exploitation" / "anonymisation.md"
+    written = " ".join(page.read_text(encoding="utf-8").split())
+    (kept,) = re.findall(r"ne sont pas à changer ici, (.+?), dont le secret vient", written)
+    assert set(re.findall(r"`([^`]+)`", kept)) == given
+
+
+def test_keycloak_alone_is_started_again_before_the_secrets_are_replaced() -> None:
+    page = REPOSITORY / "docs" / "exploitation" / "anonymisation.md"
+    written = page.read_text(encoding="utf-8")
+    step = written.split("**Remplacer les secrets des clients**")[1].split("**Ouvrir**")[0]
+    lines = [line.strip() for line in step.splitlines()]
+    assert "docker compose -f compose.prod.yaml up -d --wait keycloak keycloak-realm" in lines
+    scaled = lines.index("kubectl scale deployment <installation>-keycloak --replicas=1 && \\")
+    assert lines[scaled + 1] == (
+        "kubectl rollout status deployment/<installation>-keycloak --timeout=5m"
+    )
 
 
 def read_in_the_container(notice: str) -> str:

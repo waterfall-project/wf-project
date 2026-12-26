@@ -1031,7 +1031,7 @@ Compose se pose par `COMPOSE_FILE` dans `.env`, et les filtres par des liens : l
 
 ## US-5620 — La messagerie du royaume se règle dans .env, sans la console de Keycloak
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7420, #7478
 - **opérations** : aucune
 - **issue** : #7433
