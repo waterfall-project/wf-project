@@ -103,7 +103,7 @@ test("keeps the column of the indicators centred and bounded to 96rem [US-2070] 
   expect(await offCentre(page), "the column centred at 1366").toBeLessThanOrEqual(2);
 });
 
-test("narrows the curves of the indices with the window, from 1280 to 320 points, to the width of the other curves, as on a first load, the names of the thresholds kept [US-5630] [WF-IHM-0100-A]", async ({
+test("narrows the curves of the indices with the window, from 1280 to 320 points, to the width of the other curves, as on a first load, the names of the thresholds kept [US-5630]", async ({
   page,
 }) => {
   // The two indices, the earned value, the cumulative costs, the time/time diagram.
@@ -138,10 +138,21 @@ test("narrows the curves of the indices with the window, from 1280 to 320 points
     expect(written.x, `« ${name} » in the drawing`).toBeGreaterThanOrEqual(frame.x);
     expect(written.right, `« ${name} » in the drawing`).toBeLessThanOrEqual(frame.right);
   }
-  // The table of the projections, wider than its card, scrolls in it.
-  const card = await box(page.getByRole("region", { name: "Projection à terminaison" }));
-  const table = await box(page.getByRole("group", { name: "Projection à terminaison" }));
-  expect(table.right, "the projections inside their card").toBeLessThan(card.right);
+  // The table of the projections, wider than its card, scrolls in it, by the keyboard, and the
+  // page does not scroll sideways.
+  const amounts = page.getByRole("group", { name: "Projection à terminaison" });
+  const overflow = await amounts.evaluate((frame) => frame.scrollWidth - frame.clientWidth);
+  expect(overflow, "the projections wider than their frame").toBeGreaterThan(0);
+  await amounts.focus();
+  await expect(amounts).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => amounts.evaluate((frame) => frame.scrollLeft), { message: "the projections moved" })
+    .toBeGreaterThan(0);
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(sideways, "the page as wide as the window").toBeLessThanOrEqual(0);
   await open(page, INDICATORS, { width: 320, height: 800 });
   await expect(drawings).toHaveCount(5);
   expect(await drawn(), "the curves on a first load").toEqual(shrunk);
