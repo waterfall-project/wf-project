@@ -300,3 +300,9 @@ log = "keycloak-warm-up-mixed.log"
 job = "keycloak-image"
 step = "Run make build-keycloak"
 run = 46200000000
+
+[[extract]]
+log = "known/7517-default-calendar.log"
+job = "service / paths (5/5)"
+step = "Run make e2e-service"
+run = 51977780479
