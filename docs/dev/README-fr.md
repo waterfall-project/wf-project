@@ -3859,7 +3859,11 @@ toute mesure, le poste pour elle seule.
 `US-1120/L2` pour le lot d'une US qui en a plusieurs) avec `STATE`, `PR` ou `MODEL`, les seuls
 donnés changeant ; `US=<identifiant> STATUS=…` ; `FINDING=<n> ATTACHED=… DECISION=…`, qui ajoute
 le constat (le titre de son issue sans le `[EP-nn]`, `à trancher` en gras), le change s'il est
-déjà là, ou le retire quand son issue est fermée. `LOT=<identifiant> NOT_WITH=<liste>` remplace la
+déjà là, ou le retire quand son issue est fermée. `FINDING=<n> REMOVE=1` retire sa ligne, son issue
+fermée ou non, sans lire cette issue ; une table qui n'a plus de ligne garde son en-tête, où le
+constat suivant s'ajoute. `REMOVE` ne prend que `1`, ne va qu'avec `FINDING`, sans autre variable
+(`ATTACHED`, `DECISION`, `STATE`…), et un constat que la table n'a pas est refusé, le corps
+inchangé. `LOT=<identifiant> NOT_WITH=<liste>` remplace la
 cellule « Pas avec » de ce lot, et d'aucun autre : la symétrie de la colonne (README de la roadmap,
 « Suivi sur GitHub ») se déclare par un appel pour chaque lot de la paire. Le lot coupé à la demande
 du relecteur s'écrit par elle aussi, jamais à la main : `LOT=<identifiant> DEPENDS=<liste>` remplace
@@ -4199,11 +4203,12 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   service, son royaume appliqué (`make check-keycloak`), aux deux paliers : au palier rapide il la
   construit, au palier complet il charge celle du job `keycloak-image` de `ci.yml`, qu'il attend et
   que les parcours contre le service, `chart` et `production` partagent, sans rien demander à Maven Central (#7262, #7273) ; si ce
-  job échoue, `keycloak / check`, `chart` et `production` sont sautés et `gate` rouge. L'artefact
-  `keycloak-image` n'est gardé qu'un jour (`retention-days: 1`) : au-delà de 24 h, il n'existe plus,
-  la reprise des seuls jobs échoués qui le chargent (`service / paths`, `keycloak / check`,
-  `chart / check`, `production / trial`) échoue à son téléchargement, et le passage entier se
-  relance (#7327). La famille `keycloak` se réveille sur
+  job échoue, `keycloak / check`, `service / paths`, `chart` et `production` sont sautés et `gate`
+  rouge. Les artefacts `keycloak-image` et `front-build` ne sont gardés qu'un jour
+  (`retention-days: 1`) : au-delà de 24 h, ils n'existent plus, la reprise des seuls jobs échoués qui
+  les chargent — `service / paths`, `keycloak / check`, `chart / check`, `production / trial` pour
+  l'image, `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` pour le build du
+  front — échoue à leur téléchargement, et le passage entier se relance (#7327, #7374). La famille `keycloak` se réveille sur
   `deploy/keycloak/`, sur les fichiers de la plateforme qui la démarrent, sur ses tests, sur tout le
   code du back, dont ses tests servent l'API, et sur le contrat, auquel ils confrontent ses réponses
   (#671) ; en échec, le travail imprime les journaux de Keycloak (`make service-logs`).

@@ -747,7 +747,7 @@ US-5160d (EP-39) ; `make check CHECK_SHARED=all` garde le palier entier.
 
 ## US-5590 — Les outils des livreurs ne se marchent plus dessus
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6726, #7280, #7284, #7374, #7375, #7405, #7407
 - **opérations** : aucune
 - **issue** : #7368

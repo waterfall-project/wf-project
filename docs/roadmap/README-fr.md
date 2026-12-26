@@ -382,7 +382,8 @@ DEPENDS=<liste>`, `LOT=<identifiant> NOT_WITH=<liste>`,
 [NOT_WITH=…] [MODEL=…]` (la ligne d'une US nouvelle, sous la dernière de `AFTER`, son premier lot
 sur la même ligne, `lot unique` sans `FIRST_LOT` — `LOT_ISSUE` ne va qu'avec `FIRST_LOT` ; les rangs en dessous montent de un),
 `REPLACE_DEPENDENCY='<ancien>=<nouveau>'`, `US=<identifiant> STATUS=…` ou
-`FINDING=<n> ATTACHED=… DECISION=…` —, qui relit le corps sous un verrou du poste juste avant de
+`FINDING=<n> ATTACHED=… DECISION=…`, `FINDING=<n> REMOVE=1` (retire la ligne d'un constat) —, qui
+relit le corps sous un verrou du poste juste avant de
 l'écrire et ne change que la ligne demandée : aucun ne réécrit le corps lui-même, plusieurs livreurs
 s'y réécriraient l'un l'autre. Il a deux parties :
 
