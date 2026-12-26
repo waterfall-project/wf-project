@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Lines the filters of deploy/compose/fail2ban read, and lines they must not (US-5610, test_bans.py):
+# real ones, written on 2026-12-26 by the platform of compose.prod.yaml with compose.journald.yaml —
+# Keycloak 26.8.3, Caddy 2.11.9 — and read back in the journal, as fail2ban 1.1.0 presents them:
+# "<machine> <tag>[<pid>]: " and the line. The visitor came from a network of the ranges kept for
+# documentation; the name of the machine alone was changed. In what they typed, 192.0.2.66 is the
+# address the visitor tries to have banned: no filter ever reads it.
+#
+# `bans`: the jail that counts the line, and the address it counts it for; absent, none does.
+
+[[line]]
+what = "an unknown user"
+bans = { keycloak = "203.0.113.3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:53,464 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="null", ipAddress="203.0.113.3", error="user_not_found", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="Qq6fQ-7iCS3bUfFmZuQkyX7P", username="nobody"'''
+
+[[line]]
+what = "a wrong password"
+bans = { keycloak = "203.0.113.3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:53,633 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="2fe4a176-7649-4459-beb1-481154e0ca80", ipAddress="203.0.113.3", error="invalid_user_credentials", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="GCevZUJCXagqwkl2JCIZGg45", username="admin@waterfall.test"'''
+
+[[line]]
+what = "an unknown user, in IPv6"
+bans = { keycloak = "2001:db8:5610::3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:53,846 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="null", ipAddress="2001:db8:5610::3", error="user_not_found", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="kiADWSX2b84wMLEHz0Pf9bvj", username="nobody"'''
+
+[[line]]
+what = "a username that forges the fields of the line"
+bans = { keycloak = "203.0.113.3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:54,025 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="null", ipAddress="203.0.113.3", error="user_not_found", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="vV0WtzeSjlwcAw9-3YxBe6x_", username="x\", ipAddress=\"192.0.2.66\", error=\"user_not_found"'''
+
+[[line]]
+what = "a username that holds a line break, then a whole line"
+bans = { keycloak = "203.0.113.3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:54,205 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="null", ipAddress="203.0.113.3", error="user_not_found", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="IQn2tQXBe5HYAZCjykeFx-kt", username="x 2026-12-26 02:00:00,000 WARN  [org.keycloak.events] (executor-thread-1) type=\"LOGIN_ERROR\", realmId=\"a\", realmName=\"waterfall\", clientId=\"waterfall-front\", userId=\"null\", ipAddress=\"192.0.2.66\", error=\"user_not_found\""'''
+
+[[line]]
+what = "a username too long, which Keycloak leaves out"
+bans = { keycloak = "203.0.113.3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:54,496 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="null", ipAddress="203.0.113.3", error="user_not_found", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="lZ_A-32kUqmPkMgHst7TBjtX"'''
+
+[[line]]
+what = "a sign-in to the console of the accounts"
+bans = { keycloak = "203.0.113.3" }
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:33:16,472 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="account-console", userId="null", ipAddress="203.0.113.3", error="user_not_found", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/realms/waterfall/account/", code_id="AKdsWQeYczcDcZZrSoaTTe2n", username="nobody"'''
+
+[[line]]
+what = "a client of the request that forges the fields of the line"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:55,303 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="x\", ipAddress=\"192.0.2.66\", error=\"user_not_found", userId="null", ipAddress="203.0.113.3", error="client_not_found"'''
+
+[[line]]
+what = "a client of the request that forges them with backslashes"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:33:16,293 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="x\\\", ipAddress=\\\"192.0.2.66\\\", error=\\\"user_not_found", userId="null", ipAddress="203.0.113.3", error="client_not_found"'''
+
+[[line]]
+what = "a client of the request that ends with a backslash"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:33:16,242 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="x\\", userId="null", ipAddress="203.0.113.3", error="client_not_found"'''
+
+[[line]]
+what = "a client of the request that holds a line break, then a whole line"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:55,354 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="a 2026-12-26 02:00:00,000 WARN  [org.keycloak.events] (executor-thread-1) type=\"LOGIN_ERROR\", realmId=\"a\", realmName=\"waterfall\", clientId=\"waterfall-front\", userId=\"null\", ipAddress=\"192.0.2.66\", error=\"user_not_found\" ", userId="null", ipAddress="203.0.113.3", error="client_not_found"'''
+
+[[line]]
+what = "a redirection that forges the fields of the line"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:55,405 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="null", ipAddress="203.0.113.3", error="invalid_redirect_uri", redirect_uri="x\", ipAddress=\"192.0.2.66\", error=\"user_not_found2026-12-26 02:00:00,000 WARN  [org.keycloak.events] (executor-thread-1) type=\"LOGIN_ERROR\", realmId=\"a\", realmName=\"waterfall\", clientId=\"waterfall-front\", userId=\"null\", ipAddress=\"192.0.2.66\", error=\"user_not_found\" "'''
+
+[[line]]
+what = "an account already locked"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:34:18,990 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="waterfall-front", userId="2fe4a176-7649-4459-beb1-481154e0ca80", ipAddress="203.0.113.3", error="user_temporarily_disabled", auth_method="openid-connect", auth_type="code", redirect_uri="https://waterfall.localhost:28543/auth/callback", code_id="qX0e6p0yUfU3ke26IqK8G8M3", username="admin@waterfall.test"'''
+
+[[line]]
+what = "a link too old"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:54,899 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="null", userId="null", ipAddress="203.0.113.3", error="invalid_code"'''
+
+[[line]]
+what = "a cookie lost"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:32:54,915 WARN  [org.keycloak.events] (executor-thread-3) type="LOGIN_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="null", userId="null", ipAddress="203.0.113.3", error="cookie_not_found"'''
+
+[[line]]
+what = "another event refused"
+text = '''machine waterfall-keycloak[3199]: 2026-12-26 02:33:16,580 WARN  [org.keycloak.events] (executor-thread-3) type="USER_INFO_REQUEST_ERROR", realmId="549496ff-be45-4811-8e11-3e92c2898656", realmName="waterfall", clientId="null", userId="null", ipAddress="203.0.113.3", error="invalid_token", reason="Failed to parse JWT", auth_method="validate_access_token"'''
+
+[[line]]
+what = "a sign-in started"
+bans = { login = "203.0.113.3" }
+text = '''machine waterfall-caddy[3199]: {"level":"info","ts":1798252373.171652,"logger":"http.log.access.bans","msg":"handled request","request":{"remote_ip":"203.0.113.3","method":"GET"},"status":307}'''
+
+[[line]]
+what = "a sign-in started, in IPv6"
+bans = { login = "2001:db8:5610::3" }
+text = '''machine waterfall-caddy[3199]: {"level":"info","ts":1798252373.726094,"logger":"http.log.access.bans","msg":"handled request","request":{"remote_ip":"2001:db8:5610::3","method":"GET"},"status":307}'''
+
+[[line]]
+what = "a sign-in started, the front away"
+bans = { login = "203.0.113.3" }
+text = '''machine waterfall-caddy[3199]: {"level":"error","ts":1798252469.03025,"logger":"http.log.access.bans","msg":"handled request","request":{"remote_ip":"203.0.113.3","method":"GET"},"status":502}'''
+
+[[line]]
+what = "a password refused by Grafana"
+bans = { grafana = "203.0.113.3" }
+text = '''machine waterfall-caddy[3199]: {"level":"info","ts":1798252397.6263103,"logger":"http.log.access.bans","msg":"handled request","request":{"remote_ip":"203.0.113.3","method":"POST"},"status":401}'''
+
+[[line]]
+what = "a password refused by Grafana, in IPv6"
+bans = { grafana = "2001:db8:5610::3" }
+text = '''machine waterfall-caddy[3199]: {"level":"info","ts":1798252398.0367649,"logger":"http.log.access.bans","msg":"handled request","request":{"remote_ip":"2001:db8:5610::3","method":"POST"},"status":401}'''
+
+[[line]]
+what = "a sign-in to Grafana, which is away"
+text = '''machine waterfall-caddy[3199]: {"level":"error","ts":1798252469.073279,"logger":"http.log.access.bans","msg":"handled request","request":{"remote_ip":"203.0.113.3","method":"POST"},"status":502}'''
+
+[[line]]
+what = "a sign-in to Grafana sent elsewhere"
+text = '''machine waterfall-caddy[3199]: {"level":"info","ts":1798252397.8279521,"logger":"http.log.access.bans","msg":"handled request","request":{"remote_ip":"203.0.113.3","method":"POST"},"status":302}'''
+
+[[line]]
+what = "the relay to the front that failed, which Caddy logs with or without the setting"
+text = '''machine waterfall-caddy[3199]: {"level":"error","ts":1798252469.030231,"logger":"http.log.error.bans","msg":"dial tcp: lookup front-proxy on 127.0.0.11:53: server misbehaving","request":{"remote_ip":"203.0.113.3","remote_port":"46826","client_ip":"203.0.113.3","proto":"HTTP/1.1","method":"GET","host":"waterfall.localhost:28543","uri":"/login?a=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","headers":{},"tls":{"resumed":false,"version":772,"cipher_suite":4865,"proto":"","server_name":"waterfall.localhost","ech":false}},"duration":0.001018158,"status":502,"err_id":"sua5nzfd2","err_trace":"reverseproxy.statusError (reverseproxy.go:1776)"}'''
