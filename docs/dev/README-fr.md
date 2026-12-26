@@ -3593,7 +3593,7 @@ commande.
 
 | Commande                                                                | Ce qu'elle fait                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make check BASE=origin/epic/EP-nn`                                     | les contrôles de ce que la modification touche, fichiers non commités compris : à lancer avant de pousser. Le palier local ne paie pas toutes les familles pour un chemin de `shared` (`tools/paths.toml`) : il ne réveille que `check-repo-tools` et celles des autres chemins, le dit sur la sortie d'erreur, et laisse le reste à la CI, dont la sélection ne change pas ; `make check CHECK_SHARED=all BASE=…` garde le palier local entier (US-5160d) |
+| `make check BASE=origin/epic/EP-nn`                                     | les contrôles de ce que la modification touche, fichiers non commités compris : à lancer avant de pousser. Le palier local ne paie pas toutes les familles pour un chemin de `shared` (`tools/paths.toml`) : il ne réveille que `check-repo-tools` et celles des autres chemins, le dit sur la sortie d'erreur, et laisse le reste à la CI, dont la sélection ne change pas ; une famille dont la déclaration change se réveille ici aussi ; `make check CHECK_SHARED=all BASE=…` garde le palier local entier (US-5160d) |
 | `make check-all`                                                        | toutes les familles de contrôles                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `make check-<famille>`                                                  | une famille : `repo`, `spec`, `contract`, `back`, `front`, `front-image`, `roadmap`, `keycloak`, `service`, `production`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `make changes BASE=…`                                                   | les familles qu'une modification touche                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -3864,7 +3864,11 @@ toute mesure, le poste pour elle seule.
 `US-1120/L2` pour le lot d'une US qui en a plusieurs) avec `STATE`, `PR` ou `MODEL`, les seuls
 donnés changeant ; `US=<identifiant> STATUS=…` ; `FINDING=<n> ATTACHED=… DECISION=…`, qui ajoute
 le constat (le titre de son issue sans le `[EP-nn]`, `à trancher` en gras), le change s'il est
-déjà là, ou le retire quand son issue est fermée. `LOT=<identifiant> NOT_WITH=<liste>` remplace la
+déjà là, ou le retire quand son issue est fermée. `FINDING=<n> REMOVE=1` retire sa ligne, son issue
+fermée ou non, sans lire cette issue ; une table qui n'a plus de ligne garde son en-tête, où le
+constat suivant s'ajoute. `REMOVE` ne prend que `1`, ne va qu'avec `FINDING`, sans autre variable
+(`ATTACHED`, `DECISION`, `STATE`…), et un constat que la table n'a pas est refusé, le corps
+inchangé. `LOT=<identifiant> NOT_WITH=<liste>` remplace la
 cellule « Pas avec » de ce lot, et d'aucun autre : la symétrie de la colonne (README de la roadmap,
 « Suivi sur GitHub ») se déclare par un appel pour chaque lot de la paire. Le lot coupé à la demande
 du relecteur s'écrit par elle aussi, jamais à la main : `LOT=<identifiant> DEPENDS=<liste>` remplace
@@ -4205,11 +4209,12 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   service, son royaume appliqué (`make check-keycloak`), aux deux paliers : au palier rapide il la
   construit, au palier complet il charge celle du job `keycloak-image` de `ci.yml`, qu'il attend et
   que les parcours contre le service, `chart` et `production` partagent, sans rien demander à Maven Central (#7262, #7273) ; si ce
-  job échoue, `keycloak / check`, `chart` et `production` sont sautés et `gate` rouge. L'artefact
-  `keycloak-image` n'est gardé qu'un jour (`retention-days: 1`) : au-delà de 24 h, il n'existe plus,
-  la reprise des seuls jobs échoués qui le chargent (`service / paths`, `keycloak / check`,
-  `chart / check`, `production / trial`) échoue à son téléchargement, et le passage entier se
-  relance (#7327). La famille `keycloak` se réveille sur
+  job échoue, `keycloak / check`, `service / paths`, `chart` et `production` sont sautés et `gate`
+  rouge. Les artefacts `keycloak-image` et `front-build` ne sont gardés qu'un jour
+  (`retention-days: 1`) : au-delà de 24 h, ils n'existent plus, la reprise des seuls jobs échoués qui
+  les chargent — `service / paths`, `keycloak / check`, `chart / check`, `production / trial` pour
+  l'image, `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` pour le build du
+  front — échoue à leur téléchargement, et le passage entier se relance (#7327, #7374). La famille `keycloak` se réveille sur
   `deploy/keycloak/`, sur les fichiers de la plateforme qui la démarrent, sur ses tests, sur tout le
   code du back, dont ses tests servent l'API, et sur le contrat, auquel ils confrontent ses réponses
   (#671) ; en échec, le travail imprime les journaux de Keycloak (`make service-logs`).
@@ -4438,17 +4443,23 @@ chaîne les garde en artefact d'un job en échec : c'est d'elles qu'une entrée 
 Les familles, les chemins qui les réveillent, les chemins engendrés et ceux des tests sont
 déclarés dans `tools/paths.toml`, et nulle part ailleurs. Un chemin de `shared` — le
 Makefile, `ci.yml`, la déclaration elle-même et le code qui la lit — réveille toutes les
-familles. Le reste des outils réveille les familles qui s'en servent : chacune nomme parmi ses
-chemins son workflow, les actions locales qu'il prend, les modules de `wftools` que ses
-contrôles lancent, les seuils, les tolérances et les règles qu'ils lisent, et les fichiers que ses
-tests comparent.
+familles. La déclaration se juge à ce qui y change (US-5580) : comparée à celle de la base de
+fusion, elle ne réveille que les familles dont la table change, et `tools`, dont les tests la tiennent.
+Elle les réveille toutes quand change `shared` ou une règle commune (`generated`, `tests`,
+`exceptions`), quand une famille disparaît ou change de nom, et quand la déclaration d'avant manque
+ou ne se lit plus. Un commentaire, ou l'ordre des chemins d'une famille ou de `shared`, ne réveille
+que `tools`, et `repo`, qui tourne toujours ; l'ordre dans `generated`, `tests` et `exceptions`, lui,
+compte et réveille toutes les familles. Le reste des
+outils réveille les familles qui s'en servent : chacune nomme parmi ses chemins son workflow, les
+actions locales qu'il prend, les modules de `wftools` que ses contrôles lancent, les seuils, les
+tolérances et les règles qu'ils lisent, et les fichiers que ses tests comparent.
 `tools/tests/test_families.py` les tient contre le Makefile, les workflows et le harnais de
 Playwright, imports compris : un module lancé par une famille, ou un fichier de seuils ou de test qu'elle
 lit, sans la réveiller fait échouer `make check-repo-tools`. La famille `repo`, qui tourne à chaque modification,
 ne tient que les contrôles de quelques secondes (`make check-repo`) ; la famille `tools` teste tous
 les outils (`make check-repo-tools`), quand change ce dont ils sont faits ou ce que leurs tests
-lisent : une modification de la feuille de route ou d'un guide seule ne la réveille
-pas, sauf une page que l'un de ses tests nomme, comme `docs/exploitation/reseau-isole.md`.
+lisent, dossiers parcourus compris (`docs/dev/`, `docs/exploitation/`, `backend/tests/`) : une
+modification de la feuille de route seule ne la réveille pas.
 
 Deux paliers : le rapide à chaque poussée sur une pull request (`pull_request`), le complet
 dans la file de fusion (`merge_group`), sur le résultat de la fusion, avant qu'elle soit

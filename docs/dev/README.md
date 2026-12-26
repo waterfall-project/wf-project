@@ -3566,7 +3566,7 @@ its side; a failure of the chain is therefore reproduced by the same command.
 
 | Command                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make check BASE=origin/epic/EP-nn`                                     | the checks of what the change touches, uncommitted files included: to run before pushing. The local tier does not pay every family for a path of `shared` (`tools/paths.toml`): it wakes only `check-repo-tools` and the families of the other paths, says so on the error output, and leaves the rest to the CI, whose selection does not change; `make check CHECK_SHARED=all BASE=…` keeps the whole local tier (US-5160d) |
+| `make check BASE=origin/epic/EP-nn`                                     | the checks of what the change touches, uncommitted files included: to run before pushing. The local tier does not pay every family for a path of `shared` (`tools/paths.toml`): it wakes only `check-repo-tools` and the families of the other paths, says so on the error output, and leaves the rest to the CI, whose selection does not change; a family whose declaration changes wakes here too; `make check CHECK_SHARED=all BASE=…` keeps the whole local tier (US-5160d) |
 | `make check-all`                                                        | every family of checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `make check-<famille>`                                                  | one family: `repo`, `spec`, `contract`, `back`, `front`, `front-image`, `roadmap`, `keycloak`, `service`, `production`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `make changes BASE=…`                                                 | the families a change touches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -3833,7 +3833,11 @@ through `gh`, and touches nothing else: `LOT=<identifier>` (`US-1080` for a stor
 `US-1120/L2` for a lot of a story that has several) with `STATE`, `PR` or `MODEL`, only those given
 changing; `US=<identifier> STATUS=…`; `FINDING=<n> ATTACHED=… DECISION=…`, which adds the finding
 (the title of its issue without the `[EP-nn]`, `à trancher` in bold), changes it where it is, or
-removes it when its issue is closed. The lot cut at the request of the reviewer is written by it
+removes it when its issue is closed. `FINDING=<n> REMOVE=1` removes its row, its issue closed or
+not, without reading that issue; a table with no row left keeps its header, where the next finding is
+added. `REMOVE` takes `1` only, goes with `FINDING` alone, with no other variable (`ATTACHED`,
+`DECISION`, `STATE`…), and a finding the table does not have is refused, the body unchanged. The lot
+cut at the request of the reviewer is written by it
 too, never by hand: `LOT=<identifier> DEPENDS=<list>` replaces the cell « Dépend de »;
 `LOT=<identifier> NOT_WITH=<list>` replaces the cell « Pas avec » of that lot, and of no other: the
 symmetry of the column (README of the roadmap, « Suivi sur GitHub ») is declared by one call for
@@ -4170,11 +4174,12 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   realm applied (`make check-keycloak`), at both tiers: in the fast tier it builds it, in the full
   tier it loads the one of the `keycloak-image` job of `ci.yml`, which it waits for and the paths
   against the service, `chart` and `production` share, asking nothing of Maven Central (#7262, #7273); if that job fails,
-  `keycloak / check`, `chart` and `production` are skipped and `gate` is red. The
-  `keycloak-image` artifact is kept for one day only (`retention-days: 1`): past 24 hours it no
-  longer exists, re-running only the failed jobs that load it (`service / paths`,
-  `keycloak / check`, `chart / check`, `production / trial`) fails at its download, and the whole
-  run is re-run (#7327). The `keycloak` family wakes on
+  `keycloak / check`, `service / paths`, `chart` and `production` are skipped and `gate` is red.
+  The `keycloak-image` and `front-build` artifacts are kept for one day only (`retention-days: 1`):
+  past 24 hours they no longer exist, re-running only the failed jobs that load them —
+  `service / paths`, `keycloak / check`, `chart / check`, `production / trial` for the image,
+  `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` for the build of the front —
+  fails at their download, and the whole run is re-run (#7327, #7374). The `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of
   the back, of which its tests serve the API, and on the contract, against which they confront its
   responses (#671); on failure, the job prints the logs of Keycloak (`make service-logs`).
@@ -4399,17 +4404,21 @@ entry is written from them.
 The families, the paths that wake them, the generated paths and those of the tests are
 declared in `tools/paths.toml`, and nowhere else. A path of `shared` — the
 Makefile, `ci.yml`, the declaration itself and the code that reads it — wakes every
-family. The rest of the tools wakes the families that use them: each names among its
-paths its workflow, the local actions it takes, the modules of `wftools` its
-checks run, the thresholds, the tolerances and the rules they read, and the files its
-tests compare.
+family. The declaration is judged by what changes in it (US-5580): compared with the one at the merge
+base, it wakes only the families whose table changes, and `tools`, whose tests hold it. It wakes them
+all when `shared` or a common rule (`generated`, `tests`, `exceptions`) changes, when a family is gone
+or renamed, and when the earlier declaration is absent or no longer reads. A comment, or the order of
+the paths of a family or of `shared`, wakes only `tools`, and `repo`, which always runs; the order in
+`generated`, `tests` and `exceptions` does count, and wakes every family. The rest of the tools wakes the families that use them: each names
+among its paths its workflow, the local actions it takes, the modules of `wftools` its checks run,
+the thresholds, the tolerances and the rules they read, and the files its tests compare.
 `tools/tests/test_families.py` holds them against the Makefile, the workflows and the
 Playwright harness, imports included: a module run by a family, or a file of thresholds or of a test it
 reads, that does not wake it makes `make check-repo-tools` fail. The `repo` family, which runs on every change,
 holds only the checks of a few seconds (`make check-repo`); the `tools` family tests every tool
-(`make check-repo-tools`), when what they are made of or what their tests read changes: a change
-of the roadmap or of a guide alone does not wake it, but for a page that one of its tests names,
-such as `docs/exploitation/reseau-isole.md`.
+(`make check-repo-tools`), when what they are made of or what their tests read changes, the
+directories they go through included (`docs/dev/`, `docs/exploitation/`, `backend/tests/`): a change
+of the roadmap alone does not wake it.
 
 Two tiers: the fast one at each push on a pull request (`pull_request`), the full one
 in the merge queue (`merge_group`), on the result of the merge, before it is
