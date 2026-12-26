@@ -243,6 +243,63 @@ séparerait plus.
 *Pourquoi* : WF-ARC-0010 veut qu'un module s'extraie en service sans réécrire ses voisins.
 *Contrôle* : la revue.
 
+### Une égalité paramétrée sur toutes les partitions
+
+Une table qui porte le contenu des révisions a une partition par projet. Une lecture nomme son
+projet, et ne lit que sa partition (WF-DAT-0050). Quelques questions n'en nomment aucun — « une
+ligne, de quelque projet que ce soit, emploie-t-elle cette catégorie ? » — et posent leur égalité à
+chaque partition. Elles tombent dans un piège que ni le coût estimé, ni un petit jeu de données ne
+montre (#7339, #7344).
+
+**Le piège.** Quand la valeur cherchée est inconnue du planificateur — elle vient d'un `unnest`,
+d'une jointure, ou d'un paramètre dans le plan générique qu'une connexion garde d'une requête
+répétée —, il estime ses lignes par la moyenne : les lignes de la partition divisées par le nombre
+de valeurs qu'`ANALYZE` a comptées dans son échantillon (30 000 lignes). Sur une colonne peu
+distincte, cette moyenne est énorme, et une valeur rare manque à l'échantillon une fois sur
+quelques-unes : sur 3,6 millions de lignes et cinq catégories, le planificateur en attendait
+900 000 de chaque catégorie, et lisait toute la partition pour chacune, le plus souvent absente —
+15 s au lieu de 10 ms. La même requête passe ou échoue selon le tirage. Deux formes :
+
+- **une existence** (`EXISTS`, `LIMIT 1`) : croyant les lignes nombreuses, il lit la partition en
+  séquence, sûr d'en rencontrer une aussitôt ; s'il n'y en a pas, il la lit entière ;
+- **une jointure** : une valeur qui n'est que d'un projet est attendue dans chaque partition ; la
+  somme des moyennes lui fait lire en entier l'autre table, pour une jointure par hachage.
+
+**Le remède.** D'abord, nommer le projet quand on le connaît : la question ne se pose plus à toutes
+les partitions. Sinon, la requête s'exécute dans `planned_with` (`waterfall.platform.database`),
+sous les réglages qui la tiennent à son index :
+
+- `BY_THE_INDEX` pour une existence servie par un seul index (`category_is_employed`) ;
+- des réglages propres, à côté de la requête et avec leur raison, quand elle en demande d'autres :
+  `work_breakdown_item_cited` réunit deux index par un `OR`, ce que seul un parcours par bitmap sait
+  faire, et que `BY_THE_INDEX` interdit.
+
+Il ne se pose que si **l'index répond toujours mieux** : une question d'existence ou d'emploi, qui
+cherche peu de lignes. Une requête qui ramène une grande part de la partition se lit mieux en
+séquence, et le remède la ralentirait. Un réglage `enable_…` à `off` décourage un plan, il ne
+l'interdit pas : sans index utile, PostgreSQL parcourt un index entier, ou la table. Le plan se
+regarde donc toujours.
+
+Le bloc ne contient que la requête : les réglages sont locaux à la transaction et rendus à sa
+sortie, mais tout ce qui s'exécute dedans les subit. Et une connexion garde le plan d'une requête
+préparée : le même texte ne s'envoie pas tantôt dans le bloc, tantôt dehors.
+
+Aucune statistique ne se pose dans le schéma pour cela (`n_distinct`, cible de statistiques,
+statistiques étendues) : `n_distinct` se poserait partition par partition, sur des partitions créées
+à chaque projet, et un échantillon plus grand reste un tirage (décision de l'auteur du 2026-12-25,
+EP-49).
+
+**Le test.** Chaque requête tenue ainsi a son test de plan : une partition analysée *avant* que la
+valeur cherchée y soit écrite — son échantillon la manque —, et le plan de la requête que le service
+envoie, lu sur sa connexion et sous ses réglages. `EXPLAIN (GENERIC_PLAN)` montre celui qui ne
+connaît pas la valeur ; un `EXPLAIN` avec les paramètres ne le montrerait que pour une valeur venue
+d'un `unnest` ou d'une jointure. Le test échoue quand on retire `planned_with`.
+
+*Pourquoi* : une requête dont la durée dépend du tirage d'`ANALYZE` passe en test et échoue en
+service. *Contrôle* : `tests/test_plans_by_the_index.py` et `tests/test_category_employment.py` pour
+les requêtes tenues ; pour une requête nouvelle, la revue. Le recensement de décembre 2026 est dans
+les notes d'US-5520 (`docs/roadmap/EP-49-constats-restants-avant-ep-40.md`).
+
 ### Verrous
 
 - Une écriture qui dépend de l'état d'une ligne partagée la verrouille **avant** de la lire
@@ -329,3 +386,6 @@ concurrence pour chaque règle d'ensemble.
 9. **Version testée en Python.** Un `lock_version` lu, puis comparé dans le code : une écriture
    concurrente passe entre la lecture et l'écriture.
 10. **Requête en texte qui nomme la table d'un autre module.**
+11. **Égalité posée à toutes les partitions, sans `planned_with`.** Une question d'existence ou
+    d'emploi qui ne nomme aucun projet lit une partition entière quand l'échantillon d'`ANALYZE`
+    a manqué la valeur : dix millisecondes un jour, trente secondes le lendemain (#7339).

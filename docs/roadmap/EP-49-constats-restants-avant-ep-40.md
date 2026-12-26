@@ -508,7 +508,7 @@ session perdue, et cacherait une vraie perte de session.
 
 ## US-5520 — Une égalité paramétrée sur une table partitionnée ne dépend plus du tirage d'ANALYZE
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7344, issu du diagnostic de #7339 ; #7397, #7395, #7396
 - **opérations** : aucune
 - **issue** : #7360
@@ -531,6 +531,59 @@ tient 3,6 M lignes sur 5 catégories, dont une de 182 lignes ; l'échantillon de
 manque environ une fois sur trois, et le planificateur lit alors toute la partition (15,2 s en
 local, plus de 30 s sur un runner, pour 0,15 s). Pistes de #7344 : fixer `n_distinct`, relever la
 cible de statistiques, des statistiques étendues, étendre `planned_with` (`platform/database.py`).
+
+*Le recensement (US-5520, 2026-12-25).* Les tables partitionnées par projet sont les seize que le
+catalogue donne (`tests/test_partitions.py`) : `node`, `task`, `task_link`, `task_link_conflict`,
+`structure_reading`, `estimate_line`, `revision_rate`, `revision_category`, `revision_role`,
+`revision_calendar`, `cost_structure`, `own_estimate_abandonment`, `revision_indicator`,
+`risk_evaluation`, `risk_review`, `risk_reference_share`. La liste ci-dessous vient de deux relevés
+qui se recoupent :
+
+- une lecture de chaque requête de `backend/src/waterfall` — API, noyau, worker, témoin,
+  restauration, SQL en texte et fonctions des migrations — qui nomme une de ces tables : sont
+  gardées celles où aucune égalité ne lie le projet à une valeur donnée ;
+- l'écoute des requêtes que les tests du back envoient — 701 couples distincts d'une requête et de
+  son lieu d'envoi —, chacune expliquée par `EXPLAIN` sur une base de trois projets, un projet
+  existant à la place du sien : sont gardées celles dont le plan lit plus d'une partition d'une
+  même table. Celles que les tests ou les migrations écrivent eux-mêmes en sont ôtées.
+
+| Requête | Son égalité | Ce qu'elle ramène | Décision |
+|---|---|---|---|
+| `category_is_employed` (`core/estimate/interface/employment.py`) | `estimate_line.cost_category_id`, d'un `unnest` | une existence par catégorie | **retenue** : `BY_THE_INDEX` (#7341) |
+| `_has_tasks` (`core/planning/interface/skeleton.py`) | `node.structure_id` et `kind`, des paramètres | une existence | **retenue** : `BY_THE_INDEX`, par l'index unique de `node` qui s'ouvre par `structure_id` |
+| `work_breakdown_item_cited` (`core/planning/interface/work_breakdown.py`) | `task.work_package_id` ou `task.order_item_id`, un paramètre ; `node` joint sur sa clé | une tâche au plus par structure | **retenue** : `BY_THE_ELEMENTS`, par les index des deux colonnes puis la clé de `node` |
+| `tasks_left_idle` (`core/planning/interface/reference.py`) | `node.structure_id` parmi une liste, et `kind`, des paramètres | toutes les tâches des structures en cours : la partition presque entière d'un projet jeune | écartée, **à trancher** (#7395) |
+| `largest_current_revision_nodes` (`core/planning/interface/inventory.py`) | `node.project_id` et `revision_id`, d'un `unnest` | le compte des nœuds de chaque révision en cours, devis propres entiers compris | écartée, **à trancher** (#7396) |
+| `kept_documents_of` (`core/indicators/interface/portfolio.py`) | `revision_indicator.revision_id` parmi une liste, un paramètre | les documents d'une révision par projet | écartée : partition petite ; et l'index chercherait chaque révision demandée dans chaque partition, trois cents fois trois cents |
+| `unreviewed` (`core/risks/surveying.py`) | `risk_evaluation` et `risk_review`, par projet et révision, d'un `VALUES` | les risques des révisions demandées | écartée : partitions petites |
+| `current_structures` (`core/revisions/interface/structures.py`) | `cost_structure`, par projet et révision, d'une jointure à `revision` | les structures de toutes les révisions en cours | écartée : partition petite |
+| `_delete_where` (`core/planning/interface/closing.py`) | `task.node_id`, d'une jointure à `node` | les tâches supprimées | écartée : `node_id` est distinct à chaque ligne, la moyenne y est juste ; la jointure ne nomme pas le projet, constat à part (#7397) |
+| `_roles_changed` (`core/estimate/interface/calendars.py`) | aucune | les rôles de toutes les lignes | écartée : sans égalité, elle lit tout quel que soit l'échantillon (EP-40, US-5400) |
+| le contrôle de clé étrangère à la suppression d'un poste ou d'un lot (`task`) | `order_item_id`, `work_package_id`, un paramètre | une existence | écartée : PostgreSQL l'écrit et la planifie lui-même ; un élément n'est porté que d'une tâche au plus par structure, la moyenne y reste faible |
+
+`bases_to_split` ne lit toutes les partitions que sans révision, ce qu'aucun appelant ne fait. Une
+*partition petite* garde, aux volumes du §4.6.2, un nombre de lignes borné à quelques milliers ou
+une douzaine de milliers : la lire entière a un coût borné, quel que soit l'échantillon. Ce n'est
+pas qu'`ANALYZE` n'y manquerait aucune valeur — une valeur écrite après l'analyse manque aux
+statistiques d'une petite partition comme d'une grande, ce que les tests du lot provoquent. Sur
+cent quatre-vingts révisions : 5 400 évaluations de trente risques ; 11 700 documents au plus dans
+`revision_indicator` pour un projet en cours de dix sous-projets, soit 65 par révision — l'estimation,
+les indicateurs et les trois courbes sur douze périmètres, le reste à engager, et les quatre
+documents du portefeuille.
+
+*Le remède.* `category_is_employed` suit le remède commun : ses réglages, inchangés, sont devenus
+`BY_THE_INDEX` de `platform/database.py`, que `_has_tasks` partage.
+`work_breakdown_item_cited` a les siens : `BY_THE_INDEX` interdit le bitmap, qui seul réunit ses deux
+index, et lui faisait parcourir la clé de `task` entière. Mesuré sur une base d'essai — soixante
+projets, dont un d'un million de nœuds —, plan générique, pour un poste porté par ce seul projet :
+150 ms et tous les nœuds lus en séquence sans remède, 77 ms sous `BY_THE_INDEX`, 22 ms sous
+`BY_THE_ELEMENTS`. Sur cette même base, `_has_tasks` prenait déjà l'index : le piège ne s'y ouvre
+que sur une partition de peu de structures, comme celle du test. US-5400 (EP-40) fera nommer leur
+projet à `_has_tasks` et à `work_breakdown_item_cited` ; leurs réglages s'y rejugeront.
+
+*Les tests.* `tests/test_plans_by_the_index.py` pour les deux nouvelles,
+`tests/test_category_employment.py` pour la première : la valeur cherchée est écrite après
+l'analyse de la partition. Chacun échoue sans `planned_with`, par un `Seq Scan` de la partition.
 
 **Hors périmètre.** Les lectures qui ne nomment pas le projet — EP-40, US-5400. Une mesure sous
 charge — EP-40.
