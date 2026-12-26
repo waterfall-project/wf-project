@@ -42,9 +42,9 @@ from waterfall.platform.database import Database, create_database_engine, utc_no
 from waterfall.platform.installation import Installation
 from waterfall.platform.logs import logging_context
 from waterfall.platform.settings import WitnessSettings
-from waterfall.witness import reference_load
+from waterfall.witness import branches, reference_load
 from waterfall.witness.description import Witness
-from waterfall.witness.main import main
+from waterfall.witness.main import NOT_BOOTSTRAPPED_STATUS, main
 from waterfall.witness.portfolio import default_week
 from waterfall.witness.reference_draw import (
     ACCOUNTS,
@@ -584,44 +584,61 @@ def kept_logs(monkeypatch: pytest.MonkeyPatch) -> None:
         return
 
     monkeypatch.setattr("waterfall.witness.main.configure_logging", keep)
-    monkeypatch.setattr(reference_load, "configure_logging", keep)
 
 
-@pytest.mark.story("US-5570")
-def test_an_installation_not_bootstrapped_is_refused_as_such_and_nothing_is_loaded(
-    database: Database,
-    service_database_url: str,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    logs: Logs,
-) -> None:
+# The commands that load the witness, and the event each says a refusal under.
+LOADINGS = [
+    ("load-witness", "witness.refused"),
+    ("load-reference", "reference.refused"),
+    (branches.COMMAND, "branches.refused"),
+]
+
+
+@pytest.fixture
+def not_bootstrapped(
+    database: Database, service_database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> Database:
+    """Give a database no bootstrap wrote, which the commands of the test reach."""
     kept_logs(monkeypatch)
     monkeypatch.setenv("WATERFALL_DATABASE_URL", service_database_url)
     monkeypatch.setenv("WATERFALL_WITNESS_PATH", str(WITNESS))
-
-    assert main(["load-reference"]) == reference_load.NOT_BOOTSTRAPPED_STATUS
-
-    assert [each["code"] for each in logs.named("reference.refused")] == [
-        "INSTALLATION_NOT_BOOTSTRAPPED"
-    ]
-    assert "not bootstrapped: run waterfall-api install" in capsys.readouterr().err
-    # Neither taken for a database that does not answer, nor bootstrapped by the command.
-    assert not logs.named("witness.refused")
-    assert not logs.named("installation.not_bootstrapped")
-    assert count(database, Installation) == 0
-    assert count(database, OrgNode) == 0
+    return database
 
 
 @pytest.mark.story("US-5570")
+@pytest.mark.parametrize("loading", LOADINGS)
+def test_an_installation_not_bootstrapped_is_refused_as_such_and_nothing_is_loaded(
+    loading: tuple[str, str],
+    not_bootstrapped: Database,
+    capsys: pytest.CaptureFixture[str],
+    logs: Logs,
+) -> None:
+    command, event = loading
+
+    assert main([command]) == NOT_BOOTSTRAPPED_STATUS
+
+    assert [each["code"] for each in logs.named(event)] == ["INSTALLATION_NOT_BOOTSTRAPPED"]
+    assert capsys.readouterr().err == (
+        f"waterfall-api {command}: the installation is not bootstrapped: run waterfall-api "
+        "install, then this command again\n"
+    )
+    # Neither taken for a database that does not answer, nor bootstrapped by the command.
+    assert not logs.named("installation.not_bootstrapped")
+    assert count(not_bootstrapped, Installation) == 0
+    assert count(not_bootstrapped, OrgNode) == 0
+
+
+@pytest.mark.story("US-5570")
+@pytest.mark.parametrize(("command", "event"), LOADINGS)
 def test_a_database_that_does_not_answer_is_still_refused_by_the_witness(
-    monkeypatch: pytest.MonkeyPatch, logs: Logs
+    command: str, event: str, monkeypatch: pytest.MonkeyPatch, logs: Logs
 ) -> None:
     # Nothing listens on the port 1: not a platform that awaits its bootstrap.
     kept_logs(monkeypatch)
     monkeypatch.setenv("WATERFALL_DATABASE_URL", "postgresql://nobody@127.0.0.1:1/waterfall")
     monkeypatch.setenv("WATERFALL_WITNESS_PATH", str(WITNESS))
 
-    assert main(["load-reference"]) == 1
+    assert main([command]) == 1
 
     assert logs.named("witness.failed")
-    assert not logs.named("reference.refused")
+    assert not logs.named(event)
