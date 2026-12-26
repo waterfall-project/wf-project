@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Fixtures shared by the tests of the repository tools.
 
-The universe of the fake back takes some fifteen seconds to compute (``wftools.mockdata``), and its
-two entry points — ``mockdata.named`` and ``mockvolumes.volumes`` — recompute it at every call.
-A session generates them once (US-4830): the tests that launch the generator read that one
-generation, and the tests that change what it reads — a register, the actual costs, the fixtures —
-run it themselves, around themselves, by the fixture ``forget_generation``.
+The two entry points of the universe of the fake back — ``mockdata.named`` and
+``mockvolumes.volumes`` — recompute it at every call. The first generation of a process, the caches
+of the generator empty, takes minutes, and the next ones some fifteen seconds: ``named`` took 159 s
+of a core alone and 186 to 191 s each for four processes at once, then 17 to 19 s, on a workstation
+of 16 cores and 32 threads busy otherwise (load 14 to 22), on 2026-12-26 (#7490). A session
+generates them once (US-4830): the tests that launch the generator read that one generation, and
+the tests that change what it reads — a register, the actual costs, the fixtures — run it
+themselves, around themselves, by the fixture ``forget_generation``.
 """
 
 import json
@@ -84,7 +87,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     they collected: each keeps the same part. One in N, rather than N runs of files, spreads the
     files that read the generator of the fake back over all the parts; the tests that run it
     themselves (``forget_generation``) are counted apart, to spread them evenly, as the heavy tests
-    of the back are (backend/tests/sharding.py). Each part pays the generator once a process.
+    of the back are (backend/tests/sharding.py).
+
+    Each process of a part that reads the fake back pays a first generation. A test that asks
+    ``forget_generation`` has the memos emptied before and after it: it runs the generator again,
+    and so does the next reader of the same process.
     """
     shard = cast("str | None", config.getoption("shard"))
     if shard is None:

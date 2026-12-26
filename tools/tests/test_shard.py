@@ -87,14 +87,14 @@ def test_a_job_pattern_answers_alike_to_the_jobs_of_the_tools(
 
 
 @pytest.mark.story("US-5580")
-def test_the_parts_of_the_chain_are_the_four_that_cover_the_suite() -> None:
-    # A part left out of the matrix is a quarter of the tests that no job plays, and nothing says
+def test_the_parts_of_the_chain_are_the_three_that_cover_the_suite() -> None:
+    # A part left out of the matrix is a third of the tests that no job plays, and nothing says
     # so: the gate counts the jobs there are.
     workflow = yaml.safe_load(
         (REPOSITORY / ".github" / "workflows" / "tools.yml").read_text(encoding="utf-8")
     )
     parts = workflow["jobs"]["tests"]["strategy"]["matrix"]["part"]
-    assert parts == [f"{part}/4" for part in range(1, 5)]
+    assert parts == [f"{part}/3" for part in range(1, 4)]
 
 
 def test_every_job_of_the_tools_is_known_by_the_name_the_workflow_gives_it() -> None:

@@ -713,7 +713,7 @@ check-repo: reuse lint-workflows lint-shell lint-docker lint-compose sources che
 	requirements screens implementations readmes ## Checks that run on any change
 
 # The chain runs the tools apart, as the back (tools.yml): check-repo-tools-static on one runner,
-# check-repo-tools-tests TOOLS_SHARD=i/N on each of the others (four in the chain, 1/4 to 4/4). Not SHARD: the tests
+# check-repo-tools-tests TOOLS_SHARD=i/N on each of the others (three in the chain, 1/3 to 3/3). Not SHARD: the tests
 # run make themselves (back, paths), where SHARD means another thing, and the variable of the job reaches them.
 check-repo-tools: check-repo-tools-static check-repo-tools-tests ## The tools of the repository: lint, types, tests
 
