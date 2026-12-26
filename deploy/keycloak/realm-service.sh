@@ -20,7 +20,7 @@
 # built for --optimized (#991): the administrator of the realm master may be that of a backup, its
 # password not the installation's. Restarting keycloak, then keycloak-realm, thus always gives back
 # the realm of the installation, a restoration interrupted included. The administrator of master,
-# KEYCLOAK_USER, is made again when it is missing — removed in the console, absent from a backup —
+# KEYCLOAK_USER, is made again when it is missing — removed by hand (``kcadm.sh``), absent from a backup —
 # and given its role, admin of master (US-5060): Keycloak makes it at its first start alone, and
 # without it the password below could not be set, and the service would stop at each start. It gets
 # back the password of the installation, KEYCLOAK_PASSWORD; then the temporary administrators are

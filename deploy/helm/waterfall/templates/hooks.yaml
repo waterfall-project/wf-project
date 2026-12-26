@@ -284,8 +284,8 @@ spec:
 {{- end }}
 ---
 # The realm of the image applied to Keycloak, once it is ready — its realm master served at 8443, its
-# interface of management being Prometheus's alone (US-4410): a setting changed by hand in the
-# console comes back to what the realm says. By the path of the application beside the service of
+# interface of management being Prometheus's alone (US-4410): a setting changed by hand
+# (``kcadm.sh``) comes back to what the realm says. By the path of the application beside the service of
 # the restoration (#955), realm-service, once (#6795): as a temporary administrator made on the
 # database of Keycloak, then removed, the administrator of master made again with its role when it
 # is missing and given its password (US-5060). An upgrade thus needs no account of master. A cause

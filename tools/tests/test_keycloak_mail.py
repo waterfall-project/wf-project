@@ -250,7 +250,8 @@ def test_the_notices_say_the_setting_and_no_longer_promise_the_console() -> None
         assert "pas pris en charge" in notice
     for elsewhere in (said, section(release, "Mise à jour depuis 0.4.0")):
         assert "« Mettre à jour »" in elsewhere
-    # No cluster plays the reading under Helm : it is the one the step of the Compose plays.
+    # The reading under Helm is the one the step of the Compose plays; a cluster played it once
+    # (US-5670), no test does.
     assert read_in_the_container(said) == read_in_the_container(section(compose, "Mettre à jour"))
 
 
@@ -292,6 +293,7 @@ def test_the_clients_whose_secret_the_copy_keeps_are_those_the_deployment_gives_
     assert set(re.findall(r"`([^`]+)`", kept)) == given
 
 
+@pytest.mark.story("US-5670")
 def test_keycloak_alone_is_started_again_before_the_secrets_are_replaced() -> None:
     page = REPOSITORY / "docs" / "exploitation" / "anonymisation.md"
     written = page.read_text(encoding="utf-8")
@@ -302,6 +304,11 @@ def test_keycloak_alone_is_started_again_before_the_secrets_are_replaced() -> No
     assert lines[scaled + 1] == (
         "kubectl rollout status deployment/<installation>-keycloak --timeout=5m"
     )
+    # Both restarts come before the first command of kcadm, which needs Keycloak answering (#7506).
+    first = min(i for i, line in enumerate(lines) if line.startswith("kcadm "))
+    composed = "docker compose -f compose.prod.yaml up -d --wait keycloak keycloak-realm"
+    assert lines.index(composed) < first
+    assert scaled + 1 < first
 
 
 def read_in_the_container(notice: str) -> str:
