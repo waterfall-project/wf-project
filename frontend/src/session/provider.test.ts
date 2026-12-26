@@ -121,7 +121,7 @@ describe("the identity provider", () => {
   });
 
   it.each([
-    // Read as a refusal before (#7458): the status decides, not the body.
+    // The status decides, not the body (#7458).
     ["an error of OAuth", answering({ error: "unknown_error" }, 500)],
     ["the body of a refusal", answering({ error: "invalid_grant" }, 503)],
     ["the page of a proxy", raw("<html>Bad Gateway</html>", 502, "text/html")],

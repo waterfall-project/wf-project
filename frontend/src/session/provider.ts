@@ -154,8 +154,8 @@ function notSent(error: unknown): boolean {
 /**
  * Whether the realm, or a proxy before it, answered a request by a server error (5xx), whatever its
  * body. The status alone says it: `openid-client` gives the answer as the cause of its
- * `ClientError`, and the errors it makes of a body or of a challenge (`WWW-Authenticate`) carry the
- * status themselves.
+ * `ClientError`, and the error it makes of a challenge (`WWW-Authenticate`) carries the status
+ * itself.
  */
 function serverFailed(error: unknown): boolean {
   const answer: unknown = error instanceof oidc.ClientError ? error.cause : error;
@@ -276,7 +276,7 @@ export function createIdentityProvider(
           expectedNonce: nonce,
         });
       } catch (error) {
-        // Before the refusals: a server error may carry the body of one (`ResponseBodyError`).
+        // Before the refusals: the status of a server error decides, whatever its body (#7458).
         const failed = serverFailed(error);
         if (!failed && isRefusedSignIn(error)) {
           return undefined;

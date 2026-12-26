@@ -29,9 +29,10 @@
  * off, is narrower than the two names side by side: the curve is then not named at its end, that
  * margin is not reserved, and the caption of the table names it (#7439). The image is never
  * narrow. On the screen and in the image, a history so short that the name of the curve would cover
- * that of a threshold leaves the curve unnamed in the same way (#7447). On the screen, the numbers
- * stand clear of the lines of the thresholds and of their names (#7393); in the image, of their
- * names only, a number there crossing a line.
+ * that of a threshold leaves the curve unnamed at its end, that margin not reserved (#7447): on the
+ * screen, the caption of the table names it; the image has no table, and its title and its
+ * provenance identify it. On the screen, the numbers stand clear of the lines of the thresholds and
+ * of their names (#7393); in the image, of their names only, a number there crossing a line.
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
  * marks when the address asks a date (`as_of`): the marks always run to the current day. The tables
