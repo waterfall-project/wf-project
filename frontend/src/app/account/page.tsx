@@ -6,20 +6,23 @@
  * account offers too (WF-ADM-0040, WF-INTF-0160), the way to its avatar, and, for a local account,
  * the way to its page at the identity provider, which holds its password (WF-ADM-0140): an account
  * of the directory or of an external provider has none there to change. A screen of settings, in
- * the airy column (US-2130), its sections in their cards.
+ * the airy column (US-2130), its sections in their cards. For the public account of a
+ * demonstration, the header says why the preferences and the page at the realm are greyed.
  */
 import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 
 import { AccountDetails } from "@/components/account/account-details";
 import { type Me, readMe } from "@/components/account/me";
 import { PreferencesForm } from "@/components/account/preferences-form";
 import { ACCOUNT_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ACCOUNT_PAGES } from "@/navigation/account";
+import { isPublicAccount } from "@/session/public-account";
 import { realmAccountPage } from "@/session/settings";
 
 import { screenMetadata } from "../title";
@@ -33,8 +36,20 @@ export async function generateMetadata(): Promise<Metadata> {
 const AVATAR = ACCOUNT_PAGES.find(({ page }) => page === "avatar")?.route;
 
 /** The way of a local account to its page at the realm, where its password is set and changed. */
-function SignInCard({ address }: { readonly address: string }) {
+function SignInCard({
+  address,
+  lockedBy,
+}: {
+  readonly address: string;
+  readonly lockedBy: string | undefined;
+}) {
   const t = useTranslations("account");
+  const shown = (
+    <>
+      <KeyRound aria-hidden="true" />
+      {t("realmPage")}
+    </>
+  );
   return (
     <Card>
       <CardHeader>
@@ -42,16 +57,28 @@ function SignInCard({ address }: { readonly address: string }) {
         <CardDescription>{t("signInHelp")}</CardDescription>
       </CardHeader>
       <CardContent>
-        {/* Another site, in another tab: the screen of the account stays where it is. */}
-        <a
-          href={address}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          <KeyRound aria-hidden="true" />
-          {t("realmPage")}
-        </a>
+        {lockedBy === undefined ? (
+          // Another site, in another tab: the screen of the account stays where it is.
+          <a
+            href={address}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            {shown}
+          </a>
+        ) : (
+          // The password of the public account is shared too: no way to the page that changes it.
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-disabled="true"
+            aria-describedby={lockedBy}
+          >
+            {shown}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -61,22 +88,27 @@ function SignInCard({ address }: { readonly address: string }) {
 function AccountScreen({
   account,
   realmPage,
+  publicAccount,
 }: {
   readonly account: Me;
   readonly realmPage: string | undefined;
+  readonly publicAccount: boolean;
 }) {
   const t = useTranslations();
+  const reason = useId();
+  const lockedBy = publicAccount ? reason : undefined;
   return (
     <Screen density="airy">
       <PageHeader
         title={t("accountMenu.account")}
         icon={ACCOUNT_ICONS.account}
         views={{ avatar: AVATAR }}
+        subtitle={publicAccount ? <span id={reason}>{t("account.publicAccount")}</span> : undefined}
       />
       <div className="grid max-w-3xl gap-5">
         <AccountDetails account={account} />
         {account.origin === "local" && realmPage !== undefined ? (
-          <SignInCard address={realmPage} />
+          <SignInCard address={realmPage} lockedBy={lockedBy} />
         ) : null}
         <Card>
           <CardHeader>
@@ -88,6 +120,7 @@ function AccountScreen({
               language={account.display_preferences?.language ?? "default"}
               theme={account.display_preferences?.theme ?? "default"}
               patterns={account.display_preferences?.chart_series_patterns ?? false}
+              lockedBy={lockedBy}
             />
           </CardContent>
         </Card>
@@ -98,5 +131,12 @@ function AccountScreen({
 
 /** Render the screen of the account. */
 export default async function AccountPage() {
-  return <AccountScreen account={await readMe()} realmPage={realmAccountPage()} />;
+  const account = await readMe();
+  return (
+    <AccountScreen
+      account={account}
+      realmPage={realmAccountPage()}
+      publicAccount={isPublicAccount(account.email)}
+    />
+  );
 }

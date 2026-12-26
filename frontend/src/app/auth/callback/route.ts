@@ -50,6 +50,7 @@ import { isMockAuthentication, tokenClient } from "@/api/server";
 import { HOME } from "@/navigation/home";
 import { asksIdentifiers, LOGIN_ROUTE, loginHref, signInUnavailableHref } from "@/navigation/login";
 import { identityProvider, RealmUnreachable, type SignedIn } from "@/session/provider";
+import { hasPublicAccount, isPublicAccount } from "@/session/public-account";
 import {
   forgetAccount,
   openSession,
@@ -82,12 +83,25 @@ function isRevoked(error: unknown): boolean {
   );
 }
 
+/** Whether a token is that of the public account of a demonstration. */
+async function ofPublicAccount(token: string): Promise<boolean> {
+  if (!hasPublicAccount()) {
+    return false;
+  }
+  const answer = await reach(() => tokenClient(token).GET("/me"));
+  return answer?.data !== undefined && isPublicAccount(answer.data.email);
+}
+
 /**
  * Close the sessions of the account a silent sign-in found, on all its workstations, and lead to
  * the sign-in — asking for the identifiers again when its token was of a session closed already —,
  * or, the API not closing them, end at least the session of this browser at the realm.
  */
 async function closeEverywhere(signedIn: SignedIn, spent: string): Promise<Response> {
+  // The public account closes only the session of this browser: its visitors share it.
+  if (await ofPublicAccount(signedIn.accessToken)) {
+    return redirect(identityProvider().signOutAddress().href, spent);
+  }
   const answer = await reach(() => tokenClient(signedIn.accessToken).DELETE("/me/sessions"));
   await forgetAccount(signedIn.subject);
   if (answer?.response.status === 401 && isRevoked(answer.error)) {

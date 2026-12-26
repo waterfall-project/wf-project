@@ -370,6 +370,20 @@ describe("the return of the sign-out of a session the front lost (#689)", () => 
     return start("", `?sign_out=${await armSignOut(lost)}`, lost);
   }
 
+  it("closes no session of the public account, shared by its visitors, and ends the session of this browser at the realm", async () => {
+    vi.stubEnv("WATERFALL_PUBLIC_ACCOUNT", "Camille.Martin@example.com");
+    state.api = { "GET /me": "me" };
+    const subject = crypto.randomUUID();
+    const other = await elsewhere(subject);
+    const { address, cookie } = await lostSignOut();
+    const response = await back(realm.signIn(address, subject), cookie);
+    expect(response.headers.get("Location")).toContain("/protocol/openid-connect/logout");
+    const calls = state.clients.flatMap((client) => client.calls);
+    expect(calls.map((call) => call.route)).toEqual(["GET /me"]);
+    expect(await readSession(other)).toBeDefined();
+    vi.unstubAllEnvs();
+  });
+
   it("closes the sessions of the account on all its workstations by the token of its silent sign-in, opens none, and leads to the sign-in [WF-SEC-0020-A]", async () => {
     const subject = crypto.randomUUID();
     const other = await elsewhere(subject);

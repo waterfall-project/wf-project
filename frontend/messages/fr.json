@@ -51,6 +51,7 @@
     "anonymized": "Compte anonymisé"
   },
   "account": {
+    "publicAccount": "Compte de démonstration partagé : ce réglage n’est pas modifiable.",
     "details": "Informations du compte",
     "name": "Nom",
     "email": "Adresse électronique",

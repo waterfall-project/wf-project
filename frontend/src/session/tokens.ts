@@ -321,6 +321,14 @@ export async function requestBearer(optional = false): Promise<string | undefine
   return token;
 }
 
+/** Forget the session of the request, and no other of its account. */
+export async function forgetRequestSession(): Promise<void> {
+  const id = await requestSessionId();
+  if (id !== undefined) {
+    await forgetSession(id);
+  }
+}
+
 /**
  * Close the sessions of the account of the request on all its workstations: the sign-out
  * (WF-SEC-0020), whatever the back channel of Keycloak says after. The cookie stays as it is: a

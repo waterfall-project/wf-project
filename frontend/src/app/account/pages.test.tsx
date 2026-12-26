@@ -3,7 +3,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SignedOut } from "@/api/problem";
 import { SCREEN } from "@/components/shell/page-header";
@@ -182,5 +182,40 @@ describe("the avatar of the account", () => {
       "GET /installation": { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
     };
     await expect(AvatarPage()).rejects.toMatchObject({ operation: "getInstallation" });
+  });
+});
+
+describe("the screens of the public account, shared by its visitors", () => {
+  const REASON = "Compte de démonstration partagé : ce réglage n’est pas modifiable.";
+
+  beforeEach(() => {
+    vi.stubEnv("WATERFALL_PUBLIC_ACCOUNT", "camille.MARTIN@example.com");
+    vi.stubEnv("WATERFALL_KEYCLOAK_ADDRESS", "https://front.test/auth");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("says why under the title, and greys the preferences and the page at the realm", async () => {
+    const page = html(await AccountPage());
+    expect(text(page)).toContain(REASON);
+    expect(page).toContain("<fieldset disabled");
+    expect(page).not.toContain("/auth/realms/waterfall/account");
+  });
+
+  it("says why under the title, and greys the form of the avatar", async () => {
+    const page = html(await AvatarPage());
+    expect(text(page)).toContain(REASON);
+    expect(page).toContain("<fieldset disabled");
+  });
+
+  it("changes nothing for another account", async () => {
+    vi.stubEnv("WATERFALL_PUBLIC_ACCOUNT", "demo@example.com");
+    for (const page of [html(await AccountPage()), html(await AvatarPage())]) {
+      expect(text(page)).not.toContain("démonstration");
+      expect(page).not.toContain("<fieldset disabled");
+    }
+    expect(html(await AccountPage())).toContain("/auth/realms/waterfall/account");
   });
 });

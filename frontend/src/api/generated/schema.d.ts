@@ -199,7 +199,7 @@ export interface paths {
         head?: never;
         /**
          * Edit my display preferences
-         * @description Personal preferences, confined to presentation; no one edits those of someone else (WF-ADM-0040). The language is one of them and applies without signing in again (WF-INTF-0160), as do the number of rows per page of each flat table (`GridPreferences.page_size`, WF-IHM-0060), the layout of each timeline as a frieze (`timelines`, WF-PLA-0140), the colours of the task tree of each project (`task_trees`, WF-PLA-0110, WF-PLA-0120; US-4630), the collapsed or expanded state of each chart (`charts`, EP-15/US-0550) and the patterns of the series of every chart (`chart_series_patterns`, WF-IHM-0070). The front writes with a grid the columns it offered (`GridPreferences.known_columns`), so that a column received since takes what the grid gives it by default (EP-16/US-0650). It also writes there whether the filter panel of the grid is open (`GridPreferences.filters_open`, WF-IHM-0060, #2916), and the state and height of its "Details" panel (`GridPreferences.details_panel`, EP-37/US-3740). The choice of states of the project list of the home page, different from the screen's default — Created, Pricing and In progress —, is kept in the grid of that list, `projects`, like any filter of a grid: `filters.states`, the chosen states as the address writes them (`GridPreferences.filters`; #1401, #1747).
+         * @description Personal preferences, confined to presentation; no one edits those of someone else (WF-ADM-0040). The language is one of them and applies without signing in again (WF-INTF-0160), as do the number of rows per page of each flat table (`GridPreferences.page_size`, WF-IHM-0060), the layout of each timeline as a frieze (`timelines`, WF-PLA-0140), the colours of the task tree of each project (`task_trees`, WF-PLA-0110, WF-PLA-0120; US-4630), the collapsed or expanded state of each chart (`charts`, EP-15/US-0550) and the patterns of the series of every chart (`chart_series_patterns`, WF-IHM-0070). The front writes with a grid the columns it offered (`GridPreferences.known_columns`), so that a column received since takes what the grid gives it by default (EP-16/US-0650). It also writes there whether the filter panel of the grid is open (`GridPreferences.filters_open`, WF-IHM-0060, #2916), and the state and height of its "Details" panel (`GridPreferences.details_panel`, EP-37/US-3740). The choice of states of the project list of the home page, different from the screen's default — Created, Pricing and In progress —, is kept in the grid of that list, `projects`, like any filter of a grid: `filters.states`, the chosen states as the address writes them (`GridPreferences.filters`; #1401, #1747). The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
          */
         patch: operations["updateMyPreferences"];
         trace?: never;
@@ -216,7 +216,7 @@ export interface paths {
         post?: never;
         /**
          * Sign me out
-         * @description Closes all the sessions of the account, on all its workstations, and not only that of the browser asking for it: the sign-out "on all workstations" of WF-SEC-0020. The API asks the identity provider to close the sessions of the account, which notifies the front; the tokens of these sessions no longer allow any action (WF-SEC-0020, WF-ARC-0030). The time of the closing is recorded before the call to the provider: a token from a sign-in that precedes it is refused with 401 `SESSION_REVOKED`, even if the provider missed the closing, and the person signs in again by re-entering their credentials (#855). The deactivation of an account and the removal of all its roles follow the same path (`setUserActivation`, `setUserAccessRoles`).
+         * @description Closes all the sessions of the account, on all its workstations, and not only that of the browser asking for it: the sign-out "on all workstations" of WF-SEC-0020. The API asks the identity provider to close the sessions of the account, which notifies the front; the tokens of these sessions no longer allow any action (WF-SEC-0020, WF-ARC-0030). The time of the closing is recorded before the call to the provider: a token from a sign-in that precedes it is refused with 401 `SESSION_REVOKED`, even if the provider missed the closing, and the person signs in again by re-entering their credentials (#855). The deactivation of an account and the removal of all its roles follow the same path (`setUserActivation`, `setUserAccessRoles`). The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
          */
         delete: operations["closeMySessions"];
         options?: never;
@@ -234,13 +234,13 @@ export interface paths {
         get?: never;
         /**
          * Upload or replace my avatar
-         * @description The avatar belongs to the user, who alone manages it, and it is stored in the database with the account (WF-ADM-0080, §4.4.1). Its size is bounded by the installation: `Installation.avatar_max_bytes` (`getInstallation`, readable without a session) gives the bound, beyond which the image is refused with 413, `FILE_TOO_LARGE`; it never exceeds 8 MiB. A declared type (`Content-Type`) other than `image/png` or `image/jpeg`, or an empty body, is refused with 400 `MALFORMED_REQUEST`; a content that is neither a PNG nor a JPEG, with 422 `VALIDATION_FAILED` at the pointer `/body`, the whole body. The image is decoded, not only recognised by its signature: a content that carries the signature of a PNG or a JPEG but does not decode as one — an image whose size in pixels is beyond what the decoder accepts included — is refused by the same 422, and the avatar of the account is not touched. The image kept is the decoded one, reduced to 512 pixels on its longer side at most, its proportions kept, and rewritten in its format without its metadata — a position that a phone wrote in it is not served (WF-ADM-0080; author's decision of 2026-11-21, #4491, #5407); an avatar uploaded before is kept as it is until it is replaced. Only the decoded content determines the type kept: a JPEG declared as PNG is saved as `image/jpeg`. Before the bootstrap of the installation (WF-EXP-0020), the operation returns 503 `COMPONENT_UNAVAILABLE`, `component` at `database`.
+         * @description The avatar belongs to the user, who alone manages it, and it is stored in the database with the account (WF-ADM-0080, §4.4.1). Its size is bounded by the installation: `Installation.avatar_max_bytes` (`getInstallation`, readable without a session) gives the bound, beyond which the image is refused with 413, `FILE_TOO_LARGE`; it never exceeds 8 MiB. A declared type (`Content-Type`) other than `image/png` or `image/jpeg`, or an empty body, is refused with 400 `MALFORMED_REQUEST`; a content that is neither a PNG nor a JPEG, with 422 `VALIDATION_FAILED` at the pointer `/body`, the whole body. The image is decoded, not only recognised by its signature: a content that carries the signature of a PNG or a JPEG but does not decode as one — an image whose size in pixels is beyond what the decoder accepts included — is refused by the same 422, and the avatar of the account is not touched. The image kept is the decoded one, reduced to 512 pixels on its longer side at most, its proportions kept, and rewritten in its format without its metadata — a position that a phone wrote in it is not served (WF-ADM-0080; author's decision of 2026-11-21, #4491, #5407); an avatar uploaded before is kept as it is until it is replaced. Only the decoded content determines the type kept: a JPEG declared as PNG is saved as `image/jpeg`. Before the bootstrap of the installation (WF-EXP-0020), the operation returns 503 `COMPONENT_UNAVAILABLE`, `component` at `database`. The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
          */
         put: operations["putMyAvatar"];
         post?: never;
         /**
          * Remove my avatar
-         * @description The account gets its default avatar back (WF-ADM-0080).
+         * @description The account gets its default avatar back (WF-ADM-0080). The public account of the installation (`WATERFALL_PUBLIC_ACCOUNT`), whose credentials are given to everyone, is refused by 403 `PERMISSION_MISSING`, without `params.missing_permission`, and nothing is written.
          */
         delete: operations["deleteMyAvatar"];
         options?: never;
@@ -7577,6 +7577,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description `VALIDATION_FAILED`, `fields` designating the faulty field. A column width narrower than the smallest allowed, twenty points (`GridPreferences`): `/grids/<grid>/column_widths/<column>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a write (WF-IHM-0060). A negative timeline lane (`TimelinePreferences`): `/timelines/<timeline>/lanes/<task>` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0`. A colour of a timeline or of a task tree that is not `#rrggbb` in lower case (`TimelinePreferences`, `TaskTreePreferences`): `/timelines/<timeline>/colors/<task>` or `/task_trees/<project>/colors/<task>`, nothing being kept (#5978, #6348). A height of the "Details" panel of a grid out of 120 to 800 pixels (`GridPreferences`, EP-37/US-3740): `/grids/<grid>/details_panel/height` by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `120` or `fields[].params.maximum` at `800`. A number of rows per page other than 10, 25, 50 or 100 (`GridPreferences`, C-351): `/grids/<grid>/page_size` by `VALUE_OUT_OF_RANGE`, without a parameter. A preference larger than its bounds — more than a hundred grids, a hundred timelines, a hundred task trees or a hundred charts, a name of a grid, column, filter, timeline, task or chart of more than 64 characters, more than 64 hidden or known columns, widths, placed or coloured tasks of a timeline, more than 200 coloured tasks of a task tree, more than 20 filters, a filter of more than 500 characters (`DisplayPreferences`, #874, #6348) —: `VALUE_TOO_LONG`, a name that is too long at the pointer of the object that carries it. The hundred grids, timelines, task trees and charts also bound what the preferences keep, once the change is merged with what they were: a change that would bring `grids`, `timelines`, `task_trees` or `charts` beyond a hundred entries is refused on `/grids`, `/timelines`, `/task_trees` or `/charts` by `VALUE_TOO_LONG` (#1235); a change that does not increase them never is for their size. Nothing is saved in Waterfall. One caveat: this refusal beyond a hundred entries, which is judged on the preferences of the locked account, comes after the language sent has been passed on to the identity provider (WF-INTF-0160), which may have taken it; choosing the displayed language again repairs the mismatch. */
             422: {
                 headers: {
@@ -7607,6 +7608,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -7642,6 +7644,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             /** @description Image beyond `Installation.avatar_max_bytes`: `FILE_TOO_LARGE`, refused before being read (WF-ADM-0080, WF-CMP-0020). */
             413: {
                 headers: {
@@ -7689,6 +7692,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

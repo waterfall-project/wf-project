@@ -26,6 +26,8 @@ export interface TopBarProps {
   /** Whether a side bar stands beside the page, which the bar folds and unfolds. */
   readonly navigable: boolean;
   readonly account: MenuAccount | undefined;
+  /** Whether the account is the public one of a demonstration (`AccountMenu`). */
+  readonly publicAccount?: boolean;
   readonly language: LanguagePreference | undefined;
   readonly theme: ThemePreference | undefined;
   /** The permissions of the session, which the breadcrumb links by: none without one. */
@@ -42,7 +44,14 @@ export interface TopBarProps {
  * The 1440 points are the breakpoint `wide` of the theme (`theme/globals.css`), written once: this
  * bar, `Breadcrumbs` and no other read it.
  */
-export function TopBar({ navigable, account, language, theme, permissions }: TopBarProps) {
+export function TopBar({
+  navigable,
+  account,
+  publicAccount = false,
+  language,
+  theme,
+  permissions,
+}: TopBarProps) {
   return (
     <header className="flex min-h-13 wide:min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2">
       {navigable ? (
@@ -55,7 +64,12 @@ export function TopBar({ navigable, account, language, theme, permissions }: Top
       <Breadcrumbs permissions={permissions} />
       <TasksButton />
       {account === undefined ? null : (
-        <AccountMenu account={account} language={language} theme={theme} />
+        <AccountMenu
+          account={account}
+          publicAccount={publicAccount}
+          language={language}
+          theme={theme}
+        />
       )}
       <LeftRefusals />
     </header>

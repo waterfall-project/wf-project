@@ -76,6 +76,29 @@ const EXPIRED = example("session_expired") as Problem & { status: 401 };
 const REVOKED = example("session_revoked") as Problem & { status: 401 };
 
 describe("the server action of the session", () => {
+  it("ends only the session of this browser for the public account, shared by its visitors: no session of the account is closed, nor forgotten", async () => {
+    vi.stubEnv("WATERFALL_PUBLIC_ACCOUNT", "CAMILLE.MARTIN@example.com");
+    const subject = randomUUID();
+    const [elsewhere, here] = [await workstation(subject), await workstation(subject)];
+    server.jar = cookieJar({ [SESSION_COOKIE]: here });
+    const client = serve({ "GET /me": "me" });
+    const outcome = await signOut();
+    expect(client.calls.map((call) => call.route)).toEqual(["GET /me"]);
+    const address = new URL(outcome.kind === "left" ? outcome.address : "");
+    expect(address.pathname).toContain("/protocol/openid-connect/logout");
+    expect(await readSession(here)).toBeUndefined();
+    expect(await readSession(elsewhere)).toBeDefined();
+    vi.unstubAllEnvs();
+  });
+
+  it("closes the sessions of an account other than the public one as ever", async () => {
+    vi.stubEnv("WATERFALL_PUBLIC_ACCOUNT", "demo@example.com");
+    const client = serve({ "GET /me": "me", "DELETE /me/sessions": { status: 204 } });
+    expect(await signOut()).toEqual(TO_SIGN_IN);
+    expect(client.calls.map((call) => call.route)).toEqual(["GET /me", "DELETE /me/sessions"]);
+    vi.unstubAllEnvs();
+  });
+
   it("closes the sessions of the account, and holds the user signed out when there was none left", async () => {
     const client = serve({ "DELETE /me/sessions": { status: 204 } });
     expect(await signOut()).toEqual(TO_SIGN_IN);

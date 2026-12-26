@@ -4,7 +4,7 @@
  * The server actions of the account of the user (`putMyAvatar`, `deleteMyAvatar`): the screens
  * of the account ask the server of Next, which calls the API (§4.3.1), and get back the outcome
  * the one decoder makes of its answer (`src/api/problem.ts`). The API judges the size of the
- * image.
+ * image. The public account of a demonstration sends neither (`src/session/public-account.ts`).
  */
 "use server";
 
@@ -13,6 +13,7 @@ import { refresh } from "next/cache";
 import { decode, type Outcome, type Settled, settled } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { isAvatarType } from "@/components/account/avatar-types";
+import { REFUSED_TO_PUBLIC_ACCOUNT, writer } from "@/session/public-account";
 
 /**
  * The outcome of a change of the avatar, and the page rendered again once it is done: the next
@@ -37,6 +38,10 @@ export async function replaceAvatar(form: FormData): Promise<Settled> {
     throw new TypeError("an avatar is a PNG or JPEG image");
   }
   const type = image.type;
+  const by = await writer();
+  if (by !== "ordinary") {
+    return by === "public" ? REFUSED_TO_PUBLIC_ACCOUNT : by;
+  }
   return applied(
     await decode(() =>
       serverClient().PUT("/me/avatar", {
@@ -52,5 +57,9 @@ export async function replaceAvatar(form: FormData): Promise<Settled> {
 
 /** Withdraw the avatar: the account shows its default image again (WF-ADM-0080). */
 export async function removeAvatar(): Promise<Settled> {
+  const by = await writer();
+  if (by !== "ordinary") {
+    return by === "public" ? REFUSED_TO_PUBLIC_ACCOUNT : by;
+  }
   return applied(await decode(() => serverClient().DELETE("/me/avatar")));
 }

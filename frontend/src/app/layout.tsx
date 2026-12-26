@@ -26,6 +26,7 @@ import { requestLanguage } from "@/i18n/request";
 import { requestInstallation } from "@/installation/request";
 import { TimeZoneProvider } from "@/installation/time-zone";
 import { LAST_CONTEXT_COOKIE, rememberedAddress } from "@/navigation/context";
+import { isPublicAccount } from "@/session/public-account";
 import { ledBySession, requestSessionState, type SessionState } from "@/session/request";
 import { forcedTheme, themePreference } from "@/theme/theme";
 
@@ -93,6 +94,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <Shell
                 locale={locale}
                 account={account}
+                publicAccount={account !== undefined && isPublicAccount(account.email)}
                 preference={preference}
                 theme={theme}
                 permissions={offered(state)}

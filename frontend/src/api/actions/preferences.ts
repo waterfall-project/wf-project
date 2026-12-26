@@ -4,6 +4,11 @@
  * The server actions of the display preferences of the account (`updateMyPreferences`):
  * the browser asks the server of Next, which calls the API (§4.3.1), and gets back the
  * outcome the one decoder makes of its answer (`src/api/problem.ts`).
+ *
+ * The public account of a demonstration writes none (`src/session/public-account.ts`): the
+ * language, the mode and the patterns, chosen by a greyed control, are refused; the settings of a
+ * grid, of a timeline or of a task tree, which the screen already shows, are said done and not
+ * sent — the visitor keeps them until the page is read again.
  */
 "use server";
 
@@ -12,6 +17,7 @@ import { refresh } from "next/cache";
 import type { components } from "@/api/generated/schema";
 import { type Dated, decode, type Outcome, type Settled, settled } from "@/api/problem";
 import { serverClient } from "@/api/server";
+import { REFUSED_TO_PUBLIC_ACCOUNT, writer } from "@/session/public-account";
 
 type DisplayPreferences = components["schemas"]["DisplayPreferences"];
 type GridPreferences = components["schemas"]["GridPreferences"];
@@ -25,6 +31,10 @@ type TaskTreePreferences = components["schemas"]["TaskTreePreferences"];
  * what is not one of the values of the field.
  */
 async function update(preferences: DisplayPreferences): Promise<Outcome<DisplayPreferences>> {
+  const by = await writer();
+  if (by !== "ordinary") {
+    return by === "public" ? REFUSED_TO_PUBLIC_ACCOUNT : by;
+  }
   const outcome = await decode(() =>
     serverClient().PATCH("/me/preferences", { body: preferences }),
   );
@@ -60,6 +70,18 @@ export async function updateDisplay(
 }
 
 /**
+ * Send a setting of a screen, unless the public account makes it: what it shows is then all there
+ * is of it.
+ */
+async function kept(send: () => Promise<Settled>): Promise<Settled> {
+  const by = await writer();
+  if (by === "ordinary") {
+    return send();
+  }
+  return by === "public" ? { kind: "done", data: null } : by;
+}
+
+/**
  * Record the settings of one grid — its hidden columns, its widths — under its key, which the
  * API replaces whole and alone among the grids (WF-IHM-0060, WF-ADM-0040). The page is not
  * rendered again: the grid already shows what it records, and reading the structure anew for
@@ -69,9 +91,11 @@ export async function updateGridPreferences(
   grid: string,
   preferences: GridPreferences,
 ): Promise<Settled> {
-  return settled(
-    await decode(() =>
-      serverClient().PATCH("/me/preferences", { body: { grids: { [grid]: preferences } } }),
+  return kept(async () =>
+    settled(
+      await decode(() =>
+        serverClient().PATCH("/me/preferences", { body: { grids: { [grid]: preferences } } }),
+      ),
     ),
   );
 }
@@ -85,9 +109,13 @@ export async function updateTimelinePreferences(
   timeline: string,
   preferences: TimelinePreferences | null,
 ): Promise<Dated> {
-  const ended = settled(
-    await decode(() =>
-      serverClient().PATCH("/me/preferences", { body: { timelines: { [timeline]: preferences } } }),
+  const ended = await kept(async () =>
+    settled(
+      await decode(() =>
+        serverClient().PATCH("/me/preferences", {
+          body: { timelines: { [timeline]: preferences } },
+        }),
+      ),
     ),
   );
   return { ...ended, at: Date.now() };
@@ -102,9 +130,13 @@ export async function updateTaskTreePreferences(
   project: string,
   preferences: TaskTreePreferences | null,
 ): Promise<Dated> {
-  const ended = settled(
-    await decode(() =>
-      serverClient().PATCH("/me/preferences", { body: { task_trees: { [project]: preferences } } }),
+  const ended = await kept(async () =>
+    settled(
+      await decode(() =>
+        serverClient().PATCH("/me/preferences", {
+          body: { task_trees: { [project]: preferences } },
+        }),
+      ),
     ),
   );
   return { ...ended, at: Date.now() };

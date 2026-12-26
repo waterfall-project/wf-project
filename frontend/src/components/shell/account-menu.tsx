@@ -20,6 +20,10 @@
  * workstation. A refusal, or the API out of reach, is told under the bar, and the session stands.
  * So is a server action that rejects (`rejected`, #330): the language is not changed, the session
  * stands, and the page is neither replaced by the screen of failure nor read again.
+ *
+ * The public account of a demonstration (`publicAccount`) writes no preference: each is greyed,
+ * `aria-disabled` and described by the sentence under them, and opens on nothing. The pages of the
+ * account and the way out stay.
  */
 "use client";
 
@@ -34,6 +38,7 @@ import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { AccountAvatar } from "@/components/account/account-avatar";
 import { useAccountNaming } from "@/components/account/account-name";
+import { WAITING } from "@/components/account/form";
 import { initials } from "@/components/account/initials";
 import { OutcomeNotice, useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedWrite } from "@/components/commands/rejection";
@@ -75,6 +80,8 @@ export interface AccountMenuProps {
   readonly account: MenuAccount;
   readonly language: LanguagePreference | undefined;
   readonly theme: ThemePreference | undefined;
+  /** Whether the account is the public one of a demonstration, which changes nothing of itself. */
+  readonly publicAccount?: boolean;
 }
 
 /** The outcome of writing a preference to the account. */
@@ -91,6 +98,8 @@ interface PreferenceProps<V extends string> {
   readonly choose: (value: V) => void;
   /** Whether the screen is read anew after a write lost once sent: no other is made (US-2240). */
   readonly reading: boolean;
+  /** The element that says why the preference cannot be changed, when it cannot. */
+  readonly lockedBy?: string | undefined;
 }
 
 /**
@@ -105,15 +114,34 @@ function Preference<V extends string>({
   options,
   choose,
   reading,
+  lockedBy,
 }: PreferenceProps<V>) {
   const current = options.find((option) => option.value === preference);
+  const shown = (
+    <>
+      <Icon aria-hidden="true" />
+      <span className="flex-1">{label}</span>
+      <span className="text-xs whitespace-nowrap text-muted-foreground">{current?.label}</span>
+    </>
+  );
+  if (lockedBy !== undefined) {
+    // `aria-disabled`, not `disabled`: the keyboard reaches it, and hears why.
+    return (
+      <DropdownMenuItem
+        aria-disabled="true"
+        aria-describedby={lockedBy}
+        className={WAITING}
+        onSelect={(event) => {
+          event.preventDefault();
+        }}
+      >
+        {shown}
+      </DropdownMenuItem>
+    );
+  }
   return (
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger disabled={reading}>
-        <Icon aria-hidden="true" />
-        <span className="flex-1">{label}</span>
-        <span className="text-xs whitespace-nowrap text-muted-foreground">{current?.label}</span>
-      </DropdownMenuSubTrigger>
+      <DropdownMenuSubTrigger disabled={reading}>{shown}</DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         <DropdownMenuRadioGroup value={preference}>
           {options.map((option) => (
@@ -140,12 +168,15 @@ function Preferences({
   theme,
   write,
   reading,
+  publicAccount,
 }: Omit<AccountMenuProps, "account"> & {
   readonly write: (apply: () => Promise<Written>) => void;
   readonly reading: boolean;
 }) {
   const t = useTranslations();
   const label = useId();
+  const reason = useId();
+  const lockedBy = publicAccount === true ? reason : undefined;
   if (language === undefined && theme === undefined) {
     return null;
   }
@@ -161,6 +192,7 @@ function Preferences({
             icon={Languages}
             label={t("languageSelector.label")}
             reading={reading}
+            lockedBy={lockedBy}
             preference={language}
             options={PREFERENCES.map((value) => ({
               value,
@@ -176,6 +208,7 @@ function Preferences({
             icon={SunMoon}
             label={t("themeSelector.label")}
             reading={reading}
+            lockedBy={lockedBy}
             preference={theme}
             options={THEME_PREFERENCES.map((value) => ({
               value,
@@ -186,13 +219,18 @@ function Preferences({
             }}
           />
         )}
+        {lockedBy === undefined ? null : (
+          <DropdownMenuLabel id={lockedBy} className="text-xs font-normal text-muted-foreground">
+            {t("account.publicAccount")}
+          </DropdownMenuLabel>
+        )}
       </DropdownMenuGroup>
     </>
   );
 }
 
 /** Render the button of the avatar, its menu, and the outcome of the last preference written. */
-export function AccountMenu({ account, language, theme }: AccountMenuProps) {
+export function AccountMenu({ account, publicAccount = false, language, theme }: AccountMenuProps) {
   const t = useTranslations();
   const locale = useLocale();
   const forgetTasks = useForgetTasks();
@@ -252,7 +290,13 @@ export function AccountMenu({ account, language, theme }: AccountMenuProps) {
               <span className="truncate text-xs text-muted-foreground">{account.email}</span>
             </span>
           </DropdownMenuLabel>
-          <Preferences language={language} theme={theme} write={write} reading={reading} />
+          <Preferences
+            language={language}
+            theme={theme}
+            write={write}
+            reading={reading}
+            publicAccount={publicAccount}
+          />
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             {ACCOUNT_PAGES.map(({ page, route, label }) => {
