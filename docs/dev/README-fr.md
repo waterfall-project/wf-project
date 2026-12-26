@@ -583,8 +583,10 @@ toucher (#724). `serverClient()` est le seul endroit qui porte le jeton à l'API
 d'accès qui expire dans moins de trente secondes, sous un verrou Redis par session qui vit deux fois
 le délai d'une requête au royaume (`REFRESH_TIMEOUT`, cinq secondes), pour que deux requêtes ne
 présentent jamais ensemble le même jeton de rafraîchissement. Un rafraîchissement refusé (4xx), ou
-parti et resté sans réponse — le délai dépassé, la connexion coupée —, ferme la session : Keycloak a
-pu prendre le jeton, qui n'est pas présenté de nouveau (#687). Deux échecs ne la ferment pas
+parti et resté sans réponse — le délai dépassé, la connexion coupée —, ou qui reçoit ce qui n'est pas
+la réponse d'un royaume — un 200 en page HTML ou sans jeton de rafraîchissement, une redirection —,
+ferme la session : Keycloak a pu prendre le jeton, qui n'est pas présenté de nouveau (#687). Deux
+échecs ne la ferment pas
 (`RealmUnreachable`) : une requête qui n'a pu partir (Keycloak injoignable : connexion refusée, hôte
 inconnu ou hors d'atteinte, certificat refusé), et une réponse en erreur serveur (5xx), de Keycloak
 ou d'un mandataire, jugée à son statut seul (#7378). Le jeton d'accès sert alors tant qu'il vit, puis

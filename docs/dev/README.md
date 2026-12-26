@@ -582,9 +582,11 @@ is unreachable and offers to start again towards the target screen, never a bare
 each request, it reads the session from the cookie and refreshes an access token that expires in
 less than thirty seconds, under a Redis lock per session that lives twice the timeout of a request
 to the realm (`REFRESH_TIMEOUT`, five seconds), so that two requests never present the same
-refresh token together. A refresh that is refused (4xx), or sent and left without a response — the
-timeout passed, the connection cut —, closes the session: Keycloak may have taken the token, which
-is not presented again (#687). Two failures do not close it (`RealmUnreachable`): a request that
+refresh token together. A refresh that is refused (4xx), sent and left without a response — the
+timeout passed, the connection cut —, or answered by what is not the response of a realm — a 200
+that is an HTML page or carries no refresh token, a redirect —, closes the session: Keycloak may
+have taken the token, which is not presented again (#687). Two failures do not close it
+(`RealmUnreachable`): a request that
 could not leave (Keycloak unreachable: connection refused, unknown host or out of reach, certificate
 refused), and a response that is a server error (5xx), from Keycloak or a proxy, judged by its
 status alone (#7378). The access token then serves as long as it lives, after which the request is
