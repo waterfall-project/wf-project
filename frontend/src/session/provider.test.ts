@@ -16,6 +16,20 @@ function answering(body: Record<string, unknown>, status = 200): Send {
   return () => Promise.resolve(Response.json(body, { status }));
 }
 
+/** A token endpoint that answers every request with a body as it is, or none. */
+function raw(
+  body: string | null,
+  status: number,
+  type = "text/plain",
+  headers: Record<string, string> = {},
+): Send {
+  return () =>
+    Promise.resolve(new Response(body, { status, headers: { "Content-Type": type, ...headers } }));
+}
+
+/** A connection cut once made: the request may have arrived. */
+const CUT = Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" });
+
 const TOKENS = { access_token: "a", refresh_token: "r", token_type: "Bearer", expires_in: 300 };
 
 describe("the identity provider", () => {
@@ -41,13 +55,41 @@ describe("the identity provider", () => {
 
   it.each([
     ["answers without a refresh token", answering({ ...TOKENS, refresh_token: undefined })],
-    ["answers 503", answering({ error: "temporarily_unavailable" }, 503)],
+    ["answers a page instead of tokens", raw("<html></html>", 200, "text/html")],
+    ["refuses the token", answering({ error: "invalid_grant" }, 400)],
+    ["refuses the client", answering({ error: "unauthorized_client" }, 401)],
+    ["refuses by a challenge", raw("", 401, "text/plain", { "WWW-Authenticate": "Basic" })],
+    ["refuses without a word", raw(null, 499)],
+    ["cuts the connection", () => Promise.reject(new TypeError("fetch failed", { cause: CUT }))],
   ])(
-    "closes the session when the realm %s: the token sent may have been taken, and is never presented again (#687)",
+    "closes the session when the realm %s: the token sent may have been taken, and is not presented again [US-5510] (#687)",
     async (_, send) => {
       vi.spyOn(console, "error").mockReturnValue();
       await expect(createIdentityProvider(TEST_SETTINGS, send).refresh("r0")).resolves.toBe(
         undefined,
+      );
+    },
+  );
+
+  it.each([
+    ["an error of OAuth", answering({ error: "unknown_error" }, 500)],
+    // The body of a refusal: the status decides, not the body.
+    ["the body of a refusal", answering({ error: "invalid_grant" }, 503)],
+    ["a body of JSON without an error", answering({ message: "no database" }, 500)],
+    ["JSON cut short", raw('{"error":', 500, "application/json")],
+    ["the page of a proxy", raw("<html>Bad Gateway</html>", 502, "text/html")],
+    ["no body", raw(null, 504)],
+    ["a challenge", raw("", 503, "text/plain", { "WWW-Authenticate": 'Basic realm="proxy"' })],
+  ])(
+    "keeps the session when a refresh is answered by a server error, %s, and says so on the console [US-5510] (#7378)",
+    async (_, send) => {
+      const error = vi.spyOn(console, "error").mockReturnValue();
+      await expect(
+        createIdentityProvider(TEST_SETTINGS, send).refresh("r0"),
+      ).rejects.toBeInstanceOf(RealmUnreachable);
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        "The realm answered a refresh by a server error: its session is kept",
+        expect.anything(),
       );
     },
   );

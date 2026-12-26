@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from wftools import REPOSITORY, production, restoretest_trial
+from wftools import REPOSITORY, productioncommands, restoretest_trial
 from wftools.restoration_trial import PATIENCE, Clock, TrialError
 
 if TYPE_CHECKING:
@@ -297,7 +297,8 @@ def test_the_bound_asks_the_script_itself_to_stop_so_that_its_trap_removes_the_p
     marker = tmp_path / "trapped"
     script = f"trap 'echo term > {marker}; exit 143' TERM; while :; do sleep 0.1; done"
     started = time.monotonic()
+    run = productioncommands.runner({"PATH": os.environ["PATH"]})
     with pytest.raises(subprocess.TimeoutExpired):
-        production.runner({"PATH": os.environ["PATH"]})(["env", "X=1", "sh", "-c", script], 1.0)
+        run(["env", "X=1", "sh", "-c", script], 1.0)
     assert marker.read_text() == "term\n"
     assert time.monotonic() - started < 30

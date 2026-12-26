@@ -414,7 +414,7 @@ module à elle.
 
 ## US-5490 — L'avatar d'un compte se voit là où ce compte est cité comme auteur
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `listAuditEvents`, `listProjectStateTransitions`, `listRiskReviews`, `reviewRisk`, `listCostImports`, `getUserAvatar`
 - **issue** : #7354
@@ -445,7 +445,7 @@ coûts réunie d'EP-46, qui reprendra le journal des imports tel qu'il sera.
 
 ## US-5500 — Les couleurs des tâches disparues ne comptent plus dans la borne de l'arborescence
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A`
 - **opérations** : `getMe`, `updateMyPreferences`, `listNodes`
 - **issue** : #7358
@@ -480,7 +480,7 @@ de fond.
 
 ## US-5510 — Le PostgreSQL du chart a la mémoire partagée de ses lectures parallèles
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7345, la part Helm de #7328 ; #7378
 - **opérations** : aucune
 - **issue** : #7359
@@ -515,7 +515,7 @@ session perdue, et cacherait une vraie perte de session.
 
 ## US-5520 — Une égalité paramétrée sur une table partitionnée ne dépend plus du tirage d'ANALYZE
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7344, issu du diagnostic de #7339 ; #7397, #7395, #7396
 - **opérations** : aucune
 - **issue** : #7360
@@ -539,6 +539,59 @@ manque environ une fois sur trois, et le planificateur lit alors toute la partit
 local, plus de 30 s sur un runner, pour 0,15 s). Pistes de #7344 : fixer `n_distinct`, relever la
 cible de statistiques, des statistiques étendues, étendre `planned_with` (`platform/database.py`).
 
+*Le recensement (US-5520, 2026-12-25).* Les tables partitionnées par projet sont les seize que le
+catalogue donne (`tests/test_partitions.py`) : `node`, `task`, `task_link`, `task_link_conflict`,
+`structure_reading`, `estimate_line`, `revision_rate`, `revision_category`, `revision_role`,
+`revision_calendar`, `cost_structure`, `own_estimate_abandonment`, `revision_indicator`,
+`risk_evaluation`, `risk_review`, `risk_reference_share`. La liste ci-dessous vient de deux relevés
+qui se recoupent :
+
+- une lecture de chaque requête de `backend/src/waterfall` — API, noyau, worker, témoin,
+  restauration, SQL en texte et fonctions des migrations — qui nomme une de ces tables : sont
+  gardées celles où aucune égalité ne lie le projet à une valeur donnée ;
+- l'écoute des requêtes que les tests du back envoient — 701 couples distincts d'une requête et de
+  son lieu d'envoi —, chacune expliquée par `EXPLAIN` sur une base de trois projets, un projet
+  existant à la place du sien : sont gardées celles dont le plan lit plus d'une partition d'une
+  même table. Celles que les tests ou les migrations écrivent eux-mêmes en sont ôtées.
+
+| Requête | Son égalité | Ce qu'elle ramène | Décision |
+|---|---|---|---|
+| `category_is_employed` (`core/estimate/interface/employment.py`) | `estimate_line.cost_category_id`, d'un `unnest` | une existence par catégorie | **retenue** : `BY_THE_INDEX` (#7341) |
+| `_has_tasks` (`core/planning/interface/skeleton.py`) | `node.structure_id` et `kind`, des paramètres | une existence | **retenue** : `BY_THE_INDEX`, par l'index unique de `node` qui s'ouvre par `structure_id` |
+| `work_breakdown_item_cited` (`core/planning/interface/work_breakdown.py`) | `task.work_package_id` ou `task.order_item_id`, un paramètre ; `node` joint sur sa clé | une tâche au plus par structure | **retenue** : `BY_THE_ELEMENTS`, par les index des deux colonnes puis la clé de `node` |
+| `tasks_left_idle` (`core/planning/interface/reference.py`) | `node.structure_id` parmi une liste, et `kind`, des paramètres | toutes les tâches des structures en cours : la partition presque entière d'un projet jeune | écartée, **à trancher** (#7395) |
+| `largest_current_revision_nodes` (`core/planning/interface/inventory.py`) | `node.project_id` et `revision_id`, d'un `unnest` | le compte des nœuds de chaque révision en cours, devis propres entiers compris | écartée, **à trancher** (#7396) |
+| `kept_documents_of` (`core/indicators/interface/portfolio.py`) | `revision_indicator.revision_id` parmi une liste, un paramètre | les documents d'une révision par projet | écartée : partition petite ; et l'index chercherait chaque révision demandée dans chaque partition, trois cents fois trois cents |
+| `unreviewed` (`core/risks/surveying.py`) | `risk_evaluation` et `risk_review`, par projet et révision, d'un `VALUES` | les risques des révisions demandées | écartée : partitions petites |
+| `current_structures` (`core/revisions/interface/structures.py`) | `cost_structure`, par projet et révision, d'une jointure à `revision` | les structures de toutes les révisions en cours | écartée : partition petite |
+| `_delete_where` (`core/planning/interface/closing.py`) | `task.node_id`, d'une jointure à `node` | les tâches supprimées | écartée : `node_id` est distinct à chaque ligne, la moyenne y est juste ; la jointure ne nomme pas le projet, constat à part (#7397) |
+| `_roles_changed` (`core/estimate/interface/calendars.py`) | aucune | les rôles de toutes les lignes | écartée : sans égalité, elle lit tout quel que soit l'échantillon (EP-40, US-5400) |
+| le contrôle de clé étrangère à la suppression d'un poste ou d'un lot (`task`) | `order_item_id`, `work_package_id`, un paramètre | une existence | écartée : PostgreSQL l'écrit et la planifie lui-même ; un élément n'est porté que d'une tâche au plus par structure, la moyenne y reste faible |
+
+`bases_to_split` ne lit toutes les partitions que sans révision, ce qu'aucun appelant ne fait. Une
+*partition petite* garde, aux volumes du §4.6.2, un nombre de lignes borné à quelques milliers ou
+une douzaine de milliers : la lire entière a un coût borné, quel que soit l'échantillon. Ce n'est
+pas qu'`ANALYZE` n'y manquerait aucune valeur — une valeur écrite après l'analyse manque aux
+statistiques d'une petite partition comme d'une grande, ce que les tests du lot provoquent. Sur
+cent quatre-vingts révisions : 5 400 évaluations de trente risques ; 11 700 documents au plus dans
+`revision_indicator` pour un projet en cours de dix sous-projets, soit 65 par révision — l'estimation,
+les indicateurs et les trois courbes sur douze périmètres, le reste à engager, et les quatre
+documents du portefeuille.
+
+*Le remède.* `category_is_employed` suit le remède commun : ses réglages, inchangés, sont devenus
+`BY_THE_INDEX` de `platform/database.py`, que `_has_tasks` partage.
+`work_breakdown_item_cited` a les siens : `BY_THE_INDEX` interdit le bitmap, qui seul réunit ses deux
+index, et lui faisait parcourir la clé de `task` entière. Mesuré sur une base d'essai — soixante
+projets, dont un d'un million de nœuds —, plan générique, pour un poste porté par ce seul projet :
+150 ms et tous les nœuds lus en séquence sans remède, 77 ms sous `BY_THE_INDEX`, 22 ms sous
+`BY_THE_ELEMENTS`. Sur cette même base, `_has_tasks` prenait déjà l'index : le piège ne s'y ouvre
+que sur une partition de peu de structures, comme celle du test. US-5400 (EP-40) fera nommer leur
+projet à `_has_tasks` et à `work_breakdown_item_cited` ; leurs réglages s'y rejugeront.
+
+*Les tests.* `tests/test_plans_by_the_index.py` pour les deux nouvelles,
+`tests/test_category_employment.py` pour la première : la valeur cherchée est écrite après
+l'analyse de la partition. Chacun échoue sans `planned_with`, par un `Seq Scan` de la partition.
+
 **Hors périmètre.** Les lectures qui ne nomment pas le projet — EP-40, US-5400. Une mesure sous
 charge — EP-40.
 
@@ -546,7 +599,7 @@ charge — EP-40.
 
 ## US-5530 — Les parcours de la chaîne de publication résolvent le nom de leur plateforme
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7342, instabilité vue deux fois ; #7380
 - **opérations** : aucune
 - **issue** : #7361
@@ -565,13 +618,33 @@ résolution de nom incertaine sur le runner, **afin qu'** une publication ne dem
 échec, toutes les requêtes de `apiRequestContext` refusées dès le début du jeu ; relancés, ils
 passent. `--host-resolver-rules` du navigateur ne vaut pas pour `request`.
 
+La cause, établie le 2026-12-25 (preuves dans #7361). La requête en échec, `context.request.post`
+(`e2e/service/realm.ts`), ne part pas du runner : avec `E2E_IMAGE`, le navigateur tourne dans
+l'image des parcours, et les requêtes de son contexte partent du serveur de Playwright, dans ce
+conteneur. Le runner, lui, résolvait le nom dans les deux passages : `release-administrator`, qui
+demande la porte depuis un worker, y réussit. L'image ne connaît les noms que par `/etc/hosts` et
+le DNS (`hosts: files dns`), et Docker lui recopie le `/etc/resolv.conf` du runner :
+`waterfall.localhost` n'y existe que si le premier serveur DNS le synthétise, comme le fait
+`systemd-resolved`. Reproduit sur un poste, le conteneur mis sur un DNS qui ne le connaît pas : le
+même message, le navigateur et le client des workers passant.
+
+Pourquoi pas toujours : une hypothèse, non prouvée sur nos runners. Une partie des runners hébergés
+met en tête de `/etc/resolv.conf` le résolveur d'un proxy de sortie (127.0.0.100, ticket 15583
+d'`actions/runner-images`, quatre runners sur quarante, à la même version d'image que la nôtre) ;
+s'il répond que `*.localhost` n'existe pas, la glibc n'interroge pas le suivant. Les journaux de nos
+passages ne montrent pas ce fichier. Le runner, lui, garderait alors le nom par sa propre
+configuration de noms (`nss-myhostname` ou `nss-resolve`), non vérifiée non plus. La correction n'en
+dépend pas : le nom de la porte n'est plus demandé au système, ni dans les workers
+(`playwright.config.ts`), ni dans le serveur de l'image (`e2e-run-server`, `Makefile`), par
+`frontend/e2e/door-name.ts`. `tools/queue-known.toml` n'avait pas d'entrée de #7342.
+
 **Hors périmètre.** Les autres jobs de la chaîne de publication.
 
 ---
 
 ## US-5540 — Trois graphiques se lisent sans chevauchement ni libellé tronqué
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7219, #7239, #7324, #7387, #7388, #7389, #7393, #7442, #7439
 - **opérations** : `getPortfolioWorkload`, `getIndexHistory`, `requestExport`
 - **issue** : #7362
@@ -622,7 +695,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416, #7430
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
@@ -652,7 +725,7 @@ EP-40 retire la marque de ceux qui repassent sous le seuil.
 
 ## US-5570 — Les outils de mesure marchent dans un worktree neuf
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7334, #7335, #7409
 - **opérations** : aucune
 - **issue** : #7367
@@ -673,7 +746,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436
 - **opérations** : aucune
 - **issue** : #7349
@@ -700,13 +773,92 @@ croire ses relevés et de ne pas payer des passages inutiles.
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
 US-5160d (EP-39) ; `make check CHECK_SHARED=all` garde le palier entier.
 
+*Relevé de #6997 (US-5580/L4, 2026-12-25).* `wftools.changes`, sans `--local`, rejoué avec la
+déclaration du jour sur les 266 lots fusionnés du 10 au 24 décembre : 40 touchent `shared` et
+réveillent les quatorze familles. Le chemin en cause : le `Makefile` 22 fois, `tools/paths.toml` 20,
+`ci.yml` 6, `changes.py` 1, les six autres entrées jamais (un lot peut en toucher deux). Un lot est
+ici une pull request dont `git log origin/main --merges` porte, du 10 au 24 décembre inclus (temps
+universel), un commit de fusion intitulé `[US-…] … (#n)`, comptée une fois, les six reprises de `main`
+exclues : #6621, #7158, #7252, #7285 et #7321, intitulées « Reprise de main dans … », et #6790,
+« Reprise de `main` dans `epic/EP-39` … » ; ses chemins sont ceux de `git diff <fusion>^1...<fusion>^2`.
+
+| Lot | Chemin de `shared` | Familles réveillées | Sans `shared` |
+|---|---|---|---|
+| US-5160b (EP-39) | `tools/paths.toml` | 14 | 5 |
+| US-5160c (EP-39) | `ci.yml` | 14 | 4 |
+| US-5160d (EP-39) | `Makefile`, `changes.py` | 14 | 3 |
+| US-5010d (EP-39) | aucun | 3 | 3 |
+| US-4830/L2 (EP-36) | `Makefile`, `tools/paths.toml` | 14 | 5 |
+| US-4910/L2 (EP-45) | `tools/paths.toml` | 14 | 10 |
+| US-5360e (EP-48) | `Makefile`, `ci.yml` | 14 | 9 |
+
+Ce que chaque entrée protège, et pour qui :
+
+- `Makefile` : la cible de chaque famille, et `make changes` et `make gate` ;
+- `ci.yml` : le job `changes`, la condition et le palier de chaque famille, la porte ;
+- `tools/paths.toml` : les chemins de chaque famille, lus par `changes` ;
+- `changes.py` et `paths.py` : le choix des familles ; `gate.py` : le verdict sur toutes ;
+- `tools/pyproject.toml`, `tools/uv.lock`, `tools/.python-version` et `wftools/__init__.py` : le
+  projet, son interpréteur et le paquet où `changes` et `gate` s'exécutent, comme les modules des
+  contrôles de treize familles (`spec` n'en lance aucun).
+
+La liste passe de neuf à dix entrées : `tools/.python-version`, qui choisit l'interpréteur des deux
+jobs, n'y était pas et ne réveillait que `repo` et `tools`. Aucune ne sort : chacune sert à choisir
+ou à juger toutes les familles. En déplacer une dans les `paths` des familles qui s'y fient les
+nommerait toutes, ou épargnerait `spec` seule, pour des entrées qu'aucun de ces lots n'a touchées.
+`tools/tests/test_families.py` dérive désormais la liste des jobs `changes` et `gate`, de leurs
+actions locales, de leurs cibles et des imports, et refuse une entrée manquante comme une entrée qui
+reconnaît un autre fichier. Il tient aussi, famille par famille, les seuils, les tolérances et les
+règles que lisent ses contrôles, les fichiers de tests qu'elle joue — ceux que choisit la marque de
+sa recette, leurs aides et leur `conftest.py`, suivis par les imports — et les modules de `wftools`
+que ces tests prennent. Le gain est dans la granularité, non dans la liste : le `Makefile` jugé par
+cible (proposition 2 de #6997) et `tools/paths.toml` par famille, ce que cette conception ne prévoit
+pas.
+
+Les fichiers de tests relevés ainsi manquaient à deux familles. `chart` en ignorait quinze, dont
+huit qui portent ses tests : la famille `tools` écarte la marque `chart`, et un test du chart modifié
+seul ne se jouait nulle part. `keycloak` en ignorait vingt-et-un, tous des aides. S'y ajoutent
+`mirror.py` et `registry.py`, par quoi `imageguard.py` juge les images que ces tests démarrent, et,
+pour `chart`, le greffon `unexecuted.py` et `marks.py`. `contract` se réveille sur
+`docs/spec/waterfall-spec.md` : `make inventory` y confronte les exigences que cite le contrat. Trois
+exceptions sont nommées dans le test, avec leur raison : le générateur du faux back et les ports de la
+porte, que le `conftest.py` des outils importe pour d'autres tests, et `migrations`, qui ne se
+réveille pas sur les aides du test de sauvegarde qu'elle joue, par choix ; elle se réveille sur ce
+test, et sur `unexecuted.py` et `marks.py`, avec quoi il se joue.
+
+Les fichiers que ces tests comparent manquaient aussi. `tools/tests/testreadings.py` les dérive des
+expressions de chemin (`REPOSITORY / …`, `Path(__file__).parents[2] / …`, une constante d'un module
+ou d'une aide), test par test : la marque de la fonction compte, avec les fonctions, les fixtures et
+les constantes qu'elle prend. `chart` gagne cinq chemins (`Caddyfile.prod`, `drain.py` et les trois
+`Dockerfile` des images), `tools` seize (dont `docs/measures/processes.json` et cinq pages de
+`docs/exploitation/`, `mise-a-jour.md` comprise, qu'un test lit depuis US-5510, comme
+`witness/reference_load.py` depuis US-5570), `back` six (dont `compose.prod.yaml`, `prometheus-alerts.yml` et les deux
+catalogues du front). La dérivation a été confrontée aux fichiers réellement ouverts par une
+exécution entière de `make test-chart` et de `make test-tools` ; pour `back` et `keycloak`, aux seules
+expressions de leurs tests. Elle ne voit pas :
+
+- un chemin bâti d'un paramètre, de la variable d'une boucle ou d'un texte composé : les sept fichiers
+  relevés ainsi sont nommés un à un dans `READ_OTHERWISE` (`test_families.py`) ; un huitième ne serait
+  pas vu ;
+- le contenu d'un dossier qu'un test parcourt : pour `tools`, les migrations (`test_exporters.py`), le
+  témoin du back (`test_data_origin.py`), les paquets du noyau (`test_chain.py`), `docs/dev/` et
+  `docs/exploitation/` (`test_images.py`), et `backend/tests/`, que lit `test_families.py` lui-même ;
+- ce qu'un module de `wftools` ouvre pour un test, hors de `tools/` et de `docs/spec/` ;
+- les tests du front, en TypeScript.
+
+Sur les mêmes 266 lots, réveils par famille, avant le lot puis après : `back` 159 puis 196, `chart` 53
+puis 55, `keycloak` 130 puis 131, `tools` 211 puis 212, les dix autres inchangées, `migrations`
+comprise (56). Des 37 réveils de plus de `back`, 35 viennent de `frontend/messages/*.json`, dont
+`test_cell_reading.py` ne lit que les `enums` : quatre lots seulement de ces 35 les changent (#7156, #6780,
+#6638, #6197) ; huit est le compte sur les 266 lots.
+
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 
 ---
 
 ## US-5590 — Les outils des livreurs ne se marchent plus dessus
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6726, #7280, #7284, #7374, #7375, #7405, #7407
 - **opérations** : aucune
 - **issue** : #7368
@@ -735,7 +887,7 @@ au même essai : les deux US touchent `tools/src/wftools/chartupgrade.py` et ses
 
 ## US-5600 — Un visiteur qui arrive en IPv6 est vu sous son adresse
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7414
 - **opérations** : aucune
 - **issue** : #7431
@@ -759,6 +911,13 @@ pour une connexion IPv6. La boucle locale passe par `docker-proxy` dans les deux
 essai qui en part ne prouve rien. Si le runner ne peut pas porter l'essai, le lot rend la main par
 une question.
 
+Réalisé sur un réseau propre à la porte, `door`, que Caddy seul rejoint, et non sur le réseau par
+défaut du projet, que la conception nommait : `enable_ipv6` changé sur `waterfall_default`, Compose
+5.8.1 arrête tous les services pour recréer le réseau — les sessions de Redis perdues — et rend aux
+conteneurs qu'il ne recrée pas leur réseau sans leur nom de service, que les autres ne résolvent plus.
+Un réseau de plus ne recrée que Caddy. L'essai démarre la plateforme sans `compose.isolated.yaml`,
+dont le relais cache l'adresse du client, et y vient d'un conteneur relié à l'hôte par une paire veth.
+
 **Hors périmètre.** Le chart, où l'adresse du client dépend du contrôleur d'entrée de
 l'exploitant.
 
@@ -766,7 +925,7 @@ l'exploitant.
 
 ## US-5610 — L'exploitant bannit une adresse qui accumule les échecs de connexion
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7415
 - **opérations** : aucune
 - **issue** : #7432
@@ -792,6 +951,18 @@ nom de la machine et de l'étiquette du conteneur : une expression ancrée sur l
 ne reconnaît rien. Un échec de connexion répond `200` — Keycloak réaffiche sa page — : seule la
 ligne `LOGIN_ERROR` le dit. fail2ban n'est pas joué dans la chaîne ; la protection entière
 s'éprouve à la mise à jour de la machine de démonstration.
+
+Constaté sur Keycloak 26.8.3 : `clientId`, écrit avant `ipAddress`, vient de la requête quand le client
+est inconnu ; Keycloak échappe les guillemets et les barres obliques inverses, et rend un saut de ligne
+par une espace. Le filtre n'admet donc ni guillemet ni barre inverse dans ce qui précède l'adresse. Le
+journal de la porte ne porte rien que le visiteur choisisse, chemin compris : la méthode dit laquelle
+des deux requêtes. Le filtre compte les quatre refus d'identifiants de la machine de démonstration
+(#7415), `user_temporarily_disabled` et `user_disabled` compris. Next sert `HEAD /login` par le
+gestionnaire de `GET`, qui garde une entrée dans Redis, et la porte ne le journalise pas : sous le
+réglage, elle y répond elle-même 405. Constaté par la porte, le front et Redis : aucune autre méthode,
+ni aucune autre forme du chemin, n'ouvre une connexion sans être comptée. Le fichier
+Compose se pose par `COMPOSE_FILE` dans `.env`, et les filtres par des liens : la machine ne garde rien
+à elle, mais un `-f compose.prod.yaml` éteindrait la protection, ce que la notice dit de contrôler.
 
 **Hors périmètre.** Une limite par adresse devant Keycloak. Le chart. Le verrouillage d'un compte
 (`WF-ADM-0140-A`), qui ne change pas.

@@ -9,14 +9,25 @@ them the account of another (WF-ADM-0040). The avatar, the other personal settin
 
 from collections.abc import Sequence
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Response
+from sqlalchemy.orm import Session
 
 from waterfall.api.access_roles import KNOWN_PERMISSIONS
 from waterfall.api.authentication import Caller, ServicesOf, Transaction
 from waterfall.api.contract.models import DisplayPreferences, GridPreferences, UserSelf
+from waterfall.api.nodes import CONSULT
 from waterfall.api.users import account_fields
-from waterfall.core.access_roles.interface import HeldRole, holding, known_held
+from waterfall.core.access_roles.interface import (
+    Actor,
+    HeldRole,
+    actor_of,
+    holding,
+    known_held,
+    require_project,
+)
+from waterfall.core.planning.interface import PROJECT_KEY, lineages_held
 from waterfall.core.users.interface import (
     Account,
     change_preferences,
@@ -25,7 +36,7 @@ from waterfall.core.users.interface import (
     shown_preferences,
 )
 from waterfall.platform.database import utc_now
-from waterfall.platform.errors import VALIDATION_FAILED, FieldError, json_pointer
+from waterfall.platform.errors import VALIDATION_FAILED, FieldError, NotFoundError, json_pointer
 from waterfall.platform.installation import FOLLOWED
 from waterfall.platform.logs import get_logger
 
@@ -38,6 +49,7 @@ LANGUAGE = "language"
 DIRECTORY = "directory"
 # The fields of the preferences, and of the settings of a grid, that the contract never lets null.
 GRIDS = "grids"
+TASK_TREES = "task_trees"
 NEVER_NULL = (
     LANGUAGE,
     "theme",
@@ -45,7 +57,7 @@ NEVER_NULL = (
     "chart_series_patterns",
     GRIDS,
     "timelines",
-    "task_trees",
+    TASK_TREES,
     "charts",
 )
 NEVER_NULL_IN_A_GRID = (
@@ -115,6 +127,65 @@ def preference_change(body: DisplayPreferences) -> dict[str, Any]:
     return body.model_dump(mode="json", exclude_unset=True)
 
 
+def identifier(key: str) -> UUID | None:
+    """Read the key of a table as the identifier it is; ``None`` for any other text.
+
+    Only the form the service gives an identifier in is one: another form of the same identifier is
+    a key under which no colour is ever found again.
+    """
+    try:
+        read = UUID(key)
+    except ValueError:
+        return None
+    return read if str(read) == key else None
+
+
+def present_colors(
+    session: Session, actor: Actor, project: str, colors: dict[str, str]
+) -> dict[str, str]:
+    """Give the colours sent for the tree of a project but those of the tasks it no longer has.
+
+    A colour stays while a revision of the project, marked or current, holds the lineage it is
+    kept under, and that of the node of the project always does (US-5500, #6712). The colours sent
+    for a project the caller may not consult the planning of, or that does not exist, are given as
+    they are: what is withdrawn would tell which tasks a project hidden from him has, and the two
+    cases are answered alike, as everywhere (WF-ADM-0110).
+    """
+    project_id = identifier(project)
+    lineages = {key: read for key in colors if (read := identifier(key)) is not None}
+    if project_id is None or not colors.keys() - {PROJECT_KEY}:
+        return colors
+    try:
+        require_project(session, actor, project_id, CONSULT)
+    except NotFoundError:
+        return colors
+    held = lineages_held(session, project_id, lineages.values())
+    return {
+        key: color
+        for key, color in colors.items()
+        if key == PROJECT_KEY or lineages.get(key) in held
+    }
+
+
+def without_colors_of_tasks_gone(
+    session: Session, user_id: UUID, sent: dict[str, Any]
+) -> dict[str, Any]:
+    """Withdraw from a change of the preferences the colours of the tasks gone from their project.
+
+    Only the trees the change carries are read for, each once; a change without any reads nothing.
+    """
+    trees: dict[str, dict[str, Any] | None] = sent.get(TASK_TREES, {})
+    if not any(trees.values()):
+        return sent
+    actor = actor_of(session, user_id)
+    kept = {
+        project: tree
+        and {**tree, "colors": present_colors(session, actor, project, tree["colors"])}
+        for project, tree in trees.items()
+    }
+    return {**sent, TASK_TREES: kept}
+
+
 @router.patch(
     "/me/preferences", operation_id="updateMyPreferences", response_model_exclude_unset=True
 )
@@ -138,6 +209,10 @@ def patch_my_preferences(
     provider was told: nothing is written in Waterfall, but the language it carried may already be
     the provider's. It is the one the caller chose, and the language shown chosen again repairs any
     disagreement, as above.
+
+    The colours of a task tree sent for tasks its project no longer has are withdrawn first, before
+    that bound is judged and before the account is locked: the reading, long for a tree sent with
+    very many colours, holds no lock, and the answer gives the colours kept (US-5500, #6712).
     """
     sent = preference_change(body)
     language = sent.get(LANGUAGE)
@@ -145,6 +220,7 @@ def patch_my_preferences(
         locale = None if language == FOLLOWED else language
         services.keycloak_admin.set_locale(account.subject, locale)
     with services.database.transaction() as session:
+        sent = without_colors_of_tasks_gone(session, account.user_id, sent)
         # Described before the transaction is committed, as it leaves the block.
         changed = change_preferences(session, account.user_id, sent)
         return DisplayPreferences.model_validate(shown_preferences(changed))

@@ -4,7 +4,8 @@
 
 Usage: ``python -m wftools.tracking --issue N --lot ID [--state S] [--pr P] [--model M]
 [--depends D] [--not-with W]``, ``--issue N --us ID --status S``,
-``--issue N --finding F [--attached A] [--decision D]``,
+``--issue N --finding F [--attached A] [--decision D]``, ``--issue N --finding F --remove 1``
+(US-5590),
 ``--issue N --add-lot ID --after LOT [--depends D] [--not-with W] [--model M]
 [--issue-number I]``, ``--issue N --add-us US --after US [--us-issue I] [--first-lot Ln]
 [--issue-number I] [--depends D] [--not-with W] [--model M]`` or
@@ -30,8 +31,10 @@ takes the rank of that story plus one, the ranks of the stories below go up by o
 lot is on the same row, ``lot unique`` or the label given by ``--first-lot``; the next lots
 are added by ``--add-lot``.
 The table « Constats ouverts » takes a finding added (the title of its issue, whose
-``[EP-nn]`` prefix is dropped), changed when it is there, or removed when its issue is closed;
-where the section has the sentence « Aucun constat… » and no table, the table replaces it.
+``[EP-nn]`` prefix is dropped), changed when it is there, or removed when its issue is closed, or
+when ``--remove 1`` asks it, the issue open or not: its title is then not read, and a table left
+with no row keeps its header. Where the section has the sentence « Aucun constat… » and no table,
+the table replaces it.
 """
 
 import argparse
@@ -461,6 +464,16 @@ def add_finding(lines: list[str], span: tuple[int, int] | None, start: int, row:
         lines[sentence] = f"{header}{row}"
 
 
+def remove_finding(lines: list[str], number: int) -> None:
+    """Delete the row of a finding; the header of the table stays when it was the last one."""
+    start, end = section(lines, FINDINGS_TITLE)
+    span = table(lines, start, end)
+    row = None if span is None else finding_row(lines, span, number)
+    if row is None:
+        refuse(f"no row for the finding #{number} in the table « Constats ouverts »")
+    del lines[row]
+
+
 def change_finding(
     lines: list[str],
     number: int,
@@ -469,15 +482,14 @@ def change_finding(
 ) -> None:
     """Add a finding, change it where it is, or remove it when its issue is closed."""
     title, closed = finding
+    if closed:
+        remove_finding(lines, number)
+        return
     attached, decision = cells_given
     start, end = section(lines, FINDINGS_TITLE)
     span = table(lines, start, end)
     row = None if span is None else finding_row(lines, span, number)
-    if closed:
-        if row is None:
-            refuse(f"no row for the finding #{number} in the table « Constats ouverts »")
-        del lines[row]
-    elif span is not None and row is not None:
+    if span is not None and row is not None:
         names = columns(lines, span, FINDINGS_COLUMNS)
         if attached is not None:
             lines[row] = set_cell(lines[row], names["Rattaché à"], attached)
@@ -518,6 +530,8 @@ def apply(body: str, options: argparse.Namespace) -> str:
         print(f"tracking: {count} row(s) changed")
     elif options.us:
         change_story(lines, options.us, options.status)
+    elif options.remove is not None:
+        remove_finding(lines, options.finding)
     else:
         change_finding(
             lines, options.finding, options.finding_issue, (options.attached, options.decision)
@@ -559,6 +573,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--finding", type=int, help="the issue of a finding")
     result.add_argument("--attached", help="the cell « Rattaché à »")
     result.add_argument("--decision", help="the cell « Décision »")
+    result.add_argument("--remove", help="1: remove the row of the finding")
     return result
 
 
@@ -580,11 +595,25 @@ def validate_additions(options: argparse.Namespace) -> None:
             refuse("the issue of the lot goes with ADD_LOT or ADD_US only")
 
 
+def validate_removal(options: argparse.Namespace) -> None:
+    """Refuse REMOVE with another value than 1, without FINDING, or with a change beside it."""
+    if options.remove is None:
+        return
+    if options.finding is None:
+        refuse("REMOVE goes with FINDING only")
+    if options.remove != "1":
+        refuse(f"REMOVE takes 1, not « {options.remove} »")
+    others = (*CELL_OPTIONS, "us_issue", "issue_number")
+    if any(getattr(options, name) is not None for name in others):
+        refuse("REMOVE goes with FINDING alone: no other variable")
+
+
 def validate(options: argparse.Namespace) -> None:
     """Refuse a call that does not name exactly one thing to change, and what to change."""
     names = ("lot", "us", "finding", "add_lot", "add_us", "replace_dependency")
     if sum(getattr(options, name) is not None for name in names) != 1:
         refuse("give exactly one of LOT, US, FINDING, ADD_LOT, ADD_US or REPLACE_DEPENDENCY")
+    validate_removal(options)
     adding = options.add_lot or options.add_us
     given = (options.state, options.pr, options.model, options.depends, options.not_with)
     if options.lot and all(value is None for value in given):
@@ -623,7 +652,7 @@ def main(arguments: list[str]) -> int:
     options = parser().parse_args(arguments)
     try:
         validate(options)
-        if options.finding is not None:
+        if options.finding is not None and options.remove is None:
             # Read before the lock on purpose: the title and the state of the finding's issue
             # do not depend on the body of the epic's issue.
             options.finding_issue = read_finding(options.finding)

@@ -178,6 +178,8 @@ services:
       # "given" when the operator gives the certificate of the domain, which Caddy then serves and
       # asks no one for (WF-CMP-0030); empty, Caddy obtains it (Caddyfile.prod).
       WATERFALL_DOOR_CERTIFICATE: ${WATERFALL_DOOR_DIRECTORY:+given}
+      # "true": the door logs the requests a ban counts, for fail2ban (US-5610, Caddyfile.prod).
+      WATERFALL_DOOR_ACCESS_LOG: ${WATERFALL_DOOR_ACCESS_LOG:-}
     volumes:
       - ./Caddyfile.prod:/etc/caddy/Caddyfile.prod:ro
       # The certificates and the account of Let's Encrypt: kept, or every start would ask again.
@@ -194,6 +196,7 @@ services:
       default:
         aliases:
           - ${WATERFALL_DOMAIN:?set WATERFALL_DOMAIN in .env}
+      door: {}
     restart: unless-stopped
 
   # Writes the roots the front checks the door against, then stops: the root of the platform, and
@@ -1060,6 +1063,15 @@ secrets:
     environment: WATERFALL_STORAGE_METRICS_TOKEN
 
 networks:
+  # Where the door receives the connections of the users: Caddy alone joins it, in IPv4 and in IPv6
+  # (US-5600). Docker translates a connection to a published port, and its source is kept, when the
+  # network has the family of the connection; else docker-proxy opens another one from the gateway,
+  # and the platform sees every user in IPv6 under that address. A network of its own, not default:
+  # Compose recreates a network whose setting changes, which stops every service on it, Redis and its
+  # sessions included, and gives them back without their names (README.md, « Mettre à jour »).
+  # WATERFALL_IPV6=false for a Docker older than 27.0, which could not make the network.
+  door:
+    enable_ipv6: ${WATERFALL_IPV6:-true}
   # Where Garage listens in the clear: its proxy in TLS alone joins it, and nothing leaves it.
   storage:
     internal: true

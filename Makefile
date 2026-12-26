@@ -316,7 +316,7 @@ check-fixtures: ## The listing is up to date, every fixture cites an existing ex
 	@$(WFTOOLS).examples
 
 requirements: ## Report which F0 requirements the tests cover (WF-QUA-0010)
-	@$(WFTOOLS).coverage
+	@$(WFTOOLS).coverage --output .build/coverage.md
 
 requirements-release: ## Same, and fail on an F0 requirement no test covers
 	@$(WFTOOLS).coverage --release
@@ -420,9 +420,10 @@ service-witness: ## Load the witness, the examples of the contract (fixtures/api
 REFERENCE_PROJECTS ?= 300
 REFERENCE_REVISIONS ?= 180
 REFERENCE_COST_LINES ?= 18000
-service-reference: ## Load the reference set (the witness, then the 300 projects and the 180 revisions of PRJ-001) on the service platform, started and bootstrapped; REFERENCE_PROJECTS, REFERENCE_REVISIONS, REFERENCE_COST_LINES for less; taken up where it stopped
+service-reference: ## Load the reference set (the witness, then the 300 projects and the 180 revisions of PRJ-001) on the service platform, started (make service-up) and bootstrapped (make service-install, which this target does not run); REFERENCE_PROJECTS, REFERENCE_REVISIONS, REFERENCE_COST_LINES for less; taken up where it stopped
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
-	@$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-reference --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES)
+	@$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-reference --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES) \
+		|| { rc=$$?; [ $$rc -ne 3 ] || echo 'make service-reference: the installation of the service platform is not bootstrapped: run make service-install, then make service-reference again.' >&2; exit $$rc; }
 
 service-reference-check: ## Check the reference set the service platform holds: its volumes, its identifiers, the sums of its portfolio (same REFERENCE_* variables); ends 1 on a fault
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
@@ -599,7 +600,8 @@ lint-compose: ## Validate the Compose files
 		WATERFALL_MONITOR_DATABASE_PASSWORD=stand-in \
 		PRISM_VERSION=$(PRISM_VERSION) WATERFALL_RELEASE_API_PORT=1 WATERFALL_RELEASE_KEYCLOAK_PORT=1 \
 		WATERFALL_RELEASE_POSTGRES_PORT=1 WATERFALL_RELEASE_PROXY_PORT=1 WATERFALL_HTTP_PORT=1 WATERFALL_HTTPS_PORT=1 \
-		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml --profile install config --quiet
+		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml \
+		-f deploy/compose/compose.ipv6.yaml -f deploy/compose/compose.journald.yaml --profile install config --quiet
 	@WATERFALL_DOMAIN=waterfall.localhost $(STAND_IN_DIGESTS) WATERFALL_SERVICE_DATABASE_PASSWORD=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_RESTORE_TEST_PASSWORD=stand-in \
 		docker compose -f deploy/compose/compose.restore-test.yaml --profile restore-test config --quiet
@@ -992,7 +994,10 @@ e2e-in-image = uv run --frozen --project $(CURDIR)/$(TOOLS) python -m wftools.e2
 # reads `--path` from its arguments alone, so that Node adds it to its own list, after it started,
 # before it hands the list to Playwright's command line: what `ps` reads, the arguments Node was
 # started with, holds no path. The first argument left is the name of the command, as Playwright's.
-e2e-run-server = process.argv.push("--path", "/" + process.env.E2E_BROWSER_PATH); process.argv.splice(1, 0, "cli"); require(require("path").resolve("node_modules/@playwright/test/cli.js"))
+# The requests of a context of the browser (`context.request`) leave from this server, not from the
+# runner: for the part release, it resolves the name of the door where the browser does
+# (frontend/e2e/door-name.ts), whatever the DNS servers of the runner know of *.localhost (#7342).
+e2e-run-server = if (process.env.E2E_RELEASE_DOMAIN) require(require("path").resolve("e2e/door-name.ts")).resolveAt(process.env.E2E_RELEASE_DOMAIN, process.env.E2E_RELEASE_RESOLVE); process.argv.push("--path", "/" + process.env.E2E_BROWSER_PATH); process.argv.splice(1, 0, "cli"); require(require("path").resolve("node_modules/@playwright/test/cli.js"))
 e2e-port-free = python3 -c 'import socket, sys; sys.exit(socket.socket().connect_ex(("127.0.0.1", $(E2E_BROWSER_PORT))) == 0)'
 e2e-browser = $(if $(E2E_IMAGE),$(e2e-port-free) || { echo 'port $(E2E_BROWSER_PORT) is taken (stop the server there or set E2E_BROWSER_PORT)' >&2; exit 1; }; secret=$$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n'); E2E_BROWSER_PATH=$$secret $(e2e-in-image) node -e '$(e2e-run-server)' run-server --host 127.0.0.1 --port $(E2E_BROWSER_PORT) --unsafe & browser=$$!; trap 'kill $$browser' EXIT; trap 'exit 130' INT TERM; waited=0; until curl --silent --max-time 2 --output /dev/null http://127.0.0.1:$(E2E_BROWSER_PORT)/; do kill -0 $$browser || exit 1; waited=$$((waited + 1)); [ $$waited -lt 120 ] || exit 1; sleep 1; done && export PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:$(E2E_BROWSER_PORT)/$$secret &&)
 
@@ -1450,12 +1455,13 @@ lot-size: ## The real size of a lot, against its epic (BASE=origin/epic/EP-nn); 
 # exports the command-line variables to the recipe; an empty value is ignored.
 tracking_option = $(if $(filter command line,$(origin $(1))),$${$(1):+$(2) "$$$(1)"})
 
-tracking: ## Change a line of the tracking table of an epic's issue, under a lock: ISSUE=<n> with LOT=<id> [STATE PR MODEL DEPENDS NOT_WITH], US=<id> STATUS=…, FINDING=<n> ATTACHED=… DECISION=…, ADD_LOT=<id> AFTER=<lot> [DEPENDS NOT_WITH MODEL LOT_ISSUE], ADD_US=<US-nnnn> AFTER=<US-mmmm> [US_ISSUE FIRST_LOT=<Ln> LOT_ISSUE (with FIRST_LOT only) DEPENDS NOT_WITH MODEL], or REPLACE_DEPENDENCY='<old>=<new>'
+tracking: ## Change a line of the tracking table of an epic's issue, under a lock: ISSUE=<n> with LOT=<id> [STATE PR MODEL DEPENDS NOT_WITH], US=<id> STATUS=…, FINDING=<n> ATTACHED=… DECISION=… or REMOVE=1, ADD_LOT=<id> AFTER=<lot> [DEPENDS NOT_WITH MODEL LOT_ISSUE], ADD_US=<US-nnnn> AFTER=<US-mmmm> [US_ISSUE FIRST_LOT=<Ln> LOT_ISSUE (with FIRST_LOT only) DEPENDS NOT_WITH MODEL], or REPLACE_DEPENDENCY='<old>=<new>'
 	@$(WFTOOLS).tracking $(call tracking_option,ISSUE,--issue) $(call tracking_option,LOT,--lot) \
 		$(call tracking_option,US,--us) $(call tracking_option,FINDING,--finding) \
 		$(call tracking_option,STATE,--state) $(call tracking_option,PR,--pr) \
 		$(call tracking_option,MODEL,--model) $(call tracking_option,STATUS,--status) \
 		$(call tracking_option,ATTACHED,--attached) $(call tracking_option,DECISION,--decision) \
+		$(call tracking_option,REMOVE,--remove) \
 		$(call tracking_option,ADD_LOT,--add-lot) $(call tracking_option,AFTER,--after) \
 		$(call tracking_option,DEPENDS,--depends) $(call tracking_option,NOT_WITH,--not-with) $(call tracking_option,LOT_ISSUE,--issue-number) \
 		$(call tracking_option,ADD_US,--add-us) $(call tracking_option,US_ISSUE,--us-issue) \

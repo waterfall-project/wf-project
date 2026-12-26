@@ -65,11 +65,13 @@ export interface IdentityProvider {
     verifier: string,
   ): Promise<SignedIn | undefined>;
   /**
-   * Refresh a session, or nothing when the realm refuses its refresh token — or fails in any way
-   * once the request has left: silent past `REFRESH_TIMEOUT`, its connection cut during the answer,
-   * a proxy answering for it. The realm may have taken the token then, and it is never presented
-   * again (#687). Only a request that could not leave — the realm out of reach — keeps the session:
-   * `RealmUnreachable`.
+   * Refresh a session, or nothing when it is to be closed: the realm refuses its refresh token,
+   * leaves the request sent without an answer — silent past `REFRESH_TIMEOUT`, the connection cut
+   * —, or answers what is no answer of a realm. It may have taken the token then, which is not
+   * presented again (#687). `RealmUnreachable` keeps the session, for the next request to try
+   * again: the request could not leave, or was answered by a server error (5xx), by the realm or a
+   * proxy before it (#7378). Had the realm taken the token all the same, it refuses it the next
+   * time, which closes the session.
    */
   refresh(refreshToken: string): Promise<Tokens | undefined>;
   /** The subject a logout token of the back channel names, or nothing when it is not valid. */
@@ -108,8 +110,9 @@ export interface SignInChecks {
 }
 
 /**
- * The realm could not be reached: a request to it never left — refused, its host unknown —, or,
- * for a sign-in, did not answer in time. Nothing was decided of the session.
+ * The realm is out of reach: a request to it never left — refused, its host unknown —; for a
+ * refresh, it was answered by a server error (5xx); for a sign-in, it was not answered in time.
+ * Nothing was decided of the session.
  */
 export class RealmUnreachable extends Error {
   /** The failure of the request, kept as the cause. */
@@ -145,6 +148,23 @@ function notSent(error: unknown): boolean {
   }
   const cause: unknown = error.cause;
   return typeof cause === "object" && cause !== null && "code" in cause && NOT_SENT.has(cause.code);
+}
+
+/**
+ * Whether the realm, or a proxy before it, answered a request by a server error (5xx), whatever its
+ * body. The status alone says it: `openid-client` gives the answer as the cause of its
+ * `ClientError`, and the errors it makes of a body or of a challenge (`WWW-Authenticate`) carry the
+ * status themselves.
+ */
+function serverFailed(error: unknown): boolean {
+  const answer: unknown = error instanceof oidc.ClientError ? error.cause : error;
+  return (
+    typeof answer === "object" &&
+    answer !== null &&
+    "status" in answer &&
+    typeof answer.status === "number" &&
+    answer.status >= 500
+  );
 }
 
 /** Whether a request to the realm failed without an answer: out of reach, or silent in time. */
@@ -272,6 +292,13 @@ export function createIdentityProvider(
         return tokensOf(await oidc.refreshTokenGrant(config, refreshToken), Date.now());
       } catch (error) {
         if (notSent(error)) {
+          throw new RealmUnreachable(error);
+        }
+        if (serverFailed(error)) {
+          console.error(
+            "The realm answered a refresh by a server error: its session is kept",
+            error,
+          );
           throw new RealmUnreachable(error);
         }
         if (!isRefusedRefresh(error)) {

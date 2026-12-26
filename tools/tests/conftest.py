@@ -49,6 +49,7 @@ TRIAL_MODULES = (
     "test_production",
     "test_production_door",
     "test_production_events",
+    "test_production_ipv6",
     "test_production_restoration",
     "test_productionport",
     "test_publication",
@@ -59,6 +60,7 @@ TRIAL_MODULES = (
     "test_supervision",
     "test_trialregistry",
     "test_upgradeknown",
+    "test_upgradeknown_postgres",
 )
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs

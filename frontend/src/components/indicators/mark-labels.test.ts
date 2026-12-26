@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
-import { cutMark, type MarkNote, markNotes, type MarkText, NOTE_LINE_HEIGHT } from "./mark-labels";
+import {
+  type MarkNote,
+  markNotes,
+  markNumbers,
+  type MarkText,
+  NOTE_LINE_HEIGHT,
+} from "./mark-labels";
 
 /** Wide letters 12 px, narrow ones 3, any other 6. */
 function measure(text: string): number {
@@ -45,29 +51,6 @@ function overlaps(notes: readonly MarkNote[]): string[] {
   );
 }
 
-describe("the name of a mark on the screen [US-5540]", () => {
-  it("is cut by the width of its letters, not by their number, its date left whole", () => {
-    expect(cutMark("iiiiiiiiiiiiiiiiiiii", "2026", 120, measure)).toBe("iiiiiiiiiiiiiiiiiiii 2026");
-    const wide = cutMark("WWWWWWWWWWWW", "2026", 120, measure);
-    expect(wide).toBe("WWWWWWW… 2026");
-    expect(measure(wide)).toBeLessThanOrEqual(120);
-  });
-
-  it("keeps letters and leaves the date out when the room is barely that of the date", () => {
-    const date = "12 févr. 2026";
-    const room = measure(date) + 14;
-    const written = cutMark("Référence initiale", date, room, measure);
-    expect(written).toMatch(/^Référence.*…$/);
-    expect(measure(written)).toBeLessThanOrEqual(room);
-    // A short name is written whole.
-    expect(cutMark("V1", date, room - 8, measure)).toBe("V1");
-  });
-
-  it("leaves the ellipsis alone when no letter fits", () => {
-    expect(cutMark("WWWW", "2026", 10, measure)).toBe("…");
-  });
-});
-
 describe("the marks of the exported image [US-5540]", () => {
   it("numbers sixty monthly marks and lists their names of a hundred letters whole, each within the image, none over another", () => {
     const names = Array.from({ length: 60 }, (_, rank) =>
@@ -105,7 +88,53 @@ describe("the marks of the exported image [US-5540]", () => {
     expect(overlaps(notes)).toEqual([]);
   });
 
+  it("stands the numbers above the obstacles given, the list unchanged", () => {
+    const name = { left: 0, right: 100, bottom: 0, top: 40 };
+    const bare = markNotes(marks(100), FRAME, measure);
+    const { notes, foot } = markNotes(marks(100), FRAME, measure, [name]);
+    expect(notes.map((note) => note.y)[0]).toBe(-40);
+    expect(notes.slice(1)).toEqual(bare.notes.slice(1));
+    expect(foot).toBe(bare.foot);
+  });
+
   it("takes no room without a mark", () => {
     expect(markNotes([], FRAME, measure)).toEqual({ notes: [], foot: 0 });
+  });
+});
+
+describe("the numbers of the marks on the screen [US-5540]", () => {
+  /** A drawing of 320 px: a plot of 128 px between its margins. */
+  const narrow = { ...FRAME, width: 320 };
+  /** The lines of thresholds at 31 and 35 px, the name of the upper one at the start. */
+  const thresholds = [
+    { left: -Infinity, right: Infinity, bottom: 29, top: 33 },
+    { left: -Infinity, right: Infinity, bottom: 33, top: 37 },
+    { left: 0, right: 90, bottom: 37, top: 55 },
+  ];
+
+  it("cover no other number, no threshold and no name of one, sixty marks in a narrow window", () => {
+    const at = Array.from({ length: 60 }, (_, rank) => 100 * rank);
+    const notes = markNumbers(marks(...at), narrow, measure, thresholds);
+    expect(overlaps(notes)).toEqual([]);
+    for (const note of notes) {
+      const { left, right, top, bottom } = box(note);
+      for (const each of thresholds) {
+        const met =
+          left < each.right && each.left < right && -bottom < each.top && each.bottom < -top;
+        expect(met, `the number ${note.text}`).toBe(false);
+      }
+    }
+  });
+
+  it("step over a threshold rather than straddle it, marks at the same date", () => {
+    const notes = markNumbers(marks(5000, 5000, 5000), narrow, measure, thresholds);
+    expect(notes.map((note) => -note.y)).toEqual([0, 14, 37]);
+  });
+
+  it("follow the width: marks apart on a wide plot, on rows of their own on a narrow one", () => {
+    const rows = (width: number) =>
+      markNumbers(marks(3000, 3300), { ...FRAME, width }, measure).map((note) => Math.abs(note.y));
+    expect(rows(1280)).toEqual([0, 0]);
+    expect(rows(320)).toEqual([0, 14]);
   });
 });
