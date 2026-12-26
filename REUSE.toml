@@ -33,6 +33,7 @@ path = [
     "frontend/src/api/generated/**",
     "backend/src/waterfall/api/contract/models.py",
     "fixtures/**",
+    "backend/tests/demo_projects/**",
     "docs/spec/exemples/*.xlsx",
     "backend/tests/workbooks/*.xlsx",
     "tools/src/wftools/py.typed",

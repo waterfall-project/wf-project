@@ -6,14 +6,14 @@
     "default_language": "fr",
     "risk_matrix": {
       "probability_bounds": [
-        "0.1",
-        "0.3",
-        "0.6"
+        "0.15",
+        "0.25",
+        "0.35"
       ],
       "severity_bounds": [
         "0.01",
-        "0.05",
-        "0.1"
+        "0.03",
+        "0.05"
       ],
       "zones": [
         "nominal",

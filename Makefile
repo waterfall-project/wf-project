@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
-	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
+	mock-spec mock-data mock-data-up-to-date demo-data demo-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
 	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version release-coverage release-kubernetes release-measures release-assets check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
@@ -270,6 +270,12 @@ mock-data: ## Regenerate the volumes of §4.6.2 and the readings and writes of t
 
 mock-data-up-to-date: ## The versioned volumes and witness readings and writes are the ones the generator writes
 	@$(WFTOOLS).mockdata --check
+
+demo-data: ## Regenerate the demonstration set, the reference of Acme Inc. and its projects (fixtures/demo)
+	@$(WFTOOLS).demodata
+
+demo-data-up-to-date: ## The versioned demonstration set is the one the generator writes
+	@$(WFTOOLS).demodata --check
 
 mock: mock-spec ## Serve the fake back on http://localhost:4010 (MOCK_PORT), from the contract's examples
 	@$(PRISM) mock $(MOCK_SPEC) --host 127.0.0.1 --port $(MOCK_PORT)
@@ -711,7 +717,7 @@ check: ## Run the checks of what the change touches (BASE=origin/main; CHECK_SHA
 check-all: check-repo check-repo-tools check-spec check-contract check-back check-front check-front-image check-roadmap check-measures check-keycloak check-service check-production check-chart ## Run every family of checks
 
 check-repo: reuse lint-workflows lint-shell lint-docker lint-compose sources check-fixtures \
-	requirements screens implementations readmes ## Checks that run on any change
+	requirements screens implementations readmes demo-data-up-to-date ## Checks that run on any change
 
 # The chain runs the tools apart, as the back (tools.yml): check-repo-tools-static on one runner,
 # check-repo-tools-tests TOOLS_SHARD=i/N on each of the others (three in the chain, 1/3 to 3/3). Not SHARD: the tests

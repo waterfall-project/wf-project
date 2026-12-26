@@ -2,8 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """What the tests of the demonstration set share: the provider played, the platform, the loading."""
 
+import atexit
 import io
+import shutil
+import tempfile
 from datetime import datetime
+from functools import cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -23,8 +28,6 @@ from waterfall.platform.logs import PLATFORM, logging_context
 from waterfall.platform.settings import DemoSettings
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from sqlalchemy import Engine
     from support import Logs
 
@@ -108,18 +111,29 @@ def installed(owner: Engine) -> None:
             create_role(session, write, Act(None, utc_now()))
 
 
-def settings(service_database_url: str, directory: Path = DEMO) -> DemoSettings:
+@cache
+def reference_only() -> Path:
+    """Copy the set without its projects, which take minutes to load, once a process."""
+    directory = Path(tempfile.mkdtemp(prefix="waterfall-demo-"))
+    atexit.register(shutil.rmtree, directory, ignore_errors=True)
+    shutil.copytree(DEMO, directory, ignore=shutil.ignore_patterns("projects"), dirs_exist_ok=True)
+    return directory
+
+
+def settings(service_database_url: str, directory: Path | None = None) -> DemoSettings:
     """Give the settings of the loader on the database of the test, as the service."""
     return DemoSettings(
         database_url=SecretStr(service_database_url),
-        demo_path=str(directory),
+        demo_path=str(directory or reference_only()),
         keycloak_address="http://127.0.0.1:9",
         service_client_secret=SecretStr("service"),
         installation_client_secret=SecretStr("installation"),
     )
 
 
-def loaded(url: str, directory: Path = DEMO, anchor: Anchor | None = None) -> tuple[int, list[str]]:
+def loaded(
+    url: str, directory: Path | None = None, anchor: Anchor | None = None
+) -> tuple[int, list[str]]:
     """Run the loading; give its status and the lines it wrote on its output."""
     out = io.StringIO()
     status = demo.load_demo(settings(url, directory), out, anchor)

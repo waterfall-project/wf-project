@@ -23,6 +23,7 @@ from waterfall.demo.description import ACTIVITIES_FILE, DemoActivities
 from waterfall.demo.project_format import Exit, Order, ProjectFile
 from waterfall.demo.project_model import Model, UnknownKeyError, identifier
 from waterfall.demo.project_writing import Directory, ProjectWriting
+from waterfall.platform.database import planned_with
 from waterfall.platform.identifiers import drawn_in_order
 from waterfall.platform.logs import get_logger
 from waterfall.witness import cost_categories, hourly_rates, resource_roles
@@ -45,6 +46,11 @@ NAMES_UNKNOWN = "demo_project_names_unknown"
 _SERIES = datetime(2020, 2, 1, 9, 0, tzinfo=UTC)
 _SERIES_SPAN = 10**9
 
+# The partitions of a project being written hold rows the statistics of PostgreSQL know nothing
+# of — its transaction has not committed them —, and the planner, which takes them for one row
+# each, joins them by nested loops: the copy of the lines of a revision of the drone took seconds,
+# tens of milliseconds with the loops refused.
+PLANNED = {"enable_nestloop": "off"}
 logger = get_logger(__name__)
 
 
@@ -184,7 +190,7 @@ def load(database: Database, act: Act, judged: Judged) -> list[str]:
             if projects_present(session, [project_id]):
                 continue
             create_project_partitions(session, project_id)
-            with drawn_in_order(_series(project.key)):
+            with drawn_in_order(_series(project.key)), planned_with(session, PLANNED):
                 given = (judged.anchor, judged.directory)
                 ProjectWriting(session, act, project, given).run()
         logger.info("demo.project_loaded", project=project.key)

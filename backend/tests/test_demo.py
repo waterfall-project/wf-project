@@ -19,6 +19,7 @@ from demo_support import (
     Provider,
     installed,
     loaded,
+    reference_only,
     refusals,
     rows,
 )
@@ -97,7 +98,7 @@ def description() -> Any:
 def copied(tmp_path: Path, name: str, change: Callable[[dict[str, Any]], None]) -> Path:
     """Copy the description and change one of its files."""
     directory = tmp_path / "demo"
-    shutil.copytree(DEMO, directory, dirs_exist_ok=True)
+    shutil.copytree(reference_only(), directory, dirs_exist_ok=True)
     document = json.loads((directory / name).read_text("utf-8"))
     change(document["value"])
     (directory / name).write_text(json.dumps(document), "utf-8")

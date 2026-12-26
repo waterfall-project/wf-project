@@ -93,7 +93,7 @@ from waterfall.demo.project_model import (
     identifier,
     lag_of,
 )
-from waterfall.demo.project_tracking import Spending, advance, done_share, left_of
+from waterfall.demo.project_tracking import Spending, done_share, lay_state, left_of
 from waterfall.platform.identifiers import new_id
 from waterfall.witness.estimate_lines import write_lines
 from waterfall.witness.filling import Inscription, LineRow, LinkRow, Moment, TaskRow
@@ -351,7 +351,6 @@ class ProjectWriting:
     ) -> TaskRow:
         spec = state.spec
         position, summary = place
-        attached = not summary
         start = self.planning_start if spec.start is None else spec.start.on(self.anchor)
         finish = start if spec.finish is None else spec.finish.on(self.anchor)
         hours = Decimal(0) if spec.milestone else HOURS_OF_A_DAY
@@ -370,14 +369,10 @@ class ProjectWriting:
             start=Moment(date=start, hours=Decimal(0)),
             finish=Moment(date=finish, hours=hours),
             order_item_id=(
-                None
-                if spec.order_item is None or not attached
-                else self._id("order_item", spec.order_item)
+                None if spec.order_item is None else self._id("order_item", spec.order_item)
             ),
             work_package_id=(
-                None
-                if spec.work_package is None or not attached
-                else self._id("work_package", spec.work_package)
+                None if spec.work_package is None else self._id("work_package", spec.work_package)
             ),
             predecessors=[
                 LinkRow(
@@ -570,7 +565,7 @@ class ProjectWriting:
             if task is None or (key in summaries and not state.lines):
                 continue
             finishes[key] = task.finish.day
-            if advance(state, task.start.day, task.finish.day, day):
+            if lay_state(state, task.start.day, task.finish.day, day):
                 changed.append((key, state))
         shares: dict[UUID, Decimal] = {}
         for key, state in self.model.tasks.items():

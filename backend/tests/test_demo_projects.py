@@ -21,9 +21,13 @@ from support import bearer
 
 from waterfall.demo import main as demo
 from waterfall.demo import projects
+from waterfall.demo.description import read_description
 from waterfall.demo.project_format import Anchor
 from waterfall.demo.project_model import identifier
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
 from waterfall.platform.identifiers import drawn_in_order
+from waterfall.witness.description import Witness
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -87,6 +91,13 @@ def described(tmp_path: Path) -> Path:
     return directory
 
 
+def test_the_projects_of_the_set_are_read_and_judged() -> None:
+    act = Act(None, utc_now())
+    source = Witness(DEMO, act)
+    judged = projects.judge(source, read_description(source), ANCHOR, utc_now())
+    assert [each.key for each in judged.projects] == ["drone"]
+
+
 def test_the_projects_are_loaded_and_read_back_by_the_api(
     loading: Loading, api: ContractClient, realm: TestRealm
 ) -> None:
@@ -138,6 +149,7 @@ def test_a_second_run_writes_nothing(
     assert len(logs.named("demo.already_loaded")) == 1
 
 
+@pytest.mark.heavy
 @pytest.mark.usefixtures("database")
 def test_two_platforms_loaded_hold_the_same_projects(
     owner: Engine, service_database_url: str, provider: Provider, described: Path

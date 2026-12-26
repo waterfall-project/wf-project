@@ -50,7 +50,7 @@ def done_share(start: date, finish: date, day: date) -> Decimal:
     return Decimal(working_days(start, day)) / Decimal(total) if total else ONE
 
 
-def advance(task: TaskState, start: date, finish: date, day: date) -> bool:
+def lay_state(task: TaskState, start: date, finish: date, day: date) -> bool:
     """Lay the state a task has reached at a day; tell whether it changed."""
     if task.progress == COMPLETED:
         return False

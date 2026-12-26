@@ -606,6 +606,19 @@ paths = ["backend/src/waterfall/api/contract/models.py"]
 by = "make generate-server-models"
 
 [[generated]]
+paths = [
+    "fixtures/demo/projects/**",
+    "fixtures/demo/volume/**",
+    "fixtures/demo/accounts.json",
+    "fixtures/demo/activities.json",
+    "fixtures/demo/calendars_with_inactive.json",
+    "fixtures/demo/cost_types.json",
+    "fixtures/demo/org_nodes_with_inactive.json",
+    "fixtures/demo/resource_roles.json",
+]
+by = "make demo-data"
+
+[[generated]]
 paths = ["fixtures/examples.json"]
 by = "make fixtures"
 
