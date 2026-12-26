@@ -26,7 +26,7 @@ jobs:
     # The tests of the back of the version in nine parts (make migrations-tests SHARD=i/9), and its
     # backup on a runner of its own (make migrations-backup); every part runs to its end, and the
     # gate counts each (ci.yml). The 25 minutes are judged against v0.4.0. Over 13 passes (from run
-    # 51839490897 to run 51905987791, US-5580), a part took 10 to 21 minutes, the longest 21 min 24:
+    # 51839490897 to run 51905987791, US-5580), a part took 10 to 21 minutes, the longest 21 min 29:
     # a margin of three minutes and a half. What sets a duration is first the runner: loading the
     # template of the witness, the same work in every part, took 242 to 560 s, and the duration of
     # the job followed it (correlation 0.96). At the same loading time, the parts differ by two and a

@@ -50,10 +50,8 @@ jobs:
     # the speed of the runner (correlation 0.85 with the install), which no order of drawing can
     # change, hence a fourth part (US-5580). In four parts, one pass only (run 51926945782): 13 min 54,
     # 10 min 45, 10 min 49 and 10 min 27, a mean of 11 min 29 against 12 min 01 in three parts, within
-    # the spread: no gain is established, and a slow runner may still come near the delay. The likely
-    # reason: each process of pytest-xdist that reads the generator of the fake back
-    # (wftools.mockdata) runs it at least once, whatever the number of parts (US-4830/L1). The delay
-    # stays at 20 minutes.
+    # the spread: no gain is established, and a slow runner may still come near the delay. Why is
+    # not established. The delay stays at 20 minutes.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
