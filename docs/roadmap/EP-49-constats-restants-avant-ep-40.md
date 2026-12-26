@@ -846,7 +846,7 @@ comprise (56). Des 37 réveils de plus de `back`, 35 viennent de `frontend/messa
 
 ## US-5590 — Les outils des livreurs ne se marchent plus dessus
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6726, #7280, #7284, #7374, #7375, #7405, #7407
 - **opérations** : aucune
 - **issue** : #7368

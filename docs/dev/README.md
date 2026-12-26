@@ -3905,7 +3905,8 @@ coverage of the back and the front, `make test-tools`, the production build of t
 end-to-end paths —, whatever the repository or the worktree. This environment variable, set in the
 profile of the user, is an integer from 1 to 9; absent, it is 1; any other value is refused, and
 said. The admission is `tools/src/wftools/slots.py run --heavy -- <command>` (standard library
-alone, and `heavyturns.py` beside it, which takes the turns; run by `python3` without `uv`, through
+alone, and beside it `heavyturns.py`, which takes the turns, and `signalwait.py`, which waits
+without losing a signal; run by `python3` without `uv`, through
 `tools/src/wftools/launch.py slots`: under a `python3` older than 3.14, the launcher says that the
 tool did not run and which version it expects, and the Makefile relays that message instead of
 refusing `WATERFALL_SLOTS`, US-2450), which the Makefile puts before every heavy run: it takes the

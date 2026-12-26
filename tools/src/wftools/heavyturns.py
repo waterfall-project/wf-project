@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The turns of the heavy runs, and the workstation a measure takes alone (US-1090, US-2210).
 
-``slots.py`` takes them here; this module, as that one, depends on the standard library alone,
-for the ``back`` job of the chain runs ``slots.py`` as a script, this module beside it.
+``slots.py`` takes them here; this module, as that one, depends on the standard library alone and
+on ``signalwait``, for the ``back`` job of the chain runs ``slots.py`` as a script, both beside it.
 
 Each turn is a lock file of the directory of the locks of the workstation (``runtime_directory``):
 ``waterfall-heavy.lock`` first — the lock of a repository whose Makefile predates the tool takes
@@ -38,6 +38,11 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+if TYPE_CHECKING or __package__:
+    from wftools import signalwait
+else:  # imported by slots.py run as a script: the module beside this one
+    import signalwait
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
@@ -49,6 +54,7 @@ RETRY_SECONDS = 1.0
 GATE_PATIENCE = 1.0
 """How long an exclusive run waits for the gate before it says so: a heavy run shares it briefly."""
 GATE_POLL = 0.05
+"""The step of the wait of an exclusive run for a lock."""
 HELD_VARIABLE = "WATERFALL_SLOTS_HELD"
 HELD_EXCLUSIVE = "exclusive"
 """The mark an exclusive run gives its command: the workstation is held above it."""
@@ -139,29 +145,37 @@ def wait_for_slot(paths: Sequence[Path], gate: Path) -> int:
     return taken
 
 
+def lock_free(descriptor: int) -> bool:
+    """Take the exclusive lock of the open file if it is free, without waiting; tell whether."""
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
 def lock_waiting(path: Path, reason: str, *, said: bool, patience: float = 0.0) -> tuple[int, bool]:
     """Take the lock, waiting; return it and whether the reason is said.
 
-    The reason is said once, and only past ``patience`` seconds of trying without waiting.
+    The reason is said once, and only past ``patience`` seconds of trying. The lock is tried again
+    at each step, never by a ``flock`` that waits: a signal received just before it would be handled
+    only once the lock is free, where it ends the pause between two steps at once (US-5590). The
+    price: the kernel does not wake this wait when the lock is freed, and another may take it
+    between two steps. The exclusion holds; the order of passage is not guaranteed.
     """
     descriptor = open_lock(path)
     deadline = time.monotonic() + patience
     try:
-        while True:
-            try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                if time.monotonic() < deadline:
-                    time.sleep(GATE_POLL)
-                    continue
-                if not said:
+        with signalwait.signal_pipe() as pipe:
+            while not lock_free(descriptor):
+                if time.monotonic() >= deadline and not said:
                     print(reason, file=sys.stderr, flush=True)
                     said = True
-                fcntl.flock(descriptor, fcntl.LOCK_EX)
-            return descriptor, said
+                signalwait.pause(pipe, seconds=GATE_POLL)
     except BaseException:
         os.close(descriptor)
         raise
+    return descriptor, said
 
 
 def take_workstation(environment: Mapping[str, str]) -> tuple[list[int], str]:

@@ -3934,8 +3934,9 @@ couverture du back et du front, `make test-tools`, la construction du front pour
 les parcours de bout en bout —, tous dépôts et worktrees confondus. Cette variable de
 l'environnement, celle du profil de l'utilisateur, est un entier de 1 à 9 ; absente, elle vaut 1 ;
 toute autre valeur est refusée, en le disant. L'admission est
-`tools/src/wftools/slots.py run --heavy -- <commande>` (bibliothèque standard seule, et
-`heavyturns.py` à côté, qui prend les tours ; lancée par `python3` sans `uv`, au travers de
+`tools/src/wftools/slots.py run --heavy -- <commande>` (bibliothèque standard seule, et à côté
+`heavyturns.py`, qui prend les tours, et `signalwait.py`, qui attend sans perdre un signal ; lancée
+par `python3` sans `uv`, au travers de
 `tools/src/wftools/launch.py slots` : sous un `python3` antérieur à 3.14, le lanceur dit que l'outil
 n'a pas tourné et quelle version il attend, et le Makefile relaie ce message au lieu de refuser
 `WATERFALL_SLOTS`, US-2450), que le Makefile place devant chaque exécution lourde : elle prend le
