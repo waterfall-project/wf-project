@@ -181,6 +181,7 @@ def test_the_chart_runs_the_grafana_of_the_compose_on_its_dashboard_and_its_one_
 
 @pytest.mark.story("US-2880")
 @pytest.mark.story("US-5610")
+@pytest.mark.story("US-5650")
 def test_grafana_has_its_own_account_whose_password_is_a_secret_the_chart_cannot_do_without(
     objects: list[dict[str, Any]],
 ) -> None:
@@ -194,11 +195,23 @@ def test_grafana_has_its_own_account_whose_password_is_a_secret_the_chart_cannot
     assert variables["GF_AUTH_ANONYMOUS_ENABLED"] == "false"
     # US-5610, #7460: as in the Compose, no password in Authorization: Basic.
     assert variables["GF_AUTH_BASIC_ENABLED"] == "false"
+    # US-5650, #7497: nor its metrics to whoever asks the Ingress for /grafana/metrics.
+    assert variables["GF_METRICS_ENABLED"] == "false"
     assert variables["GF_USERS_ALLOW_SIGN_UP"] == "false"
     assert variables["GF_SECURITY_COOKIE_SECURE"] == "true"
     assert not [name for name in variables if name.startswith(("GF_AUTH_GENERIC", "GF_DATABASE"))]
     with pytest.raises(ChartError, match=rf"secrets\.values\.{DASHBOARD_KEY}"):
         rendered({"secrets": {"values": {DASHBOARD_KEY: ""}}})
+
+
+@pytest.mark.story("US-5650")
+def test_the_prometheus_of_the_chart_does_not_collect_grafana_whose_metrics_are_off(
+    objects: list[dict[str, Any]],
+) -> None:
+    # #7497: as in the Compose (test_notification.py), they are off because nothing reads them.
+    collected = yaml.safe_load(configuration(objects)["prometheus.yml"])["scrape_configs"]
+    assert collected
+    assert "grafana" not in json.dumps(collected)
 
 
 @pytest.mark.story("US-2880")

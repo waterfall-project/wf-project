@@ -1184,7 +1184,7 @@ les trois constats sont réunis dans une US à un seul lot.
 
 ## US-5650 — Les métriques de Grafana ne se lisent pas à travers la porte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7497
 - **opérations** : aucune
 - **issue** : #7515

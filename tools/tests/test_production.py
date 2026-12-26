@@ -462,7 +462,8 @@ class FakePlatform:
 
     Caddy sends HTTP to the same page at ``address``, sets ``secured`` on every answer in HTTPS,
     and answers 404 for the console of Keycloak and its realm master, as they are and disguised, and
-    for the point of metrics, unless a route serves them.
+    for the point of metrics; Grafana sends the paths of its own metrics to its form. A route
+    replaces any of these.
     """
 
     def __init__(
@@ -483,6 +484,8 @@ class FakePlatform:
             return answer(308, Location=f"{self.address}{parts.path}")
         if parts.path in HIDDEN and parts.path not in self.routes:
             return self.secure(answer(404, body='{"code":"NOT_FOUND","status":404}'))
+        if parts.path in productiondoor.GRAFANA_METRICS and parts.path not in self.routes:
+            return self.secure(answer(302, Location=productiondoor.GRAFANA_LOGIN))
         form = {key: values[0] for key, values in parse_qs((body or b"").decode()).items()}
         self.requests.append((method, parts.path, dict(headers)))
         asked = Asked(method, parts.query, form, headers.get("Cookie", ""))
