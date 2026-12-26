@@ -466,7 +466,7 @@ coûts réunie d'EP-46, qui reprendra le journal des imports tel qu'il sera.
 
 ## US-5500 — Les couleurs des tâches disparues ne comptent plus dans la borne de l'arborescence
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A` ; #7451, #7452
 - **opérations** : `getMe`, `updateMyPreferences`, `listNodes`
 - **issue** : #7358
@@ -484,7 +484,7 @@ libérer (#6712).
 - propre à l'US (décision de l'auteur du 2026-12-25) : à l'écriture des couleurs de l'arborescence d'un projet, le service retire celles dont la lignée n'est plus dans aucune révision de ce projet ; la clé réservée `project` n'est jamais retirée.
 - propre à l'US : la borne de deux cents couleurs se juge après l'élagage : deux cents couleurs gardées, dont une d'une lignée disparue, plus une couleur nouvelle, sont acceptées ; deux cent une couleurs de tâches présentes sont refusées par 422 `VALUE_TOO_LONG`, comme aujourd'hui.
 - propre à l'US : les couleurs d'un autre projet, et celles des chronologies, ne sont pas touchées par l'écriture.
-- propre à l'US : l'écran ne changeait pas à la livraison du service, et c'est ce qui laissait #6712 entier (#7451) ; la réponse à l'écriture rend les couleurs gardées après l'élagage.
+- propre à l'US : la réponse à l'écriture rend les couleurs gardées après l'élagage.
 - propre à l'US (#7451, option 1, décision de l'auteur du 2026-12-26) : l'arborescence ne juge plus seule la borne : elle écrit, montre le refus 422 `VALUE_TOO_LONG` du service s'il vient, et adopte les couleurs rendues ; depuis l'écran, deux cents couleurs gardées dont une d'une lignée disparue, plus une couleur nouvelle, sont acceptées. Écartée : une lecture des préférences qui élague.
 - propre à l'US (#7452, décision de l'auteur du 2026-12-26) : les couleurs d'un projet inexistant, ou dont l'appelant ne peut pas consulter le planning, sont gardées telles qu'envoyées (`WF-ADM-0110`) ; la description de `TaskTreePreferences.colors` le dit, dans la version 1.11.0, qui n'est pas publiée.
 
@@ -768,7 +768,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469
 - **opérations** : aucune
 - **issue** : #7349
