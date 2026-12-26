@@ -2,9 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Check the catalogues of the front against each other and against the contract (US-0190).
 
-Usage: ``python -m wftools.catalogs BUNDLE REFERENCE TWIN...``, where BUNDLE is the contract
-bundled as JSON, REFERENCE the catalogue of texts of the front the others follow, and each
-TWIN another catalogue: a single catalogue would have no twin to be checked against.
+Usage: ``python -m wftools.catalogs BUNDLE --catalogue FILE... --catalogue FILE...``, where
+BUNDLE is the contract bundled as JSON, and each ``--catalogue`` the files a catalogue of texts of
+the front is written in. The first catalogue is the reference the others follow: a single one would
+have no twin to be checked against.
+
+The files of a catalogue are put together as the front does (``frontend/src/i18n/catalogues.ts``):
+by their namespaces, the names of their first level, whole. A namespace held by two files of a
+catalogue fails: the front reads that of the last file, and the texts of the other are lost.
 
 The catalogues are twins (WF-QUA-0070): each holds every key another holds, each value is a
 non-empty text, and a text uses the same ICU arguments as the reference's. A key is the path
@@ -313,45 +318,92 @@ def _collect(group: dict[str, object], prefix: Key, reading: Reading) -> None:
             reading.faults.append(f"{dotted(key)} is not a non-empty text")
 
 
-def _argument_faults(read: dict[str, Reading]) -> list[str]:
+@dataclass(frozen=True, slots=True)
+class Assembled:
+    """A catalogue as the front reads it, put together from the files it is written in."""
+
+    files: tuple[str, ...]
+    holders: dict[str, str]
+    """The file each namespace is read from."""
+    keys: set[Key]
+    texts: dict[Key, str]
+    faults: list[str]
+    """What is wrong in its files, each named."""
+
+    def where(self, key: Key) -> str:
+        """Return the file a key is in or should go into: every file for a namespace none has."""
+        return self.holders.get(key[0], " + ".join(self.files))
+
+
+def assemble(files: dict[str, object]) -> Assembled:
+    """Return the catalogue its files make, a namespace of two files read from the last alone."""
+    read = {name: read_catalogue(content) for name, content in files.items()}
+    faults = [f"{name}: {fault}" for name, reading in read.items() for fault in reading.faults]
+    holders: dict[str, str] = {}
+    for name, reading in read.items():
+        for namespace in sorted({key[0] for key in reading.keys}):
+            if namespace in holders:
+                faults.append(
+                    f"{name}: {namespace} is also in {holders[namespace]}, whose texts the front "
+                    "would not read: a namespace goes into one file"
+                )
+            holders[namespace] = name
+    return Assembled(
+        files=tuple(files),
+        holders=holders,
+        keys={key for name, each in read.items() for key in each.keys if holders[key[0]] == name},
+        texts={
+            key: text
+            for name, each in read.items()
+            for key, text in each.texts.items()
+            if holders[key[0]] == name
+        },
+        faults=faults,
+    )
+
+
+def _argument_faults(read: list[Assembled]) -> list[str]:
     """Return the texts whose ICU arguments differ from those of the reference's."""
-    (reference, first), *others = read.items()
+    first, *others = read
     found: list[str] = []
-    for name, reading in others:
-        for key in sorted(first.texts.keys() & reading.texts.keys()):
-            theirs, ours = icu_arguments(first.texts[key]), icu_arguments(reading.texts[key])
+    for catalogue in others:
+        for key in sorted(first.texts.keys() & catalogue.texts.keys()):
+            theirs, ours = icu_arguments(first.texts[key]), icu_arguments(catalogue.texts[key])
             if theirs != ours:
                 found.append(
-                    f"{name}: {dotted(key)} uses the arguments {{{', '.join(sorted(ours))}}}, "
-                    f"{reference} {{{', '.join(sorted(theirs))}}}"
+                    f"{catalogue.where(key)}: {dotted(key)} uses the arguments "
+                    f"{{{', '.join(sorted(ours))}}}, "
+                    f"{first.where(key)} {{{', '.join(sorted(theirs))}}}"
                 )
     return found
 
 
-def problems(contract: dict[str, object], catalogues: dict[str, object]) -> list[str]:
-    """Return every key a catalogue lacks or should not have, and every fault of its shape."""
+def problems(contract: dict[str, object], catalogues: list[dict[str, object]]) -> list[str]:
+    """Return every key a catalogue lacks or should not have, and every fault of its shape.
+
+    A catalogue is the content of each of its files, by name.
+    """
     found = [f"contract: {fault}" for fault in contract_faults(contract)]
-    read: dict[str, Reading] = {}
-    for name, catalogue in catalogues.items():
-        read[name] = read_catalogue(catalogue)
-        found.extend(f"{name}: {fault}" for fault in read[name].faults)
+    read = [assemble(files) for files in catalogues]
+    for catalogue in read:
+        found.extend(catalogue.faults)
     coded = coded_keys(contract)
 
     def orphan(key: Key) -> bool:
         return key[0] in CODED and key not in coded
 
-    held = {key for reading in read.values() for key in reading.keys if not orphan(key)}
-    for name, reading in read.items():
+    held = {key for catalogue in read for key in catalogue.keys if not orphan(key)}
+    for catalogue in read:
         found.extend(
-            f"{name}: missing {dotted(key)}, a value the contract codes"
-            for key in sorted(coded - reading.keys)
+            f"{catalogue.where(key)}: missing {dotted(key)}, a value the contract codes"
+            for key in sorted(coded - catalogue.keys)
         )
-        for key in sorted(held - coded - reading.keys):
-            holders = ", ".join(other for other, theirs in read.items() if key in theirs.keys)
-            found.append(f"{name}: missing {dotted(key)}, which {holders} has")
+        for key in sorted(held - coded - catalogue.keys):
+            holders = ", ".join(other.where(key) for other in read if key in other.keys)
+            found.append(f"{catalogue.where(key)}: missing {dotted(key)}, which {holders} has")
         found.extend(
-            f"{name}: {dotted(key)} matches no value the contract codes"
-            for key in sorted(filter(orphan, reading.keys))
+            f"{catalogue.where(key)}: {dotted(key)} matches no value the contract codes"
+            for key in sorted(filter(orphan, catalogue.keys))
         )
     if read:
         found.extend(_argument_faults(read))
@@ -365,27 +417,35 @@ def main(arguments: list[str]) -> int:
         description="Check that the catalogues of the front are twins and cover the contract.",
     )
     parser.add_argument("bundle", type=Path, help="the contract, bundled as JSON")
-    parser.add_argument("catalogues", type=Path, nargs="+", help="the catalogues of texts")
+    parser.add_argument(
+        "--catalogue",
+        dest="catalogues",
+        type=Path,
+        nargs="+",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="the files of a catalogue of texts, the reference first; once for each catalogue",
+    )
     options = parser.parse_args(arguments)
     bundle = cast("Path", options.bundle)
-    paths = cast("list[Path]", options.catalogues)
-    _, *twins = paths
-    if not twins:
+    catalogues = cast("list[list[Path]]", options.catalogues)
+    paths = [path for files in catalogues for path in files]
+    if not catalogues[1:]:
         print("at least two catalogues: the reference, then its twins", file=sys.stderr)
         return 1
-    loaded: list[object] = []
+    loaded: dict[Path, object] = {}
     for path in (bundle, *paths):
         try:
-            loaded.append(parse_catalogue(path.read_text(encoding="utf-8")))
+            loaded[path] = parse_catalogue(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
             print(f"{path}: not readable as JSON: {error}", file=sys.stderr)
             return 1
-    if not isinstance(loaded[0], dict):
+    if not isinstance(loaded[bundle], dict):
         print(f"{bundle}: not a contract, which is a JSON object", file=sys.stderr)
         return 1
-    contract = cast("dict[str, object]", loaded[0])
-    catalogues = {str(path): catalogue for path, catalogue in zip(paths, loaded[1:], strict=True)}
-    found = problems(contract, catalogues)
+    contract = cast("dict[str, object]", loaded[bundle])
+    found = problems(contract, [{str(path): loaded[path] for path in each} for each in catalogues])
     for problem in found:
         print(problem, file=sys.stderr)
     if found:
@@ -395,7 +455,10 @@ def main(arguments: list[str]) -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"{len(paths)} catalogues, twins; {len(coded_keys(contract))} coded values covered")
+    print(
+        f"{len(catalogues)} catalogues in {len(paths)} files, twins; "
+        f"{len(coded_keys(contract))} coded values covered"
+    )
     return 0
 
 

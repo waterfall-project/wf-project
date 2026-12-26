@@ -1,0 +1,921 @@
+{
+  "enums": {
+    "PlatformComponent": {
+      "api": "Service d’API",
+      "worker": "Traitements de fond",
+      "database": "Base de données",
+      "cache": "Cache",
+      "object_storage": "Stockage des fichiers",
+      "identity_provider": "Fournisseur d’identité",
+      "metrics": "Métriques",
+      "front": "Interface web"
+    },
+    "AlertZone": {
+      "nominal": "Nominal",
+      "watch": "Vigilance",
+      "alert": "Alerte"
+    },
+    "Alert": {
+      "code": {
+        "component_unavailable": "Composant indisponible",
+        "task_queue_stalled": "File des traitements bloquée",
+        "scheduled_backup_failed": "Échec de la sauvegarde planifiée",
+        "scheduled_backup_copy_failed": "Échec de la copie externe d’une sauvegarde planifiée",
+        "identity_sync_failed": "Échec de la lecture des comptes du fournisseur d’identité",
+        "storage_nearly_full": "Stockage presque plein",
+        "error_rate_abnormal": "Taux d’erreur anormal"
+      }
+    },
+    "Language": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "AvatarCacheControl": {
+      "private": "Privé"
+    },
+    "BackgroundTaskRef": {
+      "kind": {
+        "import_analysis": "Analyse d’un import",
+        "import_apply": "Application d’un import",
+        "revision_mark": "Marquage d’une révision",
+        "structure_merge": "Fusion d’une structure",
+        "risk_occurrence": "Survenance d’un risque",
+        "export": "Export",
+        "backup": "Sauvegarde",
+        "restore": "Restauration",
+        "identity_sync": "Lecture des comptes du fournisseur d’identité",
+        "revision_open": "Ouverture d’une révision"
+      }
+    },
+    "MilestoneTracking": {
+      "milestones": {
+        "points": {
+          "kind": {
+            "marking": "Marquage",
+            "completion": "Terminaison",
+            "overdue": "Date prévue dépassée"
+          }
+        }
+      }
+    },
+    "BackgroundTaskStatus": {
+      "queued": "En attente",
+      "running": "En cours",
+      "succeeded": "Réussie",
+      "failed": "Échouée"
+    },
+    "UserOrigin": {
+      "local": "Créé dans Waterfall",
+      "directory": "Importé de l’annuaire",
+      "identity_provider": "Créé par le fournisseur d’identité"
+    },
+    "ActorRef": {
+      "kind": {
+        "user": "Utilisateur",
+        "platform": "Traitement automatique"
+      }
+    },
+    "IdentitySyncSkipped": {
+      "kind": {
+        "account": "Compte Waterfall",
+        "person": "Personne du fournisseur d’identité"
+      }
+    },
+    "SortOrder": {
+      "asc": "Croissant",
+      "desc": "Décroissant"
+    },
+    "DisplayPreferences": {
+      "language": {
+        "default": "Langue du navigateur",
+        "fr": "Français",
+        "en": "English"
+      },
+      "theme": {
+        "default": "Réglage du poste",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
+    },
+    "Permission": {
+      "kind": {
+        "function_read": "Consultation d’une fonction",
+        "function_write": "Modification d’une fonction",
+        "irreversible": "Action irréversible",
+        "structuring": "Permission structurante"
+      }
+    },
+    "RetiredPermissionCode": {
+      "lifecycle": {
+        "write": "Modifier le cycle de vie du projet"
+      },
+      "project_indicators": {
+        "write": "Modifier les indicateurs projets"
+      }
+    },
+    "Backup": {
+      "scope": {
+        "database": "Base de données"
+      }
+    },
+    "BackupVerification": {
+      "pending": "Vérification en attente",
+      "passed": "Vérifiée",
+      "failed": "Vérification échouée"
+    },
+    "BackupOrigin": {
+      "manual": "Manuelle",
+      "scheduled": "Planifiée"
+    },
+    "BackupCommand": {
+      "retain": "Conserver",
+      "release": "Ne plus conserver",
+      "download": "Télécharger",
+      "restore": "Restaurer la plateforme"
+    },
+    "BackupSchedule": {
+      "frequency": {
+        "daily": "Quotidienne",
+        "weekly": "Hebdomadaire"
+      }
+    },
+    "ExternalBackupLocationKind": {
+      "s3": "Compartiment S3",
+      "mounted_share": "Partage réseau monté"
+    },
+    "ExternalBackupFailure": {
+      "location_unreachable": "Emplacement injoignable",
+      "access_denied": "Accès refusé",
+      "write_failed": "Écriture refusée",
+      "delete_failed": "Effacement refusé",
+      "storage_full": "Espace épuisé",
+      "timed_out": "Délai dépassé"
+    },
+    "RestoreTestReason": {
+      "backup_unreadable": "Sauvegarde illisible",
+      "manifest_without_inventory": "Manifeste sans inventaire",
+      "not_restored": "Sauvegarde non restaurée",
+      "not_started": "Plateforme de test non démarrée",
+      "not_counted": "Données restaurées non comptées",
+      "projects_differ": "Nombre de projets différent",
+      "marked_revisions_differ": "Nombre de révisions marquées différent",
+      "cost_lines_differ": "Nombre de lignes de coût différent",
+      "identity_accounts_differ": "Nombre de comptes du fournisseur d’identité différent",
+      "indicators_differ": "Indicateurs différents de la sauvegarde",
+      "overdue": "Test non fait à temps"
+    },
+    "AuditParams": {
+      "to_state": {
+        "completed": "Terminé",
+        "lost": "Perdu",
+        "abandoned": "Abandonné"
+      }
+    },
+    "IdentitySyncSchedule": {
+      "frequency": {
+        "daily": "Quotidienne",
+        "weekly": "Hebdomadaire"
+      }
+    },
+    "AuditAction": {
+      "project_create": "Création d’un projet",
+      "revision_mark": "Marquage d’une révision",
+      "revision_abandon": "Abandon d’une révision en cours",
+      "reference_designate": "Désignation de la référence",
+      "structure_merge": "Contractualisation d’un avenant",
+      "structure_abandon": "Abandon d’un avenant",
+      "risk_occurrence": "Survenance d’un risque",
+      "project_exit": "Sortie du cycle de vie",
+      "project_manager_add": "Ajout d’un chef de projet",
+      "project_manager_remove": "Retrait d’un chef de projet",
+      "project_manager_change": "Changement de la qualité de chef de projet",
+      "cost_line_exclude": "Exclusion d’une ligne de coût",
+      "cost_line_reinstate": "Réintégration d’une ligne de coût",
+      "import_apply": "Application d’un import",
+      "user_create": "Création d’un compte",
+      "user_update": "Modification d’un compte",
+      "user_deactivate": "Désactivation d’un compte",
+      "user_reactivate": "Réactivation d’un compte",
+      "user_anonymize": "Anonymisation d’un compte",
+      "password_link_create": "Lien de mot de passe engendré",
+      "access_role_create": "Création d’un rôle",
+      "access_role_update": "Modification d’un rôle",
+      "access_role_delete": "Suppression d’un rôle",
+      "user_access_roles_set": "Attribution des rôles d’un compte",
+      "backup": "Sauvegarde",
+      "restore": "Restauration"
+    },
+    "AuditActorKind": {
+      "user": "Un compte",
+      "platform": "La plateforme"
+    },
+    "AuditObjectKind": {
+      "project": "Projet",
+      "revision": "Révision",
+      "cost_structure": "Structure de coûts",
+      "risk": "Risque",
+      "contributor": "Contributeur",
+      "cost_line": "Ligne de coût",
+      "import": "Import",
+      "user": "Compte",
+      "access_role": "Rôle d’habilitation",
+      "backup": "Sauvegarde",
+      "external_backup_upload": "Sauvegarde déposée"
+    },
+    "AuditUserField": {
+      "last_name": "Nom",
+      "first_name": "Prénom",
+      "email": "Adresse électronique",
+      "org_node_id": "Nœud d’organisation"
+    },
+    "ReferenceReadiness": {
+      "missing": {
+        "default_calendar_with_hours": "un calendrier par défaut pourvu d’heures travaillées",
+        "active_cost_category": "une catégorie de main-d’œuvre active",
+        "active_provision_category": "une catégorie de provision pour risques active",
+        "active_resource_role": "un rôle de ressource actif"
+      }
+    },
+    "CostTypeKind": {
+      "labor": "Main-d’œuvre",
+      "non_labor": "Hors main-d’œuvre",
+      "provision": "Provision pour risques"
+    },
+    "StateEnumeration": {
+      "ProjectState": "État du projet"
+    },
+    "ProjectState": {
+      "created": "Créé",
+      "pricing": "Chiffrage",
+      "in_progress": "En cours",
+      "completed": "Terminé",
+      "lost": "Perdu",
+      "abandoned": "Abandonné"
+    },
+    "ProjectCommand": {
+      "update": "Modifier le projet",
+      "update_win_probability": "Modifier la probabilité de gain",
+      "update_work_breakdown": "Saisir le lotissement",
+      "manage_contributors": "Gérer les contributeurs",
+      "manage_timelines": "Gérer les chronologies",
+      "create_revision": "Créer une révision",
+      "generate_skeleton": "Engendrer le squelette de planning",
+      "complete": "Terminer le projet",
+      "lose": "Déclarer le projet perdu",
+      "abandon": "Abandonner le projet",
+      "edit_risks": "Modifier les risques",
+      "declare_risk": "Déclarer un risque",
+      "declare_risk_occurrence": "Déclarer la survenance d’un risque",
+      "import_actual_costs": "Importer les coûts réels",
+      "exclude_cost_lines": "Exclure des lignes de coût",
+      "import_planning": "Importer un planning MS Project",
+      "import_estimate": "Importer un devis",
+      "import_remaining": "Importer un reste à engager"
+    },
+    "CommandCondition": {
+      "is_contributor": "être contributeur du projet",
+      "is_project_manager": "être chef de projet",
+      "project_not_terminal": "projet non clos",
+      "project_in_progress": "projet en cours",
+      "project_in_pricing": "projet en chiffrage",
+      "project_code_set": "code projet renseigné",
+      "reference_revision_designated": "révision de référence désignée",
+      "at_least_one_task": "au moins une tâche",
+      "no_current_revision": "aucune révision en cours d’élaboration",
+      "revision_draft": "révision en cours d’élaboration",
+      "revision_marked": "révision marquée",
+      "rate_update_available": "une mise à jour des taux disponible",
+      "reference_correctable": "référence encore corrigeable",
+      "revision_has_tasks_and_lines": "révision portant au moins une tâche et une ligne de devis",
+      "unmerged_amendment_exists": "un avenant non fusionné",
+      "task_not_completed": "tâche non terminée",
+      "task_not_started": "tâche non démarrée",
+      "task_succeeded": "traitement de fond abouti",
+      "task_is_milestone": "la tâche est un jalon",
+      "task_not_milestone": "la tâche n’est pas un jalon",
+      "task_without_lines": "tâche sans ligne hors provision",
+      "line_not_provision": "ligne hors provision",
+      "completed_milestone": "jalon terminé",
+      "no_background_task_running": "aucun traitement de fond en cours sur l’objet",
+      "undo_history_not_empty": "historique d’annulation non vide",
+      "redo_history_not_empty": "historique de rétablissement non vide",
+      "may_create_revision": "avoir la permission de créer une révision",
+      "restored_subproject_exists": "sous-projet rendu par l’annulation ou le rétablissement encore existant",
+      "risk_not_cited": "risque cité par aucune révision marquée",
+      "risk_not_occurred": "risque non survenu",
+      "risk_identified": "risque identifié",
+      "active_provision_category": "une catégorie de provision pour risques active",
+      "org_node_parent_active": "nœud parent actif",
+      "org_node_active": "nœud d’organisation actif",
+      "calendar_not_default": "calendrier autre que celui par défaut",
+      "calendar_active": "calendrier actif",
+      "cost_type_active": "nature de coût active",
+      "cost_type_unused": "aucune catégorie de la nature employée",
+      "cost_type_unrated": "aucune catégorie de la nature portant un taux horaire",
+      "cost_type_without_role": "aucune catégorie de la nature rattachée à un rôle de ressource",
+      "cost_type_without_active_role": "aucune catégorie de la nature portée par un rôle de ressource actif",
+      "cost_category_without_active_role": "catégorie de coût non portée par un rôle de ressource actif",
+      "calendar_without_active_role": "calendrier non porté par un rôle de ressource actif",
+      "cost_category_unused": "catégorie employée par aucune ligne",
+      "cost_category_unrated": "catégorie sans taux horaire",
+      "cost_category_without_role": "catégorie rattachée à aucun rôle de ressource",
+      "last_administrator": "un autre compte actif portant les permissions d’administration",
+      "backup_verified": "sauvegarde vérifiée",
+      "no_backup_running": "aucune sauvegarde en cours",
+      "no_restore_running": "aucune restauration en cours",
+      "project_before_in_progress": "projet non encore en cours",
+      "subproject_not_cited": "sous-projet cité par aucune révision marquée",
+      "subproject_without_actual_costs": "aucun coût réel imputé au sous-projet",
+      "subproject_without_estimate_lines": "aucune ligne de devis de la révision en cours portant le sous-projet",
+      "main_structure": "opération permise sur le projet seulement",
+      "structure_up_to_date": "avenant à jour du projet",
+      "structure_out_of_date": "avenant à actualiser sur le projet",
+      "own_estimate_whole": "chiffrage du risque entier",
+      "own_estimate_up_to_date": "chiffrage du risque à jour du projet",
+      "own_estimate_pruned": "chiffrage du risque à préparer",
+      "main_structure_without_tasks": "projet sans aucune tâche",
+      "import_awaiting_decision": "import en attente de décision",
+      "import_file_accepted": "fichier accepté par le compte rendu",
+      "import_not_applied": "import non appliqué",
+      "import_calendar_gap": "écart de calendrier au compte rendu",
+      "import_structure_unchanged": "structure inchangée depuis l’analyse",
+      "pending_uploads_below_limit": "moins de vingt imports en attente pour le compte",
+      "is_local_account": "compte créé dans Waterfall",
+      "is_active_account": "compte actif",
+      "is_deactivated_account": "compte désactivé",
+      "is_not_anonymized": "compte non anonymisé",
+      "actual_cost_mapping_complete": "correspondance de l’extraction des coûts réels complète",
+      "known_to_identity_provider": "compte connu du fournisseur d’identité",
+      "holds_account_permissions": "compte ne détenant aucune permission que vous n’avez pas"
+    },
+    "ProjectExit": {
+      "to_state": {
+        "completed": "Terminé",
+        "lost": "Perdu",
+        "abandoned": "Abandonné"
+      }
+    },
+    "LifecycleTrigger": {
+      "first_revision_created": "Première révision créée",
+      "reference_designated_and_code_set": "Révision de référence désignée et code projet renseigné"
+    },
+    "SubprojectCommand": {
+      "update": "Modifier le sous-projet",
+      "delete": "Supprimer le sous-projet"
+    },
+    "ContributorKind": {
+      "project_manager": "Chef de projet",
+      "contributor": "Participant"
+    },
+    "WorkBreakdownKind": {
+      "work_package": "Lot",
+      "order_item": "Poste",
+      "deliverable": "Livrable"
+    },
+    "RevisionStatus": {
+      "draft": "En cours d’élaboration",
+      "marked": "Marquée"
+    },
+    "DifferentialOutcome": {
+      "carried": "Porté",
+      "merged": "Fusionné",
+      "abandoned": "Abandonné"
+    },
+    "RevisionCommand": {
+      "edit_planning": "Modifier le planning",
+      "generate_skeleton": "Engendrer le squelette de planning",
+      "edit_estimate": "Modifier le devis",
+      "edit_remaining": "Réestimer le reste à engager",
+      "edit_risks": "Modifier les risques",
+      "declare_risk": "Déclarer un risque",
+      "apply_rate_update": "Appliquer la mise à jour des taux",
+      "create_structure": "Préparer un avenant",
+      "merge_structure": "Contractualiser l’avenant",
+      "mark": "Marquer la révision",
+      "designate_reference": "Désigner comme référence",
+      "abandon": "Abandonner la révision",
+      "export_planning": "Exporter le planning MS Project",
+      "export_estimate": "Exporter le devis",
+      "export_remaining": "Exporter le reste à engager",
+      "export_task_tree_image": "Exporter l’image de l’arborescence de tâches"
+    },
+    "RateUpdateProposal": {
+      "categories": {
+        "source": {
+          "reference_rate": "Taux du référentiel",
+          "inflated_previous": "Taux précédent, projeté par l’inflation"
+        }
+      }
+    },
+    "NodeKind": {
+      "task": "Tâche",
+      "estimate_line": "Ligne de devis"
+    },
+    "NodeChange": {
+      "dates": "Dates",
+      "duration": "Durée",
+      "progress": "Avancement",
+      "budgeted_amount": "Montant budgété",
+      "reestimated_amount": "Montant réestimé",
+      "payment_delay_days": "Délai de paiement",
+      "parent": "Rattachement",
+      "subproject": "Sous-projet",
+      "cost_category": "Catégorie de coût",
+      "other": "Autre valeur"
+    },
+    "NodeDifference": {
+      "added": "Ajouté",
+      "removed": "Retiré",
+      "modified": "Modifié",
+      "unchanged": "Inchangé"
+    },
+    "NodeDifferenceFilter": {
+      "added": "Ajouté",
+      "removed": "Retiré",
+      "modified": "Modifié"
+    },
+    "RevisionComparison": {
+      "amount_deltas": {
+        "dimension": {
+          "cost_type": "Nature de coût",
+          "subproject": "Sous-projet"
+        }
+      }
+    },
+    "StructureKind": {
+      "main": "Projet",
+      "amendment": "Avenant",
+      "risk": "Chiffrage du risque"
+    },
+    "KanbanCommand": {
+      "start": "Démarrer",
+      "complete": "Terminer",
+      "reopen": "Rouvrir",
+      "enter_remaining": "Saisir le reste à engager"
+    },
+    "StructureCommand": {
+      "edit_planning": "Modifier le planning",
+      "edit_estimate": "Modifier le devis",
+      "edit_remaining": "Réestimer le reste à engager",
+      "delete": "Abandonner l’avenant",
+      "rebase": "Mettre à jour l’avenant",
+      "recompose": "Préparer le chiffrage du risque"
+    },
+    "StructureCreate": {
+      "kind": {
+        "amendment": "Avenant"
+      }
+    },
+    "ProblemParams": {
+      "motive": {
+        "notANumber": "Ce n’est pas un nombre",
+        "twoDecimals": "Un montant a deux décimales au plus",
+        "notADuration": "Ce n’est pas une durée",
+        "notADate": "Ce n’est pas une date"
+      }
+    },
+    "PasteMode": {
+      "replace": "Remplacer",
+      "insert": "Insérer"
+    },
+    "PasteGrid": {
+      "planning": "Planning",
+      "estimate": "Devis",
+      "remaining": "Reste à engager"
+    },
+    "PasteIgnoredColumn": {
+      "unknown": "Colonne inconnue",
+      "computed": "Colonne calculée",
+      "not_carried": "Colonne que le collage ne porte pas",
+      "duplicate": "Colonne en double"
+    },
+    "UndoneKind": {
+      "cell": "Cellule modifiée",
+      "node_create": "Création de nœud",
+      "node_delete": "Suppression de nœud",
+      "node_move": "Déplacement de nœud",
+      "paste": "Collage",
+      "link": "Lien",
+      "progress": "Avancement",
+      "remaining": "Reste à faire",
+      "tracking": "Suivi",
+      "structure_update": "Modification de la structure",
+      "risk_create": "Création de risque",
+      "risk_update": "Modification de risque",
+      "risk_review": "Revue de risque",
+      "risk_delete": "Suppression de risque"
+    },
+    "TaskProgress": {
+      "not_started": "Non démarrée",
+      "started": "Démarrée",
+      "completed": "Terminée"
+    },
+    "SchedulingMode": {
+      "automatic": "Automatique",
+      "manual": "Manuel"
+    },
+    "TrackingEntry": {
+      "kind": {
+        "timeline": "Chronologie",
+        "milestone_tracking": "Suivi de jalon"
+      }
+    },
+    "LinkType": {
+      "finish_to_start": "Fin à début (FD)",
+      "start_to_start": "Début à début (DD)",
+      "finish_to_finish": "Fin à fin (FF)",
+      "start_to_finish": "Début à fin (DF)"
+    },
+    "DurationUnit": {
+      "min": "min",
+      "h": "h",
+      "d": "j",
+      "w": "sem",
+      "mo": "m",
+      "emin": "emin",
+      "eh": "eh",
+      "ed": "ej",
+      "ew": "esem",
+      "emo": "em"
+    },
+    "LagUnit": {
+      "min": "min",
+      "h": "h",
+      "d": "j",
+      "w": "sem",
+      "mo": "m",
+      "emin": "emin",
+      "eh": "eh",
+      "ed": "ej",
+      "ew": "esem",
+      "emo": "em",
+      "percent": "%"
+    },
+    "ComputedField": {
+      "task": {
+        "duration": "Durée",
+        "start": "Début",
+        "finish": "Fin",
+        "progress": "Avancement",
+        "scheduling_mode": "Mode de planification"
+      },
+      "estimate_line": {
+        "quantity": "Quantité",
+        "hours": "Heures",
+        "unit_disbursement": "Débours unitaire",
+        "subproject_id": "Sous-projet",
+        "cost_category_id": "Catégorie de coût"
+      }
+    },
+    "EditableField": {
+      "task": {
+        "label": "Libellé de la tâche",
+        "description": "Description de la tâche",
+        "scheduling_mode": "Mode de planification de la tâche",
+        "duration": "Durée de la tâche",
+        "start": "Début de la tâche",
+        "finish": "Fin de la tâche",
+        "progress": "Avancement de la tâche",
+        "predecessors": "Prédécesseurs de la tâche",
+        "order_item_id": "Poste de la tâche",
+        "work_package_id": "Lot de la tâche",
+        "tracking": "Chronologies de la tâche"
+      },
+      "estimate_line": {
+        "label": "Libellé de la ligne",
+        "cost_category_id": "Catégorie de coût de la ligne",
+        "resource_role_id": "Rôle de ressource de la ligne",
+        "quantity": "Quantité de la ligne",
+        "hours": "Charge de la ligne",
+        "unit_disbursement": "Débours unitaire de la ligne",
+        "payment_delay_days": "Délai de paiement de la ligne",
+        "subproject_id": "Sous-projet de la ligne"
+      }
+    },
+    "NodeColumn": {
+      "label": "Libellé",
+      "description": "Description",
+      "scheduling_mode": "Mode de planification",
+      "duration": "Durée",
+      "start": "Début",
+      "finish": "Fin",
+      "physical_progress": "Avancement physique",
+      "total_float": "Marge totale",
+      "is_critical": "Chemin critique",
+      "started_on": "Démarrée le",
+      "completed_on": "Terminée le",
+      "predecessors": "Prédécesseurs",
+      "work_breakdown": "Lot ou poste",
+      "cost_category": "Catégorie de coût",
+      "resource_role": "Rôle de ressource",
+      "quantity": "Quantité",
+      "hours": "Charge",
+      "unit_disbursement": "Débours unitaire",
+      "subproject": "Sous-projet",
+      "payment_delay_days": "Délai de paiement",
+      "consumption_year": "Année de consommation",
+      "base_amount": "Montant à l’année de référence",
+      "budgeted_amount": "Montant budgété",
+      "reestimated_amount": "Montant réestimé",
+      "previous_quantity": "Quantité précédente",
+      "previous_hours": "Charge précédente",
+      "previous_unit_disbursement": "Débours unitaire précédent",
+      "previous_reestimated_amount": "Montant réestimé précédent"
+    },
+    "ComputedValueField": {
+      "task": {
+        "duration": "Durée de la tâche",
+        "start": "Début de la tâche",
+        "finish": "Fin de la tâche",
+        "scheduling_mode": "Mode de planification de la tâche",
+        "progress": "Avancement de la tâche",
+        "physical_progress": "Avancement physique de la tâche",
+        "total_float": "Marge totale de la tâche",
+        "base_amount": "Montant à l’année de référence de la tâche",
+        "budgeted_amount": "Montant budgété de la tâche",
+        "reestimated_amount": "Montant réestimé de la tâche"
+      },
+      "estimate_line": {
+        "quantity": "Quantité de la ligne",
+        "hours": "Charge de la ligne",
+        "unit_disbursement": "Débours unitaire de la ligne",
+        "cost_category_id": "Catégorie de coût de la ligne",
+        "subproject_id": "Sous-projet de la ligne",
+        "base_amount": "Montant à l’année de référence de la ligne",
+        "budgeted_amount": "Montant budgété de la ligne",
+        "reestimated_amount": "Montant réestimé de la ligne",
+        "previous_reestimated_amount": "Montant réestimé précédent de la ligne"
+      }
+    },
+    "ComputedDependency": {
+      "subordinates": "Une tâche récapitulative tient ses dates, sa durée et son avancement de ses subordonnées.",
+      "lines_and_subordinates": "Le montant d’une tâche est celui des lignes qu’elle porte et de ses subordonnées.",
+      "scheduling": "Une tâche en mode automatique tient ses dates de sa durée, de ses liaisons et du calendrier.",
+      "float_dates": "La marge totale d’une tâche est l’écart entre ses dates au plus tôt et au plus tard.",
+      "manual_mode": "Une tâche en mode manuel ne porte pas de marge.",
+      "hourly_rate": "Le montant d’une ligne de main-d’œuvre est le produit de sa quantité, de sa charge et du taux horaire de sa catégorie pour l’année de référence.",
+      "unit_disbursement": "Le montant d’une ligne hors main-d’œuvre est le produit de sa quantité et de son débours unitaire.",
+      "resource_role": "Le rôle d’une ligne de main-d’œuvre détermine sa catégorie de coût.",
+      "risk": "Une ligne de provision tient de son risque ses grandeurs — sa gravité pondérée par sa probabilité — et son sous-projet.",
+      "reference_revision": "Le montant budgété est celui que la révision de référence a fixé.",
+      "remaining_reviews": "Le montant réestimé suit les revues du reste à engager.",
+      "inflation": "Le montant réestimé, inflation comprise, est le montant de la ligne projeté sur son année de consommation au taux d’inflation de la révision.",
+      "own_estimate": "La gravité d’un risque est l’écart entre son chiffrage et le projet.",
+      "severity_and_probability": "La provision d’un risque est sa gravité pondérée par sa probabilité.",
+      "reference_provision": "La provision d’un risque survenu ou écarté est celle qu’il portait dans la révision de référence.",
+      "occurrence_estimate": "Le coût à la survenance d’un risque est le total de son chiffrage quand il a été déclaré survenu."
+    },
+    "WorkloadPlan": {
+      "basis": {
+        "reference_budget": "Budget de la révision de référence",
+        "marked_remaining": "Reste à engager d’une révision marquée",
+        "current_remaining": "Reste à engager de la révision en cours"
+      }
+    },
+    "SpendingProjection": {
+      "basis": {
+        "reference_budget": "Budget de la révision de référence",
+        "marked_remaining": "Reste à engager d’une révision marquée",
+        "current_remaining": "Reste à engager de la révision en cours"
+      }
+    },
+    "WorkloadZone": {
+      "nominal": "Nominal",
+      "alert": "Alerte"
+    },
+    "NotComputableReason": {
+      "no_actual_cost": "Aucun coût réel à la date de calcul.",
+      "no_earned_value": "Aucune valeur acquise : l’indice de coût est nul.",
+      "no_planned_value": "Aucune valeur planifiée à la date de calcul.",
+      "no_reference_budget": "Aucun budget de référence.",
+      "no_budgeted_amount": "Aucun montant budgété dans le sous-arbre de la tâche.",
+      "no_actual_or_remaining": "Ni coût réel ni reste à engager.",
+      "no_capacity": "Aucune capacité pour ce rôle sur la période.",
+      "no_offer_out_of_pricing": "Aucune offre sortie de l’état Chiffrage sur la période.",
+      "hourly_rate_missing": "Taux horaire manquant pour l’année de référence.",
+      "work_package_without_task": "Aucune tâche ne porte ce lot.",
+      "no_total": "Le total est nul."
+    },
+    "CurveSeries": {
+      "series": {
+        "name": {
+          "reference_budget": "Budget de référence",
+          "planned_value": "Valeur planifiée",
+          "earned_value": "Valeur acquise",
+          "actual_cost": "Coût réel",
+          "project_manager_projection": "Projection du chef de projet"
+        }
+      },
+      "steps": {
+        "cause": {
+          "amendment": "Avenant",
+          "risk_occurrence": "Survenance d’un risque"
+        }
+      }
+    },
+    "PortfolioCostCurve": {
+      "series": {
+        "name": {
+          "reference_budget": "Budget de référence",
+          "actual_cost": "Coût réel",
+          "project_manager_projection": "Projection du chef de projet"
+        }
+      }
+    },
+    "RiskTrend": {
+      "up": "En hausse",
+      "down": "En baisse",
+      "stable": "Stable",
+      "new": "Nouveau"
+    },
+    "RiskState": {
+      "identified": "Identifié",
+      "occurred": "Survenu",
+      "dismissed": "Écarté"
+    },
+    "RiskCommand": {
+      "update": "Modifier le risque",
+      "update_provision": "Changer la catégorie ou le sous-projet de la provision",
+      "review": "Réexaminer le risque",
+      "declare_occurrence": "Déclarer le risque survenu",
+      "delete": "Supprimer le risque"
+    },
+    "CalendarCommand": {
+      "deactivate": "Désactiver le calendrier",
+      "reactivate": "Réactiver le calendrier",
+      "set_default": "Désigner le calendrier par défaut"
+    },
+    "ReferenceCommand": {
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver"
+    },
+    "CostTypeCommand": {
+      "deactivate": "Désactiver la nature",
+      "reactivate": "Réactiver la nature",
+      "change_kind": "Modifier le type de la nature"
+    },
+    "CostCategoryCommand": {
+      "deactivate": "Désactiver la catégorie",
+      "reactivate": "Réactiver la catégorie",
+      "change_cost_type": "Rattacher la catégorie à une nature d’un autre type"
+    },
+    "UserCommand": {
+      "deactivate": "Désactiver le compte",
+      "reactivate": "Réactiver le compte",
+      "anonymize": "Anonymiser le compte",
+      "set_access_roles": "Attribuer les rôles du compte",
+      "create_password_link": "Donner le lien de fixation du mot de passe",
+      "resend_invitation": "Renvoyer le courriel de fixation du mot de passe"
+    },
+    "RiskComputedField": {
+      "field": {
+        "severity": "Gravité",
+        "provision_amount": "Provision",
+        "occurrence_cost": "Coût à la survenance"
+      }
+    },
+    "RiskReviewWrite": {
+      "state": {
+        "identified": "Identifié",
+        "dismissed": "Écarté"
+      }
+    },
+    "ExchangeKind": {
+      "ms_project_schedule": "Planning MS Project",
+      "estimate": "Devis",
+      "remaining": "Reste à engager",
+      "actual_costs": "Coûts réels"
+    },
+    "FileUploadPurpose": {
+      "import": "Import",
+      "external_backup": "Sauvegarde externe à restaurer"
+    },
+    "ImportDifference": {
+      "change": {
+        "added": "Ajouté",
+        "removed": "Retiré",
+        "updated": "Modifié",
+        "kept": "Conservé"
+      },
+      "target": {
+        "task": "Tâche",
+        "estimate_line": "Ligne de devis",
+        "link": "Liaison",
+        "actual_cost_line": "Ligne de coût réel",
+        "cost_structure": "Structure de coûts"
+      }
+    },
+    "ImportDifferenceField": {
+      "parent": "Rattachement",
+      "planning_start_on": "Date de début de planning"
+    },
+    "ImportIgnoredKind": {
+      "resources": "Ressources",
+      "calendars": "Calendriers",
+      "progress": "Avancement",
+      "costs": "Coûts",
+      "custom_fields": "Champs personnalisés",
+      "date_constraints": "Contraintes de date, tâches importées en mode manuel",
+      "columns": "Colonnes de l’extraction ni lues ni conservées",
+      "provision_lines": "Lignes de provision d’un risque, laissées telles quelles"
+    },
+    "ImportSignal": {
+      "code": {
+        "NON_WORKING_DAY": "Jour non travaillé",
+        "SUMMARY_TASK_DERIVED": "Tâche récapitulative dérivée de ses tâches",
+        "AMOUNT_ROUNDED": "Montant arrondi"
+      }
+    },
+    "ActualCostSourceColumn": {
+      "wbs_element": "Élément d’OTP",
+      "document_number": "N° de pièce",
+      "document_item": "Poste de la pièce",
+      "document_date": "Date de pièce",
+      "amount": "Montant"
+    },
+    "ActualCostColumn": {
+      "document_date": "Date de pièce",
+      "document_number": "N° de pièce",
+      "document_item": "Poste",
+      "amount": "Montant",
+      "subproject": "Sous-projet"
+    },
+    "ImportReport": {
+      "requires_confirmation_reasons": {
+        "lines_outside_project": "Lignes hors du projet"
+      }
+    },
+    "ImportStatus": {
+      "analysing": "Analyse en cours",
+      "analysed": "Analysé",
+      "applying": "Application en cours",
+      "applied": "Appliqué",
+      "abandoned": "Abandonné",
+      "expired": "Expiré",
+      "failed": "Échoué",
+      "refused": "Refusé"
+    },
+    "ImportCommand": {
+      "apply": "Appliquer l’import",
+      "abandon": "Abandonner l’import"
+    },
+    "ImportDurationRule": {
+      "keep_durations": "Garder les durées",
+      "keep_dates": "Garder les dates"
+    },
+    "ExportKind": {
+      "ms_project_schedule": "Planning MS Project",
+      "estimate": "Devis",
+      "remaining": "Reste à engager",
+      "task_tree_image": "Image de l’arborescence de tâches",
+      "spending_detail": "Détail de la projection de dépenses",
+      "workload_detail": "Détail du plan de charge",
+      "portfolio_workload_detail": "Détail du plan de charge agrégé"
+    },
+    "ExportReading": {
+      "basis": {
+        "reference_budget": "Budget de la révision de référence",
+        "marked_remaining": "Reste à engager d’une révision marquée",
+        "current_remaining": "Reste à engager de la révision en cours"
+      },
+      "subproject_id": {
+        "unassigned": "Hors sous-projet"
+      }
+    },
+    "PortfolioExportRequest": {
+      "kind": {
+        "portfolio_workload_detail": "Détail du plan de charge agrégé"
+      }
+    },
+    "PortfolioPerformance": {
+      "zone_distribution": {
+        "index": {
+          "cost": "Indice de coût",
+          "schedule": "Indice de délai"
+        }
+      }
+    },
+    "PilotHealth": {
+      "signals": {
+        "code": {
+          "review_overdue": "Revue périodique en retard",
+          "risks_not_reviewed": "Risques non réexaminés",
+          "no_actual_cost_since_last_review": "Aucun coût réel depuis la dernière revue",
+          "contractual_milestone_overdue": "Jalon contractuel dépassé"
+        }
+      }
+    },
+    "Scope": {
+      "project": "Projet entier",
+      "unassigned": "Hors sous-projet"
+    },
+    "SubprojectFilter": {
+      "unassigned": "Hors sous-projet"
+    },
+    "WorkloadBasis": {
+      "reference_budget": "Budget de la révision de référence",
+      "marked_remaining": "Reste à engager d’une révision marquée",
+      "current_remaining": "Reste à engager de la révision en cours"
+    }
+  }
+}
