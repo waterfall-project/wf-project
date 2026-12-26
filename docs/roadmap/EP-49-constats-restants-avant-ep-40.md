@@ -149,6 +149,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7462 | le `compose.override.yaml` de la copie externe n'est pas chargé par les commandes de sa page (relevé par US-5610) | US-5610 |
 | #7453 | la page de mise à jour ne dit pas qu'une montée depuis la 0.3.0 reste arrêtée si Docker ne crée pas le réseau de la porte (relevé par US-5600) | US-5610 |
 | #7420 | la procédure « Administrer Keycloak » n'atteint pas la console, et la messagerie du royaume ne se règle que par elle (relevé au déploiement de la v0.4.0, 2026-12-25) | US-5620 |
+| #7478 | quatre gestes d'exploitation passent encore par la console de Keycloak, qui ne s'ouvre pas (relevé par US-5620, 2026-12-26) | US-5620 |
 | #6575 | `ActorRef` ne porte pas l'avatar ; l'audit, l'historique, les revues et les imports citent un compte sans lui | US-5490 |
 | #7391 | la description d'`AvatarVersion` ne dit pas que l'anonymisation d'un compte avance la version de son avatar (relevé par US-5490/L1, 2026-12-25) | US-5490 |
 | #7378 | un renouvellement de jeton qui échoue pendant l'absence de PostgreSQL ferme la session (relevé par US-5510, 2026-12-25) | US-5510 |
@@ -184,6 +185,7 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7404 | d'autres citations et titres du front disent plus que leur test (relevé par US-5560/L2, 2026-12-25) | US-5560 |
 | #7416 | trois tests de la place de la légende citent une exigence qu'ils n'éprouvent peut-être pas (relevé par US-5560/L3, 2026-12-25) | US-5560 |
 | #7430 | `legend.dom.test.ts`, le test de la légende des courbes à chaque largeur dépasse 15 s dans la file (relevé par US-5580/L1, 2026-12-25) | US-5560 |
+| #7486 | `test_workbook_apart.py` dépasse sa borne de dix secondes sur un poste chargé (relevé par US-5620, 2026-12-26) | US-5560 |
 | #7334 | `make measure-core` échoue à écrire son rapport JSON dans un worktree neuf | US-5570 |
 | #7335 | `make service-reference` sur une plateforme non amorcée se dit « database unavailable » | US-5570 |
 | #7409 | `make service-witness` et `load-branches`, sur une plateforme non amorcée, se disent encore « database unavailable » (relevé par US-5570, 2026-12-25) | US-5570 |
@@ -201,6 +203,8 @@ Bilan du 2026-12-25, sur `origin/main` (`26392576f`). Chaque issue reçue est po
 | #7466 | une modification de `generated` dans `tools/paths.toml` réveille toutes les familles, et réduit le gain de #6997 (relevé par US-5580/L5, 2026-12-26) | US-5580 |
 | #7465 | `paths.toml` accepte un texte à la place d'une liste dans `generated` et `exceptions` (relevé par US-5580/L5) | US-5580 |
 | #7469 | l'essai de mise à jour compte parmi les sessions perdues celles des requêtes tenues après le passage (relevé par US-5590/L3, 2026-12-26) | US-5580 |
+| #7482 | le test des lecteurs de `generated` ne suit pas une fonction de module de `paths.py` (relevé par US-5580/L7, 2026-12-26) | US-5580 |
+| #7490 | le gain de la quatrième part des tests des outils n'est pas établi (relevé par US-5580/L6, 2026-12-26) | US-5580 |
 | #7374 | l'artefact `front-build`, gardé un jour, empêche lui aussi de relancer les seuls jobs échoués au-delà de 24 h (relevé par US-5580/L3) | US-5590 |
 | #7375 | le guide omet `service` parmi les jobs sautés quand `keycloak-image` échoue (relevé par US-5580/L3) | US-5590 |
 | #6997 | la sélection des familles en CI : la liste `shared` réveille les quatorze familles | US-5580 |
@@ -401,9 +405,10 @@ module à elle.
    pas ensemble.
 4. US-5600, US-5610 et US-5620, sans ordre entre elles, une à la fois.
 5. US-5630, après le lot « b » d'US-5540, qui touche les mêmes courbes (#7438, 2026-12-25).
-6. US-5640, les reliquats du front, jamais avec US-5630 (2026-12-26). Dernier tri qui ajoute des
-   lots : un constat relevé ensuite, qui ne bloque pas la file et ne vient pas du lot lui-même,
-   reste « à trancher » pour un prochain EPIC de nettoyage (auteur, 2026-12-26).
+6. US-5640, les reliquats du front, jamais avec US-5630 (2026-12-26).
+7. Les constats relevés ensuite restent dans l'EPIC, par des lots ajoutés (auteur, 2026-12-26,
+   après-midi) : la règle du matin, qui les gardait « à trancher » pour un prochain EPIC, est
+   levée. Un lot dont la pull request est ouverte n'est pas élargi.
 
 ### Décisions
 
@@ -466,7 +471,7 @@ coûts réunie d'EP-46, qui reprendra le journal des imports tel qu'il sera.
 
 ## US-5500 — Les couleurs des tâches disparues ne comptent plus dans la borne de l'arborescence
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A` ; #7451, #7452
 - **opérations** : `getMe`, `updateMyPreferences`, `listNodes`
 - **issue** : #7358
@@ -484,7 +489,7 @@ libérer (#6712).
 - propre à l'US (décision de l'auteur du 2026-12-25) : à l'écriture des couleurs de l'arborescence d'un projet, le service retire celles dont la lignée n'est plus dans aucune révision de ce projet ; la clé réservée `project` n'est jamais retirée.
 - propre à l'US : la borne de deux cents couleurs se juge après l'élagage : deux cents couleurs gardées, dont une d'une lignée disparue, plus une couleur nouvelle, sont acceptées ; deux cent une couleurs de tâches présentes sont refusées par 422 `VALUE_TOO_LONG`, comme aujourd'hui.
 - propre à l'US : les couleurs d'un autre projet, et celles des chronologies, ne sont pas touchées par l'écriture.
-- propre à l'US : l'écran ne changeait pas à la livraison du service, et c'est ce qui laissait #6712 entier (#7451) ; la réponse à l'écriture rend les couleurs gardées après l'élagage.
+- propre à l'US : la réponse à l'écriture rend les couleurs gardées après l'élagage.
 - propre à l'US (#7451, option 1, décision de l'auteur du 2026-12-26) : l'arborescence ne juge plus seule la borne : elle écrit, montre le refus 422 `VALUE_TOO_LONG` du service s'il vient, et adopte les couleurs rendues ; depuis l'écran, deux cents couleurs gardées dont une d'une lignée disparue, plus une couleur nouvelle, sont acceptées. Écartée : une lecture des préférences qui élague.
 - propre à l'US (#7452, décision de l'auteur du 2026-12-26) : les couleurs d'un projet inexistant, ou dont l'appelant ne peut pas consulter le planning, sont gardées telles qu'envoyées (`WF-ADM-0110`) ; la description de `TaskTreePreferences.colors` le dit, dans la version 1.11.0, qui n'est pas publiée.
 
@@ -717,8 +722,8 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 
 ## US-5560 — Des tests qui prouvent ce qu'ils citent, et les tests lents marqués
 
-- **statut** : fini
-- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416, #7430
+- **statut** : en cours
+- **exigences** : aucune — #6274, #7220, #7261, #7293, #7253, #7404, #7416, #7430, #7486
 - **opérations** : `listUsers`, `getUser`, `listProjects`, `listRisks`
 - **issue** : #7364
 
@@ -736,6 +741,7 @@ barre ou de la capacité. #7324 vient de la position des totaux d'US-5360k (#730
 - propre à l'US (#7261) : aucune exigence de `test_query_nul.py` n'est ôtée sans avoir vérifié qu'un autre test la porte ; `make requirements` passe.
 - propre à l'US (#7261) : `test_audit_columns.py` porte la marque de ce qu'il affirme, et le tri de `listProjects` par `updated_at` est éprouvé dans les deux sens.
 - propre à l'US (#7253, décision de l'auteur du 2026-12-25) : les dix tests du back que le palier avertit « Slow test not marked heavy » sont marqués `heavy`, et le palier complet n'avertit plus pour aucun.
+- propre à l'US (#7486, décision de l'auteur du 2026-12-26) : les tests de `test_workbook_apart.py` bornent l'absence d'attente sans compter le démarrage du processus à part, mesuré d'abord ; la borne n'est pas simplement élargie.
 
 **Notes de réalisation.** Les dix tests de #7253 sont les quatre du constat et les six de son
 complément du 2026-12-24. Trois attendent le chargement du témoin, qu'US-5370 (EP-40) raccourcit :
@@ -769,7 +775,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
 - **statut** : en cours
-- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469
+- **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490
 - **opérations** : aucune
 - **issue** : #7349
 
@@ -787,13 +793,16 @@ croire ses relevés et de ne pas payer des passages inutiles.
 - propre à l'US (#7379, décision de l'auteur du 2026-12-25) : `make migrations-backup` démarre la plateforme de la v0.4.0 et charge son témoin — l'outil lit les condensats des images dans l'asset `digests.env` de la publication, et échoue en le nommant s'il manque, sans repli sur le registre ; il extrait et monte `fixtures/` entier ; aucune entrée n'est écrite dans `tools/migrations-known.toml` ni dans `tools/queue-known.toml`.
 - propre à l'US (#7402, décision de l'auteur du 2026-12-25) : `.github/workflows/migrations.yml` joue la suite du back de la version publiée en neuf parts au lieu de trois, le délai de 25 minutes gardé — contre la v0.4.0 la suite se joue en entier, quand elle échouait vite contre la v0.3.0  ; toutes les parts passent sous le délai au passage de file du lot, qui en donne les durées, et une part qui dépasse 20 minutes se relève en constat.
 - propre à l'US (#6997, décision de l'auteur du 2026-12-25) : la liste `shared` de `tools/paths.toml` ne garde que ce qui change le jugement de toutes les familles, d'après un relevé des familles réveillées sur des lots d'outils récents, écrit dans les notes ; `tools/tests/test_families.py` tient qu'aucune modification ne peut affaiblir un contrôle sans réveiller la famille qui s'y fie.
-- propre à l'US (#6997, option B du relevé d'US-5580/L4, décision de l'auteur du 2026-12-25) : une modification de `tools/paths.toml` ne réveille que les familles dont la déclaration change — toutes, si la liste `shared` change ; le lot rejoue la simulation du relevé et donne le gain réel. Écartés : un lecteur du `Makefile` par cible, dont une erreur affaiblirait la sélection sans bruit ; les `enums` sortis des catalogues de messages, repris seulement si cette mesure le justifie.
+- propre à l'US (#6997, option B du relevé d'US-5580/L4, décision de l'auteur du 2026-12-25) : une modification de `tools/paths.toml` ne réveille que les familles dont la déclaration change — toutes, si la liste `shared` change ; le lot rejoue la simulation du relevé et donne le gain réel. Écartés : un lecteur du `Makefile` par cible, dont une erreur affaiblirait la sélection sans bruit.
+- propre à l'US (#6997, option 2 du complément d'US-5580/L4, décision de l'auteur du 2026-12-26) : les `enums` des catalogues de messages du front sont dans un fichier à part, que `back` nomme seul ; les deux catalogues ne réveillent plus `back` — 35 réveils sur 266 lots, pour quatre lots qui changeaient les `enums`. Le lot regarde d'abord le chargement des messages du front, et s'arrête s'il ne s'y prête pas sans toucher aux écrans. La mesure qui devait en décider n'avait été demandée à aucun lot ; celle de L4 y suffit.
 - propre à l'US (#7385, décision de l'auteur du 2026-12-25) : les dossiers et les fichiers que lisent les tests de `tools` et du front réveillent leur famille, ceux dont le coût se voit compris.
 - propre à l'US (#7436, décision de l'auteur du 2026-12-25) : les tests les plus longs des parts 5/9 et 6/9 des essais de migrations sont lus, et répartis entre les parts si un ordre de tirage y suffit ; sinon la marge est écrite dans le commentaire du workflow. Le délai de 25 minutes et le nombre de parts ne changent pas.
 - propre à l'US (#7457, décision de l'auteur du 2026-12-26) : `tools / tests (1/3)`, coupé à 20 minutes, reçoit le même travail : ses tests les plus longs lus, puis répartis, ou une part de plus ; le délai n'est pas relevé.
 - propre à l'US (#7466, option 2, décision de l'auteur du 2026-12-26) : quand `generated` change seul dans `tools/paths.toml`, seules `repo`, `tools` et `contract` se réveillent ; un test tient la liste de ses lecteurs. C'est le gain que #6997 attendait de l'option B : six lots allégés sur quarante à la mesure d'US-5580/L5, quinze estimés.
 - propre à l'US (#7465, décision de l'auteur du 2026-12-26) : `paths.toml` refuse un texte à la place d'une liste dans `generated` et `exceptions`, comme ailleurs.
 - propre à l'US (#7469, option 1, décision de l'auteur du 2026-12-26) : la docstring de `upgradeknown.py` dit que les sessions perdues des requêtes tenues après le passage comptent aussi ; le code ne change pas.
+- propre à l'US (#7482, option 1, décision de l'auteur du 2026-12-26) : le test qui tient la liste des lecteurs de `generated` suit aussi une fonction de module de `paths.py`, et sa docstring dit ce qu'il ne voit pas.
+- propre à l'US (#7490, décision de l'auteur du 2026-12-26) : le gain de la quatrième part de `tools / tests` est établi sur les passages de la file ; sans gain, on revient à trois parts ; la docstring de la collecte dit ce que `forget_generation` fait payer.
 
 **Notes de réalisation.** #7337 : `tools/src/wftools/coverage.py` sait déjà écrire la matrice
 dans un fichier (`--output`). #6997 : l'option 3 de l'issue, le palier local, est livrée par
@@ -1031,8 +1040,8 @@ auprès de Grafana, mais `test_grafanalive.py` le faisait : il passe par le form
 
 ## US-5620 — La messagerie du royaume se règle dans .env, sans la console de Keycloak
 
-- **statut** : fini
-- **exigences** : aucune — #7420
+- **statut** : en cours
+- **exigences** : aucune — #7420, #7478
 - **opérations** : aucune
 - **issue** : #7433
 
@@ -1049,6 +1058,7 @@ atteindre la console de Keycloak, et que le réglage tienne après une restaurat
 - propre à l'US : `docs/exploitation/reseau-isole.md` et `deploy/compose/README.md` disent le réglage par `.env`.
 - propre à l'US (décision de l'auteur du 2026-12-25) : « Administrer Keycloak » ne promet plus la console par `compose.admin.yaml` ; elle décrit la voie sans navigateur, `kcadm.sh` dans le conteneur, que le lot éprouve sur un réglage du royaume.
 - propre à l'US (décision de l'auteur du 2026-12-25) : la machine de démonstration, mise à jour, règle sa messagerie par `.env` et ne refait plus le réglage par l'API d'administration.
+- propre à l'US (#7478, décision de l'auteur du 2026-12-26) : les gestes des pages d'anonymisation et de l'annuaire, et le commentaire du royaume, passent par `kcadm.sh` et non par la console ; chacun est éprouvé sur une plateforme avant d'être écrit.
 
 **Notes de réalisation.** La console s'authentifie auprès du royaume `master` à l'adresse publique
 (`KC_HOSTNAME`), que la porte ne relaie pas depuis US-5060 : `KC_HOSTNAME_ADMIN` ne déplace que la
@@ -1069,7 +1079,7 @@ ni toujours intact, ni toujours tu.
 
 ## US-5630 — Les courbes d'indices rétrécissent avec la fenêtre
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7438
 - **opérations** : aucune
 - **issue** : #7443
@@ -1087,6 +1097,32 @@ page.
 **Notes de réalisation.** Relevé par US-5540b, dont le développeur a obtenu le même résultat sur la
 base : le défaut est préexistant. L'outil de suivi n'admettant qu'un lot détaché par US, le
 constat est une US à part plutôt qu'un troisième lot d'US-5540.
+
+*La cause, établie avant la correction (2026-12-26), dans Chromium, contre le faux back.* Ce qui
+retient la largeur est la grille des cartes de `project-indicators.tsx`
+(`grid gap-6 lg:grid-cols-2`), hors des trois fichiers des courbes. Sous 1024 px, elle ne déclare
+aucune colonne : le navigateur en fait une implicite, `auto`, jamais plus étroite que le contenu
+minimal de ses cartes. Or ECharts écrit en pixels la largeur de son dessin. Mesuré :
+
+- de 1280 à 320 px, la grille passe à 280 px, sa colonne reste à 460 : 418 du dessin, plus les
+  marges et les bords de la carte. Le dessin garde donc sa taille, son `ResizeObserver` n'a rien à
+  suivre, et la page défile en largeur (480 px pour 320). De 1000 à 320 px, il reste de même à 662.
+- Le dessin sorti du flux, sans autre changement, la colonne descend ; la colonne déclarée
+  `minmax(0, 1fr)`, sans autre changement, les cinq courbes de l'écran font 238 px, sans
+  défilement de la page.
+- Les trois autres courbes sont dans une `SectionCard`, dont la section porte `min-w-0` : leur
+  plancher est nul, et leur dessin suit la fenêtre.
+- Le premier chargement à 320 px n'était pas tout à fait juste : les courbes d'indices y font
+  259 px, non 238. La même colonne y est tenue à 301 px par la table des projections, de 259 px au
+  moins. Sans plancher, cette table dépasse de 21 px le contenu de sa carte.
+- Dix autres écrans mesurés de même — risques, plan de charge, dépenses, et sept vues du
+  portefeuille — n'ont pas le défaut ; `CardRow`, au portefeuille, a la même grille sans colonne
+  déclarée, mais ses enfants sont des `SectionCard`.
+
+*La correction.* La grille déclare sa colonne unique (`grid-cols-1`, de plancher nul), et la table
+des projections, que ce plancher ne tient plus dans sa carte à 320 px, y défile, au clavier aussi
+(`scrollingList`, comme les valeurs d'un graphique). Le parcours est dans
+`e2e/risks-indicators-cards.spec.ts` ; sans la correction, il échoue sur 418 px au lieu de 238.
 
 **Hors périmètre.** Les noms des seuils et des repères, qu'US-5540 traite.
 

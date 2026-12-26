@@ -198,7 +198,7 @@ describe("the screen of the indicators of a project", () => {
     expect(wide).toEqual(["Physical progress"]);
     expect(page).toMatch(/<dl class="flex flex-wrap[^"]*"><div[^>]*><dt[^>]*>Earned value/);
     // The cards stack in this order in a narrow window: one column, the same sequence.
-    expect(page).toMatch(/<div class="grid gap-6 lg:grid-cols-2">/);
+    expect(page).toMatch(/<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">/);
   });
 
   it("gives the card of each chart a help button in its header, named after the chart [WF-IHM-0140-A]", async () => {

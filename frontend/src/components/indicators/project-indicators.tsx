@@ -22,6 +22,7 @@ import type { ChartProvenance } from "@/components/chart/chart";
 import { type CalculationContext, ComputedIndicator } from "@/components/context/indicator";
 import { FiguresCard } from "@/components/figures-card";
 import { Signal } from "@/components/signal/signal";
+import { scrollingList } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 import { formatMoney } from "@/i18n/format";
 
@@ -117,37 +118,41 @@ function Projections({
   const { projections, context } = indicators;
   const money = (amount: Money | null | undefined) =>
     amount === null || amount === undefined ? null : formatMoney(amount, locale, currency);
+  // Wider than its card in a narrow window, the table scrolls in it, by the keyboard too.
+  const amounts = scrollingList(t("title"));
   return (
     <>
-      <table className="w-full text-left text-sm">
-        <thead className="bg-muted text-muted-foreground">
-          <tr>
-            <th scope="col">{t("hypothesis")}</th>
-            <th scope="col" className="text-right">
-              {t("amount")}
-            </th>
-            <th scope="col" className="text-right">
-              {t("variance")}
-            </th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          <tr>
-            <th scope="row" className="font-normal">
-              {t("atBudget")}
-            </th>
-            <td className="text-right">{money(projections.at_budget)}</td>
-            <td className="text-right">{money(projections.variance_at_budget)}</td>
-          </tr>
-          <tr>
-            <th scope="row" className="font-normal">
-              {t("projectManager")}
-            </th>
-            <td className="text-right">{money(projections.project_manager)}</td>
-            <td className="text-right">{money(projections.variance_project_manager)}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div {...amounts} className={cn("overflow-x-auto", amounts.className)}>
+        <table className="w-full text-left text-sm">
+          <thead className="bg-muted text-muted-foreground">
+            <tr>
+              <th scope="col">{t("hypothesis")}</th>
+              <th scope="col" className="text-right">
+                {t("amount")}
+              </th>
+              <th scope="col" className="text-right">
+                {t("variance")}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            <tr>
+              <th scope="row" className="font-normal">
+                {t("atBudget")}
+              </th>
+              <td className="text-right">{money(projections.at_budget)}</td>
+              <td className="text-right">{money(projections.variance_at_budget)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className="font-normal">
+                {t("projectManager")}
+              </th>
+              <td className="text-right">{money(projections.project_manager)}</td>
+              <td className="text-right">{money(projections.variance_project_manager)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <ComputedIndicator
         indicator="indicator.names.projectionAtObservedRate"
         value={projections.at_observed_rate}
@@ -245,8 +250,11 @@ export function ProjectIndicatorCards({
 }: ProjectIndicatorCardsProps) {
   const t = useTranslations("projectIndicators");
   const { context } = indicators;
+  // The one column of a narrow window is declared, its floor zero: an implicit one is never
+  // narrower than its cards, and the drawing of a chart, whose width ECharts writes in pixels,
+  // would hold it at the width it had before the window shrank (#7438).
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <IndicatorCard title={t("financial.title")} context={context}>
         <div className="flex flex-wrap gap-8">
           <ComputedIndicator
