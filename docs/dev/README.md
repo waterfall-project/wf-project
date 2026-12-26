@@ -84,8 +84,11 @@ exported as for `make service-up`) and mounts `fixtures/api/` and `fixtures/witn
 (`fixtures/witness/portfolio/`) is read beside the examples; the platform must be started and
 bootstrapped (`make service-install`), for the command does not write what the bootstrap writes —
 the row of the installation, the common settings, the units, the mapping, the default calendar and
-the provision —, it sets what the bootstrap laid. The tests do likewise, once a run, on a template
-database (`backend/tests/witness_template.py`): they first install what the bootstrap writes, then
+the provision —, it sets what the bootstrap laid. On an installation not bootstrapped,
+`load-witness` refuses before it writes anything, under `INSTALLATION_NOT_BOOTSTRAPPED` and ending
+3, and `make service-witness` names `make service-install`; `load-reference` and `load-branches`,
+which load the witness first, refuse likewise, each under its own name. The tests first install what
+the bootstrap writes, once a run, on a template database (`backend/tests/witness_template.py`), then
 run the command; the `witness` fixture gives each test a copy of that database.
 `backend/tests/test_witness.py` tries the witness whole: its volumes, two new platforms loaded
 identical, a second run that writes nothing, the dates and authors of the platform, the stop, saying

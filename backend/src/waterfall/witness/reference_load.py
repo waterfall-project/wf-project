@@ -13,8 +13,8 @@ platform, under the identifiers the seed derives; those a module draws are drawn
 (``drawn_in_order``), under an instant of each transaction's own, so that two engenderings give the
 same ones whatever the run they are made in.
 
-An installation not bootstrapped is refused before anything is loaded (3,
-``INSTALLATION_NOT_BOOTSTRAPPED``): the command does not bootstrap it (#7335).
+An installation not bootstrapped is refused before anything is loaded, by the command of the
+witness (``main``, 3, ``INSTALLATION_NOT_BOOTSTRAPPED``): this one does not bootstrap it (#7335).
 
 Stopped — a failure, a deadline, a machine down —, it is taken up where it stopped: a project the
 platform holds is passed over, a transaction never half written. ``N`` below the witness's projects
@@ -33,7 +33,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import SQLAlchemyError
 
 from waterfall import schema
 from waterfall.api.contract.models import CostTypeKind, HourlyRateGrid, ProjectState
@@ -56,9 +55,9 @@ from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.identifiers import drawn_in_order
-from waterfall.platform.installation import TIME_ZONE, is_bootstrapped, stored_in
-from waterfall.platform.logs import PLATFORM, configure_logging, get_logger, logging_context
-from waterfall.platform.settings import SettingsError, load_witness_settings
+from waterfall.platform.installation import TIME_ZONE, stored_in
+from waterfall.platform.logs import PLATFORM, get_logger, logging_context
+from waterfall.platform.settings import load_witness_settings
 from waterfall.witness import (
     calendars,
     cost_categories,
@@ -99,10 +98,6 @@ if TYPE_CHECKING:
     from waterfall.witness.portfolio import Week
 
 COMMAND = "load-reference"
-# The refusal of an installation not bootstrapped, and the status the command ends with on it,
-# which `make service-reference` reads to name its own remedy.
-NOT_BOOTSTRAPPED = "INSTALLATION_NOT_BOOTSTRAPPED"
-NOT_BOOTSTRAPPED_STATUS = 3
 # The volumes of table 13 for PRJ-001: the history the command writes unless it is asked less.
 FULL = History()
 # The states of a project in the portfolio: in pricing, or in progress.
@@ -148,43 +143,12 @@ def main(arguments: Sequence[str], load_witness: Callable[[], int]) -> int:
         help=f"the lines of actual cost of {CODE}, the witness's too (default {COST_LINES})",
     )
     parsed = parser.parse_args(arguments)
-    if _refused_before_bootstrap():
-        return NOT_BOOTSTRAPPED_STATUS
     status = load_witness()
     if status != 0:
         return status
     return load_reference(
         load_witness_settings(), parsed.projects, History(parsed.revisions, parsed.cost_lines)
     )
-
-
-def _refused_before_bootstrap() -> bool:
-    """Refuse, and say so, a database that answers and holds no installation.
-
-    Judged before the witness, which would refuse it as a database that does not answer. What
-    cannot be judged here — a setting that lacks, a database unavailable — is left to the command
-    of the witness, which says it.
-    """
-    schema.declared()
-    try:
-        settings = load_witness_settings()
-        database = Database(create_database_engine(settings.database_url.get_secret_value()))
-        try:
-            with database.transaction() as session:
-                if is_bootstrapped(session):
-                    return False
-        finally:
-            database.dispose()
-    except SettingsError, SQLAlchemyError:
-        return False
-    configure_logging(settings.log_level, secrets=settings.secret_values())
-    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
-        logger.error("reference.refused", project=None, code=NOT_BOOTSTRAPPED, params={})
-    sys.stderr.write(
-        f"waterfall-api {COMMAND}: the installation is not bootstrapped: run waterfall-api "
-        "install, then this command again\n"
-    )
-    return True
 
 
 def load_reference(settings: WitnessSettings, wanted: int, history: History = FULL) -> int:

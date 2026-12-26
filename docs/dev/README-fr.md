@@ -85,9 +85,12 @@ lecture seule, `WATERFALL_WITNESS_PATH` étant `/fixtures/api` : la tranche du p
 (`fixtures/witness/portfolio/`) se lit à côté des exemples ; la plateforme doit être démarrée et
 amorcée (`make service-install`), car la commande n'écrit pas ce que l'amorçage écrit — la ligne de
 l'installation, les paramètres communs, les unités, la correspondance, le calendrier par défaut et
-la provision —, elle règle ce qu'il a posé. Les tests font de même, une fois par exécution, sur une
-base modèle (`backend/tests/witness_template.py`) : ils installent d'abord ce que l'amorçage écrit,
-puis lancent la commande ; la fixture `witness` donne à chaque test une copie de cette base.
+la provision —, elle règle ce qu'il a posé. Sur une installation non amorcée, `load-witness`
+refuse avant d'écrire quoi que ce soit, sous `INSTALLATION_NOT_BOOTSTRAPPED` et en finissant par 3,
+et `make service-witness` nomme `make service-install` ; `load-reference` et `load-branches`, qui
+chargent le témoin d'abord, refusent de même, chacun sous son nom. Les tests installent d'abord ce
+que l'amorçage écrit, une fois par exécution, sur une base modèle
+(`backend/tests/witness_template.py`), puis lancent la commande ; la fixture `witness` donne à chaque test une copie de cette base.
 `backend/tests/test_witness.py` éprouve le témoin entier : ses volumes, deux plateformes neuves
 chargées identiques, une seconde exécution qui n'écrit rien, les dates et les auteurs de la
 plateforme, l'arrêt en le disant sur un témoin que les règles refusent, et les listes du service
