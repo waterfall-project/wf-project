@@ -63,18 +63,18 @@ def test_the_realm_offers_a_forgotten_password_as_the_deployment_says() -> None:
     assert "resetPassword: false" in (CHART / "values.yaml").read_text(encoding="utf-8")
 
 
-def test_the_operator_is_told_to_offer_it_once_the_mail_server_of_the_realm_is_set() -> None:
-    # « la documentation dit à l'exploitant de la passer à vrai après avoir raccordé sa messagerie
-    # dans la console »
+def test_the_operator_is_told_to_offer_it_beside_the_mail_server_of_the_realm() -> None:
+    # Each platform says it in its own clause, beside its mail server, set by the same means
+    # (US-5620).
     mail = section(ISOLATED.read_text(encoding="utf-8"), "Le serveur de messagerie interne")
-    assert "« Realm settings »" in mail
-    # Each platform says it in its own clause, after the setting and before the application: once
-    # the mail server is set in the console.
     sentences = re.split(r"(?<=\.) ", mail)
     clauses = [clause for sentence in sentences for clause in sentence.split(" ; ")]
-    for setting in (f"`{VARIABLE}=true`", "`keycloak.resetPassword: true`"):
+    for setting, server in (
+        (f"`{VARIABLE}=true`", "à côté du serveur"),
+        ("`keycloak.resetPassword: true`", "à côté de `keycloak.smtp`"),
+    ):
         clause = next(found for found in clauses if setting in found)
-        assert "réglée dans la console" in clause[clause.index(setting) :], clause
+        assert server in clause[clause.index(setting) :], clause
 
 
 def held_by(
@@ -146,11 +146,14 @@ def test_the_administrator_of_master_not_made_stops_the_application_without_a_se
 
 
 def test_the_application_of_the_realm_fails_when_the_administrator_is_not_held() -> None:
-    # held is chained before the password and its failure sets outcome=1, tried again at the start.
+    # held is chained before the password, its failure sets outcome=1, tried again at the start;
+    # the mail server of the realm comes after (US-5620): its failure holds neither back.
     script = (KEYCLOAK / "realm-service.sh").read_text(encoding="utf-8")
     chained = "held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD"
     start = script.index(chained)
-    assert "|| outcome=1" in script[start : script.index("\n        fi", start)]
+    rest = script[start : script.index("\n        fi", start)]
+    assert "&& mailed || outcome=1" in rest
+    assert rest.index("set-password") < rest.index("mailed")
     assert script.index("config credentials") < start
 
 
@@ -162,9 +165,10 @@ def test_the_documentation_says_the_administrator_of_master_is_held_by_the_platf
     assert "recrée `admin` s'il manque" in said
     assert "`WATERFALL_KEYCLOAK_ADMIN_PASSWORD`" in said
     # #6796: the notice says which failure of the first application is tried again, and which
-    # stops it, and what the operator does then.
+    # stops it, and what the operator does then; US-5620 adds the mail server of the realm to them.
     assert "Une cause qui peut passer — Keycloak ou sa base injoignables" in said
     assert "Une cause durable — une valeur de `WATERFALL_KEYCLOAK_RESET_PASSWORD`" in said
+    assert "un réglage `WATERFALL_KEYCLOAK_SMTP_…` incomplet ou faux" in said
     assert "reste sans redémarrer" in said
     assert "up --detach --force-recreate keycloak-realm" in said
     # US-5060, PLD-05: the list of admission, and the 404 of every other path, however spelt.
@@ -195,14 +199,17 @@ UNREACHED = (
     "not connect to keycloak in 120 seconds: HTTP 400 Bad Request"
 )
 # A fake kcadm: it keeps the temporary administrator it signs in as, and lists it as the one client
-# of master that bears the prefix, so that the application can remove it.
+# of master that bears the prefix, so that the application can remove it; it journals its arguments,
+# and keeps the realm it is given on its input.
 FAKE_KCADM = """#!/bin/sh
+echo "$*" >> "$HERE/asked"
 case "$1 $2" in
     "config credentials")
         while [ "$1" != --client ]; do shift; done
         echo "$2" > "$HERE/own" ;;
     "get users") echo an-identifier ;;
     "get clients") echo "an-id,$(cat "$HERE/own")" ;;
+    "update realms/waterfall") cat > "$HERE/given" ;;
 esac
 exit 0
 """
@@ -221,10 +228,17 @@ class Service:
     """``realm-service.sh`` run over a fake Keycloak, in a folder of its own, by a plan of runs.
 
     The script is the one of the image, its commands of Keycloak and its marks under ``/tmp`` taken
-    to the folder, and the pause before a new try taken to none.
+    to the folder, and the pause before a new try taken to none. ``mail`` are the variables of the
+    mail server of the realm (US-5620).
     """
 
-    def __init__(self, tmp_path: Path, plan: list[str], reset: str = "false") -> None:
+    def __init__(
+        self,
+        tmp_path: Path,
+        plan: list[str],
+        reset: str = "false",
+        mail: dict[str, str] | None = None,
+    ) -> None:
         self.here = tmp_path
         script = (KEYCLOAK / "realm-service.sh").read_text(encoding="utf-8")
         for given, taken in {
@@ -238,6 +252,7 @@ class Service:
         files = {
             "realm-service": script,
             "trust-root.sh": (KEYCLOAK / "trust-root.sh").read_text(encoding="utf-8"),
+            "mail-server.sh": (KEYCLOAK / "mail-server.sh").read_text(encoding="utf-8"),
             "kcadm": FAKE_KCADM,
             "apply": FAKE_COMMAND,
             "plan": "".join(f"{line}\n" for line in plan),
@@ -255,6 +270,7 @@ class Service:
             "KEYCLOAK_USER": "admin",
             "KEYCLOAK_PASSWORD": "the-password-of-the-installation",
             "WATERFALL_KEYCLOAK_RESET_PASSWORD": reset,
+            **(mail or {}),
         }
 
     def once(self) -> subprocess.CompletedProcess[str]:

@@ -90,7 +90,8 @@ Puis :
    où PostgreSQL et le stockage objet gardent leurs données (`WATERFALL_DATABASE_CAPACITY_BYTES`,
    `WATERFALL_STORAGE_CAPACITY_BYTES`, sans lesquelles l'alerte d'un stockage plein ne pourrait pas
    apparaître), le serveur de messagerie des alertes s'il y en a un (`WATERFALL_ALERT_SMTP_HOST` et
-   les valeurs qui le suivent dans le modèle). Une réponse vide laisse la variable vide : Compose
+   les valeurs qui le suivent dans le modèle), celui des invitations et des liens de mot de passe
+   (`WATERFALL_KEYCLOAK_SMTP_HOST` et les valeurs qui le suivent). Une réponse vide laisse la variable vide : Compose
    arrête ensuite la plateforme en la nommant, si elle est requise. Une variable déjà posée dans
    l'environnement du script est prise sans question, même vide ; sans terminal, une valeur qui manque arrête le
    script, qui la nomme. Une valeur se demande sur l'annotation `#@ ask` au-dessus de sa variable, un
@@ -336,8 +337,7 @@ officiel :
    `-f compose.prod.yaml`**, depuis ce répertoire : `docker compose up --detach --wait`. Un `-f`
    l'emporte sur `COMPOSE_FILE` : un `up` qui le garde recrée Keycloak et Caddy hors du journal, et
    éteint la protection sans rien dire. Une commande qui nomme un autre fichier
-   (`compose.restore-test.yaml`) garde le sien ; celle qui ouvre la console de Keycloak les nomme
-   tous (« Administrer Keycloak »).
+   (`compose.restore-test.yaml`) garde le sien.
 
    ```sh
    docker compose up --detach --wait
@@ -452,13 +452,14 @@ que l'ingress du chart. Le chemin envoyé n'y passe qu'écrit en lettres, chiffr
 Tout autre chemin de `/auth/` répond 404, `/auth/admin` et `/auth/realms/master` compris, quelle que
 soit leur graphie — un `;`, son `%3B`, des `//`, une autre casse, des `..` derrière un préfixe admis,
 avec un `\`, un `%5C`, un `%00` ou un échappement doublé. Le royaume `waterfall` se règle par son
-fichier, que `keycloak-realm` applique à chaque démarrage ; un réglage fait à la main dans la
-console y revient.
+fichier, que `keycloak-realm` applique à chaque démarrage ; un réglage qu'il déclare et qu'on change à
+la main y revient.
 
 Si l'application du démarrage échoue, `keycloak-realm` en distingue la cause, qu'il dit. Une cause
 qui peut passer — Keycloak ou sa base injoignables, Keycloak qui redémarre — est réessayée toutes
 les dix secondes, et le journal le dit à chaque essai. Une cause durable — une valeur de
-`WATERFALL_KEYCLOAK_RESET_PASSWORD` autre que `true` ou `false`, un royaume que Keycloak refuse —
+`WATERFALL_KEYCLOAK_RESET_PASSWORD` autre que `true` ou `false`, un réglage
+`WATERFALL_KEYCLOAK_SMTP_…` incomplet ou faux, un royaume que Keycloak refuse —
 échouerait de nouveau de même : `keycloak-realm` le dit et reste sans redémarrer, son royaume non
 appliqué, donc jamais en bonne santé, et les services qui l'attendent ne démarrent pas. On corrige
 la cause, puis `docker compose -f compose.prod.yaml up --detach --force-recreate keycloak-realm`
@@ -467,55 +468,57 @@ la cause, puis `docker compose -f compose.prod.yaml up --detach --force-recreate
 Le compte `admin` de `master` et son mot de passe sont tenus par la plateforme. Keycloak ne le crée
 qu'à son premier démarrage, sur une base vide ; ensuite, chaque fois qu'il applique le royaume — à
 son démarrage et après une restauration —, `keycloak-realm` recrée `admin` s'il manque, supprimé
-dans la console ou absent d'une sauvegarde, avec son rôle `admin` de `master`, puis lui redonne le
-mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD` (US-5060). Un mot de passe changé dans la console
+à la main ou absent d'une sauvegarde, avec son rôle `admin` de `master`, puis lui redonne le
+mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD` (US-5060). Un mot de passe changé dans Keycloak
 revient donc à celui de `.env` : pour le changer, on le change dans `.env`, puis `docker compose -f
 compose.prod.yaml up --detach keycloak-realm`, qui applique de nouveau le royaume.
 
-Pour ouvrir la console quand même, le temps d'une intervention, une surcharge Compose locale
-publie Keycloak sur la seule boucle locale de la machine, et lui dit que sa console s'y trouve.
-Keycloak ne sert qu'en HTTPS, avec le certificat que l'autorité de la plateforme lui a émis, qui
-vaut aussi pour `localhost` (« Le chiffrement entre les services »). La surcharge s'écrit à côté
-des autres, sous le nom `compose.admin.yaml` par exemple :
+La messagerie du royaume se règle dans `.env` (« Le serveur de messagerie interne » de
+`docs/exploitation/reseau-isole.md`), jamais à la main : `keycloak-realm` la redonne au royaume chaque
+fois qu'il l'applique.
 
-```yaml
-services:
-  keycloak:
-    environment:
-      KC_HOSTNAME_ADMIN: https://localhost:8443/auth
-    ports:
-      - "127.0.0.1:8443:8443"
-```
+La console d'administration ne s'ouvre pas : elle se connecte auprès du royaume `master` à l'adresse
+publique, où Caddy ne le sert pas. Un autre réglage se fait sans navigateur, par `kcadm.sh`, la ligne
+de commande de Keycloak, dans le conteneur de `keycloak-realm`, qui tient déjà l'adresse interne de
+Keycloak, la racine de la plateforme et le mot de passe de `admin`. Y ouvrir un shell :
 
 ```sh
-docker compose -f compose.prod.yaml -f compose.admin.yaml up --detach --wait keycloak
+docker compose -f compose.prod.yaml exec keycloak-realm bash
 ```
 
-Sur une machine qui bannit des adresses (« Bannir une adresse »), la commande nomme aussi
-`compose.journald.yaml`, sans quoi Keycloak serait recréé hors du journal de la machine. Elle nomme de
-même, avant `compose.admin.yaml`, tout autre fichier que porte `COMPOSE_FILE` dans `.env`
-(`compose.override.yaml`, par exemple), qu'un `-f` écarterait :
+Puis, dans ce shell, préparer la session. Le mot de passe passe par l'environnement, jamais par une
+ligne de commande, et le jeton reste dans un répertoire à part, que la sortie du shell vide :
 
 ```sh
-docker compose -f compose.prod.yaml -f compose.journald.yaml -f compose.admin.yaml up --detach --wait keycloak
+TMPDIR=$(mktemp -d) && export TMPDIR
+trap 'rm -f "$TMPDIR/session" "$TMPDIR/realm-trust.p12"' EXIT
+JAVA_TOOL_OPTIONS=$(/opt/keycloak/bin/trust-root.sh) && export JAVA_TOOL_OPTIONS
+kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config "$TMPDIR/session"; }
+KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD kcadm config credentials --server "$KEYCLOAK_URL" --realm master --user "$KEYCLOAK_USER"
 ```
 
-Depuis un poste, un tunnel SSH y mène : `ssh -L 8443:127.0.0.1:8443 <machine>`, puis
-`https://localhost:8443/auth/admin/master/console/` dans le navigateur du poste — qui avertit,
-sauf si on y importe la racine de la plateforme, que donne `docker compose -f compose.prod.yaml cp
-caddy:/trust/root.crt .` —, avec
-l'utilisateur `admin` et le mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD`. L'intervention
-finie, Keycloak redémarre sans la surcharge, et le port se referme :
+`trust-root.sh` fait que `kcadm.sh` se fie à la racine de la plateforme, sans laquelle il refuserait le
+certificat de Keycloak. La session ouverte, lire et changer le royaume `waterfall` — ici, garder la
+trace des actions d'administration de Keycloak —, puis sortir :
 
 ```sh
-docker compose -f compose.prod.yaml up --detach --wait keycloak
+kcadm get realms/waterfall --fields adminEventsEnabled
+kcadm update realms/waterfall -s adminEventsEnabled=true
+exit
 ```
 
-Une machine qui bannit des adresses referme sans aucun `-f`, `COMPOSE_FILE` nommant ses fichiers :
+`/opt/keycloak/bin/kcadm.sh help` et `/opt/keycloak/bin/kcadm.sh help update` disent les autres
+commandes : sous leur nom entier, la fonction `kcadm` ajoutant la session, que l'aide refuse. La session
+expire après une demi-heure sans commande : on la rouvre en rejouant la dernière ligne de la préparation.
+Un secret ne s'écrit pas dans un `-s`, que la liste des processus montre : il se donne par l'entrée
+standard, `kcadm update <ressource> -m -f -`, qui lit l'extrait en JSON saisi ensuite, jusqu'à Ctrl-D,
+et le fond dans la ressource.
 
-```sh
-docker compose up --detach --wait keycloak
-```
+Un réglage que le fichier du royaume déclare (`deploy/keycloak/realm/waterfall.yaml` : la politique de
+mots de passe, le verrouillage, la durée des sessions, les clients de Waterfall) et la messagerie
+reviennent à leur valeur à la prochaine application, donc à chaque démarrage de `keycloak-realm` et
+après une restauration. Ceux qu'il ne déclare pas, un annuaire ou un fournisseur d'identité externe
+compris, restent ; une restauration, qui remplace la base de Keycloak, rend ceux de la sauvegarde.
 
 ## Mettre à jour
 
@@ -567,6 +570,33 @@ sa protection (« Bannir une adresse », « À chaque mise à jour »).
      `net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit : sans lui, elle perd sa route
      IPv6 quand la plateforme démarre.
 
+   Depuis la 0.4.0 ou une version plus ancienne, **si la messagerie du royaume a été réglée dans Keycloak**
+   (sa console ou son API), la reporter dans `.env` avant de relancer : `WATERFALL_KEYCLOAK_SMTP_HOST` et
+   les valeurs qui le suivent. `keycloak-realm` la redonne désormais au royaume, et l'en retire quand
+   `.env` n'en porte pas (`docs/exploitation/mise-a-jour.md`). Le réglage en place se lit, tant que la
+   montée n'est pas faite, par :
+
+   ```sh
+   docker compose -f compose.prod.yaml exec keycloak-realm bash -c '
+     export TMPDIR=$(mktemp -d) && trap "rm -rf $TMPDIR" EXIT
+     JAVA_TOOL_OPTIONS=$(/opt/keycloak/bin/trust-root.sh) && export JAVA_TOOL_OPTIONS
+     KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD /opt/keycloak/bin/kcadm.sh config credentials --config "$TMPDIR/session" \
+       --server "$KEYCLOAK_URL" --realm master --user "$KEYCLOAK_USER" &&
+     /opt/keycloak/bin/kcadm.sh get realms/waterfall --fields "smtpServer(*)" --config "$TMPDIR/session"
+   '
+   ```
+
+   Depuis la 0.3.0 ou une version plus ancienne, la commande dit d'abord que
+   `/opt/keycloak/bin/trust-root.sh` n'existe pas (« No such file or directory ») : c'est attendu,
+   l'image en place ne l'a pas et son Keycloak répond en HTTP ; la lecture se poursuit.
+
+   Keycloak y masque le mot de passe. La montée remplace ce réglage **en entier** : `.env` ne porte que
+   l'hôte, le port, l'expéditeur, TLS, l'utilisateur et son mot de passe. Le nom affiché
+   (`fromDisplayName`), l'adresse de réponse (`replyTo`, `replyToDisplayName`), l'expéditeur
+   d'enveloppe (`envelopeFrom`) et l'authentification par jeton (`authType` à `token` et les valeurs
+   `authToken…`) sont perdus, et ne sont pas pris en charge : réglés de nouveau à la main, ils
+   disparaissent à l'application suivante.
+
 5. Tirer les images et relancer :
 
    ```sh
@@ -603,7 +633,7 @@ tient de 0,6 à 1,2 Go.
 
 Le service `migrate` applique ensuite les migrations sous le rôle propriétaire avant que l'API, qui ne
 tient que le rôle du service, ne démarre (#701, WF-DAT-0140) ; `keycloak-realm` applique de
-nouveau le royaume de l'image, et un réglage changé à la main dans la console y revient.
+nouveau le royaume de l'image, et un réglage qu'il déclare, changé à la main, y revient.
 L'interruption dure le temps du redémarrage ; ce qu'une montée demande de plus (un arrêt, une
 reconnexion) est dit par la note de sa version, `docs/releases/<version>.md`, « Mise à jour depuis ».
 

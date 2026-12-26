@@ -104,6 +104,7 @@ paths = [
     "docs/measures/processes.json",
     "docs/recette/WF-EXP-0060-AAAA-MM-JJ.md",
     "docs/releases/0.4.0.md",
+    "docs/releases/0.4.1.md",
     "backend/pgdg.asc",
     "backend/src/waterfall/platform/metrics.py",
     "frontend/e2e/service/realm.ts",
@@ -254,6 +255,9 @@ paths = [
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
     "backend/tests/test_keycloak_*.py",
+    # « Administrer Keycloak », whose commands test_keycloak_mail_server.py plays as they are written
+    # (US-5620).
+    "deploy/compose/README.md",
     # The entrypoint of the directory, tried by make test-openldap, with its helpers and the guard of
     # the images it starts, which reads the manifest of the mirror.
     "tools/tests/test_openldap_entrypoint.py",
@@ -576,6 +580,7 @@ paths = [
     "tools/tests/test_rediscommand.py",
     "tools/tests/test_chartdrain.py",
     "tools/tests/test_chartcertificates.py",
+    "tools/tests/test_chartkeycloakmail.py",
     "tools/tests/test_charttransport.py",
     "tools/tests/test_alerts.py",
     "tools/tests/test_chartnotification.py",

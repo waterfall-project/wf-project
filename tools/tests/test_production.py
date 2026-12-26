@@ -200,9 +200,12 @@ def test_every_secret_comes_from_the_file_of_settings_and_none_has_a_default() -
     secrets = {name for name in VARIABLE.findall(text) if SECRET.search(name)} - NO_SECRET
     assert secrets
     defaulted = {name for name, _ in DEFAULTED.findall(text)}
-    # The password of the mail server of the alerts is wanted of a server that asks to sign in alone
-    # (US-2880).
-    assert secrets & defaulted == {"WATERFALL_ALERT_SMTP_PASSWORD"}
+    # The passwords of the mail servers, of the alerts (US-2880) and of the realm (US-5620), are
+    # wanted of a server that asks to sign in alone.
+    assert secrets & defaulted == {
+        "WATERFALL_ALERT_SMTP_PASSWORD",
+        "WATERFALL_KEYCLOAK_SMTP_PASSWORD",
+    }
     for name in secrets - defaulted:
         assert required(name) in text
 

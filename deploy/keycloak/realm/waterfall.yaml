@@ -24,9 +24,11 @@ loginWithEmailAllowed: true
 duplicateEmailsAllowed: false
 editUsernameAllowed: false
 # The password of a local account is set and reset by a link sent to its address (WF-ADM-0140). The
-# page of a forgotten password mails such a link: the deployment offers it, true, once the realm has
-# a mail server, which the operator sets in the console; false, the login page carries no link to
-# that page, and a habilitated user obtains the link from Waterfall instead (WF-CMP-0030, US-5060).
+# page of a forgotten password mails such a link: the deployment offers it, true, once it gives the
+# realm a mail server; false, the login page carries no link to that page, and a habilitated user
+# obtains the link from Waterfall instead (WF-CMP-0030, US-5060). The mail server is not declared here:
+# realm-service gives it to the realm after this file, from WATERFALL_KEYCLOAK_SMTP_* (US-5620), as
+# keycloak-config-cli would not carry every password whole, and may write a value it refuses in its log.
 resetPasswordAllowed: $(env:WATERFALL_KEYCLOAK_RESET_PASSWORD)
 rememberMe: false
 
