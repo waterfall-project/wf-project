@@ -878,7 +878,8 @@ def test_the_tools_family_wakes_on_what_node_loads_in_the_server_of_the_browser(
 
 
 # The directories the tests of the tools go through, which `testreadings.py` does not follow: the
-# test, what it writes, and a file it would read there, there already or not (#7385).
+# test, what it writes, and a file it would read there, there already or not (#7385). The guard sees
+# only the directories declared here by hand: a new one a test goes through is not noticed.
 GONE_THROUGH = [
     ("test_exporters.py", '"migrations" / "versions"', "migrations/versions/9999_added.py"),
     ("test_data_origin.py", '"waterfall" / "witness"', "witness/added.py"),
@@ -904,7 +905,9 @@ def test_the_tools_family_wakes_on_the_directories_its_tests_go_through() -> Non
     assert [path for path in sorted(read) if not wakes(declaration, tools, path)] == []
 
 
-# What a file of the front reads out of frontend/ by a path written in several pieces.
+# What a file of the front reads out of frontend/ by a path written in several pieces. These are
+# declared by hand, and `read_by_the_front` sees only a path written in one piece: a new reading in
+# pieces is not noticed.
 READ_IN_PIECES = {
     "frontend/src/help/help.test.ts": ("docs/spec/waterfall-spec.md",),
     "frontend/src/components/ui/color-tint.test.ts": ("fixtures/planning/label_ink_cases.json",),

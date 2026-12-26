@@ -4396,8 +4396,9 @@ Makefile, `ci.yml`, the declaration itself and the code that reads it — wakes 
 family. The declaration is judged by what changes in it (US-5580): compared with the one at the merge
 base, it wakes only the families whose table changes, and `tools`, whose tests hold it. It wakes them
 all when `shared` or a common rule (`generated`, `tests`, `exceptions`) changes, when a family is gone
-or renamed, and when the earlier declaration is absent or no longer reads; a comment or the order of
-the paths wakes `tools` alone. The rest of the tools wakes the families that use them: each names
+or renamed, and when the earlier declaration is absent or no longer reads. A comment, or the order of
+the paths of a family or of `shared`, wakes only `tools`, and `repo`, which always runs; the order in
+`generated`, `tests` and `exceptions` does count, and wakes every family. The rest of the tools wakes the families that use them: each names
 among its paths its workflow, the local actions it takes, the modules of `wftools` its checks run,
 the thresholds, the tolerances and the rules they read, and the files its tests compare.
 `tools/tests/test_families.py` holds them against the Makefile, the workflows and the

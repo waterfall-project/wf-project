@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the selection of families from a change."""
 
+import ast
 import dataclasses
-import re
 import subprocess
 from typing import TYPE_CHECKING
 
@@ -461,15 +461,52 @@ def test_no_change_of_the_declaration_weakens_a_check_without_waking_the_family_
     assert taken == {None, *(family.name for family in before.families)}
 
 
+def family_accesses(root: Path) -> set[str]:
+    """Return every access to `families` or `touched` in the code of the tools under a root.
+
+    Each as `file: expression`, whatever the object is called; `getattr` by name is not seen.
+    """
+    sources = [*root.glob("tools/src/**/*.py"), *root.glob("docs/*/tools/**/*.py")]
+    return {
+        f"{source.relative_to(root).as_posix()}: {ast.unparse(node)}"
+        for source in sources
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Attribute) and node.attr in {"families", "touched"}
+    }
+
+
+# Every access of the code of the tools: the selection, the reader of the declaration, and the
+# families of an EPIC or of a requirement, which are not those of the declaration.
+FAMILY_ACCESSES = {
+    "tools/src/wftools/changes.py: dataclasses.replace(declaration, shared=()).touched",
+    "tools/src/wftools/changes.py: declaration.families",
+    "tools/src/wftools/coverage.py: epic.families",
+    "tools/src/wftools/coverage.py: result.families",
+    "tools/src/wftools/coverage.py: self.families",
+    "tools/src/wftools/paths.py: before.families",
+    "tools/src/wftools/paths.py: declaration.families",
+    "tools/src/wftools/paths.py: self.families",
+    "tools/src/wftools/roadmap.py: epic.families",
+}
+
+
 @pytest.mark.story("US-5580")
 def test_only_the_selection_and_the_common_rules_are_read_from_the_declaration() -> None:
     # [US-5580] A check that read the families of the declaration would rely on the table of each,
     # whose change wakes that one alone: only the selection does, and the tests of the tools.
-    readers = {
-        path.stem
-        for path in (REPOSITORY / "tools" / "src" / "wftools").glob("*.py")
-        if re.search(
-            r"(?:declaration|paths\.read\(\))\.families\b", path.read_text(encoding="utf-8")
-        )
+    assert family_accesses(REPOSITORY) == FAMILY_ACCESSES
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("module", ["tools/src/wftools/fake.py", "docs/spec/tools/fake.py"])
+def test_a_reading_of_the_families_through_another_name_is_seen(
+    tmp_path: Path, module: str
+) -> None:
+    (tmp_path / module).parent.mkdir(parents=True)
+    (tmp_path / module).write_text(
+        "declared = paths.read()\nnames = declared.families\nwoken = declared.touched([])\n"
+    )
+    assert family_accesses(tmp_path) == {
+        f"{module}: declared.families",
+        f"{module}: declared.touched",
     }
-    assert readers == {"changes", "paths"}

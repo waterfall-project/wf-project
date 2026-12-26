@@ -7,8 +7,9 @@
 #   the families it touches (US-0310); `always` families run whatever changed.
 # - `shared`: paths every family depends on; touching one runs them all, but for this file, which is
 #   judged by what it declares: a change of it runs the families whose table changed, and those whose
-#   paths name it. It runs them all when `shared` or a table below changed, when a family is gone or
-#   renamed, or when the declaration the change starts from does not read (`wftools.changes`, US-5580).
+#   paths name it. It runs them all when `shared`, `generated`, `tests` or `exceptions` changed, when a
+#   family is gone or renamed, or when the declaration the change starts from does not read
+#   (`wftools.changes`, US-5580).
 # - `generated`: paths a tool writes, with the command that writes them. They are left out
 #   of the size of a lot and of the size limit of a source file (US-0050, US-0310).
 # - `tests`: paths that hold tests, by family, told apart from production code in the size
