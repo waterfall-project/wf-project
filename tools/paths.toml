@@ -80,9 +80,6 @@ paths = [
     # and a pattern of paths cannot be finer. Moving that check into a family of the front is
     # dismissed: it runs only in the full tier, where this one runs in the fast tier.
     "frontend/e2e/**/*.spec.ts",
-    # What the check of the production image of the front removes one by one (test_frontimage.py).
-    "frontend/src/startup.ts",
-    "frontend/src/session/settings.ts",
     # The files their tests compare to those of the platforms and to the tools, one by one, found by
     # tools/tests/test_families.py (US-5580): the pages of the exploitation, the measure the limits
     # of memory come from, that of the version and its notes, the template of a record, the metrics
@@ -105,6 +102,9 @@ paths = [
     "frontend/e2e/service/realm.ts",
     "frontend/pnpm-workspace.yaml",
     "frontend/src/metrics/front-metrics.ts",
+    # What the check of the production image of the front removes one by one (test_frontimage.py).
+    "frontend/src/startup.ts",
+    "frontend/src/session/settings.ts",
 ]
 target = "check-repo-tools"
 
