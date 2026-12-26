@@ -40,6 +40,11 @@ remet, puis ses rôles lui sont attribués (« Le serveur de messagerie interne 
 `docs/exploitation/mise-a-jour.md`, et la note de la version (`docs/releases/<version>.md`) dit ce
 qu'une montée demande de plus.
 
+Une machine dont `.env` porte `COMPOSE_FILE` — elle monte un partage pour la copie externe, ou bannit
+des adresses — tape les commandes de cette notice sans `-f compose.prod.yaml` : un `-f` l'emporte sur
+`COMPOSE_FILE`, et un `up` qui le garde recrée des services sans ce que les autres fichiers posent
+(`docs/exploitation/copie-externe.md`).
+
 ## Installer
 
 Il faut :
@@ -709,8 +714,9 @@ tout le projet cinq fois, 1 277,6 Mo à un processus, environ 674 Mo par process
 pas la crête aux volumes d'US-2970, qui n'a jamais été relevée. **La crête du worker n'a jamais été
 mesurée : elle est estimée à celle d'un processus de l'API.** Pour les régler : avec *n* processus,
 donner à l'API *n* × (674 + 907) × 1,25 Mio (3 Gio à un processus) ; sous Compose, un fichier posé
-par-dessus (`-f`) change `mem_limit` ; dans le chart, `api.resources` et `worker.resources`. Pour
-les mesurer de nouveau : la plateforme chargée du projet de référence, *N* utilisateurs qui lisent
+par-dessus (`-f`, ou `COMPOSE_FILE` si `.env` en porte un) change `mem_limit` ; dans le chart,
+`api.resources` et `worker.resources`. Pour les mesurer de nouveau : la plateforme chargée du
+projet de référence, *N* utilisateurs qui lisent
 tout le projet cinq fois (`make measure WATERFALL_API_PROCESSES=<n>`), la mémoire du conteneur lue
 par `docker stats` (sans le cache de pages) toutes les trois secondes, la crête d'un processus étant
 la plus haute lecture divisée par *n* ; la lecture d'un classeur seule se mesure par
@@ -1117,7 +1123,8 @@ scp -r docs/api/waterfall.mock.json deploy/compose/{compose.demo.yaml,Caddyfile.
 
 Sur la machine, le DNS de `demo.waterfall-project.pro` pointant déjà vers elle (A et AAAA), et Docker
 Engine en 27.0 ou plus récent — un plus ancien demande `WATERFALL_IPV6=false` dans `.env`, et un
-enregistrement `A` seul — :
+enregistrement `A` seul. Si le noyau de la machine lit lui-même les annonces de son routeur IPv6,
+poser d'abord `accept_ra=2` (« L'IPv6 », ci-dessus) — :
 
 ```sh
 cd ~/waterfall-demo
@@ -1153,7 +1160,10 @@ Changer le mot de passe : un nouveau hash dans `.env`, puis `up --detach` recré
 
 Une démonstration installée avant la 0.4.1 reçoit l'IPv6 en remplaçant `compose.demo.yaml`, puis par le
 même `up --detach --wait`, qui recrée Caddy ; l'ancien réseau reste, vide, et
-`docker network rm waterfall-demo_default` le retire.
+`docker network rm waterfall-demo_default` le retire. **Avant ce `up`**, vérifier que Docker Engine est
+en 27.0 ou plus récent (`docker version`) — sinon le mettre à jour, ou écrire `WATERFALL_IPV6=false`
+dans `.env` — et, sur une machine dont le noyau lit lui-même les annonces de son routeur IPv6, poser
+`net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit : sans lui, elle perd sa route IPv6.
 
 ### Ouvrir la démonstration au public
 

@@ -185,6 +185,24 @@ def test_fail2ban_starts_after_docker_and_does_without_it() -> None:
     assert f"{given} /etc/systemd/system/fail2ban.service.d/\n" in notice
 
 
+OVERRIDING = "docker compose -f compose.prod.yaml"
+RULE = re.compile(r"dont `\.env` porte `COMPOSE_FILE`.{0,200}?sans `-f compose\.prod\.yaml`")
+NOTICES = [*sorted((REPOSITORY / "docs/exploitation").glob("*.md")), COMPOSE / "README.md"]
+
+
+def test_a_page_that_types_the_compose_file_says_first_when_not_to() -> None:
+    """#7462: a ``-f`` overrides ``COMPOSE_FILE``, which a share or a ban put in ``.env``."""
+    typing: list[str] = []
+    for page in NOTICES:
+        text = " ".join(page.read_text(encoding="utf-8").split())
+        if OVERRIDING in text:
+            typing.append(page.name)
+            said = RULE.search(text)
+            assert said, page
+            assert said.start() < text.index(OVERRIDING), page
+    assert {"README.md", "anonymisation.md", "mise-a-jour.md", "reseau-isole.md"} <= set(typing)
+
+
 def adapt(caddyfile: Path, setting: str | None) -> subprocess.CompletedProcess[str]:
     """Adapt a Caddyfile by the image of the Compose; ``None``, the setting is absent."""
     given = LOCAL if setting is None else {**LOCAL, SETTING: setting}
