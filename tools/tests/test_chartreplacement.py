@@ -16,7 +16,7 @@ from wftools import chartload, chartreplacement, upgradeknown
 from wftools.chartload import LED_TO_SIGN_IN, Tally
 from wftools.chartreplacement import Look, Window
 from wftools.charttrial import Tools, Trial
-from wftools.chartupgrade import Upgrade
+from wftools.chartupgrade import ADMIN, Upgrade
 from wftools.chartversion import Version
 from wftools.production import Browser, Platform, ProductionError
 from wftools.upgradeknown import Known
@@ -365,7 +365,7 @@ def test_the_time_the_old_pod_stays_listed_is_not_counted_as_unserved(
     looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "b", "") for at in range(1, 16)]
     looks += [a_redis_seen(16.0, {"b": NEW}, "b", ""), a_redis_seen(17.0, {"b": NEW}, "b", "b")]
     windows = chartreplacement.windows_of(looks)
-    assert windows == [Window("redis", 0.0, 17.5, 1.5, 1.5, lingered=15.0)]
+    assert windows == [Window("redis", 0.0, 17.5, 1.5, 1.5, lingered=15.0, alone_after=15.0)]
     held = tally((f"{DOWN}cache", 16.1, 16.2), (f"{DOWN}cache", 17.6, 17.7))
     kept = chartreplacement.admit(held, windows, "the upgrade")
     assert kept.failed == [f"{DOWN}cache"]
@@ -391,6 +391,36 @@ def test_an_old_pod_listed_past_its_grace_admits_nothing_and_is_named(
         "ready, 40 at most: no refusal is admitted"
     ) in said
     assert "its Service reached" not in said
+
+
+@pytest.mark.story("US-5590")
+@pytest.mark.parametrize(
+    ("gone", "said_of_it"),
+    [
+        (3, "the new one was no longer ready once alone: no other pod of redis was listed 2.0 s "),
+        (45, "another pod of redis stayed listed 44.0 s after the endpoint of the new one"),
+    ],
+    ids=["the old one gone at once", "the old one listed past its grace"],
+)
+def test_a_refusal_names_the_old_pod_only_for_the_time_it_stayed_listed(
+    capsys: pytest.CaptureFixture[str], gone: int, said_of_it: str
+) -> None:
+    # #7405: the new endpoint is ready at 1.0, the old pod gone at ``gone``, the new one not ready
+    # from there to 60.0. Refused either way, past 40 s from 1.0 to the new pod ready and alone.
+    looks = [a_redis_seen(0.0, {"a": OLD}, "a", "a")]
+    looks += [a_redis_seen(1.0, {"a": OLD, "b": NEW}, "b", "")]
+    looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "", "") for at in range(2, gone)]
+    looks += [a_redis_seen(float(at), {"b": NEW}, "", "") for at in range(gone, 60)]
+    looks.append(a_redis_seen(60.0, {"b": NEW}, "b", "b"))
+    windows = chartreplacement.windows_of(looks)
+    assert windows == [Window("redis", 0.0, 60.5, 1.5, 0.5, lingered=gone - 1.0, alone_after=59.0)]
+    held = tally((f"{DOWN}cache", 30.0, 30.1))
+    kept = chartreplacement.admit(held, windows, "the upgrade")
+    assert kept.failed == held.failed
+    said = capsys.readouterr().out
+    assert said_of_it in said
+    assert "40 at most: no refusal is admitted" in said
+    assert ("stayed listed" in said) is (gone > 40)
 
 
 @pytest.mark.story("US-5510")
@@ -558,19 +588,30 @@ class Replaced:
         return 0, json.dumps({"items": [pod]})
 
 
+@dataclass(frozen=True)
+class Requests:
+    """What the requests held say, in order, through a passage and after its replacement."""
+
+    passed: int = chartload.LEAST
+    """Those that succeed first, during the passage."""
+    before: tuple[str, ...] = ()
+    """The failures of the passage that come before the refusals."""
+    refused: int = 1
+    """The refusals of the component, during the replacement."""
+    after: str | tuple[str | None, ...] | None = None
+    """While the trial waits after the replacement: the failure of each of ``chartload.LEAST``
+    requests when a text; when several, those of the first ones, in order, the others succeeding,
+    ``chartload.LEAST`` in all at least."""
+
+
 def under_load(
     cluster: Replaced,
     folder: Path,
     monkeypatch: pytest.MonkeyPatch,
-    *,
-    passed: int = chartload.LEAST,
-    after: str | None = None,
+    requests: Requests | None = None,
 ) -> None:
-    """Run a passage that replaces the pod, a request refused meanwhile.
-
-    ``passed`` requests are held through it, then ``chartload.LEAST`` while the trial waits after
-    the replacement, each of them failing with ``after`` when one is given.
-    """
+    """Run a passage that replaces the pod, some requests refused meanwhile."""
+    sent = requests or Requests()
     held = Tally()
 
     @contextmanager
@@ -582,15 +623,18 @@ def under_load(
 
     def passage() -> None:
         now = time.monotonic()
-        for _ in range(passed):
+        for _ in range(sent.passed):
             held.record(None)
-        held.record(f"{DOWN}{cluster.refused}", now, now)
+        for failure in (*sent.before, *[f"{DOWN}{cluster.refused}"] * sent.refused):
+            held.record(failure, now, now)
         cluster.uid = "b"
 
     def wait(_seconds: float) -> None:
-        for _ in range(chartload.LEAST):
+        after = sent.after
+        several = after if isinstance(after, tuple) else (after,) * chartload.LEAST
+        for failure in (*several, *[None] * (chartload.LEAST - len(several))):
             now = time.monotonic()
-            held.record(after, now, now)
+            held.record(failure, now, now)
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
     monkeypatch.setattr(Trial, "sender", no_sender)
@@ -648,14 +692,16 @@ def test_a_refusal_of_a_request_held_after_the_replacement_fails_the_trial(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     with pytest.raises(ProductionError, match="50 of 101 requests failed"):
-        under_load(Replaced("postgres:old"), tmp_path, monkeypatch, after=f"{DOWN}database")
+        under_load(
+            Replaced("postgres:old"), tmp_path, monkeypatch, Requests(after=f"{DOWN}database")
+        )
 
 
 def test_the_requests_held_after_the_replacement_are_not_those_of_the_passage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     with pytest.raises(ProductionError, match="only 1 requests were held through the passage"):
-        under_load(Replaced("postgres:old"), tmp_path, monkeypatch, passed=0)
+        under_load(Replaced("postgres:old"), tmp_path, monkeypatch, Requests(passed=0))
 
 
 @pytest.mark.requirement("WF-EXP-0030-A")
@@ -681,24 +727,132 @@ class ReplacedRedis(Replaced):
         return code, json.dumps({"items": [item]})
 
 
-@pytest.mark.story("US-5110")
-def test_the_refusals_of_the_window_are_admitted_before_the_entry_judges_what_remains(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    # The other order fails here: the entry would take the refusal of the cache as its own, and
-    # rebuild the tally without the times the window is read against.
-    def signed_in(*_: object) -> None:
-        return None
+LOST = f"{LED_TO_SIGN_IN}: 307 /login"
+CACHE = f"{DOWN}cache"
+ENTRY = Known("0.4.0", "redis", "#1", "the command of Redis changes")
+
+
+@pytest.fixture
+def signed(monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """Stand in for the signing in again, and hold whom it signed in."""
+    again: list[object] = []
+
+    def signed_in(*asked: object) -> None:
+        again.append(asked[-1])
 
     monkeypatch.setattr(upgradeknown, "sign_in_again", signed_in)
-    lost = f"{LED_TO_SIGN_IN}: 307 /login"
-    entry = Known("0.4.0", "redis", "#1", "the command of Redis changes")
-    under_load(
-        ReplacedRedis("redis:old", refused="cache", known=(entry,)),
-        tmp_path,
-        monkeypatch,
-        after=lost,
-    )
+    return again
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.story("US-5110")
+def test_the_entry_of_redis_alone_judges_the_refusals_of_its_window(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    signed: list[object],
+) -> None:
+    cluster = ReplacedRedis("redis:old", refused="cache", known=(ENTRY,))
+    under_load(cluster, tmp_path, monkeypatch, Requests(after=(LOST, LOST)))
+    said = capsys.readouterr().out
+    assert (
+        "the upgrade replaced the pod of redis for a new image: its window admits no refusal, "
+        "tools/upgrade-known.toml judges them all"
+    ) in said
+    assert "requests refused with" not in said
+    assert "and 1 of 1 that said the cache unavailable" in said
+    assert signed == [ADMIN]
+
+
+@pytest.mark.story("US-5590")
+@pytest.mark.parametrize(
+    ("requests", "admitted"),
+    [
+        (Requests(refused=1500, after=(CACHE,) * 900 + (LOST,) * 1000), False),
+        (Requests(refused=2400, after=(LOST,) * 1000), False),
+        (Requests(), False),
+        (Requests(before=(LOST,) * 3), False),
+        (Requests(refused=100, after=(CACHE,) * 900 + (LOST,) * 1000), False),
+        (Requests(refused=99, after=(CACHE,) * 900 + (LOST,) * 1000), True),
+    ],
+    ids=[
+        "the example of #7284",
+        "all in the window",
+        "no session lost",
+        "after the last session lost",
+        "as many as the sessions lost",
+        "one under the sessions lost",
+    ],
+)
+def test_the_window_and_the_entry_admit_no_more_than_the_entry_alone(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    signed: list[object],
+    requests: Requests,
+    *,
+    admitted: bool,
+) -> None:
+    cluster = ReplacedRedis("redis:old", refused="cache", known=(ENTRY,))
+    if admitted:
+        under_load(cluster, tmp_path, monkeypatch, requests)
+    else:
+        with pytest.raises(ProductionError, match=r"requests failed.*;cache"):
+            under_load(cluster, tmp_path, monkeypatch, requests)
+    assert signed == ([ADMIN] if admitted else [])
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.story("US-5110")
+def test_a_refusal_of_the_cache_after_the_window_and_the_last_session_lost_fails_the_trial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, signed: list[object]
+) -> None:
+    cluster = ReplacedRedis("redis:old", refused="cache", known=(ENTRY,))
+    with pytest.raises(ProductionError, match=r"1 of 101 requests failed.*;cache"):
+        under_load(cluster, tmp_path, monkeypatch, Requests(after=(LOST, LOST, CACHE)))
+    assert signed == []
+
+
+@pytest.mark.story("US-4860")
+def test_without_an_entry_of_redis_its_window_admits_its_refusals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    under_load(ReplacedRedis("redis:old", refused="cache"), tmp_path, monkeypatch)
     said = capsys.readouterr().out
     assert "1 of 101 requests refused with WATERFALL_COMPONENT_UNAVAILABLE;cache" in said
     assert "101 requests were held through the upgrade, none failed but the 1 admitted" in said
+
+
+@dataclass
+class ReplacedBoth(Replaced):
+    """PostgreSQL for a new image, and Redis made anew: a pod of each."""
+
+    def read(self, command: list[str]) -> tuple[int, str]:
+        code, output = super().read(command)
+        if "exec" in command:
+            return code, output
+        if "endpointslices" in command:
+            refs = [{"targetRef": {"uid": uid}} for uid in (self.uid, f"redis-{self.uid}")]
+            return code, json.dumps({"items": [{"endpoints": refs}]})
+        labels = {chartload.COMPONENT: "redis", upgradeknown.TEMPLATES["redis"]: self.uid}
+        redis: dict[str, Any] = {
+            "metadata": {"uid": f"redis-{self.uid}", "name": "redis", "labels": labels},
+            "spec": {"containers": [{"image": f"redis:{self.uid}"}]},
+            "status": {"phase": "Running"},
+        }
+        return code, json.dumps({"items": [*json.loads(output)["items"], redis]})
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.story("US-5590")
+def test_the_refusals_of_the_database_its_window_admits_do_not_count_against_the_sessions_lost(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    signed: list[object],
+) -> None:
+    cluster = ReplacedBoth("postgres:old", known=(ENTRY,))
+    under_load(cluster, tmp_path, monkeypatch, Requests(before=(CACHE,), after=(LOST, LOST)))
+    said = capsys.readouterr().out
+    assert "1 of 102 requests refused with WATERFALL_COMPONENT_UNAVAILABLE;database" in said
+    assert "redis for a new image: its window admits no refusal" in said
+    assert signed == [ADMIN]
