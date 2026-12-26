@@ -253,6 +253,30 @@ def test_the_notices_say_the_setting_and_no_longer_promise_the_console() -> None
     assert read_in_the_container(said) == read_in_the_container(section(compose, "Mettre à jour"))
 
 
+def test_no_page_of_the_operator_sends_to_the_console_and_each_deployment_has_its_way() -> None:
+    # #7478: the console opens on no deployment, and each gesture is given by kcadm.sh.
+    pages = REPOSITORY / "docs" / "exploitation"
+    for page in (
+        "anonymisation.md",
+        "desactiver-une-personne-de-l-annuaire.md",
+        "rattacher-une-personne-de-l-annuaire.md",
+    ):
+        written = (pages / page).read_text(encoding="utf-8")
+        assert "(administrer-keycloak.md)" in written, page
+        for screen in ("dans la console", "« Users »", "« User federation »", "« Credentials »"):
+            assert screen not in written, page
+    way = (pages / "administrer-keycloak.md").read_text(encoding="utf-8")
+    readme = (COMPOSE / "README.md").read_text(encoding="utf-8")
+    opening = "docker compose -f compose.prod.yaml exec keycloak-realm bash\n"
+    assert opening in way
+    assert opening in readme
+    # Under Kubernetes, the container of the image of Keycloak that stays, beside the restoration.
+    assert "kubectl exec -it deployment/<installation>-restore -c realm -- bash\n" in way
+    chart = REPOSITORY / "deploy" / "helm" / "waterfall" / "templates" / "restore.yaml"
+    staying = '- name: realm image: {{ include "waterfall.image" (list . "keycloak") }}'
+    assert staying in " ".join(chart.read_text(encoding="utf-8").split())
+
+
 def read_in_the_container(notice: str) -> str:
     """Return the script of the ``bash -c`` by which a section of a notice reads the mail server."""
     (script,) = re.findall(r"bash -c '([^']*)'", notice)
