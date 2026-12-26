@@ -38,7 +38,6 @@ the table replaces it.
 """
 
 import argparse
-import fcntl
 import json
 import os
 import re
@@ -47,7 +46,7 @@ import sys
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, NoReturn, cast
 
-from wftools.heavyturns import runtime_directory
+from wftools.heavyturns import lock_waiting, runtime_directory
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
@@ -100,14 +99,17 @@ def lock_path(environment: Mapping[str, str], issue: int) -> Path:
 
 @contextmanager
 def locked(path: Path) -> Generator[None]:
-    """Hold the exclusive lock of an issue, waiting for whoever has it."""
+    """Hold the exclusive lock of an issue, waiting for whoever has it; say once when it waits.
+
+    A signal received while it waits is handled at once (``heavyturns.lock_waiting``, US-5590).
+    """
+    reason = f"The tracking table is being written by another call (lock {path.name}); waiting."
     try:
-        descriptor = os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        descriptor, _ = lock_waiting(path, reason, said=False)
     except OSError as error:
-        message = f"cannot open the lock {path}: {error.strerror}"
+        message = f"cannot take the lock {path}: {error.strerror}"
         raise TrackingError(message) from error
     try:
-        fcntl.flock(descriptor, fcntl.LOCK_EX)
         yield
     finally:
         os.close(descriptor)

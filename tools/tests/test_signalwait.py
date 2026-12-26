@@ -24,10 +24,11 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from wftools import heavyturns, signalwait, slots
+from wftools import heavyturns, signalwait, slots, tracking
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from contextlib import AbstractContextManager
     from pathlib import Path
 
 NEVER = 1000.0
@@ -177,6 +178,117 @@ def test_a_sigint_just_before_the_wait_for_the_lock_does_not_wait_for_it(
         assert heavyturns.lock_free(again), "nothing keeps the lock"
     finally:
         os.close(again)
+
+
+def services_lock(directory: Path) -> AbstractContextManager[None]:
+    return slots.services_locked({"WATERFALL_RUNTIME_DIR": str(directory)}, 1)
+
+
+def tracking_lock(directory: Path) -> AbstractContextManager[None]:
+    return tracking.locked(directory / "waterfall-tracking-7.lock")
+
+
+LOCKS = [
+    pytest.param(services_lock, "waterfall-test-services.1.lock", "of slot 1", id="services"),
+    pytest.param(slots.locked, slots.REGISTER_LOCK, "register of the slots", id="register"),
+    pytest.param(tracking_lock, "waterfall-tracking-7.lock", "tracking table", id="tracking"),
+]
+"""The other waits for a lock: how it is taken, its file, what the wait says."""
+
+
+@pytest.mark.story("US-5590")
+@pytest.mark.parametrize(("take", "name", "reason"), LOCKS)
+def test_a_sigint_just_before_these_waits_does_not_wait_for_the_lock(
+    striker: Striker,
+    tmp_path: Path,
+    take: Callable[[Path], AbstractContextManager[None]],
+    name: str,
+    reason: str,
+) -> None:
+    """[US-5590] (#7407): the interruption comes while another still holds the lock."""
+    path = tmp_path / name
+    holder = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    freed = threading.Event()
+
+    def free() -> None:
+        freed.set()
+        fcntl.flock(holder, fcntl.LOCK_UN)
+
+    bound = threading.Timer(BOUND, free)
+    bound.start()
+    try:
+        striker.strike(signal.SIGINT)
+        with pytest.raises(KeyboardInterrupt), take(tmp_path):
+            pytest.fail(f"the lock was taken while held: {reason}")
+        assert striker.sent == [signal.SIGINT], "the signal came in the window"
+        assert not freed.is_set(), "the signal was handled only once the lock was free"
+    finally:
+        bound.cancel()
+        bound.join()
+        os.close(holder)
+
+
+@pytest.mark.story("US-5590")
+@pytest.mark.parametrize(("take", "name", "reason"), LOCKS)
+def test_these_waits_say_their_reason_once_then_hold_the_lock(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    take: Callable[[Path], AbstractContextManager[None]],
+    name: str,
+    reason: str,
+) -> None:
+    """[US-5590] (#7407): several steps of waiting, one message, then the lock taken and freed."""
+    holder = os.open(tmp_path / name, os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    steps: list[int] = []
+
+    def step(pipe: int, **_timing: float) -> None:
+        steps.append(pipe)
+        if len(steps) == 3:
+            fcntl.flock(holder, fcntl.LOCK_UN)
+
+    bound = threading.Timer(BOUND, fcntl.flock, (holder, fcntl.LOCK_UN))
+    bound.start()
+    other = heavyturns.open_lock(tmp_path / name)
+    try:
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(signalwait, "pause", step)
+            with take(tmp_path):
+                assert not heavyturns.lock_free(other), "the lock is held"
+        assert heavyturns.lock_free(other), "nothing keeps the lock"
+    finally:
+        bound.cancel()
+        bound.join()
+        os.close(holder)
+        os.close(other)
+    assert len(steps) == 3, "three steps of waiting, the lock freed at the third"
+    assert capsys.readouterr().err.count(reason) == 1
+
+
+@pytest.mark.story("US-5590")
+def test_an_error_while_waiting_for_the_tracking_lock_is_not_said_as_one_of_opening_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """[US-5590] (#7407): the error of a step of the wait names the lock it could not take."""
+    path = tmp_path / "waterfall-tracking-7.lock"
+
+    def failing(*_given: object, **_named: object) -> None:
+        raise OSError(errno.EIO, os.strerror(errno.EIO))
+
+    monkeypatch.setattr(signalwait, "pause", failing)
+    holder = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    bound = threading.Timer(BOUND, fcntl.flock, (holder, fcntl.LOCK_UN))
+    bound.start()
+    try:
+        with pytest.raises(tracking.TrackingError) as raised, tracking.locked(path):
+            pytest.fail("the lock was taken while held")
+    finally:
+        bound.cancel()
+        bound.join()
+        os.close(holder)
+    assert str(raised.value) == f"cannot take the lock {path}: {os.strerror(errno.EIO)}"
 
 
 @pytest.mark.story("US-5590")

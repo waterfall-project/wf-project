@@ -8,8 +8,9 @@ nothing: its handler runs once the call returns, which may be never (#7280). Her
 C writes a byte in a pipe as soon as the signal comes (``signal.set_wakeup_fd``), and the wait is
 a ``select`` that watches this pipe: a signal received before it makes it return at once.
 
-``slots.py`` and ``heavyturns.py`` use it; as they do, this module depends on the standard library
-alone, for the ``back`` job of the chain runs ``slots.py`` as a script, this module beside it.
+``slots.py`` and ``heavyturns.py`` use it, ``tracking.py`` through the latter. As the first two,
+this module depends on the standard library alone, for the ``back`` job of the chain runs
+``slots.py`` as a script, this module beside it.
 """
 
 import os

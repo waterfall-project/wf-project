@@ -904,7 +904,7 @@ ses lecteurs, `repo`, `tools` et `contract` : 11,6 familles par lot, contre 12,9
 
 ## US-5590 — Les outils des livreurs ne se marchent plus dessus
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #6726, #7280, #7284, #7374, #7375, #7405, #7407
 - **opérations** : aucune
 - **issue** : #7368
