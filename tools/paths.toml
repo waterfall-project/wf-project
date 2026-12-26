@@ -262,6 +262,7 @@ paths = [
     # the images it starts, which reads the manifest of the mirror.
     "tools/tests/test_openldap_entrypoint.py",
     "tools/tests/dockerdaemon.py",
+    "tools/tests/generation.py",
     "tools/tests/imageguard.py",
     "tools/src/wftools/mirror.py",
     "tools/src/wftools/registry.py",
@@ -601,6 +602,7 @@ paths = [
     "tools/tests/conftest.py",
     "tools/tests/dashboards.py",
     "tools/tests/dockerdaemon.py",
+    "tools/tests/generation.py",
     "tools/tests/imageguard.py",
     "tools/src/wftools/mirror.py",
     "tools/src/wftools/registry.py",
