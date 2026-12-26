@@ -231,6 +231,7 @@ def test_the_question_is_planned_by_the_index_without_compilation_and_gives_the_
     assert (planned, after) == ([("off", "off", "off")], ("on", "on", "on"))
 
 
+@pytest.mark.story("US-5520")
 @pytest.mark.requirement("WF-REF-0040-A")
 def test_the_question_reads_an_analysed_partition_of_the_lines_by_the_index_of_the_category(
     api: ContractClient, stage: Scene
@@ -239,10 +240,11 @@ def test_the_question_reads_an_analysed_partition_of_the_lines_by_the_index_of_t
     # categories the partition holds. Analysed, a partition whose lines name few categories is read
     # whole for each category asked — on the reference set, 3.6 million lines read for each of the
     # 50 categories of a page, past the statement timeout —; the index of the category answers at
-    # once, and stops at the first line.
+    # once, and stops at the first line. ``missed`` is employed after the analysis: its sample does
+    # not know it, as it missed a category of 182 lines there (#7344).
     project = create_project(api, stage.manager, label="Analysé")
     revision = UUID(new_revision(api, stage, project["project_id"])["revision_id"])
-    held, other = new_category(stage, "MO-160"), new_category(stage, "MO-161")
+    held, missed, other = (new_category(stage, f"MO-16{n}") for n in range(3))
     for _ in range(12):
         employ(stage, revision, held)
     with stage.owner.begin() as connection:
@@ -253,6 +255,7 @@ def test_the_question_reads_an_analysed_partition_of_the_lines_by_the_index_of_t
             .limit(1)
         )
         connection.execute(text(f"ANALYZE {partition}"))
+    employ(stage, revision, missed)
     plans: list[str] = []
 
     def hear(_connection: Any, cursor: Any, statement: str, parameters: Any, *_: Any) -> None:
@@ -262,7 +265,7 @@ def test_the_question_reads_an_analysed_partition_of_the_lines_by_the_index_of_t
 
     event.listen(stage.database.engine, "before_cursor_execute", hear)
     try:
-        assert employed(stage, [held, other]) == {held}
+        assert employed(stage, [held, missed, other]) == {held, missed}
     finally:
         event.remove(stage.database.engine, "before_cursor_execute", hear)
     read = [line for line in plans if f" on {partition} " in f"{line} "]
