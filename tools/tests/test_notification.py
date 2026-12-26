@@ -258,6 +258,7 @@ def test_prometheus_configuration_with_its_alertmanager_is_accepted_by_promtool(
 
 
 @pytest.mark.story("US-2880")
+@pytest.mark.story("US-5610")
 def test_grafana_does_not_start_without_the_password_of_its_own_account() -> None:
     # Proper to US-2880: « son compte propre, hors du fournisseur d'identité, dont le mot de passe
     # est un secret du déploiement » without which it does not start: Compose refuses, naming it.
@@ -268,6 +269,8 @@ def test_grafana_does_not_start_without_the_password_of_its_own_account() -> Non
     # The account is Grafana's own: no sign-in through the identity provider, none anonymous, no
     # sign-up, and no variable of the realm nor of a database among what it reads.
     assert grafana["GF_AUTH_ANONYMOUS_ENABLED"] == "false"
+    # US-5610, #7460: nor by a password in Authorization: Basic, which no jail would count.
+    assert grafana["GF_AUTH_BASIC_ENABLED"] == "false"
     assert grafana["GF_USERS_ALLOW_SIGN_UP"] == "false"
     # The door serves HTTPS alone: the cookie of the session is Secure.
     assert grafana["GF_SECURITY_COOKIE_SECURE"] == "true"

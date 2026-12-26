@@ -40,6 +40,11 @@ remet, puis ses rôles lui sont attribués (« Le serveur de messagerie interne 
 `docs/exploitation/mise-a-jour.md`, et la note de la version (`docs/releases/<version>.md`) dit ce
 qu'une montée demande de plus.
 
+Une machine dont `.env` porte `COMPOSE_FILE` — elle monte un partage pour la copie externe, ou bannit
+des adresses — tape les commandes de cette notice sans `-f compose.prod.yaml` : un `-f` l'emporte sur
+`COMPOSE_FILE`, et un `up` qui le garde recrée des services sans ce que les autres fichiers posent
+(`docs/exploitation/copie-externe.md`).
+
 ## Installer
 
 Il faut :
@@ -322,7 +327,8 @@ officiel :
    ```
 
    Une machine qui posait déjà un fichier par-dessus (`compose.override.yaml`, par exemple) l'ajoute à
-   la fin de `COMPOSE_FILE`, après un `:`.
+   la fin de `COMPOSE_FILE`, après un `:` ; celle qui monte un partage pour la copie externe a déjà
+   cette ligne (`docs/exploitation/copie-externe.md`), et y insère `compose.journald.yaml`.
 
    La première fait poser `compose.journald.yaml` par-dessus `compose.prod.yaml` à chaque commande :
    Keycloak et Caddy écrivent dans le journal de la machine, sous les noms `waterfall-keycloak` et
@@ -358,15 +364,24 @@ officiel :
    manque dans `.env`, ou Caddy n'a pas été recréé depuis, et les prisons `waterfall-login` et
    `waterfall-grafana` ne comptent rien.
 
-3. Installer fail2ban et lui donner les filtres et les prisons **par des liens**, pour qu'ils suivent
-   la version sans être recopiés :
+3. Installer fail2ban et lui donner les filtres, les prisons et un complément d'unité, qui le fait
+   démarrer après Docker, **par des liens**, pour qu'ils suivent la version sans être recopiés :
 
    ```sh
    sudo apt install fail2ban iptables
    sudo ln -s "$PWD"/fail2ban/filter.d/waterfall-*.conf /etc/fail2ban/filter.d/
    sudo ln -s "$PWD"/fail2ban/jail.d/waterfall.conf /etc/fail2ban/jail.d/
+   sudo mkdir -p /etc/systemd/system/fail2ban.service.d
+   sudo ln -s "$PWD"/fail2ban/fail2ban.service.d/waterfall.conf /etc/systemd/system/fail2ban.service.d/
+   sudo systemctl daemon-reload
    sudo fail2ban-client -t && sudo systemctl restart fail2ban
+   findmnt --noheadings --output TARGET --target "$PWD"
    ```
+
+   La dernière commande doit dire `/`. systemd lit ses unités avant de monter les autres partitions :
+   si ce répertoire est sur l'une d'elles, un `/home` à part par exemple, le complément reste sans
+   effet au démarrage de la machine, sans que rien le dise. Le mettre alors sur la partition du
+   système, ou garder le geste de « Après un redémarrage », ci-dessous.
 
 Pour l'éprouver, une fois les services sains et depuis une autre machine dont on peut perdre l'accès
 une heure, et dont l'adresse, vue de la plateforme, n'est pas dans les plages exclues (ci-dessous) : se
@@ -374,17 +389,19 @@ tromper dix fois de mot de passe, puis `sudo fail2ban-client status waterfall-ke
 montre l'adresse, et `sudo fail2ban-client unban <adresse>` la libère.
 
 **À chaque mise à jour**, une fois le répertoire remplacé et la plateforme relancée, reprendre les
-contrôles de l'étape 2 — `docker inspect`, puis `curl` et `journalctl` —, puis faire relire les
-filtres ; les bannissements en cours tiennent :
+contrôles de l'étape 2 — `docker inspect`, puis `curl` et `journalctl` —, puis faire relire le
+complément et les filtres ; les bannissements en cours tiennent :
 
 ```sh
+sudo systemctl daemon-reload
 sudo fail2ban-client -t && sudo fail2ban-client reload
 sudo fail2ban-client status
 ```
 
 La dernière commande doit nommer les trois prisons. Si le répertoire change de place, refaire les liens
-(`ln -sf`) : un lien rompu éteint sa prison, et celui de `waterfall.conf` les trois, sans que
-`fail2ban-client -t` le dise.
+(`ln -sf`), puis `sudo systemctl daemon-reload` : un lien rompu éteint sa prison, et celui de
+`jail.d/waterfall.conf` les trois, sans que `fail2ban-client -t` le dise ; celui du complément laisse
+fail2ban démarrer avant Docker.
 
 Ces fichiers ne se retouchent pas. Un réglage à soi va dans `/etc/fail2ban/jail.d/waterfall.local`, lu
 après eux ; un `ignoreip` y remplace toute la liste, réseaux de Docker compris, qu'il faut donc y
@@ -403,18 +420,33 @@ Ce qu'il faut savoir :
 - **Le bannissement passe par la chaîne `DOCKER-USER`**, d'`iptables` ou d'`ip6tables` selon l'adresse :
   Docker publie ses ports hors des chaînes d'`ufw`. Un Docker réglé sur nftables
   (`firewall-backend`) n'a pas cette chaîne, et rien n'y est banni.
-- **Après un redémarrage de la machine**, une adresse bannie avant lui peut passer jusqu'à la fin de
-  son heure, si fail2ban démarre avant Docker ; `sudo systemctl restart fail2ban` la bannit de nouveau.
-  Les nouveaux bannissements ne sont pas touchés.
+- **Après un redémarrage de la machine**, une adresse bannie avant lui le reste jusqu'à la fin de son
+  heure : le complément d'unité fait démarrer fail2ban une fois que Docker a créé `DOCKER-USER`. Sans
+  lui, ou si systemd ne l'a pas lu au démarrage (étape 3), elle passe, alors que
+  `fail2ban-client status` la montre toujours bannie ; `sudo systemctl restart fail2ban` la bannit de
+  nouveau. Les nouveaux bannissements ne sont pas touchés. Pour le savoir, après un redémarrage,
+  `systemctl show --property=After fail2ban | grep -o docker.service` doit écrire `docker.service`.
 - **Un bannissement vise une adresse**, non un réseau : il n'arrête ni un flot réparti sur beaucoup
   d'adresses, ni un visiteur en IPv6 qui en change dans son préfixe.
 - **Les journaux** de Keycloak et de Caddy se lisent toujours par `docker compose logs` ; leur durée est
   désormais celle de journald (`/etc/systemd/journald.conf`).
 
+Pour retirer la protection, enlever les liens, puis les deux lignes de `.env` — de `COMPOSE_FILE`,
+`compose.journald.yaml` seul si elle nomme un autre fichier posé par-dessus —, et relancer la
+plateforme (`up --detach --wait`, avec `-f compose.prod.yaml` si `COMPOSE_FILE` n'y est plus) :
+
+```sh
+sudo rm /etc/fail2ban/filter.d/waterfall-*.conf /etc/fail2ban/jail.d/waterfall.conf
+sudo rm /etc/systemd/system/fail2ban.service.d/waterfall.conf
+sudo systemctl daemon-reload && sudo systemctl restart fail2ban
+```
+
 Une machine qui avait écrit sa propre protection la retire après la mise à jour, avant de poser les
 liens : sa copie de `Caddyfile.prod` et le fichier Compose qui la montait et envoyait les journaux dans
-journald, avec ce qui le nommait (`COMPOSE_FILE`, un `-f`) ; et ses filtres et prisons, sans quoi
-chaque échec serait compté deux fois. Sur la machine de démonstration, aux noms que montre
+journald, avec ce qui le nommait (`COMPOSE_FILE`, un `-f`) ; ses filtres et prisons, sans quoi
+chaque échec serait compté deux fois ; et, si elle en a un, le complément d'unité qu'elle aurait écrit
+pour fail2ban, que montre `systemctl cat fail2ban`. Il n'y reste alors que les liens de l'étape 3 et
+des lignes de `.env`. Sur la machine de démonstration, aux noms que montre
 `ls /etc/fail2ban/filter.d /etc/fail2ban/jail.d` :
 
 ```sh
@@ -525,8 +557,9 @@ compris, restent ; une restauration, qui remplace la base de Keycloak, rend ceux
 L'ordre des migrations et des instances d'une montée, et ce que le journal dit d'un verrou attendu :
 `docs/exploitation/mise-a-jour.md`.
 
-Une machine qui bannit des adresses tape ces commandes sans `-f compose.prod.yaml` et contrôle ensuite
-sa protection (« Bannir une adresse », « À chaque mise à jour »).
+Une machine dont `.env` porte `COMPOSE_FILE` tape ces commandes sans `-f compose.prod.yaml` ; si elle
+bannit des adresses, elle contrôle ensuite sa protection (« Bannir une adresse », « À chaque mise à
+jour »).
 
 1. Prendre une sauvegarde (ci-dessous), puis remplacer les fichiers de ce répertoire par ceux de la
    version, sous-répertoires compris ; `.env`, `authority/`, `door/` et les fichiers que `.env` nomme
@@ -681,8 +714,9 @@ tout le projet cinq fois, 1 277,6 Mo à un processus, environ 674 Mo par process
 pas la crête aux volumes d'US-2970, qui n'a jamais été relevée. **La crête du worker n'a jamais été
 mesurée : elle est estimée à celle d'un processus de l'API.** Pour les régler : avec *n* processus,
 donner à l'API *n* × (674 + 907) × 1,25 Mio (3 Gio à un processus) ; sous Compose, un fichier posé
-par-dessus (`-f`) change `mem_limit` ; dans le chart, `api.resources` et `worker.resources`. Pour
-les mesurer de nouveau : la plateforme chargée du projet de référence, *N* utilisateurs qui lisent
+par-dessus (`-f`, ou `COMPOSE_FILE` si `.env` en porte un) change `mem_limit` ; dans le chart,
+`api.resources` et `worker.resources`. Pour les mesurer de nouveau : la plateforme chargée du
+projet de référence, *N* utilisateurs qui lisent
 tout le projet cinq fois (`make measure WATERFALL_API_PROCESSES=<n>`), la mémoire du conteneur lue
 par `docker stats` (sans le cache de pages) toutes les trois secondes, la crête d'un processus étant
 la plus haute lecture divisée par *n* ; la lecture d'un classeur seule se mesure par
@@ -1072,7 +1106,9 @@ que le fichier pose (`frontend/src/api/server.ts`).
 
 Les fichiers sont `compose.demo.yaml`, `Caddyfile.demo`, `mock.Dockerfile`, `demo.env.example` et
 le dossier `prism/`, dont `mock.Dockerfile` copie les dépendances de Prism.
-Seul Caddy publie des ports (80 et 443). Le front et Prism vivent sur un réseau interne, sans accès
+Seul Caddy publie des ports (80 et 443), et reçoit les visiteurs sur un réseau en IPv6, comme la porte
+de la plateforme (« L'IPv6 », ci-dessus) : le journal d'accès, donc le bannissement, voit chacun sous
+son adresse, en IPv4 et en IPv6. Le front et Prism vivent sur un réseau interne, sans accès
 à Internet, et tournent sans privilège, en lecture seule, avec une mémoire bornée.
 
 ### Installer
@@ -1085,7 +1121,12 @@ ssh vps 'mkdir -p ~/waterfall-demo'
 scp -r docs/api/waterfall.mock.json deploy/compose/{compose.demo.yaml,Caddyfile.demo,mock.Dockerfile,demo.env.example,prism} vps:~/waterfall-demo/
 ```
 
-Sur la machine, le DNS de `demo.waterfall-project.pro` pointant déjà vers elle (A et AAAA) :
+Si le noyau de la machine lit lui-même les annonces de son routeur IPv6, y poser d'abord
+`accept_ra=2` (« L'IPv6 », ci-dessus), avant tout `up`.
+
+Sur la machine, le DNS de `demo.waterfall-project.pro` pointant déjà vers elle (A et AAAA), et Docker
+Engine en 27.0 ou plus récent — un plus ancien demande `WATERFALL_IPV6=false` dans `.env`, et un
+enregistrement `A` seul — :
 
 ```sh
 cd ~/waterfall-demo
@@ -1118,6 +1159,14 @@ Un nouveau contrat : refaire `make mock-spec`, copier `waterfall.mock.json`, pui
 `docker compose -f compose.demo.yaml restart mock`. Une nouvelle image du front : changer
 `WATERFALL_IMAGE_TAG` dans `.env`, puis `docker compose -f compose.demo.yaml up --detach --wait`.
 Changer le mot de passe : un nouveau hash dans `.env`, puis `up --detach` recrée Caddy.
+
+Une démonstration installée avant la 0.4.1 reçoit l'IPv6 en remplaçant `compose.demo.yaml`, puis par le
+même `up --detach --wait`, qui recrée Caddy ; l'ancien réseau reste, vide, et
+`docker network rm waterfall-demo_default` le retire. **Avant ce `up`**, vérifier que Docker Engine est
+en 27.0 ou plus récent (`docker version`) — sinon le mettre à jour, ou écrire `WATERFALL_IPV6=false`
+dans `.env` et ne garder que l'enregistrement `A` — et, sur une machine dont le noyau lit lui-même les
+annonces de son routeur IPv6, poser `net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit :
+sans lui, elle perd sa route IPv6.
 
 ### Ouvrir la démonstration au public
 

@@ -1030,6 +1030,9 @@ services:
       GF_SERVER_CERT_FILE: /tls/tls.crt
       GF_SERVER_CERT_KEY: /tls/tls.key
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # The password is taken by the form of sign-in alone, which the door logs and a jail counts
+      # (US-5610, #7460): never in Authorization: Basic, on any path of the API.
+      GF_AUTH_BASIC_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
       # The door serves the platform in HTTPS alone: the cookie of the session never goes in the clear.
       GF_SECURITY_COOKIE_SECURE: "true"

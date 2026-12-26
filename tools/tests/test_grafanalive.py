@@ -5,12 +5,12 @@
 The image pinned by its digest runs with the variables GF_* and the mounts of the service grafana of
 compose.prod.yaml, and a password of the test: it answers under /grafana, loads the dashboard the
 platform delivers and the one source that is Prometheus, read in HTTPS against the root of the
-platform (US-2840), and the account ``operator`` opens a session there, a wrong password not. It
-serves in HTTPS alone (#4508), with the certificate of a folder of the test, as the volume of its
-certificates holds the one the authority issues it; the volume trust, where the platform writes its
-root, is a folder of the test that holds one. A docker
-daemon and OpenSSL are needed: a test skips without them, and says so; the image is pulled behind
-``WATERFALL_MIRROR``, as the Compose pulls it (#4321).
+platform (US-2840), and the account ``operator`` opens a session there by the form of sign-in, a
+wrong password not; no password is taken in ``Authorization: Basic`` (US-5610, #7460). It serves in
+HTTPS alone (#4508), with the certificate of a folder of the test, as the volume of its certificates
+holds the one the authority issues it; the volume trust, where the platform writes its root, is a
+folder of the test that holds one. A docker daemon and OpenSSL are needed: a test skips without
+them, and says so; the image is pulled behind ``WATERFALL_MIRROR``, as the Compose pulls it (#4321).
 """
 
 import base64
@@ -73,15 +73,31 @@ def image() -> str:
     return mirrored(str(production()["image"]))
 
 
-def get(port: int, path: str, password: str | None = None) -> tuple[int, Any]:
-    """Read an address of Grafana, with the account operator when a password is given."""
-    headers: dict[str, str] = {}
-    if password is not None:
-        token = base64.b64encode(f"operator:{password}".encode()).decode()
-        headers["Authorization"] = f"Basic {token}"
+def basic(password: str) -> dict[str, str]:
+    """Give the header that offers a password of the account operator without the form."""
+    token = base64.b64encode(f"operator:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
+def sign_in(port: int, password: str) -> tuple[int, dict[str, str]]:
+    """Post the form of sign-in of the account operator; give its answer, and its session."""
     connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=SERVED)
     try:
-        connection.request("GET", path, headers=headers)
+        form = json.dumps({"user": "operator", "password": password})
+        connection.request("POST", "/grafana/login", form, {"Content-Type": "application/json"})
+        answer = connection.getresponse()
+        answer.read()
+        given = [each.split(";")[0] for each in answer.headers.get_all("Set-Cookie", [])]
+        return answer.status, {"Cookie": "; ".join(given)}
+    finally:
+        connection.close()
+
+
+def get(port: int, path: str, headers: dict[str, str] | None = None) -> tuple[int, Any]:
+    """Read an address of Grafana, with the headers of a session when they are given."""
+    connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=SERVED)
+    try:
+        connection.request("GET", path, headers=headers or {})
         answer = connection.getresponse()
         body = answer.read()
         return answer.status, json.loads(body) if answer.status == OK else None
@@ -89,13 +105,13 @@ def get(port: int, path: str, password: str | None = None) -> tuple[int, Any]:
         connection.close()
 
 
-def until(path: str, port: int, password: str | None = None) -> tuple[int, Any]:
+def until(path: str, port: int, headers: dict[str, str] | None = None) -> tuple[int, Any]:
     """Read an address until it answers 200, for a bounded time."""
     deadline = time.monotonic() + START_WITHIN
     status: int | str = "nothing"
     while time.monotonic() < deadline:
         try:
-            status, body = get(port, path, password)
+            status, body = get(port, path, headers)
         except OSError:
             status = "no connection"
         else:
@@ -195,10 +211,21 @@ def test_grafana_answers_under_its_path_and_the_operator_opens_a_session_there(
     # account of its own, whose password is the one of .env, opens a session; another is refused.
     status, health = until("/grafana/api/health", grafana)
     assert (status, health["database"]) == (OK, "ok")
-    status, user = until("/grafana/api/user", grafana, PHRASE)
+    opened, session = sign_in(grafana, PHRASE)
+    assert opened == OK
+    status, user = get(grafana, "/grafana/api/user", session)
     assert (status, user["login"], user["isGrafanaAdmin"]) == (OK, "operator", True)
-    assert get(grafana, "/grafana/api/user", "not-the-password")[0] == UNAUTHORIZED
+    assert sign_in(grafana, "not-the-password")[0] == UNAUTHORIZED
     assert get(grafana, "/grafana/api/datasources")[0] == UNAUTHORIZED
+
+
+@pytest.mark.story("US-5610")
+def test_grafana_refuses_the_right_password_out_of_its_form(grafana: int) -> None:
+    # #7460: « Grafana n'accepte plus son mot de passe en authentification Basic »: tried on the
+    # API, it would be neither logged by the door nor counted by the jail of the form.
+    until("/grafana/api/health", grafana)
+    for path in ("/grafana/api/user", "/grafana/api/org", "/grafana/api/datasources"):
+        assert get(grafana, path, basic(PHRASE))[0] == UNAUTHORIZED, path
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
@@ -225,9 +252,11 @@ def test_grafana_loads_the_dashboards_and_the_one_source_the_platform_delivers(
     # The provisioning is read at the start: each dashboard of the files is there, under its uid,
     # with the expressions of its file, and the only source is Prometheus; the panel of the alerts
     # in progress is the one whose expression the test of the alert plays (test_notification.py).
+    until("/grafana/api/health", grafana)
+    _, session = sign_in(grafana, PHRASE)
     for name in DASHBOARDS:
         delivered = board(name)
-        _, loaded = until(f"/grafana/api/dashboards/uid/{delivered['uid']}", grafana, PHRASE)
+        _, loaded = until(f"/grafana/api/dashboards/uid/{delivered['uid']}", grafana, session)
         assert loaded["dashboard"]["title"] == delivered["title"]
         expressions = {
             panel["title"]: [target["expr"] for target in panel.get("targets", [])]
@@ -237,17 +266,17 @@ def test_grafana_loads_the_dashboards_and_the_one_source_the_platform_delivers(
             panel["title"]: [target["expr"] for target in panel.get("targets", [])]
             for panel in delivered["panels"]
         }
-    _, loaded = until(f"/grafana/api/dashboards/uid/{board('platform')['uid']}", grafana, PHRASE)
+    _, loaded = until(f"/grafana/api/dashboards/uid/{board('platform')['uid']}", grafana, session)
     expressions = {
         panel["title"]: [target["expr"] for target in panel.get("targets", [])]
         for panel in loaded["dashboard"]["panels"]
     }
     assert expressions["Alertes en cours"]
-    _, sources = until("/grafana/api/datasources", grafana, PHRASE)
+    _, sources = until("/grafana/api/datasources", grafana, session)
     assert [(source["type"], source["uid"], source["url"]) for source in sources] == [
         ("prometheus", "prometheus", "https://prometheus:9090")
     ]
     # In HTTPS, its certificate checked against the root of the platform (US-2840, TFX-14).
-    _, source = until("/grafana/api/datasources/uid/prometheus", grafana, PHRASE)
+    _, source = until("/grafana/api/datasources/uid/prometheus", grafana, session)
     assert source["jsonData"] == {"tlsAuthWithCACert": True}
     assert source["secureJsonFields"] == {"tlsCACert": True}

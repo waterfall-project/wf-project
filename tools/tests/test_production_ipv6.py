@@ -90,6 +90,20 @@ def test_the_network_of_the_door_has_ipv6_and_caddy_alone_joins_it() -> None:
     assert "default" not in document["networks"]
 
 
+@pytest.mark.story("US-5610")
+def test_the_door_of_the_public_demonstration_receives_ipv6_as_that_of_production() -> None:
+    # #7449: « la porte de la maquette a le réseau en IPv6 de celle de production », and beside it
+    # the internal network of the front alone, or Docker could receive its visitors by another.
+    production, demonstration = (
+        yaml.safe_load((COMPOSE / name).read_text(encoding="utf-8"))
+        for name in ("compose.prod.yaml", "compose.demo.yaml")
+    )
+    assert demonstration["networks"]["door"] == production["networks"]["door"]
+    joined = {name: service["networks"] for name, service in demonstration["services"].items()}
+    assert joined == {"caddy": ["door", "inner"], "front": ["inner"], "mock": ["inner"]}
+    assert demonstration["networks"]["inner"] == {"internal": True}
+
+
 @NO_DOCKER
 @UNEXECUTED
 @pytest.mark.parametrize(("given", "on"), [({}, True), ({"WATERFALL_IPV6": "false"}, False)])
