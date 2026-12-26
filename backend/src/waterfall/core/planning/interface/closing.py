@@ -160,9 +160,9 @@ def release_origin(session: Session, project_id: UUID, revision_id: UUID, risk_i
 def _delete_where(session: Session, project_id: UUID, scope: ColumnElement[bool]) -> None:
     """Delete the nodes of a project a scope retains, their facets first."""
     where = (Node.project_id == project_id, scope)
-    lineages = set(
-        session.scalars(select(Node.lineage_id).join(Task, Task.node_id == Node.id).where(*where))
-    )
+    # Joined on the project too: the tasks are read in its partition alone (WF-DAT-0050, #7397).
+    of_node = (Task.project_id == Node.project_id) & (Task.node_id == Node.id)
+    lineages = set(session.scalars(select(Node.lineage_id).join(Task, of_node).where(*where)))
     for kind, hooks in facets().items():
         held = session.scalars(select(Node.id).where(*where, Node.kind == kind)).all()
         if held:

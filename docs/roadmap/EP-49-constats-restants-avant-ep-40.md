@@ -508,7 +508,7 @@ session perdue, et cacherait une vraie perte de session.
 
 ## US-5520 — Une égalité paramétrée sur une table partitionnée ne dépend plus du tirage d'ANALYZE
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7344, issu du diagnostic de #7339 ; #7397, #7395, #7396
 - **opérations** : aucune
 - **issue** : #7360
@@ -552,12 +552,12 @@ qui se recoupent :
 | `category_is_employed` (`core/estimate/interface/employment.py`) | `estimate_line.cost_category_id`, d'un `unnest` | une existence par catégorie | **retenue** : `BY_THE_INDEX` (#7341) |
 | `_has_tasks` (`core/planning/interface/skeleton.py`) | `node.structure_id` et `kind`, des paramètres | une existence | **retenue** : `BY_THE_INDEX`, par l'index unique de `node` qui s'ouvre par `structure_id` |
 | `work_breakdown_item_cited` (`core/planning/interface/work_breakdown.py`) | `task.work_package_id` ou `task.order_item_id`, un paramètre ; `node` joint sur sa clé | une tâche au plus par structure | **retenue** : `BY_THE_ELEMENTS`, par les index des deux colonnes puis la clé de `node` |
-| `tasks_left_idle` (`core/planning/interface/reference.py`) | `node.structure_id` parmi une liste, et `kind`, des paramètres | toutes les tâches des structures en cours : la partition presque entière d'un projet jeune | écartée, **à trancher** (#7395) |
-| `largest_current_revision_nodes` (`core/planning/interface/inventory.py`) | `node.project_id` et `revision_id`, d'un `unnest` | le compte des nœuds de chaque révision en cours, devis propres entiers compris | écartée, **à trancher** (#7396) |
+| `tasks_left_idle` (`core/planning/interface/reference.py`) | `node.structure_id` parmi une liste, et `kind`, des paramètres | toutes les tâches des structures en cours : la partition presque entière d'un projet jeune | écartée : l'index ne la sert pas toujours mieux, et elle ne part que si le calendrier par défaut perd toutes ses heures travaillées ; la requête reste telle quelle, sa docstring dit pourquoi (#7395, décision de l'auteur du 2026-12-25, US-5520b) |
+| `largest_current_revision_nodes` (`core/planning/interface/inventory.py`) | `node.project_id` et `revision_id`, d'un `unnest` | le compte des nœuds de chaque révision en cours, devis propres entiers compris | écartée : le piège n'y a pas été observé ; la requête reste telle quelle, sa docstring dit pourquoi (#7396, décision de l'auteur du 2026-12-25, US-5520b) |
 | `kept_documents_of` (`core/indicators/interface/portfolio.py`) | `revision_indicator.revision_id` parmi une liste, un paramètre | les documents d'une révision par projet | écartée : partition petite ; et l'index chercherait chaque révision demandée dans chaque partition, trois cents fois trois cents |
 | `unreviewed` (`core/risks/surveying.py`) | `risk_evaluation` et `risk_review`, par projet et révision, d'un `VALUES` | les risques des révisions demandées | écartée : partitions petites |
 | `current_structures` (`core/revisions/interface/structures.py`) | `cost_structure`, par projet et révision, d'une jointure à `revision` | les structures de toutes les révisions en cours | écartée : partition petite |
-| `_delete_where` (`core/planning/interface/closing.py`) | `task.node_id`, d'une jointure à `node` | les tâches supprimées | écartée : `node_id` est distinct à chaque ligne, la moyenne y est juste ; la jointure ne nomme pas le projet, constat à part (#7397) |
+| `_delete_where` (`core/planning/interface/closing.py`) | `task.node_id`, d'une jointure à `node` | les tâches supprimées | écartée : `node_id` est distinct à chaque ligne, la moyenne y est juste ; la jointure, qui ne nommait pas le projet, le nomme depuis US-5520b et ne lit que sa partition (#7397, décision de l'auteur du 2026-12-25) |
 | `_roles_changed` (`core/estimate/interface/calendars.py`) | aucune | les rôles de toutes les lignes | écartée : sans égalité, elle lit tout quel que soit l'échantillon (EP-40, US-5400) |
 | le contrôle de clé étrangère à la suppression d'un poste ou d'un lot (`task`) | `order_item_id`, `work_package_id`, un paramètre | une existence | écartée : PostgreSQL l'écrit et la planifie lui-même ; un élément n'est porté que d'une tâche au plus par structure, la moyenne y reste faible |
 
