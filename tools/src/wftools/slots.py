@@ -6,7 +6,8 @@ The Makefile runs every heavy run — the whole tests of a side, their coverage,
 build of the front, the end-to-end paths — behind ``python3 tools/src/wftools/launch.py slots run
 --heavy -- <command>``, the launcher saying the version it expects under an older Python (US-2450).
 It depends on the standard library alone and imports no other module of ``wftools`` but
-``heavyturns``, beside it: the ``back`` job of the chain has not the environment of the tools.
+``heavyturns`` and ``signalwait``, beside it: the ``back`` job of the chain has not the environment
+of the tools.
 
 ``WATERFALL_SLOTS`` (1 by default, an integer from 1 to 9) says how many heavy runs pass at once,
 whatever the repository or the worktree. Each is a turn of ``heavyturns``, a lock file the tool
@@ -68,9 +69,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING or __package__:
-    from wftools import heavyturns
-else:  # run as a script, by the Makefile and the chain: the module beside this one
+    from wftools import heavyturns, signalwait
+else:  # run as a script, by the Makefile and the chain: the modules beside this one
     import heavyturns
+    import signalwait
 
 REMOVE_SECONDS = 300
 """How long ``docker compose down`` may take, the lock of the register held, before it fails."""
@@ -183,7 +185,8 @@ def run_command(command: Sequence[str], environment: Mapping[str, str]) -> int:
 
     The handlers are set before the child exists, so a signal that comes first is kept and relayed
     once it does: the tool never dies leaving a child without a slot. Every signal is relayed,
-    SIGINT included, before and after the child exists, so one sent to the tool alone reaches it.
+    SIGINT included, before and after the child exists, so one sent to the tool alone reaches it;
+    one that comes just before the wait for the child ends this wait (``signalwait``, US-5590).
     """
     children: list[subprocess.Popen[bytes]] = []
     early: list[int] = []
@@ -206,7 +209,8 @@ def run_command(command: Sequence[str], environment: Mapping[str, str]) -> int:
         children.append(child)
         for received in early:
             child.send_signal(received)
-        code = child.wait()
+        with signalwait.signal_pipe() as pipe:
+            code = signalwait.wait_for_child(child, pipe)
     finally:
         for number, handler in previous.items():
             signal.signal(number, handler)

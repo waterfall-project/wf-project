@@ -200,6 +200,7 @@ paths = [
     # The command of Docker tried again when ghcr.io does not answer, which build-keycloak plays.
     "tools/src/wftools/retried.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
     "tools/src/wftools/marks.py",
 ]
 target = "check-back"
@@ -300,6 +301,7 @@ paths = [
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
     # The plugin that fails a test which skips undeclared, which both conftest.py load (US-2440).
     "tools/src/wftools/unexecuted.py",
     "tools/src/wftools/marks.py",
@@ -368,6 +370,7 @@ paths = [
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
     "tools/e2e-service-durations.json",
 ]
 target = "check-service"
@@ -439,6 +442,7 @@ paths = [
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
     "tools/src/wftools/production.py",
     "tools/src/wftools/productioncommands.py",
     "tools/src/wftools/productiondoor.py",
@@ -516,6 +520,7 @@ paths = [
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
     "tools/src/wftools/bounded.py",
     "tools/src/wftools/kubetools.py",
     "tools/src/wftools/kubeversions.py",
@@ -615,6 +620,7 @@ paths = [
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
     "tools/src/wftools/migrationtests.py",
     "tools/src/wftools/migrationbackup.py",
     # What reads the digests of the images of the version in its publication (#7379).
@@ -678,6 +684,7 @@ paths = [
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
     "tools/e2e-durations.json",
 ]
 target = "check-front"
@@ -710,6 +717,7 @@ paths = [
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
+    "tools/src/wftools/signalwait.py",
 ]
 target = "check-front-image"
 

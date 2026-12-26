@@ -860,7 +860,7 @@ Réveils de plus dus à #7385, sur les 266 lots : `tools` 212 puis 246 (34 de pl
 
 ## US-5590 — Les outils des livreurs ne se marchent plus dessus
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — #6726, #7280, #7284, #7374, #7375, #7405, #7407
 - **opérations** : aucune
 - **issue** : #7368
