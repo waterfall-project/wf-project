@@ -31,6 +31,13 @@ def largest_current_revision_nodes(session: Session) -> int | None:
     """Give the nodes of the current revision that has the most, tasks and lines; ``None`` if none.
 
     Without a current revision there is no largest: the number is not nought, it is not there.
+
+    The nodes are counted in the partition of every project, by an equality on the values of an
+    ``unnest``, and the count is not held to its index (``planned_with``; sql.md, « Une égalité
+    paramétrée sur toutes les partitions »): it reads the whole current revision of each project, a
+    large share of its partition, and the trap of #7344 was not seen there (#7396, decided on
+    2026-12-25). Measured on a trial database of sixty projects, one of a million nodes, not on the
+    reference data set: an ``Index Only Scan`` in every case, 9 to 44 ms.
     """
     current = revisions_interface.current_revisions(session)
     if not current:

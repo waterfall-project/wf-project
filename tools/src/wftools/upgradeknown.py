@@ -26,7 +26,9 @@ passage from before it — admits:
   lost follows the last of them in the passage, and those redirections outnumber them: Redis
   came back, lost its sessions, and stayed back longer than it was gone. A cache that stays out of
   reach to the end of the passage, or most of it, is not admitted. Any other failure — another
-  status, another error, a request that does not end — still fails the trial;
+  status, another error, a request that does not end — still fails the trial. The window of the
+  replacement of Redis (``wftools.chartreplacement``) then admits nothing: its refusals are judged
+  here with the others, so that the two together admit no more than the entry alone (#7284);
 - and, once the passage is over, the first administrator signs in again, whose session the next
   passage holds: from there, every request must name them again.
 
