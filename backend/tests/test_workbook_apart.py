@@ -14,6 +14,7 @@ ends a reading, its process apart is ended with it, and none reads the variables
 
 import ast
 import json
+import select
 import subprocess
 import sys
 import time
@@ -198,7 +199,11 @@ def _starting(
         if began is not None:
             assert process.stdout is not None
             with process.stdout as said:
-                assert said.read(1) == b"."
+                # A guard against a stand-in that hangs, not a bound the tests try.
+                if not select.select([said], [], [], 60)[0] or said.read(1) != b".":
+                    process.kill()
+                    process.wait()
+                    pytest.fail("the stand-in did not start: it hung for 60 s or ended first")
             began.append(time.monotonic())
         return process
 
