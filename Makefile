@@ -606,7 +606,7 @@ lint-compose: ## Validate the Compose files
 		PRISM_VERSION=$(PRISM_VERSION) WATERFALL_RELEASE_API_PORT=1 WATERFALL_RELEASE_KEYCLOAK_PORT=1 \
 		WATERFALL_RELEASE_POSTGRES_PORT=1 WATERFALL_RELEASE_PROXY_PORT=1 WATERFALL_HTTP_PORT=1 WATERFALL_HTTPS_PORT=1 \
 		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml \
-		-f deploy/compose/compose.ipv6.yaml --profile install config --quiet
+		-f deploy/compose/compose.ipv6.yaml -f deploy/compose/compose.journald.yaml --profile install config --quiet
 	@WATERFALL_DOMAIN=waterfall.localhost $(STAND_IN_DIGESTS) WATERFALL_SERVICE_DATABASE_PASSWORD=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_RESTORE_TEST_PASSWORD=stand-in \
 		docker compose -f deploy/compose/compose.restore-test.yaml --profile restore-test config --quiet
@@ -1460,12 +1460,13 @@ lot-size: ## The real size of a lot, against its epic (BASE=origin/epic/EP-nn); 
 # exports the command-line variables to the recipe; an empty value is ignored.
 tracking_option = $(if $(filter command line,$(origin $(1))),$${$(1):+$(2) "$$$(1)"})
 
-tracking: ## Change a line of the tracking table of an epic's issue, under a lock: ISSUE=<n> with LOT=<id> [STATE PR MODEL DEPENDS NOT_WITH], US=<id> STATUS=…, FINDING=<n> ATTACHED=… DECISION=…, ADD_LOT=<id> AFTER=<lot> [DEPENDS NOT_WITH MODEL LOT_ISSUE], ADD_US=<US-nnnn> AFTER=<US-mmmm> [US_ISSUE FIRST_LOT=<Ln> LOT_ISSUE (with FIRST_LOT only) DEPENDS NOT_WITH MODEL], or REPLACE_DEPENDENCY='<old>=<new>'
+tracking: ## Change a line of the tracking table of an epic's issue, under a lock: ISSUE=<n> with LOT=<id> [STATE PR MODEL DEPENDS NOT_WITH], US=<id> STATUS=…, FINDING=<n> ATTACHED=… DECISION=… or REMOVE=1, ADD_LOT=<id> AFTER=<lot> [DEPENDS NOT_WITH MODEL LOT_ISSUE], ADD_US=<US-nnnn> AFTER=<US-mmmm> [US_ISSUE FIRST_LOT=<Ln> LOT_ISSUE (with FIRST_LOT only) DEPENDS NOT_WITH MODEL], or REPLACE_DEPENDENCY='<old>=<new>'
 	@$(WFTOOLS).tracking $(call tracking_option,ISSUE,--issue) $(call tracking_option,LOT,--lot) \
 		$(call tracking_option,US,--us) $(call tracking_option,FINDING,--finding) \
 		$(call tracking_option,STATE,--state) $(call tracking_option,PR,--pr) \
 		$(call tracking_option,MODEL,--model) $(call tracking_option,STATUS,--status) \
 		$(call tracking_option,ATTACHED,--attached) $(call tracking_option,DECISION,--decision) \
+		$(call tracking_option,REMOVE,--remove) \
 		$(call tracking_option,ADD_LOT,--add-lot) $(call tracking_option,AFTER,--after) \
 		$(call tracking_option,DEPENDS,--depends) $(call tracking_option,NOT_WITH,--not-with) $(call tracking_option,LOT_ISSUE,--issue-number) \
 		$(call tracking_option,ADD_US,--add-us) $(call tracking_option,US_ISSUE,--us-issue) \

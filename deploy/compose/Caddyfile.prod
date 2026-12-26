@@ -63,6 +63,67 @@
 (certificate-) {
 }
 
+# The access log of the door, as WATERFALL_DOOR_ACCESS_LOG says (compose.prod.yaml): what fail2ban
+# reads to ban an address that floods /login or tries passwords on Grafana (US-5610, fail2ban/).
+# "true": one line of JSON on the standard output for each GET /login and each POST /grafana/login,
+# and none for another request. It says when, from which address, by which method — hence which of
+# the two — and with which answer, and nothing else: whatever the visitor chooses — the address
+# asked, its query, the headers, their cookies — is left out, so nothing they write is ever read as
+# an address to ban, and no secret is kept. The filters read this very line: a field added or
+# removed here changes there. Empty or "false": no access log. Anything else stops Caddy, which
+# names the snippet it does not find, access-log-<value>. Grafana takes a password at /grafana/login/
+# too, hence the two paths.
+#
+# Next serves HEAD /login by the handler of GET, which keeps an entry in Redis, and the line above is
+# not written for it: under the setting, the door answers HEAD /login 405 itself and never relays it,
+# so that no sign-in is started without being counted. A handle, which shares its turn with those of
+# the site below: a respond alone would come after them, and the front would have the request.
+(access-log-true) {
+	@uncounted {
+		method HEAD
+		path /login
+	}
+	handle @uncounted {
+		header Allow GET
+		respond 405
+	}
+	log bans {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>remote_port delete
+				request>client_ip delete
+				request>proto delete
+				request>host delete
+				request>uri delete
+				request>headers delete
+				request>tls delete
+				bytes_read delete
+				user_id delete
+				duration delete
+				size delete
+				resp_headers delete
+			}
+		}
+	}
+	@unlogged {
+		not {
+			method GET
+			path /login
+		}
+		not {
+			method POST
+			path /grafana/login /grafana/login/
+		}
+	}
+	log_skip @unlogged
+}
+(access-log-false) {
+}
+(access-log-) {
+}
+
 # The front, behind its proxy in TLS (Caddyfile.front).
 (front) {
 	reverse_proxy https://front-proxy:3443 {
@@ -78,6 +139,7 @@ http://{$WATERFALL_DOMAIN} {
 
 {$WATERFALL_DOMAIN} {
 	import certificate-{$WATERFALL_DOOR_CERTIFICATE}
+	import access-log-{$WATERFALL_DOOR_ACCESS_LOG}
 	encode zstd gzip
 
 	# On every answer, whoever made it: the browser comes back in HTTPS alone for a year, takes no

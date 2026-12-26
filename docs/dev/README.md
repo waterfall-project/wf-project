@@ -585,12 +585,17 @@ is unreachable and offers to start again towards the target screen, never a bare
 each request, it reads the session from the cookie and refreshes an access token that expires in
 less than thirty seconds, under a Redis lock per session that lives twice the timeout of a request
 to the realm (`REFRESH_TIMEOUT`, five seconds), so that two requests never present the same
-refresh token. A refresh that fails once sent — refused, no response within this timeout, the
-connection cut during the response, a proxy answering in its place — closes the session: Keycloak
-may have taken the token, which is never presented twice (#687). Only a request that could not
-leave (Keycloak unreachable: connection refused, unknown host or out of reach, certificate
-refused) does not close it: the access token serves as long as it lives, then the request is the
-service unreachable (`Unreachable`), which the screen says as such. Redis unreachable during an
+refresh token together. A refresh that is refused (4xx), sent and left without a response — the
+timeout passed, the connection cut —, or answered by what is not the response of a realm — a 200
+that is an HTML page or carries no refresh token, a redirect —, closes the session: Keycloak may
+have taken the token, which is not presented again (#687). Two failures do not close it
+(`RealmUnreachable`): a request that
+could not leave (Keycloak unreachable: connection refused, unknown host or out of reach, certificate
+refused), and a response that is a server error (5xx), from Keycloak or a proxy, judged by its
+status alone (#7378). The access token then serves as long as it lives, after which the request is
+the service unreachable (`Unreachable`), which the screen says as such, and the next request tries
+again; had Keycloak taken the token before it failed, it refuses it this time, and the session
+closes. Redis unreachable during an
 ordinary request is the same, a component of the platform out of reach (WF-EXP-0040):
 `requestBearer` turns the `StoreUnreachable` of the store into `Unreachable`, and the screen says
 the service is unreachable, never an unexpected error (#861). When the session the cookie names no
@@ -3831,7 +3836,11 @@ through `gh`, and touches nothing else: `LOT=<identifier>` (`US-1080` for a stor
 `US-1120/L2` for a lot of a story that has several) with `STATE`, `PR` or `MODEL`, only those given
 changing; `US=<identifier> STATUS=…`; `FINDING=<n> ATTACHED=… DECISION=…`, which adds the finding
 (the title of its issue without the `[EP-nn]`, `à trancher` in bold), changes it where it is, or
-removes it when its issue is closed. The lot cut at the request of the reviewer is written by it
+removes it when its issue is closed. `FINDING=<n> REMOVE=1` removes its row, its issue closed or
+not, without reading that issue; a table with no row left keeps its header, where the next finding is
+added. `REMOVE` takes `1` only, goes with `FINDING` alone, with no other variable (`ATTACHED`,
+`DECISION`, `STATE`…), and a finding the table does not have is refused, the body unchanged. The lot
+cut at the request of the reviewer is written by it
 too, never by hand: `LOT=<identifier> DEPENDS=<list>` replaces the cell « Dépend de »;
 `LOT=<identifier> NOT_WITH=<list>` replaces the cell « Pas avec » of that lot, and of no other: the
 symmetry of the column (README of the roadmap, « Suivi sur GitHub ») is declared by one call for
@@ -4168,11 +4177,12 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   realm applied (`make check-keycloak`), at both tiers: in the fast tier it builds it, in the full
   tier it loads the one of the `keycloak-image` job of `ci.yml`, which it waits for and the paths
   against the service, `chart` and `production` share, asking nothing of Maven Central (#7262, #7273); if that job fails,
-  `keycloak / check`, `chart` and `production` are skipped and `gate` is red. The
-  `keycloak-image` artifact is kept for one day only (`retention-days: 1`): past 24 hours it no
-  longer exists, re-running only the failed jobs that load it (`service / paths`,
-  `keycloak / check`, `chart / check`, `production / trial`) fails at its download, and the whole
-  run is re-run (#7327). The `keycloak` family wakes on
+  `keycloak / check`, `service / paths`, `chart` and `production` are skipped and `gate` is red.
+  The `keycloak-image` and `front-build` artifacts are kept for one day only (`retention-days: 1`):
+  past 24 hours they no longer exist, re-running only the failed jobs that load them —
+  `service / paths`, `keycloak / check`, `chart / check`, `production / trial` for the image,
+  `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` for the build of the front —
+  fails at their download, and the whole run is re-run (#7327, #7374). The `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of
   the back, of which its tests serve the API, and on the contract, against which they confront its
   responses (#671); on failure, the job prints the logs of Keycloak (`make service-logs`).

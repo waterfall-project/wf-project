@@ -474,7 +474,7 @@ de fond.
 
 ## US-5510 — Le PostgreSQL du chart a la mémoire partagée de ses lectures parallèles
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7345, la part Helm de #7328 ; #7378
 - **opérations** : aucune
 - **issue** : #7359
@@ -914,7 +914,7 @@ l'exploitant.
 
 ## US-5610 — L'exploitant bannit une adresse qui accumule les échecs de connexion
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7415
 - **opérations** : aucune
 - **issue** : #7432
@@ -940,6 +940,18 @@ nom de la machine et de l'étiquette du conteneur : une expression ancrée sur l
 ne reconnaît rien. Un échec de connexion répond `200` — Keycloak réaffiche sa page — : seule la
 ligne `LOGIN_ERROR` le dit. fail2ban n'est pas joué dans la chaîne ; la protection entière
 s'éprouve à la mise à jour de la machine de démonstration.
+
+Constaté sur Keycloak 26.8.3 : `clientId`, écrit avant `ipAddress`, vient de la requête quand le client
+est inconnu ; Keycloak échappe les guillemets et les barres obliques inverses, et rend un saut de ligne
+par une espace. Le filtre n'admet donc ni guillemet ni barre inverse dans ce qui précède l'adresse. Le
+journal de la porte ne porte rien que le visiteur choisisse, chemin compris : la méthode dit laquelle
+des deux requêtes. Le filtre compte les quatre refus d'identifiants de la machine de démonstration
+(#7415), `user_temporarily_disabled` et `user_disabled` compris. Next sert `HEAD /login` par le
+gestionnaire de `GET`, qui garde une entrée dans Redis, et la porte ne le journalise pas : sous le
+réglage, elle y répond elle-même 405. Constaté par la porte, le front et Redis : aucune autre méthode,
+ni aucune autre forme du chemin, n'ouvre une connexion sans être comptée. Le fichier
+Compose se pose par `COMPOSE_FILE` dans `.env`, et les filtres par des liens : la machine ne garde rien
+à elle, mais un `-f compose.prod.yaml` éteindrait la protection, ce que la notice dit de contrôler.
 
 **Hors périmètre.** Une limite par adresse devant Keycloak. Le chart. Le verrouillage d'un compte
 (`WF-ADM-0140-A`), qui ne change pas.
