@@ -232,12 +232,17 @@ def test_an_external_provider_is_declared_suspended_and_removed_as_the_page_says
             held = realm.get("/identity-provider/instances/second").json()
             assert held["enabled"]
             assert known.items() <= held["config"].items()
+            # Keycloak masks the secret it is read: that the line changes it is not held here. A
+            # sign-in relayed would prove it, which the issuer of this test, inside the network of
+            # the platform alone, does not let a browser of the host make.
             typed(renew, document=credential, alias="second", secret=ANOTHER)
             typed(suspend, alias="second")
             suspended = realm.get("/identity-provider/instances/second").json()
         assert suspended == {**held, "enabled": False}
     finally:
         typed(remove, alias="second")
+    with administering() as realm:
+        assert realm.get("/identity-provider/instances/second").status_code == 404
 
 
 @pytest.mark.story("US-5680")

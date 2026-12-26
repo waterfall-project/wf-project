@@ -564,8 +564,8 @@ bannit des adresses, elle contrôle ensuite sa protection (« Bannir une adresse
 jour »).
 
 1. Prendre une sauvegarde (ci-dessous), puis remplacer les fichiers de ce répertoire par ceux de la
-   version, sous-répertoires compris ; `.env`, `authority/`, `door/` et les fichiers que `.env` nomme
-   restent.
+   version, sous-répertoires compris ; `.env`, `authority/`, `door/`, `autorites/` (les racines
+   données à Keycloak) et les fichiers que `.env` nomme restent.
 2. Remplacer dans `.env` les trois empreintes `WATERFALL_DIGEST_…` par celles de la nouvelle
    version. La plateforme ne désigne ses images que par leur empreinte, jamais par une étiquette,
    qu'un travail qui peut écrire les paquets du registre pourrait déplacer (#3726). On les trouve :
