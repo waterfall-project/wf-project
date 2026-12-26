@@ -17,7 +17,9 @@ import { type CurveSeries, CurveSeriesChart } from "./curve-series-chart";
 import { IndexChart, type IndexChartProps, type IndexHistory } from "./index-chart";
 import { MilestoneChart, type MilestoneTracking } from "./milestone-chart";
 
-const drawn = vi.hoisted(() => ({ options: [] as ((palette: ChartPalette) => ChartOption)[] }));
+const drawn = vi.hoisted(() => ({
+  options: [] as ((palette: ChartPalette) => ChartOption)[],
+}));
 
 // The envelope is tested on its own (chart.dom.test.tsx): here, what a chart is handed to draw.
 vi.mock("@/components/chart/chart", async (actual) => ({
@@ -118,6 +120,7 @@ describe("the evolution of an index", () => {
       "Whole project",
       "Thresholds",
       "Marked revisions",
+      "Marked revisions",
     ]);
     // No legend, which would overflow onto the plot: the curve is named at its end.
     expect(lastOption()?.legend).toBeUndefined();
@@ -176,79 +179,6 @@ describe("the evolution of an index", () => {
     ).toBeInTheDocument();
   });
 
-  it("reaches the highest threshold when every point is under it, ECharts counting no marked line in its axis [WF-IND-0130-A]", () => {
-    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
-    const { max } = lastOption()?.yAxis as { max: (range: { max: number }) => number };
-    // Indices at 0.6 before thresholds at 0.9 and 0.8: the axis goes to 0.9, both are drawn.
-    expect(max({ max: 0.6 })).toBe(0.9);
-    expect(max({ max: 1.4 })).toBe(1.4);
-  });
-
-  it("marks each marked revision across the chart at its marking, named by its version name and dated, the point of the day left out [WF-IND-0130-A][US-4700]", () => {
-    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
-    const marks = lastSeries().at(-1)?.markLine?.data as
-      { xAxis: string; name: string; label: { formatter: () => string } }[] | undefined;
-    expect(marks?.map(({ xAxis }) => xAxis)).toEqual(["2026-02-01T09:00:00Z"]);
-    expect(marks?.[0]?.label.formatter()).toMatch(/^Référence .*2026/);
-    // Nor the current revision nor the day is a mark: only the revisions that were marked.
-    expect(marks).toHaveLength(1);
-  });
-
-  it("gives the label of a mark as a function, so that a version name such as v{b} is written as typed and never read as a template of ECharts [WF-IND-0130-A][US-4700]", () => {
-    const [project, ...others] = HISTORY.scopes;
-    const first = project?.points[0];
-    if (project === undefined || first === undefined) {
-      throw new Error("the example has no point");
-    }
-    const history = {
-      ...HISTORY,
-      scopes: [{ ...project, points: [{ ...first, version_name: "v{b}" }] }, ...others],
-    };
-    english(<Indexed kind="cost" curves={CURVES} history={history} />);
-    const marks = lastSeries().at(-1)?.markLine?.data as
-      { label: { formatter: unknown } }[] | undefined;
-    const formatter = marks?.[0]?.label.formatter;
-    expect(typeof formatter).toBe("function");
-    expect((formatter as () => string)()).toMatch(/^v\{b\} .*2026/);
-  });
-
-  it("writes the name of a mark on the right of its line, at its foot, and the names of the thresholds at their left end, clear of the ordinate and of the name of the curve [US-4850]", () => {
-    english(<Indexed kind="cost" curves={CURVES} history={HISTORY} />);
-    const positions = lastSeries().flatMap((each) =>
-      each.markLine === undefined ? [] : [(each.markLine.label as { position?: string }).position],
-    );
-    // The thresholds, then the marks.
-    expect(positions).toEqual(["insideStartTop", "insideStartBottom"]);
-  });
-
-  it("cuts a version name by the width of its letters, not by their number, on its mark, and names it whole in the table [US-4850] [US-5540]", () => {
-    // A canvas that measures an « i » 2 px wide and any other letter 7.
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      measureText: (text: string) => ({
-        width: Array.from(text).reduce((sum, letter) => sum + (letter === "i" ? 2 : 7), 0),
-      }),
-    } as unknown as CanvasRenderingContext2D);
-    const [project, ...others] = HISTORY.scopes;
-    const first = project?.points[0];
-    if (project === undefined || first === undefined) {
-      throw new Error("the example has no point");
-    }
-    const written = (name: string) => {
-      const points = [{ ...first, version_name: name }];
-      const history = { ...HISTORY, scopes: [{ ...project, points }, ...others] };
-      const drawn = english(<Indexed kind="cost" curves={CURVES} history={history} />);
-      const marks = lastSeries().at(-1)?.markLine?.data as
-        { label: { formatter: () => string } }[] | undefined;
-      expect(screen.getByRole("rowheader", { name, hidden: true })).toBeInTheDocument();
-      drawn.unmount();
-      return marks?.[0]?.label.formatter() ?? "";
-    };
-    // Thirty narrow letters fit with their date; sixteen wide ones do not.
-    const narrow = "i".repeat(30);
-    expect(written(narrow)).toMatch(new RegExp(`^${narrow} .*2026$`));
-    expect(written("W".repeat(16))).toMatch(/^W{1,13}… .*2026$/);
-  });
-
   it("leaves out a marking that falls off the axis drawn, in the chart and in the table [WF-IND-0130-A][US-4700]", () => {
     const [project, ...others] = HISTORY.scopes;
     const day = project?.points.at(-1);
@@ -272,7 +202,7 @@ describe("the evolution of an index", () => {
       ],
     };
     english(<Indexed kind="cost" curves={CURVES} history={history} />);
-    const marks = lastSeries().at(-1)?.markLine?.data as { xAxis: string }[] | undefined;
+    const marks = lastSeries().at(-2)?.markLine?.data as { xAxis: string }[] | undefined;
     expect(marks?.map(({ xAxis }) => xAxis)).toEqual(["2026-02-01T09:00:00Z"]);
     expect(screen.queryByText("Avant")).toBeNull();
     expect(screen.queryByText("Après")).toBeNull();

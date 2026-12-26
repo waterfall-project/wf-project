@@ -313,7 +313,7 @@ export async function expectIndexPoints(
   );
   const marks = valuesOf(figure, catalogue.projectIndicators.history.marks);
   if ((await marks.count()) > 0) {
-    for (const [name, , value, zone] of await cellsOf(marks)) {
+    for (const [, name, , value, zone] of await cellsOf(marks)) {
       const mark = kept.find((point) => point.version_name === name);
       expect(mark, `the mark ${String(name)} is a marked revision of the history`).toBeDefined();
       if (mark !== undefined) {

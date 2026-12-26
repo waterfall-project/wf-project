@@ -115,10 +115,17 @@ spec:
             - name: files
               mountPath: /files
               readOnly: true
+            # The shared memory of its parallel workers (#7328): 64 MiB in a pod otherwise.
+            - name: shared-memory
+              mountPath: /dev/shm
             {{- include "waterfall.certificateMount" . | nindent 12 }}
           resources:
             {{- toYaml .Values.postgresql.resources | nindent 12 }}
       volumes:
+        - name: shared-memory
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.postgresql.sharedMemory }}
         - name: files
           configMap:
             name: {{ include "waterfall.name" (list . "files") }}
