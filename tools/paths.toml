@@ -13,19 +13,26 @@
 #
 # Patterns follow pathlib's full_match: `*` stays within a directory, `**` crosses them.
 
+# What selects the families and judges them all, and nothing else: tools/tests/test_families.py derives
+# the list from the jobs `changes` and `gate` of ci.yml, the local actions they take, the targets they
+# call and the imports, and fails on an entry that is missing as on one that matches another file
+# (US-5580, #6997). The code of a check wakes its family alone: each family names, among its paths, its
+# workflow, the local actions it takes, the modules of wftools its checks run, the thresholds, the
+# tolerances and the rules they judge by, the tests they play with their helpers, and the files those
+# tests compare, which the same tests hold against the Makefile, the workflows, the modules, the
+# marks of the tests and the harness of Playwright. The tools family tests every tool.
 shared = [
+    # The targets of every family, and the two that select and judge them.
     "Makefile",
-    # The chain itself: the job that selects the families, and the gate that judges them.
+    # The chain itself: the job that selects the families, the condition and the tier of each, and
+    # the gate that judges them.
     ".github/workflows/ci.yml",
-    # The tools project as a whole, this file, and the code that interprets it and judges the
-    # chain. The code of a check wakes its family alone: each family names, among its paths, its
-    # workflow, the local actions it takes and the modules of wftools its checks run, which
-    # tools/tests/test_families.py holds against the Makefile, the workflows and the harness of
-    # Playwright, so that no pull request can weaken a check without waking the family that relies
-    # on it. The tools family tests every tool.
+    # This file, the project uv runs the selection and the gate in, its interpreter included, and
+    # their code.
     "tools/paths.toml",
     "tools/pyproject.toml",
     "tools/uv.lock",
+    "tools/.python-version",
     "tools/src/wftools/__init__.py",
     "tools/src/wftools/paths.py",
     "tools/src/wftools/changes.py",
@@ -42,7 +49,8 @@ target = "check-repo"
 # against — the contract, the specification, the fixtures —, the files of the platforms and of the
 # chain they hold to their rules, and the few files of the back and of the front they confront:
 # what was found by tracing the files they open (#2157). A change of the roadmap or of a guide
-# alone does not run them; the checks of the repo and roadmap families read those.
+# alone does not run them, but for the pages a test names below; the checks of the repo and roadmap
+# families read those.
 paths = [
     "tools/**",
     "docs/api/**",
@@ -72,6 +80,28 @@ paths = [
     # and a pattern of paths cannot be finer. Moving that check into a family of the front is
     # dismissed: it runs only in the full tier, where this one runs in the fast tier.
     "frontend/e2e/**/*.spec.ts",
+    # The files their tests compare to those of the platforms and to the tools, one by one, found by
+    # tools/tests/test_families.py (US-5580): the pages of the exploitation, the measure the limits
+    # of memory come from, that of the version and its notes, the template of a record, the metrics
+    # the dashboards query, the key of PostgreSQL, the name of the archive of the reference, the
+    # status by which its loading refuses an installation not bootstrapped, the password of the
+    # accounts of the paths and the overrides of Prism.
+    "docs/exploitation/anonymisation.md",
+    "docs/exploitation/chiffrement-chart.md",
+    "docs/exploitation/mise-a-jour.md",
+    "docs/exploitation/postgresql-fourni.md",
+    "docs/exploitation/reseau-isole.md",
+    "docs/measures/0.4.0.json",
+    "docs/measures/processes.json",
+    "docs/recette/WF-EXP-0060-AAAA-MM-JJ.md",
+    "docs/releases/0.4.0.md",
+    "backend/pgdg.asc",
+    "backend/src/waterfall/platform/metrics.py",
+    "backend/src/waterfall/witness/reference_archive.py",
+    "backend/src/waterfall/witness/reference_load.py",
+    "frontend/e2e/service/realm.ts",
+    "frontend/pnpm-workspace.yaml",
+    "frontend/src/metrics/front-metrics.ts",
     # What the check of the production image of the front removes one by one (test_frontimage.py).
     "frontend/src/startup.ts",
     "frontend/src/session/settings.ts",
@@ -99,13 +129,18 @@ paths = [
     "backend/src/waterfall/api/contract/**",
     "backend/pyproject.toml",
     "backend/uv.lock",
+    "backend/.python-version",
+    # The rules Ruff formats the models by.
+    "ruff.toml",
     ".github/workflows/contract.yml",
     ".github/actions/pnpm-store/**",
     # Redocly, which lints and bundles the contract, is a development dependency of the front.
     "frontend/package.json",
     "frontend/pnpm-lock.yaml",
     # The volumes and the readings of the witness (make mock-data), and the projection the
-    # inventory reads.
+    # inventory reads: it lists the requirements the contract does not cite, and fails on a domain
+    # of theirs without a reason.
+    "docs/spec/waterfall-spec.md",
     "tools/src/wftools/mock*.py",
     "tools/src/wftools/projection.py",
 ]
@@ -136,11 +171,23 @@ paths = [
     # The script of the role of the exporter of PostgreSQL, which
     # backend/tests/test_monitor_role_script.py plays on the server of the tests (US-4410).
     "deploy/compose/monitor-database-role.sql",
+    # The other files of the platforms its tests compare: the role of the backups, the scheduler of the
+    # production and the alerts on the copy of the backups; the Redis of the chain of the front; and
+    # the labels of the front, which the cells of a workbook are read by (test_cell_reading.py).
+    "deploy/compose/backup-database-role.sql",
+    "deploy/compose/compose.prod.yaml",
+    "deploy/compose/prometheus-alerts.yml",
+    ".github/workflows/front.yml",
+    "frontend/messages/en.json",
+    "frontend/messages/fr.json",
     ".github/workflows/back.yml",
     # The thresholds of the coverage.
     "tools/src/wftools/codecoverage.py",
     # The plugin that fails a test which skips undeclared, loaded by tests/conftest.py (US-2440).
     "tools/src/wftools/unexecuted.py",
+    # The first row of the tab « Reste à engager », which test_remaining_excel_read.py takes from the
+    # generator of the fake back, and what that module is made of.
+    "tools/src/wftools/mock*.py",
     # The launcher the Makefile starts the slots by, and the slots that run its heavy checks
     # (US-2450, PLC-06).
     "tools/src/wftools/launch.py",
@@ -199,18 +246,45 @@ paths = [
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
     "backend/tests/test_keycloak_*.py",
-    # The entrypoint of the directory, tried by make test-openldap.
+    # The entrypoint of the directory, tried by make test-openldap, with its helpers and the guard of
+    # the images it starts, which reads the manifest of the mirror.
     "tools/tests/test_openldap_entrypoint.py",
+    "tools/tests/dockerdaemon.py",
+    "tools/tests/imageguard.py",
+    "tools/src/wftools/mirror.py",
+    "tools/src/wftools/registry.py",
     "backend/tests/conftest.py",
     "backend/tests/support.py",
     # The accounts and roles written around the service, which they take (#886).
     "backend/tests/access_rows.py",
+    # The helpers those tests and their conftest import, one by one: the others of the back, which no
+    # test of Keycloak takes, do not start the platform.
+    "backend/tests/anonymization_support.py",
+    "backend/tests/backup_support.py",
+    "backend/tests/estimate_support.py",
+    "backend/tests/installations.py",
+    "backend/tests/installed_reference.py",
+    "backend/tests/keycloak_support.py",
+    "backend/tests/loading_watcher.py",
+    "backend/tests/metrics_reading.py",
+    "backend/tests/migrations_support.py",
+    "backend/tests/nodes_support.py",
+    "backend/tests/opening_support.py",
+    "backend/tests/org_node_rows.py",
+    "backend/tests/planning_support.py",
+    "backend/tests/project_rows.py",
+    "backend/tests/projects_support.py",
+    "backend/tests/realm.py",
+    "backend/tests/sharding.py",
+    "backend/tests/task_handlers.py",
+    "backend/tests/witness_template.py",
     # The scratch database and the head of the migrations, that of the bootstrap (US-0420).
     "backend/tests/test_migrations.py",
     "backend/src/waterfall/**",
     "backend/pyproject.toml",
     "backend/coverage-keycloak.toml",
     "backend/uv.lock",
+    "backend/.python-version",
     # The witness of the roles, which the tests of the accounts compare to the realm (#898).
     "fixtures/api/access_roles.json",
     "docs/api/**",
@@ -426,6 +500,13 @@ paths = [
     # trial installs.
     "backend/src/waterfall/platform/authority.py",
     "backend/src/waterfall/platform/authority_secrets.py",
+    # What its tests compare the chart to: the paths of Keycloak the door of the production admits, the
+    # idle delay of the API, and the user and the variables of the three images.
+    "deploy/compose/Caddyfile.prod",
+    "backend/src/waterfall/api/drain.py",
+    "backend/Dockerfile",
+    "deploy/keycloak/Dockerfile",
+    "frontend/Dockerfile",
     # The launcher the Makefile starts the slots by, and the turns of the heavy runs the trial waits for.
     "tools/src/wftools/launch.py",
     "tools/src/wftools/slots.py",
@@ -487,6 +568,28 @@ paths = [
     "tools/tests/test_alerts.py",
     "tools/tests/test_chartnotification.py",
     "tools/tests/test_notification.py",
+    "tools/tests/test_chartdata.py",
+    "tools/tests/test_chartlocations.py",
+    "tools/tests/test_chartrestoretest_confinement.py",
+    "tools/tests/test_charttransport_trial.py",
+    "tools/tests/test_componentmetrics.py",
+    "tools/tests/test_exporters.py",
+    "tools/tests/test_isolated.py",
+    "tools/tests/test_workbook_limits.py",
+    # What those tests import, two files of tests among them, their conftest, and the guard of the
+    # images they start, which reads the manifest of the mirror.
+    "tools/tests/test_supervision.py",
+    "tools/tests/test_transport_trial.py",
+    "tools/tests/composeloader.py",
+    "tools/tests/conftest.py",
+    "tools/tests/dashboards.py",
+    "tools/tests/dockerdaemon.py",
+    "tools/tests/imageguard.py",
+    "tools/src/wftools/mirror.py",
+    "tools/src/wftools/registry.py",
+    # The plugin that fails a test which skips undeclared, which their conftest loads (US-2440).
+    "tools/src/wftools/unexecuted.py",
+    "tools/src/wftools/marks.py",
     ".github/workflows/chart.yml",
     ".github/actions/**",
 ]
@@ -519,6 +622,10 @@ paths = [
     "tools/tests/test_migrationbackup.py",
     "tools/tests/test_migrationknown.py",
     "tools/tests/test_migrationreport.py",
+    # The plugin that fails a test which skips undeclared, which the conftest of the back loads: were it
+    # weakened, the test of the earlier backup could skip unseen.
+    "tools/src/wftools/unexecuted.py",
+    "tools/src/wftools/marks.py",
     ".github/workflows/migrations.yml",
 ]
 target = "check-migrations"
