@@ -5,7 +5,10 @@
 #
 # - `families`: which family of checks a changed path wakes up. A pull request only pays for
 #   the families it touches (US-0310); `always` families run whatever changed.
-# - `shared`: paths every family depends on; touching one runs them all.
+# - `shared`: paths every family depends on; touching one runs them all, but for this file, which is
+#   judged by what it declares: a change of it runs the families whose table changed, and those whose
+#   paths name it. It runs them all when `shared` or a table below changed, when a family is gone or
+#   renamed, or when the declaration the change starts from does not read (`wftools.changes`, US-5580).
 # - `generated`: paths a tool writes, with the command that writes them. They are left out
 #   of the size of a lot and of the size limit of a source file (US-0050, US-0310).
 # - `tests`: paths that hold tests, by family, told apart from production code in the size
@@ -27,8 +30,8 @@ shared = [
     # The chain itself: the job that selects the families, the condition and the tier of each, and
     # the gate that judges them.
     ".github/workflows/ci.yml",
-    # This file, the project uv runs the selection and the gate in, its interpreter included, and
-    # their code.
+    # This file, judged by what it declares (above), the project uv runs the selection and the gate
+    # in, its interpreter included, and their code.
     "tools/paths.toml",
     "tools/pyproject.toml",
     "tools/uv.lock",
@@ -48,9 +51,8 @@ target = "check-repo"
 # Their tests read, beside the tools, what the generated files are generated from and checked
 # against — the contract, the specification, the fixtures —, the files of the platforms and of the
 # chain they hold to their rules, and the few files of the back and of the front they confront:
-# what was found by tracing the files they open (#2157). A change of the roadmap or of a guide
-# alone does not run them, but for the pages a test names below; the checks of the repo and roadmap
-# families read those.
+# what was found by tracing the files they open (#2157). A change of the roadmap alone does not run
+# them; the checks of the repo and roadmap families read it.
 paths = [
     "tools/**",
     "docs/api/**",
@@ -80,25 +82,27 @@ paths = [
     # and a pattern of paths cannot be finer. Moving that check into a family of the front is
     # dismissed: it runs only in the full tier, where this one runs in the fast tier.
     "frontend/e2e/**/*.spec.ts",
+    # The directories their tests go through (#7385): the guide and the pages of the exploitation, for
+    # the old names of the images (test_images.py); the migrations, for the tables the exporters read
+    # (test_exporters.py); the witness, for the origin of its data (test_data_origin.py), and what it
+    # loads besides; the packages of the core, for their layers (test_chain.py); and the tests of the
+    # back, for what the families that play them take (test_families.py).
+    "docs/dev/**",
+    "docs/exploitation/**",
+    "backend/src/waterfall/migrations/versions/**",
+    "backend/src/waterfall/witness/**",
+    "backend/src/waterfall/core/*/__init__.py",
+    "backend/tests/**",
     # The files their tests compare to those of the platforms and to the tools, one by one, found by
-    # tools/tests/test_families.py (US-5580): the pages of the exploitation, the measure the limits
-    # of memory come from, that of the version and its notes, the template of a record, the metrics
-    # the dashboards query, the key of PostgreSQL, the name of the archive of the reference, the
-    # status by which its loading refuses an installation not bootstrapped, the password of the
-    # accounts of the paths and the overrides of Prism.
-    "docs/exploitation/anonymisation.md",
-    "docs/exploitation/chiffrement-chart.md",
-    "docs/exploitation/mise-a-jour.md",
-    "docs/exploitation/postgresql-fourni.md",
-    "docs/exploitation/reseau-isole.md",
+    # tools/tests/test_families.py (US-5580): the measure the limits of memory come from, that of the
+    # version and its notes, the template of a record, the metrics the dashboards query, the key of
+    # PostgreSQL, the password of the accounts of the paths and the overrides of Prism.
     "docs/measures/0.4.0.json",
     "docs/measures/processes.json",
     "docs/recette/WF-EXP-0060-AAAA-MM-JJ.md",
     "docs/releases/0.4.0.md",
     "backend/pgdg.asc",
     "backend/src/waterfall/platform/metrics.py",
-    "backend/src/waterfall/witness/reference_archive.py",
-    "backend/src/waterfall/witness/reference_load.py",
     "frontend/e2e/service/realm.ts",
     "frontend/pnpm-workspace.yaml",
     "frontend/src/metrics/front-metrics.ts",
@@ -638,6 +642,17 @@ paths = [
     "frontend/**",
     "docs/api/**",
     "fixtures/api/**",
+    # What its tests read outside of it besides (#7385), held by tools/tests/test_families.py: the
+    # suffixes, the entries and the inks both sides are compared by, a planning a path imports, the
+    # requirements the help cites, the logos, and the files of the deployment, which one goes through
+    # whole (server.test.ts), compose.dev.yaml among them.
+    "fixtures/duration-suffixes.json",
+    "fixtures/entries.json",
+    "fixtures/msproject/**",
+    "fixtures/planning/label_ink_cases.json",
+    "docs/spec/waterfall-spec.md",
+    "docs/assets/**",
+    "deploy/**",
     ".github/workflows/front.yml",
     ".github/workflows/e2e.yml",
     ".github/actions/pnpm-store/**",

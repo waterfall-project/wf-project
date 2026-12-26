@@ -516,7 +516,7 @@ def test_each_family_wakes_on_what_its_checks_judge_by() -> None:
         ("chart", "backend/src/waterfall/api/drain.py", None),
         ("chart", "frontend/Dockerfile", None),
         ("tools", "docs/measures/processes.json", None),
-        ("tools", "docs/exploitation/chiffrement-chart.md", None),
+        ("tools", "docs/exploitation/chiffrement-chart.md", "docs/exploitation/**"),
         ("tools", "backend/src/waterfall/platform/metrics.py", None),
         ("tools", "frontend/pnpm-workspace.yaml", None),
         ("back", "deploy/compose/compose.prod.yaml", None),
@@ -875,3 +875,81 @@ def test_the_tools_family_wakes_on_what_node_loads_in_the_server_of_the_browser(
     loaded = [f"frontend/{name}" for name in re.findall(r'resolve\("(e2e/[^"]+)"\)', code.group(1))]
     assert loaded == ["frontend/e2e/door-name.ts"]
     assert [path for path in loaded if not wakes(declaration, tools, path)] == []
+
+
+# The directories the tests of the tools go through, which `testreadings.py` does not follow: the
+# test, what it writes, and a file it would read there, there already or not (#7385).
+GONE_THROUGH = [
+    ("test_exporters.py", '"migrations" / "versions"', "migrations/versions/9999_added.py"),
+    ("test_data_origin.py", '"waterfall" / "witness"', "witness/added.py"),
+    ("test_chain.py", 'CORE.glob("*/__init__.py")', "core/added/__init__.py"),
+]
+
+
+@pytest.mark.story("US-5580")
+def test_the_tools_family_wakes_on_the_directories_its_tests_go_through() -> None:
+    declaration = paths.read()
+    tools = next(family for family in declaration.families if family.name == "tools")
+    tests = REPOSITORY / "tools" / "tests"
+    for test, says, _ in GONE_THROUGH:
+        assert says in (tests / test).read_text(encoding="utf-8")
+    images_read = (tests / "test_images.py").read_text(encoding="utf-8")
+    roots_read = re.search(r"^ROOTS = \((.*)\)$", images_read, re.MULTILINE)
+    assert roots_read is not None
+    named_roots = re.findall(r'"([^"]+)"', roots_read.group(1))
+    assert {"docs/dev", "docs/exploitation"} <= set(named_roots)
+    read = [f"backend/src/waterfall/{path}" for *_, path in GONE_THROUGH]
+    read += [file for file in tracked() if file.startswith(tuple(f"{r}/" for r in named_roots))]
+    read += [*files_of_tests("backend"), "backend/tests/added_support.py"]
+    assert [path for path in sorted(read) if not wakes(declaration, tools, path)] == []
+
+
+# What a file of the front reads out of frontend/ by a path written in several pieces.
+READ_IN_PIECES = {
+    "frontend/src/help/help.test.ts": ("docs/spec/waterfall-spec.md",),
+    "frontend/src/components/ui/color-tint.test.ts": ("fixtures/planning/label_ink_cases.json",),
+    "frontend/e2e/exchanges.spec.ts": ("fixtures/msproject/14-calendar-gap-seven-hours.xml",),
+    "frontend/src/theme/brand.test.ts": ("docs/assets/waterfall_logo.svg",),
+    "frontend/src/api/server.test.ts": ("deploy/compose/compose.prod.yaml",),
+}
+
+
+def read_by_the_front() -> set[str]:
+    """Return what the code of the front names out of frontend/, but the paths of the service."""
+    sources = [
+        path
+        for path in tracked()
+        if path.startswith("frontend/")
+        and not path.startswith("frontend/e2e/service/")
+        and path.endswith((".ts", ".tsx", ".mts", ".mjs"))
+    ]
+    above = re.compile(r"\.\./((?:docs|deploy|fixtures|backend|tools)/[\w./-]*[\w-])")
+    found = {
+        name
+        for path in sources
+        for name in above.findall((REPOSITORY / path).read_text(encoding="utf-8"))
+    }
+    # A directory is read through one of its files, whichever it is.
+    return {f"{name}/added" if (REPOSITORY / name).is_dir() else name for name in found}
+
+
+@pytest.mark.story("US-5580")
+def test_the_front_family_wakes_on_what_its_tests_read_out_of_the_front() -> None:
+    declaration = paths.read()
+    front = next(family for family in declaration.families if family.name == "front")
+    found = read_by_the_front()
+    # The reading sees what it must.
+    assert {
+        "fixtures/entries.json",
+        "fixtures/duration-suffixes.json",
+        "fixtures/api/added",
+        "docs/assets/added",
+        "deploy/compose/compose.dev.yaml",
+    } <= found
+    for path, files in READ_IN_PIECES.items():
+        text = (REPOSITORY / path).read_text(encoding="utf-8")
+        for file in files:
+            assert file in tracked()
+            assert Path(file).name in text, f"{path} no longer reads {file}"
+            found.add(file)
+    assert [path for path in sorted(found) if not wakes(declaration, front, path)] == []

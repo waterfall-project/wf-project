@@ -121,8 +121,13 @@ def test_a_star_stays_within_a_directory() -> None:
         ('[families.x]\ntarget = "t"\npaths = ["a"]\ncolour = "red"\n', r"unknown \['colour'\]"),
         ('[[generated]]\npaths = ["a"]\n', "needs paths and the command"),
         ('colour = "red"\n', r"unknown \['colour'\]"),
-        ("[tests]\nfront = []\n", "needs a non-empty list of paths"),
-        ('[tests]\nfront = "frontend/**"\n', "needs a non-empty list of paths"),
+        ("[tests]\nfront = []\n", "needs a list of paths that is not empty"),
+        ('[tests]\nfront = "frontend/**"\n', "needs a list of paths"),
+        ('[families.x]\ntarget = ["t"]\npaths = ["a"]\n', "has no target"),
+        # [US-5580] A text would be read as the list of its letters, which match nothing.
+        ('shared = "Makefile"\n', "shared: needs a list of paths"),
+        ('[families.x]\ntarget = "t"\npaths = "a/**"\n', "family x: needs a list of paths"),
+        ('[families.x]\ntarget = "t"\npaths = ["a", 1]\n', "family x: needs a list of paths"),
     ],
 )
 def test_a_malformed_declaration_is_refused(text: str, message: str) -> None:
