@@ -4,10 +4,10 @@
 
 A structure copied is one the statistics do not know. Once their most common values cover the whole
 column, PostgreSQL believes it empty, and checks the parent of each node copied, the node of each
-task and the two tasks of each link by the index of the structures: every check reads again all the
-rows already copied. The change of the default calendar, which copies a base an amendment and an own
-estimate share (``split_shared_bases``), took fifteen seconds so in the queue. Held here by the rows
-the copy reads through that index, not by a duration.
+task, the two tasks of each link and the node of each conflict by the index of the structures: every
+check reads again all the rows already copied. The change of the default calendar, which copies a
+base an amendment and an own estimate share (``split_shared_bases``), took fifteen seconds so in the
+queue. Held here by the rows the copy reads through that index, not by a duration.
 """
 
 from typing import TYPE_CHECKING
@@ -21,7 +21,7 @@ from projects_support import scene as make_scene
 from sqlalchemy import func, insert, select, text
 
 from waterfall.core.planning.interface import open_differential
-from waterfall.core.planning.tables import Node, Task, TaskLink
+from waterfall.core.planning.tables import Node, Task, TaskLink, TaskLinkConflict
 from waterfall.core.planning.writing import Writer
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -40,7 +40,7 @@ pytestmark = pytest.mark.story("US-5660")
 # The tasks of the structure copied: enough for the server to prefer an index to the whole table.
 TASKS = 1000
 # How many times the two copies may read the rows of a structure by its index: none is needed, a few
-# are no fault. The checks that read them again read four million rows here.
+# are no fault. The checks that read them again read millions of rows here.
 READINGS = 4
 # The projects beside the one copied: a plan without the values prices the partition of each, so the
 # server keeps planning each check with its values, as it does on a platform in use.
@@ -72,8 +72,8 @@ def test_the_copy_of_a_structure_does_not_read_again_what_it_copied(
     api: ContractClient, stage: Scene
 ) -> None:
     # A criterion of US-5660: the partition, analysed when it held the main structure alone, says
-    # its one value covers it whole; the differential opened copies a tree and its links twice, for
-    # itself and for its base.
+    # its one value covers it whole; the differential opened copies a tree, its links and their
+    # conflicts twice, for itself and for its base.
     revision_id = UUID(opened(api, stage)["revision_id"])
     summary, tasks = uuid4(), [uuid4() for _ in range(TASKS)]
     with stage.owner.begin() as connection:
@@ -90,9 +90,15 @@ def test_the_copy_of_a_structure_does_not_read_again_what_it_copied(
         connection.execute(
             insert(Task), [task_row(project_id, each, main) for each in (summary, *tasks)]
         )
+        links = [
+            link_row(*place, *pair, in_conflict=True)
+            for pair in zip(tasks[::2], tasks[1::2], strict=True)
+        ]
+        connection.execute(insert(TaskLink), links)
+        in_place = {"project_id": project_id, "revision_id": revision_id, "structure_id": main}
         connection.execute(
-            insert(TaskLink),
-            [link_row(*place, *pair) for pair in zip(tasks[::2], tasks[1::2], strict=True)],
+            insert(TaskLinkConflict),
+            [{**in_place, "link_id": row["id"], "node_id": row["successor_id"]} for row in links],
         )
         connection.execute(text(f"ANALYZE node_p_{project_id.hex}"))
     writer = Writer(Act(stage.manager.user_id, utc_now()), None)
@@ -101,12 +107,15 @@ def test_the_copy_of_a_structure_does_not_read_again_what_it_copied(
         copy = open_differential(session, (project_id, revision_id), "Avenant", writer)
         read = read_by_structure(session, project_id) - before
         assert read <= READINGS * TASKS
-        # What the copy writes is whole: its nodes under the copy of their parent, and its links.
+        # What the copy writes is whole: its nodes under the copy of their parent, its links and
+        # their conflicts.
         parent = select(Node.id).where(Node.structure_id == copy, Node.parent_id.is_(None))
         children = select(func.count()).where(
             Node.structure_id == copy, Node.parent_id == parent.scalar_subquery()
         )
         assert session.scalar(children) == TASKS
-        links = select(func.count()).where(TaskLink.structure_id == copy)
-        assert session.scalar(links) == TASKS // 2
+        linked = select(func.count()).where(TaskLink.structure_id == copy)
+        assert session.scalar(linked) == TASKS // 2
+        conflicting = select(func.count()).where(TaskLinkConflict.structure_id == copy)
+        assert session.scalar(conflicting) == TASKS // 2
         assert session.scalar(select(func.current_setting("plan_cache_mode"))) == "auto"
