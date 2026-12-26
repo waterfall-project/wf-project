@@ -120,6 +120,33 @@ describe("the identity provider", () => {
     await expect(exchange).rejects.toBeInstanceOf(RealmUnreachable);
   });
 
+  it.each([
+    // Read as a refusal before (#7458): the status decides, not the body.
+    ["an error of OAuth", answering({ error: "unknown_error" }, 500)],
+    ["the body of a refusal", answering({ error: "invalid_grant" }, 503)],
+    ["the page of a proxy", raw("<html>Bad Gateway</html>", 502, "text/html")],
+    ["no body", raw(null, 504)],
+    ["a challenge", raw("", 503, "text/plain", { "WWW-Authenticate": 'Basic realm="proxy"' })],
+  ])(
+    "says the realm out of reach when the exchange of a code is answered by a server error, %s [US-5640] (#7458)",
+    async (_, send) => {
+      const provider = createIdentityProvider(TEST_SETTINGS, send);
+      await expect(provider.exchange("?code=c&state=s", "s", "n", "v")).rejects.toBeInstanceOf(
+        RealmUnreachable,
+      );
+    },
+  );
+
+  it("keeps a code the realm refuses (4xx) a refusal, and another answer of a client error an error, neither the realm out of reach [US-5640] (#7458)", async () => {
+    const exchange = (send: Send) =>
+      createIdentityProvider(TEST_SETTINGS, send).exchange("?code=c&state=s", "s", "n", "v");
+    await expect(exchange(answering({ error: "invalid_grant" }, 400))).resolves.toBeUndefined();
+    await expect(exchange(answering({ error: "invalid_client" }, 401))).resolves.toBeUndefined();
+    const failure: unknown = await exchange(raw(null, 499)).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure).not.toBeInstanceOf(RealmUnreachable);
+  });
+
   it("asks the realm for a silent sign-in, which shows no page (#689), or for one that asks for the identifiers again (#855)", () => {
     const provider = createIdentityProvider(TEST_SETTINGS);
     expect(provider.signInAddress("s", "n", "c", "none").searchParams.get("prompt")).toBe("none");

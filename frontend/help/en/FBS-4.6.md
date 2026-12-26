@@ -22,6 +22,7 @@ Above the register:
 
 In the detail of a risk:
 
+- **Previous risk** and **Next risk**, at the top of the panel, open the detail of the neighbouring risk in the register, all its pages included, as the search, the filters and the sort show it, without closing the panel. The first is unavailable on the first risk of the register, the second on the last, and both when the search and the filters do not keep the risk opened.
 - **Modify** opens the form of the risk: label, description, mitigation actions and provision, without the probability, which only the review changes; the category, the subproject and the task of the provision change only as long as the risk is identified.
 - **Review** confirms or changes the probability and the state — identified or dismissed. Before an out-of-date risk estimate, it first opens the step of the update, then the form, where the severity is recomputed; dismissing the risk asks none. The review is dated of the day; confirming it without changing anything produces one, which is added to the history.
 - **Delete the risk**, once confirmed, with its risk estimate and its provision line. Unavailable for a risk a marked revision cites (“risk cited by no marked revision”): it is then dismissed by a review.
