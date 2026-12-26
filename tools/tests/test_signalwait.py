@@ -279,10 +279,14 @@ def test_an_error_while_waiting_for_the_tracking_lock_is_not_said_as_one_of_open
     monkeypatch.setattr(signalwait, "pause", failing)
     holder = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
     fcntl.flock(holder, fcntl.LOCK_EX)
+    bound = threading.Timer(BOUND, fcntl.flock, (holder, fcntl.LOCK_UN))
+    bound.start()
     try:
         with pytest.raises(tracking.TrackingError) as raised, tracking.locked(path):
             pytest.fail("the lock was taken while held")
     finally:
+        bound.cancel()
+        bound.join()
         os.close(holder)
     assert str(raised.value) == f"cannot take the lock {path}: {os.strerror(errno.EIO)}"
 
