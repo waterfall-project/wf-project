@@ -870,3 +870,14 @@ job = '^service / paths(?: \(\d+/\d+\))?$'
 log = '"reason": "\(psycopg\.errors\.ConnectionTimeout\)[^\n]*"event": "request\.database_unreachable"'
 frequency = "2 passages (46060334276, le 2026-11-27, file d'`epic/EP-13`, pr-5171, `risks-service.spec.ts:16` ; 51270439510, le 2026-12-23, job 158375065029, file d'`epic/EP-48`, pr-7265, `planning-service.spec.ts:657`)"
 cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s toutes origines confondues (Keycloak, worker, `psql` des parcours et de la mesure compris, pas le seul pool de l'API). L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"
+
+# Le service des artefacts de GitHub qui ne répond pas à la finalisation d'un dépôt, le contenu
+# déjà transféré : l'étape `actions/upload-artifact` échoue après un délai réseau (#7514).
+[[known]]
+class = "infrastructure"
+family = "GitHub Actions, la finalisation d'un artefact sans réponse"
+issue = "#7514"
+job = '^keycloak-image$'
+message = 'Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT'
+frequency = "1 passage, le 2026-12-26 (51974300872, job 160696478064, file d'`epic/EP-49`, pr-7505, `keycloak-image`, étape `actions/upload-artifact` : contenu transféré à 16:21:28, échec à 16:23:43, 2 min 15 après « Finalizing artifact upload »)"
+cause = "hypothèse : le service d'artefacts de GitHub ou le réseau du runner est passagèrement indisponible ; ni l'un ni l'autre n'est établi"
