@@ -1,8 +1,8 @@
 {
-  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les constantes de conversion des durées.",
+  "summary": "Jeu de démonstration, Acme Inc. — les constantes de conversion des durées.",
   "value": {
-    "hours_per_day": "8",
-    "hours_per_week": "40",
+    "hours_per_day": "7",
+    "hours_per_week": "35",
     "days_per_month": "20",
     "audit": {
       "created_at": "2026-01-01T09:00:00Z",

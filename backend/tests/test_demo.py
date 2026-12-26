@@ -7,7 +7,6 @@ test serves no administration API: the identity provider is played by ``Provider
 the creation of an account play it, which holds the accounts it is asked and makes their links.
 """
 
-import io
 import json
 import shutil
 from datetime import UTC, datetime
@@ -15,20 +14,24 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import pytest
-from installed_reference import CHOSEN, install
+from demo_support import (
+    DEMO,
+    Provider,
+    installed,
+    loaded,
+    refusals,
+    rows,
+)
+from installed_reference import install
 from project_rows import empty_database
-from pydantic import SecretStr, ValidationError
+from pydantic import ValidationError
 from realm import KEY
-from sqlalchemy import select
-from support import WITNESS, bearer
+from support import bearer
 
 from waterfall.core.access_roles.interface import (
     RoleFilters,
     RoleSort,
-    RoleWrite,
-    create_role,
     list_roles,
-    predefined_roles,
     roles_held,
 )
 from waterfall.core.access_roles.predefined import CONSULTATION
@@ -43,12 +46,9 @@ from waterfall.demo import main as demo
 from waterfall.demo.description import ACTIVITIES_FILE, DemoActivities, read_description
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.correlation import correlation_id_from
-from waterfall.platform.database import Base, Database, utc_now
+from waterfall.platform.database import Database, utc_now
 from waterfall.platform.identifiers import drawn_in_order
-from waterfall.platform.keycloak import unavailable
-from waterfall.platform.keycloak_admin import LocalIdentity, NoInstallationLink, ProviderAccount
 from waterfall.platform.logs import PLATFORM, logging_context
-from waterfall.platform.settings import DemoSettings
 from waterfall.witness.description import Witness
 
 if TYPE_CHECKING:
@@ -59,11 +59,8 @@ if TYPE_CHECKING:
     from sqlalchemy import Engine
     from support import ContractClient, Logs
 
-DEMO = WITNESS.parent / "demo"
 # The instant the identifiers of the installation are drawn under, when two are compared.
 INSTALLED_AT = datetime(2019, 1, 1, tzinfo=UTC)
-# The columns, beside the instants, that differ from a loading to another.
-DRAWN = frozenset({"idp_subject", "correlation_id"})
 # The administration of the platform, which the visitor reads nothing of.
 ADMINISTRATION_READS = frozenset(
     {
@@ -75,79 +72,6 @@ ADMINISTRATION_READS = frozenset(
         "installation.read",
     }
 )
-
-
-class Provider:
-    """The identity provider as the loader reaches it: its accounts, their passwords, their links.
-
-    It plays both clients of the realm, the service account and that of the bootstrap.
-    """
-
-    def __init__(self) -> None:
-        """Hold no account."""
-        self.accounts: dict[str, ProviderAccount] = {}
-        self.passwords: set[str] = set()
-        self.links: list[str] = []
-        self.fails_after: int | None = None
-
-    def __call__(self, *_: object, **__: object) -> Provider:
-        """Stand for the class of the client, whichever client is built."""
-        return self
-
-    def add(self, email: str, *, federated: bool = False) -> str:
-        """Hold an account of that address, as a run or a directory would have left it."""
-        subject = f"kc-{uuid4()}"
-        self.accounts[subject] = ProviderAccount(
-            subject,
-            "Ancien",
-            "Compte",
-            email,
-            is_federated=federated,
-            is_relayed=False,
-            is_enabled=True,
-        )
-        return subject
-
-    def create_account(self, identity: LocalIdentity) -> str | None:
-        """Hold the account, unless the address is held or the provider stops answering."""
-        if self.fails_after is not None and len(self.accounts) >= self.fails_after:
-            raise unavailable()
-        if self.find_account(identity.email) is not None:
-            return None
-        return self.add(identity.email)
-
-    def find_account(self, email: str) -> str | None:
-        """Give the subject that holds the address."""
-        return next((key for key, held in self.accounts.items() if held.email == email), None)
-
-    def read_account(self, subject: str) -> ProviderAccount | None:
-        """Read an account."""
-        return self.accounts.get(subject)
-
-    def remove_account(self, subject: str) -> None:
-        """Forget an account."""
-        self.accounts.pop(subject, None)
-
-    def make_installation_link(self, subject: str) -> str | NoInstallationLink:
-        """Make the link of an account without a password."""
-        if subject not in self.accounts:
-            return NoInstallationLink.UNKNOWN_USER
-        if subject in self.passwords:
-            return NoInstallationLink.CREDENTIAL_HELD
-        self.links.append(subject)
-        return f"https://keycloak.example/link/{len(self.links)}"
-
-
-def installed(owner: Engine) -> None:
-    """Leave the platform as its bootstrap does: the reference and the three delivered roles."""
-    install(owner)
-    with (
-        logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
-        Database(owner).transaction() as session,
-    ):
-        for role in predefined_roles(CHOSEN.language):
-            write = RoleWrite(role.label, role.permissions, is_predefined=True)
-            create_role(session, write, Act(None, utc_now()))
 
 
 @pytest.fixture
@@ -163,54 +87,6 @@ def platform(owner: Engine, database: Database) -> Database:
     """Give an installed platform."""
     installed(owner)
     return database
-
-
-def settings(service_database_url: str, directory: Path = DEMO) -> DemoSettings:
-    """Give the settings of the loader on the database of the test, as the service."""
-    return DemoSettings(
-        database_url=SecretStr(service_database_url),
-        demo_path=str(directory),
-        keycloak_address="http://127.0.0.1:9",
-        service_client_secret=SecretStr("service"),
-        installation_client_secret=SecretStr("installation"),
-    )
-
-
-def loaded(url: str, directory: Path = DEMO) -> tuple[int, list[str]]:
-    """Run the loading; give its status and the lines it wrote on its output."""
-    out = io.StringIO()
-    status = demo.load_demo(settings(url, directory), out)
-    return status, out.getvalue().splitlines()
-
-
-def rows(owner: Engine, *, comparable: bool = False) -> dict[str, list[tuple[Any, ...]]]:
-    """Give every row of every table, in a stable order.
-
-    ``comparable`` leaves out what differs from a loading to another: the instants and the subjects
-    the provider draws.
-    """
-    with owner.connect() as connection:
-        return {
-            table.name: sorted(
-                (
-                    tuple(
-                        value
-                        for name, value in zip(table.columns.keys(), row, strict=True)
-                        if not (comparable and (isinstance(value, datetime) or name in DRAWN))
-                    )
-                    for row in connection.execute(select(table))
-                    # The links of a run are its own events, drawn at random.
-                    if not (comparable and "password_link_create" in row)
-                ),
-                key=repr,
-            )
-            for table in Base.metadata.sorted_tables
-        }
-
-
-def refusals(logs: Logs) -> list[str]:
-    """Give the reasons of the refusals logged."""
-    return [record["reason"] for record in logs.named("demo.refused")]
 
 
 def description() -> Any:
@@ -235,7 +111,7 @@ def test_the_set_is_loaded_its_roles_and_its_accounts_read_back(
     assert status == 0, logs.records
     accounts = description().accounts
     assert [line.split()[0] for line in links] == [account.email for account in accounts]
-    assert len(provider.accounts) == len(accounts) == 7
+    assert len(provider.accounts) == len(accounts) == 9
     with platform.transaction() as session:
         assert read_reference_settings(session).company_name == "Acme Inc."
         assert read_reference_settings(session).currency_code == "EUR"
@@ -249,7 +125,7 @@ def test_the_set_is_loaded_its_roles_and_its_accounts_read_back(
             assert provider.accounts[read.subject].email == account.email
             assert read.org_node_id == account.org_node_id
     assert sorted(held.values()) == sorted(
-        [["Chef de projet"]] * 3 + [["Manager"]] * 3 + [["Visiteur"]]
+        [["Chef de projet"]] * 3 + [["Manager"]] * 5 + [["Visiteur"]]
     )
     assert roles["Visiteur"].holder_count == 1
 
@@ -264,7 +140,7 @@ def test_each_activity_bears_its_own_rates_over_the_default_ones(
     with platform.transaction() as session:
         assert [activities_named(session, identifiers)[key].label for key in identifiers] == [
             "Énergie",
-            "Défense / Aéronautique",
+            "Défense et Aéronautique",
         ]
         for each in declared.activities:
             for rate in each.own_rates:
@@ -298,7 +174,7 @@ def test_the_visitor_consults_the_reference_the_portfolio_and_projects_and_chang
     assert api.get("/api/v1/portfolio/projects", headers=headers).status_code == 200
     activities = api.get("/api/v1/reference/activities", headers=headers).json()["items"]
     assert len(activities) == 2
-    energy = activities[0] if activities[0]["code"] == "ENE" else activities[1]
+    energy = activities[0] if activities[0]["code"] == "EN" else activities[1]
     grid = api.get(
         f"/api/v1/reference/hourly-rates?activity_id={energy['activity_id']}", headers=headers
     )
@@ -338,7 +214,7 @@ def test_a_second_run_gives_the_accounts_without_a_password_a_new_link_and_write
     provider.passwords.add(provider.links[0])
     before = rows(owner)
     status, links = loaded(service_database_url)
-    assert (status, len(links)) == (0, 6)
+    assert (status, len(links)) == (0, 8)
     after = rows(owner)
     changed = {name for name in before if after[name] != before[name]}
     assert changed == {AuditEntry.__tablename__}
@@ -493,7 +369,7 @@ def test_a_deactivated_account_gets_no_link_and_one_the_provider_lost_fails_the_
         provider.remove_account(read_account(session, second.user_id).subject)
     status, links = loaded(service_database_url)
     assert status == 1
-    assert len(links) == 5
+    assert len(links) == 7
     assert {record["code"] for record in logs.named("demo.no_link")} >= {"unknown_account"}
 
 

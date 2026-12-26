@@ -1,8 +1,8 @@
 {
-  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — l'organisation, un parent avant ses enfants.",
+  "summary": "Jeu de démonstration, Acme Inc. — l'organisation, un parent avant ses enfants.",
   "value": [
     {
-      "org_node_id": "01940000-de00-7000-8000-000000000031",
+      "org_node_id": "01940000-de00-7000-8000-000000000301",
       "code": "ACME",
       "label": "Acme Inc.",
       "parent_id": null,
@@ -23,10 +23,10 @@
       "lock_version": 1
     },
     {
-      "org_node_id": "01940000-de00-7000-8000-000000000032",
-      "code": "BE",
-      "label": "Bureau d'études",
-      "parent_id": "01940000-de00-7000-8000-000000000031",
+      "org_node_id": "01940000-de00-7000-8000-000000000302",
+      "code": "DG",
+      "label": "Direction générale",
+      "parent_id": "01940000-de00-7000-8000-000000000301",
       "parent_label": "Acme Inc.",
       "level": 2,
       "is_active": true,
@@ -44,10 +44,10 @@
       "lock_version": 1
     },
     {
-      "org_node_id": "01940000-de00-7000-8000-000000000033",
-      "code": "ATL",
-      "label": "Atelier",
-      "parent_id": "01940000-de00-7000-8000-000000000031",
+      "org_node_id": "01940000-de00-7000-8000-000000000303",
+      "code": "SUP",
+      "label": "Fonctions support",
+      "parent_id": "01940000-de00-7000-8000-000000000301",
       "parent_label": "Acme Inc.",
       "level": 2,
       "is_active": true,
@@ -65,10 +65,304 @@
       "lock_version": 1
     },
     {
-      "org_node_id": "01940000-de00-7000-8000-000000000034",
-      "code": "PMO",
-      "label": "Direction de projets",
-      "parent_id": "01940000-de00-7000-8000-000000000031",
+      "org_node_id": "01940000-de00-7000-8000-000000000304",
+      "code": "ACH",
+      "label": "Achats",
+      "parent_id": "01940000-de00-7000-8000-000000000303",
+      "parent_label": "Fonctions support",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000305",
+      "code": "QPR",
+      "label": "Qualité projets",
+      "parent_id": "01940000-de00-7000-8000-000000000303",
+      "parent_label": "Fonctions support",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000306",
+      "code": "ING",
+      "label": "Direction de l'ingénierie",
+      "parent_id": "01940000-de00-7000-8000-000000000301",
+      "parent_label": "Acme Inc.",
+      "level": 2,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000307",
+      "code": "SYS",
+      "label": "Systèmes et architectures",
+      "parent_id": "01940000-de00-7000-8000-000000000306",
+      "parent_label": "Direction de l'ingénierie",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000308",
+      "code": "MEC",
+      "label": "Mécanique",
+      "parent_id": "01940000-de00-7000-8000-000000000306",
+      "parent_label": "Direction de l'ingénierie",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000309",
+      "code": "ELE",
+      "label": "Électronique",
+      "parent_id": "01940000-de00-7000-8000-000000000306",
+      "parent_label": "Direction de l'ingénierie",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000310",
+      "code": "LOG",
+      "label": "Logiciel",
+      "parent_id": "01940000-de00-7000-8000-000000000306",
+      "parent_label": "Direction de l'ingénierie",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000311",
+      "code": "SLI",
+      "label": "Soutien logistique intégré",
+      "parent_id": "01940000-de00-7000-8000-000000000306",
+      "parent_label": "Direction de l'ingénierie",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000312",
+      "code": "IND",
+      "label": "Direction industrielle",
+      "parent_id": "01940000-de00-7000-8000-000000000301",
+      "parent_label": "Acme Inc.",
+      "level": 2,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000313",
+      "code": "MET",
+      "label": "Méthodes et industrialisation",
+      "parent_id": "01940000-de00-7000-8000-000000000312",
+      "parent_label": "Direction industrielle",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000314",
+      "code": "PRD",
+      "label": "Production",
+      "parent_id": "01940000-de00-7000-8000-000000000312",
+      "parent_label": "Direction industrielle",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000315",
+      "code": "QUA",
+      "label": "Qualité et contrôle",
+      "parent_id": "01940000-de00-7000-8000-000000000312",
+      "parent_label": "Direction industrielle",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000316",
+      "code": "DEP",
+      "label": "Déploiement et services",
+      "parent_id": "01940000-de00-7000-8000-000000000312",
+      "parent_label": "Direction industrielle",
+      "level": 3,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000317",
+      "code": "BLE",
+      "label": "Business line Énergie",
+      "parent_id": "01940000-de00-7000-8000-000000000301",
+      "parent_label": "Acme Inc.",
+      "level": 2,
+      "is_active": true,
+      "available_commands": [],
+      "audit": {
+        "created_at": "2026-01-01T09:00:00Z",
+        "created_by": {
+          "kind": "platform"
+        },
+        "updated_at": "2026-01-01T09:00:00Z",
+        "updated_by": {
+          "kind": "platform"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "org_node_id": "01940000-de00-7000-8000-000000000318",
+      "code": "BLD",
+      "label": "Business line Défense et Aéronautique",
+      "parent_id": "01940000-de00-7000-8000-000000000301",
       "parent_label": "Acme Inc.",
       "level": 2,
       "is_active": true,

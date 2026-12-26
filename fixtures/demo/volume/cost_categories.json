@@ -1,16 +1,16 @@
 {
-  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les catégories de coût.",
+  "summary": "Jeu de démonstration, Acme Inc. — les catégories de coût : cinq de main-d'œuvre, treize segments d'achats.",
   "value": {
     "items": [
       {
-        "cost_category_id": "01940000-de00-7000-8000-000000000011",
-        "code": "ING-001",
-        "label": "Ingénierie",
+        "cost_category_id": "01940000-de00-7000-8000-000000000101",
+        "code": "MO-CDP",
+        "label": "Chef de projet",
         "cost_type_id": "01940000-de00-7000-8000-000000000001",
         "cost_type_label": "Main-d'œuvre",
         "cost_type_kind": "labor",
         "cost_type_is_active": true,
-        "accounting_code": "621101",
+        "accounting_code": "641010",
         "is_active": true,
         "available_commands": [],
         "audit": {
@@ -26,14 +26,14 @@
         "lock_version": 1
       },
       {
-        "cost_category_id": "01940000-de00-7000-8000-000000000012",
-        "code": "PRD-001",
-        "label": "Production",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "code": "MO-INGC",
+        "label": "Ingénieur confirmé",
         "cost_type_id": "01940000-de00-7000-8000-000000000001",
         "cost_type_label": "Main-d'œuvre",
         "cost_type_kind": "labor",
         "cost_type_is_active": true,
-        "accounting_code": "621102",
+        "accounting_code": "641020",
         "is_active": true,
         "available_commands": [],
         "audit": {
@@ -49,14 +49,14 @@
         "lock_version": 1
       },
       {
-        "cost_category_id": "01940000-de00-7000-8000-000000000013",
-        "code": "CDP-001",
-        "label": "Conduite de projet",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "code": "MO-ING",
+        "label": "Ingénieur",
         "cost_type_id": "01940000-de00-7000-8000-000000000001",
         "cost_type_label": "Main-d'œuvre",
         "cost_type_kind": "labor",
         "cost_type_is_active": true,
-        "accounting_code": "621103",
+        "accounting_code": "641030",
         "is_active": true,
         "available_commands": [],
         "audit": {
@@ -72,14 +72,60 @@
         "lock_version": 1
       },
       {
-        "cost_category_id": "01940000-de00-7000-8000-000000000014",
-        "code": "FOU-001",
-        "label": "Fournitures",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "code": "MO-TECH",
+        "label": "Technicien",
+        "cost_type_id": "01940000-de00-7000-8000-000000000001",
+        "cost_type_label": "Main-d'œuvre",
+        "cost_type_kind": "labor",
+        "cost_type_is_active": true,
+        "accounting_code": "641040",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000105",
+        "code": "MO-OPE",
+        "label": "Opérateur",
+        "cost_type_id": "01940000-de00-7000-8000-000000000001",
+        "cost_type_label": "Main-d'œuvre",
+        "cost_type_kind": "labor",
+        "cost_type_is_active": true,
+        "accounting_code": "641050",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000106",
+        "code": "ACH-COTS",
+        "label": "Équipements sur étagère",
         "cost_type_id": "01940000-de00-7000-8000-000000000002",
-        "cost_type_label": "Achats et débours",
+        "cost_type_label": "Achats d'équipements",
         "cost_type_kind": "non_labor",
         "cost_type_is_active": true,
-        "accounting_code": "601001",
+        "accounting_code": "607100",
         "is_active": true,
         "available_commands": [],
         "audit": {
@@ -95,14 +141,267 @@
         "lock_version": 1
       },
       {
-        "cost_category_id": "01940000-de00-7000-8000-000000000015",
-        "code": "STR-001",
-        "label": "Sous-traitance",
+        "cost_category_id": "01940000-de00-7000-8000-000000000107",
+        "code": "ACH-COMP",
+        "label": "Composants électroniques",
         "cost_type_id": "01940000-de00-7000-8000-000000000002",
-        "cost_type_label": "Achats et débours",
+        "cost_type_label": "Achats d'équipements",
         "cost_type_kind": "non_labor",
         "cost_type_is_active": true,
-        "accounting_code": "604001",
+        "accounting_code": "601100",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000108",
+        "code": "ACH-PCB",
+        "label": "Cartes et circuits imprimés",
+        "cost_type_id": "01940000-de00-7000-8000-000000000002",
+        "cost_type_label": "Achats d'équipements",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "601200",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000109",
+        "code": "ACH-MECA",
+        "label": "Pièces mécaniques",
+        "cost_type_id": "01940000-de00-7000-8000-000000000002",
+        "cost_type_label": "Achats d'équipements",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "601300",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000110",
+        "code": "ACH-CABL",
+        "label": "Câbles et connectique",
+        "cost_type_id": "01940000-de00-7000-8000-000000000002",
+        "cost_type_label": "Achats d'équipements",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "601400",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000111",
+        "code": "MOY-OUT",
+        "label": "Outillages et moyens d'essais",
+        "cost_type_id": "01940000-de00-7000-8000-000000000003",
+        "cost_type_label": "Moyens et outillages",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "606300",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000112",
+        "code": "MOY-LIC",
+        "label": "Licences logicielles",
+        "cost_type_id": "01940000-de00-7000-8000-000000000003",
+        "cost_type_label": "Moyens et outillages",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "651100",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000113",
+        "code": "ST-ETU",
+        "label": "Études sous-traitées",
+        "cost_type_id": "01940000-de00-7000-8000-000000000004",
+        "cost_type_label": "Sous-traitance",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "604100",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000114",
+        "code": "ST-TRAV",
+        "label": "Travaux sur site",
+        "cost_type_id": "01940000-de00-7000-8000-000000000004",
+        "cost_type_label": "Sous-traitance",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "611100",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000115",
+        "code": "ST-QUAL",
+        "label": "Essais de qualification en laboratoire",
+        "cost_type_id": "01940000-de00-7000-8000-000000000004",
+        "cost_type_label": "Sous-traitance",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "611200",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000116",
+        "code": "ST-FAB",
+        "label": "Fabrication sous-traitée",
+        "cost_type_id": "01940000-de00-7000-8000-000000000004",
+        "cost_type_label": "Sous-traitance",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "611300",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000117",
+        "code": "FR-TRANS",
+        "label": "Transport et logistique",
+        "cost_type_id": "01940000-de00-7000-8000-000000000005",
+        "cost_type_label": "Frais",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "624100",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_category_id": "01940000-de00-7000-8000-000000000118",
+        "code": "FR-DEPL",
+        "label": "Déplacements et missions",
+        "cost_type_id": "01940000-de00-7000-8000-000000000005",
+        "cost_type_label": "Frais",
+        "cost_type_kind": "non_labor",
+        "cost_type_is_active": true,
+        "accounting_code": "625100",
         "is_active": true,
         "available_commands": [],
         "audit": {

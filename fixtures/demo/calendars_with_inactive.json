@@ -1,10 +1,37 @@
 {
-  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les calendriers.",
+  "summary": "Jeu de démonstration, Acme Inc. — les calendriers.",
   "value": {
     "items": [
       {
-        "calendar_id": "01940000-de00-7000-8000-000000000021",
-        "label": "Semaine Acme",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "label": "Standard 35 h",
+        "weekly_hours": {
+          "monday": "7",
+          "tuesday": "7",
+          "wednesday": "7",
+          "thursday": "7",
+          "friday": "7",
+          "saturday": "0",
+          "sunday": "0"
+        },
+        "is_default": true,
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "calendar_id": "01940000-de00-7000-8000-000000000202",
+        "label": "Chantier 40 h",
         "weekly_hours": {
           "monday": "8",
           "tuesday": "8",
@@ -14,7 +41,7 @@
           "saturday": "0",
           "sunday": "0"
         },
-        "is_default": true,
+        "is_default": false,
         "is_active": true,
         "available_commands": [],
         "audit": {

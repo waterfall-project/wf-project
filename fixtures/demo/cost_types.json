@@ -1,5 +1,5 @@
 {
-  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les natures de coût.",
+  "summary": "Jeu de démonstration, Acme Inc. — les natures de coût.",
   "value": {
     "items": [
       {
@@ -24,7 +24,64 @@
       {
         "cost_type_id": "01940000-de00-7000-8000-000000000002",
         "code": "ACH",
-        "label": "Achats et débours",
+        "label": "Achats d'équipements",
+        "kind": "non_labor",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_type_id": "01940000-de00-7000-8000-000000000003",
+        "code": "MOY",
+        "label": "Moyens et outillages",
+        "kind": "non_labor",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_type_id": "01940000-de00-7000-8000-000000000004",
+        "code": "ST",
+        "label": "Sous-traitance",
+        "kind": "non_labor",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "cost_type_id": "01940000-de00-7000-8000-000000000005",
+        "code": "FR",
+        "label": "Frais",
         "kind": "non_labor",
         "is_active": true,
         "available_commands": [],

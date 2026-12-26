@@ -1,17 +1,17 @@
 {
-  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les rôles de ressources.",
+  "summary": "Jeu de démonstration, Acme Inc. — les rôles de ressources, par service.",
   "value": {
     "items": [
       {
-        "resource_role_id": "01940000-de00-7000-8000-000000000041",
-        "code": "ING",
-        "label": "Ingénieur",
-        "org_node_id": "01940000-de00-7000-8000-000000000032",
-        "org_node_label": "Bureau d'études",
-        "cost_category_id": "01940000-de00-7000-8000-000000000011",
-        "cost_category_label": "Ingénierie",
-        "calendar_id": "01940000-de00-7000-8000-000000000021",
-        "calendar_label": "Semaine Acme",
+        "resource_role_id": "01940000-de00-7000-8000-000000000401",
+        "code": "ARCH-SYS",
+        "label": "Architecte système",
+        "org_node_id": "01940000-de00-7000-8000-000000000307",
+        "org_node_label": "Systèmes et architectures",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
         "capacity": {
           "monthly_hours": "0.00",
           "headcount": "4"
@@ -31,15 +31,211 @@
         "lock_version": 1
       },
       {
-        "resource_role_id": "01940000-de00-7000-8000-000000000042",
-        "code": "MONT",
-        "label": "Monteur",
-        "org_node_id": "01940000-de00-7000-8000-000000000033",
-        "org_node_label": "Atelier",
-        "cost_category_id": "01940000-de00-7000-8000-000000000012",
-        "cost_category_label": "Production",
-        "calendar_id": "01940000-de00-7000-8000-000000000021",
-        "calendar_label": "Semaine Acme",
+        "resource_role_id": "01940000-de00-7000-8000-000000000402",
+        "code": "ING-EXI",
+        "label": "Ingénieur exigences",
+        "org_node_id": "01940000-de00-7000-8000-000000000307",
+        "org_node_label": "Systèmes et architectures",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "5"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000403",
+        "code": "ING-IVV",
+        "label": "Ingénieur intégration et validation",
+        "org_node_id": "01940000-de00-7000-8000-000000000307",
+        "org_node_label": "Systèmes et architectures",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "3"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000404",
+        "code": "ING-CALC",
+        "label": "Ingénieur calcul",
+        "org_node_id": "01940000-de00-7000-8000-000000000308",
+        "org_node_label": "Mécanique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "5"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000405",
+        "code": "ING-MECA",
+        "label": "Ingénieur conception mécanique",
+        "org_node_id": "01940000-de00-7000-8000-000000000308",
+        "org_node_label": "Mécanique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "8"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000406",
+        "code": "TECH-PROJ",
+        "label": "Technicien projeteur",
+        "org_node_id": "01940000-de00-7000-8000-000000000308",
+        "org_node_label": "Mécanique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "9"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000407",
+        "code": "ING-CARTE",
+        "label": "Ingénieur conception de cartes",
+        "org_node_id": "01940000-de00-7000-8000-000000000309",
+        "org_node_label": "Électronique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "10"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000408",
+        "code": "ING-FPGA",
+        "label": "Ingénieur FPGA",
+        "org_node_id": "01940000-de00-7000-8000-000000000309",
+        "org_node_label": "Électronique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "7"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000409",
+        "code": "TECH-CAO",
+        "label": "Technicien CAO et routage",
+        "org_node_id": "01940000-de00-7000-8000-000000000309",
+        "org_node_label": "Électronique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
         "capacity": {
           "monthly_hours": "0.00",
           "headcount": "6"
@@ -59,18 +255,690 @@
         "lock_version": 1
       },
       {
-        "resource_role_id": "01940000-de00-7000-8000-000000000043",
-        "code": "CDP",
-        "label": "Chef de projet",
-        "org_node_id": "01940000-de00-7000-8000-000000000034",
-        "org_node_label": "Direction de projets",
-        "cost_category_id": "01940000-de00-7000-8000-000000000013",
-        "cost_category_label": "Conduite de projet",
-        "calendar_id": "01940000-de00-7000-8000-000000000021",
-        "calendar_label": "Semaine Acme",
+        "resource_role_id": "01940000-de00-7000-8000-000000000410",
+        "code": "ING-VALID",
+        "label": "Ingénieur validation électronique",
+        "org_node_id": "01940000-de00-7000-8000-000000000309",
+        "org_node_label": "Électronique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "7"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000411",
+        "code": "ARCH-LOG",
+        "label": "Architecte logiciel",
+        "org_node_id": "01940000-de00-7000-8000-000000000310",
+        "org_node_label": "Logiciel",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "4"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000412",
+        "code": "DEV",
+        "label": "Développeur",
+        "org_node_id": "01940000-de00-7000-8000-000000000310",
+        "org_node_label": "Logiciel",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "20"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000413",
+        "code": "DEVOPS",
+        "label": "Ingénieur DevOps",
+        "org_node_id": "01940000-de00-7000-8000-000000000310",
+        "org_node_label": "Logiciel",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "4"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000414",
+        "code": "ING-SSI",
+        "label": "Ingénieur sécurité des systèmes d'information",
+        "org_node_id": "01940000-de00-7000-8000-000000000310",
+        "org_node_label": "Logiciel",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
         "capacity": {
           "monthly_hours": "0.00",
           "headcount": "3"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000415",
+        "code": "AUTOM",
+        "label": "Automaticien",
+        "org_node_id": "01940000-de00-7000-8000-000000000310",
+        "org_node_label": "Logiciel",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "7"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000416",
+        "code": "ING-SDF",
+        "label": "Ingénieur sûreté de fonctionnement",
+        "org_node_id": "01940000-de00-7000-8000-000000000311",
+        "org_node_label": "Soutien logistique intégré",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "5"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000417",
+        "code": "ING-SOUT",
+        "label": "Ingénieur soutien et documentation",
+        "org_node_id": "01940000-de00-7000-8000-000000000311",
+        "org_node_label": "Soutien logistique intégré",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "5"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000418",
+        "code": "ING-METH",
+        "label": "Ingénieur méthodes",
+        "org_node_id": "01940000-de00-7000-8000-000000000313",
+        "org_node_label": "Méthodes et industrialisation",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "4"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000419",
+        "code": "TECH-INDUS",
+        "label": "Technicien d'industrialisation",
+        "org_node_id": "01940000-de00-7000-8000-000000000313",
+        "org_node_label": "Méthodes et industrialisation",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "6"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000420",
+        "code": "MONT-CABL",
+        "label": "Monteur câbleur",
+        "org_node_id": "01940000-de00-7000-8000-000000000314",
+        "org_node_label": "Production",
+        "cost_category_id": "01940000-de00-7000-8000-000000000105",
+        "cost_category_label": "Opérateur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "30"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000421",
+        "code": "TECH-ESSAI",
+        "label": "Technicien d'essais usine",
+        "org_node_id": "01940000-de00-7000-8000-000000000314",
+        "org_node_label": "Production",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "12"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000422",
+        "code": "ORDO",
+        "label": "Responsable d'ordonnancement",
+        "org_node_id": "01940000-de00-7000-8000-000000000314",
+        "org_node_label": "Production",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "5"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000423",
+        "code": "CTRL-ENT",
+        "label": "Contrôleur d'entrée",
+        "org_node_id": "01940000-de00-7000-8000-000000000315",
+        "org_node_label": "Qualité et contrôle",
+        "cost_category_id": "01940000-de00-7000-8000-000000000105",
+        "cost_category_label": "Opérateur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "7"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000424",
+        "code": "ING-QPROD",
+        "label": "Ingénieur qualité production",
+        "org_node_id": "01940000-de00-7000-8000-000000000315",
+        "org_node_label": "Qualité et contrôle",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "8"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000425",
+        "code": "CHEF-CHANT",
+        "label": "Chef de chantier",
+        "org_node_id": "01940000-de00-7000-8000-000000000316",
+        "org_node_label": "Déploiement et services",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000202",
+        "calendar_label": "Chantier 40 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "8"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000426",
+        "code": "TECH-INST",
+        "label": "Technicien d'installation",
+        "org_node_id": "01940000-de00-7000-8000-000000000316",
+        "org_node_label": "Déploiement et services",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000202",
+        "calendar_label": "Chantier 40 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "22"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000427",
+        "code": "MES",
+        "label": "Metteur en service",
+        "org_node_id": "01940000-de00-7000-8000-000000000316",
+        "org_node_label": "Déploiement et services",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000202",
+        "calendar_label": "Chantier 40 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "12"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000428",
+        "code": "TECH-MAINT",
+        "label": "Technicien de maintenance",
+        "org_node_id": "01940000-de00-7000-8000-000000000316",
+        "org_node_label": "Déploiement et services",
+        "cost_category_id": "01940000-de00-7000-8000-000000000104",
+        "cost_category_label": "Technicien",
+        "calendar_id": "01940000-de00-7000-8000-000000000202",
+        "calendar_label": "Chantier 40 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "8"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000429",
+        "code": "ACHETEUR",
+        "label": "Acheteur",
+        "org_node_id": "01940000-de00-7000-8000-000000000304",
+        "org_node_label": "Achats",
+        "cost_category_id": "01940000-de00-7000-8000-000000000103",
+        "cost_category_label": "Ingénieur",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "5"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000430",
+        "code": "ING-QPROJ",
+        "label": "Ingénieur qualité projet",
+        "org_node_id": "01940000-de00-7000-8000-000000000305",
+        "org_node_label": "Qualité projets",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "4"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000431",
+        "code": "CDP-EN",
+        "label": "Chef de projet Énergie",
+        "org_node_id": "01940000-de00-7000-8000-000000000317",
+        "org_node_label": "Business line Énergie",
+        "cost_category_id": "01940000-de00-7000-8000-000000000101",
+        "cost_category_label": "Chef de projet",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "6"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000432",
+        "code": "IA-EN",
+        "label": "Ingénieur d'affaires Énergie",
+        "org_node_id": "01940000-de00-7000-8000-000000000317",
+        "org_node_label": "Business line Énergie",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "6"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000433",
+        "code": "CDP-DA",
+        "label": "Chef de projet Défense et Aéronautique",
+        "org_node_id": "01940000-de00-7000-8000-000000000318",
+        "org_node_label": "Business line Défense et Aéronautique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000101",
+        "cost_category_label": "Chef de projet",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "8"
+        },
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-01-01T09:00:00Z",
+          "created_by": {
+            "kind": "platform"
+          },
+          "updated_at": "2026-01-01T09:00:00Z",
+          "updated_by": {
+            "kind": "platform"
+          }
+        },
+        "lock_version": 1
+      },
+      {
+        "resource_role_id": "01940000-de00-7000-8000-000000000434",
+        "code": "IA-DA",
+        "label": "Ingénieur d'affaires Défense et Aéronautique",
+        "org_node_id": "01940000-de00-7000-8000-000000000318",
+        "org_node_label": "Business line Défense et Aéronautique",
+        "cost_category_id": "01940000-de00-7000-8000-000000000102",
+        "cost_category_label": "Ingénieur confirmé",
+        "calendar_id": "01940000-de00-7000-8000-000000000201",
+        "calendar_label": "Standard 35 h",
+        "capacity": {
+          "monthly_hours": "0.00",
+          "headcount": "8"
         },
         "is_active": true,
         "available_commands": [],
@@ -90,7 +958,7 @@
     "meta": {
       "limit": 500,
       "offset": 0,
-      "total": 3
+      "total": 34
     }
   }
 }

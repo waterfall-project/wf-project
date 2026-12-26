@@ -1,73 +1,93 @@
 {
-  "summary": "BOUCHON à remplacer (jeu de démonstration, Acme Inc.) — les comptes : noms fictifs.",
+  "summary": "Jeu de démonstration, Acme Inc. — les comptes : chefs de projet, managers et le visiteur ; noms fictifs.",
   "value": {
     "accounts": [
       {
-        "user_id": "01940000-de00-7000-8000-000000000061",
-        "last_name": "Durand",
-        "first_name": "Alice",
-        "email": "alice.durand@acme.example",
-        "org_node_id": "01940000-de00-7000-8000-000000000034",
+        "user_id": "01940000-de00-7000-8000-000000000601",
+        "last_name": "Besson",
+        "first_name": "Claire",
+        "email": "claire.besson@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000318",
         "access_roles": [
           "project_manager"
         ]
       },
       {
-        "user_id": "01940000-de00-7000-8000-000000000062",
-        "last_name": "Lefèvre",
-        "first_name": "Bruno",
-        "email": "bruno.lefevre@acme.example",
-        "org_node_id": "01940000-de00-7000-8000-000000000034",
+        "user_id": "01940000-de00-7000-8000-000000000602",
+        "last_name": "Lacroix",
+        "first_name": "Mathieu",
+        "email": "mathieu.lacroix@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000318",
         "access_roles": [
           "project_manager"
         ]
       },
       {
-        "user_id": "01940000-de00-7000-8000-000000000063",
-        "last_name": "Moreau",
-        "first_name": "Chloé",
-        "email": "chloe.moreau@acme.example",
-        "org_node_id": "01940000-de00-7000-8000-000000000034",
+        "user_id": "01940000-de00-7000-8000-000000000603",
+        "last_name": "Garnier",
+        "first_name": "Sophie",
+        "email": "sophie.garnier@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000317",
         "access_roles": [
           "project_manager"
         ]
       },
       {
-        "user_id": "01940000-de00-7000-8000-000000000064",
-        "last_name": "Petit",
-        "first_name": "David",
-        "email": "david.petit@acme.example",
-        "org_node_id": "01940000-de00-7000-8000-000000000032",
+        "user_id": "01940000-de00-7000-8000-000000000604",
+        "last_name": "Fontaine",
+        "first_name": "Isabelle",
+        "email": "isabelle.fontaine@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000318",
         "access_roles": [
           "manager"
         ]
       },
       {
-        "user_id": "01940000-de00-7000-8000-000000000065",
-        "last_name": "Roux",
-        "first_name": "Emma",
-        "email": "emma.roux@acme.example",
-        "org_node_id": "01940000-de00-7000-8000-000000000033",
+        "user_id": "01940000-de00-7000-8000-000000000605",
+        "last_name": "Dubois",
+        "first_name": "Laurent",
+        "email": "laurent.dubois@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000317",
         "access_roles": [
           "manager"
         ]
       },
       {
-        "user_id": "01940000-de00-7000-8000-000000000066",
-        "last_name": "Faure",
-        "first_name": "Fabien",
-        "email": "fabien.faure@acme.example",
-        "org_node_id": "01940000-de00-7000-8000-000000000031",
+        "user_id": "01940000-de00-7000-8000-000000000606",
+        "last_name": "Marchand",
+        "first_name": "Hélène",
+        "email": "helene.marchand@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000306",
         "access_roles": [
           "manager"
         ]
       },
       {
-        "user_id": "01940000-de00-7000-8000-000000000067",
+        "user_id": "01940000-de00-7000-8000-000000000607",
+        "last_name": "Renaud",
+        "first_name": "Philippe",
+        "email": "philippe.renaud@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000312",
+        "access_roles": [
+          "manager"
+        ]
+      },
+      {
+        "user_id": "01940000-de00-7000-8000-000000000608",
+        "last_name": "Benali",
+        "first_name": "Karim",
+        "email": "karim.benali@acme.example",
+        "org_node_id": "01940000-de00-7000-8000-000000000310",
+        "access_roles": [
+          "manager"
+        ]
+      },
+      {
+        "user_id": "01940000-de00-7000-8000-000000000609",
         "last_name": "Démonstration",
         "first_name": "Visiteur",
         "email": "visiteur@acme.example",
-        "org_node_id": "01940000-de00-7000-8000-000000000031",
+        "org_node_id": "01940000-de00-7000-8000-000000000302",
         "access_roles": [
           "visitor"
         ]
