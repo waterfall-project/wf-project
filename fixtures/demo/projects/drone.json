@@ -6717,6 +6717,7 @@
          "unit_disbursement": "22000",
          "quantity": "1",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-lic",
          "subproject": "ELE"
         }
        ]
@@ -6765,6 +6766,7 @@
          "unit_disbursement": "11000",
          "quantity": "3",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-cots",
          "subproject": "ELE"
         }
        ]
@@ -6817,6 +6819,7 @@
          "unit_disbursement": "21500",
          "quantity": "3",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-comp",
          "subproject": "ELE"
         }
        ]
@@ -6865,6 +6868,7 @@
          "unit_disbursement": "58000",
          "quantity": "1",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-moy",
          "subproject": "ELE"
         }
        ]
@@ -6921,6 +6925,7 @@
          "unit_disbursement": "4200",
          "quantity": "3",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-pcb",
          "subproject": "ELE"
         }
        ]
@@ -6969,6 +6974,7 @@
          "unit_disbursement": "6000",
          "quantity": "3",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-meca",
          "subproject": "MEC"
         }
        ]
@@ -7017,6 +7023,7 @@
          "unit_disbursement": "2200",
          "quantity": "3",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-cabl",
          "subproject": "ELE"
         }
        ]
@@ -7065,6 +7072,7 @@
          "unit_disbursement": "10200",
          "quantity": "25",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-serie-cots",
          "subproject": "ELE"
         }
        ]
@@ -7113,6 +7121,7 @@
          "unit_disbursement": "8600",
          "quantity": "25",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-serie-comp",
          "subproject": "ELE"
         }
        ]
@@ -7161,6 +7170,7 @@
          "unit_disbursement": "1400",
          "quantity": "25",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-serie-pcb",
          "subproject": "ELE"
         }
        ]
@@ -7209,6 +7219,7 @@
          "unit_disbursement": "700",
          "quantity": "25",
          "payment_delay_days": 60,
+         "engaged_by": "cmd-serie-cabl",
          "subproject": "ELE"
         }
        ]
@@ -8459,9 +8470,24 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Le traitement d'images tient la cadence sur maquette ; probabilités revues.",
+    "description": "Instrumentation du banc livrée en avance de quatre semaines : la valeur acquise passe devant la valeur planifiée.",
     "cost_factor": "0.97",
     "changes": [
+     {
+      "op": "set",
+      "task": "cmd-moy",
+      "description": "AR reçu le {fin} — délai 12 semaines. Livraison anticipée annoncée par le fournisseur : délai porté à 8 semaines."
+     },
+     {
+      "op": "set",
+      "task": "liv-moy",
+      "links": [
+       {
+        "after": "cmd-moy",
+        "lag": "40d"
+       }
+      ]
+     },
      {
       "op": "estimate",
       "task": "dev-acq2",
@@ -8696,55 +8722,7 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Nouvel AR des composants, livraison décalée de trois semaines ; carte réutilisée compatible.",
-    "cost_factor": "0.97",
-    "changes": [
-     {
-      "op": "set",
-      "task": "cmd-comp",
-      "description": "AR reçu le {fin} — délai 12 semaines. AR révisé à la revue du mois : délai porté à 15 semaines."
-     },
-     {
-      "op": "set",
-      "task": "liv-comp",
-      "links": [
-       {
-        "after": "cmd-comp",
-        "lag": "75d"
-       }
-      ]
-     }
-    ],
-    "risks": [
-     {
-      "op": "review",
-      "key": "masse",
-      "probability": "0",
-      "state": "dismissed"
-     },
-     {
-      "op": "review",
-      "key": "compat",
-      "probability": "0",
-      "state": "dismissed"
-     },
-     {
-      "op": "review",
-      "key": "vib",
-      "probability": "0.20",
-      "state": "identified"
-     }
-    ]
-   },
-   {
-    "type": "review",
-    "at": {
-     "month": -13,
-     "day": "first_monday",
-     "hour": 9
-    },
-    "name": "Revue de {mois}",
-    "description": "Préparation de la CDR ; le câblage et la validation sont resserrés pour rattraper l'AR.",
+    "description": "Pré-essais CEM ajoutés ; la carte réutilisée est compatible.",
     "cost_factor": "0.97",
     "changes": [
      {
@@ -8825,7 +8803,60 @@
       "description": "Périmètre : débits réels, latence.\nEntrées : Rapport de validation de la carte de calcul ; Compte rendu des pré-essais CEM ; Binaire FPGA préliminaire.\nSorties : Binaire FPGA validé."
      }
     ],
-    "risks": []
+    "risks": [
+     {
+      "op": "review",
+      "key": "masse",
+      "probability": "0",
+      "state": "dismissed"
+     },
+     {
+      "op": "review",
+      "key": "compat",
+      "probability": "0",
+      "state": "dismissed"
+     },
+     {
+      "op": "review",
+      "key": "vib",
+      "probability": "0.20",
+      "state": "identified"
+     }
+    ]
+   },
+   {
+    "type": "review",
+    "at": {
+     "month": -13,
+     "day": "first_monday",
+     "hour": 9
+    },
+    "name": "Revue de {mois}",
+    "description": "Connecteurs durcis en retard : le fournisseur des composants porte son délai à 19 semaines. La livraison d'octobre manque à la valeur acquise et la TRR glisse de deux semaines ; substitution engagée.",
+    "cost_factor": "0.97",
+    "changes": [
+     {
+      "op": "set",
+      "task": "cmd-comp",
+      "description": "AR reçu le {fin} — délai 14 semaines. AR révisé, connecteurs durcis en retard : délai porté à 19 semaines."
+     },
+     {
+      "op": "set",
+      "task": "liv-comp",
+      "links": [
+       {
+        "after": "cmd-comp",
+        "lag": "95d"
+       }
+      ]
+     }
+    ],
+    "risks": [
+     {
+      "op": "occur",
+      "key": "conn"
+     }
+    ]
    },
    {
     "type": "review",
@@ -8835,98 +8866,9 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Connecteurs durcis en retard, substitution engagée ; reprise du routage prévue.",
+    "description": "CDR prononcée. Le retard des connecteurs pèse encore sur les cartes prototypes.",
     "cost_factor": "0.97",
-    "changes": [
-     {
-      "op": "add",
-      "task": {
-       "key": "essais-prel-base",
-       "label": "Essais préliminaires de performances — travaux prévus",
-       "parent": "essais-prel",
-       "description": "Périmètre : mesures sur banc.\nEntrées : Prototype opérationnel ; Moyens d'essais recettés.\nSorties : Rapport d'essais préliminaires.",
-       "duration": "15d",
-       "links": [
-        {
-         "after": "int-hw",
-         "lag": "0d"
-        },
-        {
-         "after": "banc-rec",
-         "lag": "0d"
-        }
-       ],
-       "produces": [
-        "Rapport d'essais préliminaires"
-       ],
-       "lines": [
-        {
-         "key": "l1",
-         "label": "Ingénieur intégration et validation",
-         "role": "ING-IVV",
-         "hours": "100",
-         "subproject": "SYS"
-        },
-        {
-         "key": "l2",
-         "label": "Ingénieur validation électronique",
-         "role": "ING-VALID",
-         "hours": "50",
-         "subproject": "ELE"
-        }
-       ]
-      }
-     },
-     {
-      "op": "add",
-      "task": {
-       "key": "essais-prel-rep",
-       "label": "Reprise du routage après les essais",
-       "parent": "essais-prel",
-       "description": "Périmètre : travail non prévu : reprise du routage après les essais.\nEntrées : Rapport d'essais préliminaires.\nSorties : Routage repris.",
-       "duration": "10d",
-       "links": [
-        {
-         "after": "essais-prel-base",
-         "lag": "0d"
-        }
-       ],
-       "produces": [
-        "Routage repris"
-       ],
-       "lines": [
-        {
-         "key": "l1",
-         "label": "Technicien CAO et routage",
-         "role": "TECH-CAO",
-         "hours": "40",
-         "subproject": "ELE"
-        }
-       ]
-      }
-     },
-     {
-      "op": "set",
-      "task": "essais-prel",
-      "description": "Récapitulatif des travaux prévus et non prévus",
-      "links": []
-     },
-     {
-      "op": "lines",
-      "task": "essais-prel",
-      "lines": []
-     },
-     {
-      "op": "set",
-      "task": "etat-conf",
-      "description": "Périmètre : versions des matériels et logiciels.\nEntrées : Fiche de version logicielle ; Rapport d'essais préliminaires ; Routage repris.\nSorties : État de configuration."
-     },
-     {
-      "op": "set",
-      "task": "proc-rec",
-      "description": "Périmètre : essais de livraison unitaires.\nEntrées : Procédures d'essais ; Rapport d'essais préliminaires ; Routage repris.\nSorties : Procédure de recette usine."
-     }
-    ],
+    "changes": [],
     "risks": [
      {
       "op": "declare",
@@ -8962,10 +8904,6 @@
       ]
      },
      {
-      "op": "occur",
-      "key": "conn"
-     },
-     {
       "op": "review",
       "key": "fpga",
       "probability": "0",
@@ -8993,9 +8931,25 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Développements et câblage des prototypes.",
+    "description": "Câblage et intégration mécanique resserrés : la moitié du retard des connecteurs est rattrapée.",
     "cost_factor": "1.00",
-    "changes": [],
+    "changes": [
+     {
+      "op": "set",
+      "task": "cab-alim",
+      "duration": "10d"
+     },
+     {
+      "op": "set",
+      "task": "int-meca",
+      "duration": "10d"
+     },
+     {
+      "op": "set",
+      "task": "int-hw",
+      "duration": "10d"
+     }
+    ],
     "risks": []
    },
    {
@@ -9006,9 +8960,30 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Intégration matériel et logiciel préparée ; les moyens d'essais sont prêts.",
+    "description": "Essais préliminaires resserrés : le retard des connecteurs est résorbé, la TRR avancée d'une semaine. Le fournisseur des boîtiers de série annonce sa recette en avance.",
     "cost_factor": "0.99",
-    "changes": [],
+    "changes": [
+     {
+      "op": "set",
+      "task": "essais-prel",
+      "duration": "10d"
+     },
+     {
+      "op": "set",
+      "task": "etat-conf",
+      "duration": "5d"
+     },
+     {
+      "op": "set",
+      "task": "st-m-rec",
+      "links": [
+       {
+        "after": "st-m-cdr",
+        "lag": "25d"
+       }
+      ]
+     }
+    ],
     "risks": [
      {
       "op": "review",
@@ -9044,7 +9019,7 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Aptitude aux essais prononcée ; la plupart des risques de conception sont écartés.",
+    "description": "Boîtiers de série recettés par le fournisseur six semaines en avance : la valeur acquise repasse devant la valeur planifiée.",
     "cost_factor": "0.97",
     "changes": [],
     "risks": [
@@ -9082,7 +9057,7 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Validation système ; couverture des risques sous 5 %.",
+    "description": "Aptitude aux essais prononcée ; la plupart des risques de conception sont écartés.",
     "cost_factor": "0.97",
     "changes": [
      {
@@ -9122,14 +9097,9 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Le laboratoire de qualification décale ses essais de deux semaines.",
+    "description": "Le laboratoire de qualification remet ses résultats avec une semaine de retard, absorbée par la marge : la QR n'est pas déplacée.",
     "cost_factor": "0.97",
     "changes": [
-     {
-      "op": "set",
-      "task": "dos-qual",
-      "duration": "8d"
-     },
      {
       "op": "set",
       "task": "st-q-rec",
@@ -9159,7 +9129,7 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Qualification prononcée.",
+    "description": "Validation système ; couverture des risques sous 5 %.",
     "cost_factor": "0.97",
     "changes": [],
     "risks": [
@@ -9191,7 +9161,7 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Premier article conforme.",
+    "description": "Qualification prononcée.",
     "cost_factor": "0.97",
     "changes": [],
     "risks": []
@@ -9204,7 +9174,7 @@
      "hour": 9
     },
     "name": "Revue de {mois}",
-    "description": "Production des lots de série.",
+    "description": "Premier article conforme ; production des lots de série.",
     "cost_factor": "0.97",
     "changes": [],
     "risks": [

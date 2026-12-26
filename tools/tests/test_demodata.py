@@ -75,3 +75,14 @@ def test_the_drone_holds_two_to_two_hundred_and_fifty_tasks_and_milestones() -> 
 
 def test_every_task_of_the_drone_bears_at_most_three_lines() -> None:
     assert all(len(task.get("lines", ())) <= 3 for task in _replayed()[-1].values())
+
+
+def test_each_purchase_is_committed_by_its_order_milestone() -> None:
+    tasks = _replayed()[-1]
+    purchases = {key: task for key, task in tasks.items() if key.startswith("liv-")}
+    assert purchases
+    for key, task in purchases.items():
+        order = key.replace("liv-", "cmd-", 1)
+        assert tasks[order]["milestone"]
+        assert [link["after"] for link in task["links"]] == [order], key
+        assert [line["engaged_by"] for line in task["lines"]] == [order], key

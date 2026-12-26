@@ -26,8 +26,8 @@ if TYPE_CHECKING:
 ORDER_MONTH = -23
 REVIEW_COUNT = demodrone.MONTHS_OF_WORK
 AMENDMENT_MONTH = 8
-# The new lead time of the components of the prototypes, said at a review, in weeks.
-LATE = 3
+# The new lead time of the components of the prototypes, said at a review, in weeks: 14 first.
+CONNECTORS = 19
 
 OFFER_V1 = """Hypothèses de chiffrage : études neuves, trois prototypes et 25 équipements de série ;
 taux de l'activité Défense et Aéronautique, inflation de 2 % par an ; coût des essais de
@@ -50,20 +50,26 @@ NOTES = {
     4: "Préparation de la PDR ; les études préliminaires convergent.",
     5: "PDR prononcée ; les risques d'interfaces, de liaison et d'export sont écartés.",
     6: "Conception en cours ; le traitement d'images demandera une optimisation, planifiée.",
-    7: "Le traitement d'images tient la cadence sur maquette ; probabilités revues.",
+    7: "Instrumentation du banc livrée en avance de quatre semaines : la valeur acquise passe "
+    "devant la valeur planifiée.",
     8: "Avenant d'enregistrement demandé ; tests logiciels resserrés pour tenir le planning.",
-    9: "Nouvel AR des composants, livraison décalée de trois semaines ; carte réutilisée "
-    "compatible.",
-    10: "Préparation de la CDR ; le câblage et la validation sont resserrés pour rattraper l'AR.",
-    11: "Connecteurs durcis en retard, substitution engagée ; reprise du routage prévue.",
-    12: "Développements et câblage des prototypes.",
-    13: "Intégration matériel et logiciel préparée ; les moyens d'essais sont prêts.",
-    14: "Aptitude aux essais prononcée ; la plupart des risques de conception sont écartés.",
-    15: "Validation système ; couverture des risques sous 5 %.",
-    16: "Le laboratoire de qualification décale ses essais de deux semaines.",
-    17: "Qualification prononcée.",
-    18: "Premier article conforme.",
-    19: "Production des lots de série.",
+    9: "Pré-essais CEM ajoutés ; la carte réutilisée est compatible.",
+    10: "Connecteurs durcis en retard : le fournisseur des composants porte son délai à 19 "
+    "semaines. La livraison d'octobre manque à la valeur acquise et la TRR glisse de deux "
+    "semaines ; substitution engagée.",
+    11: "CDR prononcée. Le retard des connecteurs pèse encore sur les cartes prototypes.",
+    12: "Câblage et intégration mécanique resserrés : la moitié du retard des connecteurs est "
+    "rattrapée.",
+    13: "Essais préliminaires resserrés : le retard des connecteurs est résorbé, la TRR avancée "
+    "d'une semaine. Le fournisseur des boîtiers de série annonce sa recette en avance.",
+    14: "Boîtiers de série recettés par le fournisseur six semaines en avance : la valeur "
+    "acquise repasse devant la valeur planifiée.",
+    15: "Aptitude aux essais prononcée ; la plupart des risques de conception sont écartés.",
+    16: "Le laboratoire de qualification remet ses résultats avec une semaine de retard, absorbée "
+    "par la marge : la QR n'est pas déplacée.",
+    17: "Validation système ; couverture des risques sous 5 %.",
+    18: "Qualification prononcée.",
+    19: "Premier article conforme ; production des lots de série.",
     20: "Lots 3 à 5 en fabrication et recette.",
     21: "Recette prononcée ; clôture de l'affaire.",
 }
@@ -114,14 +120,24 @@ def _split(plan: Plan, key: str, extra: tuple[str, str, str, int, str]) -> None:
     )
 
 
-def _late_components(plan: Plan) -> None:
-    weeks = 12 + LATE
-    plan.change("liv-comp", after=(("cmd-comp", weeks * WEEK),))
+def _lead_time(plan: Plan, key: str, weeks: int, said: str) -> None:
+    """Change the lead time of a supplier: the link of the delivery, and the note of the order."""
+    held = next(row for row in demodrone.PURCHASES if row[0] == key)
+    promised = held[5]
+    plan.change(f"liv-{key}", after=((f"cmd-{key}", weeks * WEEK),))
     plan.change(
-        "cmd-comp",
-        note=f"AR reçu le {{fin}} — délai 12 semaines. AR révisé à la revue du mois : "
+        f"cmd-{key}",
+        note=f"AR reçu le {{fin}} — délai {promised} semaines. {said} : "
         f"délai porté à {weeks} semaines.",
     )
+
+
+def _early_bench(plan: Plan) -> None:
+    _lead_time(plan, "moy", 8, "Livraison anticipée annoncée par le fournisseur")
+
+
+def _late_connectors(plan: Plan) -> None:
+    _lead_time(plan, "comp", CONNECTORS, "AR révisé, connecteurs durcis en retard")
 
 
 def _recover_and_test(plan: Plan) -> None:
@@ -142,23 +158,32 @@ def _recover_software(plan: Plan) -> None:
     plan.change("int-log", days=10)
 
 
-def _rework(plan: Plan) -> None:
-    routing = ("rep", "Reprise du routage après les essais", "TECH-CAO", 40)
-    _split(plan, "essais-prel", (*routing, "Routage repris"))
+def _recover_prototype(plan: Plan) -> None:
+    for key in ("cab-alim", "cab-itf", "int-meca", "int-hw"):
+        if key in plan.items:
+            plan.change(key, days=10)
+
+
+def _recover_trials(plan: Plan) -> None:
+    plan.change("essais-prel", days=10)
+    plan.change("etat-conf", days=5)
+    # The supplier of the housings, ahead of its time, delivers before its date.
+    plan.change("st-m-rec", after=links("st-m-cdr+25"))
 
 
 def _late_laboratory(plan: Plan) -> None:
     plan.change("st-q-rec", after=links("suivi-cem+10 suivi-clim+10 suivi-vib+10"))
-    plan.change("dos-qual", days=8)
 
 
 # Month after the order -> what changes in the plan at its review.
 GLIDES = {
     6: _slow_processing,
+    7: _early_bench,
     8: _recover_software,
-    9: _late_components,
-    10: _recover_and_test,
-    11: _rework,
+    9: _recover_and_test,
+    10: _late_connectors,
+    12: _recover_prototype,
+    13: _recover_trials,
     16: _late_laboratory,
 }
 

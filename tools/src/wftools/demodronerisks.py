@@ -228,4 +228,4 @@ REVIEWS: dict[int, tuple[tuple[str, str], ...]] = {
     19: (("obso", "0"),),
 }
 # The month the connectors are late for good.
-OCCURRENCE = (11, "conn")
+OCCURRENCE = (10, "conn")

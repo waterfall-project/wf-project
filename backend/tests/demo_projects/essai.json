@@ -295,6 +295,7 @@
         {
          "key": "carte",
          "label": "Carte sur étagère",
+         "engaged_by": "commande",
          "category": "ACH-COTS",
          "unit_disbursement": "9000",
          "quantity": "2",

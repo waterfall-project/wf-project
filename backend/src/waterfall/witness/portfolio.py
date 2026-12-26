@@ -485,6 +485,7 @@ def write_import(
     project_id: UUID,
     imported: tuple[UUID, Sequence[CostLineLoad]],
     requested: tuple[UUID, Act],
+    period: tuple[date, date] | None = None,
 ) -> None:
     """Write an import of actual costs applied, its lines all added, as the project manager asks.
 
@@ -492,11 +493,13 @@ def write_import(
     that asks for it and the act, whose instant is that of the application: its extraction analysed
     five minutes before, for a day. The project of the slice and the history of PRJ-001 of the
     reference set (``reference_history``) write theirs so.
+
+    ``period`` the days the extraction covers, those of its lines if unsaid.
     """
     cost_import_id, lines = imported
     manager_id, act = requested
-    first = min(each.document_date for each in lines)
-    last = max(each.document_date for each in lines)
+    dates = [each.document_date for each in lines]
+    first, last = period or (min(dates), max(dates))
     exchange = derived("import", cost_import_id)
     opened = act.at - ANALYSED_BEFORE
     loaded = ImportLoad(

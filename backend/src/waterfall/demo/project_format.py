@@ -109,6 +109,10 @@ class LineSpec(Strict):
     unit_disbursement: Decimal | None = None
     payment_delay_days: int = Field(default=0, ge=0)
     subproject: str | None = None
+    # The task that commits a disbursement, the order of a purchase: the cost is booked once it is
+    # completed, at its date, and nothing of the line is left to commit from then on. Without one,
+    # the task of the line commits it, a milestone of a supplier.
+    engaged_by: str | None = None
 
     @model_validator(mode="after")
     def _figures(self) -> Self:
@@ -118,6 +122,9 @@ class LineSpec(Strict):
             raise ValueError(message)
         if labour != (self.hours is not None) or labour == (self.unit_disbursement is not None):
             message = f"the line {self.key} has hours for a role, a disbursement for a category"
+            raise ValueError(message)
+        if labour and self.engaged_by is not None:
+            message = f"the line {self.key} of a role is committed by the work of its task alone"
             raise ValueError(message)
         return self
 

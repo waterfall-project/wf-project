@@ -392,6 +392,7 @@ def _purchases(plan: Plan) -> None:
                         amount=price,
                         quantity=quantity,
                         delay=60,
+                        engaged_by=order,
                         subproject="MEC" if category == "ACH-MECA" else "ELE",
                     ),
                 ),
