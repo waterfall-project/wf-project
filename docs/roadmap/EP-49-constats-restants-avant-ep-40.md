@@ -1226,7 +1226,9 @@ parcours.
 - propre à l'US : le délai du parcours n'est pas élargi ; l'instabilité a son entrée dans `tools/queue-known.toml`, retirée si le remède est livré.
 
 **Notes de réalisation.** Même parcours que #4874, fermée, et rien n'a défait sa correction, que
-portait finalement US-3090/L4 (#5085) et non US-3070/L3b.
+portait en partie US-3090/L4 (#5085) et non US-3070/L3b. Elle n'explique pas à elle seule la
+baisse : le 04/12, avec elle, l'écriture prenait encore 11 à 14 s (#7517), et le commit qui a fait
+le reste n'est pas établi.
 
 - **Dans la file.** La seconde désignation, qui ne fait que redater, prend 4,6 à 7,8 s depuis le
   2026-12-09, contre 12 à 18 s dans `epic/EP-30` jusqu'au 4 décembre. La première prend plus depuis

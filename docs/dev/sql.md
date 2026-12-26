@@ -308,10 +308,22 @@ les valeurs fréquentes de `structure_id` couvrent toute la colonne — selon l'
 d'`ANALYZE` —, le planificateur croit cette structure vide, et cherche chaque nœud par l'index de la
 structure plutôt que par sa clé : chaque ligne relit toutes celles déjà copiées (#7517).
 
-**Le remède.** Un `INSERT … SELECT` dont les lignes citent des nœuds copiés s'envoie dans
-`planned_with`, sous `KEYS_WITHOUT_VALUES` : le plan sans les valeurs compte une structure de taille
-moyenne, et prend la clé. Il ne connaît plus la longueur des tableaux d'un `unnest` non plus, et en
-croise deux par une boucle : tout ce que la copie donne tient donc dans un seul tableau de colonnes.
+**Le remède.** Un `INSERT … SELECT` dont les lignes citent des nœuds copiés par une clé qui porte la
+structure (`_in_structure`) s'envoie dans `planned_with`, sous `KEYS_WITHOUT_VALUES` : le plan sans
+les valeurs compte une structure de taille moyenne, et prend la clé. Il ne connaît plus la longueur
+des tableaux d'un `unnest` non plus, et en croise deux par une boucle : tout ce que la copie donne
+tient donc dans un seul tableau de colonnes. `copy_lines` (`core/estimate/copying.py`), dont la clé
+est `(project_id, node_id, kind)`, n'est pas concernée.
+
+**Son coût.** Le plan sans les valeurs porte sur toutes les partitions, et ses verrous croissent avec
+le nombre de projets — mesuré sur le test de la copie, avec puis sans le remède : 692 contre 512
+verrous et 0,25 contre 1,05 s à 15 projets, 3 752 contre 2 552 et 0,31 contre 0,98 s à 100, 11 492
+contre 7 712 et 0,75 contre 1,15 s à 315.
+
+**Limite connue.** Un plan générique qu'une connexion a mis en cache pendant que la partition était
+minuscule peut resservir après un gros import, jusqu'à l'analyse suivante : sur une table de synthèse
+de 6 000 nœuds, 972 ms contre 84. Qu'il s'agisse alors d'un balayage séquentiel se déduit de la
+durée ; aucun plan ne l'a montré.
 
 *Contrôle* : `tests/test_copies_by_the_key.py`, qui compte les lignes lues et non une durée ; pour
 une copie nouvelle, la revue.
