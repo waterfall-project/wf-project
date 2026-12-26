@@ -1047,7 +1047,7 @@ redémarrage de Keycloak ; une restauration remplace la base de Keycloak.
 
 ## US-5630 — Les courbes d'indices rétrécissent avec la fenêtre
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7438
 - **opérations** : aucune
 - **issue** : #7443
@@ -1086,6 +1086,11 @@ minimal de ses cartes. Or ECharts écrit en pixels la largeur de son dessin. Mes
 - Dix autres écrans mesurés de même — risques, plan de charge, dépenses, et sept vues du
   portefeuille — n'ont pas le défaut ; `CardRow`, au portefeuille, a la même grille sans colonne
   déclarée, mais ses enfants sont des `SectionCard`.
+
+*La correction.* La grille déclare sa colonne unique (`grid-cols-1`, de plancher nul), et la table
+des projections, que ce plancher ne tient plus dans sa carte à 320 px, y défile, au clavier aussi
+(`scrollingList`, comme les valeurs d'un graphique). Le parcours est dans
+`e2e/risks-indicators-cards.spec.ts` ; sans la correction, il échoue sur 418 px au lieu de 238.
 
 **Hors périmètre.** Les noms des seuils et des repères, qu'US-5540 traite.
 

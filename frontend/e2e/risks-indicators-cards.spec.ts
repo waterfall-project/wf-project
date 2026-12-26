@@ -6,7 +6,8 @@
  * a zoom of 150 % leaves of it: each section of the indicators — the milestones, the cumulative
  * costs, the earned value — is a region named by its title, the shift of the costs at the right of
  * the title of its card; the matrix and the coverage of the risks are cards, the matrix as wide as
- * the register, named once; no command goes out of reach.
+ * the register, named once; no command goes out of reach. The curves of the indicators narrow with
+ * the window (#7438).
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
@@ -100,6 +101,50 @@ test("keeps the column of the indicators centred and bounded to 96rem [US-2070] 
   expect(await offCentre(page), "the column centred").toBeLessThanOrEqual(2);
   await page.setViewportSize({ width: 1366, height: 768 });
   expect(await offCentre(page), "the column centred at 1366").toBeLessThanOrEqual(2);
+});
+
+test("narrows the curves of the indices with the window, from 1280 to 320 points, to the width of the other curves, as on a first load, the names of the thresholds kept [US-5630] [WF-IHM-0100-A]", async ({
+  page,
+}) => {
+  // The two indices, the earned value, the cumulative costs, the time/time diagram.
+  const drawings = page
+    .getByRole("figure")
+    .getByRole("img")
+    .filter({ has: page.locator("svg") });
+  const drawn = () =>
+    drawings.evaluateAll((all) =>
+      all.map((drawing) => ({
+        box: Math.round(drawing.getBoundingClientRect().width),
+        svg: Number(drawing.querySelector("svg")?.getAttribute("width")),
+      })),
+    );
+  /** Five curves, each drawn at the width of the last, which no card of the indices holds. */
+  const alike = async () => {
+    const widths = await drawn();
+    const width = widths.at(-1)?.box ?? 0;
+    expect(width, "a curve laid out in the window").toBeGreaterThan(0);
+    expect(width, "a curve laid out in the window").toBeLessThan(320);
+    expect(widths).toEqual(Array.from({ length: 5 }, () => ({ box: width, svg: width })));
+  };
+  await open(page, INDICATORS, { width: 1280, height: 800 });
+  await expect(drawings).toHaveCount(5);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(alike, "the curves once the window shrank").toPass({ timeout: 5_000 });
+  const shrunk = await drawn();
+  const index = drawings.first();
+  const frame = await box(index);
+  for (const name of ["Seuil de vigilance", "Seuil d’alerte"]) {
+    const written = await box(index.locator("svg text", { hasText: name }));
+    expect(written.x, `« ${name} » in the drawing`).toBeGreaterThanOrEqual(frame.x);
+    expect(written.right, `« ${name} » in the drawing`).toBeLessThanOrEqual(frame.right);
+  }
+  // The table of the projections, wider than its card, scrolls in it.
+  const card = await box(page.getByRole("region", { name: "Projection à terminaison" }));
+  const table = await box(page.getByRole("group", { name: "Projection à terminaison" }));
+  expect(table.right, "the projections inside their card").toBeLessThan(card.right);
+  await open(page, INDICATORS, { width: 320, height: 800 });
+  await expect(drawings).toHaveCount(5);
+  expect(await drawn(), "the curves on a first load").toEqual(shrunk);
 });
 
 for (const size of WINDOWS) {
