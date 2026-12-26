@@ -322,8 +322,10 @@ contre 7 712 et 0,75 contre 1,15 s à 315.
 
 **Limite connue.** Un plan générique qu'une connexion a mis en cache pendant que la partition était
 minuscule peut resservir après un gros import, jusqu'à l'analyse suivante : sur une table de synthèse
-de 6 000 nœuds, 972 ms contre 84. Qu'il s'agisse alors d'un balayage séquentiel se déduit de la
-durée ; aucun plan ne l'a montré.
+de 6 000 nœuds, 972 ms contre 84. Les 84 ms sont la durée sans le réglage (`auto`) : dans ce cas,
+c'est le réglage qui ralentit. La revue d'US-5660 l'a lu par `auto_explain` : un `Seq Scan` de la
+partition à chaque ligne vérifiée. Les durées sans le remède du paragraphe sur le coût sont, elles,
+celles du plan fautif, sur lequel le test de la copie tombe, et non celles d'un tirage ordinaire.
 
 *Contrôle* : `tests/test_copies_by_the_key.py`, qui compte les lignes lues et non une durée ; pour
 une copie nouvelle, la revue.

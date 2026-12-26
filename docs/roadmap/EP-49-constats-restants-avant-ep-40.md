@@ -1227,8 +1227,8 @@ parcours.
 
 **Notes de réalisation.** Même parcours que #4874, fermée, et rien n'a défait sa correction, que
 portait en partie US-3090/L4 (#5085) et non US-3070/L3b. Elle n'explique pas à elle seule la
-baisse : le 04/12, avec elle, l'écriture prenait encore 11 à 14 s (#7517), et le commit qui a fait
-le reste n'est pas établi.
+baisse : le 04/12, avec elle, l'écriture prenait encore 11 à 14 s (#7517 ; passages 47305316627,
+11,2 et 12,3 s, et 47352927789, 13,5 et 14,1 s), et le commit qui a fait le reste n'est pas établi.
 
 - **Dans la file.** La seconde désignation, qui ne fait que redater, prend 4,6 à 7,8 s depuis le
   2026-12-09, contre 12 à 18 s dans `epic/EP-30` jusqu'au 4 décembre. La première prend plus depuis
@@ -1241,7 +1241,7 @@ le reste n'est pas établi.
   et vérifie chaque clé étrangère par l'index de la structure : il relit tout ce qui est déjà copié.
   Que ce plan ait joué dans la file reste une hypothèse, aucun plan n'y étant journalisé.
 - **Le remède.** La copie s'envoie sous `KEYS_WITHOUT_VALUES` (sql.md, « Une copie vérifie ses clés
-  étrangères sans leurs valeurs »), et `test_copies_by_the_key.py` compte les lignes relues : quatre
+  étrangères sans leurs valeurs »), et `test_copies_by_the_key.py` compte les lignes relues : 4,5
   millions sans le remède, pour mille tâches.
 - **Avant et après**, sur le poste (charge de 11 à 15), statistiques défavorables puis ordinaires :
   première désignation 6,0 → 3,8 s et 4,3 → 3,4 s ; ouverture d'une révision de PRJ-001, qui passe
