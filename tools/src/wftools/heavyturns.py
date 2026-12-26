@@ -54,7 +54,8 @@ RETRY_SECONDS = 1.0
 GATE_PATIENCE = 1.0
 """How long an exclusive run waits for the gate before it says so: a heavy run shares it briefly."""
 GATE_POLL = 0.05
-"""The step of the waits of ``lock_waiting``: an exclusive run, the locks held briefly."""
+"""The step of the waits of ``lock_waiting``: an exclusive run, the locks of the slots and of the
+tracking table."""
 HELD_VARIABLE = "WATERFALL_SLOTS_HELD"
 HELD_EXCLUSIVE = "exclusive"
 """The mark an exclusive run gives its command: the workstation is held above it."""

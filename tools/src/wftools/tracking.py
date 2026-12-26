@@ -107,7 +107,7 @@ def locked(path: Path) -> Generator[None]:
     try:
         descriptor, _ = lock_waiting(path, reason, said=False)
     except OSError as error:
-        message = f"cannot open the lock {path}: {error.strerror}"
+        message = f"cannot take the lock {path}: {error.strerror}"
         raise TrackingError(message) from error
     try:
         yield

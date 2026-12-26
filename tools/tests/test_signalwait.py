@@ -241,18 +241,50 @@ def test_these_waits_say_their_reason_once_then_hold_the_lock(
     """[US-5590] (#7407): several steps of waiting, one message, then the lock taken and freed."""
     holder = os.open(tmp_path / name, os.O_RDWR | os.O_CREAT, 0o600)
     fcntl.flock(holder, fcntl.LOCK_EX)
-    release = threading.Timer(heavyturns.GATE_POLL * 6, fcntl.flock, (holder, fcntl.LOCK_UN))
-    release.start()
+    steps: list[int] = []
+
+    def step(pipe: int, **_timing: float) -> None:
+        steps.append(pipe)
+        if len(steps) == 3:
+            fcntl.flock(holder, fcntl.LOCK_UN)
+
+    bound = threading.Timer(BOUND, fcntl.flock, (holder, fcntl.LOCK_UN))
+    bound.start()
     other = heavyturns.open_lock(tmp_path / name)
     try:
-        with take(tmp_path):
-            assert not heavyturns.lock_free(other), "the lock is held"
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(signalwait, "pause", step)
+            with take(tmp_path):
+                assert not heavyturns.lock_free(other), "the lock is held"
         assert heavyturns.lock_free(other), "nothing keeps the lock"
     finally:
-        release.join()
+        bound.cancel()
+        bound.join()
         os.close(holder)
         os.close(other)
+    assert len(steps) == 3, "three steps of waiting, the lock freed at the third"
     assert capsys.readouterr().err.count(reason) == 1
+
+
+@pytest.mark.story("US-5590")
+def test_an_error_while_waiting_for_the_tracking_lock_is_not_said_as_one_of_opening_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """[US-5590] (#7407): the error of a step of the wait names the lock it could not take."""
+    path = tmp_path / "waterfall-tracking-7.lock"
+
+    def failing(*_given: object, **_named: object) -> None:
+        raise OSError(errno.EIO, os.strerror(errno.EIO))
+
+    monkeypatch.setattr(signalwait, "pause", failing)
+    holder = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(holder, fcntl.LOCK_EX)
+    try:
+        with pytest.raises(tracking.TrackingError) as raised, tracking.locked(path):
+            pytest.fail("the lock was taken while held")
+    finally:
+        os.close(holder)
+    assert str(raised.value) == f"cannot take the lock {path}: {os.strerror(errno.EIO)}"
 
 
 @pytest.mark.story("US-5590")
