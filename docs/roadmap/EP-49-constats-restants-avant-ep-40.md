@@ -1210,7 +1210,7 @@ qu'un lot détaché par US, le constat est une US à part.
 
 ## US-5660 — La désignation du calendrier par défaut tient sous le délai du parcours
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7517
 - **opérations** : aucune
 - **issue** : #7518
@@ -1225,8 +1225,28 @@ parcours.
 - propre à l'US : un remède local est livré avec un test qui le tient ; si le remède est de sortir de la requête le recalcul des révisions courantes, le lot s'arrête et le chantier rejoint #6478 dans EP-40.
 - propre à l'US : le délai du parcours n'est pas élargi ; l'instabilité a son entrée dans `tools/queue-known.toml`, retirée si le remède est livré.
 
-**Notes de réalisation.** Même symptôme que #4874, fermée : l'écriture redate les structures de
-toutes les révisions courantes. Vu une fois sous cette forme (passage 51977780479).
+**Notes de réalisation.** Même parcours que #4874, fermée, et rien n'a défait sa correction, que
+portait finalement US-3090/L4 (#5085) et non US-3070/L3b.
+
+- **Dans la file.** La seconde désignation, qui ne fait que redater, prend 4,6 à 7,8 s depuis le
+  2026-12-09, contre 12 à 18 s dans `epic/EP-30` jusqu'au 4 décembre. La première prend plus depuis
+  qu'US-4880/L2 y scinde la base qu'un avenant partage avec un devis propre (#6737) : 5,7 s dans un
+  passage qui ne l'a pas (50926718891), 8,1 à 9,3 s dans les autres, et 14,9 et 16,3 s dans les deux
+  rejetés (51243266687, le 2026-12-23, et 51977780479). Aucune requête concurrente de plus de 300 ms
+  dans ces deux-là, et un runner comparable aux autres.
+- **La cause, établie sur le témoin.** La scission copie 5 999 nœuds dans une structure absente des
+  statistiques. Quand l'échantillon d'`ANALYZE` couvre toutes les autres, PostgreSQL la croit vide,
+  et vérifie chaque clé étrangère par l'index de la structure : il relit tout ce qui est déjà copié.
+  Que ce plan ait joué dans la file reste une hypothèse, aucun plan n'y étant journalisé.
+- **Le remède.** La copie s'envoie sous `KEYS_WITHOUT_VALUES` (sql.md, « Une copie vérifie ses clés
+  étrangères sans leurs valeurs »), et `test_copies_by_the_key.py` compte les lignes relues : quatre
+  millions sans le remède, pour mille tâches.
+- **Avant et après**, sur le poste (charge de 11 à 15), statistiques défavorables puis ordinaires :
+  première désignation 6,0 → 3,8 s et 4,3 → 3,4 s ; ouverture d'une révision de PRJ-001, qui passe
+  par la même copie, 11,7 → 3,7 s et 4,8 → 3,6 s.
+- **Ce qui reste dans la requête** : le recalcul des révisions en cours (#6478, EP-40). Avec 315
+  projets, la désignation prend encore 7 à 8 s sur le poste, dont la moitié dans les `UPDATE` des
+  tâches, envoyés un par un.
 
 **Hors périmètre.** Le recalcul hors de la requête, que porte #6478 (EP-40).
 
