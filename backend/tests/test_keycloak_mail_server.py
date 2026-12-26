@@ -8,9 +8,9 @@ of ``keycloak-realm`` of the service platform, with other values of these variab
 command; asked again in the end, the service gives back the server of the platform, Mailpit. The
 password is read in the database of Keycloak, as its API never says it, and searched in what the
 applications say and in the log of the container ``keycloak``. Then the commands of
-``deploy/compose/README.md`` are played as they are written there: those of « Administrer Keycloak »,
-and the one that reads the mail server in place before an upgrade (« Mettre à jour »). Run by
-``make test-keycloak``; no other test runs meanwhile.
+``deploy/compose/README.md`` are played as they are written there: those of « Administrer
+Keycloak », and the one that reads the mail server in place before an upgrade (« Mettre à jour »).
+Run by ``make test-keycloak``; no other test runs meanwhile.
 """
 
 import json
@@ -102,6 +102,7 @@ def applied_once(files: str | None = None, **server: str) -> subprocess.Complete
     )
 
 
+@pytest.mark.heavy
 @pytest.mark.usefixtures("platform_server")
 def test_the_realm_has_the_server_of_the_deployment_then_another_then_none() -> None:
     # « le royaume appliqué porte le serveur, une seconde application le remplace, et un royaume
@@ -238,8 +239,9 @@ def test_the_commands_the_notice_names_beside_its_blocks_work_in_the_session_pre
 
 @pytest.mark.usefixtures("platform_server")
 def test_the_command_of_the_upgrade_reads_what_the_next_application_takes_away() -> None:
+    opening = r"docker compose -f compose\.prod\.yaml exec keycloak-realm bash -c '"
     step = re.search(
-        r"^ *```sh\n( *docker compose -f compose\.prod\.yaml exec keycloak-realm bash -c '.*?)^ *```",
+        rf"^ *```sh\n( *{opening}.*?)^ *```",
         section("Mettre à jour"),
         re.MULTILINE | re.DOTALL,
     )
