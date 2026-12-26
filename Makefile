@@ -845,7 +845,9 @@ typecheck-front: install-front ## Strict type check of the front
 # The contract is bundled here, never read from a bundle left on the disk by an older run.
 catalogs: $(FRONT_TOOLS) ## The catalogues of the front are twins, with a key for each value the contract codes (WF-QUA-0070)
 	@cd $(API) && $(REDOCLY) bundle openapi.yaml --ext json -o $(notdir $(JSON_BUNDLE)) >/dev/null
-	@$(WFTOOLS).catalogs $(JSON_BUNDLE) $(FRONT)/messages/fr.json $(FRONT)/messages/en.json
+	@$(WFTOOLS).catalogs $(JSON_BUNDLE) \
+		--catalogue $(FRONT)/messages/fr.json $(FRONT)/messages/enums.fr.json \
+		--catalogue $(FRONT)/messages/en.json $(FRONT)/messages/enums.en.json
 
 test-front: install-front ## Unit tests of the front (TESTS=<file> runs one file; SHARD=lint or i/N one part of them, as the chain spreads them)
 	@$(PNPM_TESTING) test $(FRONT_PART) $(TESTS)

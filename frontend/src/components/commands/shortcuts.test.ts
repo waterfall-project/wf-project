@@ -12,8 +12,9 @@ import {
   type ShortcutId,
   shortcutKeys,
 } from "./shortcuts";
-import en from "../../../messages/en.json";
-import fr from "../../../messages/fr.json";
+import { CATALOGUES } from "@/i18n/catalogues";
+
+const { fr, en } = CATALOGUES;
 
 const ENTRIES = Object.entries(SHORTCUTS) as [ShortcutId, (typeof SHORTCUTS)[ShortcutId]][];
 

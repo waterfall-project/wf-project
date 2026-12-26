@@ -312,3 +312,9 @@ log = "known/7514-finalize-artifact.log"
 job = "keycloak-image"
 step = "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 run = 51974300872
+
+[[extract]]
+log = "known/7539-entry-viewport.log"
+job = "e2e / paths (2/5)"
+step = "Run make e2e"
+run = 52011633457

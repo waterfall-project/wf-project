@@ -935,6 +935,14 @@ ses lecteurs, `repo`, `tools` et `contract` : 11,6 familles par lot, contre 12,9
 **quinze lots allégés** au lieu de six. Les neuf de plus (#7216, #7160, #7032, #6983, #6885, #6836, #6743,
 #6489, #6388) en réveillent huit chacun, dix pour #6983.
 
+*Mesure de #6997 (US-5580/L9, 2026-12-26).* Le relevé de L4, rejoué sur les mêmes 266 lots avec la
+déclaration d'`epic/EP-49`, puis avec celle du lot : `back` passe de 196 réveils à 165, **31 évités**, et
+aucune autre famille ne change. Les `enums` étant encore dans `fr.json` et `en.json` à l'époque, un lot
+compte comme un réveil quand la clé `enums` diffère entre sa base de fusion et son bout. Des 55 lots qui
+touchent les catalogues, 35 ne réveillaient `back` que par eux, et quatre de ceux-là changent les `enums`
+(#7156, #6780, #6638, #6197) : les chiffres de L4 sont confirmés. Le test du back nomme désormais ses deux
+fichiers en toutes lettres : ils sortent de `READ_OTHERWISE`, qui n'en tient plus que cinq.
+
 **Hors périmètre.** #7323, l'image de Garage qui tarde, vue une fois : surveillée.
 
 ---
