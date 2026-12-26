@@ -309,3 +309,17 @@ def test_the_tools_family_wakes_on_the_paths_whose_durations_its_tests_hold() ->
         for path in read
         if not wakes(declaration, tools, path.relative_to(REPOSITORY).as_posix())
     ] == []
+
+
+@pytest.mark.story("US-5530")
+def test_the_tools_family_wakes_on_what_node_loads_in_the_server_of_the_browser() -> None:
+    # test_e2ebrowser.py plays e2e-run-server, where Node loads this file by stripping its types:
+    # what Vitest and Playwright take and Node does not must fail the pull request that writes it.
+    declaration = paths.read()
+    tools = next(family for family in declaration.families if family.name == "tools")
+    makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
+    code = re.search(r"^e2e-run-server = (.*)$", makefile, re.MULTILINE)
+    assert code is not None
+    loaded = [f"frontend/{name}" for name in re.findall(r'resolve\("(e2e/[^"]+)"\)', code.group(1))]
+    assert loaded == ["frontend/e2e/door-name.ts"]
+    assert [path for path in loaded if not wakes(declaration, tools, path)] == []

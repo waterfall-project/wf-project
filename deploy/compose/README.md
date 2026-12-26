@@ -996,7 +996,12 @@ ceux qui changent le royaume, la plateforme entière ou un objet unique de l'ins
 l'administrateur après les autres, parce que sa sauvegarde du jeu restauré tient l'unique worker de
 la plateforme une quinzaine de secondes et retarderait les tâches qu'ils attendent ; et la garde du
 contrat en dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accepte de la porte que la
-clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides des parcours
+clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Le client d'API de Playwright
+résout ce nom comme Chromium, sans le demander au système (`frontend/e2e/door-name.ts`) : dans les
+workers, par `playwright.config.ts`, et, quand le navigateur tourne dans l'image des parcours
+(`E2E_IMAGE`), dans le serveur de Playwright, d'où partent les requêtes de `context.request`
+(`e2e-run-server`, `Makefile`). Le système de cette image ne connaît `*.localhost` que par le DNS
+du runner, qui ne le connaît pas toujours (#7342). Les aides des parcours
 (`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
 l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
 garde du contrat (`E2E_CONTRACT_PROXY`). Sur cette plateforme de test, le front joint Prism en HTTP clair dans le réseau interne, comme le
@@ -1011,7 +1016,7 @@ L'environnement que Playwright reçoit, en plus de celui de l'exécution (les se
 |---|---|
 | `E2E_PART` | `release` |
 | `E2E_RELEASE_BASE_URL` | `https://waterfall.localhost:<HTTPS_PORT>` : la porte, la `baseURL` des parcours |
-| `E2E_RELEASE_DOMAIN`, `E2E_RELEASE_RESOLVE` | `waterfall.localhost`, résolu sur `127.0.0.1` (Chromium : `--host-resolver-rules=MAP waterfall.localhost 127.0.0.1` ; le poste peut le résoudre en `::1`, où rien n'écoute) |
+| `E2E_RELEASE_DOMAIN`, `E2E_RELEASE_RESOLVE` | `waterfall.localhost`, résolu sur `127.0.0.1` (Chromium : `--host-resolver-rules=MAP waterfall.localhost 127.0.0.1` ; Node : `frontend/e2e/door-name.ts` ; le poste peut le résoudre en `::1`, où rien n'écoute) |
 | `E2E_RELEASE_DOOR_SPKI` | l'empreinte SHA-256, en base64, de la clé publique du certificat que sert la porte, de l'autorité propre de Caddy : ce que Chromium accepte par `--ignore-certificate-errors-spki-list` |
 | `NODE_EXTRA_CA_CERTS` | `frontend/.e2e/release/roots.crt` : la racine de la plateforme, puis celle de la porte, auxquelles Node se fie |
 | `E2E_RELEASE_PLATFORM_AUTHORITY` | `frontend/.e2e/release/platform.crt` : la racine de la plateforme seule, qui certifie l'API, Keycloak et PostgreSQL, pour `localhost` et `127.0.0.1` aussi |
