@@ -745,8 +745,9 @@ Les fichiers que ces tests comparent manquaient aussi. `tools/tests/testreadings
 expressions de chemin (`REPOSITORY / …`, `Path(__file__).parents[2] / …`, une constante d'un module
 ou d'une aide), test par test : la marque de la fonction compte, avec les fonctions, les fixtures et
 les constantes qu'elle prend. `chart` gagne cinq chemins (`Caddyfile.prod`, `drain.py` et les trois
-`Dockerfile` des images), `tools` quatorze (dont `docs/measures/processes.json` et quatre pages de
-`docs/exploitation/`), `back` six (dont `compose.prod.yaml`, `prometheus-alerts.yml` et les deux
+`Dockerfile` des images), `tools` seize (dont `docs/measures/processes.json` et cinq pages de
+`docs/exploitation/`, `mise-a-jour.md` comprise, qu'un test lit depuis US-5510, comme
+`witness/reference_load.py` depuis US-5570), `back` six (dont `compose.prod.yaml`, `prometheus-alerts.yml` et les deux
 catalogues du front). La dérivation a été confrontée aux fichiers réellement ouverts par une
 exécution entière de `make test-chart` et de `make test-tools` ; pour `back` et `keycloak`, aux seules
 expressions de leurs tests. Elle ne voit pas :

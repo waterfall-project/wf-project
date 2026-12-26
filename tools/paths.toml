@@ -87,9 +87,11 @@ paths = [
     # tools/tests/test_families.py (US-5580): the pages of the exploitation, the measure the limits
     # of memory come from, that of the version and its notes, the template of a record, the metrics
     # the dashboards query, the key of PostgreSQL, the name of the archive of the reference, the
-    # password of the accounts of the paths and the overrides of Prism.
+    # status by which its loading refuses an installation not bootstrapped, the password of the
+    # accounts of the paths and the overrides of Prism.
     "docs/exploitation/anonymisation.md",
     "docs/exploitation/chiffrement-chart.md",
+    "docs/exploitation/mise-a-jour.md",
     "docs/exploitation/postgresql-fourni.md",
     "docs/exploitation/reseau-isole.md",
     "docs/measures/0.4.0.json",
@@ -99,6 +101,7 @@ paths = [
     "backend/pgdg.asc",
     "backend/src/waterfall/platform/metrics.py",
     "backend/src/waterfall/witness/reference_archive.py",
+    "backend/src/waterfall/witness/reference_load.py",
     "frontend/e2e/service/realm.ts",
     "frontend/pnpm-workspace.yaml",
     "frontend/src/metrics/front-metrics.ts",
