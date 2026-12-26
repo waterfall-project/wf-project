@@ -300,6 +300,36 @@ service. *Contrôle* : `tests/test_plans_by_the_index.py` et `tests/test_categor
 les requêtes tenues ; pour une requête nouvelle, la revue. Le recensement de décembre 2026 est dans
 les notes d'US-5520 (`docs/roadmap/EP-49-constats-restants-avant-ep-40.md`).
 
+### Une copie vérifie ses clés étrangères sans leurs valeurs
+
+Une clé étrangère se vérifie ligne à ligne, par une requête que PostgreSQL planifie avec les valeurs
+de la ligne. Une copie écrit une structure qui vient de naître, donc absente des statistiques. Quand
+les valeurs fréquentes de `structure_id` couvrent toute la colonne — selon l'échantillon
+d'`ANALYZE` —, le planificateur croit cette structure vide, et cherche chaque nœud par l'index de la
+structure plutôt que par sa clé : chaque ligne relit toutes celles déjà copiées (#7517).
+
+**Le remède.** Un `INSERT … SELECT` dont les lignes citent des nœuds copiés par une clé qui porte la
+structure (`_in_structure`) s'envoie dans `planned_with`, sous `KEYS_WITHOUT_VALUES` : le plan sans
+les valeurs compte une structure de taille moyenne, et prend la clé. Il ne connaît plus la longueur
+des tableaux d'un `unnest` non plus, et en croise deux par une boucle : tout ce que la copie donne
+tient donc dans un seul tableau de colonnes. `copy_lines` (`core/estimate/copying.py`), dont la clé
+est `(project_id, node_id, kind)`, n'est pas concernée.
+
+**Son coût.** Le plan sans les valeurs porte sur toutes les partitions, et ses verrous croissent avec
+le nombre de projets — mesuré sur le test de la copie, avec puis sans le remède : 692 contre 512
+verrous et 0,25 contre 1,05 s à 15 projets, 3 752 contre 2 552 et 0,31 contre 0,98 s à 100, 11 492
+contre 7 712 et 0,75 contre 1,15 s à 315.
+
+**Limite connue.** Un plan générique qu'une connexion a mis en cache pendant que la partition était
+minuscule peut resservir après un gros import, jusqu'à l'analyse suivante : sur une table de synthèse
+de 6 000 nœuds, 972 ms contre 84. Les 84 ms sont la durée sans le réglage (`auto`) : dans ce cas,
+c'est le réglage qui ralentit. La revue d'US-5660 l'a lu par `auto_explain` : un `Seq Scan` de la
+partition à chaque ligne vérifiée. Les durées sans le remède du paragraphe sur le coût sont, elles,
+celles du plan fautif, sur lequel le test de la copie tombe, et non celles d'un tirage ordinaire.
+
+*Contrôle* : `tests/test_copies_by_the_key.py`, qui compte les lignes lues et non une durée ; pour
+une copie nouvelle, la revue.
+
 ### Verrous
 
 - Une écriture qui dépend de l'état d'une ligne partagée la verrouille **avant** de la lire

@@ -184,20 +184,6 @@ message = "reference-costs\\.spec\\.ts:659|Nouveau rôle de ressource"
 frequency = "2 passages de la file d'epic/EP-26 du 2026-11-14 au 2026-11-15 : 43641088452 (:659, 28,6 s) et 43683251106 (:659, 22,7 s)"
 cause = "hypothèse : le reclic de `pressOnce` retombe sur le même nœud devenu la commande opposée quand l'action serveur dépasse 4 s (#3448, enquête de #3266) ; la réactivation de la catégorie n'est pas attendue, et `toHaveCount(1)` de l'option de la catégorie, dans le formulaire du rôle, échoue dix secondes plus tard (:659), `Received: 0`"
 
-# La désignation du calendrier par défaut répond au-delà de `WORKING` (#7517). Placée avant les
-# entrées de la famille B, dont celle du référentiel reconnaît ce parcours par son seul titre : le
-# message la resserre sur l'attente de `:224`, les autres échecs du parcours restent à la famille B.
-[[known]]
-class = "known flakiness"
-family = "désignation du calendrier par défaut au-delà de 15 s"
-issue = "#7517"
-job = '^service / paths(?: \(\d+/\d+\))?$'
-test = 'e2e/reference-resources\.spec\.ts\b.*creates a role in its form, moves a node under an active one'
-message = '(?s)Expected substring: "Calendrier par défaut".*reference-resources\.spec\.ts:224:'
-runs = [51977780479]
-frequency = "1 passage (51977780479, le 2026-12-26, job 160707772459, file d'`epic/EP-49`, pr-7508, `service / paths (5/5)`)"
-cause = "hypothèse : la désignation redate dans la requête les structures de toutes les révisions courantes, comme dans #4874. Lu au journal de l'API : `PUT /api/v1/reference/calendars/…482/default` a répondu 200 en 16 343 ms, au-delà de `WORKING` (15 s), et la désignation inverse en 6 765 ms ; pourquoi elle a duré ainsi n'est pas établi"
-
 [[known]]
 class = "known flakiness"
 family = "B. état partagé entre parcours"
@@ -207,12 +193,15 @@ test = 'e2e/projects\.spec\.ts\b.*(?:the home lists the projects the user contri
 frequency = "9 passages du 2026-11-05 au 2026-11-12, aux lignes 113 à 194 d'avant US-1890/L2"
 cause = "hypothèse : deux parcours @shared écrivent la même préférence d'un compte en même temps (`states: created,pricing`)"
 
+# Le message écarte la désignation du calendrier par défaut encore en cours au bout de `WORKING`
+# (#7517) : corrigée par US-5660, elle reste « à classer » si elle revient.
 [[known]]
 class = "known flakiness"
 family = "B. état partagé entre parcours"
 issue = "#2941"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/reference-resources\.spec\.ts\b.*(?:sorts and searches each list of the settings of the resources|creates a role in its form, moves a node under an active one)'
+message = '(?s)\A(?!.*Received string: +"Semaine de quatre jours[^\n]*Enregistrement en cours)'
 frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2, puis 1 le 2026-12-04 (47352927789, file d'`epic/EP-30`, pr-5697, `service / paths (4/4)`, `reference-resources.spec.ts:127` à la ligne 298, « the restorations that failed », `locator.click: Timeout 1000ms exceeded`)"
 cause = "hypothèse : deux parcours écrivent le même réglage du référentiel, le calendrier par défaut (« the restorations that failed »)"
 
