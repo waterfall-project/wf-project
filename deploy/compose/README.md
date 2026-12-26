@@ -492,7 +492,9 @@ docker compose -f compose.prod.yaml -f compose.admin.yaml up --detach --wait key
 ```
 
 Sur une machine qui bannit des adresses (« Bannir une adresse »), la commande nomme aussi
-`compose.journald.yaml`, sans quoi Keycloak serait recréé hors du journal de la machine :
+`compose.journald.yaml`, sans quoi Keycloak serait recréé hors du journal de la machine. Elle nomme de
+même, avant `compose.admin.yaml`, tout autre fichier que porte `COMPOSE_FILE` dans `.env`
+(`compose.override.yaml`, par exemple), qu'un `-f` écarterait :
 
 ```sh
 docker compose -f compose.prod.yaml -f compose.journald.yaml -f compose.admin.yaml up --detach --wait keycloak
