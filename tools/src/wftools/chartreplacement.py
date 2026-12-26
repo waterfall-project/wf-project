@@ -23,11 +23,13 @@ a pod: it is asked only once no other pod of the component is listed, the old po
 there while its replacement starts, able to answer it. It is bounded (``REACH_LIMIT``). And when
 more than ``HOLE`` passes from the endpoint read ready, no other pod of the component listed, to
 the pod reached, the window admits nothing, which the trial says: what kept the Service unanswered
-so long may be an outage of another cause. The time another pod stays listed, that endpoint read
-ready, is not counted in it, nothing being asked of the Service meanwhile, but is bounded on its
-own: past the grace that pod is given to stop and ``HOLE`` (``LINGERED``), the window admits
-nothing, which the trial says. Should it stay listed to the last look (a pod ``Failed`` or
-``Evicted``), there is no window, nothing is admitted, and the trial says that too.
+so long may be an outage of another cause. That time runs from the first look that read the
+endpoint ready with no other pod of the component listed, nothing being asked of the Service
+before it. The wait for that look is bounded on its own: past the grace the old pod is given to
+stop and ``HOLE`` (``LINGERED``), the window admits nothing. The trial then says which held it up:
+the old pod, listed that long, or the new one, no longer ready once alone. Should it stay listed
+to the last look (a pod ``Failed`` or ``Evicted``), there is no window, nothing is admitted, and the
+trial says that too.
 
 A version may also announce, by an entry of ``tools/upgrade-known.toml``, that it renders the pod of
 PostgreSQL anew, its image unchanged (``wftools.upgradeknown``, US-5510): its replacement is
@@ -89,8 +91,9 @@ GRACE = 30.0
 """The seconds a pod of PostgreSQL or Redis is given to stop: their templates in the chart set no
 ``terminationGracePeriodSeconds``, so Kubernetes gives its default."""
 LINGERED = GRACE + HOLE
-"""The most seconds another pod of the component may stay listed once the endpoint of the new one is
-read ready: its grace, after which it is killed, and ``HOLE`` for its removal to be seen."""
+"""The most seconds from the endpoint of the new pod first read ready to it read ready alone, no
+other pod of the component listed: the grace of the old one, after which it is killed, and ``HOLE``
+for its removal to be seen."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +127,10 @@ class Window:
     pod of the component listed, to the end of the one that reached it."""
     lingered: float = 0.0
     """From the beginning of the first look that read the endpoint of the new pod ready to that of
-    the first that listed no other pod of the component beside it."""
+    the first, from then on, that listed no other pod of the component, the new one ready or not."""
+    alone_after: float = 0.0
+    """From the beginning of that same first look to that of the first that read the endpoint ready
+    with no other pod of the component listed."""
     announced: bool = False
     """Whether the image is the same, and an entry of the known gaps admits the replacement."""
 
@@ -269,6 +275,11 @@ def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> li
                     for one in led
                     if any(not others(one.pods, uid) for uid in one.routed & new.keys())
                 )
+                gone = next(
+                    one
+                    for one in looks[looks.index(led[0]) : place + 1]
+                    if all(uid in new for uid, (of, _) in one.pods.items() if of == component)
+                )
                 found.append(
                     Window(
                         component,
@@ -276,7 +287,8 @@ def windows_of(looks: list[Look], announced: frozenset[str] = frozenset()) -> li
                         seen.ended,
                         apart,
                         unserved=seen.ended - alone.began,
-                        lingered=alone.began - led[0].began,
+                        lingered=gone.began - led[0].began,
+                        alone_after=alone.began - led[0].began,
                         announced=not imaged,
                     )
                 )
@@ -350,6 +362,17 @@ def admit(tally: Tally, windows: list[Window], passage: str) -> Tally:
                 f"another pod of {window.component} stayed listed {window.lingered:.1f} s after "
                 f"the endpoint of the new one was read ready, {LINGERED:.0f} at most: no refusal "
                 "is admitted",
+                flush=True,
+            )
+            continue
+        if window.alone_after > LINGERED:
+            print(
+                f"  {passage} replaced the pod of {window.component} {window.reason()}, but "
+                "the new one was no longer ready once alone: no other pod of "
+                f"{window.component} was listed {window.lingered:.1f} s after its endpoint was "
+                "first read ready, and that endpoint was read ready again only "
+                f"{window.alone_after:.1f} s after that first time, {LINGERED:.0f} at most: no "
+                "refusal is admitted",
                 flush=True,
             )
             continue

@@ -602,7 +602,8 @@ class Upgrade:
 
         But the refusals of PostgreSQL or Redis while the passage replaces its pod for a new image,
         which ``wftools.chartreplacement`` observes and admits, and the gaps an entry of
-        ``wftools.upgradeknown`` announces, judged after them on what remains. While one announces
+        ``wftools.upgradeknown`` announces, judged after them on what remains, the caches
+        unavailable already admitted counting against the sessions lost. While one announces
         the restart of PostgreSQL, the requests are those of a session opened here, just before the
         passage, so that the renewal of its token falls far from the replacement.
 
@@ -666,8 +667,9 @@ class Upgrade:
             for component in (upgradeknown.REDIS, upgradeknown.POSTGRES)
         )
         if redis:
-            # After ``admit``, not before: the tally ``unexplained`` rebuilds has no times.
-            kept = upgradeknown.unexplained(kept)
+            # After ``admit``, not before: the tally ``unexplained`` rebuilds has no times. ``held``
+            # says how many caches unavailable ``admit`` took, counted against the sessions lost.
+            kept = upgradeknown.unexplained(kept, held)
         chartload.check_uninterrupted(kept, passed)
         but = f" but the {admitted} admitted" if admitted else ""
         print(f"  {held.sent} requests were held through {what}, none failed{but}", flush=True)

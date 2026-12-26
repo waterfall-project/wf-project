@@ -16,7 +16,7 @@ from wftools import chartload, chartreplacement, upgradeknown
 from wftools.chartload import LED_TO_SIGN_IN, Tally
 from wftools.chartreplacement import Look, Window
 from wftools.charttrial import Tools, Trial
-from wftools.chartupgrade import Upgrade
+from wftools.chartupgrade import ADMIN, Upgrade
 from wftools.chartversion import Version
 from wftools.production import Browser, Platform, ProductionError
 from wftools.upgradeknown import Known
@@ -365,7 +365,7 @@ def test_the_time_the_old_pod_stays_listed_is_not_counted_as_unserved(
     looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "b", "") for at in range(1, 16)]
     looks += [a_redis_seen(16.0, {"b": NEW}, "b", ""), a_redis_seen(17.0, {"b": NEW}, "b", "b")]
     windows = chartreplacement.windows_of(looks)
-    assert windows == [Window("redis", 0.0, 17.5, 1.5, 1.5, lingered=15.0)]
+    assert windows == [Window("redis", 0.0, 17.5, 1.5, 1.5, lingered=15.0, alone_after=15.0)]
     held = tally((f"{DOWN}cache", 16.1, 16.2), (f"{DOWN}cache", 17.6, 17.7))
     kept = chartreplacement.admit(held, windows, "the upgrade")
     assert kept.failed == [f"{DOWN}cache"]
@@ -391,6 +391,36 @@ def test_an_old_pod_listed_past_its_grace_admits_nothing_and_is_named(
         "ready, 40 at most: no refusal is admitted"
     ) in said
     assert "its Service reached" not in said
+
+
+@pytest.mark.story("US-5590")
+@pytest.mark.parametrize(
+    ("gone", "said_of_it"),
+    [
+        (3, "the new one was no longer ready once alone: no other pod of redis was listed 2.0 s "),
+        (45, "another pod of redis stayed listed 44.0 s after the endpoint of the new one"),
+    ],
+    ids=["the old one gone at once", "the old one listed past its grace"],
+)
+def test_a_refusal_names_the_old_pod_only_for_the_time_it_stayed_listed(
+    capsys: pytest.CaptureFixture[str], gone: int, said_of_it: str
+) -> None:
+    # #7405: the new endpoint is ready at 1.0, the old pod gone at ``gone``, the new one not ready
+    # from there to 60.0. Refused either way, past 40 s from 1.0 to the new pod ready and alone.
+    looks = [a_redis_seen(0.0, {"a": OLD}, "a", "a")]
+    looks += [a_redis_seen(1.0, {"a": OLD, "b": NEW}, "b", "")]
+    looks += [a_redis_seen(float(at), {"a": OLD, "b": NEW}, "", "") for at in range(2, gone)]
+    looks += [a_redis_seen(float(at), {"b": NEW}, "", "") for at in range(gone, 60)]
+    looks.append(a_redis_seen(60.0, {"b": NEW}, "b", "b"))
+    windows = chartreplacement.windows_of(looks)
+    assert windows == [Window("redis", 0.0, 60.5, 1.5, 0.5, lingered=gone - 1.0, alone_after=59.0)]
+    held = tally((f"{DOWN}cache", 30.0, 30.1))
+    kept = chartreplacement.admit(held, windows, "the upgrade")
+    assert kept.failed == held.failed
+    said = capsys.readouterr().out
+    assert said_of_it in said
+    assert "40 at most: no refusal is admitted" in said
+    assert ("stayed listed" in said) is (gone > 40)
 
 
 @pytest.mark.story("US-5510")
@@ -564,12 +594,13 @@ def under_load(
     monkeypatch: pytest.MonkeyPatch,
     *,
     passed: int = chartload.LEAST,
-    after: str | None = None,
+    after: str | tuple[str, ...] | None = None,
 ) -> None:
     """Run a passage that replaces the pod, a request refused meanwhile.
 
     ``passed`` requests are held through it, then ``chartload.LEAST`` while the trial waits after
-    the replacement, each of them failing with ``after`` when one is given.
+    the replacement, each of them failing with ``after`` when it is a text; when it is several, the
+    first ones fail with them, in order, and the others succeed.
     """
     held = Tally()
 
@@ -588,9 +619,12 @@ def under_load(
         cluster.uid = "b"
 
     def wait(_seconds: float) -> None:
-        for _ in range(chartload.LEAST):
+        for place in range(chartload.LEAST):
             now = time.monotonic()
-            held.record(after, now, now)
+            if isinstance(after, tuple):
+                held.record(after[place] if place < len(after) else None, now, now)
+            else:
+                held.record(after, now, now)
 
     monkeypatch.setattr(chartload, "requests_held", requests_held)
     monkeypatch.setattr(Trial, "sender", no_sender)
@@ -681,14 +715,17 @@ class ReplacedRedis(Replaced):
         return code, json.dumps({"items": [item]})
 
 
+@pytest.mark.story("US-4860")
 @pytest.mark.story("US-5110")
 def test_the_refusals_of_the_window_are_admitted_before_the_entry_judges_what_remains(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # The other order fails here: the entry would take the refusal of the cache as its own, and
     # rebuild the tally without the times the window is read against.
-    def signed_in(*_: object) -> None:
-        return None
+    again: list[object] = []
+
+    def signed_in(*asked: object) -> None:
+        again.append(asked[-1])
 
     monkeypatch.setattr(upgradeknown, "sign_in_again", signed_in)
     lost = f"{LED_TO_SIGN_IN}: 307 /login"
@@ -702,3 +739,29 @@ def test_the_refusals_of_the_window_are_admitted_before_the_entry_judges_what_re
     said = capsys.readouterr().out
     assert "1 of 101 requests refused with WATERFALL_COMPONENT_UNAVAILABLE;cache" in said
     assert "101 requests were held through the upgrade, none failed but the 1 admitted" in said
+    assert again == [ADMIN]
+
+
+@pytest.mark.story("US-4860")
+@pytest.mark.story("US-5110")
+def test_the_refusals_of_the_window_count_against_the_sessions_lost(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # One refusal in the window, one after it, two sessions lost: the entry alone would admit no
+    # cache unavailable as many as the sessions lost, and the window does not make it admit more.
+    again: list[object] = []
+
+    def signed_in(*asked: object) -> None:
+        again.append(asked[-1])
+
+    monkeypatch.setattr(upgradeknown, "sign_in_again", signed_in)
+    lost = f"{LED_TO_SIGN_IN}: 307 /login"
+    entry = Known("0.4.0", "redis", "#1", "the command of Redis changes")
+    with pytest.raises(ProductionError, match=r"1 of 101 requests failed.*;cache"):
+        under_load(
+            ReplacedRedis("redis:old", refused="cache", known=(entry,)),
+            tmp_path,
+            monkeypatch,
+            after=(f"{DOWN}cache", lost, lost),
+        )
+    assert again == []

@@ -242,7 +242,12 @@ def restarting(failure: str) -> bool:
     return failure.startswith((SIGNED_OUT, ERROR)) and digest_of(failure) == CACHE
 
 
-def unexplained(tally: Tally) -> Tally:
+def caches_unavailable(tally: Tally) -> int:
+    """Count the failed requests whose digest says the cache unavailable, however they were said."""
+    return sum(digest_of(failure) == CACHE for failure in tally.failed)
+
+
+def unexplained(tally: Tally, held: Tally | None = None) -> Tally:
     """Return the tally without the requests Redis made anew explains; say how many there were.
 
     The requests signed out, and those that said the cache unavailable before the last session
@@ -251,6 +256,12 @@ def unexplained(tally: Tally) -> Tally:
     and 2023 sessions lost in the passages of 2026-12-21. The sign-in page itself, without a
     digest, does not say Redis came back. One that says the cache unavailable after the last session
     lost, or a cache out of reach longer than Redis was back, is not explained.
+
+    ``held`` is the tally before the window of the replacement admitted its refusals
+    (``wftools.chartreplacement``), ``tally`` what it left. The caches unavailable it admitted stay
+    admitted, and count with the others against the sessions lost: together as many as them, or
+    more, and none of those left is admitted, so that the window and the entry admit no more than
+    the entry alone would. A refusal of the database the window admitted does not count.
     """
     # The order of the tally is the order in which requests ended, on THREADS threads: a request
     # that said the cache unavailable may end just after a session lost another thread saw, the two
@@ -261,17 +272,26 @@ def unexplained(tally: Tally) -> Tally:
     before = {
         place for place, failure in enumerate(tally.failed) if place < last and restarting(failure)
     }
-    restarted: set[int] = before if len(before) < len(screens) else set()
+    windowed = 0 if held is None else caches_unavailable(held) - caches_unavailable(tally)
+    outnumbered = windowed + len(before) < len(screens)
+    restarted: set[int] = before if outnumbered else set()
     kept = [
         failure
         for place, failure in enumerate(tally.failed)
         if place not in restarted and not signed_out(failure)
     ]
     signed = sum(1 for failure in tally.failed if signed_out(failure))
+    why = ""
+    if before and not outnumbered:
+        why = (
+            f". None of them is: {windowed + len(before)} said the cache unavailable, "
+            f"{windowed} of them admitted by the window of the replacement, not fewer than the "
+            "sessions lost"
+        )
     print(
         f"  {signed} requests no longer named the first administrator, {len(screens)} of them on "
         f"the redirection of a session lost, and {len(restarted)} of {len(before)} that said the "
-        f"cache unavailable before Redis came back were admitted, Redis made anew ({SHOWN})",
+        f"cache unavailable before Redis came back were admitted, Redis made anew ({SHOWN}){why}",
         flush=True,
     )
     return Tally(sent=tally.sent, failed=kept)
