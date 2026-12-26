@@ -9,7 +9,6 @@
  */
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
 
 import { readOrFail } from "@/api/problem";
 import { serverClient } from "@/api/server";
@@ -31,7 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The avatar of the account, and the form that changes it. */
 function AvatarScreen({ account, maxBytes }: { readonly account: Me; readonly maxBytes: number }) {
   const t = useTranslations();
-  const reason = useId();
+  // A constant: a server component takes no identifier from useId (use-id-guard.test.ts).
+  const reason = "public-account-reason";
   const publicAccount = isPublicAccount(account.email);
   return (
     <Screen density="airy">

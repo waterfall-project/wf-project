@@ -12,7 +12,6 @@
 import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
 
 import { AccountDetails } from "@/components/account/account-details";
 import { type Me, readMe } from "@/components/account/me";
@@ -95,7 +94,8 @@ function AccountScreen({
   readonly publicAccount: boolean;
 }) {
   const t = useTranslations();
-  const reason = useId();
+  // A constant: a server component takes no identifier from useId (use-id-guard.test.ts).
+  const reason = "public-account-reason";
   const lockedBy = publicAccount ? reason : undefined;
   return (
     <Screen density="airy">
