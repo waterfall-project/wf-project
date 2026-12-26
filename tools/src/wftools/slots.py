@@ -55,7 +55,6 @@ Makefile, and ``list`` the slots taken on the workstation.
 """
 
 import argparse
-import fcntl
 import os
 import re
 import signal
@@ -308,21 +307,14 @@ def services_locked(environment: Mapping[str, str], slot: int) -> Generator[None
 
     Two runs of one worktree started together make one ``make test-services`` at a time: the
     second waits, then finds the services started. The descriptor is not inherited by the command.
+    A signal received while it waits is handled at once (``heavyturns.lock_waiting``, US-5590).
     """
     directory = heavyturns.runtime_directory(environment)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = directory / f"waterfall-test-services.{slot}.lock"
-    descriptor = os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    reason = f"The test services of slot {slot} are being started by another run; waiting."
+    descriptor, _ = heavyturns.lock_waiting(path, reason, said=False)
     try:
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print(
-                f"The test services of slot {slot} are being started by another run; waiting.",
-                file=sys.stderr,
-                flush=True,
-            )
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
         yield
     finally:
         os.close(descriptor)
@@ -624,19 +616,14 @@ def register(environment: Mapping[str, str]) -> Path:
 
 @contextmanager
 def locked(directory: Path) -> Generator[None]:
-    """Hold the exclusive lock of the register, created if it is not; say once when it waits."""
+    """Hold the exclusive lock of the register, created if it is not; say once when it waits.
+
+    A signal received while it waits is handled at once (``heavyturns.lock_waiting``, US-5590).
+    """
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    descriptor = os.open(directory / REGISTER_LOCK, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    reason = "The register of the slots is held, a slot being taken or released; waiting."
+    descriptor, _ = heavyturns.lock_waiting(directory / REGISTER_LOCK, reason, said=False)
     try:
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print(
-                "The register of the slots is held, a slot being taken or released; waiting.",
-                file=sys.stderr,
-                flush=True,
-            )
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
         yield
     finally:
         os.close(descriptor)
