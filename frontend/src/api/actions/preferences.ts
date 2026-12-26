@@ -96,17 +96,21 @@ export async function updateTimelinePreferences(
 /**
  * Record the colours of the task tree of one project under its identifier, which the API replaces
  * whole and alone among the trees — `null` takes them all away (WF-PLA-0110, WF-ADM-0040). The page
- * is not rendered again: the tree already shows the colours it records.
+ * is not rendered again: its outcome bears the colours the account keeps of that tree, those of the
+ * tasks gone from the project withdrawn (US-5500), or `null` when it keeps none; nothing else of
+ * the answer reaches the browser.
  */
 export async function updateTaskTreePreferences(
   project: string,
   preferences: TaskTreePreferences | null,
-): Promise<Dated> {
-  const ended = settled(
-    await decode(() =>
-      serverClient().PATCH("/me/preferences", { body: { task_trees: { [project]: preferences } } }),
-    ),
+): Promise<Dated<TaskTreePreferences | null>> {
+  const outcome = await decode(() =>
+    serverClient().PATCH("/me/preferences", { body: { task_trees: { [project]: preferences } } }),
   );
+  const ended =
+    outcome.kind === "done"
+      ? { kind: outcome.kind, data: outcome.data.task_trees?.[project] ?? null }
+      : outcome;
   return { ...ended, at: Date.now() };
 }
 

@@ -613,8 +613,7 @@
     "depths": "Niveau affiché",
     "depth": "Niveau {level}",
     "noSummary": "Ce planning n’a aucune tâche récapitulative : l’arborescence se réduit au projet.",
-    "hint": "Un clic ou Espace sélectionne une tâche ; Ctrl et clic en ajoute ou en retire une ; Maj et clic, ou Maj et une flèche, étend la sélection. « Couleur » colore la sélection.",
-    "colorsFull": "Une arborescence garde la couleur de 200 tâches au plus : rien n’a changé."
+    "hint": "Un clic ou Espace sélectionne une tâche ; Ctrl et clic en ajoute ou en retire une ; Maj et clic, ou Maj et une flèche, étend la sélection. « Couleur » colore la sélection."
   },
   "timelines": {
     "summary": "Les tâches et les jalons inscrits à chaque chronologie du projet, qui s’y inscrivent depuis le planning.",
@@ -3969,6 +3968,7 @@
     "codedName": "{label} ({code})",
     "projectState": "État du projet : {state}.",
     "max_columns": "La grille accepte au plus {max_columns, plural, one {# colonne} other {# colonnes}} à partir de cette cellule.",
+    "task_tree_colors": "Une arborescence garde la couleur de {count, plural, one {# tâche} other {# tâches}} au plus : les dernières couleurs données n’ont pas été gardées.",
     "minimum": "Valeur minimale : {minimum}.",
     "maximum": "Valeur maximale : {maximum}.",
     "pendingUploadsMaximum": "Nombre maximal d’imports en attente : {maximum}.",

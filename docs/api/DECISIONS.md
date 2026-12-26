@@ -16044,7 +16044,11 @@ lui. `AuditActorFacet`, qui n'est pas un `ActorRef`, ne change pas.
 `TaskTreePreferences.colors` disait ignorée une couleur gardée pour une lignée que l'arbre n'a plus
 ; elle comptait pourtant dans la borne de deux cents. Désormais, à l'écriture, une couleur dont la
 lignée n'est plus dans aucune révision du projet est retirée, et la borne se juge après ; la clé
-réservée `project` n'est jamais retirée. Le service retire ces couleurs par US-5500.
+réservée `project` n'est jamais retirée. Le service retire ces couleurs par US-5500. Cela vaut pour
+un projet dont l'appelant peut consulter le planning ; pour tout autre, existant ou non, les
+couleurs sont gardées telles qu'envoyées (#7452, décision de l'auteur du 2026-12-26) : les retirer
+dirait quelles lignées porte un projet caché (WF-ADM-0110), et ôterait ses couleurs à qui perd un
+accès pour un temps.
 
 **Le schéma ne porte plus la borne des couleurs, le service la juge (#7348, option 1 de la question
 d'US-5490/L1, décision de l'auteur du 2026-12-25).** `TaskTreePreferences` est aussi le corps de
