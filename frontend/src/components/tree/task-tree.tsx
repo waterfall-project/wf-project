@@ -21,11 +21,12 @@
  * colour, the project too (`ColourCommand`, the one of the timelines); unavailable without a
  * selection. The colours are kept in the preferences of the user, by project and by the lineage of
  * the task (`TaskTreePreferences`): a colour kept for a task the tree does not draw is not shown,
- * and kept — the tree draws a depth of it — until the service withdraws that of a task no revision of
- * the project holds any more: the tree takes the colours the answer of a write gives. How many are
- * kept is judged by the service alone, after that (US-5500); a colour it refuses leaves the screen,
- * and the sentence that said it given with it (`useAnsweredColours`). The label of a task coloured is written in the ink that reads on its colour
- * (`labelInk`, contrast AA), as in a timeline and in the image.
+ * and kept — the tree draws a depth of it — until the service withdraws that of a task no revision
+ * of the project holds any more: the tree takes the colours the answer of a write gives. How many
+ * are kept is judged by the service alone, after that (US-5500); a colour it refuses leaves the
+ * screen, and the sentence that said it given with it (`useAnsweredColours`). The label of a task
+ * coloured is written in the ink that reads on its colour (`labelInk`, contrast AA), as in a
+ * timeline and in the image.
  */
 "use client";
 

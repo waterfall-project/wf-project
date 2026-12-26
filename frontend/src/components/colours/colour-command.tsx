@@ -5,8 +5,8 @@
  * and the task tree: what the user selected, the colours shown — those the account kept for the
  * items still drawn —, the gesture that gives the items aimed at a colour (`useColours`), and the
  * command « Colour », which opens the colour picker over them (`ColourCommand`). Each screen gives
- * what is its own: the most its account keeps, when the screen judges it, the preference the colours
- * are written in, what the command does there and what it lacks when it is unavailable.
+ * what is its own: the most its account keeps, when the screen judges it, the preference the
+ * colours are written in, what the command does there and what it lacks when it is unavailable.
  */
 "use client";
 
