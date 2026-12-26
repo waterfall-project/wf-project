@@ -19,24 +19,50 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 READER = "tools/src/wftools/paths.py"
-NAMES = {"generated", "is_generated"}
 
 
-def reads_generated(path: Path) -> bool:
+def taken(nodes: list[ast.AST]) -> set[str]:
+    """Return the names taken from an object: as an attribute, or by the pattern of a class."""
+    attributes = {node.attr for node in nodes if isinstance(node, ast.Attribute)}
+    return attributes.union(*(node.kwd_attrs for node in nodes if isinstance(node, ast.MatchClass)))
+
+
+def reading_names(text: str) -> set[str]:
+    """Return `generated` and the members of `Declaration` that read it, however indirectly.
+
+    `keeps_the_rules_of` takes none of them from a declaration: it only sets `generated` aside.
+    """
+    members = {
+        member.name: taken(list(ast.walk(member)))
+        for node in ast.parse(text).body
+        if isinstance(node, ast.ClassDef) and node.name == "Declaration"
+        for member in node.body
+        if isinstance(member, ast.FunctionDef)
+    }
+    names = {"generated"}
+    while found := {name for name, used in members.items() if used & names} - names:
+        names |= found
+    return names
+
+
+NAMES = reading_names((REPOSITORY / READER).read_text(encoding="utf-8"))
+
+
+def reads_generated(path: Path, names: set[str] = NAMES) -> bool:
     """Tell whether a Python file reads `generated`, of the declaration or of its text.
 
-    It takes the name, as an attribute or as a string, and has the declaration at hand: it names
-    paths.toml, or takes `wftools.paths`, be it through the modules it imports.
+    It takes one of the names, as an attribute, by a class pattern or as a string, and has the
+    declaration at hand: it names paths.toml, or takes `wftools.paths`, be it through the modules it
+    imports.
     """
     text = path.read_text(encoding="utf-8")
-    if "generated" not in text:
+    if not any(name in text for name in names):
         return False
     nodes = list(ast.walk(ast.parse(text)))
     strings = {
         node.value for node in nodes if isinstance(node, ast.Constant) and type(node.value) is str
     }
-    attributes = {node.attr for node in nodes if isinstance(node, ast.Attribute)}
-    return bool(NAMES & (attributes | strings)) and (
+    return bool(names & (taken(nodes) | strings)) and (
         any(string.endswith("paths.toml") for string in strings)
         or READER in closure(set(imported(path)), set())
     )
@@ -86,10 +112,11 @@ def test_a_change_of_generated_wakes_the_families_that_read_it() -> None:
 @pytest.mark.story("US-5580")
 def test_no_file_but_python_reads_the_declaration() -> None:
     # [US-5580] #7466: a script of the front, a workflow or a recipe that did would escape the test
-    # above. A comment may name the file; so do the documents, and the declaration itself.
+    # above. A comment may name the file; so do the documents, and the declaration itself. It runs
+    # only when `tools` wakes: maybe on a pull request later than the one that brings the reader.
     listed = subprocess.run(
         [
-            *("git", "grep", "--untracked", "-IhE"),
+            *("git", "grep", "--untracked", "-InE"),
             r"paths\.toml|is_generated|wftools\.paths|wftools import",
             *("--", ":!*.py", ":!*.md", f":!{paths.DECLARED_IN}"),
         ],
@@ -98,9 +125,11 @@ def test_no_file_but_python_reads_the_declaration() -> None:
         text=True,
         check=True,
     )
-    lines = [line.strip() for line in listed.stdout.splitlines()]
-    assert lines
-    assert [line for line in lines if not line.startswith(("#", "//", "*", "/*"))] == []
+    found = listed.stdout.splitlines()
+    assert found
+    comments = ("#", "//", "*", "/*")
+    # Each as `file:line:text`, to name where a reader is.
+    assert [each for each in found if not each.split(":", 2)[2].strip().startswith(comments)] == []
 
 
 @pytest.mark.story("US-5580")
@@ -115,6 +144,13 @@ def test_no_file_but_python_reads_the_declaration() -> None:
             "import tomllib\nfound = tomllib.load(open('tools/paths.toml', 'rb'))['generated']\n",
             True,
         ),
+        (
+            (
+                "from wftools import paths\nmatch paths.read():\n"
+                "    case paths.Declaration(generated=found):\n        pass\n"
+            ),
+            True,
+        ),
         ("from wftools import paths\nfound = paths.read().tests  # not what is generated\n", False),
         ("found = identifiers.generated\n", False),
     ],
@@ -124,6 +160,30 @@ def test_a_reading_of_generated_is_seen_whatever_its_form(
 ) -> None:
     (tmp_path / "fake.py").write_text(text)
     assert reads_generated(tmp_path / "fake.py") is read
+
+
+@pytest.mark.story("US-5580")
+def test_a_member_that_reads_generated_makes_its_callers_readers(tmp_path: Path) -> None:
+    # [US-5580] #7466: a method or property added to `Declaration` one day is followed.
+    declaration = """
+class Declaration:
+    def writer(self, path):
+        return [entry.by for entry in self.generated if path in entry.paths]
+
+    @property
+    def written(self):
+        return self.writer("a")
+
+    def keeps_the_rules_of(self, before):
+        return replace(self, generated=()) == replace(before, generated=())
+"""
+    names = reading_names(declaration)
+    assert names == {"generated", "writer", "written"}
+    (tmp_path / "fake.py").write_text("from wftools import paths\nfound = paths.read().written\n")
+    assert reads_generated(tmp_path / "fake.py", names)
+    # Those of the declaration of the repository.
+    assert {"generated", "is_generated"} <= NAMES
+    assert "keeps_the_rules_of" not in NAMES
 
 
 @pytest.mark.story("US-5580")

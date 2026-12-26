@@ -22,9 +22,10 @@
 # la redirection 307 vers `/login` que le front donne à une session perdue (#7063) — ni un 500, ni un
 # autre statut —, jusqu'à sa reconnexion à la fin du passage ; celles qui disent le cache indisponible
 # (`WATERFALL_COMPONENT_UNAVAILABLE;cache`, sur une page ou répondu 500) pendant le remplacement du
-# pod, pourvu qu'une session perdue suive la dernière d'entre elles dans le passage, et que
+# pod, pourvu qu'une session perdue suive la dernière d'entre elles parmi les requêtes tenues, et que
 # ces redirections soient plus nombreuses qu'elles — Redis revenu, sans ses sessions, plus longtemps qu'il
-# n'a manqué. La fenêtre du remplacement de Redis (wftools.chartreplacement) n'en admet alors aucune :
+# n'a manqué. Les requêtes tenues sont celles du passage et celles tenues encore après lui
+# (wftools.chartreplacement.hold_after) : les sessions que perdent celles-ci comptent (#7469). La fenêtre du remplacement de Redis (wftools.chartreplacement) n'en admet alors aucune :
 # l'entrée les juge toutes, celles de la fenêtre comprises (#7284).
 #
 # `postgres` (son `controller-revision-hash` change) — le remplacement de ce pod, dont le nouveau

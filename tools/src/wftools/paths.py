@@ -190,7 +190,11 @@ def _family(name: str, entry: dict[str, Any]) -> Family:
 
 
 def _patterns(entry: Any, where: str) -> tuple[str, ...]:
-    """Return a list of paths; a text in its place would match nothing, one letter at a time."""
+    """Return a list of paths.
+
+    A text in its place would be read letter by letter, each a pattern: not the paths it says, and,
+    for the ``*`` of ``"a/**"``, every file of the root.
+    """
     items = cast("list[object]", entry) if isinstance(entry, list) else [None]
     patterns = tuple(item for item in items if isinstance(item, str))
     if len(patterns) != len(items):
