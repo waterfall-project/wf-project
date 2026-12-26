@@ -1256,7 +1256,7 @@ baisse : le 04/12, avec elle, l'écriture prenait encore 11 à 14 s (#7517 ; pas
 
 ## US-5670 — Les reliquats de Keycloak et du chart
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7500, #7506, #7507
 - **opérations** : aucune
 - **issue** : #7519
