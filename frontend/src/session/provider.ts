@@ -56,7 +56,8 @@ export interface IdentityProvider {
   /**
    * Exchange the code of a return, after checking its state, its nonce and its verifier; nothing
    * when the realm refused the sign-in — an error in the return, a code it refuses, a wrong nonce.
-   * The realm out of reach, or silent past its time, is `RealmUnreachable`.
+   * The realm out of reach, silent past its time, or answering by a server error (5xx), whatever
+   * its body (#7458), is `RealmUnreachable`.
    */
   exchange(
     query: string,
@@ -110,9 +111,9 @@ export interface SignInChecks {
 }
 
 /**
- * The realm is out of reach: a request to it never left — refused, its host unknown —; for a
- * refresh, it was answered by a server error (5xx); for a sign-in, it was not answered in time.
- * Nothing was decided of the session.
+ * The realm is out of reach: a request to it never left — refused, its host unknown —, or was
+ * answered by a server error (5xx); for a sign-in, it was not answered in time either. Nothing was
+ * decided of the session.
  */
 export class RealmUnreachable extends Error {
   /** The failure of the request, kept as the cause. */
@@ -153,8 +154,8 @@ function notSent(error: unknown): boolean {
 /**
  * Whether the realm, or a proxy before it, answered a request by a server error (5xx), whatever its
  * body. The status alone says it: `openid-client` gives the answer as the cause of its
- * `ClientError`, and the errors it makes of a body or of a challenge (`WWW-Authenticate`) carry the
- * status themselves.
+ * `ClientError`, and the error it makes of a challenge (`WWW-Authenticate`) carries the status
+ * itself.
  */
 function serverFailed(error: unknown): boolean {
   const answer: unknown = error instanceof oidc.ClientError ? error.cause : error;
@@ -275,10 +276,12 @@ export function createIdentityProvider(
           expectedNonce: nonce,
         });
       } catch (error) {
-        if (isRefusedSignIn(error)) {
+        // Before the refusals: the status of a server error decides, whatever its body (#7458).
+        const failed = serverFailed(error);
+        if (!failed && isRefusedSignIn(error)) {
           return undefined;
         }
-        throw unanswered(error) ? new RealmUnreachable(error) : error;
+        throw failed || unanswered(error) ? new RealmUnreachable(error) : error;
       }
       const subject = answer.claims()?.sub;
       if (subject === undefined) {

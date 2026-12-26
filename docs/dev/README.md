@@ -575,8 +575,9 @@ whole address; an unknown `state`, already used or too old, starts the sign-in a
 the realm refuses — an error on return, a refused code, a wrong nonce — leads to the home page
 without a session, never to `/login`, which the Keycloak session would loop, and leaves a short
 cookie (`__Host-wf_sign_in_refused`, a few minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) that a
-successful sign-in forgets (#2914). Keycloak or Redis unreachable, or Keycloak mute beyond the
-timeout, `/login` and `/auth/callback` lead to `/login/unavailable`, forgetting the
+successful sign-in forgets (#2914). Keycloak or Redis unreachable, Keycloak mute beyond the
+timeout, or answering the exchange of the code by a server error (5xx, judged by its status alone,
+#7458), `/login` and `/auth/callback` lead to `/login/unavailable`, forgetting the
 `__Host-wf_session` cookie — the page would otherwise re-read Redis for it —, which says the service
 is unreachable and offers to start again towards the target screen, never a bare 500 error (#687).
 `/login` also clears the `__Host-wf_session` cookie: the sign-out leads there without touching it

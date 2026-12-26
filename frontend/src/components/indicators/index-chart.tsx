@@ -28,8 +28,11 @@
  * at its last point. A drawing is narrow when its plot, the margin of the name of the curve taken
  * off, is narrower than the two names side by side: the curve is then not named at its end, that
  * margin is not reserved, and the caption of the table names it (#7439). The image is never
- * narrow. On the screen, the numbers stand clear of the lines of the thresholds and of
- * their names (#7393); in the image, of their names only, a number there crossing a line.
+ * narrow. On the screen and in the image, a history so short that the name of the curve would cover
+ * that of a threshold leaves the curve unnamed at its end, that margin not reserved (#7447): on the
+ * screen, the caption of the table names it; the image has no table, and its title and its
+ * provenance identify it. On the screen, the numbers stand clear of the lines of the thresholds and
+ * of their names (#7393); in the image, of their names only, a number there crossing a line.
  *
  * The chart carries the date the evolution is computed at (WF-IHM-0020), which is not that of the
  * marks when the address asks a date (`as_of`): the marks always run to the current day. The tables
@@ -56,6 +59,7 @@ import {
   useProvenance,
   valueAxis,
 } from "@/components/chart/chart";
+import { END_LABEL_HEIGHT } from "@/components/chart/end-labels";
 import { type Measure, measureIn } from "@/components/chart/legend";
 import { monthTicks } from "@/components/chart/ticks";
 import { CalculationDate } from "@/components/context/indicator";
@@ -106,7 +110,10 @@ function useScopeName() {
  * or the narrow one of a drawing that does not write it.
  */
 const MARGINS = { left: 48, right: END_LABEL_WIDTH + 16, top: 24, bottom: 32 } as const;
-const NARROW_RIGHT = 16;
+const UNNAMED_MARGINS = { ...MARGINS, right: 16 } as const;
+
+/** The distance of the name of a curve from its last point, that of ECharts. */
+const END_LABEL_DISTANCE = 8;
 
 /** The height of the plot on the screen, a drawing 288 px tall (`h-72`). */
 const SCREEN_PLOT = 288 - MARGINS.top - MARGINS.bottom;
@@ -224,19 +231,31 @@ function nameBoxes(thresholds: readonly DrawnThreshold[], measure: Measure): Obs
 }
 
 /**
- * The width of the drawing, whether it is too narrow for the name at the end of the curve — the
- * plot left beside that name narrower than the two names of the thresholds side by side —, and the
- * margins around its plot.
+ * Whether the name of the curve, which starts at `nameStart` at the height of its last point, would
+ * cover the name of a threshold (#7447). No name of a threshold starts past it: the names side by
+ * side would reach it, and are one above the other instead (`drawnThresholds`).
+ */
+function coversName(nameStart: number, height: number, names: readonly Obstacle[]): boolean {
+  // A name is held above the foot of the plot (`boundedEndLabels`).
+  const middle = Math.max(height, END_LABEL_HEIGHT / 2);
+  return names.some(
+    ({ right, bottom, top }) =>
+      nameStart + END_LABEL_DISTANCE < right &&
+      middle - NAME_HEIGHT / 2 < top &&
+      bottom < middle + NAME_HEIGHT / 2,
+  );
+}
+
+/**
+ * The width of the drawing, and the margins around its plot: without that of the name at the end of
+ * the curve when the drawing is too narrow for it, the plot left beside that name narrower than the
+ * two names of the thresholds side by side.
  */
 function drawingOf(image: boolean, width: number, names: number) {
   // A drawing not laid out yet has no width: it is that of the image until it has.
   const drawingWidth = image || width <= 0 ? IMAGE_WIDTH : width;
   const narrow = drawingWidth - MARGINS.left - MARGINS.right < names;
-  return {
-    drawingWidth,
-    narrow,
-    margins: narrow ? { ...MARGINS, right: NARROW_RIGHT } : MARGINS,
-  };
+  return { drawingWidth, room: narrow ? UNNAMED_MARGINS : MARGINS };
 }
 
 /** The room the lines of the thresholds take, across the whole plot. */
@@ -322,39 +341,43 @@ function IndexEvolution({
           ...indices.map((point) => Number(point[fields.point].value.value ?? 0)),
         ),
       );
-      const { drawingWidth, narrow, margins } = drawingOf(
+      const { drawingWidth, room } = drawingOf(
         image,
         width,
         sideBySide([thresholds[0].name, thresholds[1].name], measure),
       );
       const ticks = monthTicks(instants, true);
-      const frame = {
-        ...margins,
-        low: ticks[0] ?? 0,
-        high: ticks.at(-1) ?? 0,
-        width: drawingWidth,
-      };
-      const plotWidth = drawingWidth - margins.left - margins.right;
-      // The name of the curve starts at its last point.
-      const named = line.endLabel.show && !narrow;
+      const low = ticks[0] ?? 0;
+      const high = ticks.at(-1) ?? 0;
       const last = line.data.filter(([, value]) => value !== GAP).at(-1);
-      const nameStart =
-        named && last !== undefined
-          ? (plotWidth * (Date.parse(String(last[0])) - frame.low)) / (frame.high - frame.low)
-          : Infinity;
-      const marked = drawnThresholds(
-        thresholds,
-        { height: image ? IMAGE_PLOT : SCREEN_PLOT, width: plotWidth, nameStart },
-        // Without a top, both thresholds at zero: their lines are the foot of the plot.
-        axis.max ?? 1,
-        measure,
-      );
+      const plotHeight = image ? IMAGE_PLOT : SCREEN_PLOT;
+      // Without a top, both thresholds at zero: their lines are the foot of the plot.
+      const top = axis.max ?? 1;
+      /** The thresholds within the margins given, and where the name of the curve starts. */
+      const placed = (margins: typeof MARGINS | typeof UNNAMED_MARGINS) => {
+        const plotWidth = drawingWidth - margins.left - margins.right;
+        const nameStart =
+          margins === MARGINS && last !== undefined
+            ? (plotWidth * (Date.parse(String(last[0])) - low)) / (high - low)
+            : Infinity;
+        const plot = { height: plotHeight, width: plotWidth, nameStart };
+        const marked = drawnThresholds(thresholds, plot, top, measure);
+        return { margins, nameStart, marked, names: nameBoxes(marked, measure) };
+      };
+      const roomy = placed(room);
+      const { margins, nameStart, marked, names } = coversName(
+        roomy.nameStart,
+        (plotHeight * Number(last?.[1])) / top,
+        roomy.names,
+      )
+        ? placed(UNNAMED_MARGINS)
+        : roomy;
+      const frame = { ...margins, low, high, width: drawingWidth };
       const dated: MarkText[] = marks.map((mark) => ({
         at: Date.parse(mark.at),
         text: `${mark.version_name ?? ""} ${day.format(new Date(mark.at))}`,
       }));
       // The image keeps the numbers low and lists the names; the screen has its table for them.
-      const names = nameBoxes(marked, measure);
       const listed = image
         ? markNotes(dated, frame, measure, names)
         : { notes: markNumbers(dated, frame, measure, [...lineBoxes(marked), ...names]), foot: 0 };
@@ -364,7 +387,7 @@ function IndexEvolution({
         // Its axis of time is in UTC, the dates of its points having no time zone (`timeAxis`).
         useUTC: true,
         textStyle: { fontFamily: palette.font, color: palette.text },
-        // No legend: the curve is named at its end (`curve`), but on a narrow drawing.
+        // No legend: the curve is named at its end (`curve`), but on a drawing without room for it.
         grid: { ...margins, bottom: margins.bottom + listed.foot },
         imageFoot: listed.foot,
         // The name of the curve, the places of the thresholds' and of the numbers depend on it.
@@ -384,7 +407,7 @@ function IndexEvolution({
             ...line,
             z: CURVE_Z,
             name,
-            endLabel: { ...line.endLabel, show: named },
+            endLabel: { ...line.endLabel, show: Number.isFinite(nameStart) },
             // Each point in the colour of its zone, which the table says in words.
             data: indices.map((point, rank) => {
               const { zone } = point[fields.point];

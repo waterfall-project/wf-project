@@ -22,6 +22,7 @@ Au-dessus du registre :
 
 Dans le détail d’un risque :
 
+- **Risque précédent** et **Risque suivant**, en tête du volet, ouvrent le détail du risque voisin dans le registre, toutes ses pages comprises, tel que la recherche, les filtres et le tri le montrent, sans fermer le volet. Le premier est indisponible sur le premier risque du registre, le second sur le dernier, et les deux quand la recherche et les filtres ne retiennent pas le risque ouvert.
 - **Modifier** ouvre le formulaire du risque : libellé, description, actions de mitigation et provision, sans la probabilité, que seul le réexamen change ; la catégorie, le sous-projet et la tâche de la provision ne changent que tant que le risque est identifié.
 - **Réexaminer** confirme ou change la probabilité et l’état — identifié ou écarté. Devant un chiffrage du risque à actualiser, il ouvre d’abord l’étape de mise à jour, puis le formulaire, où la gravité est recalculée ; écarter le risque n’en demande pas. Le réexamen est daté du jour ; le confirmer sans rien changer en produit un, qui s’ajoute à l’historique.
 - **Supprimer le risque**, après confirmation, avec son chiffrage et sa ligne de provision. Indisponible pour un risque qu’une révision marquée cite (« risque cité par aucune révision marquée ») : il s’écarte alors par un réexamen.
