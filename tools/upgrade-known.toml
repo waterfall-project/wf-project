@@ -24,7 +24,8 @@
 # (`WATERFALL_COMPONENT_UNAVAILABLE;cache`, sur une page ou répondu 500) pendant le remplacement du
 # pod, pourvu qu'une session perdue suive la dernière d'entre elles dans le passage, et que
 # ces redirections soient plus nombreuses qu'elles — Redis revenu, sans ses sessions, plus longtemps qu'il
-# n'a manqué.
+# n'a manqué. La fenêtre du remplacement de Redis (wftools.chartreplacement) n'en admet alors aucune :
+# l'entrée les juge toutes, celles de la fenêtre comprises (#7284).
 #
 # `postgres` (son `controller-revision-hash` change) — le remplacement de ce pod, dont le nouveau
 # n'a pas redémarré ; les pages du compte qui disent la base indisponible
