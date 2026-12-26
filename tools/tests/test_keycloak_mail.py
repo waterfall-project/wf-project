@@ -11,6 +11,7 @@ on a true one by ``backend/tests/test_keycloak_mail_server.py``, and the chart's
 
 import json
 import os
+import shutil
 import subprocess
 from typing import TYPE_CHECKING, Any
 
@@ -106,6 +107,13 @@ REFUSED = [
     (FROM, "waterfall"),
     (FROM, "water..fall@example.test"),
     (FROM, "a@example.test,b@example.test"),
+    # The bounds of Keycloak, one beyond each.
+    (FROM, f"{'a' * 65}@example.test"),
+    (FROM, f"a@{'b' * 64}.test"),
+    (FROM, f"a@{'.'.join(['b' * 63] * 3)}.{'c' * 62}"),
+    (HOST, f"{'h' * 256}:25"),
+    (USER, "u" * 256),
+    (PASSWORD, "hidden" * 43),
     (TLS, "yes"),
     (USER, ""),
     (USER, "re\nlay"),
@@ -123,6 +131,17 @@ def test_a_value_missing_or_wrong_is_refused_naming_its_variable_and_no_password
     assert done.stderr.startswith(f"mail-server: {name} must be ")
     assert "hidden" not in done.stderr
     assert done.stdout == ""
+
+
+def test_a_value_at_the_bounds_of_keycloak_is_taken() -> None:
+    sender = f"a@{'.'.join(['b' * 63] * 3)}.{'c' * 61}"
+    assert len(sender) == 255
+    for given in (
+        {FROM: sender},
+        {FROM: f"{'a' * 64}@{'b' * 63}.test"},
+        {HOST: f"{'h' * 255}:25", USER: "u" * 255, PASSWORD: "é€😀" * 85},
+    ):
+        server(**given)
 
 
 def test_an_incomplete_setting_is_said_before_anything_is_written_and_the_service_stays(
@@ -162,6 +181,8 @@ def test_a_server_the_realm_was_not_given_fails_the_application(tmp_path: Path) 
     done = service.once()
     assert done.returncode == 1
     assert "by a cause that may pass" in done.stderr
+    # The administrator of master is restored all the same.
+    assert "set-password" in (tmp_path / "asked").read_text(encoding="utf-8")
 
 
 def test_a_forgotten_password_offered_without_a_server_is_applied_and_said(tmp_path: Path) -> None:
@@ -213,3 +234,67 @@ def test_the_notices_say_the_setting_and_no_longer_promise_the_console() -> None
     upgrade = (REPOSITORY / "docs" / "exploitation" / "mise-a-jour.md").read_text(encoding="utf-8")
     said = section(upgrade, "La 0.4.1 règle la messagerie du royaume dans `.env`")
     assert "Sans hôte, la montée la retire du royaume" in said
+    # What .env cannot carry is lost, and each notice of the upgrade says so.
+    compose = (COMPOSE / "README.md").read_text(encoding="utf-8")
+    release = (REPOSITORY / "docs" / "releases" / "0.4.1.md").read_text(encoding="utf-8")
+    for notice in (
+        said,
+        section(compose, "Mettre à jour"),
+        section(release, "Mise à jour depuis 0.4.0"),
+    ):
+        for lost in ("fromDisplayName", "replyTo", "replyToDisplayName", "envelopeFrom"):
+            assert f"`{lost}`" in notice, lost
+        assert "l'authentification par jeton" in notice
+        assert "pas pris en charge" in notice
+    for elsewhere in (said, section(release, "Mise à jour depuis 0.4.0")):
+        assert "« Mettre à jour »" in elsewhere
+    assert 'get realms/waterfall --fields "smtpServer(*)"' in section(compose, "Mettre à jour")
+
+
+def read_by_compose(tmp_path: Path, written: list[str]) -> list[str]:
+    """Return the values ``docker compose config`` reads from a .env that writes them so."""
+    (tmp_path / "compose.yaml").write_text("services:\n  a:\n    image: a\n", encoding="utf-8")
+    lines = [f"PASSWORD_{index}={value}\n" for index, value in enumerate(written)]
+    (tmp_path / ".env").write_text("".join(lines), encoding="utf-8")
+    done = subprocess.run(
+        ["docker", "compose", "-f", "compose.yaml", "config", "--environment"],
+        cwd=tmp_path,
+        env={"PATH": os.environ["PATH"], "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert done.returncode == 0, done.stderr
+    found = dict(line.split("=", 1) for line in done.stdout.splitlines() if "=" in line)
+    return [found[f"PASSWORD_{index}"] for index in range(len(written))]
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="docker is not installed")
+@pytest.mark.unexecuted("skipped where docker is not installed")
+def test_compose_reads_a_password_written_as_the_notices_say(tmp_path: Path) -> None:
+    # Between double quotes, a backslash before each backslash, double quote and dollar.
+    example, writing = 'a"b$c\\', '"a\\"b\\$c\\\\"'
+    model = (COMPOSE / "production.env.example").read_text(encoding="utf-8")
+    notice = section(ISOLATED.read_text(encoding="utf-8"), "Le serveur de messagerie interne")
+    for said in (" ".join(model.replace("#", " ").split()), notice):
+        assert "entre guillemets" in said
+        assert f"{example} s'écrit {writing}" in said.replace("`", "")
+    passwords = [
+        example,
+        HARD,
+        "abc\\",
+        "a\\'b",
+        'a\\"b',
+        "\\",
+        "a\\\\$b",
+        "a\\nb",
+        "'$x'",
+        "p",
+    ]
+    escaped = [
+        '"' + found.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"'
+        for found in passwords
+    ]
+    assert escaped[0] == writing
+    assert read_by_compose(tmp_path, escaped) == passwords

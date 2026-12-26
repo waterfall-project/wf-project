@@ -15,6 +15,11 @@
 # TLS required: STARTTLS, without which Keycloak sends nothing; on the port 465, whose servers speak
 # TLS from the first byte, TLS at once, as Alertmanager does there.
 #
+# The bounds are Keycloak's, read on Keycloak 26.8.3 on 2026-12-26: 64 characters before the @ of
+# the sender and 63 by label of its domain, which it refuses; 255 for each value, the column of its
+# database, beyond which it answers « Database operation failed », that the service would try again
+# without end.
+#
 # Every character of a text but the letters and the digits is written \uXXXX, so that a password goes
 # through whole, whatever it holds and whatever the locale of Java. It is not a value of the realm
 # file: keycloak-config-cli 6.6.0 replaces again a $(env:…) that a value holds, fails on one that
@@ -59,14 +64,18 @@ fi
 
 port=${host##*:}
 if ! [[ $host =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?:[0-9]{1,5}$ ]] \
-        || ((10#$port < 1 || 10#$port > 65535)); then
+        || ((10#$port < 1 || 10#$port > 65535 || ${#host} - ${#port} > 256)); then
     refuse WATERFALL_KEYCLOAK_SMTP_HOST "the address and the port of a mail server, host:port"
 fi
 # As strict as Keycloak, which would refuse the realm for a dot too many.
 word='[A-Za-z0-9_%+-]+'
-label='[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?'
-[[ $sender =~ ^$word(\.$word)*@$label(\.$label)*$ ]] \
-    || refuse WATERFALL_KEYCLOAK_SMTP_FROM "an e-mail address"
+label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+before=${sender%@*}
+if ! [[ $sender =~ ^$word(\.$word)*@$label(\.$label)*$ ]] || ((${#before} > 64 || ${#sender} > 255))
+then
+    refuse WATERFALL_KEYCLOAK_SMTP_FROM \
+        "an e-mail address: 64 characters at most before the @, 63 by label of its domain, 255 in all"
+fi
 starttls=false
 ssl=false
 case $tls in
@@ -74,8 +83,12 @@ case $tls in
     false) ;;
     *) refuse WATERFALL_KEYCLOAK_SMTP_REQUIRE_TLS "true or false" ;;
 esac
-[[ $user != *[[:cntrl:]]* ]] || refuse WATERFALL_KEYCLOAK_SMTP_USER "a single line"
-[[ $password != *[[:cntrl:]]* ]] || refuse WATERFALL_KEYCLOAK_SMTP_PASSWORD "a single line"
+if [[ $user == *[[:cntrl:]]* ]] || ((${#user} > 255)); then
+    refuse WATERFALL_KEYCLOAK_SMTP_USER "a single line of 255 characters at most"
+fi
+if [[ $password == *[[:cntrl:]]* ]] || ((${#password} > 255)); then
+    refuse WATERFALL_KEYCLOAK_SMTP_PASSWORD "a single line of 255 characters at most"
+fi
 if [ -n "$user" ] && [ -z "$password" ]; then
     refuse WATERFALL_KEYCLOAK_SMTP_PASSWORD "set when WATERFALL_KEYCLOAK_SMTP_USER is"
 elif [ -z "$user" ] && [ -n "$password" ]; then

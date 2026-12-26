@@ -507,9 +507,12 @@ kcadm update realms/waterfall -s adminEventsEnabled=true
 exit
 ```
 
-`kcadm help` et `kcadm help update` disent les autres commandes. La session expire après une demi-heure
-sans commande : `kcadm config credentials` la rouvre. Un secret ne s'écrit pas dans un `-s`, que
-la liste des processus montre : il se donne par l'entrée standard, `kcadm update <ressource> -f -`.
+`/opt/keycloak/bin/kcadm.sh help` et `/opt/keycloak/bin/kcadm.sh help update` disent les autres
+commandes : sous leur nom entier, la fonction `kcadm` ajoutant la session, que l'aide refuse. La session
+expire après une demi-heure sans commande : on la rouvre en rejouant la dernière ligne de la préparation.
+Un secret ne s'écrit pas dans un `-s`, que la liste des processus montre : il se donne par l'entrée
+standard, `kcadm update <ressource> -m -f -`, qui lit l'extrait en JSON saisi ensuite, jusqu'à Ctrl-D,
+et le fond dans la ressource.
 
 Un réglage que le fichier du royaume déclare (`deploy/keycloak/realm/waterfall.yaml` : la politique de
 mots de passe, le verrouillage, la durée des sessions, les clients de Waterfall) et la messagerie
@@ -570,7 +573,25 @@ sa protection (« Bannir une adresse », « À chaque mise à jour »).
    Depuis la 0.4.0 ou une version plus ancienne, **si la messagerie du royaume a été réglée dans Keycloak**
    (sa console ou son API), la reporter dans `.env` avant de relancer : `WATERFALL_KEYCLOAK_SMTP_HOST` et
    les valeurs qui le suivent. `keycloak-realm` la redonne désormais au royaume, et l'en retire quand
-   `.env` n'en porte pas (`docs/exploitation/mise-a-jour.md`).
+   `.env` n'en porte pas (`docs/exploitation/mise-a-jour.md`). Le réglage en place se lit, tant que la
+   montée n'est pas faite, par :
+
+   ```sh
+   docker compose -f compose.prod.yaml exec keycloak-realm bash -c '
+     export TMPDIR=$(mktemp -d) && trap "rm -rf $TMPDIR" EXIT
+     JAVA_TOOL_OPTIONS=$(/opt/keycloak/bin/trust-root.sh) && export JAVA_TOOL_OPTIONS
+     KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD /opt/keycloak/bin/kcadm.sh config credentials --config "$TMPDIR/session" \
+       --server "$KEYCLOAK_URL" --realm master --user "$KEYCLOAK_USER" &&
+     /opt/keycloak/bin/kcadm.sh get realms/waterfall --fields "smtpServer(*)" --config "$TMPDIR/session"
+   '
+   ```
+
+   Keycloak y masque le mot de passe. La montée remplace ce réglage **en entier** : `.env` ne porte que
+   l'hôte, le port, l'expéditeur, TLS, l'utilisateur et son mot de passe. Le nom affiché
+   (`fromDisplayName`), l'adresse de réponse (`replyTo`, `replyToDisplayName`), l'expéditeur
+   d'enveloppe (`envelopeFrom`) et l'authentification par jeton (`authType` à `token` et les valeurs
+   `authToken…`) sont perdus, et ne sont pas pris en charge : réglés de nouveau à la main, ils
+   disparaissent à l'application suivante.
 
 5. Tirer les images et relancer :
 

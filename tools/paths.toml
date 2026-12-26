@@ -104,6 +104,7 @@ paths = [
     "docs/measures/processes.json",
     "docs/recette/WF-EXP-0060-AAAA-MM-JJ.md",
     "docs/releases/0.4.0.md",
+    "docs/releases/0.4.1.md",
     "backend/pgdg.asc",
     "backend/src/waterfall/platform/metrics.py",
     "frontend/e2e/service/realm.ts",

@@ -6,19 +6,31 @@
 realm is applied here as the Job of the chart applies it, ``realm-service --once``, in the container
 of ``keycloak-realm`` of the service platform, with other values of these variables for that one
 command; asked again in the end, the service gives back the server of the platform, Mailpit. The
-password is read in the database of Keycloak, as its API never says it. Then the commands of
-« Administrer Keycloak » (``deploy/compose/README.md``) are played as they are written there. Run by
+password is read in the database of Keycloak, as its API never says it, and searched in what the
+applications say and in the log of the container ``keycloak``. Then the commands of
+``deploy/compose/README.md`` are played as they are written there: those of « Administrer Keycloak »,
+and the one that reads the mail server in place before an upgrade (« Mettre à jour »). Run by
 ``make test-keycloak``; no other test runs meanwhile.
 """
 
+import json
 import re
 import secrets
+import subprocess
+import textwrap
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 from sqlalchemy import text
-from test_keycloak_door import GIVE_BACK, REFUSED_REALM, WRITE, in_realm_container
+from test_keycloak_door import (
+    GIVE_BACK,
+    KEYCLOAK_CONTAINER_VARIABLE,
+    REFUSED_REALM,
+    WRITE,
+    in_realm_container,
+)
 from test_keycloak_master_admin import applied_again
 from test_keycloak_platform import administering, required
 from witness_template import TEST_DATABASE_VARIABLE
@@ -26,7 +38,6 @@ from witness_template import TEST_DATABASE_VARIABLE
 from waterfall.platform.database import create_database_engine, engine_url
 
 if TYPE_CHECKING:
-    import subprocess
     from collections.abc import Iterator
 
 pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
@@ -66,6 +77,20 @@ def kept() -> dict[str, str]:
         engine.dispose()
 
 
+def logged(since: int) -> str:
+    """Return what the container of Keycloak has written in its log since a second."""
+    container = required(KEYCLOAK_CONTAINER_VARIABLE)
+    said = subprocess.run(
+        ["docker", "logs", "--since", str(since), container],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=False,
+    )
+    assert said.returncode == 0, said.stderr
+    return said.stdout + said.stderr
+
+
 def applied_once(files: str | None = None, **server: str) -> subprocess.CompletedProcess[str]:
     """Apply the realm, or ``files``, once, with the variables of the mail server given."""
     environment = {f"{PREFIX}{name}": value for name, value in server.items()}
@@ -81,6 +106,7 @@ def applied_once(files: str | None = None, **server: str) -> subprocess.Complete
 def test_the_realm_has_the_server_of_the_deployment_then_another_then_none() -> None:
     # « le royaume appliqué porte le serveur, une seconde application le remplace, et un royaume
     # sans hôte n'en porte pas »
+    since = int(time.time())
     first = applied_once(HOST="smtp.example.test:587", REQUIRE_TLS="true", USER="u", PASSWORD=HARD)
     assert first.returncode == 0, first.stderr[-3000:]
     server = kept()
@@ -96,6 +122,7 @@ def test_the_realm_has_the_server_of_the_deployment_then_another_then_none() -> 
     }
     # « le mot de passe n'est écrit dans aucun journal »
     assert "ret $(env" not in first.stdout + first.stderr
+    assert "ret $(env" not in logged(since)
     second = applied_once(HOST="other.example.test:465", REQUIRE_TLS="true")
     assert second.returncode == 0, second.stderr[-3000:]
     # Whole: nothing of the first is left, neither its user nor its password.
@@ -117,6 +144,7 @@ def test_the_realm_has_the_server_of_the_deployment_then_another_then_none() -> 
 def test_a_setting_or_a_realm_refused_leaves_the_server_and_says_no_password() -> None:
     before = kept()
     unsaid = secrets.token_hex(16)
+    since = int(time.time())
     incomplete = applied_once(HOST="smtp.example.test:587", FROM="", USER="u", PASSWORD=unsaid)
     assert incomplete.returncode == 2
     assert f"{PREFIX}FROM must be an e-mail address" in incomplete.stderr
@@ -134,15 +162,24 @@ def test_a_setting_or_a_realm_refused_leaves_the_server_and_says_no_password() -
         assert refused.returncode == 2, refused.stderr[-3000:]
         said += refused.stdout + refused.stderr
     assert unsaid not in said
+    assert unsaid not in logged(since)
     assert kept() == before
+
+
+def section(title: str) -> str:
+    """Return a section of the notice of the Compose."""
+    written = README.read_text(encoding="utf-8")
+    found = re.search(rf"^## {title}\n(.*?)^## ", written, re.MULTILINE | re.DOTALL)
+    assert found is not None, title
+    return found.group(1)
 
 
 def notice() -> str:
     """Return what « Administrer Keycloak » has the operator type in the container."""
-    written = README.read_text(encoding="utf-8")
-    section = re.search(r"^## Administrer Keycloak\n(.*?)^## ", written, re.MULTILINE | re.DOTALL)
-    assert section is not None
-    opening, *typed = re.findall(r"^```sh\n(.*?)^```", section.group(1), re.MULTILINE | re.DOTALL)
+    blocks = re.findall(
+        r"^```sh\n(.*?)^```", section("Administrer Keycloak"), re.MULTILINE | re.DOTALL
+    )
+    opening, *typed = blocks
     assert opening == "docker compose -f compose.prod.yaml exec keycloak-realm bash\n"
     return "".join(typed)
 
@@ -164,3 +201,63 @@ def test_the_commands_of_the_notice_change_a_setting_of_the_realm_and_leave_no_s
             realm.put("", json={"adminEventsEnabled": before})
     left = in_realm_container("sh", "-c", LEFT)
     assert left.stdout == ""
+
+
+def test_the_commands_the_notice_names_beside_its_blocks_work_in_the_session_prepared() -> None:
+    prose = section("Administrer Keycloak")
+    named = [
+        "/opt/keycloak/bin/kcadm.sh help",
+        "/opt/keycloak/bin/kcadm.sh help update",
+        "kcadm update <ressource> -m -f -",
+    ]
+    for command in named:
+        assert f"`{command}`" in prose, command
+    preparation, work = notice().split("kcadm get ", 1)
+    assert work.endswith("exit\n")
+    # The session is opened again by the last line of the preparation, as the notice says.
+    reopening = preparation.rstrip("\n").splitlines()[-1]
+    assert "config credentials" in reopening
+    extract = '{"adminEventsEnabled": true}'
+    update = named[2].replace("<ressource>", "realms/waterfall")
+    typed = "\n".join(
+        ["set -e", preparation, *named[:2], f"{update} <<< '{extract}'", reopening, "exit", ""]
+    )
+    with administering() as realm:
+        before = realm.get("").json()
+        try:
+            done = in_realm_container("bash", given=typed)
+            assert done.returncode == 0, done.stderr
+            assert "kcadm.sh update" in done.stdout
+            after = realm.get("").json()
+            assert after["adminEventsEnabled"] is True
+            # Merged in the realm, which keeps the rest.
+            assert after["passwordPolicy"] == before["passwordPolicy"]
+        finally:
+            realm.put("", json={"adminEventsEnabled": before["adminEventsEnabled"]})
+
+
+@pytest.mark.usefixtures("platform_server")
+def test_the_command_of_the_upgrade_reads_what_the_next_application_takes_away() -> None:
+    step = re.search(
+        r"^ *```sh\n( *docker compose -f compose\.prod\.yaml exec keycloak-realm bash -c '.*?)^ *```",
+        section("Mettre à jour"),
+        re.MULTILINE | re.DOTALL,
+    )
+    assert step is not None
+    script = textwrap.dedent(step.group(1)).split("bash -c '", 1)[1].rstrip()
+    assert script.endswith("'")
+    lost = {
+        "fromDisplayName": "Waterfall",
+        "replyTo": "reply@waterfall.test",
+        "replyToDisplayName": "Reply",
+        "envelopeFrom": "bounce@waterfall.test",
+    }
+    with administering() as realm:
+        server = realm.get("").json()["smtpServer"]
+        assert realm.put("", json={"smtpServer": {**server, **lost}}).status_code == 204
+    read = in_realm_container("bash", "-c", script[:-1])
+    assert read.returncode == 0, read.stderr
+    assert json.loads(read.stdout)["smtpServer"] == {**server, **lost}
+    assert in_realm_container("sh", "-c", LEFT).stdout == ""
+    assert applied_once(HOST="mailpit:1025", REQUIRE_TLS="false").returncode == 0
+    assert set(kept()).isdisjoint(lost)

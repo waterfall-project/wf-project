@@ -146,11 +146,14 @@ def test_the_administrator_of_master_not_made_stops_the_application_without_a_se
 
 
 def test_the_application_of_the_realm_fails_when_the_administrator_is_not_held() -> None:
-    # held is chained before the password and its failure sets outcome=1, tried again at the start.
+    # held is chained before the password, its failure sets outcome=1, tried again at the start;
+    # the mail server of the realm comes after (US-5620): its failure holds neither back.
     script = (KEYCLOAK / "realm-service.sh").read_text(encoding="utf-8")
-    chained = "mailed && held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD"
+    chained = "held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD"
     start = script.index(chained)
-    assert "|| outcome=1" in script[start : script.index("\n        fi", start)]
+    rest = script[start : script.index("\n        fi", start)]
+    assert "&& mailed || outcome=1" in rest
+    assert rest.index("set-password") < rest.index("mailed")
     assert script.index("config credentials") < start
 
 

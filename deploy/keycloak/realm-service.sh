@@ -211,8 +211,9 @@ applied() {
             --server "$SERVER" --realm master --client "$client"
     then
         if [ "$outcome" = 0 ]; then
-            mailed && held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD "$KCADM" set-password --config "$CONFIG" \
-                --target-realm master --username "$ADMINISTRATOR" || outcome=1
+            # The mail server last: its failure leaves the administrator of master restored.
+            held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD "$KCADM" set-password --config "$CONFIG" \
+                --target-realm master --username "$ADMINISTRATOR" && mailed || outcome=1
         fi
         remove_temporaries "$client" || {
             echo "realm-service: a temporary administrator is not removed" >&2
