@@ -35,7 +35,7 @@ from wftools.chartrun import TrialError
 from wftools.charttrial import ADMIN, Tools, Trial, hold_the_rest
 from wftools.kubetools import Binary, ToolError
 from wftools.production import Answer, Browser, Platform, ProductionError
-from wftools.productiondoor import DISGUISED, GRAFANA_METRICS, HIDDEN
+from wftools.productiondoor import DISGUISED, GRAFANA_HEALTH, GRAFANA_METRICS, HIDDEN
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -226,14 +226,18 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
 
 
 @pytest.mark.story("US-5650")
+@pytest.mark.story("US-5700")
 def test_the_trial_asks_the_ingress_for_the_metrics_of_grafana_without_a_session(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     asked: list[tuple[str, Mapping[str, str]]] = []
     status = [302]
+    health = [404]
 
     def send(_method: str, url: str, _body: object, headers: Mapping[str, str]) -> Answer:
         asked.append((url, headers))
+        if url.removeprefix(PLATFORM.address) in GRAFANA_HEALTH:
+            return Answer(health[0], (), "")
         return Answer(status[0], (("Location", "/grafana/login"),), "")
 
     def sender(_: Platform) -> Callable[[Path], object]:
@@ -244,9 +248,15 @@ def test_the_trial_asks_the_ingress_for_the_metrics_of_grafana_without_a_session
         Tools(["kind"], ["kubectl"], ["helm"]), lambda _: 0, lambda _: (0, "x"), tmp_path, PLATFORM
     )
     trial.hold_grafana_metrics()
-    assert [url for url, _ in asked] == [f"{PLATFORM.address}{path}" for path in GRAFANA_METRICS]
+    paths = (*GRAFANA_METRICS, *GRAFANA_HEALTH)
+    assert [url for url, _ in asked] == [f"{PLATFORM.address}{path}" for path in paths]
     assert not [headers for _, headers in asked if "Cookie" in headers]
-    assert "send to /grafana/login at the ingress: ok" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "send to /grafana/login at the ingress: ok" in said
+    assert "/grafana/api/%68ealth answer 404 at the ingress: ok" in said
+    health[0] = 200
+    with pytest.raises(ProductionError, match="/grafana/api/health answered 200"):
+        trial.hold_grafana_metrics()
     status[0] = 200
     with pytest.raises(ProductionError, match="/grafana/metrics answered 200"):
         trial.hold_grafana_metrics()

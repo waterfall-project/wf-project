@@ -43,14 +43,14 @@ bounds of US-3190 leave: they hold a row to 500 columns, but the texts of the sh
 Mi characters, which one row could hold; the rows of the formats read are labels and figures, 449
 bytes at most in the workbooks of the witness. Each message is read within its delay whole, not its
 first byte alone: a process apart that sends it a byte at a time is killed as a silent one. And the
-reading whole, from the process apart ready to its peaks, within ``READING`` seconds: one that
-answers each message in time, by chunks of no rows or by an end of the rows where its peaks are
-asked, would otherwise hold the process that serves without end. Where its peaks are asked, any
-other message is no answer, and ends it.
+rows whole, from the process apart ready to the rows given, within ``READING`` seconds: one that
+answers each message in time, by chunks of no rows, would otherwise hold the process that serves
+without end. The ask of its peaks, which follows, is held by ``SILENCE`` alone: any other message
+than its peaks is no answer, and ends it.
 
 A ``MemoryError`` of the process apart, its end before it has answered, its silence past
-``SILENCE`` seconds once ready, its reading past ``READING`` seconds, a message past its share of
-the limit, or rows heavier than it, are
+``SILENCE`` seconds once ready, its rows not all given within ``READING`` seconds, a message
+past its share of the limit, or rows heavier than it, are
 a ``WorkbookOutOfBoundsError``, which each reader turns into the refusal of its format
 (``DAMAGES``), and the process that serves goes on; the operator reads in its log the limit that
 refused it. A refusal of the bounds keeps its message; any other damage the process apart met is a
@@ -103,14 +103,15 @@ READ_APART = True
 # opening of an extraction of 18 000 lines under one.
 STARTUP = 60.0
 SILENCE = 120.0
-# The seconds a reading may take whole once the process apart is ready, its rows given and its
-# peaks said. The longest of those the measure reads at the bounds, ten million numbers on 500
-# columns, takes some 28 s (``numbers-500-columns``), 46 s on a workstation loaded by other tests,
-# header and rows read together (measured on 2026-12-19); the others, 6 s at most. Ten times the
-# measure, six times the loaded workstation, as ``SILENCE`` is some eight times the judgment. It
-# counts the time the reader takes in its ``with`` too, between two asks of rows, not the process
-# apart's alone: a reader slower than this is refused though its process apart is sound. Once the
-# rows are given it counts no more: closing is held by ``SILENCE`` only (``close``).
+# The seconds the rows of a reading may take whole, from the process apart ready to the rows
+# given; the ask of its peaks, after them, is held by ``SILENCE``. The longest of those the measure
+# reads at the bounds, ten million numbers on 500 columns, takes some 28 s
+# (``numbers-500-columns``), 46 s on a workstation loaded by other tests, header and rows read
+# together (measured on 2026-12-19); the others, 6 s at most. Ten times the measure, six times the
+# loaded workstation, as ``SILENCE`` is some eight times the judgment. It counts the time the reader
+# takes in its ``with`` too, between two asks of rows, not the process apart's alone: a reader
+# slower than this is refused though its process apart is sound. Once the rows are given it counts
+# no more (``close``).
 READING = 300.0
 # The cells sent back at once, an empty row counted as one: the process apart holds no tab whole.
 CHUNK = 65_536

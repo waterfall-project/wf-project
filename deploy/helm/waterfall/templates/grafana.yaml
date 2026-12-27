@@ -125,6 +125,10 @@ spec:
             # does not collect them (compose.prod.yaml, #7497).
             - name: GF_METRICS_ENABLED
               value: "false"
+            # No version in /api/health nor buildInfo without a session; the page of sign-in still
+            # gives it (compose.prod.yaml, #7527).
+            - name: GF_AUTH_ANONYMOUS_HIDE_VERSION
+              value: "true"
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
             # The address of the platform is in HTTPS: the cookie of the session never goes in the clear.

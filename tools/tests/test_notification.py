@@ -260,6 +260,7 @@ def test_prometheus_configuration_with_its_alertmanager_is_accepted_by_promtool(
 @pytest.mark.story("US-2880")
 @pytest.mark.story("US-5610")
 @pytest.mark.story("US-5650")
+@pytest.mark.story("US-5700")
 def test_grafana_does_not_start_without_the_password_of_its_own_account() -> None:
     # Proper to US-2880: « son compte propre, hors du fournisseur d'identité, dont le mot de passe
     # est un secret du déploiement » without which it does not start: Compose refuses, naming it.
@@ -274,6 +275,8 @@ def test_grafana_does_not_start_without_the_password_of_its_own_account() -> Non
     assert grafana["GF_AUTH_BASIC_ENABLED"] == "false"
     # US-5650, #7497: nor its metrics to whoever asks the door for /grafana/metrics.
     assert grafana["GF_METRICS_ENABLED"] == "false"
+    # US-5700, #7527: nor its version in its health and buildInfo without a session.
+    assert grafana["GF_AUTH_ANONYMOUS_HIDE_VERSION"] == "true"
     assert grafana["GF_USERS_ALLOW_SIGN_UP"] == "false"
     # The door serves HTTPS alone: the cookie of the session is Secure.
     assert grafana["GF_SECURITY_COOKIE_SECURE"] == "true"
@@ -304,6 +307,7 @@ def test_the_public_demonstration_neither_runs_nor_relays_grafana() -> None:
 
 
 @pytest.mark.story("US-2880")
+@pytest.mark.story("US-5700")
 def test_grafana_reads_neither_postgresql_nor_redis_and_keeps_its_account_from_its_password() -> (
     None
 ):

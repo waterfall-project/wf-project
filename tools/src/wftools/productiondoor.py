@@ -9,8 +9,9 @@ spellings a server behind could read as them — a ``;`` or its ``%3B``, repeate
 case, dots behind a prefix the door admits —, and each must answer 404 at the first request. The
 point of metrics, served on a port of its own inside the network, answers 404 too, with the error
 of the contract (TFX-09). The metrics of Grafana, which the door relays under /grafana, are turned
-off (US-5650): without a session, their paths send to its form. ``wftools.production`` runs the
-three; ``wftools.charttrial`` asks the ingress for the same paths, the console under its own rule.
+off (US-5650): without a session, their paths send to its form. Its health answers 404 (US-5700).
+``wftools.production`` runs the four; ``wftools.charttrial`` asks the ingress for the same paths,
+the console under its own rule.
 """
 
 import json
@@ -69,6 +70,9 @@ GRAFANA_METRICS = ("/grafana/metrics", "/grafana/metrics/plugins/prometheus")
 session unless they are turned off (US-5650, #7497)."""
 GRAFANA_LOGIN = "/grafana/login"
 """The form of Grafana, where it sends a request without a session for a page it does not serve."""
+GRAFANA_HEALTH = ("/grafana/api/health", "/grafana/api/%68ealth")
+"""The health of Grafana, which the healthchecks read inside the network, and a spelling of it that
+Grafana decodes: the public door answers 404 to both (US-5700, #7527)."""
 
 
 def check_console_answers_not_found(browser: Browser, platform: Platform) -> None:
@@ -123,4 +127,13 @@ def check_grafana_metrics_hidden(browser: Browser, platform: Platform) -> None:
         if answer.status != FOUND or sent != form:
             to = "" if location is None else f" to {location}"
             message = f"{path} answered {answer.status}{to}, not {FOUND} to {GRAFANA_LOGIN}"
+            raise ProductionError(message)
+
+
+def check_grafana_health_hidden(browser: Browser, platform: Platform) -> None:
+    """Hold that the public door answers 404 to the health of Grafana."""
+    for path in GRAFANA_HEALTH:
+        answer = browser.request("GET", f"{platform.address}{path}")
+        if answer.status != NOT_FOUND:
+            message = f"{path} answered {answer.status}, not {NOT_FOUND}: the health is served"
             raise ProductionError(message)

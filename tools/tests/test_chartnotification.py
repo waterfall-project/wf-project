@@ -197,6 +197,8 @@ def test_grafana_has_its_own_account_whose_password_is_a_secret_the_chart_cannot
     assert variables["GF_AUTH_BASIC_ENABLED"] == "false"
     # US-5650, #7497: nor its metrics to whoever asks the Ingress for /grafana/metrics.
     assert variables["GF_METRICS_ENABLED"] == "false"
+    # US-5700, #7527: nor its version in its health and buildInfo without a session.
+    assert variables["GF_AUTH_ANONYMOUS_HIDE_VERSION"] == "true"
     assert variables["GF_USERS_ALLOW_SIGN_UP"] == "false"
     assert variables["GF_SECURITY_COOKIE_SECURE"] == "true"
     assert not [name for name in variables if name.startswith(("GF_AUTH_GENERIC", "GF_DATABASE"))]
@@ -212,6 +214,17 @@ def test_the_prometheus_of_the_chart_does_not_collect_grafana_whose_metrics_are_
     collected = yaml.safe_load(configuration(objects)["prometheus.yml"])["scrape_configs"]
     assert collected
     assert "grafana" not in json.dumps(collected)
+
+
+@pytest.mark.story("US-5700")
+def test_the_probes_of_grafana_read_its_health_inside_the_cluster(
+    objects: list[dict[str, Any]],
+) -> None:
+    # #7527: « les contrôles de santé le lisent toujours de l'intérieur »: the pod, not the Ingress.
+    served = container(objects, "Deployment", "grafana")
+    for probe in ("readinessProbe", "livenessProbe"):
+        asked = served[probe]["httpGet"]
+        assert asked == {"path": "/grafana/api/health", "port": "https", "scheme": "HTTPS"}, probe
 
 
 @pytest.mark.story("US-2880")

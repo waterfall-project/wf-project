@@ -112,10 +112,12 @@ from wftools.production import (
     sign_in,
 )
 from wftools.productiondoor import (
+    GRAFANA_HEALTH,
     GRAFANA_LOGIN,
     GRAFANA_METRICS,
     METRICS,
     NOT_FOUND,
+    check_grafana_health_hidden,
     check_grafana_metrics_hidden,
     check_metrics_hidden,
 )
@@ -532,13 +534,18 @@ class Trial:
         return browser
 
     def hold_grafana_metrics(self) -> None:
-        """Hold that the ingress gives no metrics of Grafana without a session (US-5650).
+        """Hold that the ingress gives no metrics of Grafana without a session, nor its health.
+
+        US-5650, then US-5700 for the health.
 
         Apart from ``hold``, which an upgrade also holds its version N by: N may still serve them.
         Grafana is ready, its deployment rolled out (``rolled_out``).
         """
         check_grafana_metrics_hidden(Browser(self.sender()), self.platform)
         said = f"{' and '.join(GRAFANA_METRICS)} send to {GRAFANA_LOGIN} at the ingress"
+        print(f"  {said}: ok", flush=True)
+        check_grafana_health_hidden(Browser(self.sender()), self.platform)
+        said = f"{' and '.join(GRAFANA_HEALTH)} answer {NOT_FOUND} at the ingress"
         print(f"  {said}: ok", flush=True)
 
     def hold_transport(self) -> None:

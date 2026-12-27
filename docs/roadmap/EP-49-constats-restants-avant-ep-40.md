@@ -1390,7 +1390,7 @@ et le chart, dont les délais sont lus et calculés.
 
 ## US-5700 — La version de Grafana, et deux textes faux
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7527, #7528, #7525
 - **opérations** : aucune
 - **issue** : #7535
@@ -1407,6 +1407,27 @@ de faux.
 
 **Notes de réalisation.** Relevés par les revues d'US-5650, d'US-5670 et d'US-5560/L7, hors de leur
 périmètre.
+
+- **Le réglage.** `GF_AUTH_ANONYMOUS_HIDE_VERSION=true` agit, l'accès anonyme éteint, sur l'image
+  épinglée (13.4.0) : `/grafana/api/health` ne dit plus que `database`, et le `buildInfo` de
+  `/grafana/login` porte une version, un commit et une date de construction vides (`version` `""`,
+  `versionString` `Grafana`, `buildstamp` 0), qu'un opérateur connecté lit toujours dans la page. Il
+  est posé sous Compose et dans le chart.
+- **Ce que la page de connexion donne encore** : **la version de Grafana elle-même**, dans
+  `openFeatureContext.grafana_version` (`13.4.0` pour l'image 13.4.0), que le réglage ne vide pas ;
+  la revue l'a lue aussi, sans session, sur `/grafana/signup`,
+  `/grafana/user/password/send-reset-email` et `/grafana/public-dashboards/x`. Un visiteur sans
+  compte lit donc toujours la version à travers la porte. Elle porte en outre la version du module
+  `canvas`, l'un de ceux que Grafana embarque (`13.4.1`), et les noms à empreinte des fichiers
+  `public/build/`, qui distinguent une construction. Le lot l'écrit et s'arrête là : aucun autre
+  moyen de la cacher n'a été cherché (décision de l'auteur).
+- **La porte.** Caddy répond 404 à `/grafana/api/health`, sous toutes les graphies que Grafana lit
+  comme ce chemin : il le compare décodé, sans égard à la casse, barres répétées et points résolus.
+  Dans le chart, un chemin `Exact` va à Keycloak, qui répond 404, comme pour `/auth/backchannel-logout`.
+- **Ce qui reste ouvert sous l'Ingress**, essayé sur Traefik 3.7 dans un cluster de kind :
+  `/grafana/api%2Fhealth` et les autres graphies à barre échappée atteignent Grafana, qui les lit comme
+  son état, sans version ; un chemin d'Ingress ne peut pas les nommer. Un autre contrôleur n'a pas été
+  essayé.
 
 **Hors périmètre.** Les autres chemins de l'API de Grafana.
 

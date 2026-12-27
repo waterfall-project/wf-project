@@ -366,3 +366,28 @@ def test_the_trial_fails_when_the_metrics_of_grafana_are_served(
     fake = FakePlatform({**realm_routes(), "/grafana/metrics": fixed(200)})
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 1
     assert "/grafana/metrics answered 200, not 302" in capsys.readouterr().err
+
+
+@pytest.mark.story("US-5700")
+@pytest.mark.parametrize("path", productiondoor.GRAFANA_HEALTH)
+@pytest.mark.parametrize("status", [200, 401, 502], ids=["served", "relayed", "grafana-down"])
+def test_the_health_of_grafana_must_answer_404_through_the_public_door(
+    path: str, status: int
+) -> None:
+    # #7527: « /grafana/api/health ne répond pas à travers la porte »: 404, and nothing else, since
+    # a 401 would be Grafana asked, and a 502 a door that relays it.
+    routes: dict[str, Route] = {each: fixed(404) for each in productiondoor.GRAFANA_HEALTH}
+    productiondoor.check_grafana_health_hidden(Browser(FakePlatform(routes).send), PLATFORM)
+    fake = FakePlatform({**routes, path: fixed(status)})
+    with pytest.raises(ProductionError, match=re.escape(f"{path} answered {status}, not 404")):
+        productiondoor.check_grafana_health_hidden(Browser(fake.send), PLATFORM)
+
+
+@pytest.mark.story("US-5700")
+def test_the_trial_fails_when_the_health_of_grafana_is_served(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    docker = Docker()
+    fake = FakePlatform({**realm_routes(), "/grafana/api/health": fixed(200)})
+    assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 1
+    assert "/grafana/api/health answered 200, not 404" in capsys.readouterr().err
