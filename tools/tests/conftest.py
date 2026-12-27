@@ -4,12 +4,12 @@
 
 The two entry points of the universe of the fake back — ``mockdata.named`` and
 ``mockvolumes.volumes`` — recompute it at every call. The first generation of a process, the caches
-of the generator empty, takes minutes, and the next ones some fifteen seconds: ``named`` took 159 s
-of a core alone and 186 to 191 s each for four processes at once, then 17 to 19 s, on a workstation
-of 16 cores and 32 threads busy otherwise (load 14 to 22), on 2026-12-26 (#7490). A session
-generates them once (US-4830): the tests that launch the generator read that one generation, and
-the tests that change what it reads — a register, the actual costs, the fixtures — run it
-themselves, around themselves, by the fixture ``forget_generation``.
+of the generator empty, takes half a minute, and the next ones some eleven seconds: ``named`` took
+26 s of a core alone, 27 to 28 s each for four processes at once, then 11 s, on a workstation of
+16 cores and 32 threads on 2026-12-27 — 147 s alone before #7502. A session generates them once
+(US-4830): the tests that launch the generator read that one generation, and the tests that change
+what it reads — a register, the actual costs, the fixtures — run it themselves, around themselves,
+by the fixture ``forget_generation``.
 """
 
 import json

@@ -7,8 +7,11 @@ to know the same things about a path — which checks it wakes up, whether a too
 whether it is a test. They read it here, from one declaration.
 """
 
+import glob
+import re
 import tomllib
 from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
 
@@ -31,9 +34,27 @@ class DeclarationError(ValueError):
 
 
 def matches(path: str, patterns: Iterable[str]) -> bool:
-    """Whether a repository-relative path matches one of the patterns."""
-    candidate = PurePosixPath(path)
-    return any(candidate.full_match(pattern) for pattern in patterns)
+    """Whether a repository-relative path matches one of the patterns.
+
+    As `PurePosixPath.full_match` says it, each pattern compiled once: Python keeps 512 compiled
+    patterns, and `generated` has more, so that each path compiled them all again (#7501).
+    """
+    candidate = _spelled(path)
+    return any(_compiled(pattern).match(candidate) for pattern in patterns)
+
+
+@cache
+def _compiled(pattern: str) -> re.Pattern[str]:
+    """Return the expression `full_match` makes of a pattern, kept for the life of the process."""
+    return re.compile(
+        glob.translate(_spelled(pattern), recursive=True, include_hidden=True, seps="/"),
+    )
+
+
+def _spelled(path: str) -> str:
+    """Return a path or a pattern as `full_match` compares it: normalised, empty for ``.``."""
+    given = PurePosixPath(path)
+    return str(given) if given.parts else ""
 
 
 @dataclass(frozen=True, slots=True)

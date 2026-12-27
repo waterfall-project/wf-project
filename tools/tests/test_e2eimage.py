@@ -409,7 +409,7 @@ def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in
         "&& (needs.changes.outputs.tier == 'fast' || needs.keycloak-image.result == 'success')"
     )
     assert {"keycloak-image", "keycloak", "mirror"} <= set(ci["gate"]["needs"])
-    assert checked["with"] == {"tier": "${{ needs.changes.outputs.tier }}"}
+    assert checked["with"]["tier"] == "${{ needs.changes.outputs.tier }}"
     job = workflow("keycloak.yml")["jobs"]["check"]
     found = job["steps"]
     loaded = next(i for i, step in enumerate(found) if step.get("run") == "make load-keycloak")
@@ -419,7 +419,7 @@ def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in
         "WATERFALL_KEYCLOAK_LOADED": "${{ inputs.tier == 'full' && '1' || '' }}"
     }
     downloaded = [s for s in found if "download-artifact" in s.get("uses", "")]
-    assert [s["with"]["name"] for s in downloaded] == ["keycloak-image"]
+    assert [s["with"]["name"] for s in downloaded] == ["${{ inputs.keycloak-artifact }}"]
     assert {s["if"] for s in [*downloaded, found[loaded]]} == {"inputs.tier == 'full'"}
     # The archive is downloaded before it is loaded, and read where it was written.
     assert found.index(downloaded[0]) < loaded
@@ -439,6 +439,45 @@ def test_the_check_of_keycloak_loads_the_image_of_the_full_tier_and_builds_it_in
         assert ("docker build" in printed) is builds, printed
         assert "pytest -m keycloak " in printed
         assert "pytest -m openldap " in printed
+
+
+@pytest.mark.story("US-5580")
+def test_the_upload_of_the_image_of_keycloak_is_tried_again_once() -> None:
+    # [US-5580] #7514: the artifact service of GitHub left a finalization without an answer.
+    job = workflow("ci.yml")["jobs"]["keycloak-image"]
+    uploads = [step for step in job["steps"] if "upload-artifact" in step.get("uses", "")]
+    assert job["steps"][-2:] == uploads
+    first, again = uploads
+    # The first may fail without failing the job; the second, played then alone, may not.
+    assert first["continue-on-error"] is True
+    assert "if" not in first
+    assert again["if"] == f"steps.{first['id']}.outcome == 'failure'"
+    assert "continue-on-error" not in again
+    # An artifact left unfinalized keeps its name, which `overwrite` does not free: another name,
+    # all else the same.
+    assert first["uses"] == again["uses"]
+    assert first["with"]["name"] != again["with"]["name"]
+    assert first["with"] | {"name": None} == again["with"] | {"name": None}
+    # An upload that hangs leaves time for the other, and both for the build.
+    assert first["timeout-minutes"] + again["timeout-minutes"] <= job["timeout-minutes"] / 2
+    # Each workflow that loads the image is told which of the two holds it.
+    assert job["outputs"]["artifact"] == (
+        f"${{{{ steps.{first['id']}.outcome == 'success' "
+        f"&& '{first['with']['name']}' || '{again['with']['name']}' }}}}"
+    )
+    loading = {
+        path.name
+        for path in WORKFLOWS.glob("*.yml")
+        if "make load-keycloak" in path.read_text(encoding="utf-8")
+    }
+    told = {
+        str(caller["uses"]).rpartition("/")[2]
+        for caller in workflow("ci.yml")["jobs"].values()
+        if caller.get("with", {}).get("keycloak-artifact")
+        == "${{ needs.keycloak-image.outputs.artifact }}"
+        and "keycloak-image" in caller["needs"]
+    }
+    assert told == loading == {"chart.yml", "keycloak.yml", "production.yml", "service.yml"}
 
 
 @pytest.mark.story("US-5360")
@@ -465,7 +504,7 @@ def test_the_chart_and_the_trial_of_production_load_the_image_of_keycloak_of_the
     ):
         found = steps(name, job)
         downloaded = [s for s in found if "download-artifact" in s.get("uses", "")]
-        assert [s["with"]["name"] for s in downloaded] == ["keycloak-image"]
+        assert [s["with"]["name"] for s in downloaded] == ["${{ inputs.keycloak-artifact }}"]
         load = next(s for s in found if s.get("run") == "make load-keycloak")
         played = next(s for s in found if s.get("run") == target)
         assert found.index(downloaded[0]) < found.index(load) < found.index(played)

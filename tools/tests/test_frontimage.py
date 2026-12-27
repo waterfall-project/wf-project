@@ -481,7 +481,7 @@ def test_the_chain_builds_the_front_once_and_every_part_plays_that_build() -> No
 
     (service,) = yaml.safe_load((workflows / "service.yml").read_text())["jobs"].values()
     # Keycloak's image, built once by ci.yml too (#4790), is downloaded before the front.
-    kept = {"name": "keycloak-image", "path": "${{ runner.temp }}"}
+    kept = {"name": "${{ inputs.keycloak-artifact }}", "path": "${{ runner.temp }}"}
     assert downloaded(service["steps"]) == [kept, played]
     (checked,) = [step for step in service["steps"] if step.get("run") == "make check-service"]
     assert checked["env"]["E2E_BUILT"] == "1"

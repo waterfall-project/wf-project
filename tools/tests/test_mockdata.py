@@ -815,7 +815,7 @@ def test_two_runs_write_the_same_bytes(forget_generation: Callable[[], None]) ->
     # again what an earlier one of the process left in its caches (`functools.cache`) — the dated
     # structure and its readings, the drawn invoices, the witness and the rates of the portfolio:
     # `mockdating._schedule`, `mockcore._core`, `mockindicators._read`, `mockcosts.drawn`,
-    # `mockportfolio._witness`, `mockportfoliotime._rates`. Clearing them would cost some thirty
+    # `mockportfolio._witness`, `mockportfoliotime._rates`. Clearing them would cost some fifteen
     # seconds a run, for little (#653). The two runs compared here are two assemblies of the entry
     # points of the generation: each assembles anew, the memo of the session emptied between them
     # (US-4830), so that the comparison says something of the assembly and not of the memo alone.
