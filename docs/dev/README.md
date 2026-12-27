@@ -154,7 +154,10 @@ project has no statistics.
 The content is generated (`make demo-data`, `wftools.demodata`): the reference
 (`wftools.demoreference`) and the projects, from templates written by hand (`wftools.demodrone*`,
 `demodroneplan.txt`). Each labour task says its scope, its inputs and its outputs, the inputs
-being the outputs of its predecessors (`tools/tests/test_demodata.py`).
+being the outputs of its predecessors (`tools/tests/test_demodata.py`). The project of the
+helicopter (`wftools.demohelico*`, `tools/tests/test_demohelico.py`) is an offer in progress: without
+an order, it has neither a code nor a reference, and the lines of the software subproject of its
+round in progress bear no hours.
 
 **The reference set (EP-13, US-2950).** `waterfall-api load-reference` loads the reference data set of
 WF-QUA-0040: the witness first, as `load-witness` loads it (or nothing, on a platform that holds
