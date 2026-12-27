@@ -1,10 +1,10 @@
 ---
 id: EP-40
 titre: Les grilles répondent au geste, au profil d'usage standard comme sur le jeu de référence — la page relue pour ce qui change, l'écriture au plus court, la mesure qui joue ce que fait un utilisateur, le témoin qui se charge dans son délai, et les lectures tenues dans leur partition
-statut: prêt
+statut: en cours
 depend_de: EP-13, EP-36, EP-49
 famille: front, back
-issue:
+issue: 7557
 ---
 
 # EP-40 — Lectures et performance
@@ -94,7 +94,7 @@ EP-44 et EP-45, chaque US qui relève d'une exigence la cite avec tout son Véri
 qu'elle ne touche pas sont des écarts qui disent qui les constate. Leur portée reste celle des
 EPIC qui les closent : `WF-RIS-0010-A` (EP-30) et `WF-IHM-0080-A` (EP-09).
 
-Une issue `specification` est à ouvrir avec les issues de l'EPIC (décision de l'auteur du
+Une issue `specification`, #7611, est ouverte avec celles de l'EPIC (décision de l'auteur du
 2026-12-23, « refus partout ») : la révision 1.0.16 refuse à `WF-RIS-0010-A` « la déclaration d'un
 risque, comme toute modification d'un risque, sur un projet sans révision en cours », mais le corps
 de `WF-RIS-0020-A` dit encore « La création, le réexamen, la suppression et la survenance d'un
@@ -266,7 +266,7 @@ le 2026-12-13 et fermé par lui : #5714, que suivaient #5666, #5747 et #4859, et
 Menée hors EPIC, sur la plateforme de service et sur un banc à part. Sauf mention, les mesures
 sont prises sur le projet DA.2511 du jeu de démonstration — 352 tâches, 727 nœuds, 19 risques,
 24 révisions —, front construit (`next start`), un utilisateur, machine au repos. Aucun de ces
-constats n'a d'issue : le cadrage les ouvre avec celles de l'EPIC.
+constats n'a d'issue à part : les issues des US qui les corrigent les portent.
 
 | Constat | Mesure | US |
 |---|---|---|
@@ -453,8 +453,8 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   le dit.
 - *`NOT NULL`* : imposé par la première version qui suit la 0.4.1 et porte une migration, après
   un second remplissage des lignes écrites par le code de la 0.4.0 pendant la mise à jour ; elle
-  retire la branche par `node`. Hors de l'EPIC : une issue sans EPIC la porte, ouverte à la
-  publication du cadrage, avec les autres.
+  retire la branche par `node`. Hors de l'EPIC : une issue sans EPIC la porte, #7612, ouverte à
+  la publication du cadrage.
 - *Fichiers* : trois migrations, `core/planning/tables.py`, `core/estimate/tables.py`,
   `core/planning/dating.py`, les fichiers d'écriture nommés ci-dessus,
   `tests/test_guards_by_statement.py`, `tests/test_migrations.py`.
@@ -606,7 +606,8 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
 
 ### Modifications du contrat
 
-Chacune par une issue « contrat », avant le code qui la consomme ; la version suit celle que
+Chacune par une issue « contrat » — #7609 pour US-5440, #7610 pour US-5450 —, avant le code qui la
+consomme ; la version suit celle que
 `main` porte au jour du lot — 1.9.0 au cadrage, 1.10.0 le 2026-12-27, 1.11.0 une fois EP-49
 livré : la montée est alors la 1.12.0 —, une seule pour les deux. Aucune US de la reprise ne
 modifie le contrat.
@@ -717,7 +718,7 @@ modifie le contrat.
 | Un geste de structure relit les seuls nœuds, sans modification du contrat (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | la réponse de l'écriture qui porte ce que le geste a changé : une modification du contrat figé, cadrée seulement si la mesure montre la cible non tenue, à la reprise qui suit US-5380 |
 | Une colonne `revision_id` sur `task` et `estimate_line`, donc une migration de schéma et un remplissage (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | garder la jointure à `node` et ne grouper que l'écriture : à 301 jeux de partitions, c'est la garde, non l'écriture, qui fait passer un `UPDATE` de 0,2 à 2,7 ms |
 | Une opération lourde est corrigée au-delà de cinq secondes sur le projet des cibles, ou, sur le témoin, de l'objectif du marquage au tableau 15, une minute ; sinon fermée avec le chiffre ; la correction de la fusion cadrée après sa ventilation (US-5780 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | corriger d'office la fusion, l'ouverture, le marquage et la survenance : trois d'entre eux font 1,8 à 2,8 s, et aucun n'a d'objectif au tableau 15 ; cadrer la correction de la fusion avant de savoir d'où viennent ses dix copies |
-| Le jeu du profil standard est une archive : les projets du jeu de démonstration chargés par le noyau, puis multipliés en base jusqu'à une cinquantaine par un outil de mesure (US-5720). **Revient sur la lettre du README de la roadmap** (« Le jeu de données de référence » : « le saisi se charge, jamais par un `INSERT` »), par une exception bornée : jamais pour le jeu de référence, jamais pour un test d'un résultat métier, l'outil hors de l'image de production et vérifié par lui-même (recommandation retenue par délégation de l'auteur, 2026-12-27 ; à signaler à l'auteur, qui peut la reprendre avant la publication) | le jeu de référence : ses projets tirés ont trois à huit tâches et zéro à deux risques ; cinquante chargements par le noyau : 39 min à 1 h 41 par projet, soit trente à quatre-vingts heures |
+| Le jeu du profil standard est une archive : les projets du jeu de démonstration chargés par le noyau, puis multipliés en base jusqu'à une cinquantaine par un outil de mesure (US-5720). **Revient sur la lettre du README de la roadmap** (« Le jeu de données de référence » : « le saisi se charge, jamais par un `INSERT` »), par une exception bornée : jamais pour le jeu de référence, jamais pour un test d'un résultat métier, l'outil hors de l'image de production et vérifié par lui-même (recommandation retenue par délégation de l'auteur, 2026-12-27 — par délégation ; présentée à l'auteur, qui a autorisé la publication le 2026-12-27) | le jeu de référence : ses projets tirés ont trois à huit tâches et zéro à deux risques ; cinquante chargements par le noyau : 39 min à 1 h 41 par projet, soit trente à quatre-vingts heures |
 | Tri, filtre et recherche ne relisent les seuls nœuds que par la règle du seuil, décidée sur la remesure d'US-5380 (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | le faire d'office : 0,6 à 1,2 s sur le témoin, sous les 2 s du tableau 15 pour une grille comparée, au prix d'une refonte de l'adresse en attente et des puces du bandeau avant la v0.4.1 ; le retirer : la mesure peut le désigner |
 | Annuler et rétablir relisent les seuls nœuds, comme un geste de structure ; les cas de relecture entière sont une liste fermée, et un cas hors liste s'écrit au journal du front, non à l'utilisateur (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | la relecture entière pour l'annulation : le même coût qu'aujourd'hui pour un geste aussi fréquent que ceux qu'il défait ; un message à l'utilisateur pour un cas hors liste : rien ne lui est demandé |
 | La liste des risques : ventilée, son filtre `states` posé en SQL, son compte d'instructions tenu à N et à 2N risques (US-5750 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | « ne croît pas avec le nombre de risques », écrit sur 42 instructions pour 19 risques : `read_context` se dit déjà d'un nombre fixe, et la croissance n'est pas établie |
@@ -731,9 +732,9 @@ modifie le contrat.
 | Les révisions et les risques d'une page de grille se lisent entiers, chacun en un nombre fixe d'instructions (US-5750, US-5400) | une page bornée : un choix montre tous ses éléments (#303) ; une lecture au besoin : un état de chargement dans un bandeau rendu par le serveur, pour un coût que le nombre fixe retire |
 | `task` tient sa révision par la clé vers `cost_structure` que `node` porte déjà ; `estimate_line`, par l'unicité de `node` que `risk_evaluation` référence (US-5760) | les deux par `node` : une clé vers `node` ajoute une cascade par nœud supprimé, quand une suppression de structure en paie déjà sept, ligne à ligne ; `estimate_line` n'a pas d'autre voie, ne portant pas sa structure |
 | Trois migrations dans cet ordre : la colonne et la garde, le remplissage, les clés (US-5760) | les clés avant le remplissage : chaque ligne remplie paierait leur contrôle, 0,08 à 0,16 ms ; tout en une migration : contre `sql.md`, règles 3 et 6 |
-| Le remplissage lève la garde `_update` de la partition dans la transaction de chaque lot, comme `0023`, sous trois conditions que le lot prouve : le verrou de la levée attendu borné et vérifié sur PostgreSQL 18, la migration contrôlée par elle-même, une écriture d'une révision marquée refusée pendant le remplissage (US-5760 ; par délégation, à confirmer par l'auteur avant la publication) | une exception écrite dans la garde pour une instruction qui ne donne que la révision : la règle d'une révision marquée porterait une exception durable ; `session_replication_role` : un droit de super-utilisateur, et les clés étrangères levées avec les gardes ; une seule transaction : un verrou tenu toute la migration |
+| Le remplissage lève la garde `_update` de la partition dans la transaction de chaque lot, comme `0023`, sous trois conditions que le lot prouve : le verrou de la levée attendu borné et vérifié sur PostgreSQL 18, la migration contrôlée par elle-même, une écriture d'une révision marquée refusée pendant le remplissage (US-5760 ; par délégation ; présentée à l'auteur, qui a autorisé la publication le 2026-12-27) | une exception écrite dans la garde pour une instruction qui ne donne que la révision : la règle d'une révision marquée porterait une exception durable ; `session_replication_role` : un droit de super-utilisateur, et les clés étrangères levées avec les gardes ; une seule transaction : un verrou tenu toute la migration |
 | L'écriture groupée est dans `kept` (`core/planning/dating.py`), que traverse toute écriture qui rejoue le moteur (US-5760) | une forme groupée par appelant — collage, import, reste à engager, chargeur — : cinq écritures de la même chose ; laisser l'ORM grouper : il envoie un `UPDATE` par tâche |
-| `NOT NULL` et le retrait de la branche par `node` : la première version après la 0.4.1 qui porte une migration, par une issue sans EPIC, ouverte à la publication du cadrage (US-5760) | dans la 0.4.1 : contre `sql.md`, règle 1 |
+| `NOT NULL` et le retrait de la branche par `node` : la première version après la 0.4.1 qui porte une migration, par une issue sans EPIC, #7612 (US-5760) | dans la 0.4.1 : contre `sql.md`, règle 1 |
 | Le jeu du profil standard est multiplié par un outil générique — les tables lues au catalogue, une table de correspondance des identifiants —, les gardes des partitions neuves levées le temps de la copie ; il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau, et toute base qui porte déjà des clones (US-5720) | une copie écrite table par table : à reprendre à chaque migration ; marquer chaque clone par le noyau : le chargement qu'on évite |
 | `PROJECT` et `MEASURE_SET` paramètrent `make measure` et `make measure-core` ; sans eux, le témoin (US-5720) | un second parcours et une seconde mesure du noyau pour le profil standard : deux outils à tenir ; changer le défaut : les rapports des versions ne se compareraient plus |
 
@@ -744,7 +745,7 @@ modifie le contrat.
 - **statut** : à faire
 - **exigences** : aucune — le gabarit du témoin des tests du back (#4859, #5629)
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7558
 
 **En tant que** développeur, **je veux** que le gabarit du témoin se charge loin de son délai,
 **afin que** le palier complet du back passe sur le poste et que la file ne rejette plus un lot
@@ -787,7 +788,7 @@ retenir.
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161, #5223
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `updateTaskFacet`, `listNodes`,
   `listRevisions`, `getMe`
-- **issue** :
+- **issue** : #7572
 
 **En tant qu'**exploitant, **je veux** savoir ce qui sature encore sur le jeu de référence sous
 cinquante utilisateurs une fois les grilles corrigées, **afin que** la suite de l'EPIC vise les
@@ -840,7 +841,7 @@ liens, sur des processus de l'API que le calcul Python sature avant PostgreSQL. 
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `getPortfolioWorkload`,
   `getPortfolioPerformance`, `getPortfolioCostStructure`, `getPortfolioRisks`,
   `getPortfolioCostCurve`, `getPortfolioPilotHealth`
-- **issue** :
+- **issue** : #7596
 
 **En tant que** manager, **je veux** ouvrir une vue du portefeuille sans attendre, la première
 fois de la journée comme les suivantes, **afin de** lire trois cents projets comme j'en lis dix.
@@ -882,7 +883,7 @@ portefeuille.
 - **exigences** : aucune — WF-DAT-0050, close par US-2970 (EP-13) ; le reste de #4484 et de #4485,
   #5747
 - **opérations** : `listRevisions`, `listNodes`
-- **issue** :
+- **issue** : #7589
 
 **En tant qu'**exploitant, **je veux** que chaque lecture du contenu d'une révision nomme son
 projet, **afin que** sa durée ne dépende pas du nombre de projets de la plateforme.
@@ -933,7 +934,7 @@ et de `keeping` (BCH-12), secondaires et non mesurés.
 - **statut** : à faire
 - **exigences** : aucune — #6753 ; le critère 3 d'US-5080 (EP-39) sur le jeu de référence
 - **opérations** : `markRevision`, `getBackgroundTask`, `updateTaskFacet`
-- **issue** :
+- **issue** : #7593
 
 **En tant que** chef de projet, **je veux** saisir pendant qu'un collègue marque une révision
 d'un autre projet ou attend la fin du marquage du mien, **afin de** ne pas recevoir un refus sans
@@ -967,7 +968,7 @@ la tenue raccourcie ensuite si une attente subsiste ; elle revient sur l'option 
 - **statut** : à faire
 - **exigences** : aucune — #6478, #4886
 - **opérations** : `updateResourceRole`, `applyImport`
-- **issue** :
+- **issue** : #7600
 
 **En tant qu'**administrateur ou chef de projet, **je veux** qu'un déplacement de rôle et
 l'application d'un reste à engager rendent la main dans les bornes du service, **afin qu'**ils ne
@@ -1010,7 +1011,7 @@ la garde d'US-5400 précède.
 - **exigences** : aucune — WF-QUA-0060, close par US-2300 (EP-26) ; #3913, #3914, #3168, #3532,
   #3902
 - **opérations** : `listNodes`, `compareRevisions`, `updateTaskFacet`, `getProject`
-- **issue** :
+- **issue** : #7604
 
 **En tant que** chef de projet, **je veux** qu'une grille comparée et l'écran des indicateurs
 s'ouvrent dans leur objectif sur un projet de mille tâches, **afin de** comparer et de piloter
@@ -1054,7 +1055,7 @@ cache des indicateurs (#3628, close).
 - **exigences** : `WF-RIS-0010-A`
 - **opérations** : `createRisk`, `updateRisk`, `deleteRisk`, `updateRiskProvision`, `reviewRisk`,
   `getRiskOccurrenceReport`, `declareRiskOccurrence`, `getRisk`, `listRisks`
-- **issue** :
+- **issue** : #7567
 
 **En tant que** chef de projet, **je veux** qu'une saisie sur un risque me dise d'ouvrir d'abord
 la révision, **afin que** l'ouverture, qui copie tout le projet, passe par sa commande et par le
@@ -1120,7 +1121,7 @@ une (`may_create_revision`, #790). L'ouverture d'une révision elle-même (US-49
 - **statut** : à faire
 - **exigences** : aucune — #3768, #3776 (décisions de l'auteur du 2026-11-17)
 - **opérations** : `getRevision`, `listRevisions`, `compareRevisions`
-- **issue** :
+- **issue** : #7571
 
 **En tant qu'**administrateur, **je veux** qu'un rôle qui ne lit que le planning ne lise pas le
 taux d'inflation ni la probabilité de gain d'un projet par ses révisions, **afin que** la
@@ -1151,7 +1152,7 @@ figé : une issue « contrat ». L'activité de la révision (`Revision.activity
 - **statut** : à faire
 - **exigences** : `WF-IHM-0080-A`
 - **opérations** : `markRevision`, `getBackgroundTask`, `listNodes`
-- **issue** :
+- **issue** : #7607
 
 **En tant que** chef de projet, **je veux** continuer à travailler pendant le marquage d'une
 grosse révision et le voir avancer, **afin de** ne pas attendre devant un écran figé.
@@ -1179,7 +1180,7 @@ mille objets avec ses branches.
 - **statut** : à faire
 - **exigences** : aucune — #3402, #3413, #3640, #3906, #5626
 - **opérations** : `getMe`
-- **issue** :
+- **issue** : #7561
 
 **En tant que** développeur, **je veux** des outils de mesure qui ne se trompent pas en silence,
 **afin de** croire les chiffres qu'ils publient.
@@ -1215,7 +1216,7 @@ point 2). EP-36 touche `grids.measure.ts` et quatre tests de `frontend/e2e/measu
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161,
   #5228
 - **opérations** : celles du parcours de `make measure-version`
-- **issue** :
+- **issue** : #7608
 
 **En tant qu'**exploitant, **je veux** le rapport de mesures de la version pris sur le service
 corrigé, **afin de** publier une version dont aucune opération n'est hors d'atteinte.
@@ -1255,7 +1256,7 @@ fait pas partie »).
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26)
 - **opérations** : `listNodes`, `createNode`, `deleteNode`, `moveNodes`, `updateTaskFacet`,
   `getMe`
-- **issue** :
+- **issue** : #7562
 
 **En tant que** développeur, **je veux** que la mesure joue les gestes d'un chef de projet sur
 son propre projet et compte ce que chacun demande au service, **afin que** ses chiffres disent ce
@@ -1312,7 +1313,7 @@ reste celle de `make measure-version`.
 - **statut** : à faire
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `getMe`, `getProject`
-- **issue** :
+- **issue** : #7575
 
 **En tant que** chef de projet, **je veux** que ma grille ne paie pas le chargement des pages que
 je n'ouvre pas, **afin que** chaque lecture de page, et chaque geste qui en relit une, réponde
@@ -1345,7 +1346,7 @@ liens : désindentation de 1,2–1,6 s à 1,0–1,1 s, suppression de 1,3–1,7 
 - **statut** : à faire
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `createNode`, `deleteNode`, `moveNodes`, `listNodes`
-- **issue** :
+- **issue** : #7576
 
 **En tant que** chef de projet, **je veux** insérer, déplacer, supprimer, trier et filtrer sans
 que la page entière se relise, **afin de** enchaîner les gestes dans une grille comme dans un
@@ -1395,7 +1396,7 @@ le navigateur. Les rendus de la grille.
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `listRevisions`, `listRisks`, `listCostStructures`, `listSubprojects`,
   `listTimelines`, `getWorkBreakdown`, `getProject`, `getMe`
-- **issue** :
+- **issue** : #7586
 
 **En tant que** chef de projet, **je veux** que l'ouverture d'une grille ne dépende ni du nombre
 de révisions ni du nombre de risques de mon projet, **afin qu'**elle s'ouvre au vingt-quatrième
@@ -1447,7 +1448,7 @@ deux requêtes.
 - **statut** : à faire
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `updateTaskFacet`
-- **issue** :
+- **issue** : #7581
 
 **En tant que** chef de projet, **je veux** qu'une durée qui décale tout mon plan s'écrive aussi
 vite sur une plateforme de trois cents projets que sur la mienne seule, **afin de** planifier
@@ -1494,9 +1495,9 @@ La clé étrangère ajoute un contrôle par ligne insérée dans `task` et dans 
 0,16 ms vers une table partitionnée à l'essai —, donc sur chaque copie de structure, qu'US-5780
 doit alléger : d'où la mesure avant et après. La clé d'une ligne de devis, vers `node`, ajoute
 aussi une cascade par nœud supprimé : d'où la suppression, mesurée de même. Un `UPDATE` qui ne
-change pas les colonnes de la clé ne la recontrôle pas : la redatation n'en paie rien. `docs/dev/sql.md` (règle 1) veut la colonne
-ajoutée sans `NOT NULL`, que seule une version suivante impose : la conception dit laquelle, et
-elle retire alors la branche par `node`.
+change pas les colonnes de la clé ne la recontrôle pas : la redatation n'en paie rien.
+`docs/dev/sql.md` (règle 1) veut la colonne ajoutée sans `NOT NULL`, que seule une version
+suivante impose : la conception dit laquelle, et elle retire alors la branche par `node`.
 
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
@@ -1508,7 +1509,7 @@ clés étrangères vers les tables partitionnées (US-5780).
 - **statut** : à faire
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `updateTaskFacet`
-- **issue** :
+- **issue** : #7585
 
 **En tant que** chef de projet, **je veux** qu'un libellé corrigé s'enregistre aussitôt, **afin
 de** saisir une colonne de libellés sans sentir le service.
@@ -1551,7 +1552,7 @@ l'investigation, elle est relevée par US-5720 et cadrée à la reprise.
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `mergeCostStructure`, `createRevision`, `markRevision`,
   `declareRiskOccurrence`, `getBackgroundTask`
-- **issue** :
+- **issue** : #7603
 
 **En tant que** chef de projet, **je veux** qu'une fusion, une ouverture de révision ou une
 survenance ne prenne pas un temps sans rapport avec la taille de mon projet, **afin de** tenir
