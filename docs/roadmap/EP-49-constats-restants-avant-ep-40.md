@@ -819,7 +819,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490, #7501, #7502, #7514, #7533, #7531, #7539 (entrée connue)
 - **opérations** : aucune
 - **issue** : #7349
