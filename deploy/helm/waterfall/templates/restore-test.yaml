@@ -5,10 +5,10 @@
 # Compose. Once a month (restoreTest.interval), once a scheduled backup verified is there to test,
 # the schedule — the CronJob of scheduler.yaml, which runs one fixed command and reads no file of a
 # user — makes the Job below, named after its task, in the namespace of the installation
-# (waterfall.worker.restore_test), as the service account <release>-scheduler, which may create
-# Jobs and nothing else. The worker, which reads the files the users give, holds no right of the
-# cluster. A Role does not bound what a Job holds: the token that may create one is the
-# scheduler's alone.
+# (waterfall.worker.restore_test), as the service account <installation>-scheduler (<installation>:
+# docs/exploitation/administrer-keycloak.md), which may create Jobs and nothing else. The worker,
+# which reads the files the users give, holds no right of the cluster. A Role does not bound what a
+# Job holds: the token that may create one is the scheduler's alone.
 #
 # The Job is one pod: the PostgreSQL, the Keycloak and the API of the test, sidecars that listen on
 # its loopback alone, and the test, `waterfall-restore test`, which restores the latest scheduled

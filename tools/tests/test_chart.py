@@ -271,6 +271,7 @@ def test_the_chart_describes_the_services_the_ingress_the_secrets_and_the_volume
 
 
 @pytest.mark.story("US-5060")
+@pytest.mark.story("US-5700")
 def test_the_ingress_serves_of_keycloak_its_realm_and_resources_alone_and_the_front_elsewhere(
     objects: Objects,
 ) -> None:
@@ -299,6 +300,9 @@ def test_the_ingress_serves_of_keycloak_its_realm_and_resources_alone_and_the_fr
         # The back channel of the front, kept from the front behind the ingress (#731): Keycloak,
         # which serves no such path, answers 404.
         ("/auth/backchannel-logout", "Exact"): "waterfall-keycloak",
+        # US-5700, #7527: the health of Grafana, kept from it in the same way; longer than
+        # /grafana, it wins.
+        ("/grafana/api/health", "Exact"): "waterfall-keycloak",
     }
     # Each prefix of the list named with what a sign-in takes there, as in the Caddyfile.
     template = REPOSITORY / "deploy" / "helm" / "waterfall" / "templates" / "ingress.yaml"
