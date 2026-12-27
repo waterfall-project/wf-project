@@ -121,7 +121,8 @@ def check_keycloak(
 
     ``Keycloak.send`` gives a Keycloak that is out of reach, or fails (5xx), as unavailable: that
     alone is tried again. No try starts without a pause's worth of the time left, and none of its
-    waits, one for each request, lasts longer than what is left.
+    waits, one for each request, lasts longer than what is left; the lookup of its name alone is
+    not cut (four seconds over the bound, Keycloak stopped under the Compose).
     """
     deadline = clock() + RECOVERY_SECONDS
     said = False
