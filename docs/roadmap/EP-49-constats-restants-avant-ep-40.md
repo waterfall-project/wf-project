@@ -67,7 +67,9 @@ ce qu'il touche est dans `main`.
   plateforme de service, surveillés ; #7550, une trace au lieu d'un message quand le fichier
   d'autorité TLS manque ; #7546, `chart / check (kind)` annulé par son délai une fois, surveillé ;
   #7547 et #7551, des envois et des tirages d'images sans nouvel essai, lus dans le code et non
-  observés — à un EPIC que l'auteur désignera ;
+  observés ; #7615, trois retouches relevées par la revue d'US-5710 ; #7616, de la spécification ;
+  #7617, du contrat, qui porte aussi le message à l'écran d'une lecture arrêtée, lu d'ici là dans
+  le journal du worker — à un EPIC que l'auteur désignera ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
@@ -1454,5 +1456,9 @@ les comptes qui en viennent.
 désactive tous les comptes de l'annuaire, et la lecture suivante n'en réactive aucun.
 L'essai de la liaison, d'abord retenu, demande `manage-realm` au compte de service et ne voit pas
 une branche des personnes fausse : il est écarté.
+
+L'essai du lot est joué sur la plateforme de service, avec de vrais Keycloak et OpenLDAP, et non
+sur le Compose de production (décision de l'auteur du 2026-12-27) : les images et les réglages de
+production et la liaison en `ldaps` ne sont pas couverts.
 
 **Hors périmètre.** La règle de réactivation d'un compte désactivé, qui relève de la spécification.
