@@ -1330,7 +1330,7 @@ fournisseur » : l'auteur porte ces deux phrases à la prochaine révision de la
 
 ## US-5690 — Changer le nombre de processus de l'API ne laisse pas la plateforme sans API
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7524
 - **opérations** : aucune
 - **issue** : #7534
@@ -1346,6 +1346,40 @@ sans qu'elle reste sans API, **afin de** suivre le geste de la notice en une com
 
 **Notes de réalisation.** Mesuré par US-5600b : trois échecs sur cinq, PostgreSQL étant recréé sans
 Keycloak. La montée depuis la v0.4.0 n'est pas touchée (aucun échec sur six).
+
+Mesure (2026-12-26, machine virtuelle Debian 13, 4 cœurs, 8 Gio, images publiées pour `313538268`),
+treize essais du geste, la lecture de `check_keycloak` sondée pendant 146 à 231 s après `up` :
+
+| Sonde | Essais | Dernière réponse en échec, depuis PostgreSQL sain |
+|---|---|---|
+| toutes les 0,1 s, 3 connexions dans la réserve de Keycloak | 6 | 5 fois de +6,3 à +7,8 s ; 1 fois avant (-5,2 s) |
+| toutes les 5 s, 3 connexions | 4 | de -4,7 à +0,6 s |
+| toutes les 0,1 s, réserve remplie à 33 ou 34 connexions | 3 | -2,0, -1,9 et +8,3 s (une lecture sans réponse pendant 10 s) |
+
+Aucune rechute après la première réussite. Deux causes : chaque connexion coupée fait échouer une
+requête, quel que soit le moment (33 connexions, 33 échecs), donc la remise se compte en requêtes ; et
+Keycloak ne retrouve pas le nom `postgres` pendant une dizaine de secondes, s'il l'a cherché pendant
+l'arrêt (`UnknownHostException` ; j'en déduis le cache des échecs de Java). La sonde consomme les
+connexions coupées, et provoque cette seconde cause : elle hâte l'une et allonge l'autre.
+
+La borne : aucune tentative ne commence après 60 s, une toutes les 0,25 s. La tentative en cours
+n'est pas arrêtée : chacune de ses requêtes (jeton, version, les deux de nouveau après un 401)
+reçoit le délai fixé à son début, et la commande peut finir quelques secondes après la borne, une
+trentaine environ si chaque requête attend tout son délai (calculé). Cent connexions, la réserve
+entière, et les dix secondes du nom y tiennent. Le Job du chart relance la commande six fois ; Helm
+lui laisse cinq minutes par défaut, vingt dans l'essai du chart : la cause est dans le journal dès
+la première tentative. Mesuré : Keycloak arrêté, la commande échoue en 65,5 s (la recherche de son
+nom n'est pas bornée) ; suspendu, en 61,5 s.
+
+Le geste, sans sonde, par le même script ; « après » est la même image, ce seul module remplacé :
+
+| Réserve de Keycloak | Échecs avant | Échecs après | Le nouvel essai a servi |
+|---|---|---|---|
+| au repos, 3 connexions | 5 sur 10 | 0 sur 10 | 6 fois, 0,5 à 7,6 s d'attente |
+| remplie, 29 à 37 connexions | 5 sur 5 | 0 sur 5 | 5 fois, 6,6 à 9,0 s d'attente, 25 à 34 échecs absorbés |
+
+Non mesuré : une plateforme chargée d'utilisateurs pendant le geste, une réserve de cent connexions,
+et le chart, dont les délais sont lus et calculés.
 
 **Hors périmètre.** Redémarrer Keycloak avec PostgreSQL.
 

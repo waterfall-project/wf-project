@@ -654,6 +654,10 @@ disant (`docker compose logs components`) ; il lit la version de Keycloak par l'
 service du royaume (`WATERFALL_SERVICE_CLIENT_SECRET`), et attend donc que `keycloak-realm` ait
 appliqué le royaume : il ne tient pas le mot de passe de l'administrateur de `master`. L'API, le worker et le
 service de restauration refusent aussi de démarrer sur un PostgreSQL qui ne convient pas (#3964).
+Un Keycloak injoignable ou en erreur (5xx) est redemandé, et le journal du service le dit : aucune
+tentative ne commence après 60 s, et la commande peut finir quelques secondes plus tard, une
+trentaine environ si chaque requête attend tout son délai. Une version trop ancienne, un refus du
+compte de service (4xx) ou une réponse illisible échoue aussitôt.
 
 La plateforme entière — composants de données et supervision compris — tient sur une machine de quatre
 cœurs et de huit gigaoctets (WF-CMP-0020-A) : la chaîne démarre ce Compose, avec la sauvegarde, la
@@ -910,7 +914,11 @@ production ; quatre par défaut sur la plateforme de service — celle de `make 
 de `make measure` et de la chaîne —, où `WATERFALL_API_PROCESSES=1` revient à un processus ; et
 `production.env.example` en conseille quatre ; un réglage de `.env`, qui prend effet au prochain
 `up`. Ce `up` recrée aussi PostgreSQL, dont `max_connections` ne change pas à chaud : il interrompt
-brièvement tout le service. Chaque processus construit son application, ouvre ses propres services —
+brièvement tout le service. Keycloak, lui, reste en place et répond en erreur quelques secondes, sur
+ses connexions coupées : `components` le redemande (#7524) — aucune tentative ne commence après
+60 s, et la commande peut finir quelques secondes plus tard, une trentaine environ si chaque requête
+attend tout son délai.
+Chaque processus construit son application, ouvre ses propres services —
 la base, Keycloak, Redis, le stockage — et les ferme quand il s'arrête ; aucun ne garde d'un
 utilisateur ce qu'un autre ignorerait (WF-ARC-0080) : une requête est servie de même par n'importe
 lequel.
