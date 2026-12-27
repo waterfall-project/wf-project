@@ -446,6 +446,8 @@ module à elle.
 10. US-5690 et US-5700, les constats du 2026-12-26 dans la nuit : US-5700 après US-5650, et jamais
     avec US-5690, pour les fichiers du Compose.
 11. US-5710, le constat du 2026-12-27 : après US-5680, qui écrit la page du raccordement.
+12. US-5790, le délai du parcours de l'import des coûts réels, relevé par les essais d'`images.yml` du
+    2026-12-27 : en dernier, avant deux nouveaux essais.
 
 ### Décisions
 
@@ -1462,3 +1464,30 @@ sur le Compose de production (décision de l'auteur du 2026-12-27) : les images 
 production et la liaison en `ldaps` ne sont pas couverts.
 
 **Hors périmètre.** La règle de réactivation d'un compte désactivé, qui relève de la spécification.
+
+---
+
+## US-5790 — Le parcours de l'import des coûts réels a son propre délai, mesuré
+
+- **statut** : à faire
+- **exigences** : aucune — le parcours garde ses citations
+- **opérations** : aucune
+- **issue** : #7623
+
+**En tant que** mainteneur, **je veux** que le parcours de l'import des coûts réels ait un délai
+global à sa mesure, **afin que** la chaîne de publication ne le coupe pas quand il est lent mais
+juste.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-27) : `frontend/e2e/bounds.ts` porte le délai global de `service/actual-costs-import.spec.ts`, 180 s, un peu plus de deux fois le pire passage réussi, avec la mesure qui le justifie, et le parcours le prend à la place des 90 s de `test.slow()`.
+- propre à l'US : chaque attente du parcours garde sa borne ; rien d'autre ne change.
+
+**Notes de réalisation.** Au job `paths` d'`images.yml`, du 24 au 27 décembre 2026, le parcours a
+réussi sept fois, en 55,9 s à 1,4 min, et a été coupé deux fois à 90 s, vers sa fin et sans qu'une
+attente ait dépassé sa borne : 51670141947, à l'ouverture des coûts réels après la seconde
+extraction, et 52099966857, au contrôle des derniers totaux. Le même commit que ce dernier a passé
+en 1,4 min (52101152140). Dans la file, le parcours prend 42,7 à 57,2 s. Le tableau des passages est
+dans l'issue.
+
+**Hors périmètre.** La vitesse du parcours, et les délais des autres parcours.
