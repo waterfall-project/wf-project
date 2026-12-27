@@ -12,9 +12,9 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import catalogue from "../messages/fr.json" with { type: "json" };
 import type { FunctionGroup } from "../src/navigation/functions";
 import table from "../src/navigation/functions.json" with { type: "json" };
+import catalogue from "./catalogue";
 
 /**
  * The table as the front reads it (`FUNCTION_GROUPS`): its module imports the JSON without the

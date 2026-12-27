@@ -1,0 +1,16 @@
+2026-12-26T20:44:54.6499645Z ==================================== ERRORS ====================================
+2026-12-26T20:44:54.6500598Z _ ERROR at setup of test_a_client_that_asks_for_a_server_outside_fails_at_once_and_the_sink_names_it _
+2026-12-26T20:44:54.6530089Z E         docker: failed to copy: httpReadSeeker: failed open: failed to do request: Get "https://pkg-containers.githubusercontent.com/…": read tcp 10.1.0.107:43268->185.199.108.154:443: read: connection reset by peer
+2026-12-26T20:44:54.6532093Z E         
+2026-12-26T20:44:54.6532425Z E         Run 'docker run --help' for more information
+2026-12-26T20:44:54.6532815Z E         
+2026-12-26T20:44:54.6533074Z E       assert 125 == 0
+2026-12-26T20:44:54.6534043Z E        +  where 125 = CompletedProcess(args=['docker', 'run', '--detach', '--name', 'waterfall-egress-us3010-2c7d4a5c-sink', '--network', 'w....0.107:43268->185.199.108.154:443: read: connection reset by peer\n\nRun \'docker run --help\' for more information\n').returncode
+2026-12-26T20:44:54.6534797Z 
+2026-12-26T20:44:54.6534982Z tests/test_egress.py:267: AssertionError
+2026-12-26T20:44:54.6535407Z =========================== short test summary info ============================
+2026-12-26T20:44:54.6536860Z ERROR tests/test_egress.py::test_a_client_that_asks_for_a_server_outside_fails_at_once_and_the_sink_names_it - AssertionError: Unable to find image 'ghcr.io/waterfall-project/mirror/python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76' locally
+2026-12-26T20:44:54.6544464Z   docker: failed to copy: httpReadSeeker: failed open: failed to do request: Get "https://pkg-containers.githubusercontent.com/…": read tcp 10.1.0.107:43268->185.199.108.154:443: read: connection reset by peer
+2026-12-26T20:44:54.6549321Z ============= 1914 passed, 1 skipped, 1 error in 670.22s (0:11:10) =============
+2026-12-26T20:44:54.7946341Z make: *** [Makefile:290: test-tools] Error 1
+2026-12-26T20:44:54.7963272Z ##[error]Process completed with exit code 2.

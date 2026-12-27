@@ -13,9 +13,9 @@ import {
   type Route,
 } from "@playwright/test";
 
-import catalogue from "../messages/fr.json" with { type: "json" };
 import { firstWords } from "../src/i18n/report-titles";
 import { WORKING } from "./bounds";
+import catalogue from "./catalogue";
 import type { components } from "../src/api/generated/schema";
 import type { Answer } from "./answer";
 import { compile } from "./compile";
