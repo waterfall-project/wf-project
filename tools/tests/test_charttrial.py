@@ -731,7 +731,6 @@ def test_the_replay_is_played_after_the_restore_test_and_before_the_removal(
     assert seen[-3:] == ["hold", "hold_grafana_metrics", "hold_provided"]
 
 
-@pytest.mark.requirement("WF-EXP-0010-A")
 @pytest.mark.story("US-5580")
 @pytest.mark.parametrize("distribution", charttrial.DISTRIBUTIONS)
 def test_the_main_path_of_the_trial_plays_each_of_its_controls(
