@@ -236,11 +236,6 @@ READ_OTHERWISE = {
     ),
     # The overrides of Prism, by a function that takes the path.
     ("tools", "tools/tests/test_buildsources.py"): ("frontend/pnpm-workspace.yaml",),
-    # The labels the front writes, which the back reads in a cell, by the variable of a loop.
-    ("back", "backend/tests/test_cell_reading.py"): (
-        "frontend/messages/en.json",
-        "frontend/messages/fr.json",
-    ),
     # The image of Redis of the two workflows, by the variable of a loop.
     ("back", "backend/tests/test_platform_images.py"): (".github/workflows/front.yml",),
 }
@@ -520,7 +515,8 @@ def test_each_family_wakes_on_what_its_checks_judge_by() -> None:
         ("tools", "backend/src/waterfall/platform/metrics.py", None),
         ("tools", "frontend/pnpm-workspace.yaml", None),
         ("back", "deploy/compose/compose.prod.yaml", None),
-        ("back", "frontend/messages/fr.json", None),
+        ("back", "frontend/messages/enums.en.json", None),
+        ("back", "frontend/messages/enums.fr.json", None),
     ],
 )
 def test_what_a_family_judges_by_taken_out_of_its_paths_is_named(

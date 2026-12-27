@@ -181,13 +181,15 @@ paths = [
     "deploy/compose/monitor-database-role.sql",
     # The other files of the platforms its tests compare: the role of the backups, the scheduler of the
     # production and the alerts on the copy of the backups; the Redis of the chain of the front; and
-    # the labels of the front, which the cells of a workbook are read by (test_cell_reading.py).
+    # the labels of the enumerations of the front, which the cells of a workbook are read by
+    # (test_cell_reading.py). They have files of their own: the other texts of the front, which change
+    # far more often, wake nothing here (#6997).
     "deploy/compose/backup-database-role.sql",
     "deploy/compose/compose.prod.yaml",
     "deploy/compose/prometheus-alerts.yml",
     ".github/workflows/front.yml",
-    "frontend/messages/en.json",
-    "frontend/messages/fr.json",
+    "frontend/messages/enums.en.json",
+    "frontend/messages/enums.fr.json",
     ".github/workflows/back.yml",
     # The thresholds of the coverage.
     "tools/src/wftools/codecoverage.py",

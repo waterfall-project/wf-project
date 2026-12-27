@@ -5,20 +5,14 @@
  * read against the catalogue of the messages the components render them from: a tool of the
  * measure, which covers no requirement of its own and cites none.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
+import catalogue from "../catalogue";
 import { SCREENS } from "./project-screens";
-
-const CATALOGUE: unknown = JSON.parse(
-  readFileSync(join(__dirname, "../../messages/fr.json"), "utf8"),
-);
 
 /** The text of a key of the catalogue, by its dotted path. */
 function message(key: string): string {
-  let node: unknown = CATALOGUE;
+  let node: unknown = catalogue;
   for (const part of key.split(".")) {
     node = (node as Record<string, unknown> | undefined)?.[part];
   }

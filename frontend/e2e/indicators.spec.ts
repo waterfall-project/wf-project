@@ -4,7 +4,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { banner } from "./banner";
 import { WORKING } from "./bounds";
-import catalogue from "../messages/fr.json" with { type: "json" };
+import catalogue from "./catalogue";
 import { formatPlanningDate } from "../src/i18n/format";
 import { pngSize } from "./download";
 import { holdScripts, openHydrated } from "./hydration";

@@ -6423,8 +6423,12 @@ its parameters, never a sentence.
 
 ## Translation keys
 
-The texts of the interface live in two twin catalogues, which next-intl reads:
-`frontend/messages/fr.json`, the reference, and `frontend/messages/en.json`. The language
+The texts of the interface live in two twin catalogues, which next-intl reads: French, the
+reference, and English. Each is written in two files of `frontend/messages/`, `<language>.json` and
+`enums.<language>.json`, which alone holds the namespace `enums`, and alone is read by the tests of
+the back (US-5580); `frontend/src/i18n/catalogues.ts` assembles them, and
+`frontend/e2e/catalogue.ts` for the paths. A test that walks a catalogue takes it from there: one
+file read alone has only a part of the texts. The language
 does not appear in the address — a shared link opens for everyone in their own
 (WF-INTF-0170) —: the server resolves it at every request (`frontend/src/i18n/request.ts`),
 from the preference of the account if it is `fr` or `en`, otherwise the first offered language
@@ -6464,7 +6468,8 @@ language is chosen.
   of a permission is text without an argument. French follows its typography: a non-breaking space
   before the colon, a thin non-breaking space before the semicolon and the exclamation and question
   marks, a typographic apostrophe; English follows British spelling.
-- **Adding a key** means writing it in both catalogues, at the same place, and reading it through
+- **Adding a key** means writing it in both catalogues, at the same place — in
+  `enums.<language>.json` if it is under `enums` —, and reading it through
   `useTranslations` — client component, or server component without `await` — or through
   `createTranslator` and `requestLanguage()` in an asynchronous server component. A value added to
   an enumeration of the contract adds its key in the same change.
@@ -6509,9 +6514,13 @@ contract it has just bundled (`wftools.catalogs`) — the two catalogues have th
 keys, each value is a non-empty text, each enumeration value, each error code
 and each permission of the contract has its own, and no key under `enums`, `errors` or
 `permissions` survives the value the contract has removed; a text uses the same
-ICU arguments as that of the French catalogue, a key is written only once per file, and
-no enumeration is written inline, apart from `sort_by` and the probes. It requires at least
-two catalogues, and names each key that is missing and the catalogue that carries it; `make
+ICU arguments as that of the French catalogue, a key is written only once per file, a namespace is
+written in only one of the two files of a language — the assembly would keep only that of the
+second —, and no enumeration is written inline, apart from `sort_by` and the probes. It reads the
+four files, assembled by language as the front does, requires at least two catalogues, and names
+each key that is missing, the file it is missing from and the one that carries it; `make test-tools`
+(`tools/tests/test_front_messages.py`) holds that the tests of the back read, of the messages of the front,
+only the files `enums.<language>.json`, and that `back` wakes on them alone; `make
 test-front` plays `frontend/src/i18n/client-namespaces.test.ts`, which takes the census, by the parser of
 TypeScript, of the namespaces the modules of the browser read (those `"use client"` and all they
 import, except a module of server actions, `"use server"`, of which the browser gets references
