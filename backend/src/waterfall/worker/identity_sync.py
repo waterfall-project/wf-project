@@ -3,21 +3,25 @@
 """The task ``identity_sync``: the accounts of the identity provider read into Waterfall.
 
 The provider is asked first to synchronise each directory it federates, then its accounts are read
-by pages (WF-ADM-0070). Each person of the directory or of an external provider gets an account
-without any role, or is attached by her address to the account that holds it if she comes from the
-directory (#707); the accounts the provider holds follow its name, first name and address; those it
-no longer holds are deactivated, each under the guard of the last administrator, who is kept active
-and reported (WF-ADM-0120). A local account is never changed in Waterfall, which is its authority:
-the provider is given back the identity Waterfall holds of it, if it holds another (WF-ADM-0050,
-#919), and whether the provider holds it disabled is never read. Another account the provider holds
-disabled — a person her directory deactivated — is not held: it is deactivated as one gone, and a
-reading never reactivates an account (#3986). The local accounts of the provider that Waterfall
-does not know and that never had a password — left by a creation Waterfall did not complete
-(#811) — are removed from the provider, once old enough that no creation is still under way. Every
-write of Waterfall is the platform's (WF-DAT-0070), and the report is kept; it names an account of
-Waterfall by its identifier alone, a person of the provider as it holds her — but for one whose
-address an account bears, named by her subject and that account (#918, #920). A local
-account the provider holds of a directory is never given back its identity there: it is logged.
+by pages (WF-ADM-0070). A directory that gives the provider nobody, while Waterfall holds active
+accounts of a directory, stops the reading before it writes anything: the provider says no more of a
+directory unreachable, or that refuses its bind, than of an empty one, and holds its persons
+disabled meanwhile, whose accounts would all be deactivated (#7541). Each person of the directory or
+of an external provider gets an account without any role, or is attached by her address to the
+account that holds it if she comes from the directory (#707); the accounts the provider holds follow
+its name, first name and address; those it no longer holds are deactivated, each under the guard of
+the last administrator, who is kept active and reported (WF-ADM-0120). A local account is never
+changed in Waterfall, which is its authority: the provider is given back the identity Waterfall
+holds of it, if it holds another (WF-ADM-0050, #919), and whether the provider holds it disabled is
+never read. Another account the provider holds disabled — a person her directory deactivated — is
+not held: it is deactivated as one gone, and a reading never reactivates an account (#3986). The
+local accounts of the provider that Waterfall does not know and that never had a password — left by
+a creation Waterfall did not complete (#811) — are removed from the provider, once old enough that
+no creation is still under way. Every write of Waterfall is the platform's (WF-DAT-0070), and the
+report is kept; it names an account of Waterfall by its identifier alone, a person of the provider
+as it holds her — but for one whose address an account bears, named by her subject and that account
+(#918, #920). A local account the provider holds of a directory is never given back its identity
+there: it is logged.
 
 What the provider is asked comes before the guard is taken: no administrator waits on Keycloak. The
 lock of the rule of the last administrator is taken before any row of an account, as the routes
@@ -57,6 +61,7 @@ from waterfall.core.users.interface import (
     deactivate_all_unheld,
     deactivate_unheld,
     follow,
+    holds_directory_accounts,
     identity_to_restore,
     known_subjects,
     record_report,
@@ -89,6 +94,24 @@ LAST_ADMINISTRATOR = "LAST_ADMINISTRATOR"
 logger = get_logger(__name__)
 
 
+class EmptyDirectoryError(IdentityProviderError):
+    """A directory gave the provider nobody, while accounts of a directory are active (#7541).
+
+    The task fails as an internal error, whose reference leads to this message in the logs.
+    """
+
+    def __init__(self, directories: tuple[str, ...]) -> None:
+        """Name the directories, and say what to do of one that is really emptied."""
+        named = ", ".join(repr(name) for name in directories)
+        super().__init__(
+            f"no person read from the directory {named}, while Waterfall holds active accounts of a"
+            " directory: the reading is stopped, no account is deactivated. Check that Keycloak"
+            " reaches the directory, that its bind is accepted and that its branch holds the"
+            " persons. If the directory is really emptied, suspend it or remove it from Keycloak."
+            " If another synchronisation of the directory was under way, read the accounts again."
+        )
+
+
 class IdentitySync:
     """Read the accounts of the provider, as the worker runs a task ``identity_sync``."""
 
@@ -108,11 +131,14 @@ class IdentitySync:
         """Read, follow, deactivate; keep the report, remove the orphans once it is committed.
 
         The entries of the directories the provider failed to synchronise are counted in the
-        metrics of the worker as soon as it says them, whatever the reading becomes (#917).
+        metrics of the worker as soon as it says them, whatever the reading becomes (#917): a
+        directory that gives nobody stops it only then, before any write (#7541).
         """
-        failed = self.admin.synchronize_directories()
+        synchronized = self.admin.synchronize_directories()
         if self.metrics is not None:
-            self.metrics.directories_failed(failed)
+            self.metrics.directories_failed(synchronized.failed)
+        if synchronized.empty and holds_directory_accounts(session):
+            raise EmptyDirectoryError(synchronized.empty)
         listed = self.admin.list_accounts()
         known = known_subjects(session)
         people: list[ProviderAccount] = []

@@ -1411,7 +1411,7 @@ périmètre.
 
 ## US-5710 — Une lecture des comptes ne désactive personne quand l'annuaire refuse la liaison
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7541
 - **opérations** : aucune
 - **issue** : #7544
