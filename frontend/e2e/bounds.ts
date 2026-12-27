@@ -186,15 +186,14 @@ export const PROJECT_MANAGER_PATH = 360_000;
  * progress, then two overlapping extractions imported in two steps, the lines and the totals of the
  * actual costs read after each. Each of its waits keeps its own bound.
  *
- * Measured in the job `paths` of `images.yml` from 2026-12-24 to 27 (#7623): nine successes,
- * reruns included, 53.5 s to 1.4 min (durations of the reporter, fixtures included), and two runs
- * cut at the 90 s of `test.slow`, no wait having overrun its bound, both during the second
- * extraction: 51670141947 while waiting for its analysis, and 52099966857 while its application was
- * followed in the shell, a commit that then passed in 1.4 min (52101152140). The screen the report
- * names, the opening of the actual costs and the check of the last totals, is where the body of the
- * test, still running during the teardown, had arrived after the cut. In the queue it takes 42.7 to
- * 57.2 s (52048681595, 52076058540, 52094888892). 180 s is a little more than twice
- * the worst pass.
+ * Measured in the job `paths` of `images.yml` from 2026-12-24 to 27 (#7623): nine successes, reruns
+ * included, 53.5 s to 1.4 min (durations of the reporter, fixtures included), and two runs cut at
+ * the 90 s of `test.slow`, no wait having overrun its bound, both during the second extraction:
+ * 51670141947 while waiting for its analysis, and 52099966857 while its application was followed in
+ * the shell; the same commit then passed in 1.4 min (52101152140). The lines the report names (the
+ * opening of the actual costs, the check of the last totals) are those the body of the test, still
+ * running during the teardown, had reached after the cut. In the queue it takes 42.7 to 57.2 s
+ * (52048681595, 52076058540, 52094888892). 180 s is a little more than twice the worst pass.
  */
 export const ACTUAL_COSTS_IMPORT_PATH = 180_000;
 
