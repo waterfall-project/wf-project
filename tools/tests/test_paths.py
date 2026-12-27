@@ -2,10 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the reader of tools/paths.toml."""
 
+import glob
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING, Any
+
 import pytest
 
 from wftools import paths
 from wftools.paths import DeclarationError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 DECLARATION = """
 shared = ["Makefile", ".github/workflows/**"]
@@ -112,6 +119,90 @@ def test_a_star_stays_within_a_directory() -> None:
     assert not paths.matches("docs/spec/tools/build.py", ["docs/spec/*"])
 
 
+def declared_patterns() -> list[str]:
+    """Return every pattern of the declaration of the repository, whatever its table."""
+    declaration = paths.read()
+    tables = (
+        *declaration.families,
+        *declaration.generated,
+        *declaration.tests,
+        *declaration.exceptions,
+    )
+    patterns = {pattern for table in tables for pattern in table.paths}
+    return sorted(patterns | set(declaration.shared))
+
+
+def around(pattern: str) -> list[str]:
+    """Return paths a pattern may match, and others close to them that it may not."""
+    filled = [
+        pattern.replace("**/", deep).replace("**", last).replace("*", star)
+        for deep, last in (("", "x"), ("a/", "a/x"), ("a/.b/", ".a/b/x"))
+        for star in ("x", ".x", "", "x/y")
+    ]
+    near = [
+        spelled
+        for path in filled[:2]
+        for spelled in (
+            *(f"{path}x", f"x{path}", f"{path}/x", f"x/{path}", f"/{path}", f"{path}\n"),
+            *(f"./{path}", f"{path}/", path.replace("/", "//"), path.replace("/", "/./")),
+            *(path.swapcase(), path.replace(".", "x"), path.rpartition("/")[0]),
+        )
+    ]
+    return [pattern, *filled, *near]
+
+
+@pytest.mark.story("US-5580")
+def test_each_declared_pattern_matches_what_full_match_says() -> None:
+    # [US-5580] #7501: the families of the chain are selected by it.
+    patterns = declared_patterns()
+    assert len(patterns) > 512  # what the cache of Python keeps
+    for pattern in patterns:
+        said = {path: PurePosixPath(path).full_match(pattern) for path in around(pattern)}
+        assert {path: paths.matches(path, [pattern]) for path in said} == said, pattern
+        # Else the comparison would hold of a function that always answers the same.
+        assert set(said.values()) == {True, False}, pattern
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        *("", ".", "/", "./", "*", "**", "**/", "**/*", "*/**", "**/**", "**/**/a", "a/**/b"),
+        *("a", "a/", "./a", "a//b", "a/./b", "a/../b", "/a", "//a", "///a", "a/*", "a/**", "/**"),
+        *("*.py", ".*", "a/.*", "?", "a?b", "[ab]", "[!a]", "[!a]b", "[a", "a**", "**a", "a/**b"),
+        *("A", "a.b", "a+b", "(a)", "a|b", "a\\b", "é", "a\nb", " a "),
+    ],
+)
+def test_a_pattern_at_the_edges_matches_what_full_match_says(pattern: str) -> None:
+    candidates = [
+        *("", ".", "./", "..", "/", "a", "A", "b", "ab", "aXb", "a/", "./a", "/a", "//a", "///a"),
+        *("a/b", "a//b", "a/./b", "a/../b", "a/x/b", "a/x/y/b", "a/.b", ".a", ".a/b", "a/b/", "/"),
+        *("a.py", ".py", "x/a.py", "a.b", "axb", "a+b", "(a)", "a|b", "a\\b", "[a", "[ab]", "**"),
+        *("é", "e\u0301", "a\nb", "a\n", " a ", "a/b/a", "x/ab", "*"),
+    ]
+    said = {path: PurePosixPath(path).full_match(pattern) for path in candidates}
+    assert {path: paths.matches(path, [pattern]) for path in candidates} == said
+
+
+@pytest.mark.story("US-5580")
+def test_each_pattern_is_compiled_once_however_many_there_are(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # [US-5580] #7501: past the 512 patterns Python keeps, each path compiled them all again.
+    translated: list[str] = []
+    translate: Callable[..., str] = glob.translate
+
+    def counted(pattern: str, **options: Any) -> str:
+        translated.append(pattern)
+        return translate(pattern, **options)
+
+    monkeypatch.setattr(glob, "translate", counted)
+    patterns = [f"compiled-once/{number}/**" for number in range(1500)]
+    for path in ("compiled-once/1499/a", "elsewhere", "compiled-once/0/a"):
+        assert paths.matches(path, patterns) is path.startswith("compiled-once")
+    assert translated == patterns
+
+
 @pytest.mark.parametrize(
     ("text", "message"),
     [
@@ -121,8 +212,16 @@ def test_a_star_stays_within_a_directory() -> None:
         ('[families.x]\ntarget = "t"\npaths = ["a"]\ncolour = "red"\n', r"unknown \['colour'\]"),
         ('[[generated]]\npaths = ["a"]\n', "needs paths and the command"),
         ('colour = "red"\n', r"unknown \['colour'\]"),
-        ("[tests]\nfront = []\n", "needs a non-empty list of paths"),
-        ('[tests]\nfront = "frontend/**"\n', "needs a non-empty list of paths"),
+        ("[tests]\nfront = []\n", "needs a list of paths that is not empty"),
+        ('[tests]\nfront = "frontend/**"\n', "needs a list of paths"),
+        ('[families.x]\ntarget = ["t"]\npaths = ["a"]\n', "has no target"),
+        # [US-5580] A text would be read as the list of its letters, which match nothing.
+        ('shared = "Makefile"\n', "shared: needs a list of paths"),
+        ('[families.x]\ntarget = "t"\npaths = "a/**"\n', "family x: needs a list of paths"),
+        ('[families.x]\ntarget = "t"\npaths = ["a", 1]\n', "family x: needs a list of paths"),
+        # [US-5580] #7465: one of its letters is `*`, which matches every file of the root.
+        ('[[generated]]\npaths = "a/**"\nby = "b"\n', "generated entry 1: needs a list of paths"),
+        ('[[exceptions]]\npaths = "a/**"\nreason = "r"\n', "exception 1: needs a list of paths"),
     ],
 )
 def test_a_malformed_declaration_is_refused(text: str, message: str) -> None:
@@ -253,6 +352,7 @@ def test_a_path_against_the_service_is_a_test_of_its_own_family() -> None:
         ("tools/src/wftools/launch.py", {"back", "front", "service", "production"}),
         ("tools/src/wftools/slots.py", {"back", "front", "service", "production"}),
         ("tools/src/wftools/heavyturns.py", {"back", "front", "service", "production"}),
+        ("tools/src/wftools/signalwait.py", {"back", "front", "service", "production"}),
         ("deploy/compose/garage.toml", {"back", "keycloak", "service"}),
         ("deploy/compose/storage-buckets.sh", {"back", "keycloak", "service"}),
         # The witness of the roles, which the tests of the accounts hold to the realm (#898).

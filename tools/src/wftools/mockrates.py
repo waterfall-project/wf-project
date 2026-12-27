@@ -23,7 +23,13 @@ from wftools.mockstructure import (
     hourly_rate,
     money,
 )
-from wftools.mockwitness import COMMISSIONING, ELECTRICAL_ENGINEERING, INSTALLED
+from wftools.mockwitness import (
+    COMMISSIONING,
+    ELECTRICAL_ENGINEERING,
+    INSTALLED,
+    actor_ref,
+    fixture,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -31,13 +37,14 @@ if TYPE_CHECKING:
 RATE_YEARS = range(2012, 2027)
 """Fifteen years of rates, up to the reference year of the witness estimate."""
 
-USER = "01926f3a-7c00-7000-8000-000000000301"
+_AUTHOR: JsonObject = actor_ref(fixture("me"))
+"""Camille Martin, who administers the reference data."""
 
 _AUDIT: JsonObject = {
     "created_at": mockhistory.stamp(INSTALLED.instant),
-    "created_by": {"kind": "user", "user_id": USER, "display_name": "Camille Martin"},
+    "created_by": _AUTHOR,
     "updated_at": mockhistory.stamp(INSTALLED.instant),
-    "updated_by": {"kind": "user", "user_id": USER, "display_name": "Camille Martin"},
+    "updated_by": _AUTHOR,
 }
 
 _INSTALLED_AUDIT: JsonObject = {

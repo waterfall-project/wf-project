@@ -1,0 +1,267 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The gestures the pages of the operator make in Keycloak, played as they are written (US-5620).
+
+The console opens on no deployment (#7478): ``docs/exploitation`` gives each gesture by ``kcadm``,
+in the session ``deploy/compose/README.md`` prepares. The lines are read in the pages, what stands
+between angle brackets alone is given, and they are typed in the container of ``keycloak-realm`` of
+the service platform, whose realm federates an OpenLDAP. Run by ``make test-keycloak``.
+"""
+
+import re
+from pathlib import Path
+
+import httpx2
+import pytest
+from test_keycloak_door import in_realm_container
+from test_keycloak_identity_sync import (
+    BIND_CREDENTIAL,
+    directory,
+    directory_removed,
+    directory_retaining,
+)
+from test_keycloak_mail_server import LEFT, notice
+from test_keycloak_platform import (
+    ADDRESS_VARIABLE,
+    DIRECTORY_EMAIL,
+    administering,
+    claims,
+    directory_unsynced,
+    required,
+)
+
+pytestmark = [pytest.mark.keycloak, pytest.mark.story("US-5620")]
+
+PAGES = Path(__file__).resolve().parents[2] / "docs" / "exploitation"
+OTHERS = "(!(uid=dominique.annuaire))"
+"""The filter of a federation that retains every person but the one of the directory of test."""
+
+
+def gestures(page: str) -> list[str]:
+    """Return the lines of ``kcadm`` a page gives, in its order."""
+    written = (PAGES / page).read_text(encoding="utf-8")
+    return re.findall(r"^ *(kcadm .+)$", written, re.MULTILINE)
+
+
+def documents(page: str) -> list[str]:
+    """Return what a page has typed after its commands that end by ``-f -``, in its order."""
+    written = (PAGES / page).read_text(encoding="utf-8")
+    return re.findall(r"^ *```json\n(.*?)^ *```$", written, re.MULTILINE | re.DOTALL)
+
+
+def typed(line: str, status: int = 0, /, *, document: str = "", **given: str) -> str:
+    """Type a line of a page in a session prepared as the notice says; return what it wrote.
+
+    ``document`` is what the page has typed after the line, on the input of its command, whose
+    message, the identifier of what it made, is then returned too: kcadm writes it on its error.
+    """
+    if document:
+        line = f"{line} 2>&1 <<'DOCUMENT'\n{document}DOCUMENT"
+    for name, value in given.items():
+        line = line.replace(f"<{name}>", value)
+    assert not re.search(r"<\w+>", line), line
+    preparation = notice().split("kcadm get ", 1)[0]
+    done = in_realm_container("bash", given=f"set -e\n{preparation}{line}\n")
+    assert done.returncode == status, done.stderr
+    assert in_realm_container("sh", "-c", LEFT).stdout == ""
+    return done.stdout if status == 0 else done.stderr
+
+
+def token_of(realm: str, client: str, secret: str) -> str | None:
+    """Return the token a client obtains of a realm by a secret, ``None`` if it is refused."""
+    answer = httpx2.post(
+        f"{required(ADDRESS_VARIABLE).rstrip('/')}/realms/{realm}/protocol/openid-connect/token",
+        data={"grant_type": "client_credentials", "client_id": client, "client_secret": secret},
+        timeout=30,
+    )
+    assert answer.status_code in {200, 401}, answer.text
+    return str(answer.json()["access_token"]) if answer.status_code == 200 else None
+
+
+def signs_in(realm: str, client: str, secret: str) -> bool:
+    """Tell whether a client obtains a token of a realm by a secret."""
+    return token_of(realm, client, secret) is not None
+
+
+def test_a_realm_besides_the_installation_s_is_removed_from_the_copy() -> None:
+    realms, remove, *_ = gestures("anonymisation.md")
+    before = set(typed(realms).split())
+    typed("kcadm create realms -s realm=third -s enabled=true")
+    try:
+        assert set(typed(realms).split()) == before | {"third"}
+    finally:
+        typed(remove, royaume="third")
+    assert set(typed(realms).split()) == before
+
+
+@pytest.mark.parametrize("realm", ["waterfall", "master"])
+def test_a_client_made_by_hand_is_given_a_new_secret_and_its_former_one_is_refused(
+    realm: str,
+) -> None:
+    *_, clients, renew = (
+        line.replace("-r waterfall", f"-r {realm}") for line in gestures("anonymisation.md")
+    )
+    with administering() as api:
+        base = str(api.base_url).rstrip("/").removesuffix("/waterfall") + f"/{realm}/clients"
+        former = "development-only-former-secret"
+        made = {"clientId": "tool", "secret": former, "serviceAccountsEnabled": True}
+        assert api.post(base, json=made).status_code == 201
+        rows = [line.split(",") for line in typed(clients).splitlines()]
+        ((identifier, *flags),) = [[row[0], *row[2:]] for row in rows if row[1:2] == ["tool"]]
+        try:
+            assert flags == ["false", "false"]
+            assert signs_in(realm, "tool", former)
+            written = re.search(r'"value" : "([^"]+)"', typed(renew, client=identifier))
+            assert written is not None
+            assert signs_in(realm, "tool", written.group(1))
+            assert not signs_in(realm, "tool", former)
+        finally:
+            assert api.delete(f"{base}/{identifier}").status_code == 204
+
+
+def test_a_person_is_left_out_by_the_filter_or_disabled_unless_the_directory_is_read_only() -> None:
+    page = gestures("desactiver-une-personne-de-l-annuaire.md")
+    read, mappers, leave_out, find, disable, read_again = page
+    federation = directory()["id"]
+    assert '"editMode" : [ "READ_ONLY" ]' in typed(read)
+    assert "first name,user-attribute-ldap-mapper" in typed(mappers, fédération=federation)
+    found = typed(find, adresse=DIRECTORY_EMAIL)
+    person = found.split('"id" : "')[1].split('"')[0]
+    assert "federationLink" in found
+    refused = typed(disable, 1, personne=person)
+    assert "Federated storage is not writable" in refused
+    assert '"enabled" : true' in typed(read_again, personne=person)
+    with directory_unsynced():
+        typed(disable, personne=person)
+        try:
+            assert '"enabled" : false' in typed(read_again, personne=person)
+        finally:
+            typed(disable.replace("false", "true"), personne=person)
+    # The filter written takes the place of the one there; the federation keeps its credential.
+    with directory_retaining("(uid=*)"):
+        typed(leave_out, fédération=federation, uid="dominique.annuaire")
+        assert f'"customUserSearchFilter" : [ "{OTHERS}" ]' in typed(read)
+        assert "[ ]" in typed(find, adresse=DIRECTORY_EMAIL)
+        typed(
+            leave_out.replace(OTHERS.replace("dominique.annuaire", "<uid>"), ""),
+            fédération=federation,
+        )
+        assert "customUserSearchFilter" not in typed(read)
+        assert "federationLink" in typed(find, adresse=DIRECTORY_EMAIL)
+
+
+def test_the_local_account_removed_the_person_of_the_directory_takes_its_address() -> None:
+    find, remove = gestures("rattacher-une-personne-de-l-annuaire.md")
+    with directory_retaining(OTHERS), administering() as realm:
+        # Her account imported is dropped once she is looked for and the directory has her no more.
+        assert "[ ]" in typed(find, adresse=DIRECTORY_EMAIL)
+        local = {"username": DIRECTORY_EMAIL, "email": DIRECTORY_EMAIL, "enabled": True}
+        made = realm.post("/users", json=local)
+        assert made.status_code == 201, made.text
+    account = made.headers["Location"].rsplit("/", 1)[1]
+    try:
+        found = typed(find, adresse=DIRECTORY_EMAIL)
+        assert f'"id" : "{account}"' in found
+        assert "federationLink" not in found
+    finally:
+        typed(remove, compte=account)
+    assert "federationLink" in typed(find, adresse=DIRECTORY_EMAIL)
+
+
+CONNECTING = "raccorder-un-fournisseur.md"
+ANOTHER = "development-only-other"
+
+
+def made(output: str) -> str:
+    """Return the identifier ``kcadm create`` says of what it made."""
+    (identifier,) = re.findall(r"with id '([^']+)'", output)
+    return str(identifier)
+
+
+@pytest.mark.story("US-5680")
+def test_a_directory_is_connected_read_and_removed_as_the_page_says() -> None:
+    page = gestures(CONNECTING)[:11]
+    declare, attempt, mappers, correct, drop, replace, read, people, renew, suspend, remove = page
+    declared, first_name, credential, *_ = documents(CONNECTING)
+    # The directory of the platform serves in the clear, inside its network.
+    server = {"serveur": "openldap", "lecteur": "cn=admin,dc=waterfall,dc=test"}
+    plain = declared.replace("ldaps:", "ldap:")
+    attempt = attempt.replace("ldaps:", "ldap:")
+    branch = "ou=people,dc=waterfall,dc=test"
+    with directory_removed():
+        connected = made(
+            typed(declare, document=plain, branche=branch, secret=BIND_CREDENTIAL, **server)
+        )
+        try:
+            assert typed(attempt, annuaire=connected, **server) == ""
+            rows = [line.split(",") for line in typed(mappers, annuaire=connected).splitlines()]
+            named = {name: identifier for identifier, name in rows}
+            typed(correct, mapper=named["first name"])
+            assert '"added" : 1,' in typed(read, annuaire=connected)
+            person = f'"Dominique","Annuaire","{DIRECTORY_EMAIL}"'
+            assert f"{person},true" in typed(people)
+            # The mapper Active Directory is given in the place of its own does the same.
+            typed(drop, mapper=named["first name"])
+            typed(replace, document=first_name, annuaire=connected)
+            typed(read, annuaire=connected)
+            assert f"{person},true" in typed(people)
+            typed(renew, document=credential, annuaire=connected, secret=ANOTHER)
+            refused = typed(attempt, 1, annuaire=connected, **server)
+            assert "AuthenticationFailure" in refused
+            typed(renew, document=credential, annuaire=connected, secret=BIND_CREDENTIAL)
+            assert typed(attempt, annuaire=connected, **server) == ""
+            typed(suspend, annuaire=connected)
+            assert f"{person},false" in typed(people)
+        finally:
+            typed(remove, annuaire=connected)
+        assert DIRECTORY_EMAIL not in typed(people)
+
+
+@pytest.mark.story("US-5680")
+def test_an_external_provider_is_declared_suspended_and_removed_as_the_page_says() -> None:
+    addresses, declare, renew, suspend, remove = gestures(CONNECTING)[11:16]
+    declared, credential = documents(CONNECTING)[3:5]
+    issuer = "http://localhost:8080/auth/realms/external"
+    said = dict(re.findall(r'"(\w+)" : "([^"]+)"', typed(addresses, emetteur=issuer)))
+    known = {name: value for name, value in said.items() if f"<{name}>" in declared}
+    assert len(known) == 6
+    given = {"bouton": "Second", "identifiant": "waterfall", "secret": "development-only"}
+    typed(declare, document=declared, alias="second", **given, **known)
+    try:
+        with administering() as realm:
+            held = realm.get("/identity-provider/instances/second").json()
+            assert held["enabled"]
+            assert known.items() <= held["config"].items()
+            # Keycloak masks the secret it is read: that the line changes it is not held here. A
+            # sign-in relayed would prove it, which the issuer of this test, inside the network of
+            # the platform alone, does not let a browser of the host make.
+            typed(renew, document=credential, alias="second", secret=ANOTHER)
+            typed(suspend, alias="second")
+            suspended = realm.get("/identity-provider/instances/second").json()
+        assert suspended == {**held, "enabled": False}
+    finally:
+        typed(remove, alias="second")
+    with administering() as realm:
+        assert realm.get("/identity-provider/instances/second").status_code == 404
+
+
+@pytest.mark.story("US-5680")
+def test_a_technical_account_signs_in_for_the_api_by_the_secret_the_page_reads() -> None:
+    declare, read, find, renew, suspend, remove = gestures(CONNECTING)[16:]
+    account = "import-couts"
+    technical = documents(CONNECTING)[5]
+    client = made(typed(declare, document=technical, compte=account, nom="Import des coûts"))
+    try:
+        assert typed(find, compte=account) == f"{client},{account},true\n"
+        (former,) = re.findall(r'"value" : "([^"]+)"', typed(read, client=client))
+        token = token_of("waterfall", account, former)
+        assert token is not None
+        assert claims(token)["aud"] == "waterfall-api"
+        (secret,) = re.findall(r'"value" : "([^"]+)"', typed(renew, client=client))
+        assert not signs_in("waterfall", account, former)
+        assert signs_in("waterfall", account, secret)
+        typed(suspend, client=client)
+        assert not signs_in("waterfall", account, secret)
+    finally:
+        typed(remove, client=client)
+    assert typed(find, compte=account) == ""

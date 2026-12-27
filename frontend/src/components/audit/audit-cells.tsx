@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The cells of the journal of audit that show more than a value formatted (WF-SEC-0030): the
- * author, an account by the name the inscription keeps — that of the moment of the action, kept
- * after the account is deactivated, and the neutral label once it is anonymised (WF-ADM-0060) — or
- * the platform; the action and the nature of the object, in words; the object and the project, by
- * the names the inscription keeps — an account anonymised by the neutral label —, each a link to it
- * when the session may consult it (WF-ADM-0110), its name alone otherwise; the link to the
- * history of the object, the journal filtered on it; under the action, what it did to its object,
- * composed in the language of the reader from the codes and the identifiers the inscription keeps,
- * never a sentence of the API (WF-ARC-0110); and the correlation, a link to the inscriptions
- * of its request alone (WF-OBS-0020). A link is out of the order of tabulation,
- * the grid being one stop, which follows it on Enter (`grid-keyboard.ts`).
+ * author, an account by its avatar and the name the inscription keeps — that of the moment of the
+ * action, kept after the account is deactivated, and the neutral label once it is anonymised
+ * (WF-ADM-0060) — or the platform; the action and the nature of the object, in words; the object
+ * and the project, by the names the inscription keeps — an account anonymised by the neutral label
+ * —, each a link to it when the session may consult it (WF-ADM-0110), its name alone otherwise; the
+ * link to the history of the object, the journal filtered on it; under the action, what it did to
+ * its object, composed in the language of the reader from the codes and the identifiers the
+ * inscription keeps, never a sentence of the API (WF-ARC-0110); and the correlation, a link to the
+ * inscriptions of its request alone (WF-OBS-0020). A link is out of the order of tabulation, the
+ * grid being one stop, which follows it on Enter (`grid-keyboard.ts`).
  */
 "use client";
 
@@ -23,7 +23,8 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from "rea
 
 import type { components } from "@/api/generated/schema";
 import { useAccountNaming } from "@/components/account/account-name";
-import { AnonymizedName, KeptName } from "@/components/account/anonymized-name";
+import { AnonymizedName } from "@/components/account/anonymized-name";
+import { ActorAccount } from "@/components/account/avatar-name";
 import { usePendingLink } from "@/components/grid/pending-address";
 import { LocalTime, useLocalTimestamp } from "@/components/local-time";
 import { formatConjunction } from "@/i18n/format";
@@ -46,13 +47,13 @@ export function useObjectName(): (object: Pick<AuditEvent["object"], "label" | "
 }
 
 /**
- * Render the author of an inscription: the name of the account — the neutral label for an account
- * anonymised —, or the platform.
+ * Render the author of an inscription: the account, its avatar before its name — the neutral label
+ * for an account anonymised —, or the platform, which has no avatar.
  */
 export function ActorCell({ actor }: { readonly actor: AuditEvent["actor"] }) {
   const t = useTranslations("enums.AuditActorKind");
   return actor.kind === "user" && actor.display_name !== undefined ? (
-    <KeptName name={actor.display_name} />
+    <ActorAccount actor={actor} name={actor.display_name} />
   ) : (
     <span className="text-muted-foreground">{t(actor.kind)}</span>
   );

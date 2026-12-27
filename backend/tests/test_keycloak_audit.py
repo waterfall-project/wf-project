@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
 
 import pytest
-from access_rows import role
+from access_rows import cited, role
 from test_keycloak_authentication import (
     DIRECTORY_CREDENTIAL,
     ME,
@@ -186,7 +186,7 @@ def test_each_action_of_the_platform_produces_an_inscription_dated_and_attribute
     end = datetime.now(UTC)
     page = done(api.get(f"{EVENTS}?{urlencode({'limit': 500})}", headers=headers))
     events = page["items"][::-1]
-    claire = {"kind": "user", "user_id": author, "display_name": "Claire Martin"}
+    claire = cited(author, "Claire Martin")
     assert [
         (event["action"], event["actor"], event["object"]["object_id"]) for event in events
     ] == [

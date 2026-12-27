@@ -385,7 +385,8 @@ DEPENDS=<list>`, `LOT=<identifier> NOT_WITH=<list>`,
 [NOT_WITH=…] [MODEL=…]` (the line of a new story, under the last one of `AFTER`, its first lot on
 the same line, `lot unique` without `FIRST_LOT`, `LOT_ISSUE` goes with `FIRST_LOT` only; the ranks below go up by one),
 `REPLACE_DEPENDENCY='<old>=<new>'`, `US=<identifier> STATUS=…` or
-`FINDING=<n> ATTACHED=… DECISION=…` —, which reads the body again under a lock of
+`FINDING=<n> ATTACHED=… DECISION=…`, `FINDING=<n> REMOVE=1` (removes the line of a finding) —,
+which reads the body again under a lock of
 the workstation just before writing it and changes only the line asked for: none rewrites the
 body itself, several deliverers would overwrite one another there. It has two parts:
 

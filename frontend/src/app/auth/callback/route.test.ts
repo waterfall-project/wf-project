@@ -338,6 +338,27 @@ describe("the return of the sign-in", () => {
     error.mockRestore();
   });
 
+  it.each([
+    ["an error of OAuth", () => Response.json({ error: "unknown_error" }, { status: 500 })],
+    ["the page of a proxy", () => new Response("<html>Bad Gateway</html>", { status: 502 })],
+  ])(
+    "says the sign-in could not be made when the realm answers the exchange of its code by a server error, %s, and leaves no cookie of a refusal [US-5640] (#7458)",
+    async (_, answer) => {
+      const error = vi.spyOn(console, "error").mockReturnValue();
+      const { address, cookie } = await start("/account?tab=1");
+      const query = realm.signIn(address, "camille");
+      state.provider = createIdentityProvider(TEST_SETTINGS, () => Promise.resolve(answer()));
+      const response = await back(query, cookie);
+      expect(response.status).toBe(303);
+      expect(response.headers.get("Location")).toBe(
+        `/login/unavailable?next=${encodeURIComponent("/account?tab=1")}`,
+      );
+      expect(sessionCookieOf(response)).toBeUndefined();
+      expect(response.headers.getSetCookie().join()).not.toContain(SIGN_IN_REFUSED_COOKIE);
+      expect(error).toHaveBeenCalledWith("A sign-in could not be made", expect.anything());
+    },
+  );
+
   it("answers nothing on the fake back, which signs nobody in", async () => {
     vi.stubEnv("WATERFALL_AUTH", "mock");
     const response = await callback(new Request("https://front.test/auth/callback?state=s"));

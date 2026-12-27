@@ -27,3 +27,14 @@ jobs:
           cache-local-path: /tmp/setup-uv-cache
           cache-dependency-glob: tools/uv.lock
       - run: make check-repo
+      # The whole matrix of coverage, which the summary of the job cannot hold (#7337): kept too when
+      # the checks fail once it is written; a failure before that keeps none and adds no other.
+      - if: ${{ success() || (failure() && hashFiles('.build/coverage.md') != '') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-matrix
+          path: .build/coverage.md
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 14 # read while the pull request is reviewed; any later run writes it again

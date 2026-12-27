@@ -5,8 +5,8 @@
  * and the task tree: what the user selected, the colours shown — those the account kept for the
  * items still drawn —, the gesture that gives the items aimed at a colour (`useColours`), and the
  * command « Colour », which opens the colour picker over them (`ColourCommand`). Each screen gives
- * what is its own: the most its account keeps, the preference the colours are written in, what
- * the command does there and what it lacks when it is unavailable.
+ * what is its own: the most its account keeps, when the screen judges it, the preference the
+ * colours are written in, what the command does there and what it lacks when it is unavailable.
  */
 "use client";
 
@@ -65,10 +65,14 @@ export interface ColoursOf<T extends Item> {
    * screen draws a part of what the account colours (`kept`, the task tree at a depth).
    */
   readonly keeps: "shown" | "kept";
-  /** The most items the account keeps a colour for, and what is said when it would keep more. */
-  readonly bound: number;
-  readonly full: string;
-  readonly say: (text: string) => void;
+  /**
+   * The most items the account keeps a colour for, and what is said when it would keep more: the
+   * gesture then changes nothing (a timeline). None when the service alone can judge it, for it
+   * withdraws colours first (the task tree, US-5500): every gesture is written, and may be refused.
+   */
+  readonly limit: { readonly most: number; readonly full: string } | undefined;
+  /** Say a sentence; `gives`, one that says colours were given or taken away. */
+  readonly say: (text: string, gives?: boolean) => void;
   /** Record the colours, in the preference of the screen. */
   readonly record: (colors: Colors) => void;
 }
@@ -76,7 +80,7 @@ export interface ColoursOf<T extends Item> {
 /** The selection, the colours shown and the gesture of the screen that gives a colour. */
 export function useColours<T extends Item>(of: ColoursOf<T>): Colouring<T> {
   const t = useTranslations("colours");
-  const { colors, setColors, drawn, reachable, active, keeps, bound, full, say, record } = of;
+  const { colors, setColors, drawn, reachable, active, keeps, limit, say, record } = of;
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   // The colours of the items still drawn: a colour kept for another is ignored.
   const shown = useMemo(() => shownColors(colors, drawn), [colors, drawn]);
@@ -101,15 +105,14 @@ export function useColours<T extends Item>(of: ColoursOf<T>): Colouring<T> {
       keeps === "shown" ? shown : keptColors(colors),
       targets.map((each) => each.id),
       colour,
-      bound,
     );
-    if (next === "full") {
-      say(full);
+    if (limit !== undefined && Object.keys(next).length > limit.most) {
+      say(limit.full);
       return;
     }
     setColors(next);
     record(next);
-    say(t(colour === undefined ? "uncolored" : "colored", { count: targets.length }));
+    say(t(colour === undefined ? "uncolored" : "colored", { count: targets.length }), true);
   };
   return { shown, selected, targets, select, toggle, paint };
 }

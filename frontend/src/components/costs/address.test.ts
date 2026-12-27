@@ -90,7 +90,7 @@ describe("what the journal of the imports reads of its address", () => {
     expect(importsQuery({ offset: 0, filters, sort: undefined })).toEqual({});
   });
 
-  it("caps a bound of a count at nine digits, so that it stays a safe integer [US-4620]", () => {
+  it("caps a bound of a count at nine digits, so that it stays a safe integer", () => {
     const filters = readImportFilters(
       new URLSearchParams(
         "imports_created_count_max=999999999&imports_updated_count_max=9007199254740993&imports_rejected_count_min=1000000000",

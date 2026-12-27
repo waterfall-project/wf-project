@@ -230,9 +230,10 @@ class Route:
 
 
 def route(given: str) -> Route:
-    """Read a route of the door, ``<port>:<host>:<port>``."""
-    port, host, target = given.split(":")
-    return Route(int(port), host, int(target))
+    """Read a route of the door, ``<port>:<host>:<port>``, an address in IPv6 between brackets."""
+    port, _, server = given.partition(":")
+    host, _, target = server.rpartition(":")
+    return Route(int(port), host.removeprefix("[").removesuffix("]"), int(target))
 
 
 async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:

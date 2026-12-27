@@ -666,9 +666,9 @@ describe("the screen of the risks", () => {
     // The history, from the latest, shows the probability and the severity move.
     expect(said).toContain(
       "History of the reviews Date Probability Severity State By " +
-        "02/03/2026 40% 1,250,000.00 Identified Camille Martin " +
-        "02/02/2026 25% 1,250,000.00 Identified Camille Martin " +
-        "12/01/2026 25% 1,000,000.00 Identified Camille Martin",
+        "02/03/2026 40% 1,250,000.00 Identified CM Camille Martin " +
+        "02/02/2026 25% 1,250,000.00 Identified CM Camille Martin " +
+        "12/01/2026 25% 1,000,000.00 Identified CM Camille Martin",
     );
   });
 

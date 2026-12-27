@@ -2,11 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Fixtures shared by the tests of the repository tools.
 
-The universe of the fake back takes some fifteen seconds to compute (``wftools.mockdata``), and its
-two entry points — ``mockdata.named`` and ``mockvolumes.volumes`` — recompute it at every call.
-A session generates them once (US-4830): the tests that launch the generator read that one
-generation, and the tests that change what it reads — a register, the actual costs, the fixtures —
-run it themselves, around themselves, by the fixture ``forget_generation``.
+The two entry points of the universe of the fake back — ``mockdata.named`` and
+``mockvolumes.volumes`` — recompute it at every call. The first generation of a process, the caches
+of the generator empty, takes half a minute, and the next ones some eleven seconds: ``named`` took
+26 s of a core alone, 27 to 28 s each for four processes at once, then 11 s, on a workstation of
+16 cores and 32 threads on 2026-12-27 — 147 s alone before #7502. A session generates them once
+(US-4830): the tests that launch the generator read that one generation, and the tests that change
+what it reads — a register, the actual costs, the fixtures — run it themselves, around themselves,
+by the fixture ``forget_generation``.
 """
 
 import json
@@ -49,6 +52,7 @@ TRIAL_MODULES = (
     "test_production",
     "test_production_door",
     "test_production_events",
+    "test_production_ipv6",
     "test_production_restoration",
     "test_productionport",
     "test_publication",
@@ -59,6 +63,7 @@ TRIAL_MODULES = (
     "test_supervision",
     "test_trialregistry",
     "test_upgradeknown",
+    "test_upgradeknown_postgres",
 )
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs
@@ -82,7 +87,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     they collected: each keeps the same part. One in N, rather than N runs of files, spreads the
     files that read the generator of the fake back over all the parts; the tests that run it
     themselves (``forget_generation``) are counted apart, to spread them evenly, as the heavy tests
-    of the back are (backend/tests/sharding.py). Each part pays the generator once a process.
+    of the back are (backend/tests/sharding.py).
+
+    Each process of a part that reads the fake back pays a first generation. A test that asks
+    ``forget_generation`` has the memos emptied before and after it: it runs the generator again,
+    and so does the next reader of the same process.
     """
     shard = cast("str | None", config.getoption("shard"))
     if shard is None:

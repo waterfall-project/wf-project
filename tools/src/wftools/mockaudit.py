@@ -43,7 +43,7 @@ from wftools.mockhistory import stamp
 from wftools.mockids import AUDIT_EVENTS, CORRELATIONS, hex_identifier, identifier, universe
 from wftools.mockproject import moment
 from wftools.mocktext import PAGE
-from wftools.mockwitness import AMENDMENT_MERGED, ORDER_RECEIVED, TODAY, fixture
+from wftools.mockwitness import AMENDMENT_MERGED, ORDER_RECEIVED, TODAY, actor_ref, fixture
 from wftools.mockwitnesscosts import COSTS, JOURNAL
 from wftools.mockwitnessrisks import OCCURRED, REGISTER
 
@@ -305,7 +305,7 @@ def _holder_of(permission: str) -> JsonObject:
         for each in fixture("users")["items"]
         if each["is_active"] and roles & set(each["access_role_ids"])
     ]
-    return {"kind": "user", "user_id": user["user_id"], "display_name": display_name(user)}
+    return actor_ref(user)
 
 
 def _given() -> list[Inscription]:
@@ -485,7 +485,7 @@ def import_applied_today() -> Inscription:
     user = fixture("me")
     return Inscription(
         moment(task["finished_at"]),
-        {"kind": "user", "user_id": user["user_id"], "display_name": display_name(user)},
+        actor_ref(user),
         "import_apply",
         "import",
         imported["import_id"],

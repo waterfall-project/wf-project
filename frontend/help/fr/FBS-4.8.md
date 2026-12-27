@@ -19,7 +19,7 @@ Le bandeau dit le contexte de lecture et ses filtres. Un sous-projet filtré res
 
 - Dans le bandeau, chaque filtre se lève par son lien, **Lever le filtre**.
 - **Décaler des délais de paiement**, au-dessus des coûts cumulés, les présente en décaissements ; **Retirer le décalage des délais de paiement** les ramène. Le décalage se garde dans l’adresse.
-- **Exporter en PNG** enregistre le diagramme temps/temps, la courbe en S ou les courbes de valeur acquise en image, avec le projet, la révision et la date de calcul ; quand l’écran filtre un sous-projet, l’image le nomme, ou dit, pour le suivi des jalons, qu’elle porte sur le projet entier.
+- **Exporter en PNG** enregistre l’évolution d’un indice, le diagramme temps/temps, la courbe en S ou les courbes de valeur acquise en image, avec le projet, la révision et la date de calcul ; quand l’écran filtre un sous-projet, l’image le nomme, ou dit, pour le suivi des jalons, qu’elle porte sur le projet entier.
 - **Valeurs du graphique** déplie, sous chaque graphique, ses valeurs en table.
 - Le bouton d’aide du graphique, dans l’en-tête de chaque graphique, dit ce qu’on y lit et comment c’est calculé, et renvoie à la notion de cette aide qui va plus loin.
 

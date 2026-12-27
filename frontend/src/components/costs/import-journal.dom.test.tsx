@@ -231,7 +231,7 @@ describe("the filters of the journal of the imports", () => {
     expect(screen.getByRole("textbox", { name: "Créées, du" })).toBeVisible();
   });
 
-  it("offer no filter state of their own when the address names none [US-4620]", () => {
+  it("offer no filter state of their own when the address names none", () => {
     expect(NO_IMPORT_FILTERS.actor).toBeUndefined();
     const counts: ImportCount[] = ["created_count", "rejected_count"];
     for (const count of counts) {

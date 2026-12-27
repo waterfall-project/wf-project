@@ -2,9 +2,9 @@
 
 ## What the screen shows
 
-The grid of the screen of [risk management](FBS-4.6.md): a row per risk the filter by state keeps, as the revision read holds them. The server sorts it, searches it and filters it as the address asks; the footer bears the grand total of the provisions of the risks retained. The register is read only: a risk is declared, modified and reviewed through the commands of the screen and of its detail.
+The grid of the screen of [risk management](FBS-4.6.md): a row per risk the search and the filters keep, as the revision read holds them. The server sorts it, searches it and filters it as the address asks; the footer bears the grand total of the provisions of the risks retained. The register is read only: a risk is declared, modified and reviewed through the commands of the screen and of its detail.
 
-The label of a risk is a link to its detail, which opens beside the register. The state of a risk occurred is a link to the estimate filtered on the lines that came of it, for whoever reads the estimate, or to the planning filtered on the tasks and lines that came of it, for whoever reads the planning without the estimate.
+The label of a risk is a link to its detail, which opens in a panel on the right, over the page. The state of a risk occurred is a link to the estimate filtered on the lines that came of it, for whoever reads the estimate, or to the planning filtered on the tasks and lines that came of it, for whoever reads the planning without the estimate.
 
 ## Its commands
 
@@ -14,7 +14,7 @@ The label of a risk is a link to its detail, which opens beside the register. Th
 - **Filter by trend** keeps the risks that are up, down, stable or new; a risk without a trend is kept by none.
 - **Bounds of the probability** and **Bounds of the amounts** keep, for each column of figures — probability, severity, provision, cost at occurrence, reestimated of occurred —, the risks whose value lies between a minimum and a maximum, both included; the probability is written from 0 to 1. An identified or dismissed risk, which has neither a cost at occurrence nor a reestimated amount, is kept by no bound of these two columns.
 - **Period of the last review** keeps the risks whose last review falls between two days, the end included.
-- **Not reviewed since the last marking** sets the end of that period to the day of the last marking of the project: the periodic review shows the risks whose probability has not been reviewed since. The server filters, and the totals follow.
+- **Not reviewed since the last marking**, above the bar of the register, on the right, outside the “Filters” panel, when the project has a marked revision, sets the end of that period to the day of the last marking of the project: the periodic review shows the risks whose probability has not been reviewed since. The server filters, and the totals follow.
 - **Columns** chooses the columns shown.
 - A header sorts the register by its column, the reestimated of occurred included; the cell of the matrix is not sorted. When sorting by the reestimated, the place of the risks that bear none — identified or dismissed — is the one the server sets.
 

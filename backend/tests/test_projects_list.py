@@ -232,7 +232,8 @@ def test_the_list_sorts_on_each_column_in_both_directions_and_breaks_ties_by_ide
     api: ContractClient, stage: Scene
 ) -> None:
     # The label and the code in the order of the code points, a project without code after the
-    # others in the ascending order; the state in the order of the cycle of life.
+    # others in the ascending order; the state in the order of the cycle of life; the last change
+    # by its instant.
     zeta = create(api, stage.manager, label="Zeta", code="B-2")
     alpha = create(api, stage.manager, label="alpha", code="A-1")
     beta = create(api, stage.manager, label="Beta")
@@ -260,6 +261,13 @@ def test_the_list_sorts_on_each_column_in_both_directions_and_breaks_ties_by_ide
         for i in listed(api, stage.manager, f"{every}&sort_by=state&sort_order=desc")["items"]
     ] == sorted(states, key=STATES.index, reverse=True)
     assert alpha["code"] == "A-1"
+    # Instants that follow neither the labels nor the order of creation: without a sort the list
+    # is the descending order, so the ascending one alone tells the column is read.
+    changed = [(zeta, "completed", 3), (alpha, "created", 1), (beta, "pricing", 4)]
+    for project, state, day in [*changed, (stage.project, stage.project["state"], 2)]:
+        at(stage, {**project, "state": state}, day)
+    assert order("updated_at", "asc") == ["alpha", model, "Zeta", "Beta"]
+    assert order("updated_at", "desc") == ["Beta", "Zeta", model, "alpha"]
 
 
 @pytest.mark.story("US-0920")

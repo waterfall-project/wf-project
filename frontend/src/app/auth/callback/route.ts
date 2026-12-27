@@ -38,8 +38,8 @@
  * browser, there is no workstation left to close: the browser goes on to the sign-in all the same.
  * Should the API not close them, the browser ends at least its own session at the realm.
  *
- * The realm or Redis out of reach, or the realm silent past its time, the browser is told the
- * sign-in could not be made, never a bare error (#687).
+ * The realm or Redis out of reach, or the realm silent past its time or answering by a server error
+ * (#7458), the browser is told the sign-in could not be made, never a bare error (#687).
  *
  * Nothing to return to on the fake back (`WATERFALL_AUTH=mock`), which signs nobody in.
  */

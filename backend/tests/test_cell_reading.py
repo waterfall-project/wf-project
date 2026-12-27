@@ -38,9 +38,11 @@ ENTRIES: list[dict[str, Any]] = CORPUS["entries"]
 # 2026-12-31 in Arabic-Indic digits, which a Unicode digit class matches (#4363).
 ARABIC_DAY = "".join(chr(0x0660 + int(each)) if each != "-" else each for each in "2026-12-31")
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
+# The labels of the enumerations alone, each file by its whole name: the other texts of the front
+# do not wake the tests of the back (tools/tests/test_front_messages.py, US-5580).
 CATALOGUES = {
-    language: json.loads((FRONT / "messages" / f"{language}.json").read_text())["enums"]
-    for language in ("fr", "en")
+    "fr": json.loads((FRONT / "messages/enums.fr.json").read_text())["enums"],
+    "en": json.loads((FRONT / "messages/enums.en.json").read_text())["enums"],
 }
 KINDS = {"decimal", "money", "integer", "duration", "date"}
 

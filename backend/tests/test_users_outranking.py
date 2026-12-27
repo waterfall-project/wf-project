@@ -385,6 +385,12 @@ def test_the_link_and_the_invitation_of_an_account_that_outranks_the_caller_say_
     assert listed[str(noe)] == unavailable("holds_account_permissions")
     gone = client.get(f"{USERS}/{paul}", headers=headers).json()["available_commands"]
     assert commands(gone) == unavailable("holds_account_permissions", "is_active_account")
+    # The table keeps the active accounts alone unless asked for more: the deactivated one is left
+    # out of it, then listed with the same conditions once asked for.
+    assert str(paul) not in listed
+    table = client.get(f"{USERS}?include_inactive=true", headers=headers).json()["items"]
+    listed = {each["user_id"]: commands(each["available_commands"]) for each in table}
+    assert listed[str(paul)] == unavailable("holds_account_permissions", "is_active_account")
 
 
 @pytest.mark.parametrize("ask", LINK_ASKS, ids=ASK_IDS[:2])
@@ -432,7 +438,13 @@ def test_the_link_and_the_invitation_of_an_account_not_local_or_anonymised_are_n
     assert commands(one["available_commands"]) == []
     table = client.get(USERS, headers=headers).json()["items"]
     listed = {each["user_id"]: commands(each["available_commands"]) for each in table}
-    assert listed.get(str(gone), []) == []
+    if kind == "anonymised":
+        # The table keeps the active accounts alone unless asked for more: an anonymised one,
+        # deactivated for good, is left out of it, and listed once the deactivated are asked for.
+        assert str(gone) not in listed
+        table = client.get(f"{USERS}?include_inactive=true", headers=headers).json()["items"]
+        listed = {each["user_id"]: commands(each["available_commands"]) for each in table}
+    assert listed[str(gone)] == []
 
 
 @pytest.mark.parametrize("caller_permissions", [("users.read",)])

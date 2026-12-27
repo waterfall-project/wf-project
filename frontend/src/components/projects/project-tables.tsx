@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { components } from "@/api/generated/schema";
-import { KeptName } from "@/components/account/anonymized-name";
+import { ActorAccount } from "@/components/account/avatar-name";
 import { LocalTime } from "@/components/local-time";
 import { ProjectStateBadge } from "@/components/projects/project-state-badge";
 import { SectionCard, type SectionCardProps } from "@/components/shell/section-card";
@@ -101,20 +101,19 @@ export function ListTable({
 }
 
 /**
- * Who made a transition: the name of their account — the neutral label for an account anonymised
- * since (WF-ADM-0060) —, or an automatic process of the platform.
+ * Who made a write: their account, its avatar before its name — the neutral label for an account
+ * anonymised since (WF-ADM-0060) —, or an automatic process of the platform, which has no avatar.
  */
 export function Actor({ actor }: { readonly actor: StateTransition["actor"] }) {
   const t = useTranslations("enums.ActorRef.kind");
+  if (actor.kind === "user" && actor.display_name !== undefined) {
+    return <ActorAccount actor={actor} name={actor.display_name} />;
+  }
   const Icon = actor.kind === "platform" ? Bot : User;
   return (
     <span className="inline-flex items-center gap-1.5">
       <Icon aria-hidden="true" className={ICON} />
-      {actor.kind === "user" && actor.display_name !== undefined ? (
-        <KeptName name={actor.display_name} />
-      ) : (
-        t(actor.kind)
-      )}
+      {t(actor.kind)}
     </span>
   );
 }

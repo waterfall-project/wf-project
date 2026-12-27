@@ -148,6 +148,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the passage, print the report, write its JSON if asked; never fails on a duration."""
     arguments = _parser().parse_args(argv)
     parts = arguments.only or PARTS
+    # Before measuring: a report whose folder lacks, as in a new worktree, would be lost (#7334).
+    if arguments.json is not None:
+        arguments.json.parent.mkdir(parents=True, exist_ok=True)
     try:
         address = address_from_environment()
         target = locate(database_of(address))

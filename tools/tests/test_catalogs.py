@@ -4,7 +4,7 @@
 
 import json
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -45,13 +45,40 @@ def with_key(catalogue: dict[str, object], group: str, name: str) -> dict[str, o
     return extended
 
 
+def command(bundle: Path, *catalogues: list[Path]) -> list[str]:
+    """Return the arguments of the command, for the files each catalogue is written in."""
+    given = [each for files in catalogues for each in ("--catalogue", *map(str, files))]
+    return [str(bundle), *given]
+
+
+def run_split(tmp_path: Path, files: dict[str, object]) -> int:
+    """Write a contract and each catalogue in two files, and run the command as the Makefile."""
+    bundle = tmp_path / "bundle.json"
+    bundle.write_text(json.dumps(CONTRACT), encoding="utf-8")
+    for name, content in files.items():
+        text = content if isinstance(content, str) else json.dumps(content)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    fr, en = ([tmp_path / f"{lang}.json", tmp_path / f"enums.{lang}.json"] for lang in ("fr", "en"))
+    return catalogs.main(command(bundle, fr, en))
+
+
+def split() -> dict[str, Any]:
+    """Return the twins as the front writes them, their enums in a file of their own."""
+    files: dict[str, Any] = {}
+    for language in ("fr", "en"):
+        texts = json.loads(json.dumps(TWIN))
+        files[f"enums.{language}.json"] = {"enums": texts.pop("enums")}
+        files[f"{language}.json"] = texts
+    return files
+
+
 def run(tmp_path: Path, fr: object, en: object) -> int:
     """Write a contract and two catalogues, and run the command on them."""
     bundle, reference, twin = tmp_path / "bundle.json", tmp_path / "fr.json", tmp_path / "en.json"
     bundle.write_text(json.dumps(CONTRACT), encoding="utf-8")
     reference.write_text(json.dumps(fr), encoding="utf-8")
     twin.write_text(json.dumps(en), encoding="utf-8")
-    return catalogs.main([str(bundle), str(reference), str(twin)])
+    return catalogs.main(command(bundle, [reference], [twin]))
 
 
 def keys_of(schema: object, name: str = "Schema") -> set[str]:
@@ -79,21 +106,23 @@ def test_twin_catalogues_that_cover_the_contract_pass(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert run(tmp_path, TWIN, TWIN) == 0
-    assert capsys.readouterr().out == "2 catalogues, twins; 5 coded values covered\n"
+    assert capsys.readouterr().out == "2 catalogues in 2 files, twins; 5 coded values covered\n"
 
 
 @pytest.mark.requirement("WF-QUA-0070-A")
 def test_a_key_is_compared_down_to_its_leaf() -> None:
     fr = {"app": {"name": "Waterfall", "tagline": "Devis"}}
     en = {"app": {"name": "Waterfall"}}
-    assert catalogs.problems({}, {"fr": fr, "en": en}) == ["en: missing app.tagline, which fr has"]
+    assert catalogs.problems({}, [{"fr": fr}, {"en": en}]) == [
+        "en: missing app.tagline, which fr has"
+    ]
 
 
 def test_every_value_the_contract_codes_needs_its_key_in_every_catalogue() -> None:
     lacking = json.loads(json.dumps(TWIN))
     del lacking["enums"]["ProjectState"]["in_progress"]
     del lacking["errors"]
-    assert catalogs.problems(CONTRACT, {"fr": lacking, "en": lacking}) == [
+    assert catalogs.problems(CONTRACT, [{"fr": lacking}, {"en": lacking}]) == [
         "fr: missing enums.ProjectState.in_progress, a value the contract codes",
         "fr: missing errors.NOT_FOUND, a value the contract codes",
         "en: missing enums.ProjectState.in_progress, a value the contract codes",
@@ -104,20 +133,20 @@ def test_every_value_the_contract_codes_needs_its_key_in_every_catalogue() -> No
 def test_a_coded_key_one_catalogue_lacks_is_reported_once() -> None:
     lacking = json.loads(json.dumps(TWIN))
     del lacking["permissions"]
-    assert catalogs.problems(CONTRACT, {"fr": TWIN, "en": lacking}) == [
+    assert catalogs.problems(CONTRACT, [{"fr": TWIN}, {"en": lacking}]) == [
         "en: missing permissions.users.read, a value the contract codes"
     ]
 
 
 def test_a_coded_key_the_contract_no_longer_has_is_refused_without_asking_its_twin() -> None:
     orphan = with_key(TWIN, "errors", "WITHDRAWN")
-    assert catalogs.problems(CONTRACT, {"fr": orphan, "en": TWIN}) == [
+    assert catalogs.problems(CONTRACT, [{"fr": orphan}, {"en": TWIN}]) == [
         "fr: errors.WITHDRAWN matches no value the contract codes"
     ]
 
 
 def test_the_texts_of_the_interface_are_the_front_s_own() -> None:
-    assert catalogs.problems(CONTRACT, {"fr": TWIN, "en": TWIN}) == []
+    assert catalogs.problems(CONTRACT, [{"fr": TWIN}, {"en": TWIN}]) == []
 
 
 def test_a_named_enumeration_is_keyed_by_its_schema_and_value() -> None:
@@ -209,14 +238,14 @@ def test_a_faulty_leaf_keeps_its_key() -> None:
 def test_an_empty_text_is_reported_once_and_not_as_missing() -> None:
     empty = json.loads(json.dumps(TWIN))
     empty["errors"]["NOT_FOUND"] = ""
-    assert catalogs.problems(CONTRACT, {"fr": empty, "en": TWIN}) == [
+    assert catalogs.problems(CONTRACT, [{"fr": empty}, {"en": TWIN}]) == [
         "fr: errors.NOT_FOUND is not a non-empty text"
     ]
 
 
 def test_a_level_with_a_dot_is_reported_once_and_not_as_missing() -> None:
     fr = {"app": {"name": "Waterfall"}}
-    assert catalogs.problems({}, {"fr": {"app.name": "Waterfall"}, "en": fr}) == [
+    assert catalogs.problems({}, [{"fr": {"app.name": "Waterfall"}}, {"en": fr}]) == [
         "fr: app.name: a level empty or with a dot, which next-intl misreads"
     ]
 
@@ -232,7 +261,7 @@ def test_a_key_written_twice_fails_the_command(
     bundle, fr = tmp_path / "bundle.json", tmp_path / "fr.json"
     bundle.write_text("{}", encoding="utf-8")
     fr.write_text('{"app": "A", "app": "B"}', encoding="utf-8")
-    assert catalogs.main([str(bundle), str(fr), str(fr)]) == 1
+    assert catalogs.main(command(bundle, [fr], [fr])) == 1
     assert capsys.readouterr().err.startswith(f"{fr}: app is written more than once\n")
 
 
@@ -284,13 +313,13 @@ def test_the_arguments_of_a_message_are_the_names_that_open_its_braces(
     ],
 )
 def test_a_text_uses_the_same_arguments_in_every_catalogue(fr: str, en: str, fault: str) -> None:
-    assert catalogs.problems({}, {"fr": {"app": {"lines": fr}}, "en": {"app": {"lines": en}}}) == [
-        fault
-    ]
+    assert catalogs.problems(
+        {}, [{"fr": {"app": {"lines": fr}}}, {"en": {"app": {"lines": en}}}]
+    ) == [fault]
 
 
 def test_a_fault_of_shape_names_its_catalogue() -> None:
-    assert catalogs.problems({}, {"fr": {"app": {"name": ""}}}) == [
+    assert catalogs.problems({}, [{"fr": {"app": {"name": ""}}}]) == [
         "fr: app.name is not a non-empty text"
     ]
 
@@ -365,7 +394,7 @@ def test_a_fault_of_the_contract_fails_the_check() -> None:
     contract: dict[str, object] = {
         "paths": {"/w": {"get": {"parameters": [{"name": "basis", "schema": {"enum": ["a"]}}]}}}
     }
-    assert catalogs.problems(contract, {"fr": TWIN})[0].startswith("contract: GET /w: ")
+    assert catalogs.problems(contract, [{"fr": TWIN}])[0].startswith("contract: GET /w: ")
 
 
 def test_a_catalogue_that_is_not_json_fails_and_is_named(
@@ -374,7 +403,7 @@ def test_a_catalogue_that_is_not_json_fails_and_is_named(
     bundle, broken = tmp_path / "bundle.json", tmp_path / "fr.json"
     bundle.write_text(json.dumps(CONTRACT), encoding="utf-8")
     broken.write_text("{", encoding="utf-8")
-    assert catalogs.main([str(bundle), str(broken), str(broken)]) == 1
+    assert catalogs.main(command(bundle, [broken], [broken])) == 1
     assert capsys.readouterr().err.startswith(f"{broken}: not readable as JSON: ")
 
 
@@ -382,7 +411,7 @@ def test_a_missing_bundle_fails_and_is_named(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     missing = tmp_path / "bundle.json"
-    assert catalogs.main([str(missing), str(missing), str(missing)]) == 1
+    assert catalogs.main(command(missing, [missing], [missing])) == 1
     assert capsys.readouterr().err.startswith(f"{missing}: not readable as JSON: ")
 
 
@@ -392,7 +421,7 @@ def test_a_bundle_that_is_not_an_object_fails_with_a_message(
     bundle, fr = tmp_path / "bundle.json", tmp_path / "fr.json"
     bundle.write_text("[]", encoding="utf-8")
     fr.write_text(json.dumps(TWIN), encoding="utf-8")
-    assert catalogs.main([str(bundle), str(fr), str(fr)]) == 1
+    assert catalogs.main(command(bundle, [fr], [fr])) == 1
     assert capsys.readouterr().err == f"{bundle}: not a contract, which is a JSON object\n"
 
 
@@ -417,20 +446,137 @@ def test_the_chain_runs_the_check_of_the_catalogues() -> None:
     assert "catalogs" in prerequisites("check-front-static")
     recipe = re.search(r"^catalogs:.*\n((?:\t.*\n)+)", makefile, re.MULTILINE)
     assert recipe is not None
-    command = (
-        "@$(WFTOOLS).catalogs $(JSON_BUNDLE) $(FRONT)/messages/fr.json $(FRONT)/messages/en.json"
-    )
-    assert f"\t{command}\n" in recipe.group(1)
+    # The four files, in two catalogues, the French one the reference.
+    assert (
+        "\t@$(WFTOOLS).catalogs $(JSON_BUNDLE) \\\n"
+        "\t\t--catalogue $(FRONT)/messages/fr.json $(FRONT)/messages/enums.fr.json \\\n"
+        "\t\t--catalogue $(FRONT)/messages/en.json $(FRONT)/messages/enums.en.json\n"
+    ) in recipe.group(1)
     workflow = (REPOSITORY / ".github/workflows/front.yml").read_text(encoding="utf-8")
     assert "run: make check-front-static\n" in workflow
+
+
+@pytest.mark.story("US-5580")
+def test_catalogues_written_in_two_files_are_checked_whole(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_split(tmp_path, split()) == 0
+    expected = "2 catalogues in 4 files, twins; 5 coded values covered\n"
+    assert capsys.readouterr().out == expected
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("language", ["fr", "en"])
+def test_an_enum_one_language_lacks_is_missing_from_its_file_of_enums(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], language: str
+) -> None:
+    files = split()
+    del files[f"enums.{language}.json"]["enums"]["ProjectState"]["in_progress"]
+    assert run_split(tmp_path, files) == 1
+    assert capsys.readouterr().err.startswith(
+        f"{tmp_path}/enums.{language}.json: missing enums.ProjectState.in_progress, "
+        "a value the contract codes\n  each key"
+    )
+
+
+@pytest.mark.story("US-5580")
+def test_an_orphan_enum_is_named_in_its_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    files = split()
+    files["enums.en.json"]["enums"]["ProjectState"]["withdrawn"] = "Withdrawn"
+    assert run_split(tmp_path, files) == 1
+    assert capsys.readouterr().err.startswith(
+        f"{tmp_path}/enums.en.json: enums.ProjectState.withdrawn matches no value the contract "
+        "codes\n  each key"
+    )
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("texts", ["same", "other"])
+def test_a_namespace_in_two_files_of_a_language_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], texts: str
+) -> None:
+    # Whether the key is in both or the texts are shared out between the two, the front reads the
+    # namespace of the last file alone: assembled leaf by leaf, the second case would pass.
+    files = split()
+    states = files["enums.fr.json"]["enums"]
+    files["fr.json"]["enums"] = (
+        {"ProjectState": states["ProjectState"]}
+        if texts == "same"
+        else {"ProjectState": states.pop("ProjectState")}
+    )
+    assert run_split(tmp_path, files) == 1
+    error = capsys.readouterr().err
+    assert error.startswith(
+        f"{tmp_path}/enums.fr.json: enums is also in {tmp_path}/fr.json, whose texts the front "
+        "would not read: a namespace goes into one file\n"
+    )
+    lost = f"{tmp_path}/enums.fr.json: missing enums.ProjectState.created, "
+    assert (lost in error) == (texts == "other")
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("name", ["fr.json", "enums.en.json"])
+def test_a_key_written_twice_in_either_file_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str
+) -> None:
+    files = split()
+    namespace = next(iter(files[name]))
+    group = json.dumps(files[name][namespace])
+    files[name] = json.dumps(files[name])[:-1] + f', "{namespace}": {group}}}'
+    assert run_split(tmp_path, files) == 1
+    error = capsys.readouterr().err
+    assert error.startswith(f"{tmp_path}/{name}: {namespace} is written more than once\n  each key")
+
+
+@pytest.mark.story("US-5580")
+def test_the_arguments_and_the_empty_texts_of_the_enums_are_checked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    files = split()
+    files["enums.en.json"]["enums"]["ProjectState"] = {"created": "", "in_progress": "Since {day}"}
+    assert run_split(tmp_path, files) == 1
+    assert capsys.readouterr().err.startswith(
+        f"{tmp_path}/enums.en.json: enums.ProjectState.created is not a non-empty text\n"
+        f"{tmp_path}/enums.en.json: enums.ProjectState.in_progress uses the arguments {{day}}, "
+        f"{tmp_path}/enums.fr.json {{}}\n  each key"
+    )
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("forgotten", [["fr"], ["en"], ["fr", "en"]])
+def test_a_file_of_enums_left_out_of_the_command_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], forgotten: list[str]
+) -> None:
+    assert run_split(tmp_path, split()) == 0
+    given = [
+        [tmp_path / f"{language}.json"]
+        + ([] if language in forgotten else [tmp_path / f"enums.{language}.json"])
+        for language in ("fr", "en")
+    ]
+    assert catalogs.main(command(tmp_path / "bundle.json", *given)) == 1
+    error = capsys.readouterr().err
+    for language in forgotten:
+        assert f"{tmp_path}/{language}.json: missing enums.ProjectState.created, a value" in error
+
+
+@pytest.mark.story("US-5580")
+def test_a_file_of_enums_that_is_not_there_fails_and_is_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    files = split()
+    del files["enums.en.json"]
+    assert run_split(tmp_path, files) == 1
+    assert capsys.readouterr().err.startswith(f"{tmp_path}/enums.en.json: not readable as JSON: ")
 
 
 def test_without_catalogues_the_problems_are_those_of_the_contract() -> None:
     contract: dict[str, object] = {
         "paths": {"/w": {"get": {"parameters": [{"name": "basis", "schema": {"enum": ["a"]}}]}}}
     }
-    assert catalogs.problems({}, {}) == []
-    assert [problem[:17] for problem in catalogs.problems(contract, {})] == ["contract: GET /w:"]
+    assert catalogs.problems({}, []) == []
+    assert [problem[:17] for problem in catalogs.problems(contract, [])] == ["contract: GET /w:"]
 
 
 @pytest.mark.requirement("WF-QUA-0070-A")
@@ -440,7 +586,7 @@ def test_a_single_catalogue_has_no_twin_and_fails(
     bundle, fr = tmp_path / "bundle.json", tmp_path / "fr.json"
     bundle.write_text(json.dumps(CONTRACT), encoding="utf-8")
     fr.write_text(json.dumps(TWIN), encoding="utf-8")
-    assert catalogs.main([str(bundle), str(fr)]) == 1
+    assert catalogs.main(command(bundle, [fr])) == 1
     assert capsys.readouterr().err == "at least two catalogues: the reference, then its twins\n"
 
 

@@ -145,7 +145,7 @@ describe("the journal of audit", () => {
     const shown = rows(page);
     expect(shown[0]).toBe("Date Auteur Action Nature de l’objet Objet Projet Corrélation");
     expect(shown[1]).toBe(
-      "Camille Martin Application d’un import Import : Coûts réels Import couts-reels-2026-05.xlsx PRJ-001 · Modernisation du poste de commande 01926f3a-7c00-7000-8000-000800000041",
+      "CM Camille Martin Application d’un import Import : Coûts réels Import couts-reels-2026-05.xlsx PRJ-001 · Modernisation du poste de commande 01926f3a-7c00-7000-8000-000800000041",
     );
     // A backup of the platform: no label, named by its nature, never by its identifier; no project.
     expect(shown[2]).toBe(

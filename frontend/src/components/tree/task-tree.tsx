@@ -21,9 +21,12 @@
  * colour, the project too (`ColourCommand`, the one of the timelines); unavailable without a
  * selection. The colours are kept in the preferences of the user, by project and by the lineage of
  * the task (`TaskTreePreferences`): a colour kept for a task the tree does not draw is not shown,
- * and kept — the tree draws a depth of it —, and a colour refused by the service leaves the screen
- * (`useKeptColours`). The label of a task coloured is written in the ink that reads on its colour
- * (`labelInk`, contrast AA), as in a timeline and in the image.
+ * and kept — the tree draws a depth of it — until the service withdraws that of a task no revision
+ * of the project holds any more: the tree takes the colours the answer of a write gives. How many
+ * are kept is judged by the service alone, after that (US-5500); a colour it refuses leaves the
+ * screen, and the sentence that said it given with it (`useAnsweredColours`). The label of a task
+ * coloured is written in the ink that reads on its colour (`labelInk`, contrast AA), as in a
+ * timeline and in the image.
  */
 "use client";
 
@@ -34,6 +37,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -43,17 +47,18 @@ import {
 
 import type { components } from "@/api/generated/schema";
 import { updateTaskTreePreferences } from "@/api/actions/preferences";
+import type { Dated } from "@/api/problem";
 import { ColourCommand, useColours } from "@/components/colours/colour-command";
 import type { Colors } from "@/components/colours/colours";
-import { useKeptColours } from "@/components/colours/kept-colours";
+import { useAnsweredColours } from "@/components/colours/kept-colours";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
-import { useKeptWriter } from "@/components/grid/settings";
+import { type KeptWrite, useKeptWriter } from "@/components/grid/settings";
 import { ColorFill } from "@/components/ui/color-swatch";
 import { cn } from "@/components/ui/utils";
 
 import type { TreeNode } from "./summaries";
-import { PROJECT_KEY, TREE_COLORS, taskTreePreferences } from "./tree-colours";
+import { PROJECT_KEY, taskTreePreferences } from "./tree-colours";
 
 /** What the account keeps of the task tree of a project: its colours. */
 type TaskTreePreferences = components["schemas"]["TaskTreePreferences"];
@@ -276,16 +281,33 @@ export function TaskTree({
   // Where a range of the selection starts: the item last clicked, or added by Space.
   const [anchor, setAnchor] = useState<string>();
   // What was said last, counted: the same sentence said twice is replaced in the live region.
-  const [message, setMessage] = useState<{ readonly text: string; readonly count: number }>();
-  const say = (text: string) => {
-    setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
+  // `gives`: it says colours given or taken away, which holds only until the service refuses them.
+  const [message, setMessage] = useState<{
+    readonly text: string;
+    readonly count: number;
+    readonly gives: boolean;
+  }>();
+  const say = (text: string, gives = false) => {
+    setMessage((last) => ({ text, count: (last?.count ?? 0) + 1, gives }));
   };
-  const { colours, setColours, settled, reread } = useKeptColours(colors);
-  const writer = useKeptWriter<TaskTreePreferences | null>(
-    projectId,
-    updateTaskTreePreferences,
-    settled,
+  const { colours, setColours, settled: coloursEnded, reread } = useAnsweredColours(colors);
+  const settled = useCallback(
+    (
+      sent: TaskTreePreferences | null,
+      result: Dated<TaskTreePreferences | null>,
+      write: KeptWrite,
+    ) => {
+      coloursEnded(sent, result, write);
+      // A write lost once it left may have been done: what was said of it may hold.
+      const refused =
+        result.kind !== "done" && !(result.kind === "unreachable" && result.sent === true);
+      if (refused && write.order === write.latest && write.idle) {
+        setMessage((last) => (last?.gives === true ? undefined : last));
+      }
+    },
+    [coloursEnded],
   );
+  const writer = useKeptWriter(projectId, updateTaskTreePreferences, settled);
   // The colours of the page read anew, the nodes or the colours of which are then new objects.
   const { pending } = writer;
   useEffect(() => {
@@ -298,8 +320,7 @@ export function TaskTree({
     reachable: items,
     active: undefined,
     keeps: "kept",
-    bound: TREE_COLORS,
-    full: t("colorsFull"),
+    limit: undefined,
     say,
     record: (next) => {
       writer.record(taskTreePreferences(next));

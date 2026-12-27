@@ -203,7 +203,8 @@ un même test. Une instabilité ne se rejoue donc pas en silence.
   `#n` de sa ligne), `ADD_US=<US-nnnn> AFTER=<US-mmmm> [US_ISSUE=<n>] [FIRST_LOT=<Ln>]
   [LOT_ISSUE=<n>] [DEPENDS=…] [NOT_WITH=…] [MODEL=…]` (la ligne d'une US nouvelle, sous la dernière
   de `AFTER`, son premier lot sur la même ligne, `lot unique` sans `FIRST_LOT` ; `LOT_ISSUE` ne va qu'avec `FIRST_LOT`), `REPLACE_DEPENDENCY='<ancien>=<nouveau>'`, `US=<identifiant> STATUS=…` ou
-  `FINDING=<n> ATTACHED=… DECISION=…`, qui relit le corps sous un verrou du poste juste avant
+  `FINDING=<n> ATTACHED=… DECISION=…` — `FINDING=<n> REMOVE=1` retirant la ligne d'un constat de
+  « Constats ouverts » —, qui relit le corps sous un verrou du poste juste avant
   de l'écrire et ne change que la ligne demandée (guide, « Commandes »). Le cadreur, qui écrit le
   tableau pour la première fois, l'écrit lui-même ; ensuite, `make tracking`.
 - **Un lot ne laisse rien derrière lui** (#1444). Après la fusion de sa pull request, l'agent de

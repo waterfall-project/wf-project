@@ -239,6 +239,7 @@ def test_a_row_that_breaks_a_check_stops_the_migration_which_runs_again_once_it_
 
 
 @pytest.mark.story("US-4470")
+@pytest.mark.heavy
 def test_the_migration_goes_through_on_a_database_the_witness_is_loaded_on(
     witness_loaded: Database, owner: Engine
 ) -> None:

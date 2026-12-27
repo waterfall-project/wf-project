@@ -280,12 +280,13 @@ export interface KeptWrite {
  * Record the preferences of one key — a grid, a chart — with the action that writes them: after a
  * pause, or once the page is shown, the outcome of the last write alone being told. `settled`,
  * which must be stable, hears each write end — every one, in the order they end, the earlier ones
- * too —, with what it sent and its rank (`KeptWrite`).
+ * too —, with what it sent and its rank (`KeptWrite`); an accepted one bears what the action gives
+ * back of the answer (`A`), nothing for most.
  */
-export function useKeptWriter<P>(
+export function useKeptWriter<P, A = null>(
   grid: string,
-  write: (key: string, preferences: P) => Promise<Dated>,
-  settled?: (sent: P, result: Dated, write: KeptWrite) => void,
+  write: (key: string, preferences: P) => Promise<Dated<A>>,
+  settled?: (sent: P, result: Dated<A>, write: KeptWrite) => void,
 ): KeptWriter<P> {
   const [outcome, setOutcome] = useState<Settled>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

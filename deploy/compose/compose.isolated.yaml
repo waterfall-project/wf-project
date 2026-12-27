@@ -92,6 +92,9 @@ services:
   caddy:
     <<: *resolved
     ports: !reset []
+    # Not on door, which has a way out: the relay stands there in its place.
+    networks:
+      door: !reset null
   storage:
     <<: *sink
     dns: ["${WATERFALL_ISOLATED_NETWORK:-10.213}.2.53"]
@@ -182,5 +185,5 @@ networks:
     ipam:
       config:
         - subnet: ${WATERFALL_ISOLATED_NETWORK:-10.213}.2.0/24
-  # The way in of the users: the door alone joins it.
+  # The way in of the users: the door alone joins it, in the place of Caddy.
   door: {}

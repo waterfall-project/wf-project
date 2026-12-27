@@ -75,8 +75,9 @@
  * WF-QUA-0050-A, `e2e/service/`'s and the shared ones of `e2e/` — on the Compose of production of
  * the images of a version, the reference set restored on it (`make e2e-release`, US-2990): no
  * server is started, the platform is up already. The paths go through its door, Caddy, as a user
- * does — the `baseURL` —, at `waterfall.localhost`, which the browser resolves at the loopback and
- * whose certificate, of the authority of Caddy, it accepts by its key alone; the preparation and
+ * does — the `baseURL` —, at `waterfall.localhost`, which the browser and the API client of
+ * Playwright (`e2e/door-name.ts`) resolve at the loopback and whose certificate, of the authority
+ * of Caddy, the browser accepts by its key alone; the preparation and
  * the guard of the contract use the accesses `compose.paths.yaml` adds (`e2e/service/realm.ts`).
  * The administrator of the restored set is given the password of the paths first, as for
  * `reference`.
@@ -97,6 +98,7 @@ import { availableParallelism } from "node:os";
 
 import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test";
 
+import { resolveAt } from "./e2e/door-name";
 import { lastLogged } from "./e2e/service/proxy-log";
 
 type Project = NonNullable<PlaywrightTestConfig["projects"]>[number];
@@ -314,6 +316,12 @@ const DOOR = PLAYS_RELEASE
       ],
     }
   : undefined;
+// The API client of Playwright, which reads no argument of the browser, finds the door as it does:
+// in this process and in each worker, which loads this file again. The client of a context of the
+// browser runs beside the browser: `e2e-run-server` (Makefile) does the same there (#7342).
+if (PLAYS_RELEASE) {
+  resolveAt(released("E2E_RELEASE_DOMAIN"), released("E2E_RELEASE_RESOLVE"));
+}
 // From the root of the repository, where `make -C ..` runs; ignored by git.
 const MOCK_SPEC = "frontend/.e2e/waterfall.mock.json";
 const MEASURES = /(opening|departure)\.spec\.ts$/;

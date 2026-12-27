@@ -28,7 +28,7 @@ from test_grafanalive import certificates, production, substituted, trust
 from test_grafanalive import image as grafana_image
 from test_supervision import services
 
-from wftools import REPOSITORY, egress
+from wftools import REPOSITORY, egress, retried
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -237,10 +237,15 @@ class Network:
     def start(self) -> None:
         created = docker("network", "create", "--internal", self.name)
         assert created.returncode == 0, created.stderr
+        # Pulled with further attempts, which `docker run` has none of (#7533); held locally, the
+        # registry is not asked.
+        image = image_of(ISOLATED, "egress-sink")
+        if docker("image", "inspect", image).returncode != 0:
+            assert retried.main(["--", "docker", "pull", image]) == 0
         sink = self.run(
             "sink",
             *("--user", "65534:65534", "--volume", f"{EGRESS}:/opt/egress.py:ro"),
-            image_of(ISOLATED, "egress-sink"),
+            image,
             *("python", "/opt/egress.py", "sink"),
             resolved=False,
         )
@@ -291,6 +296,35 @@ def network() -> Iterator[Network]:
         yield made
     finally:
         made.remove()
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("held", [False, True], ids=["absent", "held"])
+def test_the_image_of_the_sink_is_pulled_with_further_attempts_before_it_is_run(
+    monkeypatch: pytest.MonkeyPatch, *, held: bool
+) -> None:
+    # #7533: the pull of `docker run` has no further attempt; no daemon is asked here.
+    played: list[tuple[str, ...]] = []
+
+    def fake(*arguments: str) -> subprocess.CompletedProcess[str]:
+        played.append(arguments)
+        missing = arguments[:2] == ("image", "inspect") and not held
+        said = "the sink answers on 53" if arguments[0] == "logs" else ""
+        return subprocess.CompletedProcess(list(arguments), int(missing), said, "")
+
+    def pulled(arguments: list[str]) -> int:
+        played.append(tuple(arguments[1:]))
+        return 0
+
+    monkeypatch.setitem(globals(), "docker", fake)
+    monkeypatch.setattr(retried, "main", pulled)
+    Network().start()
+    image = image_of(ISOLATED, "egress-sink")
+    verbs = [command[:2] for command in played]
+    run = verbs.index(("run", "--detach"))
+    assert image in played[run]
+    pull = ("docker", "pull", image)
+    assert [command for command in played[:run] if command == pull] == ([] if held else [pull])
 
 
 @NO_DAEMON

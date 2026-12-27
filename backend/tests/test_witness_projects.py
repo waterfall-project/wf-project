@@ -509,6 +509,7 @@ def test_a_chronology_that_strays_from_its_model_or_the_description_stops_the_co
 
 
 @pytest.mark.requirement("WF-QUA-0040-A")
+@pytest.mark.heavy
 def test_a_designation_that_is_not_refused_stops_the_command(
     monkeypatch: pytest.MonkeyPatch,
     witness: Database,

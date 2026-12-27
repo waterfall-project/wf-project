@@ -960,7 +960,13 @@ def test_the_role_alix_moreau_changed_names_her_until_her_account_is_anonymised(
     [anonymised] = fixture("access_roles_updated_by_anonymized")
     for read, name in ((named, "Alix Moreau"), (anonymised, None)):
         author = read["audit"]["updated_by"]
-        assert author == {"kind": "user", "user_id": alix["user_id"], "display_name": name}
+        assert author == {
+            "kind": "user",
+            "user_id": alix["user_id"],
+            "display_name": name,
+            "has_avatar": alix["has_avatar"],
+            "avatar_version": alix["avatar_version"],
+        }
         # Changed while she was active: after her creation, before her deactivation.
         changed = read["audit"]["updated_at"]
         assert alix["audit"]["created_at"] < changed < alix["audit"]["updated_at"]

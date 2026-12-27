@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The user who comes in IPv6 from another machine, as the chain tries the production platform
+# (US-5600, wftools.productionipv6): given after compose.prod.yaml. Not for an installation.
+#
+# The client is on no network of Docker: the trial links it to the host by a pair of virtual
+# interfaces, fd57:5600::1 on the host, fd57:5600::2 in the container, once it is started. It relays
+# what the trial sends it to the port of HTTPS of the host, byte for byte, the TLS included: the
+# connection the platform receives comes from fd57:5600::2, an address that is neither the loopback
+# nor the host's.
+services:
+  ipv6-client:
+    image: ${WATERFALL_MIRROR:-}python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+    # The port of the platform, which its address carries, is the client's too.
+    command: ["python", "/opt/egress.py", "door", "${WATERFALL_HTTPS_PORT:-443}:[fd57:5600::1]:${WATERFALL_HTTPS_PORT:-443}"]
+    user: "65534:65534"
+    read_only: true
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ../../tools/src/wftools/egress.py:/opt/egress.py:ro
+    network_mode: none
+    # Docker turns IPv6 off in a container without a network that has it.
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "0"
+      net.ipv6.conf.default.disable_ipv6: "0"
+      net.ipv4.ip_unprivileged_port_start: "0"
+    healthcheck:
+      test: ["CMD", "python", "/opt/egress.py", "probe", "${WATERFALL_HTTPS_PORT:-443}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

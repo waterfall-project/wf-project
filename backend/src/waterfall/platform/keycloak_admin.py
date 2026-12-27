@@ -174,6 +174,17 @@ class RealmAccount:
 
 
 @dataclass(frozen=True, slots=True)
+class Synchronization:
+    """What the realm said of the directories it was asked to synchronise."""
+
+    # How many entries it says it failed to synchronise, over every directory (#917).
+    failed: int
+    # The names of the directories that gave it nobody: none added, updated nor failed. It says no
+    # more of one it cannot reach, or that refuses its bind, than of one that is empty (#7541).
+    empty: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class PasswordLink:
     """A link that sets the password of a local account, and when it stops being valid.
 
@@ -200,6 +211,11 @@ class LocalIdentity:
 def _text(document: Mapping[str, Any], name: str) -> str:
     value = document.get(name)
     return value if isinstance(value, str) else ""
+
+
+def _count(document: Mapping[str, Any], name: str) -> int:
+    value = document.get(name)
+    return value if isinstance(value, int) else 0
 
 
 def _enabled(document: Mapping[str, Any]) -> bool:
@@ -353,13 +369,17 @@ class KeycloakAdmin:
         expect(written, HTTPStatus.NO_CONTENT)
         return True
 
-    def synchronize_directories(self) -> int:
+    def synchronize_directories(self) -> Synchronization:
         """Have the realm read again, whole, each directory it federates and has enabled.
 
         A person the directory no longer holds is then no longer an account of the realm. Give how
-        many entries the realm says it failed to synchronise, over every directory (#917).
+        many entries the realm says it failed to synchronise, over every directory (#917), and
+        which directories gave it nobody (#7541): one unreachable, one whose bind is refused and
+        one emptied alike, all answered 200, and one whose synchronisation the realm ignored,
+        another being under way, which it says ``ignored``.
         """
         failed = 0
+        empty: list[str] = []
         listed = self._as_service("GET", f"{self._admin}/components", params={"type": USER_STORAGE})
         for component in cast("list[Mapping[str, Any]]", expect(listed, HTTPStatus.OK).json()):
             config = cast("Mapping[str, list[str]]", component.get("config") or {})
@@ -368,15 +388,20 @@ class KeycloakAdmin:
             path = f"{self._admin}/user-storage/{quote(str(component['id']), safe='')}/sync"
             done = self._as_service("POST", path, params={"action": "triggerFullSync"})
             outcome = _document(expect(done, HTTPStatus.OK))
+            name = _text(component, "name") or str(component["id"])
             logger.info(
                 "identity_provider.directory_synchronised",
+                directory=name,
+                ignored=outcome.get("ignored"),
                 added=outcome.get("added"),
                 updated=outcome.get("updated"),
                 failed=outcome.get("failed"),
             )
-            count = outcome.get("failed")
-            failed += count if isinstance(count, int) else 0
-        return failed
+            refused = _count(outcome, "failed")
+            failed += refused
+            if not (refused or _count(outcome, "added") or _count(outcome, "updated")):
+                empty.append(name)
+        return Synchronization(failed, tuple(empty))
 
     def list_accounts(self) -> list[RealmAccount]:
         """Read every account of the realm, by pages; the service accounts of its clients aside."""

@@ -4,12 +4,13 @@
 
 # Applies the realm files to the Keycloak that KEYCLOAK_URL designates, with keycloak-config-cli
 # (#215): at each deployment, whether the files changed or not, so that a setting changed by
-# hand in the console comes back to what the files say. The administrator signs in with
+# hand (``kcadm.sh``) comes back to what the files say. The administrator signs in with
 # KEYCLOAK_USER and KEYCLOAK_PASSWORD; the files take their secrets from `$(env:…)`.
 #
-# Only what the files declare is managed: the kinds of resources the console adds — the
-# directory federated, the external providers and their mappers — are never removed, even by a
-# file that declares some, so that the development files do not undo what an administrator added.
+# Only what the files declare is managed: the kinds of resources added by hand (``kcadm.sh``)
+# — the directory federated, the external providers and their mappers — are never removed, even
+# by a file that declares some, so that the development files do not undo what an administrator
+# added.
 set -eu
 
 # Keycloak in TLS (US-2840): its certificate checked against the root of the platform,

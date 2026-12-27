@@ -22,6 +22,9 @@ revised table it names, the partition of the project read and no other, a readin
 the revision without its project, say, failing and naming the statement and the partitions. Each
 reading explains a statement that reads a partition, and each revised table is named by one of
 them unless it is exempted here, with its reason.
+
+The deletion of the nodes of a revision, which reads them first, is held the same way (US-5520,
+#7397): what it sends, its deletions included, reaches the partitions of the project alone.
 """
 
 import re
@@ -33,9 +36,9 @@ from uuid import UUID, uuid4
 
 import pytest
 from day_indicators_support import material
-from estimate_support import Costing, Lines, costing
+from estimate_support import Costing, Lines, costing, give_a_line
 from nodes_support import Tree, inscribed, instant, mark, opened
-from planning_support import DAY
+from planning_support import DAY, insert_task, main_structure
 from project_rows import insert_revision, projects_with_partitions
 from projects_support import MANAGING, PROJECTS, Scene, create
 from projects_support import scene as make_scene
@@ -66,6 +69,7 @@ from waterfall.core.planning.interface import (
     NodeFilters,
     Place,
     bearers_of,
+    delete_nodes,
     lines_of,
     lines_of_revision,
     node_revisions,
@@ -76,8 +80,10 @@ from waterfall.core.planning.interface import (
     revision_lines,
 )
 from waterfall.core.planning.reading import list_records, read_structure
+from waterfall.core.planning.tables import Node
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.revisions.interface import (
+    RevisionClosing,
     abandonments_of,
     list_cost_structures,
     read_revision,
@@ -508,6 +514,48 @@ def test_the_plans_of_the_real_readings_of_a_revision_read_the_partition_of_thei
         f"explain a reading of {sorted(PARTITIONED_REVISED - named - EXEMPT.keys())}, "
         "or exempt it here with its reason"
     )
+
+
+@pytest.mark.story("US-5520")
+def test_the_deletion_of_the_nodes_of_a_revision_reaches_the_partition_of_its_project_alone(
+    api: ContractClient, owner: Engine, database: Database, realm: TestRealm
+) -> None:
+    # A criterion of US-5520 (#7397): the lineages of the nodes about to go are read through their
+    # tasks, joined on the project too. A partition is left out of a plan by its key, never by its
+    # statistics: whichever join is chosen, the plan names each partition it was not kept from.
+    stage = make_scene(api, owner, database, realm)
+    projects = [stage, replace(stage, project=create(api, stage.manager, label="B"))]
+    held: list[tuple[UUID, UUID]] = []
+    for each in projects:
+        revision_id = UUID(opened(api, each)["revision_id"])
+        with owner.begin() as connection:
+            project_id, main = main_structure(connection, revision_id)
+            give_a_line(connection, insert_task(connection, project_id, revision_id, main))
+        held.append((project_id, revision_id))
+    (project_id, revision_id), (other, _) = held
+    with statements_of(database.engine) as sent, database.transaction() as session:
+        delete_nodes(RevisionClosing(session, project_id, revision_id, "abandoned"))
+    with owner.connect() as connection:
+        assert set(connection.scalars(select(Node.project_id))) == {other}
+        explained = [
+            (statement, partitions_read(connection, statement, parameters))
+            for statement, parameters in sent
+            if re.match(r"\s*(SELECT|WITH|DELETE)", statement)
+        ]
+    expected = {parent: {f"{parent}_p_{project_id.hex}"} for parent in PARTITIONED_REVISED}
+    joined = [found for statement, found in explained if "JOIN task" in statement]
+    assert joined == [{parent: expected[parent] for parent in ("node", "task")}]
+    # The facets of the lines go by their own deletion, before their nodes.
+    lines_deleted = [
+        found for statement, found in explained if statement.startswith("DELETE FROM estimate_line")
+    ]
+    assert lines_deleted == [{"estimate_line": expected["estimate_line"]}]
+    wrong = [
+        f"{strays(found, expected)}\n{statement}"
+        for statement, found in explained
+        if strays(found, expected)
+    ]
+    assert not wrong, "\n\n".join(wrong)
 
 
 @pytest.mark.story("US-5130")

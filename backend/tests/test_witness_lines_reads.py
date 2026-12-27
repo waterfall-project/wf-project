@@ -300,10 +300,14 @@ def without(value: Any, names: set[str]) -> Any:
 
 
 AUTHORS = {
+    "/audit/created_by/avatar_version",
     "/audit/created_by/display_name",
+    "/audit/created_by/has_avatar",
     "/audit/created_by/kind",
     "/audit/created_by/user_id",
+    "/audit/updated_by/avatar_version",
     "/audit/updated_by/display_name",
+    "/audit/updated_by/has_avatar",
     "/audit/updated_by/kind",
     "/audit/updated_by/user_id",
 }

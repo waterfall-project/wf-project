@@ -55,8 +55,10 @@ function drawnWidth(width: number): number {
 }
 
 describe("the width of the bars of an axis of time (#7202)", () => {
+  // aucune exigence : la justesse du calcul de la largeur, détail de réalisation ; ce que
+  // l'écran en fait est éprouvé plus bas.
   it.each([294, 360, 600, 1000, 1280])(
-    "is that ECharts lays out, within a tenth, at %i px [WF-CMP-0010-A]",
+    "is that ECharts lays out, within a tenth, at %i px",
     (width) => {
       const computed = barWidthOf(OPTION, width) ?? 0;
       const drawn = drawnWidth(width);
@@ -89,7 +91,7 @@ describe("the outline of thin bars (#7202)", () => {
   }
 
   it.each([false, true])(
-    "leaves out the outline of bars too thin for it, over forty months at 360 points, and keeps it on wide ones, patterns: %s (#7202) [WF-CMP-0010-A] [WF-IHM-0070-A]",
+    "leaves out the outline of bars too thin for it, over forty months at 360 points, and keeps it on wide ones, patterns: %s (#7202) [WF-CMP-0010-A]",
     (patterns) => {
       expect(barred(294, patterns)[0]?.itemStyle?.borderWidth).toBe(0);
       expect(barred(1280, patterns)[0]?.itemStyle?.borderWidth).toBe(1);

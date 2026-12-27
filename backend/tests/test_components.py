@@ -9,6 +9,7 @@ transaction (WF-CMP-0020-A, #3964, #4963).
 """
 
 import json
+import math
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import TYPE_CHECKING, Any, ClassVar, override
@@ -21,6 +22,7 @@ import waterfall
 from waterfall.api import main as api_main
 from waterfall.platform import components, components_check
 from waterfall.platform.database import Database, create_database_engine
+from waterfall.platform.keycloak import unavailable
 from waterfall.platform.settings import ComponentsSettings, load_components_settings
 from waterfall.restore import main as restore_main
 from waterfall.worker import main as worker_main
@@ -287,6 +289,13 @@ def check_settings(
     return load_components_settings()
 
 
+@pytest.fixture
+def tried_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Leave the time of a single try to a Keycloak that is out of reach or fails."""
+    monkeypatch.setattr(components_check, "PAUSE_SECONDS", 1.0)
+    monkeypatch.setattr(components_check, "RECOVERY_SECONDS", 1.0)
+
+
 def test_the_command_states_its_version_without_checking_anything(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -306,6 +315,7 @@ def test_any_argument_but_the_version_and_the_components_is_refused(
 
 
 @pytest.mark.requirement("WF-CMP-0020-A")
+@pytest.mark.usefixtures("tried_once")
 def test_the_components_named_are_the_only_ones_checked_and_none_named_checks_every_one(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], process_database_url: str
 ) -> None:
@@ -446,7 +456,7 @@ def test_a_keycloak_whose_token_is_not_a_token_fails_saying_it_did_not_answer(
 
 
 @pytest.mark.requirement("WF-CMP-0020-A")
-@pytest.mark.usefixtures("check_settings")
+@pytest.mark.usefixtures("check_settings", "tried_once")
 def test_a_keycloak_out_of_reach_fails_saying_so_and_the_others_are_still_said(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -455,14 +465,14 @@ def test_a_keycloak_out_of_reach_fails_saying_so_and_the_others_are_still_said(
     monkeypatch.setattr(components_check, "database_state", server_state(170_000, LOCKS))
     assert components_check.main([]) == 1
     error = capsys.readouterr().err
-    assert "Keycloak does not answer as expected: UnavailableError (WF-CMP-0020)" in error
+    assert "Keycloak does not answer as expected: UnavailableError, after 1 s of tries" in error
     assert "Redis does not answer" in error
     assert "PostgreSQL 17 is not" in error
     assert "Traceback" not in error
 
 
 @pytest.mark.requirement("WF-CMP-0020-A")
-@pytest.mark.usefixtures("check_settings")
+@pytest.mark.usefixtures("check_settings", "tried_once")
 def test_a_keycloak_that_fails_with_503_fails_saying_so_and_the_others_are_still_said(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -476,10 +486,166 @@ def test_a_keycloak_that_fails_with_503_fails_saying_so_and_the_others_are_still
     monkeypatch.setattr(components_check, "database_state", server_state(170_000, LOCKS))
     assert components_check.main([]) == 1
     error = capsys.readouterr().err
-    assert "Keycloak does not answer as expected: UnavailableError (WF-CMP-0020)" in error
+    assert "Keycloak does not answer as expected: UnavailableError, after 1 s of tries" in error
     assert "Redis does not answer" in error
     assert "PostgreSQL 17 is not" in error
     assert "Traceback" not in error
+
+
+class Elapsed:
+    """A clock that only the pauses, and what a test adds, move on."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+        self.pauses = 0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.pauses += 1
+        self.now += seconds
+
+
+def failing(times: int, status: int | None, then: Callable[[Keycloak], None]) -> Any:
+    """Answer ``status`` the first ``times``, or cut the connection for ``None``, then ``then``."""
+    left = [times]
+
+    def answer(self: Keycloak) -> None:
+        if left[0] == 0:
+            then(self)
+            return
+        left[0] -= 1
+        if status is None:
+            self.close_connection = True
+            return
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self.send_response(status)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    return answer
+
+
+@pytest.mark.story("US-5690")
+@pytest.mark.parametrize("asked", ["do_POST", "do_GET"])
+@pytest.mark.parametrize("status", [500, 503, None])
+def test_a_keycloak_that_fails_or_is_out_of_reach_for_a_while_is_asked_again_until_it_answers(
+    check_settings: ComponentsSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    asked: str,
+    status: int | None,
+) -> None:
+    # #7524: PostgreSQL made again alone, Keycloak answers 500 on the connections that were cut.
+    monkeypatch.setattr(Keycloak, asked, failing(3, status, getattr(Keycloak, asked)))
+    elapsed = Elapsed()
+    found = components_check.check_keycloak(check_settings, clock=elapsed, sleep=elapsed.sleep)
+    assert found == ("Keycloak 26.4.2", [])
+    assert elapsed.pauses == 3
+    # Said once, not at each try.
+    assert capsys.readouterr().err == (
+        f"{NAME}: Keycloak does not answer as expected: UnavailableError: trying again for "
+        f"{components_check.RECOVERY_SECONDS:.0f} s\n"
+    )
+
+
+@pytest.mark.story("US-5690")
+@pytest.mark.parametrize(
+    ("served", "said"),
+    [
+        ({"version": "25.0.6"}, "Keycloak 25.0.6 is older than the version 26"),
+        ({"version": None}, "IdentityProviderError"),
+        ({"document": ["not", "an", "object"]}, "IdentityProviderError"),
+        ({"token": {}}, "IdentityProviderError"),
+        ({"phrase": "another-phrase"}, "IdentityProviderError"),
+    ],
+)
+def test_a_keycloak_that_does_not_fit_or_refuses_fails_at_once_without_another_try(
+    check_settings: ComponentsSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    served: dict[str, Any],
+    said: str,
+) -> None:
+    for name, value in served.items():
+        monkeypatch.setattr(Keycloak, name, value)
+    elapsed = Elapsed()
+    _, (fault,) = components_check.check_keycloak(
+        check_settings, clock=elapsed, sleep=elapsed.sleep
+    )
+    assert said in fault
+    assert elapsed.pauses == 0
+
+
+@pytest.mark.story("US-5690")
+@pytest.mark.parametrize("lasting", [0.0, 0.7, 4.0, math.inf])
+def test_a_keycloak_that_keeps_failing_is_asked_for_the_whole_bound_and_the_last_fault_is_said(
+    check_settings: ComponentsSettings, monkeypatch: pytest.MonkeyPatch, lasting: float
+) -> None:
+    # ``lasting``: how long Keycloak takes to fail, cut short by the timeout the try is given.
+    elapsed, given, started = Elapsed(), list[float](), list[float]()
+
+    def failed(settings: ComponentsSettings, timeout: float) -> str:
+        del settings
+        given.append(timeout)
+        started.append(elapsed.now)
+        elapsed.now += min(lasting, timeout)
+        raise unavailable()
+
+    monkeypatch.setattr(components_check, "keycloak_version", failed)
+    began = elapsed.now
+    _, faults = components_check.check_keycloak(check_settings, clock=elapsed, sleep=elapsed.sleep)
+    bound = components_check.RECOVERY_SECONDS
+    assert faults == [
+        f"Keycloak does not answer as expected: UnavailableError, after {bound:.0f} s of tries"
+    ]
+    # The whole time is used; a try of a single wait does not go past it.
+    assert bound - 2 * components_check.PAUSE_SECONDS < elapsed.now - began <= bound
+    assert len(given) > 1
+    if lasting == 0:
+        # A try for each connection Keycloak may keep cut (``db-pool-max-size``, 100 by default),
+        # then one more, early enough to leave the ten seconds Java may keep that the name of
+        # PostgreSQL was not found (#7524).
+        assert started[100] - began <= bound - 10
+    assert all(each >= components_check.PAUSE_SECONDS for each in given)
+    assert max(given) == components_check.WAIT_SECONDS
+
+
+# How long after the bound a try started within it ends, if each of its four requests — the token,
+# the version, both again after a 401 — waits the whole timeout set as it starts, ``WAIT_SECONDS``
+# at most. Not a guaranteed bound: that timeout is of each operation, and the lookup of the name has
+# none.
+OVERRUN_SECONDS = 3 * components_check.WAIT_SECONDS
+
+
+@pytest.mark.story("US-5690")
+def test_no_try_starts_after_the_bound_even_when_the_last_one_ends_after_it(
+    check_settings: ComponentsSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    elapsed, started = Elapsed(), list[float]()
+    began, bound = elapsed.now, components_check.RECOVERY_SECONDS
+
+    def failed(settings: ComponentsSettings, timeout: float) -> str:
+        del settings
+        started.append(elapsed.now - began)
+        # Quick failures, then the worst: four requests, each as long as its timeout.
+        if started[-1] >= bound - components_check.WAIT_SECONDS:
+            elapsed.now += 4 * timeout
+        raise unavailable()
+
+    monkeypatch.setattr(components_check, "keycloak_version", failed)
+    components_check.check_keycloak(check_settings, clock=elapsed, sleep=elapsed.sleep)
+    assert max(started) < bound
+    assert elapsed.now - began == bound + OVERRUN_SECONDS
+
+
+@pytest.mark.story("US-5690")
+def test_the_job_of_the_chart_says_its_fault_and_tries_anew_before_helm_gives_up() -> None:
+    # The Job ``components`` of the chart runs the same command: ``helm install`` and ``helm
+    # upgrade`` wait five minutes for it unless told otherwise (``--timeout``), and Kubernetes
+    # pauses ten seconds before it starts the container again.
+    run = components_check.RECOVERY_SECONDS + OVERRUN_SECONDS
+    assert 2 * run + 10 < 5 * 60
 
 
 @pytest.mark.requirement("WF-CMP-0020-A")

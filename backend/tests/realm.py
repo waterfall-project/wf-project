@@ -60,6 +60,13 @@ class TestRealm:
         # What the realm answers to the synchronisation of its one directory: until a test sets it,
         # the realm answers none of the calls of the administration API.
         self.synchronization: bytes | None = None
+        # That directory, as the realm describes it: enabled, until a test suspends it.
+        self.directory: dict[str, Any] = {
+            "id": DIRECTORY_ID,
+            "name": "annuaire",
+            "providerId": "ldap",
+            "config": {},
+        }
         # The accounts of the realm, by subject, which the realm lends and takes back as the
         # administration API does (the language of an account): until a test gives them, none.
         self.accounts: dict[str, dict[str, Any]] | None = None
@@ -118,12 +125,7 @@ class TestRealm:
                 if realm.synchronization is not None and self.path.startswith(
                     f"{ADMIN_PATH}/components"
                 ):
-                    directory: dict[str, Any] = {
-                        "id": DIRECTORY_ID,
-                        "providerId": "ldap",
-                        "config": {},
-                    }
-                    self._answer(json.dumps([directory]).encode())
+                    self._answer(json.dumps([realm.directory]).encode())
                     return
                 if self.path == VERSION_PATH and (realm.version or realm.version_body) is not None:
                     self._answer(*realm.read_version())

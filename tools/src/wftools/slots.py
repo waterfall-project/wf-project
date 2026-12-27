@@ -6,7 +6,8 @@ The Makefile runs every heavy run — the whole tests of a side, their coverage,
 build of the front, the end-to-end paths — behind ``python3 tools/src/wftools/launch.py slots run
 --heavy -- <command>``, the launcher saying the version it expects under an older Python (US-2450).
 It depends on the standard library alone and imports no other module of ``wftools`` but
-``heavyturns``, beside it: the ``back`` job of the chain has not the environment of the tools.
+``heavyturns`` and ``signalwait``, beside it: the ``back`` job of the chain has not the environment
+of the tools.
 
 ``WATERFALL_SLOTS`` (1 by default, an integer from 1 to 9) says how many heavy runs pass at once,
 whatever the repository or the worktree. Each is a turn of ``heavyturns``, a lock file the tool
@@ -54,7 +55,6 @@ Makefile, and ``list`` the slots taken on the workstation.
 """
 
 import argparse
-import fcntl
 import os
 import re
 import signal
@@ -68,9 +68,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING or __package__:
-    from wftools import heavyturns
-else:  # run as a script, by the Makefile and the chain: the module beside this one
+    from wftools import heavyturns, signalwait
+else:  # run as a script, by the Makefile and the chain: the modules beside this one
     import heavyturns
+    import signalwait
 
 REMOVE_SECONDS = 300
 """How long ``docker compose down`` may take, the lock of the register held, before it fails."""
@@ -183,7 +184,8 @@ def run_command(command: Sequence[str], environment: Mapping[str, str]) -> int:
 
     The handlers are set before the child exists, so a signal that comes first is kept and relayed
     once it does: the tool never dies leaving a child without a slot. Every signal is relayed,
-    SIGINT included, before and after the child exists, so one sent to the tool alone reaches it.
+    SIGINT included, before and after the child exists, so one sent to the tool alone reaches it;
+    one that comes just before the wait for the child ends this wait (``signalwait``, US-5590).
     """
     children: list[subprocess.Popen[bytes]] = []
     early: list[int] = []
@@ -206,7 +208,8 @@ def run_command(command: Sequence[str], environment: Mapping[str, str]) -> int:
         children.append(child)
         for received in early:
             child.send_signal(received)
-        code = child.wait()
+        with signalwait.signal_pipe() as pipe:
+            code = signalwait.wait_for_child(child, pipe)
     finally:
         for number, handler in previous.items():
             signal.signal(number, handler)
@@ -304,21 +307,14 @@ def services_locked(environment: Mapping[str, str], slot: int) -> Generator[None
 
     Two runs of one worktree started together make one ``make test-services`` at a time: the
     second waits, then finds the services started. The descriptor is not inherited by the command.
+    A signal received while it waits is handled at once (``heavyturns.lock_waiting``, US-5590).
     """
     directory = heavyturns.runtime_directory(environment)
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = directory / f"waterfall-test-services.{slot}.lock"
-    descriptor = os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    reason = f"The test services of slot {slot} are being started by another run; waiting."
+    descriptor, _ = heavyturns.lock_waiting(path, reason, said=False)
     try:
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print(
-                f"The test services of slot {slot} are being started by another run; waiting.",
-                file=sys.stderr,
-                flush=True,
-            )
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
         yield
     finally:
         os.close(descriptor)
@@ -620,19 +616,14 @@ def register(environment: Mapping[str, str]) -> Path:
 
 @contextmanager
 def locked(directory: Path) -> Generator[None]:
-    """Hold the exclusive lock of the register, created if it is not; say once when it waits."""
+    """Hold the exclusive lock of the register, created if it is not; say once when it waits.
+
+    A signal received while it waits is handled at once (``heavyturns.lock_waiting``, US-5590).
+    """
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    descriptor = os.open(directory / REGISTER_LOCK, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+    reason = "The register of the slots is held, a slot being taken or released; waiting."
+    descriptor, _ = heavyturns.lock_waiting(directory / REGISTER_LOCK, reason, said=False)
     try:
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print(
-                "The register of the slots is held, a slot being taken or released; waiting.",
-                file=sys.stderr,
-                flush=True,
-            )
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
         yield
     finally:
         os.close(descriptor)

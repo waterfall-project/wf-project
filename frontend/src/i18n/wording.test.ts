@@ -8,8 +8,9 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import en from "../../messages/en.json";
-import fr from "../../messages/fr.json";
+import { CATALOGUES } from "./catalogues";
+
+const { fr, en } = CATALOGUES;
 
 describe("the past cash-out of the portfolio [US-5360]", () => {
   it.each([

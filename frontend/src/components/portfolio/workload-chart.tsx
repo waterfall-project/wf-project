@@ -87,10 +87,11 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
             ...value,
             // A load is never negative: its axis starts at zero. It reaches the capacity, which
             // ECharts does not do for a marked line, unless the capacity is far above the bars: the
-            // axis is then bound by the load (`capacityAxis`, US-4330). The scale is not broken: a
-            // month far above the others crushes them, which the tooltip and the table give.
+            // axis is then bound by the load (`capacityAxis`, US-4330); its top is a graduation
+            // either way (#7219). The scale is not broken: a month far above the others crushes
+            // them, which the tooltip and the table give.
             min: 0,
-            ...(axis.max === undefined ? {} : { max: axis.max }),
+            ...(axis.max === undefined ? {} : { max: axis.max, interval: axis.interval }),
           },
           // Not shown: its top is the top of the plot, where the label of the capacity is hung.
           { type: "value" as const, show: false, min: 0, max: 1 },

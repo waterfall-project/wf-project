@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The logs of Keycloak and of the door in the journal of the machine, where fail2ban reads them
+# (US-5610, fail2ban/, README.md, « Bannir une adresse »). Given after compose.prod.yaml, by
+# COMPOSE_FILE in .env, so that no command leaves it out.
+#
+# Each under a name of its own, which does not change when the container is made again: the file
+# Docker writes by default is named after the identifier of the container. The filters read these
+# names. `docker compose logs` reads the journal as it read the file; journald says how long the
+# lines are kept (/etc/systemd/journald.conf).
+services:
+  caddy:
+    logging:
+      driver: journald
+      options:
+        tag: waterfall-caddy
+
+  keycloak:
+    logging:
+      driver: journald
+      options:
+        tag: waterfall-keycloak

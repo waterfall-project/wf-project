@@ -90,6 +90,9 @@ function SpendingValues({ spending }: { readonly spending: SpendingPlan }) {
   );
 }
 
+/** The height of the name of the axis, the currency, above the totals, in pixels. */
+const NAME_BAND = 12;
+
 /** Render the spending projection of a project in bars, and its values. */
 export function SpendingChart({ spending, provenance }: SpendingChartProps) {
   const t = useTranslations();
@@ -119,8 +122,9 @@ export function SpendingChart({ spending, provenance }: SpendingChartProps) {
         textStyle: { fontFamily: palette.font, color: palette.text },
         legend: { top: 0, data: types.map((type) => type.label) },
         grid: { left: 80, right: 24, top: LEGEND_BAND + room, bottom: 32 },
-        // The totals stay under a legend of several lines too (#7316).
-        plotBand: room,
+        // The totals, and the currency above them, stay under a legend of several lines too
+        // (#7316, #7324).
+        plotBand: currency === undefined ? room : room + NAME_BAND,
         xAxis: timeAxis(palette, formatLocale(locale), months, true),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),
@@ -132,6 +136,9 @@ export function SpendingChart({ spending, provenance }: SpendingChartProps) {
             : {
                 name: currency,
                 nameLocation: "end" as const,
+                // Above the room of the totals: the total of the first month, whose bar may reach
+                // the top of the plot, is written beside it on a narrow chart (#7324).
+                nameGap: room,
                 nameTextStyle: { color: palette.text },
               }),
         },

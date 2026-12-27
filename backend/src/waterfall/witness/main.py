@@ -13,6 +13,11 @@ saying so. A success ends with a notice: the accounts of the witness exist in Wa
 identity provider does not hold them, and they cannot sign in (US-4380) — they are not created
 there, by a decision of 2026-12-08; ``INSTALL.md`` says how to create an account that signs in.
 
+An installation not bootstrapped is refused before anything is loaded (3,
+``INSTALLATION_NOT_BOOTSTRAPPED``), by ``load-witness`` and by the commands that load the witness
+first, ``load-reference`` and ``load-branches``, each under its own name (#7335, #7409): no command
+of the witness bootstraps it.
+
 The command ``waterfall-api`` starts here: ``load-witness`` loads, ``load-reference`` loads the
 witness then the reference set (``reference_load``, US-2950), ``check-reference`` checks it
 (``reference_check``), ``backup-reference`` keeps it as a backup and ``restore-reference`` restores
@@ -28,6 +33,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 
 from waterfall import bootstrap, schema
 from waterfall.api import main as api
@@ -36,7 +42,7 @@ from waterfall.platform.correlation import correlation_id_from
 from waterfall.platform.database import Database, create_database_engine, utc_now
 from waterfall.platform.errors import ServiceError
 from waterfall.platform.identifiers import drawn_in_order
-from waterfall.platform.installation import TIME_ZONE, stored_in
+from waterfall.platform.installation import TIME_ZONE, is_bootstrapped, stored_in
 from waterfall.platform.logs import PLATFORM, configure_logging, get_logger, logging_context
 from waterfall.platform.settings import SettingsError, WitnessSettings, load_witness_settings
 from waterfall.witness import branches, reference_archive, reference_check, reference_load
@@ -47,6 +53,16 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 COMMAND = "load-witness"
+# The refusal of an installation not bootstrapped, and the status a command that loads the witness
+# ends with on it, which the targets of the Makefile read to name their own remedy.
+NOT_BOOTSTRAPPED = "INSTALLATION_NOT_BOOTSTRAPPED"
+NOT_BOOTSTRAPPED_STATUS = 3
+# The event, and its fields, each command says that refusal under in the logs.
+REFUSALS: dict[str, tuple[str, dict[str, None]]] = {
+    COMMAND: ("witness.refused", {}),
+    reference_load.COMMAND: ("reference.refused", {"project": None}),
+    branches.COMMAND: ("branches.refused", {}),
+}
 # The key of the advisory lock of the transaction that loads the witness.
 WITNESS_LOCK = 4_200_810
 # The notice a loading ends with, on the error output, as the warnings of ``load-reference`` are.
@@ -65,8 +81,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Load the witness, or the reference set, if asked to; else, run the bootstrap's command."""
     arguments = list(sys.argv[1:] if argv is None else argv)
     commands: dict[str, Callable[[list[str]], int]] = {
-        reference_load.COMMAND: lambda rest: reference_load.main(rest, lambda: main([COMMAND])),
-        branches.COMMAND: lambda rest: branches.main(rest, lambda: main([COMMAND])),
+        reference_load.COMMAND: lambda rest: reference_load.main(
+            rest, partial(_load_witness_for, reference_load.COMMAND)
+        ),
+        branches.COMMAND: lambda rest: branches.main(
+            rest, partial(_load_witness_for, branches.COMMAND)
+        ),
         reference_check.COMMAND: reference_check.main,
         reference_archive.BACKUP: partial(reference_archive.main, reference_archive.BACKUP),
         reference_archive.RESTORE: partial(reference_archive.main, reference_archive.RESTORE),
@@ -75,6 +95,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return commands[arguments[0]](arguments[1:])
     if arguments != [COMMAND]:
         return bootstrap.main(arguments)
+    return _load_witness_for(COMMAND)
+
+
+def _load_witness_for(command: str) -> int:
+    """Run the loading of the witness for ``command``, its settings read; give its status."""
     try:
         settings = load_witness_settings()
     except SettingsError as error:
@@ -84,7 +109,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stderr.write(f"{api.NAME} {COMMAND}: WATERFALL_WITNESS_PATH: is not a directory\n")
         return 2
     configure_logging(settings.log_level, secrets=settings.secret_values())
+    if _refused_before_bootstrap(settings, command):
+        return NOT_BOOTSTRAPPED_STATUS
     return load_witness(settings)
+
+
+def _refused_before_bootstrap(settings: WitnessSettings, command: str) -> bool:
+    """Refuse, and say so, a database that answers and holds no installation.
+
+    Judged before the loading, which would refuse it as a database that does not answer. A database
+    that cannot be read here is left to the loading, which says it.
+    """
+    schema.declared()
+    database = Database(create_database_engine(settings.database_url.get_secret_value()))
+    try:
+        with database.transaction() as session:
+            if is_bootstrapped(session):
+                return False
+    except SQLAlchemyError:
+        return False
+    finally:
+        database.dispose()
+    event, fields = REFUSALS[command]
+    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        logger.error(event, **fields, code=NOT_BOOTSTRAPPED, params={})
+    sys.stderr.write(
+        f"{api.NAME} {command}: the installation is not bootstrapped: run {api.NAME} "
+        "install, then this command again\n"
+    )
+    return True
 
 
 def load_witness(settings: WitnessSettings) -> int:

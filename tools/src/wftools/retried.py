@@ -14,8 +14,9 @@ answers "not found" to a reference of the mirror, in Docker's words when it pull
 BuildKit's when it builds one (#7197): the hypothesis is a transient 404 on a reference that exists
 (#5471). A true "not found" of the mirror (a wrong digest) is played again as well, and so fails
 only after the ATTEMPTS attempts: that is the price, wanted. It is played again as well
-when the connection is reset while a layer is copied (``failed to copy: read tcp …``, #7125): that
-line names no registry, so this one is tried again whichever registry served the layer.
+when the connection is reset while a layer is copied (``failed to copy: read tcp …``, #7125, or
+``failed to copy: httpReadSeeker: … Get "https://…": read tcp …``, #7533): that line does not name
+the registry pulled from, so this one is tried again whichever registry served the layer.
 
 The command is tried again whole rather than its images pulled beforehand, because BuildKit may ask
 the registry for the manifest of a base image though the image is held locally: only the command
@@ -70,10 +71,16 @@ NOT_FOUND = re.compile(
 )
 
 # The connection reset while a layer is copied (#7125). The line gives the addresses, not the name
-# of the registry; the reset must be on the line of the copy, so that the reset of another
-# connection is not taken for it. The pattern of the entry "la copie d'une couche d'image coupée"
-# of tools/queue-known.toml is this one (tests/test_retried.py keeps them equal).
-CUT = re.compile(r"failed to copy: read tcp [^\n]*connection reset by peer")
+# of the registry pulled from; the reset must be on the line of the copy, so that the reset of
+# another connection is not taken for it. Docker says it at once, or after "httpReadSeeker" and the
+# request of the layer, whose URL is that of the server of the blobs (#7533). The
+# pattern of the entry "la copie d'une couche d'image coupée" of tools/queue-known.toml is this one
+# (tests/test_retried.py keeps them equal).
+CUT = re.compile(
+    r"failed to copy: "
+    r'(?:httpReadSeeker: failed open: failed to do request: Get "[^"\n]*": )?'
+    r"read tcp [^\n]*connection reset by peer"
+)
 
 
 def cause(output: str) -> str | None:

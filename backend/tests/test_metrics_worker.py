@@ -144,4 +144,4 @@ def test_the_failed_entries_of_a_synchronisation_are_read_from_what_the_realm_an
     # Proper to US-2870: #917, what the realm says of the entries it failed to synchronise is
     # read as a whole number, and a report that says none, or no number, counts none.
     realm.synchronization = answer
-    assert KeycloakAdmin(keycloak, realm_settings).synchronize_directories() == failed
+    assert KeycloakAdmin(keycloak, realm_settings).synchronize_directories().failed == failed

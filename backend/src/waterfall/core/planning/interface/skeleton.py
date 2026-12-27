@@ -40,6 +40,7 @@ from waterfall.core.revisions.interface import (
     main_structures_of,
     revision_draft,
 )
+from waterfall.platform.database import BY_THE_INDEX, planned_with
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
 from waterfall.platform.identifiers import new_id
 
@@ -152,11 +153,15 @@ def _plan(session: Session, project_id: UUID) -> list[_Planned]:
 
 
 def _has_tasks(session: Session, place: Place) -> bool:
-    return bool(
-        session.scalar(
-            select(exists().where(Node.structure_id == place.structure_id, Node.kind == TASK))
-        )
-    )
+    """Tell whether a structure has a task, each partition asked by the index of the structures.
+
+    A structure without one is what the skeleton is for, and one the planner would look for by
+    reading the partition of its project whole: it expects, of any structure, the average over
+    those of the partition, and to meet a task at once (``BY_THE_INDEX``, US-5520).
+    """
+    asked = select(exists().where(Node.structure_id == place.structure_id, Node.kind == TASK))
+    with planned_with(session, BY_THE_INDEX):
+        return bool(session.scalar(asked))
 
 
 def _refuse() -> ConflictError:

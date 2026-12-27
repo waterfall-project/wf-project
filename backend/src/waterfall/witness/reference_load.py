@@ -13,6 +13,9 @@ platform, under the identifiers the seed derives; those a module draws are drawn
 (``drawn_in_order``), under an instant of each transaction's own, so that two engenderings give the
 same ones whatever the run they are made in.
 
+An installation not bootstrapped is refused before anything is loaded, by the command of the
+witness (``main``, 3, ``INSTALLATION_NOT_BOOTSTRAPPED``): this one does not bootstrap it (#7335).
+
 Stopped — a failure, a deadline, a machine down —, it is taken up where it stopped: a project the
 platform holds is passed over, a transaction never half written. ``N`` below the witness's projects
 of the portfolio stops it at start (2), after the witness; a rule of a module that refuses an

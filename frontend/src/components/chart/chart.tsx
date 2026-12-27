@@ -75,7 +75,8 @@ import { scrollingList } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 import { formatTimestamp } from "@/i18n/format";
 
-import { boundedEndLabels, END_LABEL_HEIGHT, namedAtItsEnd } from "./end-labels";
+import { boundedEndLabels, END_LABEL_HEIGHT } from "./end-labels";
+import { followsSize } from "./follows-size";
 import {
   BAR_DECALS,
   legendLook,
@@ -130,6 +131,10 @@ export type ChartOption = ComposeOption<
    * the legend of the patterns moves the plot (`plotUnderLegend`); ECharts does not read it.
    */
   readonly plotBand?: number;
+  /** The pixels the exported image grows by, for what the chart writes under its plot. */
+  readonly imageFoot?: number;
+  /** The option places something by the width of the drawing: it is asked anew at each size. */
+  readonly followsWidth?: boolean;
 };
 
 /** The colours and the font of a chart, as the document shows the tokens of the charter. */
@@ -531,9 +536,6 @@ export interface ExportSize {
   readonly height: number;
 }
 
-/** The size of an exported image, unless the chart gives its own: that of bars and curves. */
-const EXPORT_SIZE: ExportSize = { width: 1280, height: 720 };
-
 /**
  * The longest side of an image, in pixels (US-4640): the bound of a canvas in the browsers of
  * WF-CMP-0010. An image that would pass it is not drawn, never shrunk to fit.
@@ -646,16 +648,6 @@ function exportHead(image: ChartExport, palette: ChartPalette, width: number) {
 }
 
 /**
- * Whether the drawing of an option depends on its size: its legend wraps on other lines, unless
- * the chart sized its marks and its margin itself, its bars may be thin, and the names of its
- * curves are held above the floor of its plot.
- */
-function followsSize({ legend, series }: ChartOption): boolean {
-  const wraps = legend !== undefined && !Array.isArray(legend) && legend.itemHeight === undefined;
-  return wraps || [series ?? []].flat().some((each) => each.type === "bar" || namedAtItsEnd(each));
-}
-
-/**
  * Draw an option, then again when a name at the end of a curve would leave the plot: where each
  * point is, only the chart that drew it says.
  */
@@ -682,15 +674,16 @@ function drawsCharts(option: ChartOption): boolean {
  * screen, on a canvas, at the size of an image rather than of the screen, its title and its
  * provenance at its head, its legend and its series as on the screen — their patterns when the
  * palette says the account of who exports asks for them —, on the background of the charter; the
- * instance is released once the image is taken. The image is 1280 × 720 unless the chart gives its
- * size (`size`: the timeline, whose image is the width and the height it takes); one that passes
- * `EXPORT_SIDE_LIMIT` is not drawn, and the side that passes it is returned.
+ * instance is released once the image is taken. The image is 1280 × 720, and `imageFoot` more
+ * in height, unless the chart gives its size (`size`: the timeline, whose image is the width and
+ * the height it takes); one that passes `EXPORT_SIDE_LIMIT` is not drawn, and the side that
+ * passes it is returned.
  */
 export function exportPng(
   option: ChartOption,
   palette: ChartPalette,
   image: ChartExport,
-  size: ExportSizing = EXPORT_SIZE,
+  size: ExportSizing = { width: 1280, height: 720 + (option.imageFoot ?? 0) },
 ): "width" | "height" | undefined {
   const width = typeof size === "function" ? size(0).width : size.width;
   const head = exportHead(image, palette, width);
@@ -772,9 +765,9 @@ export interface ChartProps {
   readonly note?: ReactNode;
   /**
    * The option of the chart in a palette — memoised by the caller: a new function draws the
-   * chart anew.
+   * chart anew; `exported` when it draws the image, and the `width` of the drawing on the screen.
    */
-  readonly option: (palette: ChartPalette) => ChartOption;
+  readonly option: (palette: ChartPalette, exported?: boolean, width?: number) => ChartOption;
   /** The values of the chart, as a table: shown on demand under the drawing. */
   readonly children: ReactNode;
   /**
@@ -882,7 +875,7 @@ export function Chart({
     let sized = false;
     const draw = () => {
       const palette = readPalette(tokens, patterns);
-      const declared = option(palette);
+      const declared = option(palette, false, element.clientWidth);
       sized = followsSize(declared);
       const shown = presented(declared, palette, sized ? chart.getWidth() : 0);
       makeRoom(element, chart, legendRoom(declared, shown));
@@ -940,7 +933,7 @@ export function Chart({
     const tokens = probes.current;
     if (exported !== undefined && tokens !== null) {
       const palette = readPalette(tokens, patterns);
-      exportPng(option(palette), palette, exported());
+      exportPng(option(palette, true), palette, exported());
     }
   };
 

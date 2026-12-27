@@ -8,7 +8,9 @@
         "actor": {
           "kind": "user",
           "user_id": "01926f3a-7c00-7000-8000-000000000303",
-          "display_name": null
+          "display_name": null,
+          "has_avatar": false,
+          "avatar_version": 0
         },
         "action": "import_apply",
         "object": {

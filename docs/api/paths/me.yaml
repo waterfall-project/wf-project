@@ -149,10 +149,10 @@
           hundred entries is refused on `/grids`, `/timelines`, `/task_trees` or `/charts` by
           `VALUE_TOO_LONG` (#1235); a change
           that does not increase them never is for their size. Nothing is saved in Waterfall.
-          One caveat: this refusal beyond a hundred entries, which is judged on the preferences
-          of the locked account, comes after the language sent has been passed on to the
-          identity provider (WF-INTF-0160), which may have taken it; choosing the displayed
-          language again repairs the mismatch.
+          One caveat: this refusal beyond a hundred entries, and that of more than 200 coloured
+          tasks of a task tree (#7348), which are judged once the account is locked, come after the
+          language sent has been passed on to the identity provider (WF-INTF-0160), which may have
+          taken it; choosing the displayed language again repairs the mismatch.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

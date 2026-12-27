@@ -2,9 +2,9 @@
 
 ## Ce que montre l’écran
 
-La grille de l’écran de [gestion des risques](FBS-4.6.md) : une ligne par risque que le filtre par état retient, tels que la révision lue les tient. Le serveur la trie, la cherche et la filtre comme l’adresse le demande ; le pied porte le total général des provisions des risques retenus. Le registre se lit : un risque se déclare, se modifie et se réexamine par les commandes de l’écran et de son détail.
+La grille de l’écran de [gestion des risques](FBS-4.6.md) : une ligne par risque que la recherche et les filtres retiennent, tels que la révision lue les tient. Le serveur la trie, la cherche et la filtre comme l’adresse le demande ; le pied porte le total général des provisions des risques retenus. Le registre se lit : un risque se déclare, se modifie et se réexamine par les commandes de l’écran et de son détail.
 
-Le libellé d’un risque est un lien vers son détail, qui s’ouvre à côté du registre. L’état d’un risque survenu est un lien vers le devis filtré sur les lignes qui en sont issues, pour qui lit le devis, ou vers le planning filtré sur les tâches et les lignes qui en sont issues, pour qui lit le planning sans lire le devis.
+Le libellé d’un risque est un lien vers son détail, qui s’ouvre dans un volet à droite, par-dessus la page. L’état d’un risque survenu est un lien vers le devis filtré sur les lignes qui en sont issues, pour qui lit le devis, ou vers le planning filtré sur les tâches et les lignes qui en sont issues, pour qui lit le planning sans lire le devis.
 
 ## Ses commandes
 
@@ -14,7 +14,7 @@ Le libellé d’un risque est un lien vers son détail, qui s’ouvre à côté 
 - **Filtrer par tendance** retient les risques en hausse, en baisse, stables ou nouveaux ; un risque sans tendance n’est retenu par aucune.
 - **Bornes de la probabilité** et **Bornes des montants** retiennent, pour chaque colonne de nombres — probabilité, gravité, provision, coût à la survenance, réestimé des survenus —, les risques dont la valeur est entre un minimum et un maximum, inclus ; la probabilité s’y écrit de 0 à 1. Un risque identifié ou écarté, sans coût à la survenance ni réestimé, n’est retenu par aucune borne de ces deux colonnes.
 - **Période du dernier réexamen** retient les risques dont le dernier réexamen tombe entre deux jours, fin incluse.
-- **Non réexaminés depuis le dernier marquage** fixe la fin de cette période au jour du dernier marquage du projet : la revue périodique présente les risques dont la probabilité n’a pas été réexaminée depuis. Le serveur filtre, et les totaux suivent.
+- **Non réexaminés depuis le dernier marquage**, au-dessus de la barre du registre, à droite, hors du panneau « Filtres », quand le projet a une révision marquée, fixe la fin de cette période au jour du dernier marquage du projet : la revue périodique présente les risques dont la probabilité n’a pas été réexaminée depuis. Le serveur filtre, et les totaux suivent.
 - **Colonnes** choisit les colonnes montrées.
 - Un en-tête trie le registre par sa colonne, le réestimé des survenus compris ; la case de la matrice ne se trie pas. Au tri du réestimé, la place des risques qui n’en portent pas — identifiés ou écartés — est celle que le serveur fixe.
 

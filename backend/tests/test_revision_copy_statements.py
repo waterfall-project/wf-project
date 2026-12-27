@@ -75,7 +75,13 @@ def _grouped(statement: str) -> str:
     return verb if table is None else f"{verb} {table.group(1)}"
 
 
-@pytest.mark.parametrize("at", [SAME_YEAR, NEXT_YEAR], ids=["same_year", "next_year"])
+@pytest.mark.parametrize(
+    "at",
+    [
+        pytest.param(SAME_YEAR, id="same_year"),
+        pytest.param(NEXT_YEAR, id="next_year", marks=pytest.mark.heavy),
+    ],
+)
 def test_the_copy_of_a_revision_sends_fewer_statements_than_its_bound(
     witness: Database, monkeypatch: pytest.MonkeyPatch, at: datetime
 ) -> None:

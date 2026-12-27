@@ -87,11 +87,11 @@ export const CLIENT_NAMESPACES = [
   "errors",
   "problemDetails",
   "permissions",
-  "enums",
   "exchanges",
   "maintenance",
   "messages",
   "spending",
+  "enums",
 ] as const satisfies readonly (keyof Catalogue)[];
 
 /** A catalogue cut to the namespaces of the client components. */

@@ -128,6 +128,8 @@ jobs:
       WATERFALL_MONITOR_DATABASE_PASSWORD: chainonlymonitor
       # The trial backs the platform up, then restores it, by its API (US-0440, #948).
       WATERFALL_TRIAL_RESTORATION: "1"
+      # Then a user comes in IPv6, whom Keycloak must see under their address (US-5600).
+      WATERFALL_TRIAL_IPV6: "1"
       # The slice the containers run under, bounded by the step below (WF-CMP-0020-A, US-2810).
       WATERFALL_PRODUCTION_CGROUP_PARENT: waterfall-bounded.slice
     steps:

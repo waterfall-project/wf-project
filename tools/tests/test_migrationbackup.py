@@ -10,17 +10,23 @@ loads its witness, the order of its steps — on a Compose played by a fake. The
 """
 
 import base64
+import io
 import string
+import tarfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
+from test_release import WORKFLOWS
 
-from wftools import migrationbackup
+from wftools import images, migrationbackup
 from wftools.migrationbackup import (
     BACKUP,
     STARTED,
     environment_of,
+    extract,
+    published,
     required,
     take,
     witness_service,
@@ -35,6 +41,10 @@ pytestmark = pytest.mark.story("US-2850")
 COMPOSE = ["docker", "compose", "-p", "trial", "-f", "prod.yaml"]
 STORED = "/scratch/backup/earlier-backup.tar"
 DRAWN = "drawn-for-the-run"
+DIGESTS = {
+    f"WATERFALL_DIGEST_{name}": f"sha256:{letter * 64}"
+    for name, letter in (("FRONT", "a"), ("WATERFALL", "b"), ("KEYCLOAK", "c"))
+}
 
 
 def test_the_settings_a_compose_stops_without_are_found_once() -> None:
@@ -56,7 +66,7 @@ def test_the_platform_of_n_runs_its_published_images_with_secrets_drawn_for_the_
         "WATERFALL_SERVER_ACTIONS_KEY",
         "WATERFALL_REDIS_PASSWORD",
     ]
-    values = environment_of(names, Version("v0.3.0"), lambda: DRAWN)
+    values = environment_of(names, Version("v0.3.0"), {}, lambda: DRAWN)
     assert values["WATERFALL_IMAGE_TAG"] == "0.3.0"
     assert values["WATERFALL_CURRENCY"] == "EUR"
     assert len(values["WATERFALL_STORAGE_RPC_SECRET"]) == 64
@@ -82,14 +92,14 @@ def test_the_witness_of_n_is_loaded_by_its_own_image_as_its_api_reaches_the_data
             }
         }
     }
-    service = witness_service(config, Path("/n/fixtures/api"))["services"]["witness"]
+    service = witness_service(config, Path("/n/fixtures"))["services"]["witness"]
     assert service["image"] == "ghcr.io/waterfall-project/waterfall:0.3.0"
     assert service["command"] == ["waterfall-api", "load-witness"]
     assert service["environment"] == {
         "WATERFALL_DATABASE_URL": "postgresql://service@postgres/w",
-        "WATERFALL_WITNESS_PATH": "/witness",
+        "WATERFALL_WITNESS_PATH": "/fixtures/api",
     }
-    assert service["volumes"][-1] == "/n/fixtures/api:/witness:ro"
+    assert service["volumes"][-1] == "/n/fixtures:/fixtures:ro"
     assert service["profiles"] == ["witness"]
 
 
@@ -181,3 +191,122 @@ def test_the_branch_restores_the_archive_by_its_own_tests_whose_outcomes_are_wri
     assert command[:4] == ["uv", "run", "--frozen", "pytest"]
     assert command[command.index("wftools.migrationreport") - 1] == "-p"
     assert command[-1] == "tests/test_earlier_backup.py"
+
+
+class Publication:
+    """A ``gh`` that downloads the asset of a publication, or says it holds none."""
+
+    def __init__(self, asset: str | None) -> None:
+        self.asset = asset
+        self.commands: list[list[str]] = []
+
+    def read(
+        self, command: list[str], environment: Mapping[str, str] | None = None
+    ) -> tuple[int, str]:
+        del environment
+        self.commands.append(command)
+        if command[0] == "git":
+            return 0, "v0.4.0\n"
+        if self.asset is None:
+            return 1, "no assets match the file pattern"
+        folder = Path(command[command.index("--dir") + 1])
+        (folder / images.ENVIRONMENT).write_text(self.asset, encoding="utf-8")
+        return 0, ""
+
+
+def lines(digests: Mapping[str, str]) -> str:
+    """Return the text of a ``digests.env``."""
+    return "".join(f"{name}={digest}\n" for name, digest in digests.items())
+
+
+@pytest.mark.story("US-5580")
+def test_the_digests_of_n_are_those_of_the_asset_of_its_publication(tmp_path: Path) -> None:
+    gh = Publication(lines(DIGESTS))
+    found = published(gh.read, Version("v0.4.0"), tmp_path, {})
+    assert found == DIGESTS
+    assert gh.commands == [
+        ["gh", "release", "download", "v0.4.0", "--pattern", "digests.env", "--dir", str(tmp_path)]
+    ]
+    values = environment_of([*DIGESTS], Version("v0.4.0"), found, lambda: DRAWN)
+    assert values == DIGESTS
+
+
+@pytest.mark.story("US-5580")
+def test_a_digest_the_asset_lacks_stops_the_tool_and_is_named(tmp_path: Path) -> None:
+    partial = {name: value for name, value in DIGESTS.items() if not name.endswith("KEYCLOAK")}
+    with pytest.raises(
+        MigrationTrialError, match=r"v0\.4\.0.*digests\.env.*WATERFALL_DIGEST_KEYCLOAK"
+    ):
+        published(Publication(lines(partial)).read, Version("v0.4.0"), tmp_path, {})
+
+
+@pytest.mark.story("US-5580")
+def test_without_gh_the_asset_and_version_are_named(tmp_path: Path) -> None:
+    def absent(command: list[str], environment: Mapping[str, str]) -> tuple[int, str]:
+        del environment
+        message = f"No such file or directory: '{command[0]}'"
+        raise FileNotFoundError(message)
+
+    with pytest.raises(MigrationTrialError, match=r"v0\.4\.0.*digests\.env.*cannot be read.*'gh'"):
+        published(absent, Version("v0.4.0"), tmp_path, {})
+
+
+@pytest.mark.story("US-5580")
+def test_the_chain_gives_the_part_of_the_backup_the_token_gh_reads_with() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "migrations.yml").read_text(encoding="utf-8"))
+    (step,) = [
+        step
+        for step in workflow["jobs"]["trial"]["steps"]
+        if "migrations-backup" in step.get("run", "")
+    ]
+    given = {"GH_TOKEN": "${{ matrix.part == 'backup' && github.token || '' }}"}
+    assert given.items() <= step["env"].items()
+
+
+@pytest.mark.story("US-5580")
+def test_a_digest_the_compose_of_n_requires_is_never_drawn() -> None:
+    with pytest.raises(MigrationTrialError, match="gives no WATERFALL_DIGEST_PROXY"):
+        environment_of(["WATERFALL_DIGEST_PROXY"], Version("v0.4.0"), DIGESTS, lambda: DRAWN)
+
+
+def archive_of(files: Mapping[str, str]) -> bytes:
+    """Return the archive of a tree that holds these files."""
+    content = io.BytesIO()
+    with tarfile.open(fileobj=content, mode="w") as tree:
+        for name, text in files.items():
+            found = tarfile.TarInfo(name)
+            found.size = len(text.encode())
+            tree.addfile(found, io.BytesIO(text.encode()))
+    return content.getvalue()
+
+
+@pytest.mark.story("US-5580")
+def test_without_its_asset_nothing_is_started_and_the_asset_and_version_are_named(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gh = Publication(None)
+    compose = "image: x@${WATERFALL_DIGEST_FRONT:?set it}\n"
+    tree = archive_of({"deploy/compose/compose.prod.yaml": compose})
+
+    def given_tree(name: str) -> bytes:
+        del name
+        return tree
+
+    def started(command: list[str], environment: Mapping[str, str]) -> int:
+        pytest.fail(f"{command} was run with {len(environment)} variables")
+
+    monkeypatch.setattr(migrationbackup, "_read", gh.read)
+    monkeypatch.setattr(migrationbackup, "archived", given_tree)
+    monkeypatch.setattr(migrationbackup, "_run", started)
+    assert migrationbackup.main([str(tmp_path / "a.tar")], {}) == 1
+    said = capsys.readouterr().err
+    assert "v0.4.0: the asset digests.env of its publication cannot be read" in said
+    assert [command[0] for command in gh.commands] == ["git", "gh"]
+
+
+@pytest.mark.story("US-5580")
+def test_the_fixtures_of_n_are_extracted_whole_for_its_witness_to_read(tmp_path: Path) -> None:
+    extract(migrationbackup.archived("HEAD"), tmp_path)
+    fixtures = tmp_path / migrationbackup.WITNESS
+    assert (fixtures / "api").is_dir()
+    assert any((fixtures / "witness" / "portfolio" / "projects").iterdir())

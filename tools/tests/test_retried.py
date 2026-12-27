@@ -69,7 +69,16 @@ CUT = (
     "failed to copy: read tcp 10.0.131.73:33236->185.199.108.154:443: read: "
     "connection reset by peer\n"
 )
+# The message of the run 52004525411 (#7533), the signed URL of the blob elided.
+CUT_SEEKER = (
+    "docker: failed to copy: httpReadSeeker: failed open: failed to do request: Get "
+    '"https://pkg-containers.githubusercontent.com/…": read tcp '
+    "10.1.0.107:43268->185.199.108.154:443: read: connection reset by peer\n"
+)
+SEEKER = 'failed to copy: httpReadSeeker: failed open: failed to do request: Get "https://x/y"'
 NOT_CUT = (
+    f"{SEEKER}: context canceled\n",
+    f"{SEEKER}: context canceled\nread tcp 10.0.0.2:1->10.0.0.1:2: connection reset by peer\n",
     "read tcp 10.0.0.2:40112->10.0.0.1:5432: read: connection reset by peer\n",
     "failed to copy: context canceled\nread tcp 10.0.0.2:1->10.0.0.1:2: connection reset by peer\n",
 )
@@ -179,7 +188,7 @@ def test_a_connection_reset_while_a_layer_is_copied_is_tried_again() -> None:
 @pytest.mark.story("US-4830")
 @pytest.mark.parametrize("output", NOT_CUT)
 def test_a_reset_outside_the_copy_of_a_layer_is_not_tried_again(output: str) -> None:
-    """Without "failed to copy: read tcp" on the line of the reset, the failure is the command's."""
+    """Unless the line of the copy says the reset, the failure is the command's."""
     played = Played((1, output))
     assert retried.retried(COMMAND, played.run, played.wait) == 1
     assert played.runs == 1
@@ -202,6 +211,22 @@ def test_the_cut_tried_again_is_the_one_the_queue_recognises() -> None:
         found = catalogue.classify(failure)[1]
         assert found is not None
         assert found.issue == "#7125"
+
+
+@pytest.mark.story("US-5580")
+def test_a_cut_said_after_the_request_of_the_layer_is_tried_again() -> None:
+    """The form of #7533 puts "httpReadSeeker" and the URL before the reset."""
+    played = Played((1, CUT_SEEKER), (0, ""))
+    assert retried.retried(COMMAND, played.run, played.wait) == 0
+    assert played.runs == 2
+    catalogue = queue.read_catalogue()
+    failure = queue.Failure(52004525411, "tools / tests (2/3)", "a step", message=CUT_SEEKER)
+    found = catalogue.classify(failure)[1]
+    assert found is not None
+    assert found.issue == "#7125"
+    for output in NOT_CUT:
+        failure = queue.Failure(52004525411, "tools / tests (2/3)", "a step", message=output)
+        assert catalogue.classify(failure)[0] == queue.TO_CLASSIFY
 
 
 def test_every_attempt_failing_keeps_the_last_message(capsys: pytest.CaptureFixture[str]) -> None:

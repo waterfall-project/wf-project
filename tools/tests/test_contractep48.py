@@ -38,9 +38,9 @@ def _decision(title: str) -> str:
 
 
 @pytest.mark.story("US-5340")
-def test_the_version_is_1_10_0_and_each_modification_has_its_entry() -> None:
-    # A minor version: neither 1.9.0 kept nor 2.0.0, the entry says why (#7095).
-    assert _read("openapi.yaml")["info"]["version"] == "1.10.0"
+def test_the_version_1_10_0_and_each_modification_have_their_entry() -> None:
+    # A minor version: neither 1.9.0 kept nor 2.0.0, the entry says why (#7095). The current
+    # version is held by the test of the contract of EP-49 (1.11.0, US-5490).
     version = _decision("La version 1.10.0 : le contrat d'EP-48")
     assert "`1.9.0` à `1.10.0`" in version
     assert "`1.9.0` inchangée" in version

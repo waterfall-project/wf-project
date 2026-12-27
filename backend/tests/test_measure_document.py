@@ -59,6 +59,7 @@ def _state(database: Database) -> tuple[int, tuple[tuple[object, ...], ...]]:
     return int(kept or 0), revisions
 
 
+@pytest.mark.heavy
 def test_the_reading_kept_and_the_marking_measured_leave_nothing_written(
     witness: Database,
 ) -> None:

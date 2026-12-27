@@ -20,7 +20,6 @@ import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { tasksRegion } from "@/test/task-panel";
 import { CLIENT_NAMESPACES, clientCatalogue } from "@/i18n/client-namespaces";
 import { CATALOGUES } from "@/i18n/catalogues";
-import fr from "../../../messages/fr.json";
 
 import { Shell, type ShellProps } from "./shell";
 import { ShowProject } from "./shown-project";
@@ -231,7 +230,7 @@ describe("the shell", () => {
       fold.focus();
     });
     const tip = await screen.findByRole("tooltip");
-    expect(tip).toHaveTextContent(fr.commands.sidebar.help);
+    expect(tip).toHaveTextContent(CATALOGUES.fr.commands.sidebar.help);
     expect(document.querySelector("[data-slot=tooltip-content] kbd")?.textContent).toBe("Ctrl+B");
     await userEvent.keyboard("{Escape}");
   });
@@ -897,7 +896,7 @@ describe("the catalogue the shell hands to the client components [US-3850]", () 
   }
 
   it("holds the namespaces the client components read, and none a server component alone reads", () => {
-    const serverOnly = Object.keys(fr).find(
+    const serverOnly = Object.keys(CATALOGUES.fr).find(
       (namespace) => !(CLIENT_NAMESPACES as readonly string[]).includes(namespace),
     );
     expect(serverOnly).toBeDefined();

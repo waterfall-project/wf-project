@@ -164,20 +164,10 @@ def pending(folder: Path) -> str:
 
 def pushed(folder: Path) -> dict[str, str]:
     """Return, by component, the digest the publication pushed (``digests.env``)."""
-    path = folder / images.ENVIRONMENT
-    lines = dict(
-        line.split("=", 1)
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if "=" in line and not line.startswith("#")
-    )
-    found: dict[str, str] = {}
-    for image in images.IMAGES:
-        digest = lines.get(images.digest_variable(image), "")
-        if not images.DIGEST.fullmatch(digest):
-            message = f"{path} gives no digest for {image.package}"
-            raise ReleaseError(message)
-        found[image.name] = digest
-    return found
+    try:
+        return images.published_digests(folder)
+    except images.ImageError as error:
+        raise ReleaseError(str(error)) from error
 
 
 def holding(release: str, read: Read) -> dict[str, str]:

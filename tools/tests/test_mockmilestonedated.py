@@ -27,7 +27,7 @@ def _json(value: Any) -> Any:
 
 
 def test_both_examples_are_written_with_the_named_ones() -> None:
-    # The generator is not run again, it takes minutes: make mock-data-up-to-date fails on a
+    # The generator is not run again, it takes half a minute: make mock-data-up-to-date fails on a
     # name declared generated that it does not write, so declared and versioned here is enough.
     examples = mockmilestonedated.examples()
     assert set(examples) == {"task_milestone_dated.json", "task_milestone_dates_refused.json"}

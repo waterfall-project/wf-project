@@ -216,10 +216,15 @@ function IndicatorsRefused({ reason }: { readonly reason: IndicatorsRefusal }) {
 function IndicatorsOrWhy({
   read,
   currency,
+  reading,
+  nameOf,
 }: {
+  readonly reading: ProjectReading;
+  readonly nameOf: RevisionName;
   readonly read: Awaited<ReturnType<typeof readIndicators>>;
   readonly currency: string | undefined;
 }) {
+  const provenance = useProvenanceOf(reading, nameOf);
   return "refused" in read ? (
     <IndicatorsRefused reason={read.refused} />
   ) : (
@@ -228,6 +233,7 @@ function IndicatorsOrWhy({
       history={read.history}
       curves={read.earnedValue}
       currency={currency}
+      provenance={provenance(read.earnedValue.context.revision_id, true)}
     />
   );
 }
@@ -306,6 +312,31 @@ function parametersOf(search: PageSearchParams): ScreenAddress["parameters"] {
 type RevisionName = (revisionId: string) => string | null | undefined;
 
 /**
+ * What the image of a chart says of where it comes from: the project, the revision it is computed
+ * on and, under a filtered sub-project, whether the chart is restricted to it — the tracking of the
+ * milestones has no sub-project.
+ */
+function useProvenanceOf(reading: ProjectReading, nameOf: RevisionName) {
+  const t = useTranslations("projectIndicators.provenance");
+  const label = useRevisionLabel();
+  const subprojectName = useSubprojectName();
+  const { project } = reading;
+  const filtered = subprojectFilter(reading);
+  return (revisionId: string, restricted: boolean) => ({
+    project: project.label,
+    code: project.code ?? project.project_id,
+    revision: label(nameOf(revisionId)),
+    ...(filtered === undefined
+      ? {}
+      : {
+          detail: restricted
+            ? t("subproject", { subproject: subprojectName(filtered.value, filtered.subproject) })
+            : t("wholeProject"),
+        }),
+  });
+}
+
+/**
  * What the screen shows below the cards of the indicators, each chart with its provenance: the
  * curves of earned value, the cumulative costs, then the tracking of the milestones (US-4680).
  */
@@ -322,25 +353,8 @@ function Sections({
   readonly address: ScreenAddress;
   readonly nameOf: RevisionName;
 }) {
-  const t = useTranslations("projectIndicators.provenance");
-  const label = useRevisionLabel();
-  const subprojectName = useSubprojectName();
-  const { project } = reading;
-  // A sub-project filtered, which the tracking of the milestones does not have: the image of each
-  // chart says what it is computed on, the sub-project or the project whole.
+  const provenance = useProvenanceOf(reading, nameOf);
   const filtered = subprojectFilter(reading);
-  const provenance = (revisionId: string, restricted: boolean) => ({
-    project: project.label,
-    code: project.code ?? project.project_id,
-    revision: label(nameOf(revisionId)),
-    ...(filtered === undefined
-      ? {}
-      : {
-          detail: restricted
-            ? t("subproject", { subproject: subprojectName(filtered.value, filtered.subproject) })
-            : t("wholeProject"),
-        }),
-  });
   return (
     <>
       {figures === undefined ? null : (
@@ -446,7 +460,7 @@ export default async function IndicatorsPage({
       <Screen density={FUNCTION_DENSITY.project_indicators}>
         <IndicatorsHeader />
         {elsewhere === undefined ? null : <ComputedElsewhere history={revisionOf(elsewhere)} />}
-        <IndicatorsOrWhy read={read} currency={currency} />
+        <IndicatorsOrWhy read={read} currency={currency} reading={reading} nameOf={nameOf} />
         <Sections
           reading={reading}
           figures={figures}

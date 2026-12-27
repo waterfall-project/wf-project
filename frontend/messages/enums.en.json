@@ -1,0 +1,921 @@
+{
+  "enums": {
+    "PlatformComponent": {
+      "api": "API service",
+      "worker": "Background worker",
+      "database": "Database",
+      "cache": "Cache",
+      "object_storage": "File storage",
+      "identity_provider": "Identity provider",
+      "metrics": "Metrics",
+      "front": "Web interface"
+    },
+    "AlertZone": {
+      "nominal": "Nominal",
+      "watch": "Watch",
+      "alert": "Alert"
+    },
+    "Alert": {
+      "code": {
+        "component_unavailable": "Component unavailable",
+        "task_queue_stalled": "Task queue stalled",
+        "scheduled_backup_failed": "Scheduled backup failed",
+        "scheduled_backup_copy_failed": "External copy of a scheduled backup failed",
+        "identity_sync_failed": "Reading of the identity provider accounts failed",
+        "storage_nearly_full": "Storage nearly full",
+        "error_rate_abnormal": "Abnormal error rate"
+      }
+    },
+    "Language": {
+      "fr": "Français",
+      "en": "English"
+    },
+    "AvatarCacheControl": {
+      "private": "Private"
+    },
+    "BackgroundTaskRef": {
+      "kind": {
+        "import_analysis": "Import analysis",
+        "import_apply": "Applying an import",
+        "revision_mark": "Revision marking",
+        "structure_merge": "Structure merge",
+        "risk_occurrence": "Risk occurrence",
+        "export": "Export",
+        "backup": "Backup",
+        "restore": "Restore",
+        "identity_sync": "Reading of the identity provider accounts",
+        "revision_open": "Revision opening"
+      }
+    },
+    "MilestoneTracking": {
+      "milestones": {
+        "points": {
+          "kind": {
+            "marking": "Marking",
+            "completion": "Completion",
+            "overdue": "Planned date overdue"
+          }
+        }
+      }
+    },
+    "BackgroundTaskStatus": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed"
+    },
+    "UserOrigin": {
+      "local": "Created in Waterfall",
+      "directory": "Imported from the directory",
+      "identity_provider": "Created by the identity provider"
+    },
+    "ActorRef": {
+      "kind": {
+        "user": "User",
+        "platform": "Automatic process"
+      }
+    },
+    "IdentitySyncSkipped": {
+      "kind": {
+        "account": "Waterfall account",
+        "person": "Identity provider person"
+      }
+    },
+    "SortOrder": {
+      "asc": "Ascending",
+      "desc": "Descending"
+    },
+    "DisplayPreferences": {
+      "language": {
+        "default": "Browser language",
+        "fr": "Français",
+        "en": "English"
+      },
+      "theme": {
+        "default": "System setting",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
+    "Permission": {
+      "kind": {
+        "function_read": "View a function",
+        "function_write": "Edit a function",
+        "irreversible": "Irreversible action",
+        "structuring": "Structuring permission"
+      }
+    },
+    "RetiredPermissionCode": {
+      "lifecycle": {
+        "write": "Edit the project lifecycle"
+      },
+      "project_indicators": {
+        "write": "Edit project indicators"
+      }
+    },
+    "Backup": {
+      "scope": {
+        "database": "Database"
+      }
+    },
+    "BackupVerification": {
+      "pending": "Verification pending",
+      "passed": "Verified",
+      "failed": "Verification failed"
+    },
+    "BackupOrigin": {
+      "manual": "Manual",
+      "scheduled": "Scheduled"
+    },
+    "BackupCommand": {
+      "retain": "Keep",
+      "release": "Stop keeping",
+      "download": "Download",
+      "restore": "Restore the platform"
+    },
+    "BackupSchedule": {
+      "frequency": {
+        "daily": "Daily",
+        "weekly": "Weekly"
+      }
+    },
+    "ExternalBackupLocationKind": {
+      "s3": "S3 bucket",
+      "mounted_share": "Mounted network share"
+    },
+    "ExternalBackupFailure": {
+      "location_unreachable": "Location unreachable",
+      "access_denied": "Access denied",
+      "write_failed": "Write refused",
+      "delete_failed": "Deletion refused",
+      "storage_full": "No space left",
+      "timed_out": "Timed out"
+    },
+    "RestoreTestReason": {
+      "backup_unreadable": "Backup unreadable",
+      "manifest_without_inventory": "Manifest without inventory",
+      "not_restored": "Backup not restored",
+      "not_started": "Test platform not started",
+      "not_counted": "Restored data not counted",
+      "projects_differ": "Number of projects differs",
+      "marked_revisions_differ": "Number of marked revisions differs",
+      "cost_lines_differ": "Number of cost lines differs",
+      "identity_accounts_differ": "Number of identity provider accounts differs",
+      "indicators_differ": "Indicators differ from the backup",
+      "overdue": "Test not run in time"
+    },
+    "AuditParams": {
+      "to_state": {
+        "completed": "Completed",
+        "lost": "Lost",
+        "abandoned": "Abandoned"
+      }
+    },
+    "IdentitySyncSchedule": {
+      "frequency": {
+        "daily": "Daily",
+        "weekly": "Weekly"
+      }
+    },
+    "AuditAction": {
+      "project_create": "Project created",
+      "revision_mark": "Revision marked",
+      "revision_abandon": "Revision in progress abandoned",
+      "reference_designate": "Reference designated",
+      "structure_merge": "Amendment contracted",
+      "structure_abandon": "Amendment abandoned",
+      "risk_occurrence": "Risk occurred",
+      "project_exit": "Exit from the lifecycle",
+      "project_manager_add": "Project manager added",
+      "project_manager_remove": "Project manager removed",
+      "project_manager_change": "Capacity as project manager changed",
+      "cost_line_exclude": "Cost line excluded",
+      "cost_line_reinstate": "Cost line reinstated",
+      "import_apply": "Import applied",
+      "user_create": "Account created",
+      "user_update": "Account edited",
+      "user_deactivate": "Account deactivated",
+      "user_reactivate": "Account reactivated",
+      "user_anonymize": "Account anonymised",
+      "password_link_create": "Password link generated",
+      "access_role_create": "Role created",
+      "access_role_update": "Role edited",
+      "access_role_delete": "Role deleted",
+      "user_access_roles_set": "Roles of an account assigned",
+      "backup": "Backup",
+      "restore": "Restoration"
+    },
+    "AuditActorKind": {
+      "user": "An account",
+      "platform": "The platform"
+    },
+    "AuditObjectKind": {
+      "project": "Project",
+      "revision": "Revision",
+      "cost_structure": "Cost structure",
+      "risk": "Risk",
+      "contributor": "Contributor",
+      "cost_line": "Cost line",
+      "import": "Import",
+      "user": "Account",
+      "access_role": "Access role",
+      "backup": "Backup",
+      "external_backup_upload": "Uploaded backup"
+    },
+    "AuditUserField": {
+      "last_name": "Last name",
+      "first_name": "First name",
+      "email": "Email address",
+      "org_node_id": "Organisation node"
+    },
+    "ReferenceReadiness": {
+      "missing": {
+        "default_calendar_with_hours": "a default calendar with working hours",
+        "active_cost_category": "an active labour category",
+        "active_provision_category": "an active category of provision for risks",
+        "active_resource_role": "an active resource role"
+      }
+    },
+    "CostTypeKind": {
+      "labor": "Labour",
+      "non_labor": "Non-labour",
+      "provision": "Provision for risks"
+    },
+    "StateEnumeration": {
+      "ProjectState": "State of the project"
+    },
+    "ProjectState": {
+      "created": "Created",
+      "pricing": "Pricing",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "lost": "Lost",
+      "abandoned": "Abandoned"
+    },
+    "ProjectCommand": {
+      "update": "Edit the project",
+      "update_win_probability": "Edit the win probability",
+      "update_work_breakdown": "Enter the work breakdown",
+      "manage_contributors": "Manage contributors",
+      "manage_timelines": "Manage timelines",
+      "create_revision": "Create a revision",
+      "generate_skeleton": "Generate the planning skeleton",
+      "complete": "Complete the project",
+      "lose": "Declare the project lost",
+      "abandon": "Abandon the project",
+      "edit_risks": "Edit the risks",
+      "declare_risk": "Declare a risk",
+      "declare_risk_occurrence": "Declare that a risk has occurred",
+      "import_actual_costs": "Import actual costs",
+      "exclude_cost_lines": "Exclude cost lines",
+      "import_planning": "Import an MS Project planning",
+      "import_estimate": "Import an estimate",
+      "import_remaining": "Import a remaining to commit"
+    },
+    "CommandCondition": {
+      "is_contributor": "being a contributor to the project",
+      "is_project_manager": "being a project manager of the project",
+      "project_not_terminal": "project not closed",
+      "project_in_progress": "project in progress",
+      "project_in_pricing": "project in pricing",
+      "project_code_set": "project code filled in",
+      "reference_revision_designated": "reference revision designated",
+      "at_least_one_task": "at least one task",
+      "no_current_revision": "no draft revision",
+      "revision_draft": "draft revision",
+      "revision_marked": "marked revision",
+      "rate_update_available": "a rate update available",
+      "reference_correctable": "reference still correctable",
+      "revision_has_tasks_and_lines": "revision bearing at least one task and one estimate line",
+      "unmerged_amendment_exists": "an unmerged amendment",
+      "task_not_completed": "task not completed",
+      "task_not_started": "task not started",
+      "task_succeeded": "background task succeeded",
+      "task_is_milestone": "the task is a milestone",
+      "task_not_milestone": "the task is not a milestone",
+      "task_without_lines": "task without any line but provisions",
+      "line_not_provision": "line other than a provision",
+      "completed_milestone": "completed milestone",
+      "no_background_task_running": "no background task running on the object",
+      "undo_history_not_empty": "undo history not empty",
+      "redo_history_not_empty": "redo history not empty",
+      "may_create_revision": "holding the permission to create a revision",
+      "restored_subproject_exists": "subproject restored by the undo or redo not deleted since",
+      "risk_not_cited": "risk cited by no marked revision",
+      "risk_not_occurred": "risk not occurred",
+      "risk_identified": "risk identified",
+      "active_provision_category": "an active category of provision for risks",
+      "org_node_parent_active": "parent node active",
+      "org_node_active": "organisation node active",
+      "calendar_not_default": "calendar other than the default one",
+      "calendar_active": "calendar active",
+      "cost_type_active": "cost type active",
+      "cost_type_unused": "no category of the cost type employed",
+      "cost_type_unrated": "no category of the cost type bearing an hourly rate",
+      "cost_type_without_role": "no category of the cost type attached to a resource role",
+      "cost_type_without_active_role": "no category of the cost type carried by an active resource role",
+      "cost_category_without_active_role": "cost category not carried by an active resource role",
+      "calendar_without_active_role": "calendar not carried by an active resource role",
+      "cost_category_unused": "category employed by no line",
+      "cost_category_unrated": "category without hourly rates",
+      "cost_category_without_role": "category attached to no resource role",
+      "last_administrator": "another active account holding the administration permissions",
+      "backup_verified": "backup verified",
+      "no_backup_running": "no backup running",
+      "no_restore_running": "no restoration running",
+      "project_before_in_progress": "project not yet in progress",
+      "subproject_not_cited": "subproject cited by no marked revision",
+      "subproject_without_actual_costs": "no actual cost booked against the subproject",
+      "subproject_without_estimate_lines": "no estimate line of the current revision bearing the subproject",
+      "main_structure": "operation allowed on the project only",
+      "structure_up_to_date": "amendment up to date with the project",
+      "structure_out_of_date": "amendment out of date on the project",
+      "own_estimate_whole": "risk estimate whole",
+      "own_estimate_up_to_date": "risk estimate up to date with the project",
+      "own_estimate_pruned": "risk estimate to prepare",
+      "main_structure_without_tasks": "project without any task",
+      "import_awaiting_decision": "import awaiting a decision",
+      "import_file_accepted": "file accepted by the report",
+      "import_not_applied": "import not applied",
+      "import_calendar_gap": "calendar gap in the report",
+      "import_structure_unchanged": "structure unchanged since the analysis",
+      "pending_uploads_below_limit": "fewer than twenty pending imports for the account",
+      "is_local_account": "account created in Waterfall",
+      "is_active_account": "active account",
+      "is_deactivated_account": "deactivated account",
+      "is_not_anonymized": "account not anonymised",
+      "actual_cost_mapping_complete": "actual-cost extraction mapping complete",
+      "known_to_identity_provider": "account known to the identity provider",
+      "holds_account_permissions": "account without a permission you do not hold"
+    },
+    "ProjectExit": {
+      "to_state": {
+        "completed": "Completed",
+        "lost": "Lost",
+        "abandoned": "Abandoned"
+      }
+    },
+    "LifecycleTrigger": {
+      "first_revision_created": "First revision created",
+      "reference_designated_and_code_set": "Reference revision designated and project code filled in"
+    },
+    "SubprojectCommand": {
+      "update": "Edit the subproject",
+      "delete": "Delete the subproject"
+    },
+    "ContributorKind": {
+      "project_manager": "Project manager",
+      "contributor": "Participant"
+    },
+    "WorkBreakdownKind": {
+      "work_package": "Work package",
+      "order_item": "Order item",
+      "deliverable": "Deliverable"
+    },
+    "RevisionStatus": {
+      "draft": "Draft",
+      "marked": "Marked"
+    },
+    "DifferentialOutcome": {
+      "carried": "Carried",
+      "merged": "Merged",
+      "abandoned": "Abandoned"
+    },
+    "RevisionCommand": {
+      "edit_planning": "Edit the planning",
+      "generate_skeleton": "Generate the planning skeleton",
+      "edit_estimate": "Edit the estimate",
+      "edit_remaining": "Re-estimate the remaining to commit",
+      "edit_risks": "Edit the risks",
+      "declare_risk": "Declare a risk",
+      "apply_rate_update": "Apply the rate update",
+      "create_structure": "Prepare an amendment",
+      "merge_structure": "Contractualise the amendment",
+      "mark": "Mark the revision",
+      "designate_reference": "Designate as reference",
+      "abandon": "Abandon the revision",
+      "export_planning": "Export the MS Project planning",
+      "export_estimate": "Export the estimate",
+      "export_remaining": "Export the remaining to commit",
+      "export_task_tree_image": "Export the task tree image"
+    },
+    "RateUpdateProposal": {
+      "categories": {
+        "source": {
+          "reference_rate": "Reference rate",
+          "inflated_previous": "Previous rate, projected with inflation"
+        }
+      }
+    },
+    "NodeKind": {
+      "task": "Task",
+      "estimate_line": "Estimate line"
+    },
+    "NodeChange": {
+      "dates": "Dates",
+      "duration": "Duration",
+      "progress": "Progress",
+      "budgeted_amount": "Budgeted amount",
+      "reestimated_amount": "Re-estimated amount",
+      "payment_delay_days": "Payment delay",
+      "parent": "Parent",
+      "subproject": "Subproject",
+      "cost_category": "Cost category",
+      "other": "Other value"
+    },
+    "NodeDifference": {
+      "added": "Added",
+      "removed": "Removed",
+      "modified": "Modified",
+      "unchanged": "Unchanged"
+    },
+    "NodeDifferenceFilter": {
+      "added": "Added",
+      "removed": "Removed",
+      "modified": "Modified"
+    },
+    "RevisionComparison": {
+      "amount_deltas": {
+        "dimension": {
+          "cost_type": "Cost type",
+          "subproject": "Subproject"
+        }
+      }
+    },
+    "StructureKind": {
+      "main": "The project",
+      "amendment": "Amendment",
+      "risk": "Risk estimate"
+    },
+    "KanbanCommand": {
+      "start": "Start",
+      "complete": "Complete",
+      "reopen": "Reopen",
+      "enter_remaining": "Enter the remaining to commit"
+    },
+    "StructureCommand": {
+      "edit_planning": "Edit the planning",
+      "edit_estimate": "Edit the estimate",
+      "edit_remaining": "Re-estimate the remaining to commit",
+      "delete": "Abandon the amendment",
+      "rebase": "Update the amendment",
+      "recompose": "Prepare the risk estimate"
+    },
+    "StructureCreate": {
+      "kind": {
+        "amendment": "Amendment"
+      }
+    },
+    "ProblemParams": {
+      "motive": {
+        "notANumber": "This is not a number",
+        "twoDecimals": "An amount has two decimals at most",
+        "notADuration": "This is not a duration",
+        "notADate": "This is not a date"
+      }
+    },
+    "PasteMode": {
+      "replace": "Replace",
+      "insert": "Insert"
+    },
+    "PasteGrid": {
+      "planning": "Planning",
+      "estimate": "Estimate",
+      "remaining": "Remaining to commit"
+    },
+    "PasteIgnoredColumn": {
+      "unknown": "Unknown column",
+      "computed": "Computed column",
+      "not_carried": "Column the paste does not carry",
+      "duplicate": "Duplicate column"
+    },
+    "UndoneKind": {
+      "cell": "Cell edit",
+      "node_create": "Node creation",
+      "node_delete": "Node deletion",
+      "node_move": "Node move",
+      "paste": "Paste",
+      "link": "Link",
+      "progress": "Progress",
+      "remaining": "Remaining work",
+      "tracking": "Tracking",
+      "structure_update": "Structure update",
+      "risk_create": "Risk creation",
+      "risk_update": "Risk update",
+      "risk_review": "Risk review",
+      "risk_delete": "Risk deletion"
+    },
+    "TaskProgress": {
+      "not_started": "Not started",
+      "started": "Started",
+      "completed": "Completed"
+    },
+    "SchedulingMode": {
+      "automatic": "Automatic",
+      "manual": "Manual"
+    },
+    "TrackingEntry": {
+      "kind": {
+        "timeline": "Timeline",
+        "milestone_tracking": "Milestone tracking"
+      }
+    },
+    "LinkType": {
+      "finish_to_start": "Finish-to-start (FS)",
+      "start_to_start": "Start-to-start (SS)",
+      "finish_to_finish": "Finish-to-finish (FF)",
+      "start_to_finish": "Start-to-finish (SF)"
+    },
+    "DurationUnit": {
+      "min": "min",
+      "h": "h",
+      "d": "d",
+      "w": "wk",
+      "mo": "mo",
+      "emin": "emin",
+      "eh": "eh",
+      "ed": "ed",
+      "ew": "ewk",
+      "emo": "emo"
+    },
+    "LagUnit": {
+      "min": "min",
+      "h": "h",
+      "d": "d",
+      "w": "wk",
+      "mo": "mo",
+      "emin": "emin",
+      "eh": "eh",
+      "ed": "ed",
+      "ew": "ewk",
+      "emo": "emo",
+      "percent": "%"
+    },
+    "ComputedField": {
+      "task": {
+        "duration": "Duration",
+        "start": "Start",
+        "finish": "Finish",
+        "progress": "Progress",
+        "scheduling_mode": "Scheduling mode"
+      },
+      "estimate_line": {
+        "quantity": "Quantity",
+        "hours": "Hours",
+        "unit_disbursement": "Unit disbursement",
+        "subproject_id": "Subproject",
+        "cost_category_id": "Cost category"
+      }
+    },
+    "EditableField": {
+      "task": {
+        "label": "Task label",
+        "description": "Task description",
+        "scheduling_mode": "Task scheduling mode",
+        "duration": "Task duration",
+        "start": "Task start",
+        "finish": "Task finish",
+        "progress": "Task progress",
+        "predecessors": "Task predecessors",
+        "order_item_id": "Task order item",
+        "work_package_id": "Task work package",
+        "tracking": "Task timelines"
+      },
+      "estimate_line": {
+        "label": "Line label",
+        "cost_category_id": "Line cost category",
+        "resource_role_id": "Line resource role",
+        "quantity": "Line quantity",
+        "hours": "Line hours",
+        "unit_disbursement": "Line unit disbursement",
+        "payment_delay_days": "Line payment delay",
+        "subproject_id": "Line subproject"
+      }
+    },
+    "NodeColumn": {
+      "label": "Label",
+      "description": "Description",
+      "scheduling_mode": "Scheduling mode",
+      "duration": "Duration",
+      "start": "Start",
+      "finish": "Finish",
+      "physical_progress": "Physical progress",
+      "total_float": "Total float",
+      "is_critical": "Critical path",
+      "started_on": "Started on",
+      "completed_on": "Completed on",
+      "predecessors": "Predecessors",
+      "work_breakdown": "Work package or order item",
+      "cost_category": "Cost category",
+      "resource_role": "Resource role",
+      "quantity": "Quantity",
+      "hours": "Hours",
+      "unit_disbursement": "Unit disbursement",
+      "subproject": "Subproject",
+      "payment_delay_days": "Payment delay",
+      "consumption_year": "Consumption year",
+      "base_amount": "Amount at the reference year",
+      "budgeted_amount": "Budgeted amount",
+      "reestimated_amount": "Re-estimated amount",
+      "previous_quantity": "Previous quantity",
+      "previous_hours": "Previous hours",
+      "previous_unit_disbursement": "Previous unit disbursement",
+      "previous_reestimated_amount": "Previous re-estimated amount"
+    },
+    "ComputedValueField": {
+      "task": {
+        "duration": "Duration of the task",
+        "start": "Start of the task",
+        "finish": "Finish of the task",
+        "scheduling_mode": "Scheduling mode of the task",
+        "progress": "Progress of the task",
+        "physical_progress": "Physical progress of the task",
+        "total_float": "Total float of the task",
+        "base_amount": "Amount at the reference year of the task",
+        "budgeted_amount": "Budgeted amount of the task",
+        "reestimated_amount": "Re-estimated amount of the task"
+      },
+      "estimate_line": {
+        "quantity": "Quantity of the line",
+        "hours": "Effort of the line",
+        "unit_disbursement": "Unit disbursement of the line",
+        "cost_category_id": "Cost category of the line",
+        "subproject_id": "Subproject of the line",
+        "base_amount": "Amount at the reference year of the line",
+        "budgeted_amount": "Budgeted amount of the line",
+        "reestimated_amount": "Re-estimated amount of the line",
+        "previous_reestimated_amount": "Previous re-estimated amount of the line"
+      }
+    },
+    "ComputedDependency": {
+      "subordinates": "A summary task takes its dates, its duration and its progress from its subtasks.",
+      "lines_and_subordinates": "The amount of a task is that of the lines it bears and of its subtasks.",
+      "scheduling": "A task in automatic mode takes its dates from its duration, its links and the calendar.",
+      "float_dates": "The total float of a task is the gap between its earliest and latest dates.",
+      "manual_mode": "A task in manual mode bears no float.",
+      "hourly_rate": "The amount of a labour line is the product of its quantity, its effort and the hourly rate of its category for the reference year.",
+      "unit_disbursement": "The amount of a non-labour line is the product of its quantity and its unit disbursement.",
+      "resource_role": "The role of a labour line determines its cost category.",
+      "risk": "A provision line takes from its risk its figures — its severity weighted by its probability — and its subproject.",
+      "reference_revision": "The budgeted amount is the one the reference revision set.",
+      "remaining_reviews": "The re-estimated amount follows the reviews of the remaining to commit.",
+      "inflation": "The re-estimated amount, inflation included, is the line’s amount projected on its year of consumption at the inflation rate of the revision.",
+      "own_estimate": "The severity of a risk is the difference between its risk estimate and the project.",
+      "severity_and_probability": "The provision of a risk is its severity weighted by its probability.",
+      "reference_provision": "The provision of a risk that occurred or was dismissed is the one it bore in the reference revision.",
+      "occurrence_estimate": "The cost at occurrence of a risk is the total of its risk estimate when it was declared occurred."
+    },
+    "WorkloadPlan": {
+      "basis": {
+        "reference_budget": "Budget of the reference revision",
+        "marked_remaining": "Remaining of a marked revision",
+        "current_remaining": "Remaining of the current revision"
+      }
+    },
+    "SpendingProjection": {
+      "basis": {
+        "reference_budget": "Budget of the reference revision",
+        "marked_remaining": "Remaining of a marked revision",
+        "current_remaining": "Remaining of the current revision"
+      }
+    },
+    "WorkloadZone": {
+      "nominal": "Nominal",
+      "alert": "Alert"
+    },
+    "NotComputableReason": {
+      "no_actual_cost": "No actual cost at the calculation date.",
+      "no_earned_value": "No earned value: the cost index is zero.",
+      "no_planned_value": "No planned value at the calculation date.",
+      "no_reference_budget": "No reference budget.",
+      "no_budgeted_amount": "No budgeted amount in the subtree of the task.",
+      "no_actual_or_remaining": "Neither actual cost nor remaining to commit.",
+      "no_capacity": "No capacity for this role over the period.",
+      "no_offer_out_of_pricing": "No offer left the Pricing state over the period.",
+      "hourly_rate_missing": "Hourly rate missing for the reference year.",
+      "work_package_without_task": "No task bears this work package.",
+      "no_total": "The total is zero."
+    },
+    "CurveSeries": {
+      "series": {
+        "name": {
+          "reference_budget": "Reference budget",
+          "planned_value": "Planned value",
+          "earned_value": "Earned value",
+          "actual_cost": "Actual cost",
+          "project_manager_projection": "Project manager’s projection"
+        }
+      },
+      "steps": {
+        "cause": {
+          "amendment": "Amendment",
+          "risk_occurrence": "Risk occurrence"
+        }
+      }
+    },
+    "PortfolioCostCurve": {
+      "series": {
+        "name": {
+          "reference_budget": "Reference budget",
+          "actual_cost": "Actual cost",
+          "project_manager_projection": "Project manager’s projection"
+        }
+      }
+    },
+    "RiskTrend": {
+      "up": "Rising",
+      "down": "Falling",
+      "stable": "Stable",
+      "new": "New"
+    },
+    "RiskState": {
+      "identified": "Identified",
+      "occurred": "Occurred",
+      "dismissed": "Dismissed"
+    },
+    "RiskCommand": {
+      "update": "Edit the risk",
+      "update_provision": "Change the category or the subproject of the provision",
+      "review": "Review the risk",
+      "declare_occurrence": "Declare the risk occurred",
+      "delete": "Delete the risk"
+    },
+    "CalendarCommand": {
+      "deactivate": "Deactivate the calendar",
+      "reactivate": "Reactivate the calendar",
+      "set_default": "Set as default calendar"
+    },
+    "ReferenceCommand": {
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate"
+    },
+    "CostTypeCommand": {
+      "deactivate": "Deactivate the cost type",
+      "reactivate": "Reactivate the cost type",
+      "change_kind": "Change the type of the cost type"
+    },
+    "CostCategoryCommand": {
+      "deactivate": "Deactivate the category",
+      "reactivate": "Reactivate the category",
+      "change_cost_type": "Attach the category to a cost type of another type"
+    },
+    "UserCommand": {
+      "deactivate": "Deactivate the account",
+      "reactivate": "Reactivate the account",
+      "anonymize": "Anonymise the account",
+      "set_access_roles": "Assign the roles of the account",
+      "create_password_link": "Give the password setup link",
+      "resend_invitation": "Resend the password setup email"
+    },
+    "RiskComputedField": {
+      "field": {
+        "severity": "Severity",
+        "provision_amount": "Provision",
+        "occurrence_cost": "Cost at occurrence"
+      }
+    },
+    "RiskReviewWrite": {
+      "state": {
+        "identified": "Identified",
+        "dismissed": "Dismissed"
+      }
+    },
+    "ExchangeKind": {
+      "ms_project_schedule": "MS Project planning",
+      "estimate": "Estimate",
+      "remaining": "Remaining to commit",
+      "actual_costs": "Actual costs"
+    },
+    "FileUploadPurpose": {
+      "import": "Import",
+      "external_backup": "External backup to restore"
+    },
+    "ImportDifference": {
+      "change": {
+        "added": "Added",
+        "removed": "Removed",
+        "updated": "Updated",
+        "kept": "Kept"
+      },
+      "target": {
+        "task": "Task",
+        "estimate_line": "Estimate line",
+        "link": "Link",
+        "actual_cost_line": "Actual cost line",
+        "cost_structure": "Cost structure"
+      }
+    },
+    "ImportDifferenceField": {
+      "parent": "Parent",
+      "planning_start_on": "Planning start date"
+    },
+    "ImportIgnoredKind": {
+      "resources": "Resources",
+      "calendars": "Calendars",
+      "progress": "Progress",
+      "costs": "Costs",
+      "custom_fields": "Custom fields",
+      "date_constraints": "Date constraints, tasks imported in manual mode",
+      "columns": "Extraction columns neither read nor kept",
+      "provision_lines": "Risk provision lines, left as they are"
+    },
+    "ImportSignal": {
+      "code": {
+        "NON_WORKING_DAY": "Non-working day",
+        "SUMMARY_TASK_DERIVED": "Summary task derived from its tasks",
+        "AMOUNT_ROUNDED": "Amount rounded"
+      }
+    },
+    "ActualCostSourceColumn": {
+      "wbs_element": "WBS element",
+      "document_number": "Document no.",
+      "document_item": "Document item",
+      "document_date": "Document date",
+      "amount": "Amount"
+    },
+    "ActualCostColumn": {
+      "document_date": "Document date",
+      "document_number": "Document no.",
+      "document_item": "Item",
+      "amount": "Amount",
+      "subproject": "Subproject"
+    },
+    "ImportReport": {
+      "requires_confirmation_reasons": {
+        "lines_outside_project": "Lines outside the project"
+      }
+    },
+    "ImportStatus": {
+      "analysing": "Analysing",
+      "analysed": "Analysed",
+      "applying": "Applying",
+      "applied": "Applied",
+      "abandoned": "Abandoned",
+      "expired": "Expired",
+      "failed": "Failed",
+      "refused": "Refused"
+    },
+    "ImportCommand": {
+      "apply": "Apply the import",
+      "abandon": "Abandon the import"
+    },
+    "ImportDurationRule": {
+      "keep_durations": "Keep the durations",
+      "keep_dates": "Keep the dates"
+    },
+    "ExportKind": {
+      "ms_project_schedule": "MS Project planning",
+      "estimate": "Estimate",
+      "remaining": "Remaining to commit",
+      "task_tree_image": "Task tree image",
+      "spending_detail": "Spending projection detail",
+      "workload_detail": "Workload detail",
+      "portfolio_workload_detail": "Aggregated workload detail"
+    },
+    "ExportReading": {
+      "basis": {
+        "reference_budget": "Budget of the reference revision",
+        "marked_remaining": "Remaining of a marked revision",
+        "current_remaining": "Remaining of the current revision"
+      },
+      "subproject_id": {
+        "unassigned": "No subproject"
+      }
+    },
+    "PortfolioExportRequest": {
+      "kind": {
+        "portfolio_workload_detail": "Aggregated workload detail"
+      }
+    },
+    "PortfolioPerformance": {
+      "zone_distribution": {
+        "index": {
+          "cost": "Cost index",
+          "schedule": "Schedule index"
+        }
+      }
+    },
+    "PilotHealth": {
+      "signals": {
+        "code": {
+          "review_overdue": "Periodic review overdue",
+          "risks_not_reviewed": "Risks not reviewed",
+          "no_actual_cost_since_last_review": "No actual cost since the last review",
+          "contractual_milestone_overdue": "Contractual milestone overdue"
+        }
+      }
+    },
+    "Scope": {
+      "project": "Whole project",
+      "unassigned": "No subproject"
+    },
+    "SubprojectFilter": {
+      "unassigned": "No subproject"
+    },
+    "WorkloadBasis": {
+      "reference_budget": "Budget of the reference revision",
+      "marked_remaining": "Remaining of a marked revision",
+      "current_remaining": "Remaining of the current revision"
+    }
+  }
+}

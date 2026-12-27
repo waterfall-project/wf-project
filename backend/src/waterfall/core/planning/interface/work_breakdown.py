@@ -44,6 +44,7 @@ from waterfall.core.revisions.interface import (
     structure_counted,
     structure_facts,
 )
+from waterfall.platform.database import planned_with
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -51,6 +52,19 @@ if TYPE_CHECKING:
     from uuid import UUID
 
     from sqlalchemy.orm import Session
+
+# The question of ``work_breakdown_item_cited`` reads the tasks of each partition by the indexes of
+# the two elements a task bears, then the node of each task found by its key (US-5520). An element
+# is one of one project, but the planner expects of each partition the average over the elements it
+# holds: summed over the projects, these tasks make it read every node of the platform in sequence,
+# to join them. The two indexes meet in a bitmap, which ``BY_THE_INDEX`` would refuse: the tasks
+# would then be read whole, by their key.
+BY_THE_ELEMENTS = {
+    "jit": "off",
+    "enable_seqscan": "off",
+    "enable_hashjoin": "off",
+    "enable_mergejoin": "off",
+}
 
 
 def work_package_lines(
@@ -95,12 +109,14 @@ def work_package_lines(
 
 def work_breakdown_item_cited(session: Session, item_id: UUID) -> bool:
     """Tell whether a task of a marked revision bears an element of the work breakdown."""
-    bearing = session.execute(
+    asked = (
         select(Node.project_id, Node.revision_id)
         .join(Task, (Task.project_id == Node.project_id) & (Task.node_id == Node.id))
         .where(or_(Task.work_package_id == item_id, Task.order_item_id == item_id))
         .distinct()
-    ).all()
+    )
+    with planned_with(session, BY_THE_ELEMENTS):
+        bearing = session.execute(asked).all()
     return any(
         revision_id != current_revision(session, project_id) for project_id, revision_id in bearing
     )

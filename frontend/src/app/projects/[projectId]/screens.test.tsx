@@ -746,7 +746,7 @@ describe("the lifecycle of a project", () => {
     expect(text(page)).toMatch(/^.*Project lifecycle Help State In progress/);
     expect(text(page)).toContain(
       "History of states Date Transition By Reason " +
-        "Creation Created Camille Martin Created Pricing Camille Martin Pricing In progress Camille Martin",
+        "Creation Created CM Camille Martin Created Pricing CM Camille Martin Pricing In progress CM Camille Martin",
     );
     // Each instant, in the local time of the workstation, which the browser writes.
     expect([...page.matchAll(/<time dateTime="([^"]+)"/g)].map((match) => match[1])).toEqual([
@@ -925,7 +925,7 @@ describe("the lists of a project", () => {
       "Offre non retenue : le client a préféré une solution sur étagère.",
     ]);
     expect(text(page)).toContain(
-      "Pricing Lost Camille Martin Offre non retenue : le client a préféré une solution sur étagère.",
+      "Pricing Lost CM Camille Martin Offre non retenue : le client a préféré une solution sur étagère.",
     );
 
     // An automatic transition bears none.

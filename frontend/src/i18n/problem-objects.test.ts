@@ -486,4 +486,21 @@ describe("the objects a refusal names", () => {
     expect(say(listed, "fr")).toMatch(/ 6 projets en cause, listés ci-dessous\.$/);
     expect(namedProjects(listed.params)).toHaveLength(6);
   });
+
+  it("says how many tasks a tree keeps a colour for, and that the last ones given are not kept [US-5500]", () => {
+    const refused = (pointer: string): ProblemText => ({
+      code: "VALIDATION_FAILED",
+      fields: [{ pointer, code: "VALUE_TOO_LONG", params: { max_length: 200 } }],
+    });
+    const tree = refused("/task_trees/01926f3a-7c00-7000-8000-000000000001/colors");
+    expect(say(tree, "fr")).toBe(
+      "Les données saisies ne sont pas valides. Une arborescence garde la couleur de 200 tâches " +
+        "au plus\u00A0: les dernières couleurs données n’ont pas été gardées.",
+    );
+    expect(say(tree, "en")).toMatch(
+      /A task tree keeps the colour of 200 tasks at most: the last colours given were not kept\.$/,
+    );
+    // The length of another field is not that of a tree.
+    expect(say(refused("/label"), "fr")).toBe("Les données saisies ne sont pas valides.");
+  });
 });

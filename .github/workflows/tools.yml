@@ -44,19 +44,16 @@ jobs:
       fail-fast: false
       matrix:
         part: ["1/3", "2/3", "3/3"]
-    # One job played the whole suite in 12 to 19 minutes, cancelled at its delay of 30 without a test
-    # failing (#5924). What it costs is the generator of the fake back (wftools.mockdata): some ten
-    # minutes of one core, which each process of pytest-xdist runs once for the tests that read it
-    # (US-4830/L1), against some seven for all the other tests together. The parts cannot go below
-    # that one run: three parts, each with a third of the other tests, took 10 min 37 s (1/3), 8 min 8 s
-    # (2/3) and 8 min 33 s (3/3) of job where one took 14 (runs 49768096219 and 49794614912, whose
-    # pytest ran 605, 464 and 488 s), and two would gain a minute less for four more of runner; a
-    # fourth would gain under a minute. The first part is the longest, probably for the tests that
-    # run the generator themselves, spread over the parts but not by weight. The second pass of the
-    # pull request (run 49800065094), the whole chain at once on the runners, gave 10 min 52 s,
-    # 13 min 19 s and 12 min 24 s (pytest 613, 770 and 714 s): the same parts, a third longer on
-    # some, for the load of the runners. The delay is 1.5 times the longest part of the two passes
-    # (13 min 19 s): 20 minutes, so that a slow runner is not cut off with no test failed (#5924).
+    # In three parts, the longest job of a pass took 599 to 1138 s, median 880 s, over the 34 passes
+    # of the queue of epic/EP-49 from run 51777024350 to run 51934976132, and 1/3 was twice cut by
+    # the delay, no test failing: at 20 min 15, at 96 % of its tests (run 51862337156), then at 98 %
+    # (job 160554968769, pull request #7487) (#7457). A fourth part (US-5580/L6) gained nothing that
+    # could be established: 783, 920 and 841 s for the longest job of three passes (runs 51937918604
+    # to 51944500410), and 2554 to 2762 s of pytest summed over the parts, against a median of 2009 s
+    # over the last 16 passes in three: back to three (#7490). Measured: each process of a part that
+    # reads the fake back paid its own first generation, minutes of a core then, half a minute since
+    # #7502; that this explains the gap between three and four parts is not established. The delay
+    # stays at 20 minutes.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
