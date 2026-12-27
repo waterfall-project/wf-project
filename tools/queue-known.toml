@@ -877,7 +877,10 @@ frequency = "2 passages (46060334276, le 2026-11-27, file d'`epic/EP-13`, pr-517
 cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s toutes origines confondues (Keycloak, worker, `psql` des parcours et de la mesure compris, pas le seul pool de l'API). L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"
 
 # Le service des artefacts de GitHub qui ne répond pas à la finalisation d'un dépôt, le contenu
-# déjà transféré : l'étape `actions/upload-artifact` échoue après un délai réseau (#7514).
+# déjà transféré : l'étape `actions/upload-artifact` échoue après un délai réseau (#7514). Le job
+# `keycloak-image` retente depuis l'envoi une fois, sous le nom `keycloak-image-retry` : un premier
+# envoi échoué ne fait plus échouer le job, et l'entrée ne vaut que pour un job dont les deux envois
+# ont échoué. Le passage relevé est d'avant la seconde tentative.
 [[known]]
 class = "infrastructure"
 family = "GitHub Actions, la finalisation d'un artefact sans réponse"

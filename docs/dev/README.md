@@ -4180,7 +4180,9 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   `keycloak.yml` puts the image of Keycloak to the proof on the service platform, its
   realm applied (`make check-keycloak`), at both tiers: in the fast tier it builds it, in the full
   tier it loads the one of the `keycloak-image` job of `ci.yml`, which it waits for and the paths
-  against the service, `chart` and `production` share, asking nothing of Maven Central (#7262, #7273); if that job fails,
+  against the service, `chart` and `production` share, asking nothing of Maven Central (#7262,
+  #7273); that job sends its artifact again, once, when the upload fails, under the name
+  `keycloak-image-retry`, which the following jobs then load (#7514); if that job fails,
   `keycloak / check`, `service / paths`, `chart` and `production` are skipped and `gate` is red.
   The `keycloak-image` and `front-build` artifacts are kept for one day only (`retention-days: 1`):
   past 24 hours they no longer exist, re-running only the failed jobs that load them —

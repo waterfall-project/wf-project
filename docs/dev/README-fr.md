@@ -4215,10 +4215,11 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   donne la mesure). `keycloak.yml` éprouve l'image de Keycloak sur la plateforme de
   service, son royaume appliqué (`make check-keycloak`), aux deux paliers : au palier rapide il la
   construit, au palier complet il charge celle du job `keycloak-image` de `ci.yml`, qu'il attend et
-  que les parcours contre le service, `chart` et `production` partagent, sans rien demander à Maven Central (#7262, #7273) ; si ce
-  job échoue, `keycloak / check`, `service / paths`, `chart` et `production` sont sautés et `gate`
-  rouge. Les artefacts `keycloak-image` et `front-build` ne sont gardés qu'un jour
-  (`retention-days: 1`) : au-delà de 24 h, ils n'existent plus, la reprise des seuls jobs échoués qui
+  que les parcours contre le service, `chart` et `production` partagent, sans rien demander à Maven
+  Central (#7262, #7273) ; ce job retente une fois l'envoi de son artefact quand il échoue, sous le
+  nom `keycloak-image-retry`, que chargent alors les jobs suivants (#7514) ; si ce job échoue,
+  `keycloak / check`, `service / paths`, `chart` et `production` sont sautés et `gate` rouge.
+  Les artefacts `keycloak-image` et `front-build` ne sont gardés qu'un jour (`retention-days: 1`) : au-delà de 24 h, ils n'existent plus, la reprise des seuls jobs échoués qui
   les chargent — `service / paths`, `keycloak / check`, `chart / check`, `production / trial` pour
   l'image, `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` pour le build du
   front — échoue à leur téléchargement, et le passage entier se relance (#7327, #7374). La famille `keycloak` se réveille sur
