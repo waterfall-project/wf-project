@@ -86,6 +86,8 @@ USER_STORAGE = "org.keycloak.storage.UserStorageProvider"
 BIND_CREDENTIAL = "development-only-directory-admin"
 # A filter of the federation that retains every person of the directory but Dominique.
 WITHOUT_DOMINIQUE = "(!(uid=dominique.annuaire))"
+# The person of the directory outside the branch the federation reads.
+WIDENED_EMAIL = "alix.filiale@waterfall.test"
 EXTERNAL_EMAIL = "camille.externe@external.test"
 SYNCS = "/api/v1/identity-syncs"
 
@@ -212,15 +214,29 @@ def directory_retaining(search: str) -> AbstractContextManager[None]:
     return directory_changed(customUserSearchFilter=search)
 
 
-def dominique_withdrawn() -> AbstractContextManager[None]:
+def forget(email: str) -> None:
+    """Remove from the realm the person of the directory it imported under an address."""
+    with administering() as realm:
+        found = realm.get("/users", params={"email": email, "exact": "true"}).json()
+        for user in found:
+            assert realm.delete(f"/users/{user['id']}").status_code == 204
+
+
+@contextmanager
+def dominique_withdrawn() -> Generator[None]:
     """Withdraw Dominique from the directory, which still gives a person, then give her back.
 
     The federation reads the whole tree but her, Alix with it, whom it does not read otherwise: one
-    that gives nobody stops the reading (US-5710).
+    that gives nobody stops the reading (US-5710). Alix, imported meanwhile, is removed from the
+    realm the other tests share, which would keep her until its accounts are listed.
     """
-    return directory_changed(
+    with directory_changed(
         usersDn="dc=waterfall,dc=test", searchScope="2", customUserSearchFilter=WITHOUT_DOMINIQUE
-    )
+    ):
+        try:
+            yield
+        finally:
+            forget(WIDENED_EMAIL)
 
 
 @contextmanager
@@ -388,16 +404,26 @@ def test_an_anonymized_account_whose_person_is_still_in_the_directory_stays_anon
     "settings",
     [
         {"bindCredential": "development-only-wrong"},
+        {"bindCredential": "development-only-wrong", "pagination": "true"},
         {"connectionUrl": "ldap://openldap:9"},
         {"usersDn": "ou=nowhere,dc=waterfall,dc=test"},
         {"usersDn": "dc=waterfall,dc=test"},
+        {"customUserSearchFilter": "(uid=nobody)"},
     ],
-    ids=["bind_refused", "unreachable", "branch_absent", "branch_without_persons"],
+    ids=[
+        "bind_refused",
+        "bind_refused_paginated",
+        "unreachable",
+        "branch_absent",
+        "branch_without_persons",
+        "filter_without_persons",
+    ],
 )
 def test_a_directory_keycloak_does_not_read_stops_the_reading_and_no_account_is_deactivated(
     database: Database, reading: IdentitySync, logs: Logs, settings: dict[str, str]
 ) -> None:
-    # Keycloak answers 200 and counts nobody, then holds Dominique disabled, or no more (#7541).
+    # Keycloak answers 200 and counts nobody, then holds Dominique disabled, or no more (#7541),
+    # whether the federation reads by pages, as the operating page declares it, or not.
     # Her account stays as it was, without a report; the directory read again, the reading ends and
     # finds her as she was.
     read_accounts(database, reading)
