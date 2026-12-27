@@ -64,7 +64,8 @@ ce qu'il touche est dans `main`.
 - reportés le 2026-12-27, l'auteur ne gardant dans l'EPIC que ce qui n'est pas mineur : #7543, de
   la spécification ; la cause de #7539, dans le défilement au focus de la grille ; #7542, le réglage
   d'une autorité interne de plus dans le chart ; #7540, des redémarrages de PostgreSQL vus sur une
-  plateforme de service, surveillés — à un EPIC que l'auteur désignera ;
+  plateforme de service, surveillés ; #7550, une trace au lieu d'un message quand le fichier
+  d'autorité TLS manque — à un EPIC que l'auteur désignera ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
@@ -1422,11 +1423,13 @@ les comptes qui en viennent.
 
 **Critères d'acceptation.**
 
-- propre à l'US (#7541, décision de l'auteur du 2026-12-27) : la liaison de chaque annuaire est essayée avant la lecture ; si un essai échoue, la lecture s'arrête avec une erreur et aucun compte n'est désactivé ; des tests tiennent la liaison refusée, l'annuaire injoignable et le cas nominal.
-- propre à l'US : l'essai ne demande au compte de service aucun droit de plus, ou le lot s'arrête et pose la question.
-- propre à l'US : la page du raccordement dit ce que fait la lecture.
+- propre à l'US (#7541, décision de l'auteur du 2026-12-27, option 2) : si la synchronisation d'un annuaire activé ne rend personne alors que Waterfall tient des comptes actifs de l'annuaire, la lecture s'arrête avec une erreur et aucun compte n'est désactivé ; des tests tiennent la liaison refusée, l'annuaire injoignable et le cas nominal.
+- propre à l'US : le compte de service ne reçoit aucun droit de plus ; l'erreur nomme l'annuaire et dit quoi faire s'il est réellement vidé.
+- propre à l'US : la page du raccordement dit ce que fait la lecture, et ses limites.
 
 **Notes de réalisation.** Joué par US-5680 sur le Compose de production : un secret de liaison faux
 désactive tous les comptes de l'annuaire, et la lecture suivante n'en réactive aucun.
+L'essai de la liaison, d'abord retenu, demande `manage-realm` au compte de service et ne voit pas
+une branche des personnes fausse : il est écarté.
 
 **Hors périmètre.** La règle de réactivation d'un compte désactivé, qui relève de la spécification.
