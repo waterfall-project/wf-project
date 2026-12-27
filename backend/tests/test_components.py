@@ -579,15 +579,16 @@ def test_a_keycloak_that_does_not_fit_or_refuses_fails_at_once_without_another_t
 
 @pytest.mark.story("US-5690")
 @pytest.mark.parametrize("lasting", [0.0, 0.7, 4.0, math.inf])
-def test_the_tries_end_within_the_bound_slow_ones_included_and_the_last_fault_is_said(
+def test_a_keycloak_that_keeps_failing_is_asked_for_the_whole_bound_and_the_last_fault_is_said(
     check_settings: ComponentsSettings, monkeypatch: pytest.MonkeyPatch, lasting: float
 ) -> None:
     # ``lasting``: how long Keycloak takes to fail, cut short by the timeout the try is given.
-    elapsed, given = Elapsed(), list[float]()
+    elapsed, given, started = Elapsed(), list[float](), list[float]()
 
     def failed(settings: ComponentsSettings, timeout: float) -> str:
         del settings
         given.append(timeout)
+        started.append(elapsed.now)
         elapsed.now += min(lasting, timeout)
         raise unavailable()
 
@@ -598,14 +599,42 @@ def test_the_tries_end_within_the_bound_slow_ones_included_and_the_last_fault_is
     assert faults == [
         f"Keycloak does not answer as expected: UnavailableError, after {bound:.0f} s of tries"
     ]
-    # The whole time is used, never more of it.
+    # The whole time is used; a try of a single wait does not go past it.
     assert bound - 2 * components_check.PAUSE_SECONDS < elapsed.now - began <= bound
     assert len(given) > 1
     if lasting == 0:
-        # A try for each connection Keycloak may keep cut (``db-pool-max-size``, 100 by default).
-        assert len(given) > 100
+        # A try for each connection Keycloak may keep cut (``db-pool-max-size``, 100 by default),
+        # then one more, early enough to leave the ten seconds Java may keep that the name of
+        # PostgreSQL was not found (#7524).
+        assert started[100] - began <= bound - 10
     assert all(each >= components_check.PAUSE_SECONDS for each in given)
     assert max(given) == components_check.WAIT_SECONDS
+
+
+# The most a try started within the bound ends after it: its four requests — the token, the version,
+# both again after a 401 — each get the timeout set as it starts, ``WAIT_SECONDS`` at most.
+OVERRUN_SECONDS = 3 * components_check.WAIT_SECONDS
+
+
+@pytest.mark.story("US-5690")
+def test_no_try_starts_after_the_bound_even_when_the_last_one_ends_after_it(
+    check_settings: ComponentsSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    elapsed, started = Elapsed(), list[float]()
+    began, bound = elapsed.now, components_check.RECOVERY_SECONDS
+
+    def failed(settings: ComponentsSettings, timeout: float) -> str:
+        del settings
+        started.append(elapsed.now - began)
+        # Quick failures, then the worst: four requests, each as long as its timeout.
+        if started[-1] >= bound - components_check.WAIT_SECONDS:
+            elapsed.now += 4 * timeout
+        raise unavailable()
+
+    monkeypatch.setattr(components_check, "keycloak_version", failed)
+    components_check.check_keycloak(check_settings, clock=elapsed, sleep=elapsed.sleep)
+    assert max(started) < bound
+    assert elapsed.now - began == bound + OVERRUN_SECONDS
 
 
 @pytest.mark.story("US-5690")
@@ -613,7 +642,8 @@ def test_the_job_of_the_chart_says_its_fault_and_tries_anew_before_helm_gives_up
     # The Job ``components`` of the chart runs the same command: ``helm install`` and ``helm
     # upgrade`` wait five minutes for it unless told otherwise (``--timeout``), and Kubernetes
     # pauses ten seconds before it starts the container again.
-    assert 2 * components_check.RECOVERY_SECONDS + 10 < 5 * 60
+    run = components_check.RECOVERY_SECONDS + OVERRUN_SECONDS
+    assert 2 * run + 10 < 5 * 60
 
 
 @pytest.mark.requirement("WF-CMP-0020-A")
