@@ -100,9 +100,10 @@ risque, comme toute modification d'un risque, sur un projet sans révision en co
 de `WF-RIS-0020-A` dit encore « La création, le réexamen, la suppression et la survenance d'un
 risque sont des saisies de la révision en cours ; lorsque le projet n'en comporte pas, la saisie en
 crée une au préalable », et celui de `WF-RIS-0060-A` « Lorsque le projet ne comporte pas de
-révision en cours, elle en crée une au préalable ». US-5440 porte le texte proposé ; l'auteur
-rédige la révision avant le lot qui en dépend, et les critères reprennent alors son texte mot pour
-mot.
+révision en cours, elle en crée une au préalable ». Le texte de #7611 — les deux corps et le
+Vérif, que porte US-5440 — est validé par l'auteur le 2026-12-27, à paraître dans la prochaine
+révision de la spécification ; le lot qui en dépend attend cette révision, et ses critères
+reprennent alors son texte mot pour mot.
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
@@ -423,18 +424,23 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
 
 **US-5760 — la durée.**
 
-- *La colonne.* `task` et `estimate_line` portent `revision_id`, sans `NOT NULL` dans cette
-  version. `task` la tient par la clé que `node` et `task_link` portent déjà (`_in_revision` :
+- *La colonne.* `task` et `estimate_line` portent `revision_id`, ajoutée en acceptant l'absence
+  puis rendue `NOT NULL` dans la même version (« Décisions » : auteur, 2026-12-27). `task` la
+  tient par la clé que `node` et `task_link` portent déjà (`_in_revision` :
   projet, structure, révision, vers `cost_structure`) — sa structure est déjà celle de son nœud
   (`_in_structure`). `estimate_line`, qui ne porte pas sa structure, la tient par l'unicité de
   `node` que `risk_evaluation` référence (`uq_node_revision_id`). Aucun index nouveau.
 - *La garde.* `task_refuse_marked_change` et `estimate_line_refuse_marked_change` (migration
-  0076) : la fonction seule change, ses déclencheurs restent. Elle juge par la colonne les lignes
-  de l'instruction qui portent leur révision ; s'il en reste sans, elle les juge par `node`, comme
-  aujourd'hui — une branche qui ne s'exécute pas sans elles. `create_project_partitions` ne
-  change pas : une partition hérite de la colonne et des clés, et reçoit les déclencheurs lus au
-  catalogue ; un test le tient sur un projet créé après la migration.
-- *Les migrations* (« Tables et migrations ») : la colonne et la garde, le remplissage, les clés.
+  0076) : la fonction seule change, ses déclencheurs restent. À la fin de l'EPIC, elle juge par
+  la colonne seule, sans joindre `node`. Entre la migration de la colonne et celle qui impose
+  `NOT NULL`, elle a deux branches — par la colonne les lignes de l'instruction qui portent leur
+  révision, par `node`, comme aujourd'hui, celles qui n'en portent pas : un état intermédiaire
+  de la branche de l'EPIC, qu'aucune version publiée ne porte. `create_project_partitions` ne
+  change pas, et porte l'état final : une partition hérite de la colonne, de son `NOT NULL` et
+  des clés, et reçoit les déclencheurs lus au catalogue ; un test le tient sur un projet créé
+  après la dernière migration.
+- *Les migrations* (« Tables et migrations ») : la colonne et la garde, le remplissage, les clés,
+  puis `NOT NULL` et la garde à une branche.
 - *Le code qui remplit.* Chaque écriture d'une tâche ou d'une ligne donne sa révision : les
   constructions (`core/planning/interface/nodes.py`, `restoring.py`, `merging_writing.py`,
   `rebasing_writing.py` ; `core/estimate/writing.py`, `provisioning.py`, `merged.py`,
@@ -451,13 +457,18 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   témoin et le recalcul des révisions en cours (US-5420) en héritent sans autre changement. Les
   lignes de devis qu'une redatation réévalue ne sont pas dans le critère : le lot les compte et
   le dit.
-- *`NOT NULL`* : imposé par la première version qui suit la 0.4.1 et porte une migration, après
-  un second remplissage des lignes écrites par le code de la 0.4.0 pendant la mise à jour ; elle
-  retire la branche par `node`. Hors de l'EPIC : une issue sans EPIC la porte, #7612, ouverte à
-  la publication du cadrage.
-- *Fichiers* : trois migrations, `core/planning/tables.py`, `core/estimate/tables.py`,
+- *`NOT NULL`* : imposé dans l'EPIC, dans la 0.4.1, par une quatrième migration, après que le
+  code remplit la colonne sur tous ses chemins ; elle retire la branche par `node`. Décision de
+  l'auteur du 2026-12-27 (#7612), par exception à `docs/dev/sql.md` (« Migrations », règle 1) et
+  à la lettre de WF-DAT-0140 (« Décisions »). Les tests du back de la 0.4.0 qui insèrent une
+  tâche ou une ligne échouent alors sur le schéma de la branche (`make migrations-tests`) :
+  l'écart s'écrit dans `tools/migrations-known.toml`, comme #5091 pour la montée vers la 0.4.0,
+  et les notes de la 0.4.1 le disent (`docs/releases/0.4.1.md`,
+  `docs/exploitation/mise-a-jour.md`).
+- *Fichiers* : quatre migrations, `core/planning/tables.py`, `core/estimate/tables.py`,
   `core/planning/dating.py`, les fichiers d'écriture nommés ci-dessus,
-  `tests/test_guards_by_statement.py`, `tests/test_migrations.py`.
+  `tests/test_guards_by_statement.py`, `tests/test_migrations.py` ;
+  `tools/migrations-known.toml`, `docs/releases/0.4.1.md`, `docs/exploitation/mise-a-jour.md`.
 
 **US-5770 — la saisie inerte.** Le chemin court d'US-2250 reste. Le lot ventile ses quarante-sept
 instructions par `make measure-core ONLY=write`, sur le projet des cibles, et les range en face
@@ -510,13 +521,14 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
   porté par `create_project_partitions` pour les projets à venir (règle 8). Sa descente le retire.
   Il prend le premier numéro libre après la reprise de `main`.
 - **Le préchauffage n'écrit rien en base** : son état est une clé de Redis, par jour.
-- **Une colonne `revision_id` sur `task` et sur `estimate_line`** (US-5760), en trois migrations,
+- **Une colonne `revision_id` sur `task` et sur `estimate_line`** (US-5760), en quatre migrations,
   à partir de `0081` — EP-49 n'en ajoute aucune ; les numéros se reprennent sur `main` au jour du
   lot :
   1. *Le schéma* (`0081`). La colonne, qui accepte l'absence (`sql.md`, règle 1), et la fonction
-     des deux gardes, à deux branches. L'ajout prend le verrou exclusif des deux tables et de
-     leurs partitions, attendu borné, dans un point de sauvegarde, avec reprise (règle 6, modèle
-     `0076`). Sa descente remet les fonctions de `0076` et retire la colonne.
+     des deux gardes, à deux branches : l'état intermédiaire de la branche de l'EPIC. L'ajout
+     prend le verrou exclusif des deux tables et de leurs partitions, attendu borné, dans un
+     point de sauvegarde, avec reprise (règle 6, modèle `0076`). Sa descente remet les fonctions
+     de `0076` et retire la colonne.
   2. *La donnée* (`0082`), à part (règle 3) et hors de la transaction de la migration, comme un
      index `CONCURRENTLY` (`0056`). Partition par partition et révision par révision, par lots
      bornés en lignes : chaque lot est une transaction courte, qui lève la garde `_update` de la
@@ -541,6 +553,17 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
      lot pose chaque clé partition par partition, `NOT VALID` puis validée, et le dit aux notes
      de l'US. Après le remplissage : posées avant, chaque ligne remplie paierait leur contrôle.
      Sa descente les retire.
+  4. *`NOT NULL` et la garde à une branche* (`0084`), après que le code remplit la colonne sur
+     tous ses chemins — par exception à la règle 1 et à la lettre de WF-DAT-0140
+     (« Décisions » : auteur, 2026-12-27). La contrainte est posée `NOT VALID` (règle 6) : dès
+     lors, aucune ligne sans révision n'entre. La migration contrôle ensuite qu'aucune ligne
+     n'est sans révision, et échoue sinon en nommant les partitions qui en portent ; puis elle
+     valide la contrainte, à part, et retire la branche par `node` de la fonction des deux
+     gardes. Elle ne remplit rien : `0082` l'a fait, et le code remplit la colonne depuis.
+     Reprenable : elle reprend sur une contrainte déjà posée. Le lot vérifie sur PostgreSQL 18
+     la forme que prend la contrainte sur une table partitionnée — un `NOT NULL` posé
+     `NOT VALID`, ou un `CHECK` validé dont `SET NOT NULL` se sert —, et le dit aux notes de
+     l'US. Sa descente remet la fonction à deux branches et retire la contrainte.
 - **Aucune autre migration de données.**
 
 ### Modules du noyau touchés
@@ -606,8 +629,8 @@ US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ve
 
 ### Modifications du contrat
 
-Chacune par une issue « contrat » — #7609 pour US-5440, #7610 pour US-5450 —, avant le code qui la
-consomme ; la version suit celle que
+Chacune par une issue « contrat » — #7609 pour US-5440, #7610 pour US-5450, acceptées par l'auteur
+le 2026-12-27 telles que proposées —, avant le code qui la consomme ; la version suit celle que
 `main` porte au jour du lot — 1.9.0 au cadrage, 1.10.0 le 2026-12-27, 1.11.0 une fois EP-49
 livré : la montée est alors la 1.12.0 —, une seule pour les deux. Aucune US de la reprise ne
 modifie le contrat.
@@ -676,7 +699,8 @@ modifie le contrat.
    porte aussi celui d'US-5450, puis US-5450.
 3. La fluidité des grilles, après la mesure de départ. Côté front : US-5730, puis US-5740, qui
    touche le même moteur de gestes et l'un des fichiers d'US-5730. Côté back, sans dépendre du
-   front : US-5760, ses migrations d'abord, puis le code qui remplit, puis l'écriture groupée ;
+   front : US-5760, ses trois premières migrations, puis le code qui remplit, puis l'écriture
+   groupée et la migration qui impose `NOT NULL` ;
    US-5770 après elle, dans le même fichier (`core/planning/interface/nodes.py`) ; US-5750 ;
    US-5400, après US-5760 pour `skeleton.py`. Chacune mesure avant et après, une mesure à la
    fois.
@@ -718,13 +742,13 @@ modifie le contrat.
 | Un geste de structure relit les seuls nœuds, sans modification du contrat (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | la réponse de l'écriture qui porte ce que le geste a changé : une modification du contrat figé, cadrée seulement si la mesure montre la cible non tenue, à la reprise qui suit US-5380 |
 | Une colonne `revision_id` sur `task` et `estimate_line`, donc une migration de schéma et un remplissage (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | garder la jointure à `node` et ne grouper que l'écriture : à 301 jeux de partitions, c'est la garde, non l'écriture, qui fait passer un `UPDATE` de 0,2 à 2,7 ms |
 | Une opération lourde est corrigée au-delà de cinq secondes sur le projet des cibles, ou, sur le témoin, de l'objectif du marquage au tableau 15, une minute ; sinon fermée avec le chiffre ; la correction de la fusion cadrée après sa ventilation (US-5780 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | corriger d'office la fusion, l'ouverture, le marquage et la survenance : trois d'entre eux font 1,8 à 2,8 s, et aucun n'a d'objectif au tableau 15 ; cadrer la correction de la fusion avant de savoir d'où viennent ses dix copies |
-| Le jeu du profil standard est une archive : les projets du jeu de démonstration chargés par le noyau, puis multipliés en base jusqu'à une cinquantaine par un outil de mesure (US-5720). **Revient sur la lettre du README de la roadmap** (« Le jeu de données de référence » : « le saisi se charge, jamais par un `INSERT` »), par une exception bornée : jamais pour le jeu de référence, jamais pour un test d'un résultat métier, l'outil hors de l'image de production et vérifié par lui-même (recommandation retenue par délégation de l'auteur, 2026-12-27 — par délégation ; présentée à l'auteur, qui a autorisé la publication le 2026-12-27) | le jeu de référence : ses projets tirés ont trois à huit tâches et zéro à deux risques ; cinquante chargements par le noyau : 39 min à 1 h 41 par projet, soit trente à quatre-vingts heures |
+| Le jeu du profil standard est une archive : les projets du jeu de démonstration chargés par le noyau, puis multipliés en base jusqu'à une cinquantaine par un outil de mesure (US-5720). **Revient sur la lettre du README de la roadmap** (« Le jeu de données de référence » : « le saisi se charge, jamais par un `INSERT` »), par une exception bornée : jamais pour le jeu de référence, jamais pour un test d'un résultat métier, l'outil hors de l'image de production et vérifié par lui-même (recommandation retenue par délégation de l'auteur, 2026-12-27 ; confirmée par l'auteur le 2026-12-27) | le jeu de référence : ses projets tirés ont trois à huit tâches et zéro à deux risques ; cinquante chargements par le noyau : 39 min à 1 h 41 par projet, soit trente à quatre-vingts heures |
 | Tri, filtre et recherche ne relisent les seuls nœuds que par la règle du seuil, décidée sur la remesure d'US-5380 (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | le faire d'office : 0,6 à 1,2 s sur le témoin, sous les 2 s du tableau 15 pour une grille comparée, au prix d'une refonte de l'adresse en attente et des puces du bandeau avant la v0.4.1 ; le retirer : la mesure peut le désigner |
 | Annuler et rétablir relisent les seuls nœuds, comme un geste de structure ; les cas de relecture entière sont une liste fermée, et un cas hors liste s'écrit au journal du front, non à l'utilisateur (US-5740 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | la relecture entière pour l'annulation : le même coût qu'aujourd'hui pour un geste aussi fréquent que ceux qu'il défait ; un message à l'utilisateur pour un cas hors liste : rien ne lui est demandé |
 | La liste des risques : ventilée, son filtre `states` posé en SQL, son compte d'instructions tenu à N et à 2N risques (US-5750 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | « ne croît pas avec le nombre de risques », écrit sur 42 instructions pour 19 risques : `read_context` se dit déjà d'un nombre fixe, et la croissance n'est pas établie |
 | La règle des processus de l'API est remesurée au profil standard, à quatre et à huit, et ses deux textes disent le résultat (US-5750 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | la même valeur par défaut au Compose de production et à son exemple : un défaut à 1 contre 4 est le choix d'US-2230 (EP-26), livré ; l'écrire dans `docs/exploitation` : la règle est dans `deploy/compose/README.md` |
 | Une saisie inerte garde sa réponse : ses instructions sont ventilées, celles qui ne servent ni l'écriture, ni l'historique, ni la réponse retirées ; seule la cible de 250 ms pour l'utilisateur demeure (US-5770 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | une réponse minimale demandée par l'appelant : un ajout au contrat figé, cadré seulement si la cible n'est pas tenue à la reprise qui suit US-5380 ; réduire la réponse par défaut : cassant ; 40 ms et dix instructions dans le noyau : `NodesWritten` rend le nœud entier, ses ancêtres et les totaux, que le chemin court d'US-2250 lit déjà une fois |
-| La garde juge par la colonne toute ligne qui porte sa révision, et par `node` les seules lignes sans révision, tant que la colonne accepte l'absence (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | `NOT NULL` dès cette version : contre `docs/dev/sql.md`, règle 1, et WF-DAT-0140 — le code de la version précédente insère sans la colonne pendant une mise à jour ; un déclencheur par ligne qui la remplit : le coût qu'EP-45 a retiré (US-4900) |
+| La garde juge par la colonne seule, sans joindre `node`. Entre la migration de la colonne et celle qui impose `NOT NULL`, elle a deux branches — par `node` les seules lignes sans révision —, un état intermédiaire de la branche de l'EPIC, qu'aucune version publiée ne porte (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27, revue le même jour sur la décision de l'auteur de la ligne « `NOT NULL` ») | un déclencheur par ligne qui remplit la colonne : le coût qu'EP-45 a retiré (US-4900) |
 | Une clé étrangère composite tient la révision d'une tâche et d'une ligne à celle de leur nœud (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27), sous condition : la copie d'une structure mesurée avant et après, le lot arrêté au-delà de 15 % | la colonne confiée au code : aucun contrôle par ligne insérée — 0,08 à 0,16 ms vers une table partitionnée, sur chaque copie de structure —, mais la garde des révisions marquées reposerait sur une colonne qu'un défaut du code peut fausser |
 | Un composant de lien du projet, le préchargement coupé par défaut, et `next/link` refusé hors de lui par ESLint (US-5730) | couper sur les seuls liens de la coquille : un lien ajouté demain préchargerait sans qu'on le voie, et les liens des cellules d'une grille préchargent aussi ; garder le préchargement : `staleTimes.dynamic` vaut zéro, et la navigation ne s'allonge pas sans lui à l'essai |
 | La relecture d'un geste est une stratégie que son adaptateur déclare ; la grille tient sa lecture dans un porteur que la page initialise (US-5740) | remonter les lectures hors de la page dans une disposition de route, pour qu'un `router.refresh()` ne les rejoue pas : il rejoue les dispositions aussi ; changer la relecture dans le moteur pour tous : il sert aussi la décomposition du projet et l'organigramme, hors de l'US |
@@ -732,9 +756,9 @@ modifie le contrat.
 | Les révisions et les risques d'une page de grille se lisent entiers, chacun en un nombre fixe d'instructions (US-5750, US-5400) | une page bornée : un choix montre tous ses éléments (#303) ; une lecture au besoin : un état de chargement dans un bandeau rendu par le serveur, pour un coût que le nombre fixe retire |
 | `task` tient sa révision par la clé vers `cost_structure` que `node` porte déjà ; `estimate_line`, par l'unicité de `node` que `risk_evaluation` référence (US-5760) | les deux par `node` : une clé vers `node` ajoute une cascade par nœud supprimé, quand une suppression de structure en paie déjà sept, ligne à ligne ; `estimate_line` n'a pas d'autre voie, ne portant pas sa structure |
 | Trois migrations dans cet ordre : la colonne et la garde, le remplissage, les clés (US-5760) | les clés avant le remplissage : chaque ligne remplie paierait leur contrôle, 0,08 à 0,16 ms ; tout en une migration : contre `sql.md`, règles 3 et 6 |
-| Le remplissage lève la garde `_update` de la partition dans la transaction de chaque lot, comme `0023`, sous trois conditions que le lot prouve : le verrou de la levée attendu borné et vérifié sur PostgreSQL 18, la migration contrôlée par elle-même, une écriture d'une révision marquée refusée pendant le remplissage (US-5760 ; par délégation ; présentée à l'auteur, qui a autorisé la publication le 2026-12-27) | une exception écrite dans la garde pour une instruction qui ne donne que la révision : la règle d'une révision marquée porterait une exception durable ; `session_replication_role` : un droit de super-utilisateur, et les clés étrangères levées avec les gardes ; une seule transaction : un verrou tenu toute la migration |
+| Le remplissage lève la garde `_update` de la partition dans la transaction de chaque lot, comme `0023`, sous trois conditions que le lot prouve : le verrou de la levée attendu borné et vérifié sur PostgreSQL 18, la migration contrôlée par elle-même, une écriture d'une révision marquée refusée pendant le remplissage (US-5760 ; par délégation ; confirmée par l'auteur le 2026-12-27) | une exception écrite dans la garde pour une instruction qui ne donne que la révision : la règle d'une révision marquée porterait une exception durable ; `session_replication_role` : un droit de super-utilisateur, et les clés étrangères levées avec les gardes ; une seule transaction : un verrou tenu toute la migration |
 | L'écriture groupée est dans `kept` (`core/planning/dating.py`), que traverse toute écriture qui rejoue le moteur (US-5760) | une forme groupée par appelant — collage, import, reste à engager, chargeur — : cinq écritures de la même chose ; laisser l'ORM grouper : il envoie un `UPDATE` par tâche |
-| `NOT NULL` et le retrait de la branche par `node` : la première version après la 0.4.1 qui porte une migration, par une issue sans EPIC, #7612 (US-5760) | dans la 0.4.1 : contre `sql.md`, règle 1 |
+| `NOT NULL` sur `revision_id` de `task` et de `estimate_line`, et le retrait de la branche par `node` de la garde, se font dans l'EPIC, dans la 0.4.1 (US-5760, #7612) : aucune installation de la 0.4.0 ne porte de données — « La révision v0.4.0 ne porte ni témoin, ni jeu de données » (auteur, 2026-12-27). **Exception, pour ces deux colonnes, à la règle 1 des migrations de `docs/dev/sql.md`** (« Ajouter, puis retirer ») **et à la lettre de WF-DAT-0140** (une migration « compatible avec la version du code en place au moment où elle s'applique »). On y renonce : entre la migration et le redémarrage des processus, le code de la 0.4.0 ne peut plus insérer de tâche ni de ligne de devis ; les notes de mise à jour de la 0.4.1 le disent, et `tools/migrations-known.toml` porte l'écart | la première version après la 0.4.1 qui porte une migration, après un second remplissage — la proposition du cadrage (#7612) : la règle 1 tenue, mais la colonne facultative et la garde à deux branches une version de plus |
 | Le jeu du profil standard est multiplié par un outil générique — les tables lues au catalogue, une table de correspondance des identifiants —, les gardes des partitions neuves levées le temps de la copie ; il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau, et toute base qui porte déjà des clones (US-5720) | une copie écrite table par table : à reprendre à chaque migration ; marquer chaque clone par le noyau : le chargement qu'on évite |
 | `PROJECT` et `MEASURE_SET` paramètrent `make measure` et `make measure-core` ; sans eux, le témoin (US-5720) | un second parcours et une seconde mesure du noyau pour le profil standard : deux outils à tenir ; changer le défaut : les rapports des versions ne se compareraient plus |
 
@@ -1081,11 +1105,11 @@ worker, et jamais par la requête d'une saisie.
 - écart : `WF-RIS-0010-A` — « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée. » : constaté par EP-30, non touché.
 - écart : `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » : constaté par EP-30, non touché.
 - `WF-RIS-0010-A` — « Sur un projet dont toutes les révisions sont marquées, la déclaration d'un risque est refusée et nomme la condition manquante, sans créer de révision ; elle aboutit une fois la révision ouverte. » : ajouté par la spécification 1.0.16 (#7054) ; réalisé ici, par un test du service et un parcours.
-- propre à l'US, Vérif proposé pour `WF-RIS-0020-A` et `WF-RIS-0060-A` (issue `specification` à
-  ouvrir, « Exigences réalisées ») : « Sur un projet dont toutes les révisions sont marquées, le
-  réexamen, la modification, la suppression et la déclaration de survenance d'un risque sont
-  refusés et nomment la condition manquante, sans créer de révision ; chacun aboutit une fois la
-  révision ouverte. »
+- propre à l'US, Vérif de `WF-RIS-0020-A` et `WF-RIS-0060-A`, texte validé par l'auteur le
+  2026-12-27, à paraître dans la prochaine révision (#7611, « Exigences réalisées ») : « Sur un
+  projet dont toutes les révisions sont marquées, le réexamen, la modification, la suppression et
+  la déclaration de survenance d'un risque sont refusés et nomment la condition manquante, sans
+  créer de révision ; chacun aboutit une fois la révision ouverte. »
 - propre à l'US : aucune opération d'un risque n'appelle plus la création d'une révision dans la
   requête (`core/risks/declaring.py`, `core/risks/entering.py`, et la survenance).
 - propre à l'US : le compte rendu de survenance, sans révision en cours, répond par le même refus
@@ -1460,10 +1484,15 @@ sans attendre chaque saisie.
   croît pas avec leur nombre — 227 `UPDATE` pour 227 tâches le 2026-12-27, sur DA.2417 —, et un
   test le porte.
 - propre à l'US : la garde des révisions marquées de `task` et de `estimate_line` juge sans
-  joindre `node` toute ligne qui porte sa révision ; la branche qui joint `node` ne s'exécute que
-  s'il reste, dans l'instruction, des lignes sans révision — celles qu'écrit le code de la version
-  précédente pendant une mise à jour (WF-DAT-0140). Elle refuse toujours l'écriture d'une révision
-  marquée, par toute voie, et ses tests ne changent pas.
+  joindre `node` : elle lit la révision que chaque ligne porte. Elle refuse toujours l'écriture
+  d'une révision marquée, par toute voie, et ses tests ne changent pas.
+- propre à l'US : `revision_id` est `NOT NULL` sur `task` et sur `estimate_line`, sur le témoin
+  comme sur un projet créé après la migration ; un test tient qu'une ligne insérée sans révision
+  est refusée.
+- propre à l'US : les notes de mise à jour de la 0.4.1 disent que la mise à jour depuis la 0.4.0
+  n'est pas sans interruption pour l'écriture des tâches et des lignes de devis — entre la
+  migration et le redémarrage des processus, le code de la 0.4.0 ne peut plus en insérer —, et
+  `make check-migrations` passe, l'écart écrit dans `tools/migrations-known.toml`.
 - propre à l'US : une clé étrangère garantit que la révision d'une tâche ou d'une ligne est celle
   de son nœud ; un test tient qu'une ligne qui en nomme une autre est refusée, et un autre
   qu'aucune ligne du témoin chargé ne reste sans révision.
@@ -1497,7 +1526,14 @@ doit alléger : d'où la mesure avant et après. La clé d'une ligne de devis, v
 aussi une cascade par nœud supprimé : d'où la suppression, mesurée de même. Un `UPDATE` qui ne
 change pas les colonnes de la clé ne la recontrôle pas : la redatation n'en paie rien.
 `docs/dev/sql.md` (règle 1) veut la colonne ajoutée sans `NOT NULL`, que seule une version
-suivante impose : la conception dit laquelle, et elle retire alors la branche par `node`.
+suivante impose. L'auteur en a décidé autrement pour ces deux colonnes le 2026-12-27 : aucune
+installation de la 0.4.0 ne porte de données, et l'EPIC impose `NOT NULL` et retire la branche
+par `node` dans la 0.4.1 (« Décisions », #7612).
+
+Relevé au cadrage, non tranché : un retour arrière au code de la 0.4.0 sur le schéma de la 0.4.1
+(WF-EXP-0030-A : « Un retour arrière rétablit la version précédente du code sans défaire les
+migrations ») ne peut plus, lui non plus, insérer de tâche ni de ligne de devis, aussi
+longtemps que ce code tourne.
 
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
