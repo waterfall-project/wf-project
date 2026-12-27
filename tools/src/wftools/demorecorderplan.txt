@@ -1,0 +1,317 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The plan of the flight recorder, as its first offer describes it, line by line, in the format of
+# the plan of the communication station (demostationplan.txt), read by the same reader.
+# A task lasts 20 working days, a month, unless its key says otherwise: `key~15`.
+# A line reads `key | role:hours | label | scope | what it hands over | predecessors`; `@` opens a
+# group (`key | label | parent or work package`), `*` a task broken down in its group (`key | label
+# | scope | predecessors`), `-` one of its subtasks (`suffix | role:hours | label | scope | what
+# it hands over | predecessors`), which follows the one before it unless it names its predecessors,
+# `>` a milestone of review (`key | label | order item | what it pronounces | predecessors`); a
+# line that opens with `#` is a comment. A predecessor `key+n` waits n working days: the time the
+# client takes to read what a review judges, the slot of a laboratory.
+
+# --- Management de projet
+@ mgt | Management de projet | lot-mgt
+> kom | KOM — lancement du projet | liv-kom | notification de commande
+p-mgt~10 | CDP-DA:50 | Plan de management du projet | organisation, jalons, instances et règles de pilotage | Plan de management | kom
+p-dev~10 | ARCH-SYS:50 | Plan de développement | cycle en V, jalons techniques, règles d'ingénierie | Plan de développement | kom
+p-aq~15 | ING-QPROJ:80 | Plan d'assurance qualité | exigences qualité, revues, traitement des écarts | Plan d'assurance qualité | kom
+p-gc~15 | ING-QPROJ:50,DEVOPS:40 | Plan de gestion de configuration | référentiels, versions, évolutions | Plan de gestion de configuration | kom
+p-risk~10 | CDP-DA:40 | Plan de gestion des risques | méthode, matrice, revue mensuelle des risques | Plan de gestion des risques;Registre des risques | kom
+p-plan~15 | CDP-DA:60,ORDO:80 | Planning de référence | enchaînements, jalons, approvisionnements longs | Planning de référence | p-mgt p-dev
+
+# --- Conception préliminaire : surtout de l'ingénierie système
+@ cp | Conception préliminaire | lot-cp
+@ cp-sys | Ingénierie système préliminaire | cp
+besoin~25 | ING-EXI:240,ARCH-SYS:90 | Analyse du besoin et de la réglementation | paramètres et voies à enregistrer, durées d'enregistrement, exigences de navigabilité et de survie à l'accident | Dossier de besoin | kom
+* stb | Consolidation de la STB | exigences système, traçabilité au cahier des charges et à la réglementation | besoin
+- collecte~10 | ING-EXI:120 | Collecte et analyse des exigences | exigences du cahier des charges et des règlements, écarts et questions | Liste des exigences analysées
+- redac~10 | ING-EXI:150,ARCH-SYS:50 | Rédaction de la STB | formalisation et traçabilité des exigences système | STB rédigée
+- surv~10 | ING-EXI:90,ING-CALC:40 | Exigences de survie à l'accident | choc, pénétration, écrasement, feu, immersion | Exigences de survie à l'accident
+- revue~10 | ING-EXI:60,ING-QPROJ:20 | Relecture de la STB avec le client | traitement des commentaires | STB consolidée
+params | ING-EXI:120,ARCH-SYS:160 | Paramètres et voies enregistrés | inventaire des paramètres de vol et des voies audio, trames, cadences, horodatage | Liste des paramètres et des voies | besoin
+mconf | ING-EXI:130 | Matrice de conformité initiale | réponse exigence par exigence | Matrice de conformité initiale | stb
+p-is | ARCH-SYS:110 | Plan d'ingénierie système | processus, livrables et critères de passage | Plan d'ingénierie système | besoin
+p-sdf | ING-SDF:120 | Plan de sûreté de fonctionnement | objectifs de fiabilité, de disponibilité et de sécurité | Plan de sûreté de fonctionnement | besoin
+p-ssi | ING-SSI:110 | Plan de sécurité des systèmes d'information | protection et intégrité des données enregistrées | Plan de SSI | besoin
+p-sout | ING-SOUT:90 | Plan de soutien logistique | niveaux de maintenance, rechanges, documentation | Plan de soutien | besoin
+p-nav~15 | ING-QPROJ:70,ARCH-SYS:40 | Plan de navigabilité | référentiel réglementaire, moyens de conformité | Plan de navigabilité | stb
+> srr | SRR — revue des exigences système | liv-srr | revue des exigences système prononcée | mconf+20 p-is p-sdf p-ssi p-sout params p-nav
+* arch | Architecture système | découpage en sous-ensembles, flux, budgets | srr
+- fonct~10 | ARCH-SYS:140,ARCH-LOG:50 | Architecture fonctionnelle | acquisition, enregistrement, restitution, modes | Architecture fonctionnelle
+- phys~10 | ARCH-SYS:120,ING-MECA:50 | Architecture physique | répartition entre les cartes, le boîtier et la capsule protégée | Architecture physique
+- budg~10 | ARCH-SYS:80,ING-CALC:40 | Budgets du système | masse, puissance, dissipation, capacité de la mémoire | Budgets du système
+- revue~10 | ARCH-SYS:60,ING-QPROJ:20 | Revue d'architecture système | relecture croisée et levée des remarques | Dossier d'architecture système
+* icd | Interfaces du système (ICD) | interfaces avec l'avion, l'équipage et les moyens au sol | arch
+- avion~10 | ARCH-SYS:90,ING-IVV:40 | Interfaces avec l'avion | bus avioniques, entrées discrètes et analogiques, réseau de bord | ICD avion
+- audio~10 | ARCH-SYS:60,ING-CARTE:40 | Interfaces audio | microphones, pupitre de commande, synchronisation | ICD audio
+- sol~10 | ARCH-SYS:60,ING-IVV:30 | Interfaces avec les moyens au sol | déchargement des données, maintenance | ICD
+spec-acq~15 | ING-EXI:90,ING-CARTE:60 | Spécification de l'acquisition des paramètres | bus, cadences, précision, isolement | Spécification de l'acquisition | arch
+spec-aud~15 | ING-EXI:70,ING-CARTE:50 | Spécification de la chaîne audio | bande passante, dynamique, voies | Spécification de la chaîne audio | arch
+spec-trait~15 | ING-EXI:90,ING-CARTE:60 | Spécification du traitement et du stockage | capacité, débit d'écriture, intégrité | Spécification du traitement et du stockage | arch
+spec-alim~15 | ING-EXI:50,ING-CARTE:50 | Spécification de l'alimentation et de la réserve d'énergie | réseau de bord, autonomie après coupure | Spécification de l'alimentation | arch
+spec-logs | ING-EXI:120,ARCH-LOG:70 | Spécification du logiciel | fonctions, temps de réponse, niveau d'assurance | Spécification du logiciel | arch
+spec-meca~15 | ING-EXI:60,ING-MECA:50 | Spécification mécanique et thermique | enveloppe, masse, dissipation, fixation | Spécification mécanique | arch
+spec-caps | ING-EXI:80,ING-CALC:70 | Spécification de la capsule protégée | choc, pénétration, écrasement, feu, immersion | Spécification de la capsule protégée | arch
+just-prel~25 | ARCH-SYS:180,ING-CALC:80 | Dossier de justification préliminaire | tenue des performances et des budgets | Dossier de justification préliminaire | icd spec-acq spec-trait spec-meca spec-caps
+apr | ING-SDF:150 | Analyse préliminaire des risques (APR) | événements redoutés, barrières | APR | p-sdf arch
+p-vv | ING-IVV:150 | Plan de vérification et de validation | moyens et méthodes par exigence | Plan de V&V | mconf arch
+p-qual | ING-IVV:110,ING-QPROJ:40 | Plan de qualification | essais d'environnement et de survie à l'accident, sévérités, échantillons | Plan de qualification | p-vv
+@ cp-ele | Études électroniques préliminaires | cp
+et-mem | ING-CARTE:160,ING-SDF:40 | Étude de la mémoire protégée | technologie, endurance, rétention des données après échauffement | Note de choix de la mémoire | srr
+et-acq | ING-CARTE:150 | Étude de l'acquisition des paramètres | interfaces de bus, isolement, cadences | Note de choix de l'acquisition | srr
+et-fpga | ING-FPGA:170,ING-CARTE:40 | Étude de la chaîne numérique FPGA | débits, horodatage, choix du composant | Note de choix FPGA | srr
+et-ener~15 | ING-CARTE:110 | Étude de la réserve d'énergie | supercondensateurs, autonomie après coupure du réseau de bord | Note de la réserve d'énergie | srr
+* arch-cartes | Architecture des cartes | partition des fonctions, connectique interne | et-mem et-acq et-fpga
+- part~10 | ING-CARTE:80,ING-FPGA:40 | Partition des fonctions entre cartes | cartes d'acquisition, audio, de traitement et d'alimentation | Partition des cartes
+- conn~10 | ING-CARTE:80 | Connectique et fond de panier | liaisons internes, liaison vers la capsule | Définition de la connectique
+- dossier~5 | ING-CARTE:50,ING-FPGA:20 | Dossier d'architecture électronique | synthèse et revue | Dossier d'architecture électronique
+compo~15 | ING-CARTE:90 | Liste préliminaire des composants critiques | obsolescence, délais, contrôle à l'export | Liste des composants critiques | arch-cartes
+@ cp-log | Études logicielles préliminaires | cp
+* arch-log0 | Architecture logicielle préliminaire | partitionnement, exécutif, niveau d'assurance | srr
+- part~10 | ARCH-LOG:110 | Partitionnement logiciel | composants, criticité, tâches | Partitionnement logiciel
+- exec~10 | ARCH-LOG:60,DEV:60 | Choix de l'exécutif | essais sur carte d'évaluation | Note de choix de l'exécutif
+- dossier~5 | ARCH-LOG:60 | Dossier d'architecture logicielle préliminaire | synthèse et revue | Dossier d'architecture logicielle préliminaire
+p-log~15 | ARCH-LOG:60,ING-QPROJ:50 | Plan d'assurance du logiciel | objectifs du niveau d'assurance, vérifications, indépendance | Plan d'assurance du logiciel | arch-log0
+ssi-an~15 | ING-SSI:120 | Analyse de sécurité du logiciel | intégrité et confidentialité des enregistrements | Analyse de sécurité | p-ssi arch-log0
+env-log | DEVOPS:150 | Environnement de développement et d'intégration continue | chaîne de construction, dépôts, bancs virtuels | Forge et chaîne de construction | arch-log0
+maq-comp | DEV:180 | Maquette de la compression audio | qualité après compression, charge de calcul | Maquette de compression et résultats | arch-log0
+@ cp-meca | Études mécaniques préliminaires | cp
+* et-caps | Étude préliminaire de la capsule protégée | blindage, isolant, tenue aux agressions de l'accident | srr
+- therm~10 | ING-CALC:130 | Pré-dimensionnement thermique de la capsule | isolant et masse thermique face au feu | Note thermique de la capsule
+- choc~10 | ING-CALC:100,ING-MECA:40 | Pré-dimensionnement au choc et à l'écrasement | épaisseurs du blindage, tenue à la pénétration | Note mécanique de la capsule
+- ech~10 | ING-MECA:70,TECH-ESSAI:60 | Essais d'isolants sur éprouvettes | conductivité à chaud de trois isolants | Rapport d'essais des isolants
+arch-meca | ING-MECA:180,TECH-PROJ:110,ING-CALC:60 | Architecture mécanique préliminaire | boîtier, capsule, balise, fixation à l'avion, dissipation en soute | Maquette numérique préliminaire | srr
+et-vib~10 | ING-CALC:80 | Pré-dimensionnement vibratoire | modes propres, fixations | Note vibratoire | arch-meca
+ind-prel~15 | ING-METH:110 | Étude d'industrialisation préliminaire | technologies de fabrication, risques de la série | Note d'industrialisation préliminaire | arch-cartes arch-meca
+> pdr | PDR — revue de conception préliminaire | liv-pdr | revue de conception préliminaire prononcée | just-prel+30 apr p-qual ssi-an env-log maq-comp ind-prel compo et-caps et-vib icd spec-aud spec-alim spec-logs p-log et-ener
+
+# --- Conception détaillée
+@ cd | Conception détaillée | lot-cd
+# --- Moyens d'essais de survie à l'accident, réalisés en interne (première offre seulement)
+@ moy-surv | Moyens d'essais de survie à l'accident (internes) | cd
+surv-spec | ING-IVV:150,ING-CALC:90 | Spécification des moyens d'essais de survie à l'accident | four d'essai au feu, banc de choc, cuve d'immersion | Spécification des moyens de survie à l'accident | pdr
+* surv-real | Réalisation des moyens d'essais de survie à l'accident | installation, instrumentation, mise au point | liv-surv
+- four~10 | AUTOM:120,TECH-ESSAI:100 | Installation du four d'essai au feu | brûleurs, régulation, mesure du flux | Four d'essai installé
+- choc~10 | AUTOM:100,TECH-ESSAI:100 | Installation du banc de choc | canon à air, décélérateur, mesures | Banc de choc installé
+- mise~10 | ING-IVV:120,ING-CALC:80 | Mise au point des moyens | étalonnage du flux et de l'accélération | Moyens de survie à l'accident mis au point
+surv-rec~15 | ING-IVV:90,TECH-ESSAI:70 | Recette des moyens d'essais de survie à l'accident | vérification métrologique, essais à blanc | Moyens de survie à l'accident recettés | surv-real
+
+@ cd-caps | Capsule protégée | cd
+* caps-conc | Conception de la capsule protégée | blindage, isolant, module mémoire | pdr
+- blind~10 | ING-MECA:140,TECH-PROJ:80 | Conception du blindage | coque, fermeture, tenue à la pénétration | Modèle du blindage
+- isol~10 | ING-CALC:120,ING-MECA:60 | Conception de la protection thermique | isolant, masse thermique, barrière au feu | Définition de la protection thermique
+- mem~10 | ING-CARTE:90,ING-MECA:40 | Intégration du module mémoire | carte mémoire, traversée étanche, liaison au boîtier | Modèle du module mémoire
+- revue~10 | ING-MECA:50,ING-QPROJ:16 | Revue de la capsule protégée | relecture croisée et levée des remarques | Modèle détaillé de la capsule
+caps-therm | ING-CALC:170 | Calcul thermique de la capsule au feu | température de la mémoire pendant et après le feu | Note de calcul thermique de la capsule | caps-conc
+caps-choc | ING-CALC:150 | Calcul de la capsule au choc et à l'écrasement | accélération, pénétration, écrasement statique | Note de calcul mécanique de la capsule | caps-conc
+caps-plans~15 | TECH-PROJ:160 | Plans de fabrication de la capsule | cotation, matières, traitements | Plans de la capsule | caps-therm caps-choc
+* caps-maq | Maquette de la capsule | assemblage et instrumentation de la maquette de développement | liv-caps
+- ctl~5 | CTRL-ENT:30,ING-MECA:20 | Contrôle des pièces de la maquette | dimensions, matières, certificats | Pièces de la maquette contrôlées
+- assem~10 | MONT-CABL:70,TECH-ESSAI:50 | Assemblage de la maquette de la capsule | blindage, isolant, module mémoire | Maquette de la capsule assemblée
+- instr~5 | TECH-ESSAI:40,ING-CALC:20 | Instrumentation de la maquette | thermocouples, accéléromètres | Maquette de la capsule
+* caps-ess | Essais de développement de la capsule | choc puis feu sur la maquette, avant de figer la définition | caps-maq surv-rec
+- choc~5 | ING-CALC:40,TECH-ESSAI:40 | Essai de choc de développement | choc et pénétration sur la maquette | Résultats de l'essai de choc
+- feu~10 | ING-CALC:60,TECH-ESSAI:50 | Essai de tenue au feu de développement | flamme à 1 100 °C pendant une heure, mesure de la température de la mémoire | Résultats de l'essai de tenue au feu
+- dep~5 | ING-CALC:40,ING-CARTE:30 | Dépouillement et relecture de la mémoire | relecture des données après les essais | Rapport des essais de développement de la capsule
+caps-synth~5 | ING-CALC:40,ARCH-SYS:20 | Synthèse des essais de développement de la capsule | marges constatées, définition figée | Synthèse des essais de la capsule | caps-ess
+
+@ cd-acq | Carte d'acquisition | cd
+acq-spec~15 | ING-CARTE:110 | Spécification détaillée de la carte d'acquisition | bus avioniques, entrées discrètes et analogiques | Spécification de la carte d'acquisition | pdr
+* acq-conc | Conception de la carte d'acquisition | schéma, routage et revue | acq-spec
+- sch~10 | ING-CARTE:200 | Schéma de la carte d'acquisition | étages d'entrée, isolement, protections contre la foudre | Schéma de la carte d'acquisition
+- rout~10 | TECH-CAO:170,ING-CARTE:30 | Routage de la carte d'acquisition | placement, routage, fichiers de fabrication | Fichiers de fabrication de la carte d'acquisition
+- revue~5 | ING-CARTE:50,ING-QPROJ:16 | Revue de la carte d'acquisition | relecture croisée et levée des remarques | Carte d'acquisition validée en revue
+acq-just~15 | ING-CARTE:100 | Justification et déclassement de la carte d'acquisition | marges des composants | Dossier de justification de la carte d'acquisition | acq-conc
+@ cd-aud | Carte audio | cd
+aud-spec~15 | ING-CARTE:80 | Spécification détaillée de la carte audio | préamplificateurs, filtres, conversion | Spécification de la carte audio | pdr
+aud-conc~25 | ING-CARTE:230,TECH-CAO:120,ING-QPROJ:12 | Conception de la carte audio | schéma des voies des microphones, routage, revue et justification du bruit | Fichiers de fabrication de la carte audio;Dossier de justification de la carte audio | aud-spec
+@ cd-trait | Carte de traitement et de stockage | cd
+trait-spec~15 | ING-CARTE:120 | Spécification détaillée de la carte de traitement | processeur, FPGA, liaison à la mémoire protégée | Spécification de la carte de traitement | pdr
+* trait-conc | Conception de la carte de traitement | schéma, routage et revue | trait-spec
+- sch~10 | ING-CARTE:210,ING-FPGA:50 | Schéma de la carte de traitement | schéma et intégrité de signal | Schéma de la carte de traitement
+- rout~10 | TECH-CAO:180,ING-CARTE:40 | Routage de la carte de traitement | placement, routage, fichiers de fabrication | Fichiers de fabrication de la carte de traitement
+- sim~10 | ING-CARTE:90,ING-VALID:50 | Simulations de la carte de traitement | intégrité de signal, alimentation | Rapport de simulation de la carte de traitement
+- revue~5 | ING-CARTE:60,ING-QPROJ:16 | Revue de la carte de traitement | relecture croisée et levée des remarques | Carte de traitement validée en revue
+trait-just~15 | ING-CARTE:110 | Justification et déclassement de la carte de traitement | marges des composants | Dossier de justification de la carte de traitement | trait-conc
+@ cd-alim | Alimentation et réserve d'énergie | cd
+alim-spec~15 | ING-CARTE:80 | Spécification détaillée de l'alimentation | réseau de bord, réserve d'énergie, séquencement | Spécification de la carte d'alimentation | pdr
+alim-conc~25 | ING-CARTE:240,TECH-CAO:120,ING-QPROJ:12 | Conception de l'alimentation | schéma des convertisseurs et de la réserve d'énergie, routage, revue et justification de l'autonomie | Fichiers de fabrication de la carte d'alimentation;Dossier de justification de l'alimentation | alim-spec
+@ cd-fpga | Logique programmable (FPGA) | cd
+fpga-spec | ING-FPGA:170 | Spécification FPGA | interfaces, horodatage, registres | Spécification FPGA | pdr
+* fpga-conc | Conception FPGA | architecture et codage par blocs | fpga-spec
+- archi~10 | ING-FPGA:150 | Architecture RTL | blocs, horloges, bus internes | Architecture RTL
+- acq~10 | ING-FPGA:240 | Codage de l'acquisition des bus | désérialisation, horodatage, files | Code RTL de l'acquisition
+- audio~10 | ING-FPGA:180 | Codage des voies audio | interfaces des convertisseurs, synchronisation | Code RTL des voies audio
+- mem~10 | ING-FPGA:220,ING-SDF:40 | Codage du contrôleur de mémoire | écriture cyclique, codes correcteurs | Code RTL
+fpga-verif~25 | ING-FPGA:430,ING-VALID:60 | Simulation et vérification FPGA | bancs de simulation, campagne et analyse de couverture | Rapport de simulation FPGA;Rapport de couverture FPGA | fpga-conc
+fpga-synth~15 | ING-FPGA:130 | Synthèse et contraintes temporelles | placement, fermeture du timing | Binaire FPGA préliminaire | fpga-verif
+maq-acq~30 | ING-FPGA:150,ING-VALID:130 | Maquette de la chaîne d'acquisition | bus rejoués sur carte d'évaluation, horodatage, débits | Rapport de la maquette d'acquisition | fpga-synth
+@ cd-log | Logiciel embarqué et outil au sol (conception) | cd
+log-arch | ARCH-LOG:170 | Conception détaillée de l'architecture logicielle | tâches, messages, modes | Dossier de conception logicielle | pdr
+log-acq | DEV:200,ARCH-LOG:50 | Conception du composant d'acquisition | lecture des bus, mise en trames, horodatage | Conception du composant d'acquisition | log-arch
+log-aud | DEV:180,ARCH-LOG:40 | Conception du composant audio | acquisition, compression, synchronisation | Conception du composant audio | log-arch
+log-mem | DEV:190,ING-SSI:60 | Conception de la gestion de la mémoire | enregistrement cyclique, intégrité, effacement | Conception de la gestion de la mémoire | log-arch
+log-bit~15 | DEV:130 | Conception de la surveillance et de la maintenance (BIT) | autotests, journal, comptes rendus de panne | Conception de la surveillance | log-arch
+log-sol | DEV:170 | Conception de l'outil de dépouillement | relecture, conversion en grandeurs physiques, export | Conception de l'outil de dépouillement | log-arch
+maq-enr~30 | DEV:250,ARCH-LOG:50 | Maquette logicielle de l'enregistrement | écriture cyclique et reprise après coupure sur carte d'évaluation | Rapport de la maquette d'enregistrement | log-acq log-mem
+maq-perf~25 | ING-IVV:120,DEV:90 | Mesures de performances sur maquette | cadences, débit d'écriture, charge du processeur | Rapport de performances de la maquette | maq-enr maq-acq
+cas-log | ING-IVV:150,DEV:50 | Plan et cas de tests du logiciel | cas de test par exigence, moyens, critères de couverture | Plan de tests du logiciel | maq-perf
+@ cd-meca | Mécanique détaillée du boîtier | cd
+* boit-conc | Conception du boîtier | modèle détaillé, fixation, support de la balise | pdr
+- struct~10 | ING-MECA:120,TECH-PROJ:70 | Structure du boîtier | châssis, capots, guidage des cartes | Modèle de la structure
+- fix~10 | ING-MECA:70,TECH-PROJ:50 | Fixation et support de la balise | plateau de fixation à l'avion, balise de localisation | Modèle des fixations
+- conn~10 | ING-MECA:50,TECH-PROJ:60 | Façade et connecteurs | connectique, repérage, peinture de signalisation | Modèle détaillé du boîtier
+boit-therm~15 | ING-CALC:130 | Calcul thermique détaillé du boîtier | chaîne de conduction, températures de jonction | Note de calcul thermique | boit-conc
+boit-vib~15 | ING-CALC:120 | Calcul vibratoire détaillé | tenue des cartes et des fixations | Note de calcul vibratoire | boit-conc
+boit-plans | TECH-PROJ:190 | Plans de fabrication mécanique | cotation, matières, traitements | Plans mécaniques | boit-therm boit-vib
+harn~15 | TECH-PROJ:90,ING-MECA:50 | Définition des câblages internes | torons, connecteurs, liaison à la capsule | Plans de câblage | boit-plans trait-conc
+@ cd-doc | Dossiers et procédures | cd
+def-ic~15 | ARCH-SYS:130 | Dossier de définition du prototype | consolidation des définitions de sous-ensembles | Dossier de définition | acq-conc aud-conc trait-conc alim-conc boit-plans caps-plans
+djd | ARCH-SYS:120,ING-CALC:50 | Dossier de justification de la définition (DJD) | conformité de la conception aux exigences | DJD | def-ic
+amdec | ING-SDF:220 | AMDEC | modes de panne, effets, criticité | AMDEC | acq-just aud-conc trait-just alim-conc
+fiab~15 | ING-SDF:110 | Prévisions de fiabilité | MTBF prévisionnel par sous-ensemble | Note de fiabilité | amdec
+proc-int~15 | ING-IVV:130 | Procédures d'intégration | pas d'intégration, critères | Procédures d'intégration | def-ic p-vv
+proc-ess | ING-IVV:150 | Procédures d'essais | essais de validation et de recette | Procédures d'essais | proc-int
+proc-surv~15 | ING-IVV:90,ING-CALC:50 | Procédures d'essais de survie à l'accident | enchaînement du choc, de la pénétration, de l'écrasement, du feu et de l'immersion | Procédures d'essais de survie à l'accident | def-ic p-qual
+spec-moy | ING-IVV:130,AUTOM:150 | Spécification des moyens d'essais | banc, simulateur de bus avioniques, sources audio, logiciel de banc | Spécification des moyens d'essais | p-vv pdr
+dfab-proto | ING-METH:160 | Dossier de fabrication du prototype | gammes, nomenclature, contrôles | Dossier de fabrication du prototype | def-ic harn
+> cdr | CDR — revue de conception détaillée | liv-cdr | revue de conception détaillée prononcée | caps-synth+15 djd fiab proc-ess proc-surv spec-moy dfab-proto fpga-synth log-acq log-aud log-mem log-bit log-sol cas-log
+
+# --- Développement
+@ dev | Développement | lot-dev
+@ dev-proto | Fabrication des prototypes | dev
+* cab | Câblage des cartes prototypes | montage, brasage, contrôle | cdr liv-pcb liv-comp liv-mem
+- trait~10 | MONT-CABL:150 | Câblage des cartes de traitement | montage, brasage, contrôle visuel | Cartes de traitement prototypes
+- acq~5 | MONT-CABL:90 | Câblage des cartes d'acquisition | montage, contrôle | Cartes d'acquisition prototypes
+- aud~5 | MONT-CABL:75 | Câblage des cartes audio | montage, contrôle | Cartes audio prototypes
+- alim~5 | MONT-CABL:75 | Câblage des cartes d'alimentation | montage, contrôle | Cartes d'alimentation prototypes
+ctl-proto~10 | CTRL-ENT:90 | Contrôle d'entrée des approvisionnements des prototypes | composants, circuits, pièces | PV de contrôle d'entrée | liv-comp liv-meca cdr
+int-meca~15 | MONT-CABL:120,TECH-INDUS:50 | Intégration mécanique des prototypes | montage des cartes dans le boîtier, balise | Prototypes intégrés | cab liv-meca liv-bal
+torons~15 | MONT-CABL:130 | Fabrication des torons | sertissage, repérage, contrôle | Torons des prototypes | cdr liv-cabl
+* caps-q | Réalisation des capsules de qualification | capsules des prototypes et des essais de qualification | liv-capsq
+- ctl~5 | CTRL-ENT:40,ING-MECA:20 | Contrôle des pièces des capsules | dimensions, matières, certificats | Pièces des capsules contrôlées
+- assem~10 | MONT-CABL:140,TECH-ESSAI:60 | Assemblage des capsules | blindage, isolant, module mémoire | Capsules assemblées
+- etan~5 | TECH-ESSAI:50,ING-QPROJ:12 | Essais d'étanchéité et relecture des capsules | étanchéité, relecture des mémoires | Capsules de qualification
+@ dev-val | Validation des cartes | dev
+* val-trait | Validation de la carte de traitement | essais de la carte nue puis en charge | cab-trait
+- alim~5 | ING-VALID:70 | Mise sous tension et horloges | alimentations, horloges, démarrage | Carte de traitement sous tension
+- mem~10 | ING-VALID:110 | Mémoires et liaison à la capsule | tenue des mémoires, débit d'écriture | Rapport des mémoires et de la liaison
+- synth~5 | ING-VALID:50 | Rapport de validation de la carte de traitement | synthèse et anomalies | Rapport de validation de la carte de traitement
+val-acq~15 | ING-VALID:140 | Validation de la carte d'acquisition | bus, entrées discrètes et analogiques | Rapport de validation de la carte d'acquisition | cab-acq
+val-aud~15 | ING-VALID:110 | Validation de la carte audio | bande passante, bruit, diaphonie | Rapport de validation de la carte audio | cab-aud
+val-alim~15 | ING-VALID:110 | Validation de l'alimentation et de la réserve d'énergie | charges, coupures, autonomie | Rapport de validation de l'alimentation | cab-alim
+val-fpga | ING-FPGA:190,ING-VALID:70 | Validation du FPGA sur carte | débits réels, horodatage, écriture | Binaire FPGA validé | val-trait fpga-synth
+@ dev-log | Développements logiciels | dev
+* dev-acq | Développement du composant d'acquisition | trois lots successifs | cdr log-acq
+- lot1~10 | DEV:190 | Acquisition, lot 1 : pilotes | pilotes des bus avioniques, entrées discrètes et analogiques | Pilotes d'acquisition
+- lot2~10 | DEV:190 | Acquisition, lot 2 : mise en trames | trames, cadences, horodatage | Mise en trames
+- lot3~10 | DEV:170 | Acquisition, lot 3 : performances | tenue des cadences, charge du processeur | Composant d'acquisition
+* dev-aud | Développement du composant audio | trois lots successifs | cdr log-aud maq-comp
+- lot1~10 | DEV:140 | Audio, lot 1 : acquisition des voies | pilotes des convertisseurs | Acquisition des voies audio
+- lot2~10 | DEV:150 | Audio, lot 2 : compression | compression et synchronisation | Compression audio
+- lot3~10 | DEV:110 | Audio, lot 3 : qualité | mesures d'intelligibilité | Composant audio
+* dev-mem | Développement de la gestion de la mémoire | trois lots successifs | cdr log-mem
+- lot1~10 | DEV:180 | Mémoire, lot 1 : écriture cyclique | pilote de la mémoire protégée | Écriture cyclique
+- lot2~10 | DEV:170,ING-SSI:50 | Mémoire, lot 2 : intégrité et protection | codes correcteurs, signatures, effacement commandé | Intégrité des enregistrements
+- lot3~10 | DEV:160 | Mémoire, lot 3 : reprise après coupure | réserve d'énergie, fermeture des fichiers | Gestion de la mémoire
+dev-bit | DEV:190 | Développement de la surveillance (BIT) | autotests et comptes rendus | Surveillance | cdr log-bit
+* dev-sol | Développement de l'outil de dépouillement | trois lots successifs | cdr log-sol
+- lot1~10 | DEV:140 | Outil au sol, lot 1 : relecture | déchargement et décodage des trames | Relecture des enregistrements
+- lot2~10 | DEV:140 | Outil au sol, lot 2 : restitution | grandeurs physiques, courbes, écoute | Restitution des paramètres et des voies
+- lot3~10 | DEV:100,ING-SOUT:30 | Outil au sol, lot 3 : exports | exports et rapports d'analyse | Outil de dépouillement
+tu | DEV:230,ING-IVV:50 | Tests unitaires et revue de code | couverture, analyses statiques | Rapports de tests unitaires;Rapport de revue de code | dev-acq dev-aud dev-mem dev-bit dev-sol
+int-log | ARCH-LOG:90,DEV:200 | Intégration logicielle | assemblage et tests d'intégration | Version logicielle 1.0 | tu
+* verif-log | Vérification du logiciel | preuves demandées par le niveau d'assurance | int-log
+- exig~10 | ING-IVV:130,DEV:40 | Tests fondés sur les exigences | cas de test par exigence logicielle | Résultats des tests fondés sur les exigences
+- couv~10 | DEV:120,ING-IVV:50 | Couverture structurelle | couverture du code par les tests, compléments | Analyse de couverture structurelle
+- revue~10 | ING-QPROJ:60,ARCH-LOG:50 | Revues indépendantes du logiciel | revues de conformité au plan d'assurance | Rapport de vérification du logiciel
+fiche-v~5 | DEVOPS:40,ING-QPROJ:16 | Fiche de version logicielle | contenu, écarts, empreinte | Fiche de version logicielle | verif-log
+rap-log~15 | ING-IVV:110 | Rapport de tests logiciels | résultats et couverture | Rapports de tests logiciels | verif-log
+@ dev-moy | Outillages et moyens d'essais | dev
+banc-conc | AUTOM:160 | Conception du banc d'essais | architecture électrique et logicielle | Dossier du banc | cdr spec-moy
+banc-real~30 | AUTOM:160,MONT-CABL:100,DEV:140 | Réalisation du banc d'essais | baie, instrumentation, simulateur de bus, logiciel de banc | Banc d'essais assemblé | banc-conc liv-moy
+banc-rec~15 | TECH-ESSAI:100,ING-IVV:50 | Recette des moyens d'essais | vérification métrologique | Moyens d'essais recettés | banc-real
+outil-mont~15 | TECH-INDUS:130 | Outillages de montage | gabarits, posages, outillage de fermeture de la capsule | Outillages de montage | cdr dfab-proto
+@ dev-int | Intégration matériel et logiciel | dev
+* int-hw | Intégration matériel et logiciel | montée en service des prototypes | int-meca int-log val-fpga val-acq val-aud val-alim torons caps-q
+- charg~10 | ING-IVV:80,DEV:60 | Chargement du logiciel et du FPGA | démarrage des prototypes | Prototypes démarrés
+- acq~10 | ING-IVV:90,ING-VALID:50 | Intégration de la chaîne d'acquisition | paramètres rejoués par le simulateur de bus | Chaîne d'acquisition intégrée
+- audio~10 | ING-IVV:70,ING-VALID:40 | Intégration de la chaîne audio | voies des microphones, synchronisation | Chaîne audio intégrée
+- caps~10 | ING-IVV:80,ING-CARTE:60 | Intégration de la capsule protégée | écriture et relecture dans la capsule | Prototypes opérationnels
+essais-prel | ING-IVV:130,ING-VALID:60 | Essais préliminaires de performances | cadences, durées d'enregistrement, autonomie | Rapport d'essais préliminaires | int-hw banc-rec verif-log
+etat-conf~10 | ING-QPROJ:60 | État de configuration | versions des matériels et des logiciels | État de configuration | fiche-v essais-prel
+> trr | TRR — revue d'aptitude aux essais | liv-trr | revue d'aptitude aux essais prononcée | etat-conf+15 rap-log outil-mont
+
+# --- IVVQ
+@ ivvq | Intégration, vérification, validation et qualification | lot-ivvq
+@ ivvq-val | Validation système | ivvq
+* val-fonc | Validation fonctionnelle | scénarios de vol rejoués sur banc puis sur le banc d'intégration du client | trr
+- banc~10 | ING-IVV:150 | Scénarios sur banc | vols rejoués, modes dégradés | Résultats sur banc
+- avion~10 | ING-IVV:120,TECH-ESSAI:60 | Essais sur le banc d'intégration du client | enregistrement avec les équipements de l'avion | Rapport de validation fonctionnelle
+- synth~10 | ING-IVV:70 | Synthèse de la validation fonctionnelle | anomalies et couverture des exigences | Synthèse de la validation fonctionnelle
+val-perf | ING-IVV:160 | Validation des performances | durées d'enregistrement, cadences, autonomie après coupure | Rapport de performances | val-fonc
+val-ssi~15 | ING-SSI:140 | Essais de sécurité | intégrité, effacement, accès aux enregistrements | Rapport d'essais de sécurité | trr
+val-sol~15 | ING-IVV:90,ING-SOUT:40 | Validation de l'outil de dépouillement | relecture et restitution d'un vol complet | Rapport de validation de l'outil de dépouillement | trr
+corr-log | DEV:170 | Corrections logicielles de validation | traitement des anomalies | Version logicielle 1.1 | val-fonc val-ssi val-sol
+non-reg~15 | ING-IVV:110 | Non-régression | rejeu des essais après correction | Rapport de non-régression | corr-log val-perf
+rap-ess~10 | ING-IVV:100 | Rapports d'essais | synthèse de la validation | Rapports d'essais | non-reg
+@ ivvq-qual | Qualification | ivvq
+prep-qual~15 | ING-IVV:120 | Préparation des échantillons de qualification | configuration, instrumentation | Échantillons de qualification | trr st-q-cdr
+* q-vib | Campagne de vibrations et de chocs | suivi des essais au laboratoire | prep-qual+30
+- vib~10 | ING-MECA:70,TECH-ESSAI:50 | Essais de vibrations | profils de l'avion, endurance vibratoire | Résultats de vibrations
+- chocs~5 | ING-MECA:40,TECH-ESSAI:30 | Essais de chocs de fonctionnement | chocs d'atterrissage et de manutention | Résultats de chocs
+- cr~5 | ING-MECA:30,ING-QPROJ:10 | Compte rendu des essais mécaniques | dépouillement et écarts | Bilan des vibrations et des chocs
+q-clim~25 | ING-CALC:100,TECH-ESSAI:100,ING-QPROJ:10 | Campagne climatique | suivi au laboratoire des essais de température, d'altitude, d'humidité et de fluides | Bilan climatique | q-vib
+* q-cem | Campagne de compatibilité électromagnétique et de foudre | suivi des essais au laboratoire | q-clim
+- emis~5 | ING-CARTE:50 | Essais d'émission | rayonnée et conduite | Résultats d'émission
+- susc~10 | ING-CARTE:80 | Essais de susceptibilité | champs forts et transitoires du réseau de bord | Résultats de susceptibilité
+- foudre~10 | ING-CARTE:70 | Essais des effets indirects de la foudre | injections sur les câblages | Résultats de foudre
+- cr~5 | ING-CARTE:30,ING-QPROJ:10 | Compte rendu des essais électromagnétiques | réglages et écarts | Bilan électromagnétique
+* q-surv | Séquence de survie à l'accident | choc, pénétration, écrasement et feu sur une même capsule | q-cem surv-rec
+- choc~5 | ING-CALC:40,TECH-ESSAI:40 | Essai de choc à 3 400 g | choc sur la capsule de qualification | Résultats du choc
+- pen~5 | ING-CALC:30,TECH-ESSAI:40 | Essais de pénétration et d'écrasement | pénétration, écrasement statique | Résultats de pénétration et d'écrasement
+- feu~10 | ING-CALC:60,TECH-ESSAI:50 | Essais de tenue au feu | 1 100 °C pendant une heure, puis 260 °C pendant dix heures | Résultats de tenue au feu
+- cr~5 | ING-CALC:30,ING-QPROJ:10 | Compte rendu de la séquence | dépouillement et écarts | Bilan de la séquence de survie
+q-imm~30 | ING-CALC:40,TECH-ESSAI:60 | Immersion en eau de mer | pression des grands fonds, puis trente jours d'immersion | Résultats d'immersion | q-surv
+q-relec~10 | ING-CARTE:60,ING-IVV:50 | Relecture des mémoires après la séquence | relecture complète des données des capsules | Rapport de relecture des mémoires | q-imm
+essai-mtbf~40 | ING-SDF:120,TECH-ESSAI:110 | Essai d'endurance et mesure du MTBF | cycles accélérés sur deux prototypes | Rapport de mesure du MTBF | prep-qual
+rap-qual~15 | ING-IVV:140 | Rapports de qualification | synthèse des essais du laboratoire | Rapports de qualification environnementale | q-relec st-q-rec
+mconf-fin~10 | ING-EXI:110 | Matrice de conformité finale | preuve par exigence | Matrice de conformité finale | rap-ess rap-qual essai-mtbf
+dos-qual | ING-IVV:150,ING-QPROJ:60 | Dossier de qualification | rassemblement des preuves | Dossier de qualification | mconf-fin
+dos-sec~15 | ING-SDF:130 | Dossier de sécurité | démonstration de sécurité | Dossier de sécurité | rap-qual amdec
+dos-nav~15 | ING-QPROJ:90,ARCH-SYS:50 | Dossier de navigabilité | preuves de conformité à la réglementation | Dossier de navigabilité | mconf-fin
+> qr | QR — revue de qualification | liv-qr | qualification prononcée | dos-qual+30 dos-sec dos-nav
+
+# --- Premier de série
+@ serie | Premier de série | lot-serie
+@ serie-ind | Industrialisation | serie
+* gammes | Gammes de fabrication | séquences de montage et temps | cdr ind-prel
+- cartes~10 | ING-METH:100 | Gammes des cartes | câblage et contrôle des cartes | Gammes des cartes
+- integ~10 | ING-METH:170,TECH-INDUS:80 | Gammes de la capsule et d'intégration | assemblage et fermeture de la capsule, montage du boîtier et des torons | Gammes de fabrication
+- revue~5 | ING-METH:30,ING-QPROD:24 | Revue des gammes | lecture croisée avec la production | Gammes revues
+gam-ctl~15 | ING-QPROD:120 | Gammes de contrôle | points de contrôle et critères | Gammes de contrôle | gammes
+outil-serie | TECH-INDUS:170 | Outillages de série | posages et bancs de production | Outillages de série | gammes
+dos-ind | ING-METH:120,TECH-INDUS:70 | Dossier d'industrialisation | moyens, flux, postes | Dossier d'industrialisation | gammes outil-serie
+proc-rec~15 | ING-IVV:90 | Procédure de recette usine | essais de livraison unitaires | Procédure de recette usine | proc-ess essais-prel
+banc-serie | AUTOM:130,TECH-ESSAI:70 | Banc de recette série | adaptation du banc | Banc de recette usine | banc-rec proc-rec
+* fai-fab | Fabrication du premier article | montage selon les gammes | gam-ctl liv-fai qr
+- cartes~10 | MONT-CABL:120 | Câblage des cartes du premier article | montage selon les gammes | Cartes du premier article
+- caps~10 | MONT-CABL:70,TECH-ESSAI:40 | Assemblage de la capsule du premier article | assemblage, fermeture, étanchéité | Capsule du premier article
+- integ~10 | MONT-CABL:110,TECH-INDUS:30 | Intégration du premier article | boîtier, torons, balise | Premier article
+- ess~5 | TECH-ESSAI:60 | Essais de bon fonctionnement du premier article | mise sous tension, enregistrement, relecture | PV d'essais du premier article
+fai-ctl~15 | ING-QPROD:110,TECH-ESSAI:70 | Revue premier article (FAI) | contrôle dimensionnel et fonctionnel | Rapport FAI | fai-fab banc-serie
+dos-fab~10 | ING-METH:80 | Dossier de fabrication et de contrôle | mise à jour après FAI | Dossier de fabrication et de contrôle | fai-ctl dos-ind
+> prr | PRR / FAI — aptitude à la production | liv-prr | aptitude à la production prononcée | dos-fab+10 qr+10
+
+# --- Recette et clôture
+@ clot | Recette et clôture | lot-clot
+doc-util | ING-SOUT:200 | Documentation utilisateur | exploitation de l'enregistreur et de l'outil de dépouillement | Manuel utilisateur | qr
+doc-maint | ING-SOUT:170 | Documentation de maintenance | dépose, relecture, échange de la balise | Manuel de maintenance | qr fiab
+rechanges~10 | ING-SOUT:90,ORDO:40 | Liste des rechanges | lot de soutien initial | Liste des rechanges | doc-maint
+form~15 | ING-SOUT:80,ING-IVV:40 | Formation des utilisateurs | sessions et supports | Supports de formation | doc-util
+pv-rec | CDP-DA:60,ING-QPROJ:60 | Préparation de la recette | bilan des écarts, dossier de livraison | Dossier de recette | prr rechanges form
+dos-clot~10 | CDP-DA:60 | Dossier de clôture | bilan de l'affaire, retour d'expérience | Dossier de clôture | pv-rec
+> recette | Recette prononcée | liv-rec | recette prononcée | dos-clot+20
