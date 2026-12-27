@@ -29,6 +29,7 @@ from wftools import (
     chartreplay,
     charttrial,
     kubetools,
+    rediscommand,
 )
 from wftools.chartrun import TrialError
 from wftools.charttrial import ADMIN, Tools, Trial, hold_the_rest
@@ -728,3 +729,73 @@ def test_the_replay_is_played_after_the_restore_test_and_before_the_removal(
     assert seen.index("hold_restore_test") < seen.index("hold_replay") < seen.index("remove")
     # US-5650: the chart beside the components of an operator is asked for its metrics too.
     assert seen[-3:] == ["hold", "hold_grafana_metrics", "hold_provided"]
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize("distribution", charttrial.DISTRIBUTIONS)
+def test_the_main_path_of_the_trial_plays_each_of_its_controls(
+    monkeypatch: pytest.MonkeyPatch, distribution: str
+) -> None:
+    # #7531: a control taken out of `main` would leave the trials of kind and k3s green.
+    seen: list[str] = []
+    for name in (
+        "create",
+        "prepare",
+        "install",
+        "hold_grafana_metrics",
+        "hold_transport",
+        "hold_confined_at_start",
+        "report",
+        "delete",
+    ):
+        monkeypatch.setattr(Trial, name, _recorder(seen, name))
+
+    def send(*_: object) -> Answer:
+        return Answer(200, (), "")
+
+    browser = Browser(send)
+
+    def load(*_: object) -> dict[str, str]:
+        seen.append("load")
+        return {}
+
+    def ingress(_: Trial) -> str:
+        seen.append("ingress")
+        return "10.96.0.7"
+
+    def hold(_: Trial, email: str) -> Browser:
+        assert email == ADMIN
+        seen.append("hold")
+        return browser
+
+    def rest(*arguments: object) -> None:
+        assert arguments[2] is browser
+        seen.append("hold_the_rest")
+
+    def tools(_: Path) -> Tools:
+        return Tools(["kind"], ["kubectl"], ["helm"])
+
+    monkeypatch.setattr(Trial, "load", load)
+    monkeypatch.setattr(Trial, "ingress", ingress)
+    monkeypatch.setattr(Trial, "hold", hold)
+    monkeypatch.setattr(charttrial, "tools_of", tools)
+    monkeypatch.setattr(charttrial, "make_authority", _recorder(seen, "make_authority"))
+    monkeypatch.setattr(rediscommand, "hold_cluster", _recorder(seen, "hold_cluster"))
+    monkeypatch.setattr(charttrial, "hold_the_rest", rest)
+    given = {"WATERFALL_CHART_DISTRIBUTION": distribution, "WATERFALL_IMAGE_TAG": "t"}
+    assert charttrial.main(given) == 0
+    assert seen == [
+        "make_authority",
+        "create",
+        "load",
+        "ingress",
+        "prepare",
+        "install",
+        "hold",
+        "hold_grafana_metrics",
+        "hold_transport",
+        "hold_cluster",
+        "hold_confined_at_start",
+        *(["hold_the_rest"] if distribution == charttrial.KIND else []),
+        "delete",
+    ]

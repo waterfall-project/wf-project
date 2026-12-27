@@ -549,8 +549,10 @@ et le fond dans la ressource.
 Un réglage que le fichier du royaume déclare (`deploy/keycloak/realm/waterfall.yaml` : la politique de
 mots de passe, le verrouillage, la durée des sessions, les clients de Waterfall) et la messagerie
 reviennent à leur valeur à la prochaine application, donc à chaque démarrage de `keycloak-realm` et
-après une restauration. Ceux qu'il ne déclare pas, un annuaire ou un fournisseur d'identité externe
-compris, restent ; une restauration, qui remplace la base de Keycloak, rend ceux de la sauvegarde.
+après une restauration. Ceux qu'il ne déclare pas, un annuaire, un fournisseur d'identité externe ou
+un compte technique compris, restent ; une restauration, qui remplace la base de Keycloak, rend ceux
+de la sauvegarde. [`raccorder-un-fournisseur.md`](../../docs/exploitation/raccorder-un-fournisseur.md)
+donne les commandes de ces trois raccordements.
 
 ## Mettre à jour
 
@@ -562,8 +564,8 @@ bannit des adresses, elle contrôle ensuite sa protection (« Bannir une adresse
 jour »).
 
 1. Prendre une sauvegarde (ci-dessous), puis remplacer les fichiers de ce répertoire par ceux de la
-   version, sous-répertoires compris ; `.env`, `authority/`, `door/` et les fichiers que `.env` nomme
-   restent.
+   version, sous-répertoires compris ; `.env`, `authority/`, `door/`, `autorites/` (les racines
+   données à Keycloak) et les fichiers que `.env` nomme restent.
 2. Remplacer dans `.env` les trois empreintes `WATERFALL_DIGEST_…` par celles de la nouvelle
    version. La plateforme ne désigne ses images que par leur empreinte, jamais par une étiquette,
    qu'un travail qui peut écrire les paquets du registre pourrait déplacer (#3726). On les trouve :

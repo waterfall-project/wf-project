@@ -152,6 +152,12 @@ step = "Run make check-service"
 run = 50947818626
 
 [[extract]]
+log = "known/7533-layer-copy-seeker.log"
+job = "tools / tests (2/3)"
+step = "Run make check-repo-tools-tests"
+run = 52004525411
+
+[[extract]]
 log = "known/5135-pull-suspended.log"
 job = "service / paths (1/4)"
 step = "Pull the work image of the paths"

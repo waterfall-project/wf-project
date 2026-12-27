@@ -607,7 +607,9 @@ runs = [46743346733, 47062353256, 51129132163]
 frequency = "3 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée) ; le 2026-12-03 (47062353256, file d'`epic/EP-34`, pr-5595, service / paths (4/4), `service-up`, image `redis:8-alpine` que les jobs du front et du back ont tirée) ; le 2026-12-22 (51129132163, job 157896367544, file d'`epic/EP-36`, pr-7193, service / paths (2/5), `make check-service` à `service-up`, image `python:3.14-slim-trixie` à la construction de `worker`, les quatre autres morceaux ayant réussi)"
 cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b au pull et depuis US-4830e à la construction ; l'entrée reconnaît l'échec au dernier essai"
 
-# La connexion coupée pendant la copie d'une couche (#7125) : le message ne nomme pas le registre.
+# La connexion coupée pendant la copie d'une couche (#7125) : le message ne nomme pas le registre
+# tiré. Docker la dit d'emblée, ou après « httpReadSeeker » et la requête de la couche, à l'adresse
+# du serveur des blobs (#7533).
 # Depuis US-4830d, une commande passée par `wftools.retried` qu'elle coupe est jouée quatre fois en
 # tout (`CUT`, le motif ci-dessous mot pour mot), et l'entrée reconnaît l'échec au dernier essai ;
 # une commande qui n'y passe pas n'a aucun essai de plus. Sans motif `job`, l'entrée classe la
@@ -616,9 +618,9 @@ cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence exista
 class = "infrastructure"
 family = "la copie d'une couche d'image coupée"
 issue = "#7125"
-message = 'failed to copy: read tcp [^\n]*connection reset by peer'
-frequency = "1 passage, le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`), alors sans aucun essai de plus"
-cause = "hypothèse : le serveur des couches du registre, ghcr.io dans le passage relevé, ferme la connexion en cours de téléchargement ; depuis US-4830d, une commande passée par `wftools.retried` est jouée quatre fois en tout, et l'entrée reconnaît l'échec au dernier essai ; une commande qui n'y passe pas n'a aucun essai de plus"
+message = 'failed to copy: (?:httpReadSeeker: failed open: failed to do request: Get "[^"\n]*": )?read tcp [^\n]*connection reset by peer'
+frequency = "2 passages : le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`), alors sans aucun essai de plus ; le 2026-12-26 (52004525411, job 160792824122, pull request #7529 et non la file, `tools / tests (2/3)`, le `docker run` du puits de `tests/test_egress.py`), sans essai de plus non plus : depuis US-5580/L11, la fixture tire son image par `wftools.retried` avant le `docker run` (#7533)"
+cause = "hypothèse : le serveur des couches du registre, celui de ghcr.io dans les passages relevés, ferme la connexion en cours de téléchargement ; depuis US-4830d, une commande passée par `wftools.retried` est jouée quatre fois en tout, et l'entrée reconnaît l'échec au dernier essai ; une commande qui n'y passe pas n'a aucun essai de plus"
 
 # Le pull de l'image de travail des parcours de service, suspendu sans erreur jusqu'au délai du
 # job (#5135) : le job annulé n'a pas de journal, l'étape seule le reconnaît.
