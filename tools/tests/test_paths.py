@@ -2,10 +2,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Tests of the reader of tools/paths.toml."""
 
+import glob
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING, Any
+
 import pytest
 
 from wftools import paths
 from wftools.paths import DeclarationError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 DECLARATION = """
 shared = ["Makefile", ".github/workflows/**"]
@@ -110,6 +117,90 @@ def test_the_families_of_tests_keep_their_declaration_order(
 def test_a_star_stays_within_a_directory() -> None:
     assert paths.matches("docs/spec/README.md", ["docs/spec/*"])
     assert not paths.matches("docs/spec/tools/build.py", ["docs/spec/*"])
+
+
+def declared_patterns() -> list[str]:
+    """Return every pattern of the declaration of the repository, whatever its table."""
+    declaration = paths.read()
+    tables = (
+        *declaration.families,
+        *declaration.generated,
+        *declaration.tests,
+        *declaration.exceptions,
+    )
+    patterns = {pattern for table in tables for pattern in table.paths}
+    return sorted(patterns | set(declaration.shared))
+
+
+def around(pattern: str) -> list[str]:
+    """Return paths a pattern may match, and others close to them that it may not."""
+    filled = [
+        pattern.replace("**/", deep).replace("**", last).replace("*", star)
+        for deep, last in (("", "x"), ("a/", "a/x"), ("a/.b/", ".a/b/x"))
+        for star in ("x", ".x", "", "x/y")
+    ]
+    near = [
+        spelled
+        for path in filled[:2]
+        for spelled in (
+            *(f"{path}x", f"x{path}", f"{path}/x", f"x/{path}", f"/{path}", f"{path}\n"),
+            *(f"./{path}", f"{path}/", path.replace("/", "//"), path.replace("/", "/./")),
+            *(path.swapcase(), path.replace(".", "x"), path.rpartition("/")[0]),
+        )
+    ]
+    return [pattern, *filled, *near]
+
+
+@pytest.mark.story("US-5580")
+def test_each_declared_pattern_matches_what_full_match_says() -> None:
+    # [US-5580] #7501: the families of the chain are selected by it.
+    patterns = declared_patterns()
+    assert len(patterns) > 512  # what the cache of Python keeps
+    for pattern in patterns:
+        said = {path: PurePosixPath(path).full_match(pattern) for path in around(pattern)}
+        assert {path: paths.matches(path, [pattern]) for path in said} == said, pattern
+        # Else the comparison would hold of a function that always answers the same.
+        assert set(said.values()) == {True, False}, pattern
+
+
+@pytest.mark.story("US-5580")
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        *("", ".", "/", "./", "*", "**", "**/", "**/*", "*/**", "**/**", "**/**/a", "a/**/b"),
+        *("a", "a/", "./a", "a//b", "a/./b", "a/../b", "/a", "//a", "///a", "a/*", "a/**", "/**"),
+        *("*.py", ".*", "a/.*", "?", "a?b", "[ab]", "[!a]", "[!a]b", "[a", "a**", "**a", "a/**b"),
+        *("A", "a.b", "a+b", "(a)", "a|b", "a\\b", "é", "a\nb", " a "),
+    ],
+)
+def test_a_pattern_at_the_edges_matches_what_full_match_says(pattern: str) -> None:
+    candidates = [
+        *("", ".", "./", "..", "/", "a", "A", "b", "ab", "aXb", "a/", "./a", "/a", "//a", "///a"),
+        *("a/b", "a//b", "a/./b", "a/../b", "a/x/b", "a/x/y/b", "a/.b", ".a", ".a/b", "a/b/", "/"),
+        *("a.py", ".py", "x/a.py", "a.b", "axb", "a+b", "(a)", "a|b", "a\\b", "[a", "[ab]", "**"),
+        *("é", "e\u0301", "a\nb", "a\n", " a ", "a/b/a", "x/ab", "*"),
+    ]
+    said = {path: PurePosixPath(path).full_match(pattern) for path in candidates}
+    assert {path: paths.matches(path, [pattern]) for path in candidates} == said
+
+
+@pytest.mark.story("US-5580")
+def test_each_pattern_is_compiled_once_however_many_there_are(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # [US-5580] #7501: past the 512 patterns Python keeps, each path compiled them all again.
+    translated: list[str] = []
+    translate: Callable[..., str] = glob.translate
+
+    def counted(pattern: str, **options: Any) -> str:
+        translated.append(pattern)
+        return translate(pattern, **options)
+
+    monkeypatch.setattr(glob, "translate", counted)
+    patterns = [f"compiled-once/{number}/**" for number in range(1500)]
+    for path in ("compiled-once/1499/a", "elsewhere", "compiled-once/0/a"):
+        assert paths.matches(path, patterns) is path.startswith("compiled-once")
+    assert translated == patterns
 
 
 @pytest.mark.parametrize(
