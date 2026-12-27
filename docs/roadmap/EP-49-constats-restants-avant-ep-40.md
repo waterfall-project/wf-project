@@ -65,7 +65,9 @@ ce qu'il touche est dans `main`.
   la spécification ; la cause de #7539, dans le défilement au focus de la grille ; #7542, le réglage
   d'une autorité interne de plus dans le chart ; #7540, des redémarrages de PostgreSQL vus sur une
   plateforme de service, surveillés ; #7550, une trace au lieu d'un message quand le fichier
-  d'autorité TLS manque — à un EPIC que l'auteur désignera ;
+  d'autorité TLS manque ; #7546, `chart / check (kind)` annulé par son délai une fois, surveillé ;
+  #7547 et #7551, des envois et des tirages d'images sans nouvel essai, lus dans le code et non
+  observés — à un EPIC que l'auteur désignera ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
