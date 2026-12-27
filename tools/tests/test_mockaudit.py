@@ -319,7 +319,8 @@ def test_the_designation_and_the_exclusion_stay_with_the_witness_whoever_updated
     # it: whichever it read, the exclusion would follow it.
     witness = fixture("project")["audit"]["created_by"]
     users = {user["last_name"]: user for user in fixture("users")["items"]}
-    other = {"kind": "user", "user_id": users["Petit"]["user_id"], "display_name": "Lucas Petit"}
+    other = mockwitness.actor_ref(users["Petit"])
+    assert other["display_name"] == "Lucas Petit"
     assert other != witness
     offer, excluded = universe(100), hex_identifier(0xC04)
     real = mockwitness.fixture
@@ -669,6 +670,8 @@ def test_the_estimate_applied_today_heads_the_journal_of_the_witness_with_its_re
         "kind": "user",
         "user_id": account["user_id"],
         "display_name": mockaudit.display_name(account),
+        "has_avatar": account["has_avatar"],
+        "avatar_version": account["avatar_version"],
     }
     assert head["project"] is not None
     assert head["project"]["project_id"] == fixture("project")["project_id"]

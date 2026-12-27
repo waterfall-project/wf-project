@@ -6,21 +6,22 @@ A part is the i-th of N of the tests, one in N in the order of their collection,
 apart (``--shard i/N``, back.yml): the tests on the witness, and the heavy ones off it and on it,
 are spread over all the parts to within one. A test marked ``heavy`` loads a platform of its own,
 two to five minutes on a runner of the chain, or reads a workbook at the bounds whole, near a
-minute. pytest-xdist (``--dist worksteal``) hands each of its W processes a contiguous slice of the
-part, cut as it cuts them (``slices``: each in turn takes the tests left divided by the processes
-left, so the slices do not shrink and L, not a multiple of W, leaves the longest at the end), and
-steals from the tail of the longest, never its head.
+minute, or takes more than a minute, the threshold of the warning below (#5166). pytest-xdist
+(``--dist worksteal``) hands each of its W processes a contiguous slice of the part, cut as it cuts
+them (``slices``: each in turn takes the tests left divided by the processes left, so the slices do
+not shrink and L, not a multiple of W, leaves the longest at the end), and steals from the tail of
+the longest, never its head.
 
-The rule: a heavy test off the witness takes the head of a slice, the k-th that of slice k modulo
-W, from the first: it starts at once, while the template of the witness loads. A heavy test on the
-witness waits for the template before it loads its own platform, and its timeout counts the wait
-(two to five minutes): it takes the middle of a slice of the second half of the part only, the
-last ceil(W/2) slices, the k-th the one of slice W - 1 - k modulo ceil(W/2) counted from the last;
-so it never starts before half a part in, whatever its rank (#5232), and, early enough in its slice,
-leaves the other processes the tail to steal. The middle is never before the middle of the part
-(``len(items) // 2``), whatever W. Off the witness, with no more heavy tests than processes, each
-process holds one at most; on it, up to ceil(W/2) heavy tests, each in a slice of its own. None of
-them ends a part.
+The rule: a heavy test off the witness takes the head of a slice, the k-th that of slice k modulo W,
+from the first: it starts at once, while the template of the witness loads. A heavy test on the
+witness waits for the template before its own work, such as loading its own platform, and its
+timeout counts the wait (two to five minutes): it takes the middle of a slice of the second half of
+the part only, the last ceil(W/2) slices, the k-th the one of slice W - 1 - k modulo ceil(W/2)
+counted from the last; so it never starts before half a part in, whatever its rank (#5232), and,
+early enough in its slice, leaves the other processes the tail to steal. The middle is never before
+the middle of the part (``len(items) // 2``), whatever W. Off the witness, with no more heavy tests
+than processes, each process holds one at most; on it, up to ceil(W/2) heavy tests, each in a slice
+of its own. None of them ends a part.
 
 Placed at the heads, the heavy tests on the witness waited there for the template, loading beside
 the others: four of them passed their eight minutes in a run of the chain (run 46180950686). Left
@@ -50,9 +51,9 @@ def heavy(item: pytest.Item) -> bool:
     """Tell whether a test is heavy: marked so, or loading the witness itself (``witness_loaded``).
 
     It loads a platform of its own, over a minute, or reads a workbook at the bounds whole, near a
-    minute (the two uses of the mark, as in pyproject.toml). A test that asks for
-    ``witness_loaded`` is heavy marked or not: a migration test that forgot the mark ended a part
-    past its delay (#6530).
+    minute, or takes more than a minute (``SLOW_SECONDS``, #5166): the three uses of the mark, as
+    in pyproject.toml. A test that asks for ``witness_loaded`` is heavy marked or not: a migration
+    test that forgot the mark ended a part past its delay (#6530).
     """
     names = cast("list[str]", getattr(item, "fixturenames", []))
     return item.get_closest_marker("heavy") is not None or LOADS_THE_WITNESS in names

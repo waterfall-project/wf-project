@@ -75,6 +75,7 @@ def count(stage: Scene, revision_id: str) -> int:
         )
 
 
+@pytest.mark.heavy
 def test_a_chain_of_two_thousand_levels_is_planned_copied_undone_and_redone(
     api: ContractClient, stage: Scene, who: Person
 ) -> None:

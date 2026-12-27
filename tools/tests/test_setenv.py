@@ -51,6 +51,8 @@ ANSWERS = {
     "WATERFALL_ALERT_SMTP_HOST": "",
     "WATERFALL_ALERT_SMTP_FROM": "",
     "WATERFALL_ALERT_RECIPIENT": "",
+    "WATERFALL_KEYCLOAK_SMTP_HOST": "",
+    "WATERFALL_KEYCLOAK_SMTP_FROM": "",
 }
 DRAWN = {
     "hex24": re.compile(r"[0-9a-f]{48}"),

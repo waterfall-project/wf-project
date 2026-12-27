@@ -14,7 +14,8 @@ bases, ceux de Prometheus : `prometheus.sh`, `prometheus.yml` et `prometheus-ale
 d'Alertmanager, `alertmanager.sh`, `alertmanager-web.yml` et `alertmanager-client.yml`, ceux de
 Grafana : `grafana-datasource.yml`, `grafana-dashboards.yml` et les cinq `grafana-dashboard-*.json`, et ceux
 du chiffrement : `pg_hba.conf`, `Caddyfile.storage`, `Caddyfile.front`, `prometheus-web.yml` et
-`prometheus-client.yml`.
+`prometheus-client.yml` ; et sauf `compose.journald.yaml` et `fail2ban/`, qui bannissent une adresse
+(« Bannir une adresse »).
 
 La plateforme compte un frontal Caddy, seul port ouvert, qui obtient ses certificats de Let's
 Encrypt et sert le front à la racine, Keycloak sous `/auth`, hors sa console, et Grafana sous `/grafana` ; le front, l'API, le worker et le
@@ -39,16 +40,25 @@ remet, puis ses rôles lui sont attribués (« Le serveur de messagerie interne 
 `docs/exploitation/mise-a-jour.md`, et la note de la version (`docs/releases/<version>.md`) dit ce
 qu'une montée demande de plus.
 
+Une machine dont `.env` porte `COMPOSE_FILE` — elle monte un partage pour la copie externe, ou bannit
+des adresses — tape les commandes de cette notice sans `-f compose.prod.yaml` : un `-f` l'emporte sur
+`COMPOSE_FILE`, et un `up` qui le garde recrée des services sans ce que les autres fichiers posent
+(`docs/exploitation/copie-externe.md`).
+
 ## Installer
 
 Il faut :
 
-- une machine Linux avec Docker Engine et son greffon Compose (`docker compose version`) ;
-- un nom pour elle, que le DNS fait pointer sur son adresse publique ;
+- une machine Linux avec Docker Engine, en version 27.0 ou plus récente (`docker version`), et son
+  greffon Compose (`docker compose version`) ; une version plus ancienne demande un réglage
+  (« L'IPv6 ») ;
+- un nom pour elle, que le DNS fait pointer sur son adresse publique — un enregistrement `A`, et un
+  `AAAA` si elle a une adresse IPv6 ;
 - les ports 80 et 443 ouverts depuis Internet : Let's Encrypt vérifie le nom par le port 80, et
   Caddy y renvoie tout vers HTTPS — sauf si l'exploitant donne lui-même le certificat
   (« Le certificat de la porte ») ;
-- ce répertoire, `deploy/compose`, copié sur la machine — ou le dépôt cloné.
+- ce répertoire, `deploy/compose`, copié entier sur la machine, sous-répertoires compris — ou le dépôt
+  cloné.
 
 Sur un réseau sans accès à Internet, les images viennent d'un registre interne, et les noms du
 serveur de messagerie, de l'autorité de certification et du serveur de temps sont ceux du réseau :
@@ -85,7 +95,8 @@ Puis :
    où PostgreSQL et le stockage objet gardent leurs données (`WATERFALL_DATABASE_CAPACITY_BYTES`,
    `WATERFALL_STORAGE_CAPACITY_BYTES`, sans lesquelles l'alerte d'un stockage plein ne pourrait pas
    apparaître), le serveur de messagerie des alertes s'il y en a un (`WATERFALL_ALERT_SMTP_HOST` et
-   les valeurs qui le suivent dans le modèle). Une réponse vide laisse la variable vide : Compose
+   les valeurs qui le suivent dans le modèle), celui des invitations et des liens de mot de passe
+   (`WATERFALL_KEYCLOAK_SMTP_HOST` et les valeurs qui le suivent). Une réponse vide laisse la variable vide : Compose
    arrête ensuite la plateforme en la nommant, si elle est requise. Une variable déjà posée dans
    l'environnement du script est prise sans question, même vide ; sans terminal, une valeur qui manque arrête le
    script, qui la nomme. Une valeur se demande sur l'annotation `#@ ask` au-dessus de sa variable, un
@@ -239,6 +250,40 @@ expiration, puis arrêter la plateforme et la redémarrer (`down`, sans `--volum
 [`docs/exploitation/reseau-isole.md`](../../docs/exploitation/reseau-isole.md) dit comment le
 déposer. Sans ce réglage, rien ne change.
 
+### L'IPv6
+
+La plateforme voit sous son adresse un visiteur qui arrive en IPv6, comme en IPv4 (US-5600) : c'est
+celle que Keycloak inscrit dans ses événements, et celle qu'un bannissement par adresse vise. Le
+réseau `door`, que Caddy seul rejoint, a pour cela l'IPv6 : Docker y traduit une connexion aux ports
+80 et 443 sans en changer l'origine. Les autres services se joignent en IPv4, comme avant.
+
+- **Docker Engine 27.0 ou plus récent** : il choisit seul les adresses du réseau, privées (ULA), et
+  pose ses règles de pare-feu en IPv6. Rien n'est à écrire dans `/etc/docker/daemon.json`. Le paquet
+  `docker.io` de Debian 13 est en 26.1 : Docker se prend dans son dépôt officiel.
+- **Un Docker plus ancien** ne sait pas créer ce réseau, et `up` s'arrête sur
+  `could not find an available, non-overlapping IPv6 address pool`. `WATERFALL_IPV6=false` dans
+  `.env` crée le réseau sans IPv6 : la plateforme démarre et sert comme avant la 0.4.1, et un
+  visiteur en IPv6 y est vu sous l'adresse de la passerelle de Docker. Ne publier alors qu'un
+  enregistrement `A`.
+- **Une machine sans IPv6** — sans adresse IPv6, ou l'IPv6 éteint par
+  `net.ipv6.conf.all.disable_ipv6=1` — n'a rien à régler : la plateforme démarre et sert en IPv4. Un
+  noyau démarré avec `ipv6.disable=1` ne convient pas, et ne convenait pas à la 0.4.0 : Garage, qui
+  écoute sur `[::]`, n'y démarre pas, quel que soit `WATERFALL_IPV6`.
+- **Le pare-feu.** Docker publie 80 et 443 hors de portée d'`ufw`, en IPv6 désormais comme en IPv4 :
+  une règle d'`ufw` qui refuse ces ports en IPv6 n'a plus d'effet, et se retire. Le filtrage
+  d'une adresse passe par la chaîne `DOCKER-USER`, d'`iptables` et d'`ip6tables`.
+- **L'adresse IPv6 de la machine.** Un réseau de Docker en IPv6 fait de la machine un routeur
+  (`net.ipv6.conf.all.forwarding=1`), et le noyau n'écoute alors plus les annonces de son routeur
+  (RA). Rien à faire si l'adresse est fixe, ni si `systemd-networkd` lit ces annonces lui-même,
+  comme dans l'image de Debian 13 pour les hébergeurs. Si c'est le noyau qui les lit — `ip -6 route
+  show default` porte `proto ra` et `/proc/sys/net/ipv6/conf/<interface>/accept_ra` vaut 1 —, la
+  machine perdrait sa route IPv6 : y mettre `net.ipv6.conf.<interface>.accept_ra=2`, par
+  `/etc/sysctl.d`, avant de démarrer la plateforme.
+
+Pour le vérifier, depuis une autre machine — la boucle locale ne prouve rien, `docker-proxy` la sert
+toujours depuis la passerelle — : se tromper de mot de passe en IPv6, puis lire `ipAddress` dans la
+dernière ligne de `docker compose -f compose.prod.yaml logs keycloak | grep LOGIN_ERROR`.
+
 ### La limite de débit de `/login`
 
 Chaque requête `GET /login` sans session commence une connexion : le front en garde la demande
@@ -249,9 +294,165 @@ d'éviction. La plateforme ne limite pas ce débit : c'est l'affaire du frontal 
 module tiers, que l'image n'embarque pas : la limite se pose devant lui, dans le mandataire, le
 répartiteur ou le pare-feu applicatif qui reçoit le trafic d'Internet, sur le seul chemin `/login`
 et par adresse de client — quelques dizaines de requêtes par minute suffisent à une personne qui se
-connecte. Sous Kubernetes, l'exemple de l'ingress est dans
+connecte. Sur une machine seule, sans rien devant Caddy, fail2ban bannit l'adresse qui inonde
+`/login` : « Bannir une adresse », ci-dessous. Sous Kubernetes, l'exemple de l'ingress est dans
 [`docs/exploitation/chiffrement-chart.md`](../../docs/exploitation/chiffrement-chart.md),
 « La limite de débit de `/login` ».
+
+### Bannir une adresse
+
+Keycloak verrouille un compte après dix échecs, mais rien n'arrête une adresse qui essaie d'un compte
+à l'autre, ni celle qui inonde `/login`. La version livre de quoi les bannir par fail2ban (US-5610),
+éteint par défaut. Trois prisons, `fail2ban/jail.d/waterfall.conf`, bannissent une adresse une heure
+des ports 80 et 443 :
+
+| Prison | Ce qu'elle compte | Seuil |
+|---|---|---|
+| `waterfall-keycloak` | un refus d'identifiants (`LOGIN_ERROR` de Keycloak) : utilisateur inconnu, mot de passe faux, essai sur un compte verrouillé ou désactivé | 10 en 10 minutes |
+| `waterfall-login` | une connexion commencée, `GET /login` | 30 en 1 minute |
+| `waterfall-grafana` | un mot de passe refusé par Grafana, `POST /grafana/login` répondu 401 | 10 en 10 minutes |
+
+**À ne pas poser derrière un mandataire ou un répartiteur** : la plateforme n'y voit qu'une adresse, la
+sienne, et la bannir couperait tout le monde. La limite se pose alors sur lui. De même, les personnes
+d'un réseau qui sort par une seule adresse sont comptées, et bannies, ensemble.
+
+Pour la mettre en place, sur une machine à systemd (Debian 13) dont Docker vient de son dépôt
+officiel :
+
+1. Écrire dans `.env` les deux lignes que le modèle commente :
+
+   ```sh
+   COMPOSE_FILE=compose.prod.yaml:compose.journald.yaml
+   WATERFALL_DOOR_ACCESS_LOG=true
+   ```
+
+   Une machine qui posait déjà un fichier par-dessus (`compose.override.yaml`, par exemple) l'ajoute à
+   la fin de `COMPOSE_FILE`, après un `:` ; celle qui monte un partage pour la copie externe a déjà
+   cette ligne (`docs/exploitation/copie-externe.md`), et y insère `compose.journald.yaml`.
+
+   La première fait poser `compose.journald.yaml` par-dessus `compose.prod.yaml` à chaque commande :
+   Keycloak et Caddy écrivent dans le journal de la machine, sous les noms `waterfall-keycloak` et
+   `waterfall-caddy`, qu'un conteneur recréé garde. La seconde fait écrire à Caddy une ligne par
+   `GET /login` et par `POST /grafana/login`, qui ne dit que l'heure, l'adresse, la méthode et la
+   réponse. Il répond alors lui-même 405 à un `HEAD /login`, que le front servirait comme un `GET`
+   sans qu'il soit compté. Vide ou `false`, il n'écrit pas ce journal et relaie `HEAD` comme avant ;
+   toute autre valeur l'empêche de démarrer, et son journal la nomme
+   (`File to import not found: access-log-…`).
+
+2. **Désormais, taper chaque commande de cette notice et de `docs/exploitation` sans
+   `-f compose.prod.yaml`**, depuis ce répertoire : `docker compose up --detach --wait`. Un `-f`
+   l'emporte sur `COMPOSE_FILE` : un `up` qui le garde recrée Keycloak et Caddy hors du journal, et
+   éteint la protection sans rien dire. Une commande qui nomme un autre fichier
+   (`compose.restore-test.yaml`) garde le sien.
+
+   ```sh
+   docker compose up --detach --wait
+   docker inspect --format '{{.Name}} {{.HostConfig.LogConfig.Type}}' $(docker compose ps --quiet caddy keycloak)
+   ```
+
+   `up` recrée Caddy et Keycloak : aucune connexion n'est possible le temps que Keycloak redémarre, et
+   une session dont le jeton se renouvelle à ce moment se ferme. La seconde commande doit dire
+   `journald` pour les deux. Elle ne dit rien du journal de la porte : demander `/login`, puis le lire
+   dans le journal de la machine.
+
+   ```sh
+   curl -sS -o /dev/null https://<domaine>/login
+   sudo journalctl --since=-5min CONTAINER_TAG=waterfall-caddy | grep -F http.log.access.bans
+   ```
+
+   La seconde commande doit montrer la ligne de cette demande. Rien : `WATERFALL_DOOR_ACCESS_LOG=true`
+   manque dans `.env`, ou Caddy n'a pas été recréé depuis, et les prisons `waterfall-login` et
+   `waterfall-grafana` ne comptent rien.
+
+3. Installer fail2ban et lui donner les filtres, les prisons et un complément d'unité, qui le fait
+   démarrer après Docker, **par des liens**, pour qu'ils suivent la version sans être recopiés :
+
+   ```sh
+   sudo apt install fail2ban iptables
+   sudo ln -s "$PWD"/fail2ban/filter.d/waterfall-*.conf /etc/fail2ban/filter.d/
+   sudo ln -s "$PWD"/fail2ban/jail.d/waterfall.conf /etc/fail2ban/jail.d/
+   sudo mkdir -p /etc/systemd/system/fail2ban.service.d
+   sudo ln -s "$PWD"/fail2ban/fail2ban.service.d/waterfall.conf /etc/systemd/system/fail2ban.service.d/
+   sudo systemctl daemon-reload
+   sudo fail2ban-client -t && sudo systemctl restart fail2ban
+   findmnt --noheadings --output TARGET --target "$PWD"
+   ```
+
+   La dernière commande doit dire `/`. systemd lit ses unités avant de monter les autres partitions :
+   si ce répertoire est sur l'une d'elles, un `/home` à part par exemple, le complément reste sans
+   effet au démarrage de la machine, sans que rien le dise. Le mettre alors sur la partition du
+   système, ou garder le geste de « Après un redémarrage », ci-dessous.
+
+Pour l'éprouver, une fois les services sains et depuis une autre machine dont on peut perdre l'accès
+une heure, et dont l'adresse, vue de la plateforme, n'est pas dans les plages exclues (ci-dessous) : se
+tromper dix fois de mot de passe, puis `sudo fail2ban-client status waterfall-keycloak`
+montre l'adresse, et `sudo fail2ban-client unban <adresse>` la libère.
+
+**À chaque mise à jour**, une fois le répertoire remplacé et la plateforme relancée, reprendre les
+contrôles de l'étape 2 — `docker inspect`, puis `curl` et `journalctl` —, puis faire relire le
+complément et les filtres ; les bannissements en cours tiennent :
+
+```sh
+sudo systemctl daemon-reload
+sudo fail2ban-client -t && sudo fail2ban-client reload
+sudo fail2ban-client status
+```
+
+La dernière commande doit nommer les trois prisons. Si le répertoire change de place, refaire les liens
+(`ln -sf`), puis `sudo systemctl daemon-reload` : un lien rompu éteint sa prison, et celui de
+`jail.d/waterfall.conf` les trois, sans que `fail2ban-client -t` le dise ; celui du complément laisse
+fail2ban démarrer avant Docker.
+
+Ces fichiers ne se retouchent pas. Un réglage à soi va dans `/etc/fail2ban/jail.d/waterfall.local`, lu
+après eux ; un `ignoreip` y remplace toute la liste, réseaux de Docker compris, qu'il faut donc y
+reprendre.
+
+Ce qu'il faut savoir :
+
+- **Les réseaux de Docker ne sont jamais bannis** : `172.16.0.0/12`, `192.168.0.0/16` et `fd00::/8`, où
+  Docker prend ses adresses. Un visiteur en IPv6 y est vu sous une passerelle quand Docker n'a pas
+  l'IPv6 (« L'IPv6 ») : la bannir couperait tous les visiteurs en IPv6 ; aucun ne l'est donc. Un
+  utilisateur d'un réseau local dans ces plages ne l'est pas non plus. Si `daemon.json` donne d'autres
+  plages à Docker (`default-address-pools`), les ajouter dans `waterfall.local`.
+- **Une page d'un autre site peut faire bannir un visiteur** : il lui suffit de faire demander `/login`
+  trente fois en une minute par son navigateur, et l'adresse de ce visiteur est bannie une heure, avec
+  toutes les personnes qui sortent par elle. `sudo fail2ban-client unban <adresse>` la libère.
+- **Le bannissement passe par la chaîne `DOCKER-USER`**, d'`iptables` ou d'`ip6tables` selon l'adresse :
+  Docker publie ses ports hors des chaînes d'`ufw`. Un Docker réglé sur nftables
+  (`firewall-backend`) n'a pas cette chaîne, et rien n'y est banni.
+- **Après un redémarrage de la machine**, une adresse bannie avant lui le reste jusqu'à la fin de son
+  heure : le complément d'unité fait démarrer fail2ban une fois que Docker a créé `DOCKER-USER`. Sans
+  lui, ou si systemd ne l'a pas lu au démarrage (étape 3), elle passe, alors que
+  `fail2ban-client status` la montre toujours bannie ; `sudo systemctl restart fail2ban` la bannit de
+  nouveau. Les nouveaux bannissements ne sont pas touchés. Pour le savoir, après un redémarrage,
+  `systemctl show --property=After fail2ban | grep -o docker.service` doit écrire `docker.service`.
+- **Un bannissement vise une adresse**, non un réseau : il n'arrête ni un flot réparti sur beaucoup
+  d'adresses, ni un visiteur en IPv6 qui en change dans son préfixe.
+- **Les journaux** de Keycloak et de Caddy se lisent toujours par `docker compose logs` ; leur durée est
+  désormais celle de journald (`/etc/systemd/journald.conf`).
+
+Pour retirer la protection, enlever les liens, puis les deux lignes de `.env` — de `COMPOSE_FILE`,
+`compose.journald.yaml` seul si elle nomme un autre fichier posé par-dessus —, et relancer la
+plateforme (`up --detach --wait`, avec `-f compose.prod.yaml` si `COMPOSE_FILE` n'y est plus) :
+
+```sh
+sudo rm /etc/fail2ban/filter.d/waterfall-*.conf /etc/fail2ban/jail.d/waterfall.conf
+sudo rm /etc/systemd/system/fail2ban.service.d/waterfall.conf
+sudo systemctl daemon-reload && sudo systemctl restart fail2ban
+```
+
+Une machine qui avait écrit sa propre protection la retire après la mise à jour, avant de poser les
+liens : sa copie de `Caddyfile.prod` et le fichier Compose qui la montait et envoyait les journaux dans
+journald, avec ce qui le nommait (`COMPOSE_FILE`, un `-f`) ; ses filtres et prisons, sans quoi
+chaque échec serait compté deux fois ; et, si elle en a un, le complément d'unité qu'elle aurait écrit
+pour fail2ban, que montre `systemctl cat fail2ban`. Il n'y reste alors que les liens de l'étape 3 et
+des lignes de `.env`. Sur la machine de démonstration, aux noms que montre
+`ls /etc/fail2ban/filter.d /etc/fail2ban/jail.d` :
+
+```sh
+sudo rm /etc/fail2ban/filter.d/keycloak-waterfall.* /etc/fail2ban/filter.d/caddy-login.* /etc/fail2ban/filter.d/caddy-grafana.*
+sudo rm /etc/fail2ban/jail.d/keycloak-waterfall.* /etc/fail2ban/jail.d/caddy-login.* /etc/fail2ban/jail.d/caddy-grafana.*
+```
 
 ## Amorcer
 
@@ -283,13 +484,14 @@ que l'ingress du chart. Le chemin envoyé n'y passe qu'écrit en lettres, chiffr
 Tout autre chemin de `/auth/` répond 404, `/auth/admin` et `/auth/realms/master` compris, quelle que
 soit leur graphie — un `;`, son `%3B`, des `//`, une autre casse, des `..` derrière un préfixe admis,
 avec un `\`, un `%5C`, un `%00` ou un échappement doublé. Le royaume `waterfall` se règle par son
-fichier, que `keycloak-realm` applique à chaque démarrage ; un réglage fait à la main dans la
-console y revient.
+fichier, que `keycloak-realm` applique à chaque démarrage ; un réglage qu'il déclare et qu'on change à
+la main y revient.
 
 Si l'application du démarrage échoue, `keycloak-realm` en distingue la cause, qu'il dit. Une cause
 qui peut passer — Keycloak ou sa base injoignables, Keycloak qui redémarre — est réessayée toutes
 les dix secondes, et le journal le dit à chaque essai. Une cause durable — une valeur de
-`WATERFALL_KEYCLOAK_RESET_PASSWORD` autre que `true` ou `false`, un royaume que Keycloak refuse —
+`WATERFALL_KEYCLOAK_RESET_PASSWORD` autre que `true` ou `false`, un réglage
+`WATERFALL_KEYCLOAK_SMTP_…` incomplet ou faux, un royaume que Keycloak refuse —
 échouerait de nouveau de même : `keycloak-realm` le dit et reste sans redémarrer, son royaume non
 appliqué, donc jamais en bonne santé, et les services qui l'attendent ne démarrent pas. On corrige
 la cause, puis `docker compose -f compose.prod.yaml up --detach --force-recreate keycloak-realm`
@@ -298,47 +500,72 @@ la cause, puis `docker compose -f compose.prod.yaml up --detach --force-recreate
 Le compte `admin` de `master` et son mot de passe sont tenus par la plateforme. Keycloak ne le crée
 qu'à son premier démarrage, sur une base vide ; ensuite, chaque fois qu'il applique le royaume — à
 son démarrage et après une restauration —, `keycloak-realm` recrée `admin` s'il manque, supprimé
-dans la console ou absent d'une sauvegarde, avec son rôle `admin` de `master`, puis lui redonne le
-mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD` (US-5060). Un mot de passe changé dans la console
+à la main ou absent d'une sauvegarde, avec son rôle `admin` de `master`, puis lui redonne le
+mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD` (US-5060). Un mot de passe changé dans Keycloak
 revient donc à celui de `.env` : pour le changer, on le change dans `.env`, puis `docker compose -f
 compose.prod.yaml up --detach keycloak-realm`, qui applique de nouveau le royaume.
 
-Pour ouvrir la console quand même, le temps d'une intervention, une surcharge Compose locale
-publie Keycloak sur la seule boucle locale de la machine, et lui dit que sa console s'y trouve.
-Keycloak ne sert qu'en HTTPS, avec le certificat que l'autorité de la plateforme lui a émis, qui
-vaut aussi pour `localhost` (« Le chiffrement entre les services »). La surcharge s'écrit à côté
-des autres, sous le nom `compose.admin.yaml` par exemple :
+La messagerie du royaume se règle dans `.env` (« Le serveur de messagerie interne » de
+`docs/exploitation/reseau-isole.md`), jamais à la main : `keycloak-realm` la redonne au royaume chaque
+fois qu'il l'applique.
 
-```yaml
-services:
-  keycloak:
-    environment:
-      KC_HOSTNAME_ADMIN: https://localhost:8443/auth
-    ports:
-      - "127.0.0.1:8443:8443"
-```
+La console d'administration ne s'ouvre pas : elle se connecte auprès du royaume `master` à l'adresse
+publique, où Caddy ne le sert pas. Un autre réglage se fait sans navigateur, par `kcadm.sh`, la ligne
+de commande de Keycloak, dans le conteneur de `keycloak-realm`, qui tient déjà l'adresse interne de
+Keycloak, la racine de la plateforme et le mot de passe de `admin`. Y ouvrir un shell :
 
 ```sh
-docker compose -f compose.prod.yaml -f compose.admin.yaml up --detach --wait keycloak
+docker compose -f compose.prod.yaml exec keycloak-realm bash
 ```
 
-Depuis un poste, un tunnel SSH y mène : `ssh -L 8443:127.0.0.1:8443 <machine>`, puis
-`https://localhost:8443/auth/admin/master/console/` dans le navigateur du poste — qui avertit,
-sauf si on y importe la racine de la plateforme, que donne `docker compose -f compose.prod.yaml cp
-caddy:/trust/root.crt .` —, avec
-l'utilisateur `admin` et le mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD`. L'intervention
-finie, Keycloak redémarre sans la surcharge, et le port se referme :
+Puis, dans ce shell, préparer la session. Le mot de passe passe par l'environnement, jamais par une
+ligne de commande, et le jeton reste dans un répertoire à part, que la sortie du shell vide :
 
 ```sh
-docker compose -f compose.prod.yaml up --detach --wait keycloak
+TMPDIR=$(mktemp -d) && export TMPDIR
+trap 'rm -f "$TMPDIR/session" "$TMPDIR/realm-trust.p12"' EXIT
+JAVA_TOOL_OPTIONS=$(/opt/keycloak/bin/trust-root.sh) && export JAVA_TOOL_OPTIONS
+kcadm() { /opt/keycloak/bin/kcadm.sh "$@" --config "$TMPDIR/session"; }
+KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD kcadm config credentials --server "$KEYCLOAK_URL" --realm master --user "$KEYCLOAK_USER"
 ```
+
+`trust-root.sh` fait que `kcadm.sh` se fie à la racine de la plateforme, sans laquelle il refuserait le
+certificat de Keycloak. La session ouverte, lire et changer le royaume `waterfall` — ici, garder la
+trace des actions d'administration de Keycloak —, puis sortir :
+
+```sh
+kcadm get realms/waterfall --fields adminEventsEnabled
+kcadm update realms/waterfall -s adminEventsEnabled=true
+exit
+```
+
+`/opt/keycloak/bin/kcadm.sh help` et `/opt/keycloak/bin/kcadm.sh help update` disent les autres
+commandes : sous leur nom entier, la fonction `kcadm` ajoutant la session, que l'aide refuse. La session
+expire après une demi-heure sans commande : on la rouvre en rejouant la dernière ligne de la préparation.
+Un secret ne s'écrit pas dans un `-s`, que la liste des processus montre : il se donne par l'entrée
+standard, `kcadm update <ressource> -m -f -`, qui lit l'extrait en JSON saisi ensuite, jusqu'à Ctrl-D,
+et le fond dans la ressource.
+
+Un réglage que le fichier du royaume déclare (`deploy/keycloak/realm/waterfall.yaml` : la politique de
+mots de passe, le verrouillage, la durée des sessions, les clients de Waterfall) et la messagerie
+reviennent à leur valeur à la prochaine application, donc à chaque démarrage de `keycloak-realm` et
+après une restauration. Ceux qu'il ne déclare pas, un annuaire, un fournisseur d'identité externe ou
+un compte technique compris, restent ; une restauration, qui remplace la base de Keycloak, rend ceux
+de la sauvegarde. [`raccorder-un-fournisseur.md`](../../docs/exploitation/raccorder-un-fournisseur.md)
+donne les commandes de ces trois raccordements.
 
 ## Mettre à jour
 
 L'ordre des migrations et des instances d'une montée, et ce que le journal dit d'un verrou attendu :
 `docs/exploitation/mise-a-jour.md`.
 
-1. Prendre une sauvegarde (ci-dessous).
+Une machine dont `.env` porte `COMPOSE_FILE` tape ces commandes sans `-f compose.prod.yaml` ; si elle
+bannit des adresses, elle contrôle ensuite sa protection (« Bannir une adresse », « À chaque mise à
+jour »).
+
+1. Prendre une sauvegarde (ci-dessous), puis remplacer les fichiers de ce répertoire par ceux de la
+   version, sous-répertoires compris ; `.env`, `authority/`, `door/`, `autorites/` (les racines
+   données à Keycloak) et les fichiers que `.env` nomme restent.
 2. Remplacer dans `.env` les trois empreintes `WATERFALL_DIGEST_…` par celles de la nouvelle
    version. La plateforme ne désigne ses images que par leur empreinte, jamais par une étiquette,
    qu'un travail qui peut écrire les paquets du registre pourrait déplacer (#3726). On les trouve :
@@ -369,12 +596,55 @@ L'ordre des migrations et des instances d'une montée, et ce que le journal dit 
    demande les valeurs vides — et dit lesquelles. À la main, on compare `production.env.example` à
    `.env` et on ajoute ce qui manque.
 
-4. Tirer les images et relancer :
+4. Depuis la 0.4.0 ou une version plus ancienne, **avant tout arrêt de la plateforme**, préparer la
+   machine à l'IPv6 de la porte (« L'IPv6 ») :
+
+   - vérifier que Docker Engine est en 27.0 ou plus récent (`docker version`) ; sinon le mettre à
+     jour, ou écrire `WATERFALL_IPV6=false` dans `.env` ;
+   - sur une machine dont le noyau lit lui-même les annonces de son routeur IPv6, poser
+     `net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit : sans lui, elle perd sa route
+     IPv6 quand la plateforme démarre.
+
+   Depuis la 0.4.0 ou une version plus ancienne, **si la messagerie du royaume a été réglée dans Keycloak**
+   (sa console ou son API), la reporter dans `.env` avant de relancer : `WATERFALL_KEYCLOAK_SMTP_HOST` et
+   les valeurs qui le suivent. `keycloak-realm` la redonne désormais au royaume, et l'en retire quand
+   `.env` n'en porte pas (`docs/exploitation/mise-a-jour.md`). Le réglage en place se lit, tant que la
+   montée n'est pas faite, par :
+
+   ```sh
+   docker compose -f compose.prod.yaml exec keycloak-realm bash -c '
+     export TMPDIR=$(mktemp -d) && trap "rm -rf $TMPDIR" EXIT
+     JAVA_TOOL_OPTIONS=$(/opt/keycloak/bin/trust-root.sh) && export JAVA_TOOL_OPTIONS
+     KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD /opt/keycloak/bin/kcadm.sh config credentials --config "$TMPDIR/session" \
+       --server "$KEYCLOAK_URL" --realm master --user "$KEYCLOAK_USER" &&
+     /opt/keycloak/bin/kcadm.sh get realms/waterfall --fields "smtpServer(*)" --config "$TMPDIR/session"
+   '
+   ```
+
+   Depuis la 0.3.0 ou une version plus ancienne, la commande dit d'abord que
+   `/opt/keycloak/bin/trust-root.sh` n'existe pas (« No such file or directory ») : c'est attendu,
+   l'image en place ne l'a pas et son Keycloak répond en HTTP ; la lecture se poursuit.
+
+   Keycloak y masque le mot de passe. La montée remplace ce réglage **en entier** : `.env` ne porte que
+   l'hôte, le port, l'expéditeur, TLS, l'utilisateur et son mot de passe. Le nom affiché
+   (`fromDisplayName`), l'adresse de réponse (`replyTo`, `replyToDisplayName`), l'expéditeur
+   d'enveloppe (`envelopeFrom`) et l'authentification par jeton (`authType` à `token` et les valeurs
+   `authToken…`) sont perdus, et ne sont pas pris en charge : réglés de nouveau à la main, ils
+   disparaissent à l'application suivante.
+
+5. Tirer les images et relancer :
 
    ```sh
    docker compose -f compose.prod.yaml pull
    docker compose -f compose.prod.yaml up --detach --wait
    ```
+
+   Depuis la 0.4.0 ou une version plus ancienne, `up` crée le réseau `waterfall_door` et recrée Caddy,
+   qui le rejoint : la porte ne répond pas pendant une à deux secondes. Aucun autre réseau ne change,
+   et ce changement ne redémarre aucun autre service. Un Docker antérieur à 27.0 ne sait pas créer ce
+   réseau : `up` échoue sans rien arrêter de lui-même. Depuis la 0.4.0, la plateforme en place sert
+   alors toujours ; depuis la 0.3.0 ou une version plus ancienne, dont la montée demande un arrêt
+   (`docs/exploitation/mise-a-jour.md`), la plateforme arrêtée le reste jusqu'à ce que `up` passe.
 
 Le service `components` contrôle d'abord les composants (`waterfall-check-components`, WF-CMP-0020-A) :
 PostgreSQL en version majeure 18 et réglé pour au moins 1 024 verrous par transaction, Redis en
@@ -384,6 +654,10 @@ disant (`docker compose logs components`) ; il lit la version de Keycloak par l'
 service du royaume (`WATERFALL_SERVICE_CLIENT_SECRET`), et attend donc que `keycloak-realm` ait
 appliqué le royaume : il ne tient pas le mot de passe de l'administrateur de `master`. L'API, le worker et le
 service de restauration refusent aussi de démarrer sur un PostgreSQL qui ne convient pas (#3964).
+Un Keycloak injoignable ou en erreur (5xx) est redemandé, et le journal du service le dit : aucune
+tentative ne commence après 60 s, et la commande peut finir quelques secondes plus tard, une
+trentaine environ si chaque requête attend tout son délai. Une version trop ancienne, un refus du
+compte de service (4xx) ou une réponse illisible échoue aussitôt.
 
 La plateforme entière — composants de données et supervision compris — tient sur une machine de quatre
 cœurs et de huit gigaoctets (WF-CMP-0020-A) : la chaîne démarre ce Compose, avec la sauvegarde, la
@@ -398,7 +672,7 @@ tient de 0,6 à 1,2 Go.
 
 Le service `migrate` applique ensuite les migrations sous le rôle propriétaire avant que l'API, qui ne
 tient que le rôle du service, ne démarre (#701, WF-DAT-0140) ; `keycloak-realm` applique de
-nouveau le royaume de l'image, et un réglage changé à la main dans la console y revient.
+nouveau le royaume de l'image, et un réglage qu'il déclare, changé à la main, y revient.
 L'interruption dure le temps du redémarrage ; ce qu'une montée demande de plus (un arrêt, une
 reconnexion) est dit par la note de sa version, `docs/releases/<version>.md`, « Mise à jour depuis ».
 
@@ -446,8 +720,9 @@ tout le projet cinq fois, 1 277,6 Mo à un processus, environ 674 Mo par process
 pas la crête aux volumes d'US-2970, qui n'a jamais été relevée. **La crête du worker n'a jamais été
 mesurée : elle est estimée à celle d'un processus de l'API.** Pour les régler : avec *n* processus,
 donner à l'API *n* × (674 + 907) × 1,25 Mio (3 Gio à un processus) ; sous Compose, un fichier posé
-par-dessus (`-f`) change `mem_limit` ; dans le chart, `api.resources` et `worker.resources`. Pour
-les mesurer de nouveau : la plateforme chargée du projet de référence, *N* utilisateurs qui lisent
+par-dessus (`-f`, ou `COMPOSE_FILE` si `.env` en porte un) change `mem_limit` ; dans le chart,
+`api.resources` et `worker.resources`. Pour les mesurer de nouveau : la plateforme chargée du
+projet de référence, *N* utilisateurs qui lisent
 tout le projet cinq fois (`make measure WATERFALL_API_PROCESSES=<n>`), la mémoire du conteneur lue
 par `docker stats` (sans le cache de pages) toutes les trois secondes, la crête d'un processus étant
 la plus haute lecture divisée par *n* ; la lecture d'un classeur seule se mesure par
@@ -639,7 +914,11 @@ production ; quatre par défaut sur la plateforme de service — celle de `make 
 de `make measure` et de la chaîne —, où `WATERFALL_API_PROCESSES=1` revient à un processus ; et
 `production.env.example` en conseille quatre ; un réglage de `.env`, qui prend effet au prochain
 `up`. Ce `up` recrée aussi PostgreSQL, dont `max_connections` ne change pas à chaud : il interrompt
-brièvement tout le service. Chaque processus construit son application, ouvre ses propres services —
+brièvement tout le service. Keycloak, lui, reste en place et répond en erreur quelques secondes, sur
+ses connexions coupées : `components` le redemande (#7524) — aucune tentative ne commence après
+60 s, et la commande peut finir quelques secondes plus tard, une trentaine environ si chaque requête
+attend tout son délai.
+Chaque processus construit son application, ouvre ses propres services —
 la base, Keycloak, Redis, le stockage — et les ferme quand il s'arrête ; aucun ne garde d'un
 utilisateur ce qu'un autre ignorerait (WF-ARC-0080) : une requête est servie de même par n'importe
 lequel.
@@ -742,8 +1021,11 @@ HTTP renvoie à la même page sur l'adresse publiée, port compris, que HTTPS r�
 autres en-têtes de Caddy, que la console de Keycloak et le royaume `master` répondent 404, et que le premier administrateur fixe son mot de passe par le lien, se
 connecte par le front et Keycloak et que le front le nomme ; avec `WATERFALL_TRIAL_RESTORATION=1`,
 il demande à l'API une sauvegarde puis sa restauration, qu'il suit par la sonde de vie jusqu'à
-`ok` — la chaîne la demande, un essai sur un poste peut la laisser de côté ; puis il retire la
-plateforme et ses volumes. Ses secrets viennent de l'environnement, comme `production.env.example` les nomme.
+`ok` — la chaîne la demande, un essai sur un poste peut la laisser de côté ; avec
+`WATERFALL_TRIAL_IPV6=1`, que la chaîne demande aussi et qui veut `sudo` sans mot de passe, il
+redémarre la plateforme sans son isolement, y fait refuser une connexion venue en IPv6 d'une autre
+adresse que la boucle locale, et lit cette adresse dans l'événement de Keycloak
+(`wftools.productionipv6`) ; puis il retire la plateforme et ses volumes. Ses secrets viennent de l'environnement, comme `production.env.example` les nomme.
 
 ## Les parcours d'une version
 
@@ -788,7 +1070,12 @@ ceux qui changent le royaume, la plateforme entière ou un objet unique de l'ins
 l'administrateur après les autres, parce que sa sauvegarde du jeu restauré tient l'unique worker de
 la plateforme une quinzaine de secondes et retarderait les tâches qu'ils attendent ; et la garde du
 contrat en dernier. Chromium résout `waterfall.localhost` sur la boucle locale et n'accepte de la porte que la
-clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Les aides des parcours
+clé qu'elle sert ; Node se fie aux racines de `NODE_EXTRA_CA_CERTS`. Le client d'API de Playwright
+résout ce nom comme Chromium, sans le demander au système (`frontend/e2e/door-name.ts`) : dans les
+workers, par `playwright.config.ts`, et, quand le navigateur tourne dans l'image des parcours
+(`E2E_IMAGE`), dans le serveur de Playwright, d'où partent les requêtes de `context.request`
+(`e2e-run-server`, `Makefile`). Le système de cette image ne connaît `*.localhost` que par le DNS
+du runner, qui ne le connaît pas toujours (#7342). Les aides des parcours
 (`e2e/service/realm.ts`) administrent Keycloak par `E2E_RELEASE_KEYCLOAK_ADMIN` et préparent par
 l'API en direct, `E2E_RELEASE_API` ; le front, lui, joint l'API par Prism, dont le journal fait la
 garde du contrat (`E2E_CONTRACT_PROXY`). Sur cette plateforme de test, le front joint Prism en HTTP clair dans le réseau interne, comme le
@@ -803,7 +1090,7 @@ L'environnement que Playwright reçoit, en plus de celui de l'exécution (les se
 |---|---|
 | `E2E_PART` | `release` |
 | `E2E_RELEASE_BASE_URL` | `https://waterfall.localhost:<HTTPS_PORT>` : la porte, la `baseURL` des parcours |
-| `E2E_RELEASE_DOMAIN`, `E2E_RELEASE_RESOLVE` | `waterfall.localhost`, résolu sur `127.0.0.1` (Chromium : `--host-resolver-rules=MAP waterfall.localhost 127.0.0.1` ; le poste peut le résoudre en `::1`, où rien n'écoute) |
+| `E2E_RELEASE_DOMAIN`, `E2E_RELEASE_RESOLVE` | `waterfall.localhost`, résolu sur `127.0.0.1` (Chromium : `--host-resolver-rules=MAP waterfall.localhost 127.0.0.1` ; Node : `frontend/e2e/door-name.ts` ; le poste peut le résoudre en `::1`, où rien n'écoute) |
 | `E2E_RELEASE_DOOR_SPKI` | l'empreinte SHA-256, en base64, de la clé publique du certificat que sert la porte, de l'autorité propre de Caddy : ce que Chromium accepte par `--ignore-certificate-errors-spki-list` |
 | `NODE_EXTRA_CA_CERTS` | `frontend/.e2e/release/roots.crt` : la racine de la plateforme, puis celle de la porte, auxquelles Node se fie |
 | `E2E_RELEASE_PLATFORM_AUTHORITY` | `frontend/.e2e/release/platform.crt` : la racine de la plateforme seule, qui certifie l'API, Keycloak et PostgreSQL, pour `localhost` et `127.0.0.1` aussi |
@@ -829,7 +1116,9 @@ que le fichier pose (`frontend/src/api/server.ts`).
 
 Les fichiers sont `compose.demo.yaml`, `Caddyfile.demo`, `mock.Dockerfile`, `demo.env.example` et
 le dossier `prism/`, dont `mock.Dockerfile` copie les dépendances de Prism.
-Seul Caddy publie des ports (80 et 443). Le front et Prism vivent sur un réseau interne, sans accès
+Seul Caddy publie des ports (80 et 443), et reçoit les visiteurs sur un réseau en IPv6, comme la porte
+de la plateforme (« L'IPv6 », ci-dessus) : le journal d'accès, donc le bannissement, voit chacun sous
+son adresse, en IPv4 et en IPv6. Le front et Prism vivent sur un réseau interne, sans accès
 à Internet, et tournent sans privilège, en lecture seule, avec une mémoire bornée.
 
 ### Installer
@@ -842,7 +1131,12 @@ ssh vps 'mkdir -p ~/waterfall-demo'
 scp -r docs/api/waterfall.mock.json deploy/compose/{compose.demo.yaml,Caddyfile.demo,mock.Dockerfile,demo.env.example,prism} vps:~/waterfall-demo/
 ```
 
-Sur la machine, le DNS de `demo.waterfall-project.pro` pointant déjà vers elle (A et AAAA) :
+Si le noyau de la machine lit lui-même les annonces de son routeur IPv6, y poser d'abord
+`accept_ra=2` (« L'IPv6 », ci-dessus), avant tout `up`.
+
+Sur la machine, le DNS de `demo.waterfall-project.pro` pointant déjà vers elle (A et AAAA), et Docker
+Engine en 27.0 ou plus récent — un plus ancien demande `WATERFALL_IPV6=false` dans `.env`, et un
+enregistrement `A` seul — :
 
 ```sh
 cd ~/waterfall-demo
@@ -876,6 +1170,14 @@ Un nouveau contrat : refaire `make mock-spec`, copier `waterfall.mock.json`, pui
 `WATERFALL_IMAGE_TAG` dans `.env`, puis `docker compose -f compose.demo.yaml up --detach --wait`.
 Changer le mot de passe : un nouveau hash dans `.env`, puis `up --detach` recrée Caddy.
 
+Une démonstration installée avant la 0.4.1 reçoit l'IPv6 en remplaçant `compose.demo.yaml`, puis par le
+même `up --detach --wait`, qui recrée Caddy ; l'ancien réseau reste, vide, et
+`docker network rm waterfall-demo_default` le retire. **Avant ce `up`**, vérifier que Docker Engine est
+en 27.0 ou plus récent (`docker version`) — sinon le mettre à jour, ou écrire `WATERFALL_IPV6=false`
+dans `.env` et ne garder que l'enregistrement `A` — et, sur une machine dont le noyau lit lui-même les
+annonces de son routeur IPv6, poser `net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit :
+sans lui, elle perd sa route IPv6.
+
 ### Un compte donné au public
 
 Pour donner à tous le mot de passe d'un compte en lecture seule, nommez-le par
@@ -885,7 +1187,9 @@ Pour donner à tous le mot de passe d'un compte en lecture seule, nommez-le par
 
 Le mot de passe est comparé en bcrypt, ce qui ralentit chaque essai, mais rien ne limite leur
 nombre. Caddy écrit chaque requête dans `/var/log/caddy/access.log` ; fail2ban bannit ceux qui
-accumulent les 401 :
+accumulent les 401. **Ce filtre ne vaut que pour la maquette**, `compose.demo.yaml`, dont Caddy demande
+lui-même le mot de passe : sur la plateforme réelle, un échec de connexion répond 200, ce fichier
+n'existe pas, et la protection est celle de « Bannir une adresse ».
 
 ```ini
 # /etc/fail2ban/filter.d/caddy-demo.conf

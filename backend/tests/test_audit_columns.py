@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
-from access_rows import account, role
+from access_rows import account, cited, role
 from realm import KEY, TestRealm
 from sqlalchemy import insert, update
 from support import ContractClient, bearer, raw_account
@@ -172,7 +172,10 @@ def read_page(api: ContractClient, headers: dict[str, str], query: str) -> list[
     return read(api, headers, USERS, query)
 
 
-@pytest.mark.parametrize("table", TABLES)
+# Only the cases of the accounts assert the total, hence the mark of WF-IHM-0130 on them alone.
+@pytest.mark.parametrize(
+    "table", [pytest.param(USERS, marks=pytest.mark.requirement("WF-IHM-0130-A")), ROLES]
+)
 @pytest.mark.parametrize(
     ("query", "kept"),
     [
@@ -208,6 +211,7 @@ def read_page(api: ContractClient, headers: dict[str, str], query: str) -> list[
         ),
     ],
 )
+@pytest.mark.story("US-0360")
 def test_each_column_of_audit_of_the_two_tables_is_filtered(
     api: ContractClient, rows: dict[str, str], table: str, query: str, kept: list[str]
 ) -> None:
@@ -231,14 +235,10 @@ def test_a_deactivated_author_stays_named_and_an_anonymised_one_is_said_by_no_na
     # écran […] ne présente plus son nom ni son adresse »).
     key = "last_name" if table == USERS else "label"
     found = {row[key]: row["audit"] for row in read(api, rows, table, "?sort_by=created_at")}
-    alix = {"kind": "user", "user_id": str(authors["Alix Moreau"]), "display_name": "Alix Moreau"}
+    alix = cited(authors["Alix Moreau"], "Alix Moreau")
     assert found["Bernard"]["updated_by"] == alix
     assert found["Petit"]["created_by"] == alix
-    assert found["Petit"]["updated_by"] == {
-        "kind": "user",
-        "user_id": str(authors["anonymised"]),
-        "display_name": None,
-    }
+    assert found["Petit"]["updated_by"] == cited(authors["anonymised"], None)
     assert found["Bernard"]["created_by"] == {"kind": "platform"}
     assert found["Roux"]["created_by"]["display_name"] == "Camille Martin"
     # Filtered on them, the rows they wrote are kept, deactivated or anonymised as they are.

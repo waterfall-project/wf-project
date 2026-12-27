@@ -425,6 +425,27 @@ def digest_variable(image: Image) -> str:
     return f"WATERFALL_DIGEST_{image.name.upper()}"
 
 
+def published_digests(folder: Path) -> dict[str, str]:
+    """Return, by component, the digest a publication wrote in its ``digests.env``, in ``folder``.
+
+    ``ImageError`` when it gives none for one of the images, which it names with its variable.
+    """
+    path = folder / ENVIRONMENT
+    lines = dict(
+        line.split("=", 1)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if "=" in line and not line.startswith("#")
+    )
+    found: dict[str, str] = {}
+    for image in IMAGES:
+        digest = lines.get(digest_variable(image), "")
+        if not DIGEST.fullmatch(digest):
+            message = f"{path} gives no digest for {image.package} ({digest_variable(image)})"
+            raise ImageError(message)
+        found[image.name] = digest
+    return found
+
+
 def push(
     commands: list[list[str]], commit: str, read: Callable[[list[str]], tuple[int, str]]
 ) -> tuple[int, dict[str, str]]:

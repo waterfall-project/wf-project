@@ -182,6 +182,8 @@ services:
       # of an account at Keycloak, to everyone (Caddyfile.prod). The address itself is not its
       # business.
       WATERFALL_PUBLIC_DOOR: ${WATERFALL_PUBLIC_ACCOUNT:+shared}
+      # "true": the door logs the requests a ban counts, for fail2ban (US-5610, Caddyfile.prod).
+      WATERFALL_DOOR_ACCESS_LOG: ${WATERFALL_DOOR_ACCESS_LOG:-}
     volumes:
       - ./Caddyfile.prod:/etc/caddy/Caddyfile.prod:ro
       # The certificates and the account of Let's Encrypt: kept, or every start would ask again.
@@ -198,6 +200,7 @@ services:
       default:
         aliases:
           - ${WATERFALL_DOMAIN:?set WATERFALL_DOMAIN in .env}
+      door: {}
     restart: unless-stopped
 
   # Writes the roots the front checks the door against, then stops: the root of the platform, and
@@ -811,7 +814,7 @@ services:
       timeout: 3s
       retries: 60
 
-  # Applies the realm of the image at each start: a setting changed by hand in the console comes back
+  # Applies the realm of the image at each start: a setting changed by hand (kcadm.sh) comes back
   # to what the realm says. Keycloak tells the front of a closed session on its back channel, inside
   # the network of the platform (#731), in HTTPS, through the proxy of the front (TFX-17). Then
   # stays, and applies it again when the service of the restoration asks, over the database it has
@@ -831,8 +834,14 @@ services:
       WATERFALL_FRONT_ADDRESS: *address
       WATERFALL_FRONT_BACKCHANNEL: https://front-proxy:3443
       # « Mot de passe oublié » on the login page: false unless the operator says true, once the
-      # realm has a mail server, set in the console (docs/exploitation/reseau-isole.md, US-5060).
+      # realm has a mail server, below (docs/exploitation/reseau-isole.md, US-5060).
       WATERFALL_KEYCLOAK_RESET_PASSWORD: ${WATERFALL_KEYCLOAK_RESET_PASSWORD:-false}
+      # The mail server of the realm (US-5620): without a host, it has none, whatever it had.
+      WATERFALL_KEYCLOAK_SMTP_HOST: ${WATERFALL_KEYCLOAK_SMTP_HOST:-}
+      WATERFALL_KEYCLOAK_SMTP_FROM: ${WATERFALL_KEYCLOAK_SMTP_FROM:-}
+      WATERFALL_KEYCLOAK_SMTP_REQUIRE_TLS: ${WATERFALL_KEYCLOAK_SMTP_REQUIRE_TLS:-true}
+      WATERFALL_KEYCLOAK_SMTP_USER: ${WATERFALL_KEYCLOAK_SMTP_USER:-}
+      WATERFALL_KEYCLOAK_SMTP_PASSWORD: ${WATERFALL_KEYCLOAK_SMTP_PASSWORD:-}
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?set WATERFALL_FRONT_CLIENT_SECRET in .env}
       WATERFALL_SERVICE_CLIENT_SECRET: ${WATERFALL_SERVICE_CLIENT_SECRET:?set WATERFALL_SERVICE_CLIENT_SECRET in .env}
       WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?set WATERFALL_INSTALLATION_CLIENT_SECRET in .env}
@@ -1030,6 +1039,17 @@ services:
       GF_SERVER_CERT_FILE: /tls/tls.crt
       GF_SERVER_CERT_KEY: /tls/tls.key
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # The password is taken by the form of sign-in alone, which the door logs and a jail counts
+      # (US-5610, #7460): never in Authorization: Basic, on any path of the API.
+      GF_AUTH_BASIC_ENABLED: "false"
+      # Its own metrics, which Grafana serves without a session, would be read through the door, under
+      # /grafana/metrics; Prometheus does not collect them (US-5650, #7497).
+      GF_METRICS_ENABLED: "false"
+      # Without a session, no version in /api/health, nor version, commit and date of build in the
+      # buildInfo of the pages (US-5700, #7527). It does not hide the version: the page of sign-in
+      # still gives it, openFeatureContext.grafana_version. It acts with the anonymous access off.
+      # The door does not serve /grafana/api/health (Caddyfile.prod).
+      GF_AUTH_ANONYMOUS_HIDE_VERSION: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
       # The door serves the platform in HTTPS alone: the cookie of the session never goes in the clear.
       GF_SECURITY_COOKIE_SECURE: "true"
@@ -1069,6 +1089,15 @@ secrets:
     environment: WATERFALL_STORAGE_METRICS_TOKEN
 
 networks:
+  # Where the door receives the connections of the users: Caddy alone joins it, in IPv4 and in IPv6
+  # (US-5600). Docker translates a connection to a published port, and its source is kept, when the
+  # network has the family of the connection; else docker-proxy opens another one from the gateway,
+  # and the platform sees every user in IPv6 under that address. A network of its own, not default:
+  # Compose recreates a network whose setting changes, which stops every service on it, Redis and its
+  # sessions included, and gives them back without their names (README.md, « Mettre à jour »).
+  # WATERFALL_IPV6=false for a Docker older than 27.0, which could not make the network.
+  door:
+    enable_ipv6: ${WATERFALL_IPV6:-true}
   # Where Garage listens in the clear: its proxy in TLS alone joins it, and nothing leaves it.
   storage:
     internal: true

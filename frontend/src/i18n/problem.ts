@@ -226,6 +226,9 @@ const SETTLED: Readonly<
 /** The field of the planning start date of a structure, judged on the default calendar. */
 const STRUCTURE_START = "/planning_start_on";
 
+/** The colours of the task tree of a project, in the preferences of the account. */
+const TREE_COLOURS = /^\/task_trees\/[^/]+\/colors$/;
+
 /** The parameters of the envelope a reader is told about, in the order they are told. */
 const DETAILS: readonly Reader[] = [
   ({ missing_permission }, label) => {
@@ -496,6 +499,13 @@ const DETAILS: readonly Reader[] = [
     missing_condition === "pending_uploads_below_limit"
       ? bound("maximum", maximum, locale, "pendingUploadsMaximum")
       : bound("maximum", maximum, locale),
+  // The most tasks a tree keeps a colour for, judged by the service once it has withdrawn those of
+  // the tasks gone (`VALUE_TOO_LONG` on the colours of the tree, WF-PLA-0110, US-5500). A key too
+  // long is refused on the same pointer: the tree, whose keys are lineages, never sends one.
+  ({ max_length }, _label, _locale, _say, _names, pointer) =>
+    typeof max_length === "number" && pointer !== undefined && TREE_COLOURS.test(pointer)
+      ? ["task_tree_colors", { count: max_length }]
+      : undefined,
   ({ component }, label) => {
     const name = label("enums.PlatformComponent", component);
     return name === undefined ? undefined : ["component", { component: name }];

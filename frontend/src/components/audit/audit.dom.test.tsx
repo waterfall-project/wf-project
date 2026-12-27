@@ -934,10 +934,10 @@ describe("an anonymised account in the journal", () => {
     );
     const rows = within(grid()).getAllByRole("row").slice(1, -1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      "3 juin 2026, 16:05Camille MartinAnonymisation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000047",
-      "2 mars 2026, 17:20Camille MartinDésactivation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000027",
-      "12 janv. 2026, 11:00Camille MartinAttribution des rôles d’un compteRôle donné : Chef de projetCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000020",
-      "12 janv. 2026, 11:00Camille MartinCréation d’un compteCréé dans WaterfallCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000019",
+      "3 juin 2026, 16:05CMCamille MartinAnonymisation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000047",
+      "2 mars 2026, 17:20CMCamille MartinDésactivation d’un compteCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000027",
+      "12 janv. 2026, 11:00CMCamille MartinAttribution des rôles d’un compteRôle donné : Chef de projetCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000020",
+      "12 janv. 2026, 11:00CMCamille MartinCréation d’un compteCréé dans WaterfallCompteCompte anonymiséHors projet01926f3a-7c00-7000-8000-000800000019",
     ]);
     expect(grid().querySelector("tfoot tr")?.textContent).toBe("4 inscriptions");
     expect(

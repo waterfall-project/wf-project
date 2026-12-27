@@ -585,9 +585,16 @@ from waterfall.core.planning.interface.structures import (
     update_cost_structure as update_cost_structure,
 )
 
-# ``task_tree`` (US-1380/L1; US-1440/L2): the exporter of the image of the task tree.
+# ``task_tree`` (US-1380/L1; US-1440/L2): the exporter of the image of the task tree; the key of the
+# node of the project among the colours of the tree, and the lineages a project still has (US-5500).
+from waterfall.core.planning.interface.task_tree import (
+    PROJECT_KEY as PROJECT_KEY,
+)
 from waterfall.core.planning.interface.task_tree import (
     TASK_TREE_EXPORTER as TASK_TREE_EXPORTER,
+)
+from waterfall.core.planning.interface.task_tree import (
+    lineages_held as lineages_held,
 )
 
 # ``timelines`` (US-1380/L1; US-1400/L1): the named timelines of a project.

@@ -322,7 +322,8 @@ administration API, as its service account (x-keycloak-client-environment). */}}
 
 {{/* The application of the realm (compose.prod.yaml, keycloak-realm): Keycloak, its database and
 its administrator, the addresses of the front, « Mot de passe oublié » (keycloak.resetPassword,
-US-5060) and the secrets of the clients, and the folder where the service of the restoration asks
+US-5060), the mail server of the realm (keycloak.smtp, US-5620), whose password nothing requires, as
+that of the alerts, and the secrets of the clients, and the folder where the service of the restoration asks
 for it again (#955). */}}
 {{- define "waterfall.realmEnvironment" -}}
 {{- $reset := .Values.keycloak.resetPassword -}}
@@ -343,6 +344,22 @@ for it again (#955). */}}
   value: {{ printf "https://%s:3443" (include "waterfall.name" (list . "front")) | quote }}
 - name: WATERFALL_KEYCLOAK_RESET_PASSWORD
   value: {{ $reset | toString | quote }}
+{{- with .Values.keycloak.smtp }}
+- name: WATERFALL_KEYCLOAK_SMTP_HOST
+  value: {{ .host | quote }}
+- name: WATERFALL_KEYCLOAK_SMTP_FROM
+  value: {{ .from | quote }}
+- name: WATERFALL_KEYCLOAK_SMTP_REQUIRE_TLS
+  value: {{ .requireTls | toString | quote }}
+- name: WATERFALL_KEYCLOAK_SMTP_USER
+  value: {{ .user | quote }}
+{{- end }}
+- name: WATERFALL_KEYCLOAK_SMTP_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "waterfall.secret" . }}
+      key: WATERFALL_KEYCLOAK_SMTP_PASSWORD
+      optional: true
 {{ include "waterfall.secretEnv" (list . "WATERFALL_FRONT_CLIENT_SECRET") }}
 {{ include "waterfall.secretEnv" (list . "WATERFALL_SERVICE_CLIENT_SECRET") }}
 {{ include "waterfall.secretEnv" (list . "WATERFALL_INSTALLATION_CLIENT_SECRET") }}

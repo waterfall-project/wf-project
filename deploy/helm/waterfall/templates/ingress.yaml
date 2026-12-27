@@ -28,6 +28,15 @@
 # back to Keycloak; the same path in another case reaches no route of the front, whose routes are
 # matched in their case. Said, not tried: the trial of the chart asks for none of them.
 #
+# The health of Grafana is kept from whoever asks it through the ingress in the same way (US-5700,
+# #7527; the page of sign-in still gives the version, compose.prod.yaml): Keycloak answers 404 to
+# /grafana/api/health, and the probes of the pod read it inside the cluster. Traefik 3.7, the
+# controller of the trial, decodes an escaped letter before it routes, /grafana/api/%68ealth falls
+# here too, and dots and repeated slashes with it; an escaped slash, /grafana/api%2Fhealth, it does
+# not decode: that spelling reaches Grafana, and no Ingress path may name it. The health then says
+# no version (GF_AUTH_ANONYMOUS_HIDE_VERSION, grafana.yaml). Another controller was not tried.
+# Behind Caddy none reaches it.
+#
 # With a public account (platform.publicAccount), the console of account of the realm and its API go
 # to the front too, which has no page there, for every account. The rest of what Caddyfile.prod then
 # refuses — an action asked of a sign-in by kc_action, and what would carry it — has no rule in
@@ -45,7 +54,7 @@
     (list "/auth/callback" "Exact") (list "/auth/sign-out" "Exact") (list "/" "Prefix")))
   (list "keycloak" (list
     (list "/auth/realms/waterfall" "Prefix") (list "/auth/resources" "Prefix")
-    (list "/auth/backchannel-logout" "Exact")))
+    (list "/auth/backchannel-logout" "Exact") (list "/grafana/api/health" "Exact")))
   (list "grafana" (list (list "/grafana" "Prefix"))) }}
 {{- if .Values.platform.publicAccount }}
 {{- $front := index (index $routes 0) 1 }}

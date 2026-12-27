@@ -292,6 +292,7 @@ def _links(session: Session, revision_id: UUID) -> set[tuple[object, ...]]:
     }
 
 
+@pytest.mark.heavy
 def test_a_revision_opened_on_prj_001_bears_the_same_tasks_and_lines_as_its_marked_source(
     witness: Database,
 ) -> None:

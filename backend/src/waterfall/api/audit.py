@@ -9,7 +9,7 @@ sentence, that the front words in the language of each reader (WF-ARC-0110). No 
 inscribes, changes or deletes an inscription: only the action itself inscribes (WF-SEC-0030).
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import UTC
 from typing import Annotated, Any
@@ -33,7 +33,7 @@ from waterfall.api.contract.models import (
 from waterfall.api.evaluation import Acting, Requires
 from waterfall.api.queries import Offset, listed
 from waterfall.core.projects.interface import Viewer, openable, projects_named, projects_present
-from waterfall.core.users.interface import read_authors
+from waterfall.core.users.interface import Author, read_authors
 from waterfall.platform.audit import AuditEntry, AuditProject
 from waterfall.platform.audit_consultation import (
     AuditColumn,
@@ -139,8 +139,15 @@ def opened_by(session: Session, actor: Acting, project_ids: Collection[UUID]) ->
     return openable(session, present, viewer)
 
 
-def audit_event(entry: AuditEntry, opens: frozenset[UUID]) -> AuditEvent:
-    """Describe an inscription as the contract does, as it was at the moment of the action."""
+def audit_event(
+    entry: AuditEntry, opens: frozenset[UUID], accounts: Mapping[UUID, Author]
+) -> AuditEvent:
+    """Describe an inscription as the contract does, as it was at the moment of the action.
+
+    The avatar of its author alone is of today, read from ``accounts``: the inscription keeps the
+    name, not the image. An account the service no longer holds, after a restoration, has none.
+    """
+    account = None if entry.actor_user_id is None else accounts.get(entry.actor_user_id)
     actor: dict[str, Any] = (
         {"kind": "platform"}
         if entry.actor_user_id is None
@@ -148,6 +155,8 @@ def audit_event(entry: AuditEntry, opens: frozenset[UUID]) -> AuditEvent:
             "kind": "user",
             "user_id": entry.actor_user_id,
             "display_name": entry.actor_display_name,
+            "has_avatar": account is not None and account.has_avatar,
+            "avatar_version": 0 if account is None else account.avatar_version,
         }
     )
     revision = (
@@ -199,9 +208,12 @@ def get_audit_events(
     page = list_entries(session, filters, sort, limit, offset)
     cited = {entry.project_id for entry in page.entries if entry.project_id is not None}
     opens = opened_by(session, actor, cited)
+    # One read for the whole page, none for a page of the platform alone.
+    authors = {entry.actor_user_id for entry in page.entries if entry.actor_user_id is not None}
+    accounts = read_authors(session, authors)
     return {
         "items": [
-            audit_event(entry, opens).model_dump(mode="json", exclude_unset=True)
+            audit_event(entry, opens, accounts).model_dump(mode="json", exclude_unset=True)
             for entry in page.entries
         ],
         "meta": PaginationMeta(limit=limit, offset=offset, total=page.total).model_dump(),

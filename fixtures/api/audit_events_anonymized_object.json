@@ -8,7 +8,9 @@
         "actor": {
           "kind": "user",
           "user_id": "01926f3a-7c00-7000-8000-000000000301",
-          "display_name": "Camille Martin"
+          "display_name": "Camille Martin",
+          "has_avatar": false,
+          "avatar_version": 0
         },
         "action": "user_anonymize",
         "object": {
@@ -27,7 +29,9 @@
         "actor": {
           "kind": "user",
           "user_id": "01926f3a-7c00-7000-8000-000000000301",
-          "display_name": "Camille Martin"
+          "display_name": "Camille Martin",
+          "has_avatar": false,
+          "avatar_version": 0
         },
         "action": "user_deactivate",
         "object": {
@@ -46,7 +50,9 @@
         "actor": {
           "kind": "user",
           "user_id": "01926f3a-7c00-7000-8000-000000000301",
-          "display_name": "Camille Martin"
+          "display_name": "Camille Martin",
+          "has_avatar": false,
+          "avatar_version": 0
         },
         "action": "user_access_roles_set",
         "object": {
@@ -73,7 +79,9 @@
         "actor": {
           "kind": "user",
           "user_id": "01926f3a-7c00-7000-8000-000000000301",
-          "display_name": "Camille Martin"
+          "display_name": "Camille Martin",
+          "has_avatar": false,
+          "avatar_version": 0
         },
         "action": "user_create",
         "object": {

@@ -193,12 +193,15 @@ test = 'e2e/projects\.spec\.ts\b.*(?:the home lists the projects the user contri
 frequency = "9 passages du 2026-11-05 au 2026-11-12, aux lignes 113 à 194 d'avant US-1890/L2"
 cause = "hypothèse : deux parcours @shared écrivent la même préférence d'un compte en même temps (`states: created,pricing`)"
 
+# Le message écarte la désignation du calendrier par défaut encore en cours au bout de `WORKING`
+# (#7517) : corrigée par US-5660, elle reste « à classer » si elle revient.
 [[known]]
 class = "known flakiness"
 family = "B. état partagé entre parcours"
 issue = "#2941"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/reference-resources\.spec\.ts\b.*(?:sorts and searches each list of the settings of the resources|creates a role in its form, moves a node under an active one)'
+message = '(?s)\A(?!.*Received string: +"Semaine de quatre jours[^\n]*Enregistrement en cours)'
 frequency = "8 passages du 2026-11-05 au 2026-11-12, aux lignes :27, :110 et :112 d'avant US-1890/L2, puis 1 le 2026-12-04 (47352927789, file d'`epic/EP-30`, pr-5697, `service / paths (4/4)`, `reference-resources.spec.ts:127` à la ligne 298, « the restorations that failed », `locator.click: Timeout 1000ms exceeded`)"
 cause = "hypothèse : deux parcours écrivent le même réglage du référentiel, le calendrier par défaut (« the restorations that failed »)"
 
@@ -482,23 +485,22 @@ cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchroni
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
 # `keycloak-image`, seul à construire l'image au palier complet : `chart` et `production` la
-# chargent depuis US-5360e (#7273), et leurs passages d'avant restent dits dans la `frequency`. Ce
-# n'est vrai que des réfs qui ont repris ce lot : sur les autres (`main` jusqu'à la livraison
-# d'EP-48, les autres branches d'EPIC), `chart` et `production` construisent encore l'image, et une
-# telle expiration y sera rendue « à classer », ce que le lot accepte
-# (la première entrée suit la cause, établie, de #5240 : la couche de
-# préchauffage est rejouée dans la file, qui ne lit que le cache gha de sa réf et de main ; #5145
-# est fermée). Depuis US-2800/L11, chaque essai est borné à 240 s, et un essai qui expire écrit
-# « Maven Central did not give the dependencies within 240 s at attempt N » : la première entrée le
-# reconnaît, sans `runs`, pour que la file éprouve la borne. Le motif veut un nombre : la ligne de
-# commande que BuildKit répète dans son erreur porte le même texte, mais avec `$bound` et
-# `$attempt`. Ces entrées précèdent celle de #4790 : un journal dont le dernier essai a expiré est
-# classé ici ; un journal où un essai a expiré puis un autre a été refusé est classé sous #4790, la
-# ligne « within … » du premier tombant hors des 30 lignes que l'outil lit avant le `##[error]`
-# (tests/queue/keycloak-warm-up-mixed.log, éprouvé par test_queue_known.py, #5241). La seconde
-# entrée classe le passage du 2026-11-28, d'avant la borne : le job annulé n'a pas de message,
-# l'étape seule le reconnaît, et `runs` le borne au passage relevé (un job annulé sans sortie ne
-# se distingue pas d'un autre).
+# chargent depuis US-5360e (#7273), et leurs passages d'avant restent dits dans la `frequency` (la
+# première entrée suit la cause, établie, de #5240 : la couche de préchauffage est rejouée dans la
+# file, qui ne lit que le cache gha de sa réf et de main ; #5145 est fermée). Que ce job soit seul à
+# la construire n'est vrai que des réfs qui ont repris US-5360e (`main` l'a depuis la livraison
+# d'EP-48) : sur les autres, `chart` et `production` construisent encore l'image, et une telle
+# expiration y sera rendue « à classer », ce que le lot accepte. Depuis US-2800/L11, chaque essai
+# est borné à 240 s, et un essai qui expire écrit « Maven Central did not give the dependencies
+# within 240 s at attempt N » : la première entrée le reconnaît, sans `runs`, pour que la file
+# éprouve la borne. Le motif veut un nombre : la ligne de commande que BuildKit répète dans son
+# erreur porte le même texte, mais avec `$bound` et `$attempt`. Ces entrées précèdent celle de
+# #4790 : un journal dont le dernier essai a expiré est classé ici ; un journal où un essai a expiré
+# puis un autre a été refusé est classé sous #4790, la ligne « within … » du premier tombant hors
+# des 30 lignes que l'outil lit avant le `##[error]` (tests/queue/keycloak-warm-up-mixed.log,
+# éprouvé par test_queue_known.py, #5241). La seconde entrée classe le passage du 2026-11-28,
+# d'avant la borne : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le
+# borne au passage relevé (un job annulé sans sortie ne se distingue pas d'un autre).
 [[known]]
 class = "infrastructure"
 family = "Maven Central, préchauffage de build-keycloak suspendu"
@@ -605,7 +607,9 @@ runs = [46743346733, 47062353256, 51129132163]
 frequency = "3 passages : le 2026-12-01 (46743346733, file d'`epic/EP-29`, pr-5470, service / paths (4/4), `make e2e-service` à `service-up`, image `dxflrs/garage` que le job (3/4) a tirée) ; le 2026-12-03 (47062353256, file d'`epic/EP-34`, pr-5595, service / paths (4/4), `service-up`, image `redis:8-alpine` que les jobs du front et du back ont tirée) ; le 2026-12-22 (51129132163, job 157896367544, file d'`epic/EP-36`, pr-7193, service / paths (2/5), `make check-service` à `service-up`, image `python:3.14-slim-trixie` à la construction de `worker`, les quatre autres morceaux ayant réussi)"
 cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence existante, que `wftools.retried` rejoue depuis US-3940b au pull et depuis US-4830e à la construction ; l'entrée reconnaît l'échec au dernier essai"
 
-# La connexion coupée pendant la copie d'une couche (#7125) : le message ne nomme pas le registre.
+# La connexion coupée pendant la copie d'une couche (#7125) : le message ne nomme pas le registre
+# tiré. Docker la dit d'emblée, ou après « httpReadSeeker » et la requête de la couche, à l'adresse
+# du serveur des blobs (#7533).
 # Depuis US-4830d, une commande passée par `wftools.retried` qu'elle coupe est jouée quatre fois en
 # tout (`CUT`, le motif ci-dessous mot pour mot), et l'entrée reconnaît l'échec au dernier essai ;
 # une commande qui n'y passe pas n'a aucun essai de plus. Sans motif `job`, l'entrée classe la
@@ -614,9 +618,9 @@ cause = "hypothèse : ghcr.io rend un 404 transitoire sur une référence exista
 class = "infrastructure"
 family = "la copie d'une couche d'image coupée"
 issue = "#7125"
-message = 'failed to copy: read tcp [^\n]*connection reset by peer'
-frequency = "1 passage, le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`), alors sans aucun essai de plus"
-cause = "hypothèse : le serveur des couches du registre, ghcr.io dans le passage relevé, ferme la connexion en cours de téléchargement ; depuis US-4830d, une commande passée par `wftools.retried` est jouée quatre fois en tout, et l'entrée reconnaît l'échec au dernier essai ; une commande qui n'y passe pas n'a aucun essai de plus"
+message = 'failed to copy: (?:httpReadSeeker: failed open: failed to do request: Get "[^"\n]*": )?read tcp [^\n]*connection reset by peer'
+frequency = "2 passages : le 2026-12-22 (50947818626, file d'`epic/EP-36`, pr-7122, `service / paths (4/5)`, `make check-service` à `service-up`), alors sans aucun essai de plus ; le 2026-12-26 (52004525411, job 160792824122, pull request #7529 et non la file, `tools / tests (2/3)`, le `docker run` du puits de `tests/test_egress.py`), sans essai de plus non plus : depuis US-5580/L11, la fixture tire son image par `wftools.retried` avant le `docker run` (#7533)"
+cause = "hypothèse : le serveur des couches du registre, celui de ghcr.io dans les passages relevés, ferme la connexion en cours de téléchargement ; depuis US-4830d, une commande passée par `wftools.retried` est jouée quatre fois en tout, et l'entrée reconnaît l'échec au dernier essai ; une commande qui n'y passe pas n'a aucun essai de plus"
 
 # Le pull de l'image de travail des parcours de service, suspendu sans erreur jusqu'au délai du
 # job (#5135) : le job annulé n'a pas de journal, l'étape seule le reconnaît.
@@ -837,14 +841,17 @@ frequency = "1 passage de la file sur 1 000 du 2026-11-19 au 2026-12-17 (4482530
 cause = "hypothèse : une relecture de la liste des comptes concurrente de l'écriture — les préférences de la grille écrites 0,1 s avant le PATCH du compte, puis la page relue (GET /users, GET /reference/org-nodes) — a rendu la ligne sans le nœud dans l'ancienne cellule, une liste native que le parcours rechoisissait jusqu'à ce que la région dise l'écriture ; le journal ne garde ni le corps de l'écriture ni la ligne relue, et aucun passage ne l'a reproduite"
 
 # Le port 443 de l'hôte déjà pris quand la porte de la plateforme d'essai démarre
-# (`make production-trial`, job `production / trial`, #6768).
+# (`make production-trial`, job `production / trial`, #6768). Compose arrête et retire ensuite toute
+# la plateforme : la ligne de Docker précède l'erreur de `make` de 186 lignes (51408936676) et de
+# 236 (50354504434), hors des 30 que `message` lit. `log` la cherche dans le journal entier (#7325) ;
+# `job`, `step` et `runs` la bornent aux passages relevés.
 [[known]]
 class = "infrastructure"
 family = "production / trial, le port 443 de l'hôte déjà pris"
 issue = "#6768"
 job = '^production / trial$'
 step = 'Run make check-production|production-trial'
-message = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
+log = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
 runs = [50354504434, 51408936676]
 frequency = "2 passages (50354504434, le 2026-12-18, job 155340843061, file d'`epic/EP-45`, pr-6765 ; 51408936676, le 2026-12-23, job 158848311381, file d'`epic/EP-48`, pr-7300)"
 cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte. Correction : US-5160b (#6825), dans `main`, et dans `epic/EP-48` depuis US-5350b (#7252)"
@@ -868,3 +875,47 @@ job = '^service / paths(?: \(\d+/\d+\))?$'
 log = '"reason": "\(psycopg\.errors\.ConnectionTimeout\)[^\n]*"event": "request\.database_unreachable"'
 frequency = "2 passages (46060334276, le 2026-11-27, file d'`epic/EP-13`, pr-5171, `risks-service.spec.ts:16` ; 51270439510, le 2026-12-23, job 158375065029, file d'`epic/EP-48`, pr-7265, `planning-service.spec.ts:657`)"
 cause = "hypothèse : le pool fermait ses connexions de débordement dès rendues et chaque salve les rouvrait, sous les 2 s de `CONNECT_TIMEOUT`, sur un processeur saturé. Mesure de `service / paths (4/5)` (51358190778, sans refus reproduit) : `cpu.some` à 80 % ou plus dans 129 relevés sur 264 puis 99 sur 235, 43 connexions au plus sur 260, 60 ouvertes en 5 s toutes origines confondues (Keycloak, worker, `psql` des parcours et de la mesure compris, pas le seul pool de l'API). L'instant du refus n'a pas été observé ; US-5360f fait garder au pool ses treize connexions"
+
+# Le service des artefacts de GitHub qui ne répond pas à la finalisation d'un dépôt, le contenu
+# déjà transféré : l'étape `actions/upload-artifact` échoue après un délai réseau (#7514). Le job
+# `keycloak-image` retente depuis l'envoi une fois, sous le nom `keycloak-image-retry` : un premier
+# envoi échoué ne fait plus échouer le job, et l'entrée ne vaut que pour un job dont les deux envois
+# ont échoué. Le passage relevé est d'avant la seconde tentative.
+[[known]]
+class = "infrastructure"
+family = "GitHub Actions, la finalisation d'un artefact sans réponse"
+issue = "#7514"
+job = '^keycloak-image$'
+message = 'Failed to FinalizeArtifact: Unable to make request: ETIMEDOUT'
+frequency = "1 passage, le 2026-12-26 (51974300872, job 160696478064, file d'`epic/EP-49`, pr-7505, `keycloak-image`, étape `actions/upload-artifact` : contenu transféré à 16:21:28, échec à 16:23:43, 2 min 15 après « Finalizing artifact upload »)"
+cause = "hypothèse : le service d'artefacts de GitHub ou le réseau du runner est passagèrement indisponible ; ni l'un ni l'autre n'est établi"
+
+# Le téléchargement de l'artefact `keycloak-image` qui prend douze minutes : `make check-chart`,
+# à sa durée ordinaire, est alors annulé par le délai du job (#7546). Le job annulé n'a pour message
+# que l'annulation, et l'outil retire les horodatages : la durée du téléchargement n'est exprimable
+# par aucun motif. `runs` borne donc l'entrée au passage relevé ; une autre annulation de ce job
+# reste « à classer ».
+[[known]]
+class = "infrastructure"
+family = "chart / check (kind), le délai atteint après un téléchargement d'artefact lent"
+issue = "#7546"
+job = '^chart / check \(kind\)$'
+step = '^Run make check-chart$'
+message = 'The operation was canceled'
+runs = [52021907136]
+frequency = "1 passage, le 2026-12-26 (52021907136, job 160848640344, file d'`epic/EP-49`, pr-7530, `chart / check (kind)` : `actions/download-artifact` en 728 s, contre 3 à 15 s aux quatre passages précédents lus, puis `make check-chart` annulé à 1 650 s)"
+cause = "hypothèse : une lenteur passagère du service d'artefacts de GitHub ou du réseau du runner ; ni l'un ni l'autre n'est établi"
+
+# La saisie d'une ligne entière du devis, dont la cellule de la ligne suivante prend le focus et reste
+# hors de la fenêtre (#7539, récurrence de #5859). Le titre reconnaît le parcours, dont la ligne a
+# bougé de 141 à 140 ; le message exige un ratio nul, pour qu'une cellule en partie visible, absente
+# ou sans focus reste « à classer ».
+[[known]]
+class = "known flakiness"
+family = "la saisie d'une ligne entière du devis, la ligne suivante hors de la fenêtre"
+issue = "#7539"
+job = '^e2e / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/entry\.spec\.ts:\d+ enters a whole line of the estimate without the mouse\b'
+message = 'toBeInViewport\(\) failed[\s\S]*Received: viewport ratio 0(?![.\d])'
+frequency = "2 passages (47692898443, le 2026-12-06, file d'`epic/EP-35`, pr-5855, #5859 ; 52011633457, le 2026-12-26, job 160815848270, file d'`epic/EP-49`, pr-7530)"
+cause = "hypothèse : sous la charge de la file, la grille virtualisée ne ramène pas dans la fenêtre la cellule qui a reçu le focus"

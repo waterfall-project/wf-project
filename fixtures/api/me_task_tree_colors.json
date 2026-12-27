@@ -19,7 +19,7 @@
     ],
     "has_avatar": false,
     "avatar_version": 0,
-    "audit": {"created_at":"2025-09-01T09:00:00Z","created_by":{"kind":"platform"},"updated_at":"2026-06-03T14:05:00Z","updated_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"}},
+    "audit": {"created_at":"2025-09-01T09:00:00Z","created_by":{"kind":"platform"},"updated_at":"2026-06-03T14:05:00Z","updated_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin","has_avatar":false,"avatar_version":0}},
     "lock_version": 3,
     "display_preferences": {"language":"default","theme":"default","highlight_tasks_added_after_reference":false,"grids":{},"task_trees":{"01926f3a-7c00-7000-8000-000000000001":{"colors":{"project":"#1f3a5f","01926f3a-7c00-7000-8000-000000000621":"#2e7d32","01926f3a-7c00-7000-8000-000000000625":"#2e7d32","01926f3a-7c00-7000-8000-000000000651":"#ef6c00"}}}},
     "permissions": [

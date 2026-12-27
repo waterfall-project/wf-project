@@ -119,7 +119,7 @@ async function drawnAt(width: number, patterns: boolean, type: "bar" | "line" = 
 }
 
 describe("the room of the legend in the drawing of a chart", () => {
-  it("makes its drawing taller by what the legend of the patterns takes, so that the plot keeps its height, and gives it back as it widens [WF-IHM-0070-A] [WF-CMP-0010-A]", async () => {
+  it("makes its drawing taller by what the legend of the patterns takes, so that the plot keeps its height, and gives it back as it widens [WF-CMP-0010-A]", async () => {
     const without = HEIGHT - (48 + 24) - 32;
     const chart = await drawnAt(294, true);
     const narrow = chart.laid();
@@ -135,7 +135,8 @@ describe("the room of the legend in the drawing of a chart", () => {
     expect(chart.laid().plot).toBeGreaterThanOrEqual(without);
   });
 
-  it("draws again in the frame after a resize, not while its observers are told of it, and cancels the frame still pending as it unmounts [WF-IHM-0070-A]", async () => {
+  // aucune exigence : le moment du redessin, détail de réalisation.
+  it("draws again in the frame after a resize, not while its observers are told of it, and cancels the frame still pending as it unmounts", async () => {
     const chart = await drawnAt(294, true);
     const frames = new Map<number, FrameRequestCallback>();
     let last = 0;

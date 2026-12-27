@@ -253,7 +253,8 @@ jobs:
       && (needs.changes.outputs.service == 'true' || needs.changes.outputs.keycloak == 'true'
       || needs.changes.outputs.chart == 'true' || needs.changes.outputs.production == 'true')
     runs-on: ubuntu-26.04
-    # The build of the extension and its tests, as keycloak.yml plays it, and the retries of its downloads.
+    # The build of the extension and its tests, as keycloak.yml plays it, the retries of its downloads,
+    # and the two uploads of the image, bounded to five minutes each.
     timeout-minutes: 20
     # The mirror is read from the registry, where it may be private.
     permissions:
@@ -261,6 +262,9 @@ jobs:
       packages: read
     env:
       WATERFALL_MIRROR: ghcr.io/waterfall-project/mirror/
+    # The artifact that holds the image: the jobs that load it download this one.
+    outputs:
+      artifact: ${{ steps.upload.outcome == 'success' && 'keycloak-image' || 'keycloak-image-retry' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -283,9 +287,25 @@ jobs:
       - run: make save-keycloak
         env:
           KEYCLOAK_ARCHIVE: ${{ runner.temp }}/keycloak-image.tar
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # Sent again, once, when it fails: the artifact service of GitHub left a finalization without an
+      # answer, once in 51974300872 (#7514), which the action does not try again. An upload takes ten
+      # seconds; that one failed after 144.
+      - id: upload
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: keycloak-image
+          path: ${{ runner.temp }}/keycloak-image.tar
+          if-no-files-found: error
+          retention-days: 1
+      # Under another name: an artifact left unfinalized keeps its own for the run, and `overwrite`,
+      # which does not see it, does not free it (actions/upload-artifact#839).
+      - if: steps.upload.outcome == 'failure'
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: keycloak-image-retry
           path: ${{ runner.temp }}/keycloak-image.tar
           if-no-files-found: error
           retention-days: 1
@@ -420,6 +440,7 @@ jobs:
     uses: ./.github/workflows/keycloak.yml
     with:
       tier: ${{ needs.changes.outputs.tier }}
+      keycloak-artifact: ${{ needs.keycloak-image.outputs.artifact }}
 
   # Skipped in the fast tier as when nothing it traverses is touched.
   service:
@@ -431,6 +452,7 @@ jobs:
     uses: ./.github/workflows/service.yml
     with:
       image: ${{ needs.e2e-image-publish.outputs.image }}
+      keycloak-artifact: ${{ needs.keycloak-image.outputs.artifact }}
 
   # The production platform on the three images of the run (US-0430), that of Keycloak loaded from
   # keycloak-image: in the full tier only, as when nothing it is made of is touched; images.yml
@@ -442,6 +464,8 @@ jobs:
       packages: read
     if: needs.changes.outputs.production == 'true' && needs.changes.outputs.tier == 'full'
     uses: ./.github/workflows/production.yml
+    with:
+      keycloak-artifact: ${{ needs.keycloak-image.outputs.artifact }}
 
   # The chart (US-2800): linted and rendered in both tiers, installed on a cluster of kind and on one
   # of k3s (US-2810) from the three images of the run in the full tier only, that of Keycloak loaded
@@ -459,6 +483,7 @@ jobs:
     uses: ./.github/workflows/chart.yml
     with:
       tier: ${{ needs.changes.outputs.tier }}
+      keycloak-artifact: ${{ needs.keycloak-image.outputs.artifact }}
 
   # The migrations of the branch against the last published version, without the chart (US-2850,
   # #4089): the tests of the back of that version on the schema the branch migrates, and a backup its

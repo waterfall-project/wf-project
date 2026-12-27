@@ -200,9 +200,12 @@ def test_every_secret_comes_from_the_file_of_settings_and_none_has_a_default() -
     secrets = {name for name in VARIABLE.findall(text) if SECRET.search(name)} - NO_SECRET
     assert secrets
     defaulted = {name for name, _ in DEFAULTED.findall(text)}
-    # The password of the mail server of the alerts is wanted of a server that asks to sign in alone
-    # (US-2880).
-    assert secrets & defaulted == {"WATERFALL_ALERT_SMTP_PASSWORD"}
+    # The passwords of the mail servers, of the alerts (US-2880) and of the realm (US-5620), are
+    # wanted of a server that asks to sign in alone.
+    assert secrets & defaulted == {
+        "WATERFALL_ALERT_SMTP_PASSWORD",
+        "WATERFALL_KEYCLOAK_SMTP_PASSWORD",
+    }
     for name in secrets - defaulted:
         assert required(name) in text
 
@@ -460,7 +463,9 @@ class FakePlatform:
 
     Caddy sends HTTP to the same page at ``address``, sets ``secured`` on every answer in HTTPS,
     and answers 404 for the console of Keycloak and its realm master, as they are and disguised, and
-    for the point of metrics, unless a route serves them.
+    for the point of metrics; Grafana sends the paths of its own metrics to its form, and its health
+    is answered 404. A route
+    replaces any of these.
     """
 
     def __init__(
@@ -481,6 +486,10 @@ class FakePlatform:
             return answer(308, Location=f"{self.address}{parts.path}")
         if parts.path in HIDDEN and parts.path not in self.routes:
             return self.secure(answer(404, body='{"code":"NOT_FOUND","status":404}'))
+        if parts.path in productiondoor.GRAFANA_METRICS and parts.path not in self.routes:
+            return self.secure(answer(302, Location=productiondoor.GRAFANA_LOGIN))
+        if parts.path in productiondoor.GRAFANA_HEALTH and parts.path not in self.routes:
+            return self.secure(answer(404))
         form = {key: values[0] for key, values in parse_qs((body or b"").decode()).items()}
         self.requests.append((method, parts.path, dict(headers)))
         asked = Asked(method, parts.query, form, headers.get("Cookie", ""))

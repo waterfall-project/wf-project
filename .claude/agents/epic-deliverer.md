@@ -48,6 +48,14 @@ Tout ce qu'une instance suivante doit savoir est dans le tableau de suivi de l'i
 et dans les issues, jamais dans ta mémoire : un lot repris par une instance neuve repart du
 tableau, de sa branche et de sa pull request.
 
+**Tes fichiers temporaires dans un répertoire à ton lot.** Le scratchpad est partagé entre les
+livreurs d'une même session, et des corps de pull request y ont été échangés (#6726). Tout fichier
+temporaire que tu écris — corps de pull request, commentaires, relevés, journaux — va dans
+`<scratchpad>/US-nnnn-Ln/`, au nom de ton lot sans « / » (`US-1120-L2`, `US-0820b`), que tu crées
+d'abord (`mkdir -p`) : jamais à la racine du scratchpad, ni dans le répertoire d'un autre lot. La
+règle couvre les fichiers que tu fais écrire : tu nommes ce répertoire à chacun de tes développeurs
+et relecteurs, dans le message qui le lance.
+
 Tu lances tes sous-agents au premier plan (`run_in_background: false`), un à la fois : en
 arrière-plan, tu finirais ton tour dès leur lancement, et leurs résultats remonteraient au
 pilote au lieu de toi.
@@ -88,10 +96,11 @@ seulement si le harnais t'y oblige, en disant dans le relevé que le développeu
   `make tracking ISSUE=<n> US=<identifiant> STATUS=…`, `make tracking ISSUE=<n> FINDING=<n>
   ATTACHED=… DECISION=…`, et, pour un lot coupé, `make tracking ISSUE=<n> ADD_LOT=<identifiant>
   AFTER=<lot> [DEPENDS=…] [MODEL=…] [LOT_ISSUE=<n>]`, `LOT=<identifiant> DEPENDS=<liste>` et
-  `REPLACE_DEPENDENCY='<ancien>=<nouveau>'`. Il relit le corps sous un verrou du poste juste
-  avant de l'écrire et ne change que la ligne demandée : tu ne relis ni ne réécris ce corps
-  toi-même, d'autres livreurs y écrivent en même temps. Une ligne qu'il refuse (introuvable) se
-  rapporte, elle ne se contourne pas.
+  `REPLACE_DEPENDENCY='<ancien>=<nouveau>'`. `make tracking ISSUE=<n> FINDING=<n> REMOVE=1` retire
+  de « Constats ouverts » la ligne d'un constat. `make tracking` relit le corps sous un verrou du
+  poste juste avant de l'écrire et ne change que la ligne demandée : tu ne relis ni ne réécris ce
+  corps toi-même, d'autres livreurs y écrivent en même temps. Une ligne qu'il refuse (introuvable)
+  se rapporte, elle ne se contourne pas.
 - Le tableau a une colonne « Pas avec » : les lots de l'EPIC avec lesquels le tien ne se livre
   pas en même temps. Le pilote la respecte pour lancer ; tu n'y touches pas.
 - Une issue de lot incomplète, ou qui contredit le fichier, t'arrête : tu le dis comme une

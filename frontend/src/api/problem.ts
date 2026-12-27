@@ -536,9 +536,10 @@ export type Settled = Outcome<null>;
 /**
  * How a write ended, dated by the server of Next once the API answered (`at`): what tells a page
  * read before the write from one read after it (`src/components/grid/kept-values.ts`). Undated when
- * the server action itself never answered.
+ * the server action itself never answered. Its data (`T`) is what the account keeps, for a screen
+ * that takes it from the answer; none for one that keeps what it sent.
  */
-export type Dated = Settled & { readonly at?: number };
+export type Dated<T = null> = Outcome<T> & { readonly at?: number };
 
 /**
  * An outcome, its data left on the server: what an action gives back when the screen only needs

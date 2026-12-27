@@ -10,7 +10,7 @@ import { useKeptWriter } from "@/components/grid/settings";
 import { timelinePreferences } from "@/components/gantt/colors";
 
 import type { Colors } from "./colours";
-import { useKeptColours } from "./kept-colours";
+import { type Coloured, useAnsweredColours, useKeptColours } from "./kept-colours";
 
 /** What the account keeps of a timeline: its lanes and its colours. */
 type TimelinePreferences = components["schemas"]["TimelinePreferences"];
@@ -368,5 +368,110 @@ describe("the colours held over a page read anew [US-4820]", () => {
       result.current.reread(undefined, undefined, false);
     });
     expect(result.current.colours).toEqual({ [TASK]: SAND });
+  });
+});
+
+/**
+ * The colours of a task tree and their writer, over a service whose every write waits to be ended
+ * by the test, with the colours it then says it keeps.
+ */
+function tree(kept: Colors) {
+  const writes: { readonly sent: Coloured; end: (r: Dated<Coloured>) => void }[] = [];
+  const write = (_key: string, sent: Coloured) =>
+    new Promise<Dated<Coloured>>((end) => {
+      writes.push({ sent, end });
+    });
+  const { result } = renderHook(() => {
+    const colours = useAnsweredColours(kept);
+    const writer = useKeptWriter("project", write, colours.settled);
+    return { ...colours, writer };
+  });
+  const shown = () => result.current.colours;
+  /** Add colours to those of the screen, written at once or left to wait for their pause. */
+  const give = (colors: Colors, how: "writeNow" | "record") => {
+    act(() => {
+      const next = { ...shown(), ...colors };
+      result.current.setColours(next);
+      result.current.writer[how]({ colors: next });
+    });
+  };
+  return {
+    shown,
+    paint: (colors: Colors) => {
+      give(colors, "writeNow");
+    },
+    paintLater: (colors: Colors) => {
+      give(colors, "record");
+    },
+    pause: () => {
+      act(() => {
+        result.current.writer.flush();
+      });
+    },
+    end: async (rank: number, answer: Dated<Coloured>) => {
+      await act(async () => {
+        writes[rank - 1]?.end(answer);
+        await Promise.resolve();
+      });
+    },
+    sent: (rank: number) => writes[rank - 1]?.sent?.colors,
+  };
+}
+
+/** The answer of an accepted write: the colours the account keeps. */
+function keeps(colors: Colors): Dated<Coloured> {
+  return { kind: "done", data: { colors } };
+}
+
+const GONE = "01926f3a-7c00-7000-8000-00000000ffff";
+const OTHER = "01926f3a-7c00-7000-8000-000000000102";
+
+describe("the colours a task tree takes from the answer of the account, which withdraws some [US-5500]", () => {
+  it("takes the colours kept, and the next gesture no longer sends the one withdrawn [US-5500]", async () => {
+    const at = tree({ [GONE]: SAND });
+    at.paint({ [TASK]: RED });
+    expect(at.sent(1)).toEqual({ [GONE]: SAND, [TASK]: RED });
+    await at.end(1, keeps({ [TASK]: RED }));
+    expect(at.shown()).toEqual({ [TASK]: RED });
+    at.paint({ [OTHER]: GREEN });
+    expect(at.sent(2)).toEqual({ [TASK]: RED, [OTHER]: GREEN });
+  });
+
+  it("takes no colour when the account keeps none [US-5500]", async () => {
+    const at = tree({});
+    at.paint({ [GONE]: RED });
+    await at.end(1, { kind: "done", data: null });
+    expect(at.shown()).toBeUndefined();
+  });
+
+  it("leaves a gesture that waits as it is when the answer to the one before comes, then takes its own [US-5500]", async () => {
+    const at = tree({ [GONE]: SAND });
+    at.paint({ [TASK]: RED });
+    at.paintLater({ [TASK]: GREEN });
+    await at.end(1, keeps({ [TASK]: RED }));
+    expect(at.shown()?.[TASK]).toBe(GREEN);
+    at.pause();
+    expect(at.sent(2)?.[TASK]).toBe(GREEN);
+    await at.end(2, keeps({ [TASK]: GREEN }));
+    expect(at.shown()).toEqual({ [TASK]: GREEN });
+  });
+
+  it("leaves a gesture in flight as it is, and goes back to the colours kept if it is refused [US-5500]", async () => {
+    const at = tree({ [GONE]: SAND });
+    at.paint({ [TASK]: RED });
+    at.paint({ [TASK]: GREEN });
+    await at.end(1, keeps({ [TASK]: RED }));
+    expect(at.shown()?.[TASK]).toBe(GREEN);
+    await at.end(2, REFUSED);
+    expect(at.shown()).toEqual({ [TASK]: RED });
+  });
+
+  it("does not take the answer of a write that a later one, already answered, replaced [US-5500]", async () => {
+    const at = tree({ [GONE]: SAND });
+    at.paint({ [TASK]: RED });
+    at.paint({ [TASK]: GREEN });
+    await at.end(2, keeps({ [TASK]: GREEN }));
+    await at.end(1, keeps({ [TASK]: RED }));
+    expect(at.shown()).toEqual({ [TASK]: GREEN });
   });
 });

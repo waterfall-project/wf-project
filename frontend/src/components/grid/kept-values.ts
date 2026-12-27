@@ -6,7 +6,9 @@
  *
  * The writes of a key — a timeline, the tree of a project — reach the account in the order they are
  * sent, and may end in any order. What the account holds is what the accepted write of highest rank
- * sent, or what the page read before any; it is known from the ends of the writes alone, whatever
+ * sent — or what its answer says is kept of it, when the screen takes it from there
+ * (`useAnsweredColours`) —, or what the page read before any; it is known from the ends of the
+ * writes alone, whatever
  * their order. The screen goes back to it when the last write sent is refused and no change waits:
  * a change that waits leaves with the screen, and is the next write, which the account judges in
  * turn. An earlier write accepted after that refusal moves what the account holds, and the screen
@@ -79,7 +81,7 @@ interface Ledger<V extends KeptValues> {
 function ended<V extends KeptValues>(
   ledger: Ledger<V>,
   sent: V,
-  result: Dated,
+  result: Dated<unknown>,
   write: KeptWrite,
 ): Ledger<V> {
   const unknown = result.kind === "unreachable" && result.sent === true;
@@ -113,7 +115,7 @@ export function useKeptValues<V extends KeptValues>(kept: V, goesBack: GoesBack)
     held: false,
   });
   const settled = useCallback(
-    (sent: V, result: Dated, write: KeptWrite) => {
+    (sent: V, result: Dated<unknown>, write: KeptWrite) => {
       const next = ended(ledger.current, sent, result, write);
       ledger.current = next;
       const refused =

@@ -82,6 +82,19 @@ def account(
     return UUID(str(row["id"]))
 
 
+def cited(
+    user_id: UUID | str, name: str | None, *, has_avatar: bool = False, avatar_version: int = 0
+) -> dict[str, Any]:
+    """Give an account as the contract names the author of a write (``ActorRef``)."""
+    return {
+        "kind": "user",
+        "user_id": str(user_id),
+        "display_name": name,
+        "has_avatar": has_avatar,
+        "avatar_version": avatar_version,
+    }
+
+
 @dataclass(frozen=True, slots=True)
 class Row:
     """A role as a test writes it: its label, permissions, nature, holders, deletion and author."""

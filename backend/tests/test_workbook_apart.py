@@ -14,6 +14,7 @@ ends a reading, its process apart is ended with it, and none reads the variables
 
 import ast
 import json
+import select
 import subprocess
 import sys
 import time
@@ -73,12 +74,14 @@ MARGIN = 32 * MEBIBYTE
 # rise on 2026-12-19, as a block counts its share of its pool to the byte above.
 IN_FLIGHT = 16 * MEBIBYTE
 # A process apart that stands in for the reader, on its socket as its standard input: it says it is
-# ready, takes the workbook, then does what its argument says.
+# ready, takes the workbook, then does what its argument says. Before all that, once started, it
+# says so on its standard output, to the test that waits for it (``_starting``).
 STAND_IN = """
 import json, os, struct, sys, time
 from multiprocessing.connection import Connection
 behaviour = sys.argv[1]
 connection = Connection(0)
+os.write(1, b".")
 def say(*message):
     connection.send_bytes(json.dumps(list(message)).encode())
 match behaviour:
@@ -169,10 +172,15 @@ def _starting(
     monkeypatch: pytest.MonkeyPatch,
     command: list[str] | None = None,
     asked: list[tuple[list[str], dict[str, str]]] | None = None,
+    began: list[float] | None = None,
 ) -> list[subprocess.Popen[bytes]]:
     """Have the opener start its processes apart as ``command`` says, or as it does; give them.
 
-    What the opener asks to start, its command and its environment, goes to ``asked``.
+    What the opener asks to start, its command and its environment, goes to ``asked``. With
+    ``began``, ``command`` is the stand-in: it is waited for until it has started, and that moment
+    goes to ``began``, where a test starts its clock. What it bounds is what the opener waits
+    for from there, not the preparation of its workbook, nor the start of an interpreter, which the
+    load and the measure of the coverage stretch (#7486).
     """
     processes: list[subprocess.Popen[bytes]] = []
 
@@ -181,8 +189,23 @@ def _starting(
     ) -> subprocess.Popen[bytes]:
         if asked is not None:
             asked.append((args, env))
-        processes.append(subprocess.Popen(command or args, stdin=stdin, stdout=stdout, env=env))
-        return processes[-1]
+        process = subprocess.Popen(
+            command or args,
+            stdin=stdin,
+            stdout=stdout if began is None else subprocess.PIPE,
+            env=env,
+        )
+        processes.append(process)
+        if began is not None:
+            assert process.stdout is not None
+            with process.stdout as said:
+                # A guard against a stand-in that hangs, not a bound the tests try.
+                if not select.select([said], [], [], 60)[0] or said.read(1) != b".":
+                    process.kill()
+                    process.wait()
+                    pytest.fail("the stand-in did not start: it hung for 60 s or ended first")
+            began.append(time.monotonic())
+        return process
 
     starting = SimpleNamespace(
         Popen=popen, DEVNULL=subprocess.DEVNULL, TimeoutExpired=subprocess.TimeoutExpired
@@ -197,9 +220,15 @@ def started(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[bytes]]:
     return _starting(monkeypatch)
 
 
-def _stand_in(monkeypatch: pytest.MonkeyPatch, behaviour: str) -> list[subprocess.Popen[bytes]]:
-    """Have the opener start the stand-in, behaving as ``behaviour`` says; give what it starts."""
-    return _starting(monkeypatch, [sys.executable, "-c", STAND_IN, behaviour])
+def _stand_in(
+    monkeypatch: pytest.MonkeyPatch, behaviour: str, began: list[float] | None = None
+) -> list[subprocess.Popen[bytes]]:
+    """Have the opener start the stand-in, behaving as ``behaviour`` says; give what it starts.
+
+    With ``began``, the moment it has started goes there (``_starting``).
+    """
+    command = [sys.executable, "-c", STAND_IN, behaviour]
+    return _starting(monkeypatch, command, began=began)
 
 
 def _resident() -> int:
@@ -409,14 +438,14 @@ def test_a_message_past_its_share_of_the_limit_is_refused_unread(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # A process apart taken over that says it sends 2 GiB is refused on its word, not read.
-    processes = _stand_in(monkeypatch, "says-it-sends-2-gib")
-    began = time.monotonic()
+    began: list[float] = []
+    processes = _stand_in(monkeypatch, "says-it-sends-2-gib", began)
     with (
         pytest.raises(WorkbookOutOfBoundsError, match=f"than a {workbook_reading.SHARE}th of"),
         opened_workbook(b"PK"),
     ):
         pass
-    assert time.monotonic() - began < 10
+    assert time.monotonic() - began[0] < 10
     assert [process.poll() is not None for process in processes] == [True]
 
 
@@ -462,12 +491,12 @@ def test_a_process_apart_silent_is_killed_at_once_and_not_waited_for(
     # A process apart that loops on its workbook, which its limit does not bound, holds the process
     # that serves no longer than its delay: killed then, not waited for. So is one that sends a
     # message a byte at a time, or reads none of the workbook it is given, past its delay whole.
-    processes = _stand_in(monkeypatch, behaviour)
+    began: list[float] = []
+    processes = _stand_in(monkeypatch, behaviour, began)
     monkeypatch.setattr(workbook_reading, delay, 0.5)
-    began = time.monotonic()
     with pytest.raises(raised, match="silent"), opened_workbook(b"PK" + bytes(16 * MEBIBYTE)):
         pass
-    assert time.monotonic() - began < 10
+    assert time.monotonic() - began[0] < 10
     assert [process.poll() is not None for process in processes] == [True]
 
 
@@ -478,14 +507,14 @@ def test_a_reading_past_its_delay_whole_is_refused_and_its_process_apart_killed(
     # A process apart that answers each message in time, by chunks of no rows that weigh nothing,
     # holds the process that serves no longer than the delay of the reading whole: refused then,
     # as one silent, and killed.
-    processes = _stand_in(monkeypatch, "gives-empty-rows-forever")
+    began: list[float] = []
+    processes = _stand_in(monkeypatch, "gives-empty-rows-forever", began)
     monkeypatch.setattr(workbook_reading, "READING", 1.0)
-    began = time.monotonic()
     with capture_logs() as logs, opened_workbook(b"PK") as opened:
         rows = opened.worksheets[0].iter_rows(values_only=True)
         with pytest.raises(WorkbookOutOfBoundsError, match="the reading lasted past its delay"):
             opened.bounded_rows(rows)
-    assert time.monotonic() - began < 10
+    assert time.monotonic() - began[0] < 10
     assert [entry["why"] for entry in logs if entry["log_level"] == "warning"] == [
         "lasted past its delay"
     ]
@@ -515,12 +544,12 @@ def test_a_process_apart_that_answers_no_peaks_when_closed_is_killed_at_once(
 ) -> None:
     # Asked its peaks, a process apart that says the end of rows again and again is answered by its
     # end at the first: no peaks, and the process that serves is held no longer, whatever the delay.
-    processes = _stand_in(monkeypatch, "says-end-forever")
-    began = time.monotonic()
+    began: list[float] = []
+    processes = _stand_in(monkeypatch, "says-end-forever", began)
     with opened_workbook(b"PK") as opened:
         assert isinstance(opened, ApartWorkbook)
         assert opened.bounded_rows(opened.worksheets[0].iter_rows(values_only=True)) == []
-    assert time.monotonic() - began < 10
+    assert time.monotonic() - began[0] < 10
     assert opened.peak is None
     assert [process.poll() is not None for process in processes] == [True]
 
@@ -561,15 +590,15 @@ def test_a_process_apart_that_cannot_read_is_a_failure_and_no_refusal(
     # meets an error of the code that reads: no damage of the file, which the readers would refuse
     # as one, but a failure, as it was in the process that serves. A pickle is no message: its
     # unpickler would build a memo of four GiB on nine bytes.
-    processes = _stand_in(monkeypatch, behaviour)
-    began = time.monotonic()
+    began: list[float] = []
+    processes = _stand_in(monkeypatch, behaviour, began)
     with pytest.raises(WorkbookReadingError) as raised:
         READINGS["estimate"].whole(READINGS["estimate"].base())
     assert said in str(raised.value)
     assert not isinstance(raised.value, DAMAGES)
     # Whatever it sent, it is killed and waited for: at once, even one that never said it was
     # ready, which the delay of its start would otherwise hold.
-    assert time.monotonic() - began < 10
+    assert time.monotonic() - began[0] < 10
     assert [process.poll() is not None for process in processes] == [True]
 
 

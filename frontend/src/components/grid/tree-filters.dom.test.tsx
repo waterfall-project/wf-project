@@ -45,7 +45,7 @@ afterEach(() => {
   page.search = "";
 });
 
-describe("the filters of the estimate, of the planning and of the remaining, in the bar of the grid [WF-PLA-0080-A] (#2916)", () => {
+describe("the filters of the estimate, of the planning and of the remaining, in the bar of the grid (#2916)", () => {
   it("renders nothing when the grid offers no filter, so that the bar keeps its line", () => {
     const { container } = render(
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">

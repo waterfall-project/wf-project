@@ -286,6 +286,7 @@ def start_caddy(network: Network, folder: Path, door: Path | None) -> str:
         "WATERFALL_ACME_EMAIL": "operator@waterfall.test",
         "WATERFALL_DOOR_CERTIFICATE": "given" if door else "",
         "WATERFALL_PUBLIC_DOOR": "",
+        "WATERFALL_DOOR_ACCESS_LOG": "",
     }
     assert set(variables) == set(caddy["environment"])
     if door is None:

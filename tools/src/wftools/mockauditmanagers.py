@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, cast
 
 from wftools import mockproject, mocktext
 from wftools.mockaudit import Inscription, display_name, journal, numbered, page
-from wftools.mockwitness import TODAY, fixture
+from wftools.mockwitness import TODAY, actor_ref, fixture
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -81,7 +81,7 @@ def changes(before: list[JsonObject], after: list[JsonObject]) -> list[tuple[str
 def _rescuer() -> JsonObject:
     """Return the rescuer of the witness as an actor names it (``mockproject.RESCUER``)."""
     [user] = [each for each in fixture("users")["items"] if each["user_id"] == mockproject.RESCUER]
-    return {"kind": "user", "user_id": user["user_id"], "display_name": display_name(user)}
+    return actor_ref(user)
 
 
 def _inscribed(

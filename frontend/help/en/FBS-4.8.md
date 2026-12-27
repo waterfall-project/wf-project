@@ -19,7 +19,7 @@ The banner says the reading context and its filters. A subproject filtered restr
 
 - In the banner, each filter is lifted by its link, **Remove the filter**.
 - **Shift by the payment delays**, above the cumulative costs, presents them as cash-out; **Remove the shift by the payment delays** brings them back. The shift is kept in the address.
-- **Export as PNG** saves the time/time diagram, the S-curve or the earned value curves as an image, with the project, the revision and the date of calculation; when the screen filters a subproject, the image names it, or says, for the milestone tracking, that it bears on the whole project.
+- **Export as PNG** saves the evolution of an index, the time/time diagram, the S-curve or the earned value curves as an image, with the project, the revision and the date of calculation; when the screen filters a subproject, the image names it, or says, for the milestone tracking, that it bears on the whole project.
 - **Values of the chart** unfolds, under each chart, its values as a table.
 - The help button of the chart, in the header of each chart, says what is read there and how it is calculated, and leads to the notion of this help that goes further.
 

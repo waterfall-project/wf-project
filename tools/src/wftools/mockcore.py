@@ -78,6 +78,7 @@ from wftools.mockwitness import (
     WorkPackage,
     lineage_id,
     node_id,
+    role_calendars,
 )
 from wftools.mockwitnessrisks import reference
 
@@ -166,6 +167,7 @@ class _Emitter:
     rows: list[Row] = field(default_factory=list[Row])
     row_of: dict[int, int] = field(default_factory=dict[int, int])
     charged: frozenset[str] = field(default_factory=charged_subprojects)
+    roles: Mapping[str, Calendar] = field(default_factory=role_calendars)
 
     def task(self, task: Task, parent: Task | None, position: int, level: int) -> Amounts:
         """Append a task, its lines and its subordinates; return the amounts it sums."""
@@ -182,7 +184,12 @@ class _Emitter:
                     }
                     for link in task.links
                 ],
-                {node_id(number): row for number, row in self.row_of.items()}.__getitem__,
+                # The rows of these predecessors alone, not of the whole structure (#7502).
+                {
+                    node_id(link.predecessor): self.row_of[link.predecessor]
+                    for link in task.links
+                    if link.predecessor in self.row_of
+                }.__getitem__,
             )
         fields = task_fields(
             is_summary=bool(task.children),
@@ -217,7 +224,7 @@ class _Emitter:
         completed = progress == "completed"
         held = progress != "not_started" and line.subproject in self.charged
         placed = self.dated[task.number]
-        span = span_of(placed, line)
+        span = span_of(placed, line, self.roles)
         amounts = price_spread(
             line,
             span,
@@ -554,10 +561,11 @@ def _core(
 ) -> tuple[Row, ...]:
     before = {line.number: line for task in tasks_in_order(previous) for line in task.lines}
     spans: dict[int, Span] = {}
+    roles = role_calendars()
     if previous:
         dated = schedule(previous)
         spans = {
-            line.number: span_of(dated[task.number], line)
+            line.number: span_of(dated[task.number], line, roles)
             for task in tasks_in_order(previous)
             for line in task.lines
         }
@@ -570,6 +578,7 @@ def _core(
         before,
         spans,
         row_of=rows_of(roots),
+        roles=roles,
     )
     for rank, root in enumerate(roots, start=1):
         emitter.task(root, None, rank, 1)

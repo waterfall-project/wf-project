@@ -5,7 +5,8 @@ import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ApiClient } from "@/api/client";
+import { type ApiClient, createApiClient } from "@/api/client";
+import type { components } from "@/api/generated/schema";
 import type { Colors } from "@/components/colours/colours";
 import type { NodeList } from "@/components/grid/nodes";
 import { WRITE_DELAY } from "@/components/grid/settings";
@@ -29,6 +30,12 @@ const server = vi.hoisted((): { client: (ApiClient & FakeClient) | undefined } =
   client: undefined,
 }));
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+// The router of Next, which a notice asks to read the page anew after a write that may be done.
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => router,
+}));
 
 beforeEach(() => {
   server.client = fakeClient({ "PATCH /me/preferences": "preferences_task_tree_colors" });
@@ -311,6 +318,25 @@ describe("the selection of the tasks of the tree [US-4630]", () => {
   });
 });
 
+/** A lineage no revision of the project holds any more. */
+const GONE = "01926f3a-7c00-7000-8000-00000000ffff";
+
+/** Two hundred colours kept, the most a tree keeps, that of a task gone among them. */
+const TWO_HUNDRED: Colors = {
+  [GONE]: NAVY,
+  ...Object.fromEntries(
+    Array.from({ length: 199 }, (_, n) => [
+      `01926f3a-7c00-7000-8000-${String(n + 1).padStart(12, "0")}`,
+      NAVY,
+    ]),
+  ),
+};
+
+/** The colours the account keeps of the tree in the answer of the fake client to a write. */
+const ANSWERED: Colors =
+  (example("preferences_task_tree_colors") as components["schemas"]["DisplayPreferences"])
+    .task_trees?.[PROJECT_ID]?.colors ?? {};
+
 describe("the colours of the tasks of the tree [US-4630]", () => {
   it("offers no colour without a selection, and says what it lacks (WF-IHM-0090)", () => {
     renderTree();
@@ -348,8 +374,7 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
 
   it("shows the colours kept, ignores one kept for a task that no longer is, and keeps those of the tasks under the depth shown [WF-PLA-0110-A]", async () => {
     const user = userEvent.setup();
-    const gone = "01926f3a-7c00-7000-8000-00000000ffff";
-    renderTree(1, { [lineage(1)]: SAND, [lineage(14)]: GREEN, [gone]: NAVY, [lineage(8)]: "x" });
+    renderTree(1, { [lineage(1)]: SAND, [lineage(14)]: GREEN, [GONE]: NAVY, [lineage(8)]: "x" });
     expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: SAND, color: "#000000" });
     // « Poste de commande » kept no colour of the contract: the default one.
     expect(box(/^8 Poste/).style.backgroundColor).toBe("");
@@ -362,7 +387,7 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
             colors: {
               [lineage(1)]: SAND,
               [lineage(14)]: GREEN,
-              [gone]: NAVY,
+              [GONE]: NAVY,
               [lineage(19)]: NAVY,
             },
           },
@@ -419,18 +444,95 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
     );
   });
 
-  it("refuses a two hundred and first coloured task, says it, and changes nothing", async () => {
+  it("writes a two hundred and first coloured task, and takes the colours the service answers it keeps, from which the next gesture starts [US-5500]", async () => {
     const user = userEvent.setup();
-    const id = (n: number) => `01926f3a-7c00-7000-8000-${String(n).padStart(12, "0")}`;
-    renderTree(2, Object.fromEntries(Array.from({ length: 200 }, (_, n) => [id(n + 1), NAVY])));
+    renderTree(2, TWO_HUNDRED);
+    await user.click(box(/^19 Installation/));
+    await colour(user, "Vert");
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([{ colors: { ...TWO_HUNDRED, [lineage(19)]: GREEN } }]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    // The answer is the example of the contract: the colours it keeps are those the tree shows.
+    await waitFor(() => {
+      expect(box(/^8 Poste/)).toHaveStyle({ backgroundColor: ANSWERED[lineage(8)] });
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.click(box(/^14 Retard/));
+    await colour(user, "Bleu marine");
+    await waitFor(
+      () => {
+        expect(recorded().slice(1)).toEqual([{ colors: { ...ANSWERED, [lineage(14)]: NAVY } }]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  it("says how many colours a tree keeps when the service refuses one more, goes back to those accepted, and no longer says it given [US-5500]", async () => {
+    const user = userEvent.setup();
+    server.client = fakeClient({
+      "PATCH /me/preferences": {
+        problem: {
+          code: "VALIDATION_FAILED",
+          status: 422,
+          fields: [
+            {
+              pointer: `/task_trees/${PROJECT_ID}/colors`,
+              code: "VALUE_TOO_LONG",
+              params: { max_length: 200 },
+            },
+          ],
+        },
+      },
+    });
+    renderTree(2, { ...TWO_HUNDRED, [lineage(8)]: SAND });
     await user.click(box(/^1 Études/));
     await colour(user, "Vert");
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Une arborescence garde la couleur de 200 tâches au plus : rien n’a changé.",
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: GREEN });
+    expect(screen.getByRole("status")).toHaveTextContent("1 élément a pris cette couleur.");
+    expect(await screen.findByRole("alert", {}, { timeout: WRITE_DELAY * 4 })).toHaveTextContent(
+      "Une arborescence garde la couleur de 200 tâches au plus : les dernières couleurs données " +
+        "n’ont pas été gardées.",
     );
     expect(box(/^1 Études/).style.backgroundColor).toBe("");
-    await new Promise((resolve) => setTimeout(resolve, WRITE_DELAY * 2));
-    expect(recorded()).toEqual([]);
+    expect(box(/^8 Poste/)).toHaveStyle({ backgroundColor: SAND });
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("keeps saying a colour given, and shows it, when its write is lost once it left: it may have been done [US-5500]", async () => {
+    const user = userEvent.setup();
+    // The connection is lost once the request left, as undici says it: the client marks it sent.
+    const cause = Object.assign(new Error("socket"), { code: "UND_ERR_SOCKET" });
+    server.client = Object.assign(
+      createApiClient({
+        address: "http://fake.invalid",
+        fetch: () => Promise.reject(new TypeError("fetch failed", { cause })),
+      }),
+      { calls: [] },
+    );
+    renderTree();
+    await user.click(box(/^1 Études/));
+    await colour(user, "Vert");
+    await screen.findByRole("alert", {}, { timeout: WRITE_DELAY * 4 });
+    // The write is told as one that may have been done, not as a refusal.
+    expect(router.refresh).toHaveBeenCalled();
+    expect(screen.getByText("1 élément a pris cette couleur.")).toBeInTheDocument();
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: GREEN });
+  });
+
+  it("keeps saying the selection made since, when the colour given before is refused [US-5500]", async () => {
+    const user = userEvent.setup();
+    server.client = fakeClient({
+      "PATCH /me/preferences": { problem: { code: "VALIDATION_FAILED", status: 422 } },
+    });
+    renderTree();
+    await user.click(box(/^1 Études/));
+    await colour(user, "Vert");
+    await user.click(box(/^8 Poste/));
+    await screen.findByRole("alert", {}, { timeout: WRITE_DELAY * 4 });
+    expect(screen.getByRole("status")).toHaveTextContent("1 élément sélectionné.");
   });
 
   it("says a refusal of the service, and the colour refused leaves the screen", async () => {
@@ -492,10 +594,9 @@ describe("the tree of a page read anew [US-4820]", () => {
     expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: "#dc2626" });
     await waitFor(
       () => {
-        expect(recorded()).toHaveLength(1);
+        expect(recorded()).toEqual([{ colors: { [lineage(1)]: "#dc2626" } }]);
       },
       { timeout: WRITE_DELAY * 4 },
     );
-    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: "#dc2626" });
   });
 });

@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 from uuid import UUID, uuid4
 
 import pytest
-from access_rows import account, role
+from access_rows import account, cited, role
 from project_rows import insert_project
 from realm import KEY, TestRealm
 from sqlalchemy import event, text, update
@@ -207,11 +207,7 @@ def test_an_inscription_is_read_as_it_was_written_by_its_codes_and_its_data(
     assert attribution == {
         "audit_event_id": str(identifiers[1]),
         "occurred_at": "2026-09-01T09:00:00Z",
-        "actor": {
-            "kind": "user",
-            "user_id": str(CLAIRE.user_id),
-            "display_name": "Claire Martin",
-        },
+        "actor": cited(CLAIRE.user_id, "Claire Martin"),
         "action": "user_access_roles_set",
         "object": {
             "kind": "user",

@@ -364,6 +364,8 @@ def test_the_documentation_names_the_mail_server_the_authority_and_the_time_serv
     for named in (
         "WATERFALL_ALERT_SMTP_HOST",
         "alertmanager.smtp",
+        "WATERFALL_KEYCLOAK_SMTP_HOST",
+        "keycloak.smtp",
         "WF-ADM-0140",
         "WATERFALL_AUTHORITY_DIRECTORY",
         "transport.authority",

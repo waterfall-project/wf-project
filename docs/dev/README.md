@@ -84,8 +84,11 @@ exported as for `make service-up`) and mounts `fixtures/api/` and `fixtures/witn
 (`fixtures/witness/portfolio/`) is read beside the examples; the platform must be started and
 bootstrapped (`make service-install`), for the command does not write what the bootstrap writes —
 the row of the installation, the common settings, the units, the mapping, the default calendar and
-the provision —, it sets what the bootstrap laid. The tests do likewise, once a run, on a template
-database (`backend/tests/witness_template.py`): they first install what the bootstrap writes, then
+the provision —, it sets what the bootstrap laid. On an installation not bootstrapped,
+`load-witness` refuses before it writes anything, under `INSTALLATION_NOT_BOOTSTRAPPED` and ending
+3, and `make service-witness` names `make service-install`; `load-reference` and `load-branches`,
+which load the witness first, refuse likewise, each under its own name. The tests first install what
+the bootstrap writes, once a run, on a template database (`backend/tests/witness_template.py`), then
 run the command; the `witness` fixture gives each test a copy of that database.
 `backend/tests/test_witness.py` tries the witness whole: its volumes, two new platforms loaded
 identical, a second run that writes nothing, the dates and authors of the platform, the stop, saying
@@ -190,6 +193,9 @@ history whose lines would have no month; a history that asks fewer revisions or 
 witness holds writes nothing, and says so on the error output (`warning: …`), as `load-reference`
 does. A resumption on a PRJ-001 whose revisions marked beyond the witness's do not bear the names of
 the first months of the history is refused. `make service-reference` loads the set on the started and bootstrapped service platform
+— `make service-up` then `make service-install`, which the target does not run: on an installation
+not bootstrapped, `load-reference` refuses before it writes anything, under
+`INSTALLATION_NOT_BOOTSTRAPPED` and ending 3, and the target names `make service-install` —
 (`REFERENCE_PROJECTS`, `REFERENCE_REVISIONS`, `REFERENCE_COST_LINES` for less, for a trial for
 instance), `make service-reference-check` verifies it; both run the service `witness` of the service
 Compose under another command.
@@ -551,8 +557,11 @@ the result of a task is: a PNG or a JPEG only, in the private cache of the brows
 its `ETag` and the 304 relayed; without a session, without an avatar or of another type, 404.
 `AccountAvatar` (`frontend/src/components/account/account-avatar.tsx`) shows it wherever an
 account is cited — the account menu, the users table, the contributors of a project, the avatar
-screen —, its address named by the version of the avatar (`?v=`), and the initials without it
-(US-4600).
+screen, and, before the name that `AvatarName` and `ActorAccount` (`avatar-name.tsx`) set, the
+author of a write in the journal of audit, in the history of the states of a project, the reviews of
+a risk, the journal of the imports of actual costs and the audit columns of the accounts and the
+access roles (US-5490) —, its address named by the version of the avatar (`?v=`), and the initials
+without it (US-4600).
 
 ### The name of an account
 
@@ -626,8 +635,9 @@ whole address; an unknown `state`, already used or too old, starts the sign-in a
 the realm refuses — an error on return, a refused code, a wrong nonce — leads to the home page
 without a session, never to `/login`, which the Keycloak session would loop, and leaves a short
 cookie (`__Host-wf_sign_in_refused`, a few minutes, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`) that a
-successful sign-in forgets (#2914). Keycloak or Redis unreachable, or Keycloak mute beyond the
-timeout, `/login` and `/auth/callback` lead to `/login/unavailable`, forgetting the
+successful sign-in forgets (#2914). Keycloak or Redis unreachable, Keycloak mute beyond the
+timeout, or answering the exchange of the code by a server error (5xx, judged by its status alone,
+#7458), `/login` and `/auth/callback` lead to `/login/unavailable`, forgetting the
 `__Host-wf_session` cookie — the page would otherwise re-read Redis for it —, which says the service
 is unreachable and offers to start again towards the target screen, never a bare 500 error (#687).
 `/login` also clears the `__Host-wf_session` cookie: the sign-out leads there without touching it
@@ -636,12 +646,17 @@ is unreachable and offers to start again towards the target screen, never a bare
 each request, it reads the session from the cookie and refreshes an access token that expires in
 less than thirty seconds, under a Redis lock per session that lives twice the timeout of a request
 to the realm (`REFRESH_TIMEOUT`, five seconds), so that two requests never present the same
-refresh token. A refresh that fails once sent — refused, no response within this timeout, the
-connection cut during the response, a proxy answering in its place — closes the session: Keycloak
-may have taken the token, which is never presented twice (#687). Only a request that could not
-leave (Keycloak unreachable: connection refused, unknown host or out of reach, certificate
-refused) does not close it: the access token serves as long as it lives, then the request is the
-service unreachable (`Unreachable`), which the screen says as such. Redis unreachable during an
+refresh token together. A refresh that is refused (4xx), sent and left without a response — the
+timeout passed, the connection cut —, or answered by what is not the response of a realm — a 200
+that is an HTML page or carries no refresh token, a redirect —, closes the session: Keycloak may
+have taken the token, which is not presented again (#687). Two failures do not close it
+(`RealmUnreachable`): a request that
+could not leave (Keycloak unreachable: connection refused, unknown host or out of reach, certificate
+refused), and a response that is a server error (5xx), from Keycloak or a proxy, judged by its
+status alone (#7378). The access token then serves as long as it lives, after which the request is
+the service unreachable (`Unreachable`), which the screen says as such, and the next request tries
+again; had Keycloak taken the token before it failed, it refuses it this time, and the session
+closes. Redis unreachable during an
 ordinary request is the same, a component of the platform out of reach (WF-EXP-0040):
 `requestBearer` turns the `StoreUnreachable` of the store into `Unreachable`, and the screen says
 the service is unreachable, never an unexpected error (#861). When the session the cookie names no
@@ -3601,7 +3616,10 @@ remaining-to-commit grid and the Kanban (US-1640, which removes `MockupNotice` f
 EP-08, the risks (US-2640, which removes `MockupNotice`); a success there is what the service kept,
 read anew. Against the fake back, the timelines screen draws the
 whole volume Prism renders for `listNodes`, whatever the timeline: the paths of the frieze and of
-the focus judge only the layout there, and their selection is proven against the service.
+the focus judge only the layout there, and their selection is proven against the service. The task
+tree takes from the answer the colours the account keeps (US-5500): in the mock-up, a colour given
+leaves the screen after the pause, the example keeping none, and the status region keeps its
+sentence, which announces the colour given.
 
 _Checks_: `make lint-openapi` (examples conforming to the schemas, volumes included),
 `make mock-data-up-to-date` (the versioned volumes are those the tool writes, in the
@@ -3615,7 +3633,7 @@ its side; a failure of the chain is therefore reproduced by the same command.
 
 | Command                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `make check BASE=origin/epic/EP-nn`                                     | the checks of what the change touches, uncommitted files included: to run before pushing. The local tier does not pay every family for a path of `shared` (`tools/paths.toml`): it wakes only `check-repo-tools` and the families of the other paths, says so on the error output, and leaves the rest to the CI, whose selection does not change; `make check CHECK_SHARED=all BASE=…` keeps the whole local tier (US-5160d) |
+| `make check BASE=origin/epic/EP-nn`                                     | the checks of what the change touches, uncommitted files included: to run before pushing. The local tier does not pay every family for a path of `shared` (`tools/paths.toml`): it wakes only `check-repo-tools` and the families of the other paths, says so on the error output, and leaves the rest to the CI, whose selection does not change; a family whose declaration changes wakes here too; `make check CHECK_SHARED=all BASE=…` keeps the whole local tier (US-5160d) |
 | `make check-all`                                                        | every family of checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `make check-<famille>`                                                  | one family: `repo`, `spec`, `contract`, `back`, `front`, `front-image`, `roadmap`, `keycloak`, `service`, `production`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `make changes BASE=…`                                                 | the families a change touches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -3658,16 +3676,16 @@ its side; a failure of the chain is therefore reproduced by the same command.
 | `make images`                                                           | builds the three images the chain publishes — `wf-project-frontend`, `wf-project-backend`, `wf-project-keycloak` —, each the `production` stage of its Dockerfile, under `ghcr.io/waterfall-project/<image>`, tagged by the commit (its whole digest), by the branch shaped as a tag (`epic/EP-03` gives `epic-EP-03`) and, on `main`, by the version of the distribution of the back (`backend/pyproject.toml`), which the front carries too, once only and for the three together: the version tag is immutable; the branch and the commit are those of the repository, unless `IMAGE_BRANCH` and `IMAGE_COMMIT` name them; `PUSH=yes` publishes them under the tags of the commit and of the branch — the version is set after the paths of the version, `make release-version` —, from `main` or an `epic/…` branch only, from a clean repository at the named commit, once the three are built and searched (`wftools.images`, « The chain »); with `WATERFALL_KEYCLOAK_LOADED=1`, the image of Keycloak loaded by `make load-keycloak` is given these tags instead of being built, without its labels, `PUSH=yes` is refused, and nothing is built if `WATERFALL_KEYCLOAK_IMAGE` is empty or Docker does not hold the image                                                                                                                                                                                                                                                                 |
 | `make prerendered-front`                                                | reads the manifest the last production build of the front wrote (`frontend/.next/prerender-manifest.json`) and asserts that it prerendered only `/_global-error` and `/icon.svg`, without Docker: the `front` family chains it after `build-front` at the fast tier, after the paths at the full tier (`wftools.frontimage --manifest`, « The chain »)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `make check-front-image`                                                | the `front-image` family: builds the `production` stage of the front (`frontend/Dockerfile`), starts it, and asserts that `/` answers with the settings of the `front` service of the production Compose, that the front stops without each of the variables it cannot do without, naming it (#825), that `WATERFALL_AUTH=mock` without `WATERFALL_E2E` is refused, and that `next build` prerendered only `/_global-error` and `/icon.svg` (`wftools.frontimage`, « The chain »)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `make production-trial`                                                 | starts the production platform (`deploy/compose/compose.prod.yaml`, US-0430) on the images of the tag `WATERFALL_IMAGE_TAG` — the commit of the repository by default —, under a local name (`WATERFALL_DOMAIN`, `waterfall.localhost` by default, with `compose.prod.local.yaml`), bootstraps it, asserts the liveness probe of the API, that the owner of the tables, `waterfall`, is not a superuser, the redirect from HTTP to the same page on the published address, port included, Caddy's headers in HTTPS, HSTS first, that Keycloak's console and the `master` realm answer 404, and that the first administrator sets their password through the link, signs in through the front and Keycloak and that the front names them; with `WATERFALL_TRIAL_RESTORATION=1`, a backup then its restoration requested through the API, the restoration followed through the liveness probe until `ok` (`wftools.restoration_trial`, US-0440, #948), which the chain requests (`production.yml`, `images.yml`); then removes it with its volumes (`wftools.production`); its secrets come from the environment, as `deploy/compose/production.env.example` names them; its Compose project is `WATERFALL_PRODUCTION_PROJECT` (`waterfall-production-trial`) |
+| `make production-trial`                                                 | starts the production platform (`deploy/compose/compose.prod.yaml`, US-0430) on the images of the tag `WATERFALL_IMAGE_TAG` — the commit of the repository by default —, under a local name (`WATERFALL_DOMAIN`, `waterfall.localhost` by default, with `compose.prod.local.yaml`), bootstraps it, asserts the liveness probe of the API, that the owner of the tables, `waterfall`, is not a superuser, the redirect from HTTP to the same page on the published address, port included, Caddy's headers in HTTPS, HSTS first, that Keycloak's console and the `master` realm answer 404, and that the first administrator sets their password through the link, signs in through the front and Keycloak and that the front names them; with `WATERFALL_TRIAL_RESTORATION=1`, a backup then its restoration requested through the API, the restoration followed through the liveness probe until `ok` (`wftools.restoration_trial`, US-0440, #948), which the chain requests (`production.yml`, `images.yml`); with `WATERFALL_TRIAL_IPV6=1`, which the chain also requests and which needs `sudo` without a password, restarts the platform without its isolation, has a connection refused there that comes in IPv6 from another address than the loopback, and reads that address in Keycloak's event (`wftools.productionipv6`, US-5600); then removes it with its volumes (`wftools.production`); its secrets come from the environment, as `deploy/compose/production.env.example` names them; its Compose project is `WATERFALL_PRODUCTION_PROJECT` (`waterfall-production-trial`) |
 | `make check-production`                                                 | the `production` family, at the full tier only: `make images`, without a push, then `make production-trial` on these images; the chain loads that of Keycloak there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `make kube-tools` | downloads Helm, kind, kubectl, promtool, amtool and alertmanager — those of the releases of Prometheus and of Alertmanager the platform runs, by which the tests of the chart play its rules of alert and check its configuration (US-2880), the first some 100 MB; the trials of the notification start the `alertmanager` server (`tools/tests/test_notificationlive.py`) — at the versions and digests `wftools.kubetools` pins — PyPI does not hold them as it holds actionlint, hadolint and shellcheck —, and keeps them under `~/.cache/waterfall/bin` (`XDG_CACHE_HOME`), one folder per version, shared by the worktrees; a download of another digest is refused (US-2800) |
 | `make lint-chart` | checks the chart (`deploy/helm/waterfall`) by `helm lint --strict`, with the values of the chain (`wftools.chart`, US-2800) |
 | `make test-chart` | renders the chart by Helm and asserts what its objects say, against the production Compose: the distinct deployments, the API and the worker multiplied by a value, the services, the ingress, the secret and the volumes, the hooks, the CronJobs, the same images and the same files, `HOSTNAME` set for the front (#826); the tests of the marker `chart`, which `make test-tools` leaves out |
 | `make chart-trial` | installs the chart on a throwaway kind cluster, `WATERFALL_CHART_CLUSTER` (`waterfall-chart-s<slot>`), with Traefik for the ingress, from the images of the tag `WATERFALL_IMAGE_TAG` — the commit by default, `make images` first —, under `waterfall.localhost` on a free port of the loopback; asserts that the installation succeeds, its hooks included — migrations, realm, bootstrap —, that the liveness probe of the API answers and that the first administrator signs in, by the functions of `wftools.production`, then deletes the cluster (`wftools.charttrial`); a heavy run, which waits for its turn |
-| `make chart-upgrade` | upgrades the chart under load, on a throwaway kind cluster of its own (`waterfall-upgrade-s<slot>`): installs the version N — the last published version that carries the chart, or else `BASE` or its nearest first parent whose images are published, its chart extracted from the commit; N must have its migrations as a prefix of the branch's, else the nearest first parent that does, else the trial is not executed —, upgrades it to the branch (images of `WATERFALL_IMAGE_TAG`, `make images` first), rolls back to N, then upgrades again; under requests of the first administrator none of which may fail, but the refusals of PostgreSQL or Redis while a passage that changes its image replaces its pod (`wftools.chartreplacement`, US-4860), asserts the migrations before the instances, no pod of PostgreSQL, Redis or the storage restarted, the rollback on the schema of N+1 and no migration run twice; without a base that carries the chart, declares itself not executed (`wftools.chartupgrade`, US-2850); a heavy run |
+| `make chart-upgrade` | upgrades the chart under load, on a throwaway kind cluster of its own (`waterfall-upgrade-s<slot>`): installs the version N — the last published version that carries the chart, or else `BASE` or its nearest first parent whose images are published, its chart extracted from the commit; N must have its migrations as a prefix of the branch's, else the nearest first parent that does, else the trial is not executed —, upgrades it to the branch (images of `WATERFALL_IMAGE_TAG`, `make images` first), rolls back to N, then upgrades again; under requests of the first administrator none of which may fail, but the refusals of PostgreSQL or Redis while a passage that changes its image replaces its pod (`wftools.chartreplacement`, US-4860) and what an entry of `tools/upgrade-known.toml` admits for the version that announces it (`wftools.upgradeknown`, US-5110, US-5510; where the entry of Redis holds, it alone judges the refusals of the cache), asserts the migrations before the instances, no pod of PostgreSQL, Redis or the storage restarted, the rollback on the schema of N+1 and no migration run twice; without a base that carries the chart, declares itself not executed (`wftools.chartupgrade`, US-2850); a heavy run |
 | `make check-chart` | the `chart` family: `lint-chart` and `test-chart` at every tier; at the full tier, `make images`, without a push, then `make chart-trial` and `make chart-upgrade`; the chain loads the image of Keycloak there |
 | `make migrations-tests` | runs the tests of the back of the last published version, extracted from its tag, on the schema of the migrations of the branch, its own tests of migrations left out (`wftools.migrationtests`, US-2850), judged against the known failures of `tools/migrations-known.toml`; `SHARD=i/N` runs one part of them; a heavy run, on the services of the tests of the back; without a published version, declares itself not executed |
-| `make migrations-backup` | starts the production Compose of the last published version from its images, under a project of the slot that publishes no port, bootstraps it, loads its witness and has it take a backup (`EARLIER_BACKUP`, `wftools.migrationbackup`), then restores it and migrates it by the branch (`backend/tests/test_earlier_backup.py`): no row lost, the rows of its marked revisions unchanged (US-2850), judged against the known failures; a heavy run, on the services of the tests of the back |
+| `make migrations-backup` | starts the production Compose of the last published version from its images, under a project of the slot that publishes no port, bootstraps it, loads its witness and has it take a backup (`EARLIER_BACKUP`, `wftools.migrationbackup`) — the digests of its images are read in the asset `digests.env` of its publication, by `gh`, installed and authenticated (or `GH_TOKEN`) —, then restores it and migrates it by the branch (`backend/tests/test_earlier_backup.py`): no row lost, the rows of its marked revisions unchanged (US-2850), judged against the known failures; a heavy run, on the services of the tests of the back |
 | `make check-migrations` | the `migrations` family, at the full tier only: `make migrations-tests` then `make migrations-backup`, each judged against the known failures of `tools/migrations-known.toml` |
 | `make mirror`                                                           | checks that ghcr.io holds, by their digest, the images of Docker Hub the files name behind the mirror; `PUSH=yes` copies those that are missing (`wftools.mirror`, « The chain »)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `make mirror-sync`                                                      | copies the manifest of the images of Docker Hub, `deploy/images/Dockerfile`, which Dependabot follows, into the `Dockerfile`s, the Compose files and the workflows, tag and digest, without touching the prefix of the mirror, YAML anchors included; run again, it changes nothing; fails naming what the copy does not settle (an image absent from the manifest, a manifest line nothing uses or malformed; `wftools.mirror sync`, « The chain »)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -3885,7 +3903,11 @@ through `gh`, and touches nothing else: `LOT=<identifier>` (`US-1080` for a stor
 `US-1120/L2` for a lot of a story that has several) with `STATE`, `PR` or `MODEL`, only those given
 changing; `US=<identifier> STATUS=…`; `FINDING=<n> ATTACHED=… DECISION=…`, which adds the finding
 (the title of its issue without the `[EP-nn]`, `à trancher` in bold), changes it where it is, or
-removes it when its issue is closed. The lot cut at the request of the reviewer is written by it
+removes it when its issue is closed. `FINDING=<n> REMOVE=1` removes its row, its issue closed or
+not, without reading that issue; a table with no row left keeps its header, where the next finding is
+added. `REMOVE` takes `1` only, goes with `FINDING` alone, with no other variable (`ATTACHED`,
+`DECISION`, `STATE`…), and a finding the table does not have is refused, the body unchanged. The lot
+cut at the request of the reviewer is written by it
 too, never by hand: `LOT=<identifier> DEPENDS=<list>` replaces the cell « Dépend de »;
 `LOT=<identifier> NOT_WITH=<list>` replaces the cell « Pas avec » of that lot, and of no other: the
 symmetry of the column (README of the roadmap, « Suivi sur GitHub ») is declared by one call for
@@ -3962,7 +3984,8 @@ coverage of the back and the front, `make test-tools`, the production build of t
 end-to-end paths —, whatever the repository or the worktree. This environment variable, set in the
 profile of the user, is an integer from 1 to 9; absent, it is 1; any other value is refused, and
 said. The admission is `tools/src/wftools/slots.py run --heavy -- <command>` (standard library
-alone, and `heavyturns.py` beside it, which takes the turns; run by `python3` without `uv`, through
+alone, and beside it `heavyturns.py`, which takes the turns, and `signalwait.py`, which waits
+without losing a signal; run by `python3` without `uv`, through
 `tools/src/wftools/launch.py slots`: under a `python3` older than 3.14, the launcher says that the
 tool did not run and which version it expects, and the Makefile relays that message instead of
 refusing `WATERFALL_SLOTS`, US-2450), which the Makefile puts before every heavy run: it takes the
@@ -4220,8 +4243,15 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   `keycloak.yml` puts the image of Keycloak to the proof on the service platform, its
   realm applied (`make check-keycloak`), at both tiers: in the fast tier it builds it, in the full
   tier it loads the one of the `keycloak-image` job of `ci.yml`, which it waits for and the paths
-  against the service, `chart` and `production` share, asking nothing of Maven Central (#7262, #7273); if that job fails,
-  `keycloak / check`, `chart` and `production` are skipped and `gate` is red. The `keycloak` family wakes on
+  against the service, `chart` and `production` share, asking nothing of Maven Central (#7262,
+  #7273); that job sends its artifact again, once, when the upload fails, under the name
+  `keycloak-image-retry`, which the following jobs then load (#7514); if that job fails,
+  `keycloak / check`, `service / paths`, `chart` and `production` are skipped and `gate` is red.
+  The `keycloak-image` and `front-build` artifacts are kept for one day only (`retention-days: 1`):
+  past 24 hours they no longer exist, re-running only the failed jobs that load them —
+  `service / paths`, `keycloak / check`, `chart / check`, `production / trial` for the image,
+  `e2e / paths`, `e2e / measure`, `e2e / browsers`, `service / paths` for the build of the front —
+  fails at their download, and the whole run is re-run (#7327, #7374). The `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of
   the back, of which its tests serve the API, and on the contract, against which they confront its
   responses (#671); on failure, the job prints the logs of Keycloak (`make service-logs`).
@@ -4413,12 +4443,13 @@ proof against the last published version — the highest tag `vX.Y.Z` the commit
 chart —, at the full tier only, on a runner of its own: `make migrations-tests` extracts the back of
 its tag, lays the migrations of the branch over it, leaves out its own tests of migrations and runs
 its tests on the schema so migrated (`wftools.migrationtests`); `make migrations-backup` starts its
-production Compose from its published images, bootstraps it, loads its witness, has it take a
-backup, then the branch restores it and migrates it, and asserts that no row is lost and that the
-rows of its marked revisions — amounts and kept indicators — are unchanged
+production Compose from its published images — their digests read in the asset `digests.env` of its
+publication by `gh`, installed and authenticated (or `GH_TOKEN`) —, bootstraps it, loads its
+witness, has it take a backup, then the branch restores it and migrates it, and asserts that no row
+is lost and that the rows of its marked revisions — amounts and kept indicators — are unchanged
 (`wftools.migrationbackup`, `backend/tests/test_earlier_backup.py`). Only the migrations and its own
 tools wake it; without a published version, it declares itself not executed. The tests of the
-version run in three parts (`SHARD=i/N`), each on a runner, and the backup on another: the gate
+version run in nine parts (`SHARD=i/N`), each on a runner, and the backup on another: the gate
 counts each job of the matrix, as those of the e2e.
 
 An incompatibility already found does not stop the queue (decision of 2026-11-27, #4961). Each
@@ -4445,14 +4476,23 @@ entry is written from them.
 The families, the paths that wake them, the generated paths and those of the tests are
 declared in `tools/paths.toml`, and nowhere else. A path of `shared` — the
 Makefile, `ci.yml`, the declaration itself and the code that reads it — wakes every
-family. The rest of the tools wakes the families that use them: each names among its
-paths its workflow, the local actions it takes and the modules of `wftools` its
-checks run. `tools/tests/test_families.py` holds them against the Makefile, the workflows
-and the Playwright harness, imports included: a module run by a family without
-waking it makes `make check-repo-tools` fail. The `repo` family, which runs on every change,
+family. The declaration is judged by what changes in it (US-5580): compared with the one at the merge
+base, it wakes only the families whose table changes, and `tools`, whose tests hold it; when
+`generated` changes, the families whose checks read it are added, `repo`, `tools` and `contract`,
+which `tools/tests/test_generated_readers.py` finds in the code. It wakes them
+all when `shared` or a common rule (`tests`, `exceptions`) changes, when a family is gone
+or renamed, and when the earlier declaration is absent or no longer reads. A comment, or the order of
+the paths of a family or of `shared`, wakes only `tools`, and `repo`, which always runs; the order in
+`tests` and `exceptions` does count, and wakes every family, and in `generated`, its three readers.
+The rest of the tools wakes the families that use them: each names among its paths its workflow, the local actions it takes, the modules of `wftools` its checks run,
+the thresholds, the tolerances and the rules they read, and the files its tests compare.
+`tools/tests/test_families.py` holds them against the Makefile, the workflows and the
+Playwright harness, imports included: a module run by a family, or a file of thresholds or of a test it
+reads, that does not wake it makes `make check-repo-tools` fail. The `repo` family, which runs on every change,
 holds only the checks of a few seconds (`make check-repo`); the `tools` family tests every tool
-(`make check-repo-tools`), when what they are made of or what their tests read changes: a change
-of the roadmap or of a guide alone does not wake it.
+(`make check-repo-tools`), when what they are made of or what their tests read changes, the
+directories they go through included (`docs/dev/`, `docs/exploitation/`, `backend/tests/`): a change
+of the roadmap alone does not wake it.
 
 Two tiers: the fast one at each push on a pull request (`pull_request`), the full one
 in the merge queue (`merge_group`), on the result of the merge, before it is
@@ -5034,13 +5074,16 @@ titles of `it(` and `test(` are read, and a form of call that the report does no
 fail, naming the file and the line.
 
 _Checks_: `make requirements` reads the citations in the test files, without running them, and
-publishes the report — each F0 requirement with the tests that cover it and their family, the one
+writes the report — each F0 requirement with the tests that cover it and their family, the one
 `tools/paths.toml` declares for their path in its `[tests]` table: end to end against the service
 (`frontend/e2e/service/**`, which takes precedence over the other paths), end to end
 (`frontend/e2e/**`, which takes precedence over the rest of `frontend/`), front, back, keycloak (the
-JUnit tests of the extension, which cite no requirement), tools — in the summary of the chain's job;
-a citation of an unknown identifier, or of a revision index the document has moved past, makes it
-fail. The tests of the front cite requirements that other epics close, by the sentence of the Vérif
+JUnit tests of the extension, which cite no requirement), tools — in `.build/coverage.md`, which the
+chain keeps as the artifact `coverage-matrix` of the job `repo / check`; the summary of the job takes
+the totals and the gaps alone — F0 requirements not covered or covered by the front alone, records of
+acceptance out of date or awaited, requirements only tests not run cite, faulty citations —, GitHub
+refusing whole a summary over 1024k. A citation of an unknown identifier, or of a revision index the
+document has moved past, makes the report fail. The tests of the front cite requirements that other epics close, by the sentence of the Vérif
 they exercise; a requirement that only the front and the end-to-end tests cite, and that an epic
 closes without having `front` as its only family — according to the « Exigences réalisées » table of
 the roadmap and the `famille` field of its front matter —, is counted apart, « covered by the front
@@ -6445,8 +6488,12 @@ its parameters, never a sentence.
 
 ## Translation keys
 
-The texts of the interface live in two twin catalogues, which next-intl reads:
-`frontend/messages/fr.json`, the reference, and `frontend/messages/en.json`. The language
+The texts of the interface live in two twin catalogues, which next-intl reads: French, the
+reference, and English. Each is written in two files of `frontend/messages/`, `<language>.json` and
+`enums.<language>.json`, which alone holds the namespace `enums`, and alone is read by the tests of
+the back (US-5580); `frontend/src/i18n/catalogues.ts` assembles them, and
+`frontend/e2e/catalogue.ts` for the paths. A test that walks a catalogue takes it from there: one
+file read alone has only a part of the texts. The language
 does not appear in the address — a shared link opens for everyone in their own
 (WF-INTF-0170) —: the server resolves it at every request (`frontend/src/i18n/request.ts`),
 from the preference of the account if it is `fr` or `en`, otherwise the first offered language
@@ -6486,7 +6533,8 @@ language is chosen.
   of a permission is text without an argument. French follows its typography: a non-breaking space
   before the colon, a thin non-breaking space before the semicolon and the exclamation and question
   marks, a typographic apostrophe; English follows British spelling.
-- **Adding a key** means writing it in both catalogues, at the same place, and reading it through
+- **Adding a key** means writing it in both catalogues, at the same place — in
+  `enums.<language>.json` if it is under `enums` —, and reading it through
   `useTranslations` — client component, or server component without `await` — or through
   `createTranslator` and `requestLanguage()` in an asynchronous server component. A value added to
   an enumeration of the contract adds its key in the same change.
@@ -6531,9 +6579,13 @@ contract it has just bundled (`wftools.catalogs`) — the two catalogues have th
 keys, each value is a non-empty text, each enumeration value, each error code
 and each permission of the contract has its own, and no key under `enums`, `errors` or
 `permissions` survives the value the contract has removed; a text uses the same
-ICU arguments as that of the French catalogue, a key is written only once per file, and
-no enumeration is written inline, apart from `sort_by` and the probes. It requires at least
-two catalogues, and names each key that is missing and the catalogue that carries it; `make
+ICU arguments as that of the French catalogue, a key is written only once per file, a namespace is
+written in only one of the two files of a language — the assembly would keep only that of the
+second —, and no enumeration is written inline, apart from `sort_by` and the probes. It reads the
+four files, assembled by language as the front does, requires at least two catalogues, and names
+each key that is missing, the file it is missing from and the one that carries it; `make test-tools`
+(`tools/tests/test_front_messages.py`) holds that the tests of the back read, of the messages of the front,
+only the files `enums.<language>.json`, and that `back` wakes on them alone; `make
 test-front` plays `frontend/src/i18n/client-namespaces.test.ts`, which takes the census, by the parser of
 TypeScript, of the namespaces the modules of the browser read (those `"use client"` and all they
 import, except a module of server actions, `"use server"`, of which the browser gets references

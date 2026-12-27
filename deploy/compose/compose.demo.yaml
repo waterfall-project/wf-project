@@ -37,7 +37,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
-    networks: [default, inner]
+    networks: [door, inner]
 
   front:
     <<: *hardened
@@ -88,6 +88,12 @@ services:
       retries: 30
 
 networks:
+  # Where Caddy receives the visitors, and its way out: it alone joins it, in IPv4 and in IPv6, as
+  # the door of compose.prod.yaml, which says why (US-5600): without IPv6 here, every visitor in IPv6
+  # is seen under the gateway of Docker, which the ban of README.md would then aim at.
+  # WATERFALL_IPV6=false for a Docker older than 27.0, which could not make the network.
+  door:
+    enable_ipv6: ${WATERFALL_IPV6:-true}
   # The front and the fake back reach nothing but each other and Caddy: no way out, no way in.
   inner:
     internal: true

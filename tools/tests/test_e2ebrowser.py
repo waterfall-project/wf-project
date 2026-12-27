@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import yaml
 
-from wftools import REPOSITORY
+from wftools import REPOSITORY, e2eimage
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -56,6 +56,17 @@ PROBE = """{lines}
 E2E_IMAGE = image
 probe: ; @cd . && {{ $(e2e-browser) $(COMMAND); }}
 """
+
+
+def environment_of_a_server(**given: str) -> dict[str, str]:
+    """Return the environment of a play of e2e-run-server: of a version, only what is given.
+
+    The code reads E2E_RELEASE_*: those a shell exports would turn any play into one of a version.
+    """
+    inherited = {
+        name: value for name, value in os.environ.items() if not name.startswith("E2E_RELEASE_")
+    }
+    return {**inherited, **given}
 
 
 def free_port() -> int:
@@ -212,7 +223,7 @@ def test_node_hands_the_path_to_playwrights_command_line_and_not_to_its_own_argu
     subprocess.run(
         [node, "-e", code.group(1), "run-server", "--host", "127.0.0.1", "--port", "1", "--unsafe"],
         cwd=tmp_path,
-        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        env=environment_of_a_server(E2E_BROWSER_PATH=drawn),
         check=True,
         timeout=60,
     )
@@ -229,6 +240,59 @@ def test_node_hands_the_path_to_playwrights_command_line_and_not_to_its_own_argu
         f"/{drawn}",
     ]
     assert drawn not in " ".join(seen["started"])
+
+
+@pytest.mark.story("US-5530")
+@pytest.mark.parametrize("part", ["release", "service"])
+def test_the_server_resolves_the_door_of_a_version_where_the_browser_does_and_no_other_name(
+    tmp_path: Path, part: str
+) -> None:
+    """#7342: `context.request` leaves from this server, whose system may not know the name.
+
+    The code of the Makefile, played by Node against a stand-in of Playwright's cli.js that asks for
+    names as Playwright does. `.invalid` is resolved nowhere (RFC 2606).
+    """
+    node = shutil.which("node")
+    assert node is not None, "Node is the chain's"
+    cli = tmp_path / "node_modules" / "@playwright" / "test" / "cli.js"
+    cli.parent.mkdir(parents=True)
+    cli.write_text(
+        "const { lookup } = require('dns').promises;"
+        " const asked = (name) => lookup(name, { all: true, family: 4 })"
+        ".then(([found]) => found.address, (error) => error.code);"
+        " Promise.all(['door.invalid', 'other.door.invalid'].map(asked))"
+        ".then((found) => console.log(JSON.stringify(found)));",
+        encoding="utf-8",
+    )
+    (tmp_path / "e2e").symlink_to(REPOSITORY / "frontend" / "e2e")
+    code = re.search(r"^e2e-run-server = (.*)$", Probe.text(), re.MULTILINE)
+    assert code is not None
+    door = {"E2E_RELEASE_DOMAIN": "door.invalid", "E2E_RELEASE_RESOLVE": "127.0.0.1"}
+    # The image is given them by name (wftools.e2eimage).
+    assert e2eimage.passed_names(door) == sorted(door)
+    run = subprocess.run(
+        [node, "-e", code.group(1), "run-server"],
+        cwd=tmp_path,
+        env=environment_of_a_server(
+            E2E_BROWSER_PATH="drawn", **(door if part == "release" else {})
+        ),
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    found = "127.0.0.1" if part == "release" else "ENOTFOUND"
+    assert json.loads(run.stdout) == [found, "ENOTFOUND"]
+
+
+@pytest.mark.story("US-5530")
+def test_a_release_variable_of_the_shell_is_left_out_and_a_given_one_is_kept(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#7380: a shell that exports E2E_RELEASE_* turns no play into one of a version."""
+    monkeypatch.setenv("E2E_RELEASE_DOMAIN", "door.invalid")
+    assert "E2E_RELEASE_DOMAIN" not in environment_of_a_server()
+    assert environment_of_a_server(E2E_RELEASE_DOMAIN="x")["E2E_RELEASE_DOMAIN"] == "x"
 
 
 PLAYWRIGHT = REPOSITORY / "frontend" / "node_modules" / "@playwright" / "test" / "cli.js"
@@ -269,7 +333,7 @@ def test_the_real_playwright_serves_at_the_path_the_makefiles_code_hands_it() ->
     server = subprocess.Popen(
         [node, "-e", code.group(1), "run-server", *flags],
         cwd=PLAYWRIGHT.parents[3],
-        env={**os.environ, "E2E_BROWSER_PATH": drawn},
+        env=environment_of_a_server(E2E_BROWSER_PATH=drawn),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,

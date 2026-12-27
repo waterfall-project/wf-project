@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
+from access_rows import cited
 from actual_costs_import_support import (
     CODE,
     SUBPROJECT,
@@ -514,11 +515,7 @@ def test_the_log_presents_each_import_dated_with_its_author_and_its_counts_lates
     page = log(api, stage, limit=1, offset=1)
     assert page["meta"] == {"limit": 1, "offset": 1, "total": 2}
     [oldest] = page["items"]
-    assert oldest["actor"] == {
-        "kind": "user",
-        "user_id": str(stage.participant.user_id),
-        "display_name": "Inès Martin",
-    }
+    assert oldest["actor"] == cited(stage.participant.user_id, "Inès Martin")
     assert (oldest["period_from"], oldest["period_to"], counts(oldest)) == (
         "2026-04-01",
         "2026-04-30",

@@ -108,12 +108,13 @@ def test_a_task_not_started_counts_its_reestimate_at_the_rates_the_revision_keep
         and reading.progress(line) == "not_started"
     ]
     assert len(lines) == LABOUR_LINES_NOT_STARTED
+    roles = mockwitness.role_calendars()
     for line in lines:
         facet = reading.facet(line)
         rate = mockstructure.LABOUR_RATES[cast("str", facet["cost_category_id"])]
         task = reading.bearer(line)
         (drawn,) = [each for each in task.task.lines if each.number == line.number]
-        span = mockdating.span_of(task, drawn)
+        span = mockdating.span_of(task, drawn, roles)
         counted = mockindicators.remaining_of(reading, line)
         assert counted == line.amounts.reestimated
         assert counted == span.projected(line.hours * rate, mockstructure.WITNESS)

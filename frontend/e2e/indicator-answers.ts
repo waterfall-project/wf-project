@@ -10,9 +10,9 @@
  */
 import { type APIRequestContext, type Browser, expect, type Locator } from "@playwright/test";
 
-import catalogue from "../messages/fr.json" with { type: "json" };
 import type { components } from "../src/api/generated/schema";
 import { formatDecimal, formatMoney, formatPlanningDate, formatShare } from "../src/i18n/format";
+import catalogue from "./catalogue";
 import { API, frontToken, type Person } from "./service/realm";
 
 type Schemas = components["schemas"];
@@ -313,7 +313,7 @@ export async function expectIndexPoints(
   );
   const marks = valuesOf(figure, catalogue.projectIndicators.history.marks);
   if ((await marks.count()) > 0) {
-    for (const [name, , value, zone] of await cellsOf(marks)) {
+    for (const [, name, , value, zone] of await cellsOf(marks)) {
       const mark = kept.find((point) => point.version_name === name);
       expect(mark, `the mark ${String(name)} is a marked revision of the history`).toBeDefined();
       if (mark !== undefined) {

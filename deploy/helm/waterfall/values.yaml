@@ -68,10 +68,10 @@ ingress:
   tlsSecret: ""
   # The front, Keycloak and Grafana serve in HTTPS alone (US-2840), each behind an Ingress of its
   # own, whose annotations, added to those above, tell the controller to reach it in HTTPS and to
-  # check its certificate against the root of the platform, under its name — <release>-front,
-  # -keycloak, -grafana: that depends on the controller, the chart writes none
-  # (docs/exploitation/chiffrement-chart.md). Their Services name their port https, which Traefik
-  # reads as HTTPS by itself.
+  # check its certificate against the root of the platform, under its name — <installation>-front,
+  # -keycloak, -grafana (<installation>: docs/exploitation/administrer-keycloak.md): that depends on
+  # the controller, the chart writes none (docs/exploitation/chiffrement-chart.md). Their Services
+  # name their port https, which Traefik reads as HTTPS by itself.
   backends:
     front:
       annotations: {}
@@ -180,10 +180,22 @@ bootstrap:
 keycloak:
   resources: {}
   # « Mot de passe oublié » on the login page, WATERFALL_KEYCLOAK_RESET_PASSWORD of the Compose
-  # (US-5060): false, the page offers no link, whose mail could not leave; true once the mail server
-  # of the realm is set in the console of Keycloak (docs/exploitation/reseau-isole.md). Anything but
-  # true or false stops the rendering.
+  # (US-5060): false, the page offers no link, whose mail could not leave; true with the mail server of
+  # the realm, below (docs/exploitation/reseau-isole.md). Anything but true or false stops the
+  # rendering.
   resetPassword: false
+  # The mail server Keycloak sends the invitations and the links of a password through (US-5620),
+  # WATERFALL_KEYCLOAK_SMTP_HOST, _FROM, _REQUIRE_TLS and _USER of the Compose, given to the realm at
+  # each installation and upgrade: without a `host`, the realm has none, even one set otherwise. With
+  # requireTls, STARTTLS, or TLS at once on the port 465. The password of that server, if it asks to
+  # sign in, is the key WATERFALL_KEYCLOAK_SMTP_PASSWORD of the Secret of the platform (secrets),
+  # which nothing requires. A value that is not what it must be fails the Job of the realm, naming it.
+  smtp:
+    # host:port of the mail server.
+    host: ""
+    from: ""
+    requireTls: true
+    user: ""
   realm:
     resources: {}
   # The Prometheus of the operator (prometheus.enabled false), as the peers of a NetworkPolicy — a
@@ -216,6 +228,10 @@ postgresql:
   # hundred included. The rendering stops when 15 x api.replicas x api.processes + 200 exceeds it,
   # naming it. Without effect when the operator provides PostgreSQL.
   maxConnections: 300
+  # The shared memory of the parallel workers (/dev/shm, in memory): at the 64 MiB a pod has
+  # otherwise, a parallel read of the reference volumes fails in 500 (#7328). Taken as it is used,
+  # within the memory limit of `resources`.
+  sharedMemory: 1Gi
   resources: {}
   exporterImage: prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
   # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
@@ -267,9 +283,10 @@ storage:
 # chiffrement-chart.md says it all.
 # `authority` names the Secret of the authority the operator provides: ca.crt, its certificate —
 # followed by those up to its root —, and ca.key, its key, unencrypted. Empty, the chart makes one
-# at the installation (a hook pre-install, <release>-authority), which an upgrade keeps. Every
-# client trusts its root, the front too, when it reaches Keycloak through the ingress: a
-# certificate of the domain it signs is trusted.
+# at the installation (a hook pre-install, <installation>-authority; <installation>:
+# docs/exploitation/administrer-keycloak.md), which an upgrade keeps. Every client trusts its root,
+# the front too, when it reaches Keycloak through the ingress: a certificate of the domain it signs
+# is trusted.
 # `providedAuthority` names the Secret whose key ca.crt holds the roots the certificates of the data
 # components the operator provides are checked against (postgresql, redis or storage with enabled
 # false), which the clients trust besides the root of the platform; it may name the Secret of
@@ -291,10 +308,11 @@ metrics:
 # Prometheus (US-2880, WF-OBS-0030): it collects the metrics of the front, the API and the worker,
 # and evaluates the rules of the alerts. `enabled: false` leaves both to a Prometheus of the
 # operator: the chart still renders the rules, the key alerts.yml of the ConfigMap
-# <release>-prometheus, and the headless Services <release>-front-metrics, -api-metrics and
-# -worker-metrics its collection finds the instances by, as prometheus.yml beside them does. The API
-# is then given the address of no Prometheus: the status screen shows no metrics, and says them
-# unavailable (docs/exploitation/chiffrement-chart.md).
+# <installation>-prometheus, and the headless Services <installation>-front-metrics, -api-metrics
+# and -worker-metrics its collection finds the instances by, as prometheus.yml beside them does
+# (<installation>: docs/exploitation/administrer-keycloak.md). The API is then given the address of
+# no Prometheus: the status screen shows no metrics, and says them unavailable
+# (docs/exploitation/chiffrement-chart.md).
 prometheus:
   enabled: true
   image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
@@ -390,7 +408,8 @@ backups:
 
 # The test of a restoration (US-2930, WF-EXP-0060): every `interval` seconds, thirty days, once a
 # scheduled backup verified is there to test, the schedule makes its Job (templates/restore-test.yaml),
-# as the service account <release>-scheduler, which may create Jobs in the namespace and nothing
+# as the service account <installation>-scheduler (<installation>:
+# docs/exploitation/administrer-keycloak.md), which may create Jobs in the namespace and nothing
 # else. One pod holds a PostgreSQL, a Keycloak and an API made for the test, which no user reaches,
 # restores the latest scheduled backup verified, compares, and is deleted with its volumes once the
 # test has ended; the production inscribes the result, which the status screen presents.

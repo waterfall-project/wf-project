@@ -7,8 +7,11 @@ to know the same things about a path — which checks it wakes up, whether a too
 whether it is a test. They read it here, from one declaration.
 """
 
+import glob
+import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
 
@@ -17,7 +20,8 @@ from wftools import REPOSITORY
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-DECLARATION = REPOSITORY / "tools" / "paths.toml"
+DECLARED_IN = "tools/paths.toml"
+DECLARATION = REPOSITORY / DECLARED_IN
 
 _TOP = {"shared", "families", "generated", "tests", "exceptions"}
 _EXCEPTION = {"paths", "reason"}
@@ -30,9 +34,27 @@ class DeclarationError(ValueError):
 
 
 def matches(path: str, patterns: Iterable[str]) -> bool:
-    """Whether a repository-relative path matches one of the patterns."""
-    candidate = PurePosixPath(path)
-    return any(candidate.full_match(pattern) for pattern in patterns)
+    """Whether a repository-relative path matches one of the patterns.
+
+    As `PurePosixPath.full_match` says it, each pattern compiled once: Python keeps 512 compiled
+    patterns, and `generated` has more, so that each path compiled them all again (#7501).
+    """
+    candidate = _spelled(path)
+    return any(_compiled(pattern).match(candidate) for pattern in patterns)
+
+
+@cache
+def _compiled(pattern: str) -> re.Pattern[str]:
+    """Return the expression `full_match` makes of a pattern, kept for the life of the process."""
+    return re.compile(
+        glob.translate(_spelled(pattern), recursive=True, include_hidden=True, seps="/"),
+    )
+
+
+def _spelled(path: str) -> str:
+    """Return a path or a pattern as `full_match` compares it: normalised, empty for ``.``."""
+    given = PurePosixPath(path)
+    return str(given) if given.parts else ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +140,35 @@ class Declaration:
             if family.always or any(family.is_touched_by(path) for path in paths)
         )
 
+    def keeps_the_rules_of(self, before: Declaration) -> bool:
+        """Whether nothing every family depends on changed since an earlier declaration.
+
+        That is all but the families themselves and `generated`, which a few families alone read
+        (`changes.GENERATED_READERS`) — a table added to the declaration one day counts without
+        being named here — and no family gone or renamed, whose checks no family of this declaration
+        would run. The order of `shared` selects nothing; elsewhere it may, and counts.
+        """
+        ours, theirs = (
+            replace(each, families=(), generated=(), shared=tuple(sorted(set(each.shared))))
+            for each in (self, before)
+        )
+        kept = {family.name for family in self.families}
+        return ours == theirs and kept >= {family.name for family in before.families}
+
+    def redeclared_since(self, before: Declaration) -> frozenset[str]:
+        """Return the names of the families added or changed since an earlier declaration.
+
+        The order of the paths of a family selects nothing, and does not count.
+        """
+
+        def said(declaration: Declaration) -> set[Family]:
+            return {
+                replace(family, paths=tuple(sorted(set(family.paths))))
+                for family in declaration.families
+            }
+
+        return frozenset(family.name for family in said(self) - said(before))
+
 
 def parse(text: str) -> Declaration:
     """Read a declaration; raises DeclarationError on a key it does not know or lacks."""
@@ -133,7 +184,7 @@ def parse(text: str) -> Declaration:
         for number, entry in enumerate(data.get("exceptions", []), start=1)
     )
     return Declaration(
-        shared=tuple(data.get("shared", ())),
+        shared=_patterns(data.get("shared", []), "shared"),
         families=families,
         generated=generated,
         tests=tests,
@@ -148,22 +199,35 @@ def read(path: Path = DECLARATION) -> Declaration:
 
 def _family(name: str, entry: dict[str, Any]) -> Family:
     _only(entry, _FAMILY, f"family {name}")
-    if "target" not in entry:
+    if not isinstance(entry.get("target"), str):
         message = f"family {name} has no target"
         raise DeclarationError(message)
     always = bool(entry.get("always", False))
-    paths = tuple(entry.get("paths", ()))
+    paths = _patterns(entry.get("paths", []), f"family {name}")
     if always == bool(paths):
         message = f"family {name} needs either paths or always = true, not both"
         raise DeclarationError(message)
     return Family(name=name, target=entry["target"], paths=paths, always=always)
 
 
-def _tests(name: str, entry: Any) -> Tests:
-    items = cast("list[object]", entry) if isinstance(entry, list) else []
+def _patterns(entry: Any, where: str) -> tuple[str, ...]:
+    """Return a list of paths.
+
+    A text in its place would be read letter by letter, each a pattern: not the paths it says, and,
+    for the ``*`` of ``"a/**"``, every file of the root.
+    """
+    items = cast("list[object]", entry) if isinstance(entry, list) else [None]
     patterns = tuple(item for item in items if isinstance(item, str))
-    if not patterns or len(patterns) != len(items):
-        message = f"[tests] {name}: needs a non-empty list of paths"
+    if len(patterns) != len(items):
+        message = f"{where}: needs a list of paths"
+        raise DeclarationError(message)
+    return patterns
+
+
+def _tests(name: str, entry: Any) -> Tests:
+    patterns = _patterns(entry, f"[tests] {name}")
+    if not patterns:
+        message = f"[tests] {name}: needs a list of paths that is not empty"
         raise DeclarationError(message)
     return Tests(name=name, paths=patterns)
 
@@ -171,19 +235,21 @@ def _tests(name: str, entry: Any) -> Tests:
 def _generated(number: int, entry: dict[str, Any]) -> Generated:
     where = f"generated entry {number}"
     _only(entry, _GENERATED, where)
-    if not entry.get("paths") or not entry.get("by"):
+    patterns = _patterns(entry.get("paths", []), where)
+    if not patterns or not entry.get("by"):
         message = f"{where} needs paths and the command that writes them (by)"
         raise DeclarationError(message)
-    return Generated(paths=tuple(entry["paths"]), by=entry["by"])
+    return Generated(paths=patterns, by=entry["by"])
 
 
 def _exception(number: int, entry: dict[str, Any]) -> Excepted:
     where = f"exception {number}"
     _only(entry, _EXCEPTION, where)
-    if not entry.get("paths") or not entry.get("reason"):
+    patterns = _patterns(entry.get("paths", []), where)
+    if not patterns or not entry.get("reason"):
         message = f"{where} needs paths and the reason they are excepted"
         raise DeclarationError(message)
-    return Excepted(paths=tuple(entry["paths"]), reason=entry["reason"])
+    return Excepted(paths=patterns, reason=entry["reason"])
 
 
 def _only(entry: dict[str, Any], allowed: set[str], where: str) -> None:

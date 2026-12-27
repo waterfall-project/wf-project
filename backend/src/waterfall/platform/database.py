@@ -113,7 +113,7 @@ def copies(mapping: Mapping[UUID, UUID], name: str) -> TableValuedAlias:
     return unnested(name, {"source": list(mapping), "copy": list(mapping.values())})
 
 
-def unnested(name: str, columns: Mapping[str, Sequence[UUID]]) -> TableValuedAlias:
+def unnested(name: str, columns: Mapping[str, Sequence[UUID | None]]) -> TableValuedAlias:
     """Give columns of identifiers, of one length, as a table named ``name``, one array each.
 
     As ``copies``, for rows that carry more than one copy: a link, its structure and its two tasks.
@@ -343,6 +343,29 @@ def estimated_rows(session: Session, table: str) -> int:
     return max(round(float(estimated or 0)), 0)
 
 
+# The settings that hold a question of existence to one index of each partition it asks (US-5520): a
+# statement that names no project puts its equality to every partition, and the planner estimates
+# the rows of a value it does not know — one of a join, of ``unnest``, of a generic plan — by the
+# average over the values the analysis sampled. Believing them many, it reads the partition in
+# sequence, sure to meet one at once; where there is none, it reads it whole. For a statement the
+# index always answers better alone (sql.md, « Une égalité paramétrée sur toutes les partitions »).
+BY_THE_INDEX: Mapping[str, str] = {
+    "jit": "off",
+    "enable_seqscan": "off",
+    "enable_bitmapscan": "off",
+}
+
+
+# The settings that hold the checks of the foreign keys of a copy to the key of the rows they look
+# for (US-5660, #7517). PostgreSQL plans the check of a reference with its values: the structure a
+# copy writes is one its statistics do not know, and once their most common values cover the whole
+# column, it believes the structure empty and looks for each node by the index of the structure
+# rather than by its key, reading again at each row all those already copied. The plan that ignores
+# the values counts a structure of average size, and takes the key. The statement itself is planned
+# so too: it must not lean on the length of its arrays, which the plan no longer knows.
+KEYS_WITHOUT_VALUES: Mapping[str, str] = {"plan_cache_mode": "force_generic_plan"}
+
+
 @contextmanager
 def planned_with(session: Session, settings: Mapping[str, str]) -> Generator[None]:
     """Plan the statements of the block under settings of the planner of PostgreSQL, then restore.
@@ -353,7 +376,10 @@ def planned_with(session: Session, settings: Mapping[str, str]) -> Generator[Non
     values of a column, makes it read the whole partition where its index answers at once
     (``enable_seqscan``). Each setting is local to the transaction, read before the block and
     given back after it; a block that raises leaves the transaction to its rollback, which undoes
-    them.
+    them. The block holds the one statement they are for: every other planned within it would be
+    under them too, and a connection keeps the plan of a statement it prepared, so that the same
+    text sent outside the block would share its plan (US-5520). What the session holds unwritten
+    goes out with the reading of the settings, before any is changed, not under them.
     """
     before = {name: session.scalar(select(func.current_setting(name))) for name in settings}
     for name, value in settings.items():

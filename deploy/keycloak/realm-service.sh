@@ -8,7 +8,8 @@
 # restored: the clients, their secrets and the addresses of the front come back to those of the
 # installation, the accounts and their passwords stay those of the backup. Given --once first, it
 # applies it once and ends, by its status: the Job of the chart after each installation and
-# upgrade, on the same path, the administrator of master held without being needed (#6795).
+# upgrade, on the same path, the administrator of master held without being needed (#6795). Each time,
+# the realm is then given the mail server of the deployment, or none (US-5620, mail-server.sh).
 #
 # A request is a file <name>.request in WATERFALL_REALM_REQUESTS, a folder this service shares with
 # the service of the restoration alone; the answer, <name>.done or <name>.failed.
@@ -19,12 +20,12 @@
 # built for --optimized (#991): the administrator of the realm master may be that of a backup, its
 # password not the installation's. Restarting keycloak, then keycloak-realm, thus always gives back
 # the realm of the installation, a restoration interrupted included. The administrator of master,
-# KEYCLOAK_USER, is made again when it is missing — removed in the console, absent from a backup —
-# and given its role, admin of master (US-5060): Keycloak makes it at its first start alone, and
-# without it the password below could not be set, and the service would stop at each start. It gets
-# back the password of the installation, KEYCLOAK_PASSWORD; then the temporary administrators are
-# removed, this one and any a run stopped midway left (below, STALE). Its secret is drawn here, and
-# goes to its commands by their environment, never a command line.
+# KEYCLOAK_USER, is made again when it is missing — removed by hand (``kcadm.sh``), absent from a
+# backup — and given its role, admin of master (US-5060): Keycloak makes it at its first start
+# alone, and without it the password below could not be set, and the service would stop at each
+# start. It gets back the password of the installation, KEYCLOAK_PASSWORD; then the temporary
+# administrators are removed, this one and any a run stopped midway left (below, STALE). Its secret
+# is drawn here, and goes to its commands by their environment, never a command line.
 #
 # At the first start on an empty database, keycloak passes its health check before it has
 # migrated its schema, which it only does at its first request; bootstrap-admin, in non-server
@@ -33,7 +34,8 @@
 # times at most; any other refusal stays immediate.
 #
 # When the first application fails (#6796), the cause decides. A durable one — a value of
-# WATERFALL_KEYCLOAK_RESET_PASSWORD other than true or false, checked before anything, or a realm
+# WATERFALL_KEYCLOAK_RESET_PASSWORD other than true or false, or of the mail server of the realm,
+# WATERFALL_KEYCLOAK_SMTP_* (mail-server.sh), missing or wrong, both checked before anything, or a realm
 # that keycloak-config-cli could not read or that Keycloak refused (400) — would fail again the same
 # way: the service says it and stays, its realm not applied, so not healthy, without starting
 # again, until it is corrected and keycloak-realm restarted. Any other — Keycloak or its database
@@ -157,14 +159,32 @@ bootstrapped() {
 }
 
 # Holds what the realm reads of the deployment before it is applied: « Mot de passe oublié » is true
-# or false (US-5060), else keycloak-config-cli could not read the realm, whatever is tried again.
+# or false (US-5060), else keycloak-config-cli could not read the realm, whatever is tried again; and
+# its mail server is whole (US-5620), mail-server.sh naming what is not. « Mot de passe oublié » without
+# a mail server is applied, and said: its mail will not leave.
 settled() {
     case ${WATERFALL_KEYCLOAK_RESET_PASSWORD-} in
-        true | false) return 0 ;;
+        true | false) ;;
+        *)
+            echo "realm-service: WATERFALL_KEYCLOAK_RESET_PASSWORD is" \
+                "'${WATERFALL_KEYCLOAK_RESET_PASSWORD-}', not true or false" >&2
+            return 1
+            ;;
     esac
-    echo "realm-service: WATERFALL_KEYCLOAK_RESET_PASSWORD is" \
-        "'${WATERFALL_KEYCLOAK_RESET_PASSWORD-}', not true or false" >&2
-    return 1
+    "$(dirname "$0")/mail-server.sh" >/dev/null || return 1
+    if [ "$WATERFALL_KEYCLOAK_RESET_PASSWORD" = true ] \
+            && [ -z "${WATERFALL_KEYCLOAK_SMTP_HOST:-}" ]; then
+        echo "realm-service: WATERFALL_KEYCLOAK_RESET_PASSWORD is true without" \
+            "WATERFALL_KEYCLOAK_SMTP_HOST: the login page offers a forgotten password whose mail" \
+            "cannot leave" >&2
+    fi
+}
+
+# Gives the realm the mail server of the deployment (US-5620), or none, whatever it had, as the
+# temporary administrator signed in to kcadm: by its input, never a command line.
+mailed() {
+    "$(dirname "$0")/mail-server.sh" \
+        | "$KCADM" update realms/waterfall --config "$CONFIG" --target-realm master -f -
 }
 
 # Applies the realm by the command "$@" as a temporary administrator, then removes it: 0 when it is
@@ -191,8 +211,9 @@ applied() {
             --server "$SERVER" --realm master --client "$client"
     then
         if [ "$outcome" = 0 ]; then
+            # The mail server last: its failure leaves the administrator of master restored.
             held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD "$KCADM" set-password --config "$CONFIG" \
-                --target-realm master --username "$ADMINISTRATOR" || outcome=1
+                --target-realm master --username "$ADMINISTRATOR" && mailed || outcome=1
         fi
         remove_temporaries "$client" || {
             echo "realm-service: a temporary administrator is not removed" >&2

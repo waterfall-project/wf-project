@@ -258,6 +258,9 @@ def test_prometheus_configuration_with_its_alertmanager_is_accepted_by_promtool(
 
 
 @pytest.mark.story("US-2880")
+@pytest.mark.story("US-5610")
+@pytest.mark.story("US-5650")
+@pytest.mark.story("US-5700")
 def test_grafana_does_not_start_without_the_password_of_its_own_account() -> None:
     # Proper to US-2880: « son compte propre, hors du fournisseur d'identité, dont le mot de passe
     # est un secret du déploiement » without which it does not start: Compose refuses, naming it.
@@ -268,6 +271,12 @@ def test_grafana_does_not_start_without_the_password_of_its_own_account() -> Non
     # The account is Grafana's own: no sign-in through the identity provider, none anonymous, no
     # sign-up, and no variable of the realm nor of a database among what it reads.
     assert grafana["GF_AUTH_ANONYMOUS_ENABLED"] == "false"
+    # US-5610, #7460: nor by a password in Authorization: Basic, which no jail would count.
+    assert grafana["GF_AUTH_BASIC_ENABLED"] == "false"
+    # US-5650, #7497: nor its metrics to whoever asks the door for /grafana/metrics.
+    assert grafana["GF_METRICS_ENABLED"] == "false"
+    # US-5700, #7527: nor its version in its health and buildInfo without a session.
+    assert grafana["GF_AUTH_ANONYMOUS_HIDE_VERSION"] == "true"
     assert grafana["GF_USERS_ALLOW_SIGN_UP"] == "false"
     # The door serves HTTPS alone: the cookie of the session is Secure.
     assert grafana["GF_SECURITY_COOKIE_SECURE"] == "true"
@@ -275,7 +284,30 @@ def test_grafana_does_not_start_without_the_password_of_its_own_account() -> Non
     assert not [key for key in grafana if "DATABASE" in key or "REDIS" in key or "KEYCLOAK" in key]
 
 
+@pytest.mark.story("US-5650")
+def test_prometheus_does_not_collect_grafana_whose_metrics_are_off() -> None:
+    # #7497: the metrics of Grafana are turned off because nothing reads them. A job that collected
+    # it would see it down: the door would then have to refuse their paths instead.
+    collected = yaml.safe_load((COMPOSE / "prometheus.yml").read_text(encoding="utf-8"))
+    assert collected["scrape_configs"]
+    assert "grafana" not in json.dumps(collected["scrape_configs"])
+
+
+@pytest.mark.story("US-5650")
+def test_the_public_demonstration_neither_runs_nor_relays_grafana() -> None:
+    # #7497: « un test tient le réglage dans chaque déploiement, maquette comprise »: it has no
+    # Grafana to set, and its door reaches the front alone.
+    demonstration = COMPOSE / "compose.demo.yaml"
+    assert "include" not in yaml.safe_load(demonstration.read_text(encoding="utf-8"))
+    run = services(demonstration)
+    assert not [name for name, service in run.items() if "grafana" in json.dumps(service)]
+    door = (COMPOSE / "Caddyfile.demo").read_text(encoding="utf-8")
+    assert re.findall(r"^\s*reverse_proxy (.+) \{$", door, re.MULTILINE) == ["front:3000"]
+    assert door.count("reverse_proxy") == 1
+
+
 @pytest.mark.story("US-2880")
+@pytest.mark.story("US-5700")
 def test_grafana_reads_neither_postgresql_nor_redis_and_keeps_its_account_from_its_password() -> (
     None
 ):

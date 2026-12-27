@@ -103,6 +103,7 @@ def _quantity(session: Session, structure: object, lineage: object) -> Decimal:
     ).one()
 
 
+@pytest.mark.heavy
 def test_the_project_is_written_beside_the_witness_each_risk_adding_changing_abandoning(
     witness: Database, service_database_url: str
 ) -> None:

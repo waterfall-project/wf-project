@@ -85,6 +85,20 @@ RELAYED = {
     "/authentic": "front",
 }
 KEYCLOAK = '"dial": "keycloak:8443"'
+HEALTH_OF_GRAFANA = (
+    *productiondoor.GRAFANA_HEALTH,
+    "/grafana/api/health?x=1",
+    "/grafana/%61pi/health",
+    "/%67rafana/api/health",
+    "/grafana%2Fapi%2Fhealth",
+    "/grafana/api%2fhealth",
+    "/GRAFANA/API/HEALTH",
+    "//grafana/api/health",
+    "/grafana//api//health",
+    "/grafana/./api/health",
+    "/grafana/public/../api/health",
+)
+"""Spellings of the health of Grafana that it answers, or that Caddy resolves to it (US-5700)."""
 
 
 def caddy_image() -> str:
@@ -275,6 +289,20 @@ def test_caddy_relays_to_keycloak_its_realm_and_resources_alone_however_a_path_i
     refused = (*productiondoor.HIDDEN, *productiondoor.DISGUISED, *OTHERS_UNDER_AUTH)
     assert door.reached(refused) == dict.fromkeys(refused, "door 404")
     assert door.reached(tuple(RELAYED)) == RELAYED
+
+
+@NO_OPENSSL
+@pytest.mark.story("US-5700")
+@pytest.mark.unexecuted("skipped where no docker daemon answers, or openssl is not installed")
+def test_caddy_answers_404_to_the_health_of_grafana_however_it_is_spelt(door: Door) -> None:
+    """#7527: « /grafana/api/health ne répond pas à travers la porte », the rest of Grafana does.
+
+    A path Caddy relays to the Grafana of this test, which answers nothing, is a 502; its own 404 is
+    the health kept from it.
+    """
+    assert door.reached(HEALTH_OF_GRAFANA) == dict.fromkeys(HEALTH_OF_GRAFANA, "door 404")
+    relayed = door.reached(("/grafana/login", "/grafana/api/user"))
+    assert all(who != "door 404" for who in relayed.values()), relayed
 
 
 AUTHORIZATION = "/auth/realms/waterfall/protocol/openid-connect/auth"

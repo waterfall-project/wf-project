@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 from test_slots import HANDSHAKE, SLOTS, plan, ready_then_sleep, wait_for
 
-from wftools import heavyturns, slots
+from wftools import heavyturns, signalwait, slots
 
 PROBE = (
     "import fcntl, json, os, sys\n"
@@ -304,19 +304,17 @@ def test_an_exception_while_the_workstation_is_taken_frees_what_was_taken(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """US-2210: an exception in the wait for a slot closes the gate and the slots already taken."""
-    real = fcntl.flock
 
-    def interrupted(descriptor: int, operation: int) -> None:
-        if operation == fcntl.LOCK_EX:
-            raise KeyboardInterrupt
-        real(descriptor, operation)
+    def interrupted(_pipe: int, *, seconds: float) -> None:
+        assert seconds > 0
+        raise KeyboardInterrupt
 
     with (tmp_path / "waterfall-heavy.2.lock").open("w") as in_progress:
         fcntl.flock(in_progress, fcntl.LOCK_EX)
-        monkeypatch.setattr(fcntl, "flock", interrupted)
+        # The wait for a lock another holds is a pause between two tries (US-5590).
+        monkeypatch.setattr(signalwait, "pause", interrupted)
         with pytest.raises(KeyboardInterrupt):
             heavyturns.take_workstation({"WATERFALL_RUNTIME_DIR": str(tmp_path)})
-        monkeypatch.setattr(fcntl, "flock", real)
     assert not any(held(path) for path in every_lock(tmp_path))
 
 

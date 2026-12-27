@@ -29,7 +29,7 @@ from wftools.mockamendment import LABEL
 from wftools.mockcorrelations import correlation
 from wftools.mockids import universe
 from wftools.mockrefusals import REFERENCE, field_refused, stale, state_refused
-from wftools.mockwitness import N, fixture, lineage_id
+from wftools.mockwitness import N, actor_ref, fixture, lineage_id
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject, JsonValue
@@ -37,11 +37,7 @@ if TYPE_CHECKING:
 NOW = "2026-06-03T14:05:00Z"
 """The instant of the universe, at which the writes of these examples are made."""
 
-AUTHOR: JsonObject = {
-    "kind": "user",
-    "user_id": universe(301),
-    "display_name": "Camille Martin",
-}
+AUTHOR: JsonObject = actor_ref(fixture("me"))
 """Camille Martin, who administers the reference data and manages the project."""
 
 PURCHASING, ENGINEERING, WIRING_SHOP = universe(473), universe(471), universe(472)

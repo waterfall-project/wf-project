@@ -36,7 +36,9 @@ function layouts({ series }: ChartOption) {
   return [series ?? []].flat().map((each) => (each as { labelLayout: unknown }).labelLayout);
 }
 
-describe("the names at the end of the curves [US-4850]", () => {
+// aucune exigence : la place des noms en bout de courbe (US-4850e), dont aucune US n'écrit de
+// critère.
+describe("the names at the end of the curves (#7203)", () => {
   it("holds above the floor of the plot, apart, the names ECharts would move under it", () => {
     // The floor is at 300: two curves end on it, a third far above.
     expect(layouts(bounded(option(300, 300, 100)))).toEqual([{ dy: -24 }, { dy: -8 }, { dy: 0 }]);
@@ -52,11 +54,16 @@ describe("the names at the end of the curves [US-4850]", () => {
       const centres = heights.map((height, rank) => height + (moved[rank]?.dy ?? 0));
       expect(Math.min(...centres)).toBeGreaterThanOrEqual(80 - 1e-9);
       expect(Math.max(...centres)).toBeLessThanOrEqual(300 - END_LABEL_HEIGHT / 2);
-      // Evenly tightened, in the order of their curves: none on another.
+      // Tightened evenly, in the order of their curves: one same step between two neighbours, the
+      // whole room divided among them. Under the height of a line, two names overlap in part.
       const apart = [...centres]
         .reverse()
         .map((centre, rank, all) => centre - (all[rank - 1] ?? 0));
-      expect(Math.min(...apart.slice(1))).toBeCloseTo((300 - 8 - 80) / (count - 1));
+      const step = (300 - END_LABEL_HEIGHT / 2 - 80) / (count - 1);
+      expect(step).toBeLessThan(END_LABEL_HEIGHT);
+      for (const each of apart.slice(1)) {
+        expect(each).toBeCloseTo(step);
+      }
     },
   );
 

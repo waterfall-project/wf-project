@@ -227,13 +227,17 @@ describe("the aggregated workload in a stack of bars", () => {
     expect(screen.getByText(`Capacity of the perimeter: ${CAPACITY}.`)).toBeVisible();
   });
 
-  it("extends the axis to the capacity, which ECharts would cut off, and to the tallest bar when it is higher [WF-PTF-0060-A]", () => {
+  it("extends the axis to the capacity, which ECharts would cut off, its top a graduation [WF-PTF-0060-A] [US-5540]", () => {
     aggregated();
     const { option } = drawn();
-    const { max } = [option?.yAxis].flat()[0] as { max: (range: { max: number }) => number };
+    const { max, interval } = [option?.yAxis].flat()[0] as { max: number; interval: number };
     // The tallest total of the example, 1,135,130.22 h, is under the capacity, 1,148,853.33 h.
-    expect(max({ max: 1_135_130.19 })).toBe(Number(WORKLOAD.capacity_monthly_hours));
-    expect(max({ max: 2_000_000 })).toBe(2_000_000);
+    expect([max, interval]).toEqual([1_200_000, 200_000]);
+    expect(max).toBeGreaterThan(Number(WORKLOAD.capacity_monthly_hours));
+    // What ECharts then writes up the axis, in the SVG it drew: no figure out of step.
+    const written = [...document.querySelectorAll("svg text")].map((each) => each.textContent);
+    expect(written).toContain("1,200,000");
+    expect(written).not.toContain("1,148,853.33");
   });
 
   it("ranks the points of a role loaded on fewer months at the ranks of the others, and lists none of its empty months in the tooltip [WF-DEV-0070-A]", () => {

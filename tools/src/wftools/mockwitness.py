@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
     from pathlib import Path
 
+    from wftools.mockstructure import JsonObject
+
 FIXTURES = REPOSITORY / "fixtures" / "api"
 """Where the examples of the contract live, those of the universe by their name."""
 
@@ -45,6 +47,21 @@ def of_witness(path: Path) -> bool:
 def fixture(name: str) -> Any:
     """Return the value of an example of the universe, from its fixture."""
     return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))["value"]
+
+
+def actor_ref(user: JsonObject) -> JsonObject:
+    """Return an account of the universe as the author of a write names it (`ActorRef`).
+
+    Its avatar is the one its own reading gives, so that no example gives two to one account
+    (US-5490).
+    """
+    return {
+        "kind": "user",
+        "user_id": user["user_id"],
+        "display_name": f"{user['first_name']} {user['last_name']}",
+        "has_avatar": user["has_avatar"],
+        "avatar_version": user["avatar_version"],
+    }
 
 
 FIRST_WRITE = (

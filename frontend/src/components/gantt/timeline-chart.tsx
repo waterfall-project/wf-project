@@ -519,8 +519,7 @@ function Frieze({
     reachable,
     active,
     keeps: "shown",
-    bound: KEPT_COLORS,
-    full: t("colorsFull"),
+    limit: { most: KEPT_COLORS, full: t("colorsFull") },
     say,
     record: (next) => {
       writer.record(timelinePreferences(placedKnown, next));

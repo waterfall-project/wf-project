@@ -8,6 +8,7 @@ tests cite no requirement.
 """
 
 import json
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -15,6 +16,9 @@ from measure.__main__ import main
 from measure.figures import ratio, summarise
 from measure.report import Measure, Report, render_json, render_text
 from measure.target import MeasureError, address_from_environment
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_a_summary_gives_the_median_the_worst_and_the_spread_of_its_runs() -> None:
@@ -129,3 +133,27 @@ def test_the_notes_of_a_measure_are_written_in_the_text_and_in_the_json() -> Non
 
     assert "    note: one pass" in render_text(report)
     assert json.loads(render_json(report))["measures"][0]["notes"] == ["one pass"]
+
+
+@pytest.mark.story("US-5570")
+def test_the_report_is_written_in_a_folder_that_did_not_exist_before_the_measure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The platform and the passage are replaced: the folder is made before the measure starts.
+    report = tmp_path / "absent" / "deeper" / "measure.json"
+    held: list[bool] = []
+
+    def passage(*_: object) -> tuple[Measure, ...]:
+        held.append(report.parent.is_dir())
+        return ()
+
+    def nowhere(*_: object) -> str:
+        return "nowhere"
+
+    for name in ("address_from_environment", "database_of", "locate"):
+        monkeypatch.setattr(f"measure.__main__.{name}", nowhere)
+    monkeypatch.setattr("measure.__main__._passage", passage)
+
+    assert main(["--json", str(report)]) == 0
+    assert held == [True]
+    assert json.loads(report.read_text(encoding="utf-8"))["measures"] == []
