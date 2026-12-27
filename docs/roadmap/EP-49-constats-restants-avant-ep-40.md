@@ -1469,7 +1469,7 @@ production et la liaison en `ldaps` ne sont pas couverts.
 
 ## US-5790 — Le parcours de l'import des coûts réels a son propre délai, mesuré
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — le parcours garde ses citations
 - **opérations** : aucune
 - **issue** : #7623
@@ -1484,10 +1484,13 @@ juste.
 - propre à l'US : chaque attente du parcours garde sa borne ; rien d'autre ne change.
 
 **Notes de réalisation.** Au job `paths` d'`images.yml`, du 24 au 27 décembre 2026, le parcours a
-réussi sept fois, en 55,9 s à 1,4 min, et a été coupé deux fois à 90 s, vers sa fin et sans qu'une
-attente ait dépassé sa borne : 51670141947, à l'ouverture des coûts réels après la seconde
-extraction, et 52099966857, au contrôle des derniers totaux. Le même commit que ce dernier a passé
-en 1,4 min (52101152140). Dans la file, le parcours prend 42,7 à 57,2 s. Le tableau des passages est
-dans l'issue.
+réussi neuf fois, relances comprises, en 53,5 s à 1,4 min (durées du rapporteur, fixtures
+comprises), et a été coupé deux fois à 90 s, sans qu'une attente ait dépassé sa borne, pendant la
+seconde extraction les deux fois : 51670141947 pendant l'attente de son analyse, et 52099966857
+pendant que son application était suivie dans la coquille. Quand un délai global est dépassé, la
+ligne que nomme le rapport peut être postérieure à la coupure, le corps du test continuant pendant
+le démontage : ici l'ouverture des coûts réels et le contrôle des derniers totaux. Le même commit
+que 52099966857 a passé en 1,4 min (52101152140). Dans la file, le parcours prend 42,7 à 57,2 s. Le
+tableau des passages est dans l'issue.
 
 **Hors périmètre.** La vitesse du parcours, et les délais des autres parcours.

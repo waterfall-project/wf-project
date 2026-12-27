@@ -917,5 +917,5 @@ issue = "#7539"
 job = '^e2e / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/entry\.spec\.ts:\d+ enters a whole line of the estimate without the mouse\b'
 message = 'toBeInViewport\(\) failed[\s\S]*Received: viewport ratio 0(?![.\d])'
-frequency = "2 passages (47692898443, le 2026-12-06, file d'`epic/EP-35`, pr-5855, #5859 ; 52011633457, le 2026-12-26, job 160815848270, file d'`epic/EP-49`, pr-7530)"
+frequency = "3 passages (47692898443, le 2026-12-06, file d'`epic/EP-35`, pr-5855, #5859 ; 52011633457, le 2026-12-26, job 160815848270, file d'`epic/EP-49`, pr-7530 ; 52133700533, le 2026-12-27, job 161206946245, file d'`epic/EP-49`, pr-7626)"
 cause = "hypothèse : sous la charge de la file, la grille virtualisée ne ramène pas dans la fenêtre la cellule qui a reçu le focus"
