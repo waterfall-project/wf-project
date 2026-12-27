@@ -21,9 +21,9 @@ Keycloak announces its version to the service account of its realm, through its 
 A Keycloak out of reach, or that fails (5xx), is asked again: when PostgreSQL alone is made again,
 Keycloak keeps connections that were cut and answers 500 to the requests that are given one (#7524).
 No try starts after ``RECOVERY_SECONDS``, but the one under way is not stopped there: the command
-may end a few seconds later, thirty at worst. Any other answer that does not fit — a refusal of the
-service account (4xx), one that cannot be read, an older version — fails at once: waiting would not
-change it.
+may end a few seconds later, some thirty if each request waits its whole time. Any other answer that
+does not fit — a refusal of the service account (4xx), one that cannot be read, an older version —
+fails at once: waiting would not change it.
 """
 
 import sys
@@ -123,10 +123,10 @@ def check_keycloak(
 
     ``Keycloak.send`` gives a Keycloak that is out of reach, or fails (5xx), as unavailable: that
     alone is tried again. No try starts without a pause's worth of the time left. The time a try is
-    given is set as it starts, and each of its requests — the token, the version, both again after
-    a 401 — gets it in full: the last try may end after the bound, thirty seconds later at worst.
-    Nor is the lookup of its name cut (measured: the command ends in 65.5 s, Keycloak stopped under
-    the Compose, and in 61.5 s, Keycloak paused).
+    given is set as it starts, and each of its requests — the token, the version, both again after a
+    401 — gets it in full: the last try may end after the bound, some thirty seconds later if each
+    request waits its whole time. Nor is the lookup of its name cut (measured: the command ends in
+    65.5 s, Keycloak stopped under the Compose, and in 61.5 s, Keycloak paused).
     """
     deadline = clock() + RECOVERY_SECONDS
     said = False

@@ -611,8 +611,10 @@ def test_a_keycloak_that_keeps_failing_is_asked_for_the_whole_bound_and_the_last
     assert max(given) == components_check.WAIT_SECONDS
 
 
-# The most a try started within the bound ends after it: its four requests — the token, the version,
-# both again after a 401 — each get the timeout set as it starts, ``WAIT_SECONDS`` at most.
+# How long after the bound a try started within it ends, if each of its four requests — the token,
+# the version, both again after a 401 — waits the whole timeout set as it starts, ``WAIT_SECONDS``
+# at most. Not a guaranteed bound: that timeout is of each operation, and the lookup of the name has
+# none.
 OVERRUN_SECONDS = 3 * components_check.WAIT_SECONDS
 
 

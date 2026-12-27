@@ -1355,13 +1355,13 @@ l'arrêt (`UnknownHostException` ; j'en déduis le cache des échecs de Java). L
 connexions coupées, et provoque cette seconde cause : elle hâte l'une et allonge l'autre.
 
 La borne : aucune tentative ne commence après 60 s, une toutes les 0,25 s. La tentative en cours
-n'est pas arrêtée : chacune de ses requêtes (jeton, version, les deux de nouveau après un 401) reçoit
-le délai fixé à son début, et la commande peut finir quelques secondes après la borne, trente au pire
-(calculé). Cent connexions, la réserve entière, et les dix
-secondes du nom y tiennent. Le Job du chart relance la commande six fois ; Helm lui laisse cinq
-minutes par défaut, vingt dans l'essai du chart : la cause est dans le journal dès la première
-tentative. Mesuré : Keycloak arrêté, la commande échoue en 65,5 s (la recherche de son nom n'est pas
-bornée) ; suspendu, en 61,5 s.
+n'est pas arrêtée : chacune de ses requêtes (jeton, version, les deux de nouveau après un 401)
+reçoit le délai fixé à son début, et la commande peut finir quelques secondes après la borne, une
+trentaine environ si chaque requête attend tout son délai (calculé). Cent connexions, la réserve
+entière, et les dix secondes du nom y tiennent. Le Job du chart relance la commande six fois ; Helm
+lui laisse cinq minutes par défaut, vingt dans l'essai du chart : la cause est dans le journal dès
+la première tentative. Mesuré : Keycloak arrêté, la commande échoue en 65,5 s (la recherche de son
+nom n'est pas bornée) ; suspendu, en 61,5 s.
 
 Le geste, sans sonde, par le même script ; « après » est la même image, ce seul module remplacé :
 
