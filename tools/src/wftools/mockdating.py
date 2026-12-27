@@ -100,12 +100,13 @@ class Dated:
         return self.calendar.work_between(self.finish, self.late_finish) / HOURS_PER_DAY
 
 
-def span_of(placed: Dated, line: Line) -> Span:
+def span_of(placed: Dated, line: Line, roles: Mapping[str, Calendar]) -> Span:
     """Return where the amount of a line is spread: its task's dates, on the calendar of its role.
 
-    The calendar of the task if the line has no role (WF-DEV-0040).
+    The calendar of the task if the line has no role (WF-DEV-0040). The calendars of the roles
+    (``role_calendars``) are given, read once for a structure rather than for each line (#7502).
     """
-    calendar = placed.calendar if line.role is None else role_calendars()[line.role]
+    calendar = placed.calendar if line.role is None else roles[line.role]
     return Span(calendar, placed.start, placed.finish)
 
 
