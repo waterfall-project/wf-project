@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from wftools import (
     REPOSITORY,
     demodronestory,
+    demohelicostory,
     demorecorderstory,
     demoreference,
     demostationstory,
@@ -31,7 +32,7 @@ DEMO = REPOSITORY / "fixtures" / "demo"
 def projects() -> dict[str, str]:
     """Give the files of the projects, by their path under the set."""
     written: dict[str, str] = {}
-    for story in (demodronestory, demostationstory, demorecorderstory):
+    for story in (demodronestory, demostationstory, demorecorderstory, demohelicostory):
         found = story.project(Writer(RATE_YEAR))
         document = {"summary": f"{demoreference.SUMMARY} — {found['key']}.", "value": found}
         name = f"projects/{found['key']}.json"
