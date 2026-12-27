@@ -1469,7 +1469,7 @@ production et la liaison en `ldaps` ne sont pas couverts.
 
 ## US-5790 — Le parcours de l'import des coûts réels a son propre délai, mesuré
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — le parcours garde ses citations
 - **opérations** : aucune
 - **issue** : #7623
