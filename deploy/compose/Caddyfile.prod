@@ -162,6 +162,16 @@ http://{$WATERFALL_DOMAIN} {
 		import front
 	}
 
+	# The health of Grafana is not served through the door (US-5700, #7527): 404 here, never
+	# relayed; the healthcheck of the service reads it inside the network. The page of sign-in, which
+	# is served, still gives the version (compose.prod.yaml). Caddy
+	# matches the path decoded, in any case, its repeated slashes and its dots resolved: an escape
+	# that Grafana reads as this path, %68ealth or %2F, falls here too.
+	@health path /grafana/api/health
+	handle @health {
+		respond 404
+	}
+
 	# The dashboard of the operator, Grafana, built under /grafana, with its own account outside
 	# Keycloak (TFX-15).
 	@grafana path /grafana /grafana/*

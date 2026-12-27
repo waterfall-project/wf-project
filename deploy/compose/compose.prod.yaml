@@ -1036,6 +1036,11 @@ services:
       # Its own metrics, which Grafana serves without a session, would be read through the door, under
       # /grafana/metrics; Prometheus does not collect them (US-5650, #7497).
       GF_METRICS_ENABLED: "false"
+      # Without a session, no version in /api/health, nor version, commit and date of build in the
+      # buildInfo of the pages (US-5700, #7527). It does not hide the version: the page of sign-in
+      # still gives it, openFeatureContext.grafana_version. It acts with the anonymous access off.
+      # The door does not serve /grafana/api/health (Caddyfile.prod).
+      GF_AUTH_ANONYMOUS_HIDE_VERSION: "true"
       GF_USERS_ALLOW_SIGN_UP: "false"
       # The door serves the platform in HTTPS alone: the cookie of the session never goes in the clear.
       GF_SECURITY_COOKIE_SECURE: "true"

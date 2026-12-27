@@ -7,7 +7,9 @@ compose.prod.yaml, and a password of the test: it answers under /grafana, loads 
 platform delivers and the one source that is Prometheus, read in HTTPS against the root of the
 platform (US-2840), and the account ``operator`` opens a session there by the form of sign-in, a
 wrong password not; no password is taken in ``Authorization: Basic`` (US-5610, #7460), and its own
-metrics are served to no one (US-5650, #7497). It serves in HTTPS alone (#4508), with the
+metrics are served to no one (US-5650, #7497). Without a session, its health and the buildInfo of
+its pages say no version, but its page of sign-in still gives it (US-5700, #7527). It serves in
+HTTPS alone (#4508), with the
 certificate of a folder of the test, as the volume of its certificates holds the one the authority
 issues it; the volume trust, where the platform writes its root, is a folder of the test that holds
 one. A docker daemon and OpenSSL are needed: a test skips without them, and says so; the
@@ -78,6 +80,11 @@ def image() -> str:
     return mirrored(str(production()["image"]))
 
 
+def tag() -> str:
+    """Give the version of Grafana that the reference of its image names."""
+    return image().partition("@")[0].rsplit(":", 1)[1]
+
+
 def basic(password: str) -> dict[str, str]:
     """Give the header that offers a password of the account operator without the form."""
     token = base64.b64encode(f"operator:{password}".encode()).decode()
@@ -121,6 +128,24 @@ def sent_to(port: int, path: str) -> tuple[int, str | None]:
         return answer.status, answer.headers["Location"]
     finally:
         connection.close()
+
+
+def page(port: int, path: str, headers: dict[str, str] | None = None) -> tuple[int, str]:
+    """Read a page of Grafana, with the headers of a session if given; give its text."""
+    connection = http.client.HTTPSConnection("127.0.0.1", port, timeout=5, context=SERVED)
+    try:
+        connection.request("GET", path, headers=headers or {})
+        answer = connection.getresponse()
+        return answer.status, answer.read().decode()
+    finally:
+        connection.close()
+
+
+def build_of(text: str) -> dict[str, Any]:
+    """Give what a page of Grafana says of its build, ``buildInfo``."""
+    found = re.search(r'"buildInfo":(\{[^{}]*\})', text)
+    assert found is not None, "the page says no buildInfo"
+    return dict(json.loads(found.group(1)))
 
 
 def until(path: str, port: int, headers: dict[str, str] | None = None) -> tuple[int, Any]:
@@ -260,6 +285,29 @@ def test_grafana_serves_its_metrics_to_no_one(grafana: int) -> None:
     # Out of its path, which the door never relays, it sends to the first of them.
     status, location = sent_to(grafana, "/metrics")
     assert (status, urlsplit(str(location)).path) == (MOVED, "/grafana/metrics")
+
+
+@pytest.mark.story("US-5700")
+def test_grafana_empties_its_health_and_build_info_without_a_session(grafana: int) -> None:
+    # #7527: « le réglage qui cache la version est essayé », the anonymous access off: the health
+    # says the database alone, and the buildInfo of the page of sign-in neither version, commit nor
+    # date of build.
+    _, health = until("/grafana/api/health", grafana)
+    assert health == {"database": "ok"}
+    status, form = page(grafana, "/grafana/login")
+    assert status == OK
+    build = build_of(form)
+    assert (build["version"], build["versionString"], build["buildstamp"]) == ("", "Grafana", 0)
+    assert (build["commit"], build["commitShort"]) == ("", "")
+    # « ce que donne encore la page de connexion » : the version itself, which the setting leaves
+    # there. A bump of the image that changed it would show here.
+    assert re.findall(r'"grafana_version":"([^"]*)"', form) == [tag()]
+    # The operator, signed in, still reads it.
+    opened, session = sign_in(grafana, PHRASE)
+    assert opened == OK
+    status, home = page(grafana, "/grafana/", session)
+    assert status == OK
+    assert build_of(home)["version"] == tag()
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
