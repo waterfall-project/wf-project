@@ -34,6 +34,8 @@ from wftools.production import Answer, Browser, Platform, ProductionError
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from test_production import Route
+
 REALM = REPOSITORY / "deploy" / "keycloak" / "realm" / "waterfall.yaml"
 ADMITTED = ("/auth/realms/waterfall", "/auth/resources")
 """What Caddy relays to Keycloak: the realm of the installation, and what its pages load."""
@@ -315,3 +317,52 @@ def test_the_trial_fails_when_the_point_of_metrics_is_served(
     fake = FakePlatform({**realm_routes(), "/metrics": fixed(200), "/api/v1/metrics": fixed(200)})
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 1
     assert "/metrics answered 200, not 404" in capsys.readouterr().err
+
+
+@pytest.mark.story("US-5650")
+@pytest.mark.parametrize("path", productiondoor.GRAFANA_METRICS)
+@pytest.mark.parametrize(
+    ("served", "said"),
+    [
+        (fixed(200, "grafana_build_info 1"), "answered 200, not 302"),
+        (fixed(302, Location="/sign-in"), "answered 302 to /sign-in, not 302"),
+        (fixed(302, Location="https://elsewhere.test/grafana/login"), "elsewhere.test"),
+        (fixed(302), "answered 302, not 302"),
+        (fixed(502), "answered 502, not 302"),
+    ],
+    ids=["served", "sent-elsewhere", "sent-to-another-host", "sent-nowhere", "grafana-down"],
+)
+def test_the_metrics_of_grafana_must_send_to_its_form_through_the_public_door(
+    path: str, served: Route, said: str
+) -> None:
+    # #7497: « un essai sur la plateforme, en TLS, lit autre chose que 200 »; 302 to the form, and
+    # nothing else, since a Grafana that does not answer serves no metrics either.
+    fake = FakePlatform({path: served})
+    with pytest.raises(ProductionError, match=re.escape(said)):
+        productiondoor.check_grafana_metrics_hidden(Browser(fake.send), PLATFORM)
+
+
+@pytest.mark.story("US-5650")
+@pytest.mark.parametrize(
+    "location",
+    [
+        productiondoor.GRAFANA_LOGIN,
+        "/grafana/login?redirectTo=%2Fmetrics",
+        f"{PLATFORM.address}/grafana/login",
+    ],
+)
+def test_the_metrics_of_grafana_that_send_to_its_form_are_hidden(location: str) -> None:
+    routes: dict[str, Route] = {
+        path: fixed(302, Location=location) for path in productiondoor.GRAFANA_METRICS
+    }
+    productiondoor.check_grafana_metrics_hidden(Browser(FakePlatform(routes).send), PLATFORM)
+
+
+@pytest.mark.story("US-5650")
+def test_the_trial_fails_when_the_metrics_of_grafana_are_served(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    docker = Docker()
+    fake = FakePlatform({**realm_routes(), "/grafana/metrics": fixed(200)})
+    assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 1
+    assert "/grafana/metrics answered 200, not 302" in capsys.readouterr().err

@@ -121,6 +121,10 @@ spec:
             # The password is taken by the form of sign-in alone (compose.prod.yaml, #7460).
             - name: GF_AUTH_BASIC_ENABLED
               value: "false"
+            # Its own metrics, served without a session, would be read through the Ingress; Prometheus
+            # does not collect them (compose.prod.yaml, #7497).
+            - name: GF_METRICS_ENABLED
+              value: "false"
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
             # The address of the platform is in HTTPS: the cookie of the session never goes in the clear.

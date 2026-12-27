@@ -4,9 +4,10 @@
 
 Registered after the copy of the structures (``register_copy``), whose copies it finds in
 ``RevisionCopy.identifiers``. Each table is copied by one ``INSERT … SELECT``, joined to the
-identifiers and those of their copies (``copies``): the rows never leave the database. Sent one by
+identifiers and those of their copies (``unnested``): the rows never leave the database. Sent one by
 one, a thousand tasks and five thousand lines cost the opening of a revision most of its ten
-seconds (US-2240, #3102). Moved out of ``nodes`` by US-2240/L2.
+seconds (US-2240, #3102). Moved out of ``nodes`` by US-2240/L2. Each is sent under
+``KEYS_WITHOUT_VALUES`` (``_write``), for the checks of its references to the nodes copied.
 """
 
 from typing import TYPE_CHECKING
@@ -17,14 +18,24 @@ from waterfall.core.planning.interface.facets import facets
 from waterfall.core.planning.tables import Node, Task, TaskLink, TaskLinkConflict
 from waterfall.core.planning.tallying import provision_lines
 from waterfall.core.projects.interface import work_breakdown_items
-from waterfall.platform.database import Base, UtcDateTime, among, copied_columns, copies, unnested
+from waterfall.platform.database import (
+    KEYS_WITHOUT_VALUES,
+    Base,
+    UtcDateTime,
+    among,
+    copied_columns,
+    planned_with,
+    unnested,
+)
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
     from typing import Any
     from uuid import UUID
 
-    from sqlalchemy import ColumnElement
+    from sqlalchemy import ColumnElement, TableValuedAlias
+    from sqlalchemy.orm import Session
+    from sqlalchemy.sql.dml import Insert
 
     from waterfall.core.revisions.interface import RevisionCopy
 
@@ -40,13 +51,13 @@ def _stamp(copy: RevisionCopy) -> dict[str, ColumnElement[Any]]:
     return {"created_at": at, "created_by": author, "updated_at": at, "updated_by": author}
 
 
-def _copy_tasks(
-    copy: RevisionCopy,
-    nodes: dict[UUID, UUID],
-    structures: dict[UUID, UUID],
-    *,
-    attached: bool,
-) -> None:
+def _write(session: Session, statement: Insert) -> None:
+    """Send the copy of a table, its references to the nodes copied checked by their key (#7517)."""
+    with planned_with(session, KEYS_WITHOUT_VALUES):
+        session.execute(statement)
+
+
+def _copy_tasks(copy: RevisionCopy, node: TableValuedAlias, *, attached: bool) -> None:
     """Copy the facet task of the nodes copied, its attachment to an element deleted left null.
 
     A task copied unattached bears none: the work breakdown is the main structure's alone.
@@ -57,7 +68,6 @@ def _copy_tasks(
         for item in work_breakdown_items(session, copy.project_id).values()
         if item.deleted
     ]
-    node, structure = copies(nodes, "copied_node"), copies(structures, "copied_structure")
     kept = (
         {
             "work_package_id": case(
@@ -71,16 +81,15 @@ def _copy_tasks(
         else {"work_package_id": null(), "order_item_id": null()}
     )
     names, columns = copied_columns(
-        TASK, {"node_id": node.c.copy, "structure_id": structure.c.copy, **kept}
+        TASK, {"node_id": node.c.copy, "structure_id": node.c.structure, **kept}
     )
     rows = (
         select(*columns)
         .select_from(TASK)
         .join(node, node.c.source == TASK.c.node_id)
-        .join(structure, structure.c.source == TASK.c.structure_id)
         .where(TASK.c.project_id == copy.project_id)
     )
-    session.execute(insert(TASK).from_select(names, rows))
+    _write(session, insert(TASK).from_select(names, rows))
 
 
 def copy_links(copy: RevisionCopy, nodes: dict[UUID, UUID], structures: dict[UUID, UUID]) -> None:
@@ -139,7 +148,7 @@ def copy_links(copy: RevisionCopy, nodes: dict[UUID, UUID], structures: dict[UUI
         .join(link, link.c.source == LINK.c.id)
         .where(LINK.c.project_id == copy.project_id)
     )
-    session.execute(insert(LINK).from_select(names, rows))
+    _write(session, insert(LINK).from_select(names, rows))
     links = dict(zip(link_sources, link_copies, strict=True))
     _copy_conflicts(copy, links, nodes, structures)
 
@@ -201,7 +210,7 @@ def _copy_conflicts(
         )
         .where(CONFLICT.c.project_id == copy.project_id)
     )
-    session.execute(insert(CONFLICT).from_select(names, rows))
+    _write(session, insert(CONFLICT).from_select(names, rows))
 
 
 def _copy(copy: RevisionCopy, *, attached: bool, left_out: frozenset[UUID] = frozenset()) -> None:
@@ -216,7 +225,7 @@ def _copy(copy: RevisionCopy, *, attached: bool, left_out: frozenset[UUID] = fro
     """
     session, ids = copy.session, copy.identifiers
     sources = session.execute(
-        select(Node.id, Node.structure_id, Node.lineage_id)
+        select(Node.id, Node.structure_id, Node.lineage_id, Node.parent_id)
         .where(Node.project_id == copy.project_id, Node.revision_id == copy.source)
         # In the order of the identifiers, not of the pages: the copies are drawn in this order, and
         # two openings of one revision give the same identifiers (WF-QUA-0040-A).
@@ -224,24 +233,38 @@ def _copy(copy: RevisionCopy, *, attached: bool, left_out: frozenset[UUID] = fro
     ).all()
     nodes = {
         each: copy.imposed.node(ids[structure_id], lineage_id) or new_id()
-        for each, structure_id, lineage_id in sources
+        for each, structure_id, lineage_id, _ in sources
         if structure_id in ids and each not in left_out
     }
     if not nodes:
         return
-    structures = {
-        structure_id: ids[structure_id] for each, structure_id, _ in sources if each in nodes
-    }
+    copied = [
+        (each, structure_id, parent_id)
+        for each, structure_id, _, parent_id in sources
+        if each in nodes
+    ]
+    structures = {structure_id: ids[structure_id] for _, structure_id, _ in copied}
     ids.update(nodes)
-    node, structure = copies(nodes, "copied_node"), copies(structures, "copied_structure")
-    parent = copies(nodes, "copied_parent")
+    # The copies of the parent and of the structure beside that of the node: joined apart, two more
+    # tables of the size of the copy, which a plan that does not know their length may cross.
+    node = unnested(
+        "copied_node",
+        {
+            "source": [each for each, _, _ in copied],
+            "copy": [nodes[each] for each, _, _ in copied],
+            "structure": [structures[structure_id] for _, structure_id, _ in copied],
+            "parent": [
+                None if parent_id is None else nodes.get(parent_id) for _, _, parent_id in copied
+            ],
+        },
+    )
     names, columns = copied_columns(
         NODE,
         {
             "id": node.c.copy,
             "revision_id": literal(copy.target, Uuid()),
-            "structure_id": structure.c.copy,
-            "parent_id": parent.c.copy,
+            "structure_id": node.c.structure,
+            "parent_id": node.c.parent,
             "lock_version": literal(1, Integer()),
             **_stamp(copy),
         },
@@ -252,12 +275,10 @@ def _copy(copy: RevisionCopy, *, attached: bool, left_out: frozenset[UUID] = fro
         select(*columns)
         .select_from(NODE)
         .join(node, node.c.source == NODE.c.id)
-        .join(structure, structure.c.source == NODE.c.structure_id)
-        .outerjoin(parent, parent.c.source == NODE.c.parent_id)
         .where(NODE.c.project_id == copy.project_id)
     )
-    session.execute(insert(NODE).from_select(names, rows))
-    _copy_tasks(copy, nodes, structures, attached=attached)
+    _write(session, insert(NODE).from_select(names, rows))
+    _copy_tasks(copy, node, attached=attached)
     copy_links(copy, nodes, structures)
     for hooks in facets().values():
         hooks.copy(copy)

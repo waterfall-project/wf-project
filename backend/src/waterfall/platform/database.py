@@ -113,7 +113,7 @@ def copies(mapping: Mapping[UUID, UUID], name: str) -> TableValuedAlias:
     return unnested(name, {"source": list(mapping), "copy": list(mapping.values())})
 
 
-def unnested(name: str, columns: Mapping[str, Sequence[UUID]]) -> TableValuedAlias:
+def unnested(name: str, columns: Mapping[str, Sequence[UUID | None]]) -> TableValuedAlias:
     """Give columns of identifiers, of one length, as a table named ``name``, one array each.
 
     As ``copies``, for rows that carry more than one copy: a link, its structure and its two tasks.
@@ -354,6 +354,16 @@ BY_THE_INDEX: Mapping[str, str] = {
     "enable_seqscan": "off",
     "enable_bitmapscan": "off",
 }
+
+
+# The settings that hold the checks of the foreign keys of a copy to the key of the rows they look
+# for (US-5660, #7517). PostgreSQL plans the check of a reference with its values: the structure a
+# copy writes is one its statistics do not know, and once their most common values cover the whole
+# column, it believes the structure empty and looks for each node by the index of the structure
+# rather than by its key, reading again at each row all those already copied. The plan that ignores
+# the values counts a structure of average size, and takes the key. The statement itself is planned
+# so too: it must not lean on the length of its arrays, which the plan no longer knows.
+KEYS_WITHOUT_VALUES: Mapping[str, str] = {"plan_cache_mode": "force_generic_plan"}
 
 
 @contextmanager

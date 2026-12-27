@@ -1033,6 +1033,9 @@ services:
       # The password is taken by the form of sign-in alone, which the door logs and a jail counts
       # (US-5610, #7460): never in Authorization: Basic, on any path of the API.
       GF_AUTH_BASIC_ENABLED: "false"
+      # Its own metrics, which Grafana serves without a session, would be read through the door, under
+      # /grafana/metrics; Prometheus does not collect them (US-5650, #7497).
+      GF_METRICS_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
       # The door serves the platform in HTTPS alone: the cookie of the session never goes in the clear.
       GF_SECURITY_COOKIE_SECURE: "true"
