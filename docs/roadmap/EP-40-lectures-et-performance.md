@@ -1,7 +1,7 @@
 ---
 id: EP-40
 titre: Les grilles répondent au geste, au profil d'usage standard comme sur le jeu de référence — la page relue pour ce qui change, l'écriture au plus court, la mesure qui joue ce que fait un utilisateur, le témoin qui se charge dans son délai, et les lectures tenues dans leur partition
-statut: à planifier
+statut: prêt
 depend_de: EP-13, EP-36, EP-49
 famille: front, back
 issue:
@@ -137,10 +137,10 @@ Modifications du contrat, que la conception arrêtera ; le contrat est figé (`d
 
 ## Préalables
 
-- EP-13, EP-11 et EP-45 dans `main` : ils y sont.
-- EP-36 dans `main` : il réécrit des fichiers que cet EPIC touche (`core/risks/occurring.py`,
-  `api/risks.py`, `docs/api/paths/risks.yaml`, `core/resource_settings/interface/resource_roles.py`,
-  `core/revisions/states.py`, `frontend/e2e/measure/`), et la conception se lit sur son code.
+- EP-13, EP-11, EP-45 et EP-36 dans `main` : ils y sont. EP-36 a réécrit des fichiers que cet
+  EPIC touche (`core/risks/occurring.py`, `api/risks.py`, `docs/api/paths/risks.yaml`,
+  `core/resource_settings/interface/resource_roles.py`, `core/revisions/states.py`,
+  `frontend/e2e/measure/`) : la conception se lit sur son code.
 - EP-49 dans `main`.
 - Le jeu de démonstration dans `main` (`make service-demo`) : l'investigation a mesuré sur son
   projet DA.2511, et l'archive du profil standard se construit sur ses projets (US-5720).
@@ -292,58 +292,190 @@ sur le banc ; les indicateurs.
 
 ## Conception
 
-Lue sur `origin/main` (contrat 1.9.0, migration 0080) et sur `origin/epic/EP-36`, le 2026-12-23.
-Les lots se lisent sur le code d'EP-36 une fois celui-ci dans `main`. Elle vaut pour les US du
-cadrage du 2026-12-23 (US-5370 à US-5480). Les US de la reprise du 2026-12-27 — US-5720 à US-5780,
-et US-5380 réécrite — n'ont pas de conception validée : l'EPIC repasse « à planifier » jusqu'à
-elle, et la section qui suit dit ce qu'elle doit arrêter.
+Lue sur `origin/main` (contrat 1.9.0, migration 0080) et sur `origin/epic/EP-36`, le 2026-12-23,
+pour les US du cadrage (US-5370 à US-5480). Relue le 2026-12-27 pour les US de la reprise —
+US-5720 à US-5780, et US-5380 réécrite — sur `origin/main` (ae15143b5 : contrat 1.10.0, migration
+0080, EP-36 livré), sur `origin/epic/EP-49` (contrat 1.11.0, aucune migration) et sur `demo/acme`,
+tenus pour livrés au démarrage de l'EPIC. Ce que la reprise change à la conception du 2026-12-23
+est dit à sa place, dans les sections qui suivent.
 
-### À concevoir à la reprise
+### La reprise du 2026-12-27
 
-- **Le jeu du profil standard** (US-5720). Deux voies : le jeu de référence, vingt-cinq comptes
-  répartis sur vingt-cinq de ses projets — aucun jeu nouveau, si ses projets hors PRJ-001 ont la
-  taille et les risques du profil, ce qui est à lire — ; ou le jeu de démonstration porté à une
-  cinquantaine de projets de 250 à 350 tâches et de vingt à trente risques — le profil même, au
-  prix d'un chargement à écrire. L'investigation a cloné un projet vingt-cinq fois en SQL pour sa
-  charge.
-- **Où couper le préchargement** (US-5730) : sur chaque lien de la coquille — navigation, fil
-  d'Ariane, barre du haut, sélecteur de projet —, ou dans un composant de lien du projet dont le
-  préchargement est coupé par défaut, ce que la reprise propose. `staleTimes.dynamic` vaut zéro
-  (`next.config.ts`) : une page dynamique préchargée n'est pas réutilisée.
-- **Ce qu'un geste relit** (US-5740). (a) Relire les seuls nœuds de la structure, par une lecture
-  que le moteur de gestes demande lui-même à la place de `router.refresh()` — aucun changement du
-  contrat ; (b) la réponse de l'écriture porte ce que le geste a changé, et la grille l'applique
-  comme elle applique déjà une indentation — une modification du contrat, par une issue
-  « contrat ». La reprise propose (a), et (b) seulement si la cible n'est pas tenue. La conception
-  dit ce que la page montre hors de la grille et qu'un geste change — totaux de l'en-tête,
-  commandes annuler et rétablir, jalons, Gantt — et comment chacun reste juste. Elle revient, si
-  elle retient (b), sur ce que le cadrage d'EP-27 a écarté : les marques rendues par la réponse de
-  l'écriture, et la relecture des seules lignes touchées.
-- **La file des gestes** (US-5740) : un geste fait pendant qu'une relecture court est aujourd'hui
-  refusé (`busy`, `gesture-engine.tsx`), et les actions serveur passent une à une. La conception
-  dit l'ordre que la grille garantit quand les gestes se suivent sans attendre.
-- **Ce que lit une page de grille** (US-5750) : pourquoi la page du planning lit toutes les
-  révisions et tous les risques — le sélecteur de révision, celui de structure —, et sous quelle
-  forme elle peut les lire : une page bornée, une lecture au besoin, ou la lecture entière en un
-  nombre fixe de requêtes. Le coût fixe d'une requête — quatre transactions, quatre à sept
-  lectures d'habilitation, le contrôle de la connexion — est mesuré avant d'être touché.
-- **Le nombre de processus de l'API** (US-5750) : un par défaut dans le Compose de production,
-  quatre dans `production.env.example`. Les lectures d'une page se partagent ces processus ; la
-  conception dit la règle de dimensionnement que `docs/exploitation` porte.
-- **La garde sans jointure** (US-5760) : une colonne `revision_id` sur `task` et
-  `estimate_line`, comme `node` et `task_link` la portent déjà — ajoutée, remplie partition par
-  partition, contrainte, et portée par `create_project_partitions` (`sql.md`, règles 6 et 8) ; la
-  garde `<table>_refuse_marked_change` (migration 0076) la lit au lieu de joindre `node`.
-  L'option écartée à l'essai : garder la jointure et ne grouper que l'écriture — à 301 jeux de
-  partitions, c'est la garde, non l'écriture, qui fait passer un `UPDATE` de 0,2 à 2,7 ms.
-- **L'écriture groupée** (US-5760) : `_kept` (`core/planning/dating.py`) écrit les tâches
-  redatées en une instruction ; la conception dit quelles autres écritures en nombre y passent —
-  collage, import, reste à engager, chargeur du témoin — et dans quel ordre avec US-5420.
-- **La cellule sans effet** (US-5770) : la liste des champs dont l'écriture ne change ni date, ni
-  durée, ni montant, ni cumul, et ce que la réponse porte encore — la ligne, son verrou optimiste —
-  sans rejouer le moteur ni relire l'arbre.
-- **Les opérations lourdes** (US-5780) : rien à concevoir avant la ventilation ; la correction
-  est cadrée à la reprise qui suit US-5380.
+Chaque US dit les fichiers qu'elle touche : le plan de lots et ses « Pas avec » en dépendent.
+
+**US-5720 — la mesure et le jeu du profil standard.**
+
+- *Le jeu.* Construit une fois par version, comme l'archive de référence : `make service-demo`
+  charge le jeu de démonstration par le noyau sur une plateforme installée et vide ;
+  `make service-standard` le multiplie ; `make service-standard-backup` le garde, et
+  `make service-standard-restore` le rend à une mesure. Vingt-cinq clones de DA.2511, que jouent
+  les vingt-cinq comptes, puis les autres projets du jeu clonés jusqu'à une cinquantaine en base.
+- *L'outil*, `backend/measure/standard.py` : hors de `backend/src`, donc hors de l'image
+  (`backend/Dockerfile` ne copie que `src`). Il lit au catalogue les tables qui portent
+  `project_id` ; pour chaque clone, il crée les partitions par `create_project_partitions`
+  (`sql.md`, règle 8) et copie les lignes du projet source sous un code suffixé
+  (`DA.2511-c01`) et des identifiants neufs — une table de correspondance, appliquée à toute
+  colonne qui cite un objet du projet ; ce qui cite le référentiel est gardé. Les lignes des
+  révisions marquées s'écrivent dans les partitions neuves, nommées elles-mêmes, leurs gardes
+  levées par le propriétaire du schéma le temps de la copie. Parce qu'il lève des gardes, il
+  refuse de tourner ailleurs que sur la plateforme de service d'un créneau — son adresse lue de
+  l'environnement du créneau, comme `make measure-core` —, et sur une base qui porte déjà des
+  clones ; un test porte les deux refus. Il se vérifie, et sa vérification se rejoue seule :
+  autant de lignes par table que la source, aucun identifiant de la source dans le clone, chaque
+  clé étrangère tenue, aucune garde restée levée.
+- *L'archive.* `backup-reference` et `restore-reference`
+  (`backend/src/waterfall/witness/reference_archive.py`) reçoivent le nom du jeu : l'archive
+  « standard » se range à côté de celle de référence (`REFERENCE_ARCHIVES`). Le contrôle qui
+  refuse de garder un jeu de référence incomplet (`check-reference`) est, pour ce jeu, la
+  vérification de l'outil, que la recette rejoue avant de garder.
+- *`make measure`*. `MEASURE_SET=standard` restaure l'archive au lieu de charger un témoin
+  neuf (`measure-run`). Le parcours ne nomme plus le projet du témoin en dur
+  (`frontend/e2e/measure/steps.ts`) : chaque utilisateur reçoit son projet. Il gagne les étapes
+  des gestes — libellé, durée, insertion, indentation, désindentation, suppression de la tâche
+  qu'il a créée, tri, filtre, recherche — ; chacune porte l'attente de l'utilisateur, la durée de
+  l'écriture et celle de la relecture à l'API, et le nombre de requêtes, lus au journal de l'API
+  par l'identifiant de corrélation (`api-log.ts`). Deux niveaux : un utilisateur, pour les
+  cibles ; vingt-cinq, pour le profil standard, médiane et 95ᵉ centile.
+- *`make measure-core`*. `PROJECT=<code>` et `MEASURE_SET` : le projet mesuré n'est plus le
+  seul PRJ-001 (`PROJECT_CODE`, `backend/measure/target.py`). Une partie `ONLY=page` joue
+  chaque lecture de la page du planning et de celle du devis comme le front la demande, et en
+  donne la durée et le nombre d'instructions SQL.
+- *Fichiers* : `Makefile`, `frontend/e2e/measure/`, `backend/measure/standard.py` et
+  `page.py` (neufs), `backend/measure/target.py` et `__main__.py`,
+  `backend/src/waterfall/witness/reference_archive.py`, `docs/dev/README-fr.md` et son
+  miroir, `docs/measures/diagnostics/`.
+
+**US-5730 — le préchargement.** Un composant de lien du projet,
+`frontend/src/components/ui/app-link.tsx` : `next/link`, le préchargement coupé par défaut.
+Les quarante-quatre fichiers qui importent `next/link` l'importent à sa place — la coquille, mais
+aussi les cellules d'une grille, préchargées dès qu'elles sont visibles. Une règle d'ESLint
+(`no-restricted-imports`, `frontend/eslint.config.mjs`) refuse `next/link` hors du composant,
+et un test du composant tient son défaut. Un lien qui doit précharger le demande, avec sa raison :
+aucun aujourd'hui, `staleTimes.dynamic` valant zéro (`next.config.ts`) — une page dynamique
+préchargée n'est pas réutilisée. *Fichiers* : le composant et son test, la configuration d'ESLint,
+les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
+
+**US-5740 — le geste ne relit que la grille.**
+
+- *La relecture est une stratégie de l'adaptateur.* `useGestureEngine`
+  (`components/grid/gesture-engine.tsx`) sert aussi la décomposition du projet
+  (`breakdown-gestures.tsx`) et l'organigramme (`org-gestures.tsx`) : sa relecture par défaut
+  reste `router.refresh()`. Chaque geste d'un adaptateur déclare la sienne — les seuls nœuds, ou
+  la page entière avec sa raison, prise dans la liste qui suit ; les adaptateurs du planning et du
+  devis (`structure-gestures.tsx`) déclarent les nœuds, comme le collage qui crée
+  (`planning-grid.tsx`), la relecture du devis (`estimate-grid.tsx`) et l'annulation
+  (`undo-run.ts`).
+- *La lecture des nœuds.* Une action serveur, dans `frontend/src/api/actions/nodes.ts`, appelle
+  `listNodes` seule, avec la requête de la page — champs, genres, tri, filtres, recherche,
+  sous-projet — par la fonction que la page emploie déjà (`readStructureNodes`, `grid-screen.ts`),
+  rendue commune. La grille tient sa lecture — lignes, totaux, méta — dans un porteur
+  (`components/grid/grid-reading.tsx`, neuf), que la page initialise ; une lecture entière le
+  remplace, une lecture des nœuds le met à jour.
+- *Ce qu'un geste change hors de la grille.* Le nombre de tâches du sous-titre de l'en-tête, rendu
+  par le serveur depuis `totals` : il devient un composant client qui lit le porteur. Le Gantt et
+  les colonnes des jalons se dessinent des lignes : ils suivent. Annuler et rétablir sont offerts
+  dès que la grille est modifiable (`undoable`), sans lecture. Les jalons du projet, les unités,
+  la décomposition et les risques survenus ne changent pas par un geste de structure.
+- *La liste fermée des relectures entières* : la grille comparée (US-5430) ; une lecture périmée
+  ou perdue (`useReadAnew`, US-2240) ; le retour par l'historique (`return-reading.ts`) ; une
+  grille qui se vide ou qui reçoit sa première ligne — l'offre de l'ébauche tient aux commandes de
+  la révision — ; un devis propre en retard ; le volet de détail et les autres écrans, hors de
+  l'US. Un geste qui ne déclare rien prend la relecture entière, et une action serveur l'écrit au
+  journal du serveur du front (`console.warn`, comme `api/client.ts`) ; l'utilisateur n'en voit
+  rien.
+- *La file des gestes.* Un geste demandé pendant qu'une écriture ou une relecture court n'est plus
+  refusé (`busy`) : il entre dans une file, dans l'ordre. À son tour, il se résout sur les
+  lignes alors montrées, par l'identifiant du nœud où il a été demandé ; si ce nœud n'y est plus,
+  il est abandonné avec le message d'un geste perdu, et la file continue. Un geste à dialogue
+  ouvre le sien à son tour. Chaque geste est relu avant le suivant.
+- *Fichiers* : `components/grid/gesture-engine.tsx`, `structure-gestures.tsx`, `undo-run.ts`,
+  `planning-grid.tsx`, `estimate-grid.tsx`, `grid-reading.tsx` (neuf),
+  `frontend/src/api/actions/nodes.ts`, `app/projects/[projectId]/revisions/[revisionId]/`
+  (`grid-screen.ts`, `planning/page.tsx`, `estimate/page.tsx`), un parcours de `frontend/e2e/`.
+- *Tri, filtre et recherche*, si le seuil le demande : l'adresse change par `history.pushState`
+  et la grille relit ses nœuds par la même action ; `pending-address.tsx` et les puces du bandeau
+  suivent. Non conçu plus avant tant que la mesure ne le désigne pas.
+
+**US-5750 — ce que lit une page de grille.**
+
+- *Les révisions et les risques se lisent entiers*, chacun en un nombre fixe d'instructions. La
+  page lit toutes les révisions pour le sélecteur du bandeau (US-2330) et le choix de la base
+  d'une comparaison, tous les risques survenus pour le filtre de l'origine : un choix montre tous
+  ses éléments (#303, `frontend/src/api/every-page.ts`). Aucun changement du front. La liste des
+  révisions est tenue par US-5400 (`state_of` pur).
+- *Les risques.* `read_register` (`core/risks/registering.py`) pose le filtre `states` dans
+  la requête, au lieu de lire tous les risques puis de filtrer (`_kept`) ; les totaux du registre,
+  qui portent sur tous les risques, ne changent pas. Le lot ventile les quarante-deux instructions
+  par `ONLY=page` avant de toucher, et retire celles que les risques filtrés ne demandent pas.
+- *Le coût fixe d'une requête.* Mesuré d'abord : un test compte, à travers l'application, les
+  transactions et les instructions d'une requête légère (`listSubprojects`), et `make measure`
+  donne sa durée seule puis dans une lecture de page. S'il pèse dans une étape hors de sa cible :
+  les lectures d'habilitation d'une requête dans une seule transaction (`api/authentication.py`,
+  `api/evaluation.py`), puis le contrôle de la connexion (`pool_pre_ping`,
+  `platform/database.py`). Sinon, fermé avec le chiffre.
+- *Les processus de l'API.* `measure_processes` (`backend/measure/reading.py`) rejoué au profil
+  standard à quatre et à huit ; `docs/measures/processes.json`, `deploy/compose/README.md` et
+  `production.env.example` disent le résultat.
+- *Fichiers* : `core/risks/registering.py`, `core/risks/reading.py`, un test du compte ; selon
+  le seuil, `api/authentication.py`, `api/evaluation.py`, `platform/database.py` ;
+  `deploy/compose/README.md`, `deploy/compose/production.env.example`,
+  `docs/measures/processes.json`.
+
+**US-5760 — la durée.**
+
+- *La colonne.* `task` et `estimate_line` portent `revision_id`, sans `NOT NULL` dans cette
+  version. `task` la tient par la clé que `node` et `task_link` portent déjà (`_in_revision` :
+  projet, structure, révision, vers `cost_structure`) — sa structure est déjà celle de son nœud
+  (`_in_structure`). `estimate_line`, qui ne porte pas sa structure, la tient par l'unicité de
+  `node` que `risk_evaluation` référence (`uq_node_revision_id`). Aucun index nouveau.
+- *La garde.* `task_refuse_marked_change` et `estimate_line_refuse_marked_change` (migration
+  0076) : la fonction seule change, ses déclencheurs restent. Elle juge par la colonne les lignes
+  de l'instruction qui portent leur révision ; s'il en reste sans, elle les juge par `node`, comme
+  aujourd'hui — une branche qui ne s'exécute pas sans elles. `create_project_partitions` ne
+  change pas : une partition hérite de la colonne et des clés, et reçoit les déclencheurs lus au
+  catalogue ; un test le tient sur un projet créé après la migration.
+- *Les migrations* (« Tables et migrations ») : la colonne et la garde, le remplissage, les clés.
+- *Le code qui remplit.* Chaque écriture d'une tâche ou d'une ligne donne sa révision : les
+  constructions (`core/planning/interface/nodes.py`, `restoring.py`, `merging_writing.py`,
+  `rebasing_writing.py` ; `core/estimate/writing.py`, `provisioning.py`, `merged.py`,
+  `interface/facet.py`, `interface/rebasing.py`), les insertions en nombre
+  (`core/planning/applying.py`, `duplicating.py`, `interface/skeleton.py`,
+  `interface/loading.py`) et la copie d'une structure (`core/planning/interface/copying.py`,
+  `core/estimate/copying.py`). Un test tient
+  qu'aucune ligne du témoin chargé ne reste sans révision.
+- *L'écriture groupée.* `kept` (`core/planning/dating.py`) rassemble ce que le moteur change et
+  l'écrit en une instruction, qui nomme le projet — `UPDATE task … FROM unnest(…)` —, avec ce
+  que l'ORM écrivait de lui-même ; les objets de la session reçoivent leurs valeurs sans être
+  réécrits. Toute écriture qui rejoue le moteur passe par elle (`redated_structure`,
+  `writing.py` et `restoring.py`) : le collage, l'import, le reste à engager, le chargeur du
+  témoin et le recalcul des révisions en cours (US-5420) en héritent sans autre changement. Les
+  lignes de devis qu'une redatation réévalue ne sont pas dans le critère : le lot les compte et
+  le dit.
+- *`NOT NULL`* : imposé par la première version qui suit la 0.4.1 et porte une migration, après
+  un second remplissage des lignes écrites par le code de la 0.4.0 pendant la mise à jour ; elle
+  retire la branche par `node`. Hors de l'EPIC : une issue sans EPIC la porte, ouverte à la
+  publication du cadrage, avec les autres.
+- *Fichiers* : trois migrations, `core/planning/tables.py`, `core/estimate/tables.py`,
+  `core/planning/dating.py`, les fichiers d'écriture nommés ci-dessus,
+  `tests/test_guards_by_statement.py`, `tests/test_migrations.py`.
+
+**US-5770 — la saisie inerte.** Le chemin court d'US-2250 reste. Le lot ventile ses quarante-sept
+instructions par `make measure-core ONLY=write`, sur le projet des cibles, et les range en face
+de ce qu'elles servent : l'habilitation et le verrou, l'écriture et son historique, la lecture de
+la structure en colonnes (`read_inert`, `core/planning/tree.py`) dont la réponse tire le nœud,
+ses ancêtres et les totaux. Il retire celles qui ne servent rien de cela, et le test d'US-2250,
+qui tient déjà le nombre d'arbres lus, tient le compte obtenu. *Fichiers* :
+`core/planning/interface/nodes.py` (`update_task_facet`), `core/planning/tree.py`,
+`core/planning/writing.py` (`Write.count`), `api/nodes.py` (`patch_task`, `written_in`).
+
+**US-5780 — les opérations lourdes.** Les parties existent — `merge`, `occurrence`,
+`revision`, `kept` (`backend/measure/__main__.py`) — et se jouent sur le projet des cibles par
+`PROJECT` (US-5720). Le lot y ajoute la ventilation qu'`explained.py` sait donner — les
+instructions par ce qu'elles écrivent, chaque déclencheur, chaque clé étrangère —, répare
+`ONLY=branches`, et mesure à cinquante et à trois cents jeux de partitions. Il se joue après
+US-5760, dont les clés changent la copie. Rien d'autre à concevoir avant la ventilation.
+*Fichiers* : `backend/measure/` (`risks.py`, `writing.py`, `document.py`, `branches.py`,
+`explained.py`), les notes de l'US.
 
 ### Ce que le cadrage décide
 
@@ -351,14 +483,23 @@ elle, et la section qui suit dit ce qu'elle doit arrêter.
   même séance, par `make measure-core` (`ONLY`, `RUNS`) ; un lot qui touche un écran, par
   `make measure`. Les chiffres vont aux notes de l'US. Une mesure prend le poste (`$(exclusive)`).
 - **Aucune réponse ne change**, hors US-5440 et US-5450 : les fixtures de `fixtures/api/` sont le
-  témoin de non-régression de toutes les autres US.
+  témoin de non-régression de toutes les autres US, celles de la reprise comprises. Les deux
+  réponses que la reprise a écartées — celle d'un geste de structure qui porterait son changement
+  (US-5740), celle, réduite, d'une saisie inerte (US-5770) — ne sont cadrées, par une issue
+  « contrat », que si la remesure d'US-5380 montre leur cible non tenue.
+- **Les cibles de fluidité se mesurent sur le projet des cibles** : un clone de DA.2511 de
+  l'archive du profil standard, par `make measure MEASURE_SET=standard` pour l'utilisateur et
+  `make measure-core PROJECT=…` pour le noyau. Un lot du deuxième temps mesure avant et après sur
+  ce projet ; la règle du seuil, elle, reste jugée sur le jeu de référence.
 - **La règle du seuil** (« Conduite ») est appliquée par le livreur ; la branche non prise — la
   correction, ou la fermeture avec le chiffre — s'écrit aux notes de l'US.
 - **Trois cents projets sans régénérer le jeu.** Le compte de la mesure porte « Manager » et lit
   déjà tous les projets : les 185 projets listés sont ceux de l'état par défaut de la liste,
   `in_progress` (`DEFAULT_STATES`, `core/portfolio/interface/scope.py`). La mesure ouvre la vue en
   demandant les états que la liste compte — en chiffrage, offre remise, en cours —, soit trois
-  cents projets au moins sur les 361 du jeu ; le rapport dit combien. US-5380 le vérifie.
+  cents projets au moins sur les 361 du jeu — le compte de `check-reference`, relevé par EP-13
+  (US-2970) ; `witness/reference_draw.py` en tire trois cents (`PROJECTS`), et US-5380 redit le
+  compte — ; le rapport dit combien. US-5380 le vérifie.
 
 ### Tables et migrations
 
@@ -369,8 +510,38 @@ elle, et la section qui suit dit ce qu'elle doit arrêter.
   porté par `create_project_partitions` pour les projets à venir (règle 8). Sa descente le retire.
   Il prend le premier numéro libre après la reprise de `main`.
 - **Le préchauffage n'écrit rien en base** : son état est une clé de Redis, par jour.
-- **Aucune migration de données**, hors le remplissage de la colonne d'US-5760 (« À concevoir à
-  la reprise »).
+- **Une colonne `revision_id` sur `task` et sur `estimate_line`** (US-5760), en trois migrations,
+  à partir de `0081` — EP-49 n'en ajoute aucune ; les numéros se reprennent sur `main` au jour du
+  lot :
+  1. *Le schéma* (`0081`). La colonne, qui accepte l'absence (`sql.md`, règle 1), et la fonction
+     des deux gardes, à deux branches. L'ajout prend le verrou exclusif des deux tables et de
+     leurs partitions, attendu borné, dans un point de sauvegarde, avec reprise (règle 6, modèle
+     `0076`). Sa descente remet les fonctions de `0076` et retire la colonne.
+  2. *La donnée* (`0082`), à part (règle 3) et hors de la transaction de la migration, comme un
+     index `CONCURRENTLY` (`0056`). Partition par partition et révision par révision, par lots
+     bornés en lignes : chaque lot est une transaction courte, qui lève la garde `_update` de la
+     partition pour elle seule, écrit en nommant la partition, et la rétablit — le précédent de
+     `0023` (`_unguarded`). Trois conditions, que le lot de livraison prouve. (a) La levée
+     (`ALTER TABLE … DISABLE TRIGGER`) demande son verrou sous un `lock_timeout` court, avec
+     reprise (règle 6). Ce verrou (`SHARE ROW EXCLUSIVE`) refuse celui que prend toute écriture
+     de la partition, qu'elle la nomme ou qu'elle nomme la table (`ROW EXCLUSIVE`), et il est
+     tenu jusqu'à la fin de la transaction, qui rétablit la garde avant de se clore : aucune
+     autre session n'écrit la partition pendant que sa garde est levée, et aucune ne la voit
+     levée. Le lot le vérifie sur PostgreSQL 18, au lieu de le supposer. (b) La migration se
+     contrôle avant de rendre la main : aucune ligne sans révision dans les partitions remplies,
+     chaque révision égale à celle du nœud, aucune garde restée levée ; sinon elle échoue. (c) Un
+     test joue l'écriture d'une révision marquée pendant le remplissage, et la voit refusée — elle
+     attend le lot, puis rencontre la garde rétablie. Le lot de livraison
+     fixe la taille d'un lot sur le jeu de référence, pour qu'aucun ne tienne ce verrou au-delà
+     du délai de verrou de l'API (dix secondes), et écrit aux notes la durée de la migration sur
+     ce jeu. Reprenable : elle ne remplit que les lignes sans révision. Sa descente ne fait
+     rien, et le dit : la colonne part avec celle de `0081`.
+  3. *Les clés* (`0083`). Posées `NOT VALID` puis validées à part (règle 6) — ce que
+     PostgreSQL 18 admet sur une table partitionnée, à vérifier par le lot. S'il le refuse, le
+     lot pose chaque clé partition par partition, `NOT VALID` puis validée, et le dit aux notes
+     de l'US. Après le remplissage : posées avant, chaque ligne remplie paierait leur contrôle.
+     Sa descente les retire.
+- **Aucune autre migration de données.**
 
 ### Modules du noyau touchés
 
@@ -424,6 +595,11 @@ elle, et la section qui suit dit ce qu'elle doit arrêter.
   n'appellent plus `create_revision` ; sans révision en cours, chacun refuse par la condition
   nommée, lue des faits du projet, avant tout verrou. `_judged_in_opening`, `REPORT_HOLD` et
   `_bounded_hold` disparaissent, comme `prepare_own_estimate` sans révision en cours.
+- **`core/planning`, `core/estimate`, `core/risks`, `backend/src/waterfall/witness`**, pour les
+  US de la reprise : « La reprise du 2026-12-27 », US par US, fichiers nommés. Deux rencontres
+  avec les US du cadrage : `core/planning/interface/skeleton.py`, que touchent US-5400
+  (`_has_tasks`) et US-5760 (l'insertion des tâches) ; `core/planning/writing.py`, que touchent
+  US-5410 (la garde de la tâche de fond) et US-5770 (`Write.count`).
 - **`api/`** (US-5430, US-5450) : `whole_nodes` projette sans relire le document si le seuil le
   demande ; un module `api/grid_readers.py` porte la liste des lecteurs de grille ; `revisions.py`
   omet les deux champs sans `project_settings.read`.
@@ -431,7 +607,9 @@ elle, et la section qui suit dit ce qu'elle doit arrêter.
 ### Modifications du contrat
 
 Chacune par une issue « contrat », avant le code qui la consomme ; la version suit celle que
-`main` porte au jour du lot (1.9.0 aujourd'hui), une seule montée pour les deux.
+`main` porte au jour du lot — 1.9.0 au cadrage, 1.10.0 le 2026-12-27, 1.11.0 une fois EP-49
+livré : la montée est alors la 1.12.0 —, une seule pour les deux. Aucune US de la reprise ne
+modifie le contrat.
 
 - **US-5440 — cassant.**
   - Une valeur de plus à l'énumération des conditions, `current_revision_exists` : manquante pour
@@ -459,6 +637,8 @@ Chacune par une issue « contrat », avant le code qui la consomme ; la version 
   commandes indisponibles (WF-IHM-0090). L'écran de survenance perd la branche « sans révision en
   cours » et le texte du contournement. Le client est régénéré (`make generate-client`).
 - **US-5450** : l'historique des révisions rend une cellule vide pour un champ omis.
+- **US-5730, US-5740** : « La reprise du 2026-12-27 ». US-5430 hérite du porteur de lecture et de
+  la file d'US-5740 pour la saisie dans une grille comparée, qui garde sa relecture entière.
 - **US-5460** : un parcours de `frontend/e2e/reference/`, qui cite `WF-IHM-0080-A`. Il marque la
   révision en cours de PRJ-001, puis restaure l'archive : `make e2e-reference` la demande déjà.
 
@@ -471,8 +651,15 @@ Chacune par une issue « contrat », avant le code qui la consomme ; la version 
   porte le nombre de projets listés, et le refuse sous trois cents sur le jeu de référence.
 - **La mesure de départ** d'US-5720 et **le rapport de remesure** d'US-5380 : sous
   `docs/measures/diagnostics/`, une note Markdown à côté de chacun, une ligne par cause.
-- **`make measure`** gagne les gestes de structure, le profil standard et le compte des requêtes
-  de chaque geste (US-5720).
+- **`make measure`** gagne les gestes de structure, le profil standard (`MEASURE_SET=standard`)
+  et le compte des requêtes de chaque geste ; **`make measure-core`**, `PROJECT`, `MEASURE_SET` et
+  la partie `ONLY=page` (US-5720). Sans `MEASURE_SET`, l'une et l'autre mesurent le témoin, comme
+  aujourd'hui : les rapports des versions restent comparables (`make check-measures`).
+- **Le jeu du profil standard** : `make service-standard`, `service-standard-backup` et
+  `service-standard-restore`, sur le jeu de démonstration chargé par `make service-demo`
+  (US-5720). Une archive par version, à côté de celle de référence.
+- **La ventilation des opérations lourdes** par les parties existantes et `explained.py`
+  (US-5780).
 - **La plateforme de mesure** : son PostgreSQL reçoit un réglage écrit — `shared_buffers`,
   `work_mem`, `effective_cache_size` — dans le Compose de la plateforme de service, dit au guide ;
   ce n'est pas celui de la production, que `docs/exploitation` dimensionne.
@@ -482,16 +669,22 @@ Chacune par une issue « contrat », avant le code qui la consomme ; la version 
 1. US-5370, seule : tant que le témoin ne se charge pas, aucun lot du back ne passe son palier
    complet sur le poste.
 2. US-5470, puis US-5720, poste seul : la mesure de départ se prend sur des outils finis, et les
-   deux touchent les mêmes fichiers de `frontend/e2e/measure/`. En parallèle, ce qui ne demande
-   pas le poste : le contrat d'US-5440, qui porte aussi celui d'US-5450, puis US-5450.
-3. La fluidité des grilles. Côté front : US-5730, puis US-5740, qui touche le même moteur de
-   gestes. Côté back, sans dépendre du front : US-5750 et US-5400, qui partagent la liste des
-   révisions ; US-5760, sa migration d'abord ; US-5770. Chacune mesure avant et après, une mesure
-   à la fois.
+   deux touchent les mêmes fichiers de `frontend/e2e/measure/`. Dans US-5720, le jeu du profil
+   standard d'abord — son chargement prend des heures, une fois —, puis les mesures, puis la
+   mesure de départ. En parallèle, ce qui ne demande pas le poste : le contrat d'US-5440, qui
+   porte aussi celui d'US-5450, puis US-5450.
+3. La fluidité des grilles, après la mesure de départ. Côté front : US-5730, puis US-5740, qui
+   touche le même moteur de gestes et l'un des fichiers d'US-5730. Côté back, sans dépendre du
+   front : US-5760, ses migrations d'abord, puis le code qui remplit, puis l'écriture groupée ;
+   US-5770 après elle, dans le même fichier (`core/planning/interface/nodes.py`) ; US-5750 ;
+   US-5400, après US-5760 pour `skeleton.py`. Chacune mesure avant et après, une mesure à la
+   fois.
 4. US-5380, poste seul : la remesure sur le jeu de référence, puis la reprise du cadrage — les US
-   ajoutées, validées par l'auteur.
-5. Les corrections par la règle du seuil, sur les chiffres d'US-5380 : US-5410, US-5390, US-5420,
-   US-5780 ; US-5430 après US-5740, dont la saisie comparée hérite.
+   ajoutées, validées par l'auteur, et les deux réponses conditionnelles si leur cible n'est pas
+   tenue.
+5. Les corrections par la règle du seuil, sur les chiffres d'US-5380 : US-5410, US-5390 ; US-5420
+   et US-5780, après US-5760 dont elles héritent ; US-5430 après US-5740, dont la saisie comparée
+   hérite ; le tri, le filtre et la recherche d'US-5740.
 6. US-5440 : son contrat d'abord, puis le service, puis l'écran — une fois la spécification
    révisée par l'auteur.
 7. US-5460, après US-5410 : le parcours marque sous la garde nouvelle.
@@ -532,6 +725,17 @@ Chacune par une issue « contrat », avant le code qui la consomme ; la version 
 | Une saisie inerte garde sa réponse : ses instructions sont ventilées, celles qui ne servent ni l'écriture, ni l'historique, ni la réponse retirées ; seule la cible de 250 ms pour l'utilisateur demeure (US-5770 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | une réponse minimale demandée par l'appelant : un ajout au contrat figé, cadré seulement si la cible n'est pas tenue à la reprise qui suit US-5380 ; réduire la réponse par défaut : cassant ; 40 ms et dix instructions dans le noyau : `NodesWritten` rend le nœud entier, ses ancêtres et les totaux, que le chemin court d'US-2250 lit déjà une fois |
 | La garde juge par la colonne toute ligne qui porte sa révision, et par `node` les seules lignes sans révision, tant que la colonne accepte l'absence (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27) | `NOT NULL` dès cette version : contre `docs/dev/sql.md`, règle 1, et WF-DAT-0140 — le code de la version précédente insère sans la colonne pendant une mise à jour ; un déclencheur par ligne qui la remplit : le coût qu'EP-45 a retiré (US-4900) |
 | Une clé étrangère composite tient la révision d'une tâche et d'une ligne à celle de leur nœud (US-5760 ; recommandation retenue par délégation de l'auteur, 2026-12-27), sous condition : la copie d'une structure mesurée avant et après, le lot arrêté au-delà de 15 % | la colonne confiée au code : aucun contrôle par ligne insérée — 0,08 à 0,16 ms vers une table partitionnée, sur chaque copie de structure —, mais la garde des révisions marquées reposerait sur une colonne qu'un défaut du code peut fausser |
+| Un composant de lien du projet, le préchargement coupé par défaut, et `next/link` refusé hors de lui par ESLint (US-5730) | couper sur les seuls liens de la coquille : un lien ajouté demain préchargerait sans qu'on le voie, et les liens des cellules d'une grille préchargent aussi ; garder le préchargement : `staleTimes.dynamic` vaut zéro, et la navigation ne s'allonge pas sans lui à l'essai |
+| La relecture d'un geste est une stratégie que son adaptateur déclare ; la grille tient sa lecture dans un porteur que la page initialise (US-5740) | remonter les lectures hors de la page dans une disposition de route, pour qu'un `router.refresh()` ne les rejoue pas : il rejoue les dispositions aussi ; changer la relecture dans le moteur pour tous : il sert aussi la décomposition du projet et l'organigramme, hors de l'US |
+| Un geste demandé pendant une relecture entre dans une file, dans l'ordre, et se résout à son tour sur les lignes alors montrées ; chaque geste est relu avant le suivant (US-5740) | le refuser, comme aujourd'hui ; sauter la relecture intermédiaire : le geste suivant se résout sur les voisins et les rangs que le précédent a laissés, que seule la lecture donne |
+| Les révisions et les risques d'une page de grille se lisent entiers, chacun en un nombre fixe d'instructions (US-5750, US-5400) | une page bornée : un choix montre tous ses éléments (#303) ; une lecture au besoin : un état de chargement dans un bandeau rendu par le serveur, pour un coût que le nombre fixe retire |
+| `task` tient sa révision par la clé vers `cost_structure` que `node` porte déjà ; `estimate_line`, par l'unicité de `node` que `risk_evaluation` référence (US-5760) | les deux par `node` : une clé vers `node` ajoute une cascade par nœud supprimé, quand une suppression de structure en paie déjà sept, ligne à ligne ; `estimate_line` n'a pas d'autre voie, ne portant pas sa structure |
+| Trois migrations dans cet ordre : la colonne et la garde, le remplissage, les clés (US-5760) | les clés avant le remplissage : chaque ligne remplie paierait leur contrôle, 0,08 à 0,16 ms ; tout en une migration : contre `sql.md`, règles 3 et 6 |
+| Le remplissage lève la garde `_update` de la partition dans la transaction de chaque lot, comme `0023`, sous trois conditions que le lot prouve : le verrou de la levée attendu borné et vérifié sur PostgreSQL 18, la migration contrôlée par elle-même, une écriture d'une révision marquée refusée pendant le remplissage (US-5760 ; par délégation, à confirmer par l'auteur avant la publication) | une exception écrite dans la garde pour une instruction qui ne donne que la révision : la règle d'une révision marquée porterait une exception durable ; `session_replication_role` : un droit de super-utilisateur, et les clés étrangères levées avec les gardes ; une seule transaction : un verrou tenu toute la migration |
+| L'écriture groupée est dans `kept` (`core/planning/dating.py`), que traverse toute écriture qui rejoue le moteur (US-5760) | une forme groupée par appelant — collage, import, reste à engager, chargeur — : cinq écritures de la même chose ; laisser l'ORM grouper : il envoie un `UPDATE` par tâche |
+| `NOT NULL` et le retrait de la branche par `node` : la première version après la 0.4.1 qui porte une migration, par une issue sans EPIC, ouverte à la publication du cadrage (US-5760) | dans la 0.4.1 : contre `sql.md`, règle 1 |
+| Le jeu du profil standard est multiplié par un outil générique — les tables lues au catalogue, une table de correspondance des identifiants —, les gardes des partitions neuves levées le temps de la copie ; il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau, et toute base qui porte déjà des clones (US-5720) | une copie écrite table par table : à reprendre à chaque migration ; marquer chaque clone par le noyau : le chargement qu'on évite |
+| `PROJECT` et `MEASURE_SET` paramètrent `make measure` et `make measure-core` ; sans eux, le témoin (US-5720) | un second parcours et une seconde mesure du noyau pour le profil standard : deux outils à tenir ; changer le défaut : les rapports des versions ne se compareraient plus |
 
 ---
 
@@ -1204,9 +1408,9 @@ mois comme au premier.
   se pose dans la requête SQL, non après la lecture de tous les risques ; un test tient le même
   compte d'instructions pour N et pour 2N risques. Celui de la liste des révisions est tenu par
   US-5400.
-- propre à l'US : la page du planning et celle du devis ne lisent la liste des révisions et celle
-  des risques que sous la forme que la conception arrête — bornée, au besoin, ou entière en un
-  nombre fixe de requêtes — ; leurs sélecteurs montrent ce qu'ils montrent aujourd'hui.
+- propre à l'US : la page du planning et celle du devis lisent la liste des révisions et celle
+  des risques survenus entières, chacune en un nombre fixe d'instructions SQL ; leurs sélecteurs
+  montrent ce qu'ils montrent aujourd'hui.
 - propre à l'US : le coût fixe d'une requête à l'API — ses transactions, ses lectures
   d'habilitation, le contrôle de sa connexion — est mesuré ; par la règle du seuil (« Conduite »),
   il est réduit s'il pèse dans une étape hors de son objectif, et sinon fermé avec le chiffre.
@@ -1260,9 +1464,10 @@ sans attendre chaque saisie.
   précédente pendant une mise à jour (WF-DAT-0140). Elle refuse toujours l'écriture d'une révision
   marquée, par toute voie, et ses tests ne changent pas.
 - propre à l'US : une clé étrangère garantit que la révision d'une tâche ou d'une ligne est celle
-  de son nœud ; un test tient qu'une ligne qui en nomme une autre est refusée.
-- propre à l'US : la copie d'une structure est mesurée avant et après la clé ; si elle s'allonge
-  de plus de 15 %, le lot s'arrête et pose la question.
+  de son nœud ; un test tient qu'une ligne qui en nomme une autre est refusée, et un autre
+  qu'aucune ligne du témoin chargé ne reste sans révision.
+- propre à l'US : la copie et la suppression d'une structure sont mesurées avant et après les
+  clés ; si l'une s'allonge de plus de 15 %, le lot s'arrête et pose la question.
 - propre à l'US : sur le projet des cibles, la saisie d'une durée qui redate le plan fait 350 ms
   au plus dans le noyau à la médiane, contre 500 à 600 ms, et 600 ms pour l'utilisateur, contre
   0,5 à 1,1 s.
@@ -1272,6 +1477,9 @@ sans attendre chaque saisie.
 - propre à l'US : la migration ajoute et remplit ce que la garde lit, partition par partition,
   sans tenir un verrou au-delà du délai de verrou de l'API ; sa descente le retire ; les projets à
   venir le portent par `create_project_partitions`.
+- propre à l'US : le remplissage se contrôle avant de rendre la main — aucune ligne sans
+  révision, chaque révision celle du nœud, aucune garde restée levée —, et échoue sinon ; un test
+  joue l'écriture d'une révision marquée pendant le remplissage et la voit refusée.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
 
 **Notes de réalisation.** `_kept` (`core/planning/dating.py`) écrit une tâche à la fois, et
@@ -1284,8 +1492,9 @@ de trois cents projets. La même garde pèse sur le chargement du témoin (US-53
 
 La clé étrangère ajoute un contrôle par ligne insérée dans `task` et dans `estimate_line` — 0,08 à
 0,16 ms vers une table partitionnée à l'essai —, donc sur chaque copie de structure, qu'US-5780
-doit alléger : d'où la mesure avant et après. Un `UPDATE` qui ne change pas les colonnes de la clé
-ne la recontrôle pas : la redatation n'en paie rien. `docs/dev/sql.md` (règle 1) veut la colonne
+doit alléger : d'où la mesure avant et après. La clé d'une ligne de devis, vers `node`, ajoute
+aussi une cascade par nœud supprimé : d'où la suppression, mesurée de même. Un `UPDATE` qui ne
+change pas les colonnes de la clé ne la recontrôle pas : la redatation n'en paie rien. `docs/dev/sql.md` (règle 1) veut la colonne
 ajoutée sans `NOT NULL`, que seule une version suivante impose : la conception dit laquelle, et
 elle retire alors la branche par `node`.
 
