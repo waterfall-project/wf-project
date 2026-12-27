@@ -52,6 +52,7 @@ from waterfall.platform.keycloak_admin import (
     LocalIdentity,
     ProviderAccount,
     RealmAccount,
+    Synchronization,
 )
 from waterfall.platform.settings import ApiSettings
 from waterfall.worker import identity_sync
@@ -95,10 +96,11 @@ class Provider(Watching):
         super().__init__(keycloak, settings, database)
         self.directory: dict[str, RealmAccount] = {}
         self.removed: list[str] = []
+        self.synchronized = Synchronization(failed=0)
 
-    def synchronize_directories(self) -> int:
-        """Say every directory read again."""
-        return 0
+    def synchronize_directories(self) -> Synchronization:
+        """Say every directory read again, as the test sets it: none that gave nobody."""
+        return self.synchronized
 
     def list_accounts(self) -> list[RealmAccount]:
         """List the accounts of the directory."""

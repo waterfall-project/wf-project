@@ -22,7 +22,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
-from sqlalchemy import desc, insert, select, update
+from sqlalchemy import desc, exists, insert, select, update
 
 from waterfall.core.users.accounts import (
     NewAccount,
@@ -340,6 +340,12 @@ class HeldAccount:
 def known_subjects(session: Session) -> frozenset[str]:
     """Give the subjects of every account Waterfall holds, whatever its origin or state."""
     return frozenset(session.scalars(select(UserAccount.idp_subject)))
+
+
+def holds_directory_accounts(session: Session) -> bool:
+    """Tell whether an active account comes from a directory: which one, Waterfall does not know."""
+    held = exists().where(UserAccount.origin == DIRECTORY, UserAccount.state == "active")
+    return bool(session.scalar(select(held)))
 
 
 def unheld_accounts(session: Session, held: Collection[str]) -> list[HeldAccount]:

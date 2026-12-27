@@ -20,7 +20,7 @@ another identity.
 """
 
 import time
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -86,6 +86,8 @@ USER_STORAGE = "org.keycloak.storage.UserStorageProvider"
 BIND_CREDENTIAL = "development-only-directory-admin"
 # A filter of the federation that retains every person of the directory but Dominique.
 WITHOUT_DOMINIQUE = "(!(uid=dominique.annuaire))"
+# The person of the directory outside the branch the federation reads.
+WIDENED_EMAIL = "alix.filiale@waterfall.test"
 EXTERNAL_EMAIL = "camille.externe@external.test"
 SYNCS = "/api/v1/identity-syncs"
 
@@ -184,21 +186,57 @@ def directory() -> dict[str, Any]:
 
 
 @contextmanager
-def directory_retaining(search: str) -> Generator[None]:
-    """Have the federation retain only the persons of an LDAP filter, then every person again."""
+def directory_changed(**settings: str) -> Generator[None]:
+    """Change settings of the federation of the directory, then give it back as it was.
+
+    Its credential goes with each write: the realm masks it, and may refuse the mask beside another
+    address.
+    """
     component = directory()
 
-    def retain(searched: list[str]) -> None:
-        config = {**component["config"], "customUserSearchFilter": searched}
+    def put(changed: dict[str, list[str]]) -> None:
+        kept = {**component["config"], "bindCredential": [BIND_CREDENTIAL]}
+        body = {**component, "config": {**kept, **changed}}
         with administering() as realm:
-            done = realm.put(f"/components/{component['id']}", json={**component, "config": config})
+            done = realm.put(f"/components/{component['id']}", json=body)
         assert done.status_code == 204, done.text
 
-    retain([search])
+    put({name: [value] for name, value in settings.items()})
     try:
         yield
     finally:
-        retain([])
+        # A setting it had not is withdrawn by an empty list.
+        put({name: [] for name in settings if name not in component["config"]})
+
+
+def directory_retaining(search: str) -> AbstractContextManager[None]:
+    """Have the federation retain only the persons of an LDAP filter, then every person again."""
+    return directory_changed(customUserSearchFilter=search)
+
+
+def forget(email: str) -> None:
+    """Remove from the realm the person of the directory it imported under an address."""
+    with administering() as realm:
+        found = realm.get("/users", params={"email": email, "exact": "true"}).json()
+        for user in found:
+            assert realm.delete(f"/users/{user['id']}").status_code == 204
+
+
+@contextmanager
+def dominique_withdrawn() -> Generator[None]:
+    """Withdraw Dominique from the directory, which still gives a person, then give her back.
+
+    The federation reads the whole tree but her, Alix with it, whom it does not read otherwise: one
+    that gives nobody stops the reading (US-5710). Alix, imported meanwhile, is removed from the
+    realm the other tests share, which would keep her until its accounts are listed.
+    """
+    with directory_changed(
+        usersDn="dc=waterfall,dc=test", searchScope="2", customUserSearchFilter=WITHOUT_DOMINIQUE
+    ):
+        try:
+            yield
+        finally:
+            forget(WIDENED_EMAIL)
 
 
 @contextmanager
@@ -286,9 +324,10 @@ def test_a_person_withdrawn_from_the_directory_has_her_account_deactivated_at_th
     # « Une personne retirée de l'annuaire voit son compte désactivé à la synchronisation
     # suivante » ; her acts are EP-04's. The platform deactivates it (WF-DAT-0070).
     read_accounts(database, reading)
-    with directory_retaining(WITHOUT_DOMINIQUE):
+    with dominique_withdrawn():
         report = read_accounts(database, reading)
-    assert counts(report) == (0, 0, 1, [], [])
+    # Alix, whom the federation reads meanwhile, is created.
+    assert counts(report) == (1, 0, 1, [], [])
     account = of_the_directory(database)
     assert (account.state, account.updated_by) == ("deactivated", None)
     assert journal(database, account.id)[-1] == ("user_deactivate", None, {})
@@ -311,10 +350,10 @@ def test_the_last_administrator_withdrawn_from_the_directory_stays_active_and_is
             .where(UserAccount.id == account.id)
             .values(first_signed_in_at=SIGNED_IN)
         )
-    with directory_retaining(WITHOUT_DOMINIQUE):
+    with dominique_withdrawn():
         report = read_accounts(database, reading)
-    # Named by its identifier alone (#920).
-    assert counts(report) == (0, 0, 0, [SkippedAccount(account.id, "LAST_ADMINISTRATOR")], [])
+    # Named by its identifier alone (#920); Alix, whom the federation reads meanwhile, is created.
+    assert counts(report) == (1, 0, 0, [SkippedAccount(account.id, "LAST_ADMINISTRATOR")], [])
     kept = of_the_directory(database)
     assert (kept.state, kept.lock_version) == ("active", account.lock_version)
 
@@ -354,6 +393,107 @@ def test_an_anonymized_account_whose_person_is_still_in_the_directory_stays_anon
         assert kept.anonymized_at is not None
         named = select(UserAccount.id).where(UserAccount.first_name == "Dominique")
         assert session.scalars(named).all() == []
+
+
+# --- US-5710: a directory that gives nobody -------------------------------------------------------
+
+
+@pytest.mark.story("US-5710")
+@pytest.mark.usefixtures("realm_known")
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"bindCredential": "development-only-wrong"},
+        {"bindCredential": "development-only-wrong", "pagination": "true"},
+        {"connectionUrl": "ldap://openldap:9"},
+        {"usersDn": "ou=nowhere,dc=waterfall,dc=test"},
+        {"usersDn": "dc=waterfall,dc=test"},
+        {"customUserSearchFilter": "(uid=nobody)"},
+    ],
+    ids=[
+        "bind_refused",
+        "bind_refused_paginated",
+        "unreachable",
+        "branch_absent",
+        "branch_without_persons",
+        "filter_without_persons",
+    ],
+)
+def test_a_directory_keycloak_does_not_read_stops_the_reading_and_no_account_is_deactivated(
+    database: Database, reading: IdentitySync, logs: Logs, settings: dict[str, str]
+) -> None:
+    # Keycloak answers 200 and counts nobody, then holds Dominique disabled, or no more (#7541),
+    # whether the federation reads by pages, as the operating page declares it, or not.
+    # Her account stays as it was, without a report; the directory read again, the reading ends and
+    # finds her as she was.
+    read_accounts(database, reading)
+    before = of_the_directory(database)
+    inscribed = journal(database, before.id)
+    queue, _ = nowhere()
+    with directory_changed(**settings):
+        logs.clear()
+        with logging_context(correlation_id="stopped"), database.transaction() as session:
+            task_id = submit(session, queue, "identity_sync", None)
+        worker = Worker(database, queue, {"identity_sync": reading}, "worker")
+        assert worker.run_task(task_id)
+    queue.close()
+    with database.transaction() as session:
+        task = session.get_one(BackgroundTask, task_id)
+        assert (task.status, task.attempts) == ("failed", 1)
+        assert task.problem == {
+            "code": "INTERNAL_ERROR",
+            "status": 500,
+            "correlation_id": "stopped",
+        }
+        report = latest_report(session)
+        assert report is not None
+        assert report.task_id != task_id
+    (synchronised,) = logs.named("identity_provider.directory_synchronised")
+    said = [synchronised[name] for name in ("directory", "added", "updated", "failed")]
+    assert said == ["directory", 0, 0, 0]
+    assert synchronised["ignored"] is False
+    (failed,) = logs.named("task.failed")
+    assert "no person read from the directory 'directory'" in failed["exception"]
+    after = of_the_directory(database)
+    assert (after.state, after.lock_version) == ("active", before.lock_version)
+    assert journal(database, before.id) == inscribed
+    assert read_accounts(database, reading).deactivated == 0
+    assert of_the_directory(database).state == "active"
+
+
+@pytest.mark.story("US-5710")
+@pytest.mark.usefixtures("realm_known")
+def test_the_first_reading_of_a_directory_that_gives_nobody_ends(
+    database: Database, reading: IdentitySync
+) -> None:
+    # No account of a directory yet: nothing to lose.
+    with directory_changed(usersDn="dc=waterfall,dc=test"):
+        assert counts(read_accounts(database, reading)) == (0, 0, 0, [], [])
+
+
+@pytest.mark.story("US-5710")
+@pytest.mark.usefixtures("realm_known")
+def test_a_directory_whose_import_is_disabled_gives_its_persons_and_does_not_stop_the_reading(
+    database: Database, reading: IdentitySync
+) -> None:
+    # Keycloak synchronises it all the same, and counts its persons.
+    read_accounts(database, reading)
+    with directory_changed(importEnabled="false"):
+        assert counts(read_accounts(database, reading)) == (0, 0, 0, [], [])
+    assert of_the_directory(database).state == "active"
+
+
+@pytest.mark.story("US-5710")
+@pytest.mark.usefixtures("realm_known")
+def test_the_accounts_of_a_directory_suspended_are_deactivated_by_the_next_reading(
+    database: Database, reading: IdentitySync
+) -> None:
+    # What the message of a reading stopped says to do of a directory really emptied: suspended, it
+    # is no longer synchronised, and its accounts are deactivated as before.
+    read_accounts(database, reading)
+    with directory_changed(enabled="false"):
+        assert counts(read_accounts(database, reading)) == (0, 0, 1, [], [])
+    assert of_the_directory(database).state == "deactivated"
 
 
 def enable(subject: str, *, enabled: bool) -> httpx2.Response:
