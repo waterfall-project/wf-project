@@ -1759,3 +1759,26 @@ fusion passent par cette copie : le lot remesure sur le code d'EP-49 avant de ve
 
 **Hors périmètre.** L'option 3 de #3168. Le marquage en plusieurs transactions, écarté le
 2026-12-23. La tenue des verrous du marquage (US-5410).
+
+---
+
+## US-5800 — Les décisions du contrat disent tout ce qui laisse déduire le taux d'inflation
+
+- **statut** : à faire
+- **exigences** : aucune — #7646, #7647
+- **opérations** : aucune
+- **issue** : #7650
+
+**En tant qu'**administrateur, **je veux** que les décisions du contrat disent tout ce qui permet
+de déduire le taux d'inflation d'un projet, **afin de** savoir ce que `project_settings.read`
+garde et ce qu'elle ne garde pas.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7646, décision de l'auteur du 2026-12-28) : `docs/api/DECISIONS.md` présente comme acceptée la déduction du taux d'inflation par tout lecteur de grille — `planning.read`, `estimate.read` ou `remaining.read` — et dit que `project_settings.read` garde la lecture directe du taux, non sa déduction.
+- propre à l'US (#7647, décision de l'auteur du 2026-12-28) : la même entrée dit que le rapport des montants approche le facteur d'inflation, taux composé sur les années écoulées, hors provision.
+
+**Notes de réalisation.** Relevés par la revue d'US-5450b. Ni le contrat ni le code ne changent.
+
+**Hors périmètre.** Masquer les montants d'une grille selon la permission.
+
