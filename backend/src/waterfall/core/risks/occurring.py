@@ -139,7 +139,7 @@ def judge_project(session: Session, project_id: UUID, besides: UUID | None = Non
 
 
 def _judge_still_current(session: Session, project_id: UUID, revision_id: UUID) -> None:
-    """Refuse (409 ``current_revision_exists``) once the revision judged is no longer the current one.
+    """Refuse (409 ``current_revision_exists``) once the revision judged is not the current one.
 
     A read takes no lock: the revision may be marked or abandoned between two of its statements,
     and a marked one is still read by its identifier.
@@ -154,7 +154,7 @@ def judge_risk(session: Session, project_id: UUID, risk_id: UUID, revision_id: U
     After those of the project (``judge_project``): a risk that is not identified
     (``risk_identified``), and last the state of its own estimate (``own_estimate_whole``,
     ``own_estimate_up_to_date``). Give the risk read in the revision ``judge_project`` gave, and
-    refuse as it does when that one is no longer current once read, before any condition of the risk.
+    refuse as it does when that one is not current once read, before any condition of the risk.
 
     It does not judge the quality of the requester: ``kind`` is fixed to ``PROJECT_MANAGER`` for
     that reason. The report, a read open to a participant, passes here as well; the quality is
