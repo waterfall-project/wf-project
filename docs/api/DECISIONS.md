@@ -16167,9 +16167,10 @@ révision (`createRevision`), puis saisit.
 - **`creates_current_revision` quitte `RiskOccurrenceReport` et `RiskOccurrence`** : le compte rendu
   est toujours celui de la révision en cours. La confirmation ne porte que les deux compteurs ; la
   révision en cours disparue depuis la lecture, elle est refusée par le 409 de la condition ;
-  abandonnée puis rouverte, par le 412, l'abandon avançant `Risk.lock_version` — ou, le devis propre
-  élagué dans la révision rouverte, par le 409 `own_estimate_whole`, avant le 412. Le champ de
-  `StructureMergeReport` et de sa confirmation reste.
+  abandonnée puis rouverte, par le 412, l'abandon avançant `Risk.lock_version` — ou, avant le 412,
+  par le 409 : `own_estimate_whole`, le devis propre élagué dans la révision rouverte ;
+  `own_estimate_up_to_date`, recomposé depuis et périmé. Le champ de `StructureMergeReport` et de sa
+  confirmation reste.
 
 Ce que cette section remplace : H-02 (#1782), pour le seul cas d'un projet sans révision en cours,
 où l'identité d'un risque s'écrivait — elle reste une donnée du projet, hors de l'annulation et de
@@ -16211,18 +16212,23 @@ Décision de l'auteur du 2026-12-28 (#7637, étendue par #7646 et #7647) : la d�
 acceptée. `project_settings.read` garde la lecture directe du taux, sur le projet comme sur une
 révision, non sa déduction par qui lit des montants qu'il a projetés.
 
-- **Sous `revisions.read`**, `getRateUpdateProposal` rend dans `previous_amount` le taux que la
-  révision en cours garde : quand la révision l'a projeté d'une année antérieure dont l'image d'une
-  révision marquée (`snapshot`) donne le taux, leur rapport est, à l'arrondi près, (1 + le taux
-  d'inflation) élevé à la puissance du nombre d'années qui les séparent.
-- **Par tout lecteur de grille** : `listNodes` sous `planning.read`, `compareRevisions`, contre une
-  révision marquée, sous `planning.read`, `estimate.read` ou `remaining.read`. Leurs lignes portent
-  `base_amount`, avant inflation, à côté de `reestimated_amount`, inflation comprise : hors ligne
-  de provision, jamais projetée, leur rapport approche, à l'arrondi près, le facteur d'inflation et
-  non le taux, soit (1 + le taux d'inflation) élevé à la puissance du nombre d'années écoulées
-  depuis l'année de référence (1 jusqu'à elle), moyenné sur les années que la ligne couvre.
-  `budgeted_amount` égale `reestimated_amount` tant qu'aucune référence n'est désignée ; ensuite,
-  il vient de la référence et ne se rapporte plus forcément à `base_amount`.
+- **Sous `revisions.read`**, `getRateUpdateProposal` rend dans `previous_amount` le taux horaire
+  que la révision en cours garde : quand la révision l'a projeté d'une année antérieure dont l'image
+  d'une révision marquée (`snapshot`) donne le taux horaire, leur rapport est, à l'arrondi près,
+  (1 + le taux d'inflation) élevé à la puissance du nombre d'années qui les séparent.
+- **Par tout lecteur de grille** : `listNodes` sous `planning.read`, `listStartableTasks` sous
+  `remaining.read`, `compareRevisions`, contre une révision marquée, sous `planning.read`,
+  `estimate.read` ou `remaining.read`. Leurs lignes et leurs tâches portent `base_amount`, avant
+  inflation, à côté de `reestimated_amount`, inflation comprise : hors ligne de provision, jamais
+  projetée, leur rapport approche, à l'arrondi près, le facteur d'inflation et non le taux, soit
+  (1 + le taux d'inflation) élevé à la puissance du nombre d'années écoulées depuis l'année de
+  référence (le facteur vaut 1 jusqu'à cette année comprise), moyenné sur les années que la ligne
+  couvre. `budgeted_amount` égale `reestimated_amount` tant qu'aucune référence n'est désignée ;
+  ensuite, il vient de la référence et ne se rapporte plus forcément à `base_amount`.
+- **Par les classeurs exportés** (`requestExport`) : celui du devis, sous `estimate.read`, porte
+  les deux mêmes montants par ligne, « Montant (année de réf.) » et « Montant réestimé » ; celui du
+  reste à engager, sous `remaining.read`, écrit dans sa colonne « Coefficient » le facteur
+  d'inflation de chaque tâche non terminée, moyenné sur les années qu'elle couvre.
 
 Motif : aucun rôle livré ne porte `revisions.read`, `planning.read`, `estimate.read` ou
 `remaining.read` sans `project_settings.read`, et fermer ces chemins changerait le contrat.
