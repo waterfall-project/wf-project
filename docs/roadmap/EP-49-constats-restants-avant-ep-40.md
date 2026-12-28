@@ -1,7 +1,7 @@
 ---
 id: EP-49
 titre: Solder les constats restants avant de mesurer — l'avatar d'un compte cité, les couleurs des tâches disparues, la mémoire partagée de PostgreSQL dans le chart, le piège du planificateur, la chaîne de publication, et les mineurs de revue et d'outillage
-statut: en cours
+statut: livré
 depend_de: rien
 famille: front, back, plateforme
 issue: 7347
@@ -22,6 +22,11 @@ et d'outillage, que les EPIC livrés ont reportés « à un EPIC à désigner »
 Il passe avant EP-40 et EP-41 (décision de l'auteur du 2026-12-25) : ce sont des défauts, et ils se
 corrigent avant de se lancer dans l'optimisation et dans la recette. Il ne dépend de rien : tout
 ce qu'il touche est dans `main`.
+
+Livré dans `main` le 2026-12-27 par #7621 (`02005793a`) : cinquante-quatre lots, dont cinquante-trois
+fusionnés et un clos sans code, et vingt-trois US sur vingt-quatre finies. US-5600 reste « en
+cours » jusqu'à la vérification de la machine de démonstration, qui ne se fait qu'après la
+publication. La version reste 0.4.0 : la v0.4.1 porte EP-40, EP-41, EP-47 et cet EPIC.
 
 ## Ce qui en fait partie
 
@@ -69,7 +74,9 @@ ce qu'il touche est dans `main`.
   #7547 et #7551, des envois et des tirages d'images sans nouvel essai, lus dans le code et non
   observés ; #7615, trois retouches relevées par la revue d'US-5710 ; #7616, de la spécification ;
   #7617, du contrat, qui porte aussi le message à l'écran d'une lecture arrêtée, lu d'ici là dans
-  le journal du worker — à un EPIC que l'auteur désignera ;
+  le journal du worker ; #7627, la lecture du calendrier de Kubernetes sans nouvel essai, le job
+  `floor` se relançant à la main d'ici là ; #7625, `reference-costs.spec.ts:546` échoué une fois en
+  local, surveillé — à un EPIC que l'auteur désignera ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
