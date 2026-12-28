@@ -367,6 +367,20 @@ describe("« Déclarer survenu »", () => {
     expect(client.calls.map((call) => call.route)).toEqual([OCCURRENCE_REPORT]);
   });
 
+  it("tells a report that could not be read (503) as a refusal, with no way round a copy of the revision [WF-RIS-0060-A] [US-5440]", async () => {
+    serve({
+      [OCCURRENCE_REPORT]: { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
+    });
+    render(detail(IDENTIFIED));
+    await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
+    const form = screen.getByRole("form", { name: "Déclarer survenu" });
+    expect(await within(form).findByRole("alert")).toBeVisible();
+    // Without a revision in progress the command is unavailable: the note on the copy of a large
+    // project (US-3140/L3) describes a case the service no longer produces.
+    expect(within(form).queryByRole("note")).toBeNull();
+    expect(form).not.toHaveTextContent(/ouvrez une révision|puis redemandez le compte rendu/);
+  });
+
   it("proposes to read the report again on a stale version (412), and shows it anew [WF-IHM-0110-A]", async () => {
     const client = serve({
       [OCCURRENCE_REPORT]: { example: "risk_occurrence_report", status: 200 },
