@@ -85,7 +85,11 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - le générateur du jeu de référence et son archive — inchangés : la mesure ouvre la vue de
   portefeuille sur les états qui retiennent trois cents projets (décision de l'auteur du
   2026-12-23, #5223) ;
-- les rendus évitables de la grille et du Kanban — abandonnés faute de mesure.
+- les rendus évitables de la grille et du Kanban — abandonnés faute de mesure ;
+- #7630, la commande de projet `declare_risk_occurrence` que le service ne rend jamais : reportée
+  à un EPIC que l'auteur désignera, pour la retirer du contrat (décision de l'auteur du 2026-12-28) ;
+- #7632, le relevé `witness-loading.json` d'EP-45 parti d'un commit déjà régressé : sans suite, les
+  notes d'US-5370 le disant (décision de l'auteur du 2026-12-28).
 
 ## Exigences réalisées
 
@@ -1266,8 +1270,8 @@ une (`may_create_revision`, #790). L'ouverture d'une révision elle-même (US-49
 
 ## US-5450 — Un lecteur de grille ne lit plus les hypothèses du projet, et la liste des lecteurs s'écrit une fois
 
-- **statut** : fini
-- **exigences** : aucune — #3768, #3776 (décisions de l'auteur du 2026-11-17)
+- **statut** : en cours
+- **exigences** : aucune — #3768, #3776 (décisions de l'auteur du 2026-11-17), #7637, #7638, #7629
 - **opérations** : `getRevision`, `listRevisions`, `compareRevisions`
 - **issue** : #7571
 
@@ -1286,6 +1290,7 @@ permission qui les garde sur le projet les garde partout.
   `api/`, et `api/revisions.py` comme `api/comparison.py` l'importent.
 - propre à l'US : `docs/api/DECISIONS.md` porte la décision, et un exemple du contrat une révision
   lue sans ces deux champs.
+- propre à l'US (#7637, #7638, #7629, décision de l'auteur du 2026-12-28) : `docs/api/DECISIONS.md` dit que le taux d'inflation reste déductible de la proposition de mise à jour des taux, que le portefeuille rend la probabilité de gain sous sa propre permission, et qu'un risque renommé pendant qu'une tâche attend dans la file la fait échouer ; ni le contrat ni le code ne changent.
 
 **Notes de réalisation.** US-2320/L2 (EP-27) a ouvert `getRevision` et `listRevisions` à qui
 porte `planning.read`, `estimate.read` ou `remaining.read` sans `revisions.read`. Le contrat est
@@ -1638,6 +1643,7 @@ sans attendre chaque saisie.
   révision, chaque révision celle du nœud, aucune garde restée levée —, et échoue sinon ; un test
   joue l'écriture d'une révision marquée pendant le remplissage et la voit refusée.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
+- propre à l'US (#7631, décision de l'auteur du 2026-12-28) : une écriture de ligne de devis propre est mesurée sur une connexion ouverte avant la croissance d'un projet, avant et après la garde sans jointure à `node` ; les deux durées sont écrites aux notes de l'US.
 
 **Notes de réalisation.** `_kept` (`core/planning/dating.py`) écrit une tâche à la fois, et
 chaque écriture passe la garde `task_refuse_marked_change` (migration 0076), dont la jointure
