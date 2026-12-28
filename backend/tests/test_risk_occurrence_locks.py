@@ -80,6 +80,11 @@ CLOSINGS = pytest.mark.parametrize(
     ("close", "accepted"), [(abandoned, 204), (marking_asked, 202)], ids=["abandon", "marking"]
 )
 
+# The same closings, for the tests of the request of an occurrence, whose task refuses both.
+REFUSED_CLOSINGS = pytest.mark.parametrize(
+    "close", [abandoned, marking_asked], ids=["abandon", "marking"]
+)
+
 
 @dataclass
 class Held:
@@ -162,13 +167,12 @@ def test_the_worker_of_an_occurrence_and_a_closing_of_its_revision_never_await_e
     assert task_status(ready, asked) == "succeeded"
 
 
-@CLOSINGS
+@REFUSED_CLOSINGS
 def test_a_request_of_an_occurrence_holds_the_project_a_closing_awaits_and_asks_no_revision(
-    ready: Occurring, close: Callable[[Occurring], Any], accepted: int
+    ready: Occurring, close: Callable[[Occurring], Any]
 ) -> None:
     # The crossing itself: the request holds the project, the closing the revision, and waits for
     # the project. The request ends all the same; the closing is then refused for its task.
-    assert accepted
     stage = ready.project.stage
     with concurrently() as started, held_at_first_lock(stage) as held:
         asking = started(lambda: occurrence.confirm(ready))
@@ -182,13 +186,12 @@ def test_a_request_of_an_occurrence_holds_the_project_a_closing_awaits_and_asks_
         assert refusal(closing.result(timeout=60)) == TASK_RUNNING
 
 
-@CLOSINGS
+@REFUSED_CLOSINGS
 def test_a_request_of_an_occurrence_does_not_wait_for_a_closing_that_holds_the_revision(
-    ready: Occurring, close: Callable[[Occurring], Any], accepted: int
+    ready: Occurring, close: Callable[[Occurring], Any]
 ) -> None:
     # The other way round: the request answers while the closing holds the revision and has not
     # asked for the project yet, so that no lock of the request, implicit or not, is on it.
-    assert accepted
     with concurrently() as started, held_at_first_lock(ready.project.stage) as held:
         closing = started(lambda: close(ready))
         assert held.reached.wait(30)
