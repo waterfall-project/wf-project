@@ -102,8 +102,8 @@ risque sont des saisies de la révision en cours ; lorsque le projet n'en compor
 crée une au préalable », et celui de `WF-RIS-0060-A` « Lorsque le projet ne comporte pas de
 révision en cours, elle en crée une au préalable ». Le texte de #7611 — les deux corps et le
 Vérif, que porte US-5440 — est validé par l'auteur le 2026-12-27, à paraître dans la prochaine
-révision de la spécification ; le lot qui en dépend attend cette révision, et ses critères
-reprennent alors son texte mot pour mot.
+révision de la spécification. Le lot qui en dépend ne l'attend plus (décision de l'auteur du
+2026-12-28) : ce texte fait foi d'ici la révision, et ses critères le reprennent mot pour mot.
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
