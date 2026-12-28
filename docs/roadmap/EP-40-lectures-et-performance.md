@@ -945,8 +945,8 @@ Trois passages alternés par case, en secondes, la médiane en gras, poste en mo
 | après | **99** (98, 99, 99) | **98** (97, 98, 103) | **120** (120, 121, 119) |
 
 `make check-back` entier passe sur le poste, le 2026-12-28 à 15 h 03 : 10 022 tests passés, 3 sautés,
-aucune erreur de préparation du témoin, le gabarit chargé en 123 s (574 s le 2026-12-19), 42 min 33 s
-en tout, une charge de 4 à 14 sur 32 cœurs, un autre livreur à côté ; rejoué par `make check`,
+aucune erreur de préparation du témoin, le gabarit chargé en 123 s (574 s le 2026-12-19), 2 505 s de
+pytest, une charge de 4 à 14 sur 32 cœurs, un autre livreur à côté ; rejoué par `make check`,
 sous une charge de 16, 140 s et aucun échec. `test_witness_two_platforms.py`
 seul : 115 s, le gabarit chargé à côté en 109 s. Le témoin est le même : aucun fichier de
 `fixtures/` ne change, `make mock-data-up-to-date` et les tests `test_witness*.py` passent.
@@ -972,7 +972,7 @@ venait d'ailleurs, et un passage de diagnostic l'a mesuré (52331837346, code pr
   relais de port de Docker (0 à 5 s seul ; sous les tests, son effet n'est pas isolé). L'hôte n'a volé
   aucun temps (1 centième de seconde au plus).
 - *Écartés, sur le poste, un essai chacun, sans mode exclusif* : `fsync`, `full_page_writes` et
-  `autovacuum` éteints ensemble (122 s contre 124 à 126). Les réglages et les données en mémoire du
+  `autovacuum` éteints ensemble, sans gain visible. Les réglages et les données en mémoire du
   service du job sont ceux de `compose.test.yaml`, `shm_size` excepté, non essayé.
 
 *La correction de l'attente.* Sous `--shard`, donc dans la chaîne seule, un processus de tests

@@ -11,6 +11,7 @@ deadline of a test; only the deadline of the loader itself takes the real one.
 import signal
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -283,12 +284,14 @@ def test_a_process_of_a_part_of_the_chain_starts_once_the_loading_has_ended(
 def test_the_first_process_of_a_part_and_any_outside_the_chain_start_beside_the_loading(
     planned: Template, pytestconfig: pytest.Config, worker: str | None, shard: str | None
 ) -> None:
-    """None of them waits for a loading that still runs."""
-    loading = start(planned, FROZEN, timeout=3)
+    """None of them waits for a loading that still runs, its deadline far ahead."""
+    loading = start(planned, FROZEN, timeout=60)
     assert loading is not None
     begin(pytestconfig, planned, worker, shard)
+    assert time.time() < loading.deadline
     assert loading.process.poll() is None
-    assert loading.ended() == -signal.SIGKILL
+    # Its deadline passed for this test alone: the loading is killed now, not in a minute.
+    assert replace(loading, deadline=0.0).ended() == -signal.SIGKILL
 
 
 @pytest.mark.story("US-5370")

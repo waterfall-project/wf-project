@@ -4268,7 +4268,9 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   en tête de tranche : sous pytest-xdist, chaque processus reçoit une tranche contiguë du septième,
   et le k-ième lourd hors du témoin en prend la tête, quand celui qui attend le gabarit du témoin
   prend le milieu d'une tranche de la seconde moitié, gabarit chargé (`backend/tests/sharding.py`,
-  #5172, #5232). Un test de plus d'une minute sans la marque `heavy` est signalé en fin de séance par
+  #5172, #5232). Dans la chaîne, seul le lourd en tête de la tranche du premier processus (`gw0`)
+  démarre pendant le chargement du gabarit : les autres processus commencent quand il a fini
+  (US-5370). Un test de plus d'une minute sans la marque `heavy` est signalé en fin de séance par
   une annotation `::warning` de GitHub, qui n'échoue pas le travail (#5166).
   Le témoin n'est chargé par la commande qu'une fois par part, dans une base modèle que copie
   chaque test qui le demande (`backend/tests/witness_template.py`, #4653, « Un test contre
@@ -5200,7 +5202,7 @@ la sienne : passé ce délai, le test échoue avec ce que le chargement a dit et
 s'est terminé (code de sortie que son surveillant écrit : échec, `SIGALRM` à l'échéance,
 `SIGKILL`), le chargement s'arrête et la fin de pytest ne l'attend plus. Le délai d'un test couvre
 l'item entier, démontage compris : un démontage qui suit un gel peut se figer à son tour, et le
-délai du travail (35 minutes, pour des parts de 14 à 26 minutes sur ces deux passages) reste le
+délai du travail (35 minutes, pour des parts de 14 à 25 minutes sur ces deux passages) reste le
 filet.
 
 Un pytest tué (`SIGTERM`, `SIGKILL`) avant sa fin laisse la base `waterfall_witness_*` (et ses
