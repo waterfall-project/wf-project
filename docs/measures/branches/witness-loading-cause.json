@@ -3,7 +3,7 @@
   "unit": "s",
   "taken_on": "2026-12-28",
   "machine": "AMD Ryzen AI Max+ 395, 16 cores, 32 threads, 61 GiB; governor powersave, energy preference balance_performance",
-  "method": "load() of backend/tests/witness_template.py of each commit, in the exclusive mode of slots.py; PostgreSQL 18, the image and the settings of compose.test.yaml of 37b35f5ef for all, data in memory, fsync on; 12 cores = processors 0-5 and 16-21 (6 cores of two threads) given to the loader (taskset) and to the container (cpuset); load = the load over one minute at the start; postgres_cpu = that of the whole container",
+  "method": "load() of backend/tests/witness_template.py of each commit, in the exclusive mode of slots.py; PostgreSQL 18, the image and the settings of compose.test.yaml of 37b35f5ef for all, data in memory, fsync on; 12 cores = processors 0-5 and 16-21 (6 cores of two threads) given to the loader (taskset) and to the container (cpuset); load = the load over one minute at the start; postgres_cpu = that of the whole container; breakdown: track_functions = all set on the server for those runs; kept_plan: auto_explain (log_nested_statements, log_analyze, log_min_duration = 1 ms, sample_rate = 0.01: one statement in a hundred) set on the server for one loading of 37b35f5ef and one of 9504c0cc5, neither of them in a median",
   "commits": {
     "920941772": "before EP-30, US-3070/L3",
     "139f9e227": "EP-30, US-3070/L3",
@@ -97,7 +97,7 @@
     }
   ],
   "under_the_tests": {
-    "what": "the same loading while six processes play the test files of 37b35f5ef that do not name the witness on the same server and processors, Redis and the storage not started; some load a template of their own",
+    "what": "the same loading while pytest -n 6 --dist worksteal plays, in a loop, on the same server and processors, the backend/tests/test_*.py of 37b35f5ef that match database|session|client and do not contain the word witness; Redis and the storage not started; some load a template of their own",
     "series": [
       {
         "cores": 12,
@@ -216,6 +216,16 @@
     "what": "32 cores, alone, one thing changed; none is delivered",
     "series": [
       {
+        "variant": "none",
+        "what": "nothing changed, by the script of the variants",
+        "median_seconds": 210.0,
+        "runs": [{"at": "2026-12-28T10:51:20+0100", "load": 1.61, "seconds": 210.0, "python_cpu": 41.0, "postgres_cpu": 174.4}]
+      },
+      {
+        "variant": "noseq",
+        "what": "enable_seqscan = off on the functions of the two guards; abandoned: started at 11:05:37, interrupted (KeyboardInterrupt) during a flush of updates of lines, no duration recorded; the next loading started at 11:15:07"
+      },
+      {
         "variant": "custom",
         "what": "plan_cache_mode = force_custom_plan on the two guards",
         "median_seconds": 212.1,
@@ -239,7 +249,7 @@
       },
       {
         "variant": "discard",
-        "what": "DISCARD PLANS by the session before each batch of updates of lines",
+        "what": "a SQLAlchemy before_cursor_execute listener on every Engine of the loading process: DISCARD PLANS on the same connection before each executemany whose statement starts with UPDATE estimate_line (the flushes of the ORM in the core); the loader is not changed",
         "median_seconds": 97.8,
         "runs": [
           {"at": "2026-12-28T11:20:48+0100", "load": 2.31, "seconds": 97.8, "python_cpu": 41.3, "postgres_cpu": 59.6},
@@ -267,6 +277,20 @@
           {"at": "2026-12-28T12:55:45+0100", "load": 7.7, "seconds": 95.3, "python_cpu": 40.3, "postgres_cpu": 59.3}
         ]
       }
+    ]
+  },
+  "kept_plan": {
+    "what": "37b35f5ef, the query of the guard of the lines as auto_explain sampled it, for the plans that read the partition of node of the project whole; the durations include the cost of log_analyze",
+    "node_rows_expected_by_the_plan": 4445,
+    "sampled": [
+      {"node_rows_read": 47963, "sampled_statements": 54, "median_ms": 5.9},
+      {"node_rows_read": 47964, "sampled_statements": 38, "median_ms": 5.9},
+      {"node_rows_read": 47986, "sampled_statements": 43, "median_ms": 6.3},
+      {"node_rows_read": 53957, "sampled_statements": 1, "median_ms": 11.8},
+      {"node_rows_read": 53976, "sampled_statements": 26, "median_ms": 7.5},
+      {"node_rows_read": 59988, "sampled_statements": 32, "median_ms": 9.0},
+      {"node_rows_read": 59989, "sampled_statements": 54, "median_ms": 9.2},
+      {"node_rows_read": 65962, "sampled_statements": 30, "median_ms": 9.4}
     ]
   },
   "breakdown": {
