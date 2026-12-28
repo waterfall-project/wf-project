@@ -26,7 +26,7 @@ import pytest
 from estimate_support import YEAR, Costing, Lines, add_role, costing, rate_row
 from nodes_support import Tree, faults, mark, opened, refusal
 from opening_support import opened_revision, opening_failed
-from projects_support import PROJECTS, Scene, create
+from projects_support import PROJECTS, Scene, contribute, create, person
 from projects_support import scene as make_scene
 from sqlalchemy import insert, select, update
 
@@ -392,6 +392,33 @@ def test_an_update_refused_at_the_creation_is_accepted_later_and_prices_the_revi
     assert amounts(stage, revision)[offer.commissioning][0] == Decimal("630.00")
     assert proposal(api, stage, revision)["categories"] == []
     assert missing(last.json()) == ["rate_update_available"]
+
+
+@pytest.mark.story("US-5450")
+def test_the_revision_an_update_answers_shows_the_settings_of_the_project_to_who_consults_them(
+    api: ContractClient, stage: Scene, realm: TestRealm, offer: Offer, next_year: datetime
+) -> None:
+    # The inflation rate and the win probability are absent, not null, from the answer of a write
+    # made without ``project_settings.read``, as from a reading of the revision; the manager, who
+    # holds it, reads them in the answer of the next one.
+    revision = open_next(api, stage)
+    writer = person(stage.database, realm, "revisions.read", "revisions.write")
+    contribute(stage.database, stage.project["project_id"], writer, "contributor")
+    sent = {
+        "cost_category_ids": [str(offer.engineering)],
+        "lock_version": revision["lock_version"],
+    }
+    path = f"{base(stage)}/{revision['revision_id']}/rate-update"
+    answer = api.post(path, headers=writer.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    updated = answer.json()
+    assert updated["audit"]["updated_at"] == next_year.isoformat().replace("+00:00", "Z")
+    assert updated.keys() & {"inflation_rate", "win_probability"} == set()
+    rate_next_year(stage.database, offer.commissioning, "66.00")
+    whole = apply(api, stage, updated, offer.commissioning)
+    assert whole.status_code == 200, whole.text
+    for key in ("inflation_rate", "win_probability"):
+        assert whole.json()[key] == revision[key]
 
 
 @pytest.mark.requirement("WF-REV-0060-A")
