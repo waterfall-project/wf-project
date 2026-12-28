@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect } from "@playwright/test";
 
-import { WORKING } from "../bounds";
+import { ACTUAL_COSTS_IMPORT_PATH, WORKING } from "../bounds";
 import { openHydrated } from "../hydration";
 import { analyseActualCosts, applyReport, bringInProgress } from "../in-progress";
 import { inService, test } from "../mode";
@@ -22,7 +22,7 @@ test("imports the actual costs in two steps from the screen of the exchanges, th
   manager,
 }) => {
   test.skip(!inService, "the fake back keeps nothing of the extraction it is asked to import");
-  test.slow();
+  test.setTimeout(ACTUAL_COSTS_IMPORT_PATH);
   const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   try {
     const seeded = await seedPlanning(page, browser, calls, manager, "Coûts importés par l’écran");
