@@ -98,6 +98,10 @@ if TYPE_CHECKING:
 pytest_plugins = ("wftools.unexecuted",)
 
 
+# The name pytest-xdist gives the first of its processes.
+FIRST_WORKER = "gw0"
+
+
 def pytest_addoption(parser: pytest.Parser) -> None:
     """Declare ``--shard``: one part of the tests, as the chain spreads them (back.yml)."""
     parser.addoption(
@@ -196,12 +200,17 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 def pytest_runtestloop(session: pytest.Session) -> None:
     """Hold the tests of a part of the chain (``--shard``) until the loading of the template ended.
 
-    Each process of pytest-xdist waits here, once it has collected, outside any test, whose timeout
-    does not count the wait. On a workstation, whose processors are many, the tests run beside the
-    loading. Returning nothing leaves the loop to pytest, or to pytest-xdist.
+    Each process of pytest-xdist but the first waits here, once it has collected, outside any test,
+    whose timeout does not count the wait. The first plays the head of its slice, a heavy test off
+    the witness (``sharding``), on the processors the loading leaves. On a workstation, whose
+    processors are many, every process runs beside the loading. Returning nothing leaves the loop
+    to pytest, or to pytest-xdist.
     """
-    if session.config.getoption("shard") is not None:
-        settled(session.config.stash[TEMPLATE])
+    config = session.config
+    given = cast("dict[str, object] | None", getattr(config, "workerinput", None))
+    held = given is not None and given["workerid"] != FIRST_WORKER
+    if held and config.getoption("shard") is not None:
+        settled(config.stash[TEMPLATE])
 
 
 @pytest.fixture(autouse=True)

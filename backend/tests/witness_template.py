@@ -26,9 +26,10 @@ the deadline fails with what the loading said, the loading is ended by the syste
 Neither a test nor the end of pytest waits for a loading that froze: the part of the chain fails,
 a test named, rather than being cancelled by the deadline of its job.
 
-In a part of the chain (``--shard``), no test starts before the loading has ended (``settled``): a
-runner has four processors, which the four processes of the tests and their sessions of PostgreSQL
-fill already. Beside them, the loading took twice its time alone (US-5370/L2, run 52331837346).
+In a part of the chain (``--shard``), one process of the tests alone runs beside the loading, the
+others start once it has ended (``settled``): a runner has four processors, which the four processes
+of the tests and their sessions of PostgreSQL fill already. Beside the four, the loading took twice
+its time alone (US-5370/L2, run 52331837346).
 
 The loader runs under a watcher of its own (``loading_watcher``), which holds the lock, writes
 how the loader ended (``exit``: its status, or minus the signal that ended it) and ends as it did: a
@@ -91,18 +92,14 @@ ENDED = "the loading wrote its records"
 TOOK = "the loading took"
 # The end of what the loading said, given with the failure of a test that waited for it.
 _TAIL = 4000
-# The seconds a loading may last. Since the own estimates of the risks are born whole, each a copy
-# of the main structure with its base (EP-30, US-3070/L3), it takes 130 to 140 seconds on a
-# workstation (79 before), and on the six runners of a run of the chain 280, 312, 316, 319, 541 and
-# 570, as it says (run 45209389445): 780 seconds leave the slowest 210 more, as 420 left 130 to the
-# 290 measured before (#4657). Under the fifteen minutes of a test (``timeout``, pyproject.toml), so
-# that the test that waits fails with what the loading said, rather than by its own timeout.
-# US-3150/L1 was to speed it up, and the measure of 2026-12-06 (#4859) shows no gain: three passes
-# before it and four after it, interleaved on one workstation that carried other work (a load of
-# 5.8 to 13 on 32 cores), 140, 155 and 166 seconds before it and 152, 165, 171 and 173 after it
-# (L1b included), within about 15 seconds of noise. The delays stay where they were; #4859 stays
-# open, put off to EP-40 (#5714).
-LOADING_TIMEOUT = 600
+# The seconds a loading may last: over twice the slowest measured in the chain, which the closing of
+# #5629 asks. On a runner, one process of the tests beside it (``settled``), it took 198 seconds,
+# and 262 on the slowest processor of the pool (run 52331837346); beside the four, as before
+# US-5370/L2, 251 to 499 there, and 266 to 510 in the run 52320548648. On a workstation of 32
+# threads it takes 98 seconds alone and 123 to 140 beside the tests of a whole ``make check-back``,
+# where nothing holds them. Under the fifteen minutes of a test (``timeout``, pyproject.toml), so
+# that a test that waits fails with what the loading said, rather than by its own timeout.
+LOADING_TIMEOUT = 660
 # The seconds the end of a run waits past the deadline, for the process that started the loading to
 # kill it, before it drops the template whatever still holds it.
 _GRACE = 60

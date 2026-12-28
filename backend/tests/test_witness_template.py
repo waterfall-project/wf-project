@@ -76,8 +76,8 @@ def planned() -> Iterator[Template]:
     dropped(template, None)
 
 
-def begin(config: pytest.Config, template: Template, shard: str | None) -> None:
-    """Run what precedes the loop of the tests (conftest.py), for a run of this part and template.
+def begin(config: pytest.Config, template: Template, worker: str | None, shard: str | None) -> None:
+    """Run what precedes the loop of the tests (conftest.py), in a process of a run given so.
 
     The hook is read off the plugin pytest registered, by its path: ``conftest`` names another
     module when the examples are collected too.
@@ -89,6 +89,8 @@ def begin(config: pytest.Config, template: Template, shard: str | None) -> None:
     hooks = config.pluginmanager.get_plugin(str(Path(__file__).with_name("conftest.py")))
     assert hooks is not None
     given = SimpleNamespace(getoption=getoption, stash={TEMPLATE: template})
+    if worker is not None:
+        given.workerinput = {"workerid": worker}
     hooks.pytest_runtestloop(SimpleNamespace(config=given))
 
 
@@ -262,24 +264,29 @@ def test_a_loading_past_its_deadline_fails_the_test_that_waits_and_is_killed(
 
 
 @pytest.mark.story("US-5370")
-def test_the_tests_of_a_part_of_the_chain_start_once_the_loading_has_ended(
+def test_a_process_of_a_part_of_the_chain_starts_once_the_loading_has_ended(
     planned: Template, pytestconfig: pytest.Config
 ) -> None:
-    """Under ``--shard`` the loop of the tests waits for the loading, which failed here, to end."""
+    """Under ``--shard`` a process waits for the loading to end, even when it fails, as here."""
     loading = start(planned, LASTING)
     assert loading is not None
-    begin(pytestconfig, planned, shard="1/7")
+    begin(pytestconfig, planned, "gw1", "1/7")
     assert (planned.directory / EXIT).read_text("utf-8") == "1"
 
 
 @pytest.mark.story("US-5370")
-def test_the_tests_start_beside_the_loading_outside_the_chain(
-    planned: Template, pytestconfig: pytest.Config
+@pytest.mark.parametrize(
+    ("worker", "shard"),
+    [("gw0", "1/7"), (None, "1/7"), ("gw1", None), (None, None)],
+    ids=["first of a part", "alone on a part", "outside the chain", "alone outside the chain"],
+)
+def test_the_first_process_of_a_part_and_any_outside_the_chain_start_beside_the_loading(
+    planned: Template, pytestconfig: pytest.Config, worker: str | None, shard: str | None
 ) -> None:
-    """Without ``--shard`` the loop does not wait for a loading that still runs."""
-    loading = start(planned, FROZEN, timeout=5)
+    """None of them waits for a loading that still runs."""
+    loading = start(planned, FROZEN, timeout=3)
     assert loading is not None
-    begin(pytestconfig, planned, shard=None)
+    begin(pytestconfig, planned, worker, shard)
     assert loading.process.poll() is None
     assert loading.ended() == -signal.SIGKILL
 
