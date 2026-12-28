@@ -5187,19 +5187,21 @@ Un test qui se fige échoue au bout de quinze minutes, nommé, sa trace là où 
 (`pytest-timeout`, `timeout` de `backend/pyproject.toml`, par `SIGALRM`) : son processus passe au
 suivant, au lieu de figer sa part de la chaîne jusqu'à l'annulation du travail (#4653). Le plus
 long test qui ne se fige pas recharge le témoin, une seule fois, sur la base du processus et en
-parallèle du gabarit (`test_witness_two_platforms.py`) : 142 secondes sur un poste, et son délai
-propre est de 1000 secondes, au lieu des quinze minutes (EP-30). Le chargement du modèle a son échéance, treize minutes (`LOADING_TIMEOUT`) : depuis que
-les devis propres des risques naissent entiers, il prend 130 à 140 secondes sur un poste et 280 à
-570 sur un runner (passage 45209389445), ce qu'il dit à la fin de la sortie de sa part (« the
-loading took N s »). Cette échéance laisse au test qui attend deux minutes pour son propre
-travail, sous la sienne : passé ce délai, le test échoue avec ce que le chargement a dit et la
-façon dont il s'est terminé (code de sortie que son surveillant écrit : échec, `SIGALRM` à
-l'échéance, `SIGKILL`), le chargement s'arrête et la fin de pytest ne l'attend plus. Le délai d'un
-test couvre l'item entier, démontage compris : un démontage qui suit un gel peut se figer à son
-tour, et le délai du travail (30 minutes, pour des parts de 8 à 21 minutes : environ 9 minutes de
-marge avec un chargement de 570 secondes, 5 et demie si le chargement prend toute son échéance
-de 780 ; une part de la file a pris 24 min 21 s de pytest, #6788, ce qui en laisse moins de 6)
-reste le filet.
+parallèle du gabarit (`test_witness_two_platforms.py`) : 115 secondes sur un poste, 332 sur le
+runner le plus lent relevé, et son délai propre est de 850 secondes, au lieu des quinze minutes. Le
+chargement du modèle a son échéance, onze minutes (`LOADING_TIMEOUT`) : il prend 98 secondes seul
+sur un poste, 123 à 140 sous un `make check-back` entier, et 135 à 255 sur un runner (passages
+52346789349 et 52351562813), ce qu'il dit à la fin de la sortie de sa part (« the loading took N s
+»). Dans la chaîne (`--shard`), un seul des processus de tests tourne à côté de ce chargement, les
+autres commencent quand il a fini (US-5370) : à quatre, ils remplissent déjà les quatre processeurs
+d'un runner, et le chargement y prenait deux fois son temps ; hors de la chaîne, tous tournent à
+côté de lui. Cette échéance laisse au test qui attend quatre minutes pour son propre travail, sous
+la sienne : passé ce délai, le test échoue avec ce que le chargement a dit et la façon dont il
+s'est terminé (code de sortie que son surveillant écrit : échec, `SIGALRM` à l'échéance,
+`SIGKILL`), le chargement s'arrête et la fin de pytest ne l'attend plus. Le délai d'un test couvre
+l'item entier, démontage compris : un démontage qui suit un gel peut se figer à son tour, et le
+délai du travail (35 minutes, pour des parts de 14 à 26 minutes sur ces deux passages) reste le
+filet.
 
 Un pytest tué (`SIGTERM`, `SIGKILL`) avant sa fin laisse la base `waterfall_witness_*` (et ses
 copies), les rôles `waterfall_witness_*_signing` et `waterfall_witness_*_service` et le répertoire

@@ -951,17 +951,71 @@ sous une charge de 16, 140 s et aucun échec. `test_witness_two_platforms.py`
 seul : 115 s, le gabarit chargé à côté en 109 s. Le témoin est le même : aucun fichier de
 `fixtures/` ne change, `make mock-data-up-to-date` et les tests `test_witness*.py` passent.
 
-*À faire encore dans ce lot.* Les trois délais ne sont pas ramenés : ils se calculent des durées des
-runners après la correction, qui manquent. Chaque morceau de `back / tests` dit la sienne à la fin de
-son journal (« the template of the witness: the loading took N s »).
+*Sur les runners, `DISCARD PLANS` n'a rien gagné de visible.* Le chargement y prenait 233 à 514 s
+sur quatre passages avant lui (médiane 362, vingt-huit morceaux), 266 à 510 s sur le premier après
+(médiane 366, passage 52320548648). L1 donne une explication plausible, non vérifiée sur un runner
+: sous les tests, le plan de la garde se périme déjà tout seul. Ce que le chargement y perdait
+venait d'ailleurs, et un passage de diagnostic l'a mesuré (52331837346, code provisoire, retiré) :
 
-*Ce qui reste inexpliqué.* Les niveaux que L1 n'a pas reproduits ne le sont pas davantage ici : la
-correction ôte la cause établie, elle ne prouve pas que les 295 à 574 s du poste venaient d'elle. Le
-chargement « avant » sous les tests prend 160 s ici contre 122 s dans L1, même code du chargeur et
-même accompagnement : c'est l'irrégularité que L1 supposait, relevée cette fois, non expliquée. Dans
-la file, avant la correction, quatre passages des 26 au 28 décembre chargent le gabarit en 233 à
-514 s selon le morceau, au-delà de la moitié du délai (390 s) dans douze des vingt-huit ; la lenteur
-de la file précède la migration `0076`, et ce que la correction y gagne ne se déduit pas du poste.
+| Processeur du runner | seul | sous les quatre processus de tests |
+|---|---|---|
+| EPYC 9V45 (2/7, 7/7) | 112, 135 | 251, 288 |
+| Xeon 6975P-C (3/7) | 145 | 304 |
+| EPYC 9V74 (1/7, 6/7) | 167, 173 | 341, 368 |
+| EPYC 7763 (4/7, 5/7) | 227, 229 | 499, 466 |
+
+- *La cause est le partage des processeurs.* Un runner en a quatre, que les quatre processus de
+  pytest et leurs sessions de PostgreSQL remplissent déjà : 1 à 2 % d'inactivité pendant le
+  chargement, qui prend 2,0 à 2,2 fois son temps seul. Le reste est le processeur que GitHub
+  donne : du simple au double, seul.
+- *Écartées, mesurées sur chaque runner* : la couverture (le même temps à 1 s près, tracé ou non) ; le
+  relais de port de Docker (0 à 5 s seul ; sous les tests, son effet n'est pas isolé). L'hôte n'a volé
+  aucun temps (1 centième de seconde au plus).
+- *Écartés, sur le poste, un essai chacun, sans mode exclusif* : `fsync`, `full_page_writes` et
+  `autovacuum` éteints ensemble (122 s contre 124 à 126). Les réglages et les données en mémoire du
+  service du job sont ceux de `compose.test.yaml`, `shm_size` excepté, non essayé.
+
+*La correction de l'attente.* Sous `--shard`, donc dans la chaîne seule, un processus de tests
+tourne à côté du chargement et les trois autres commencent quand il a fini (`pytest_runtestloop`,
+`backend/tests/conftest.py`). Les quatre retenus (passage 52340703089, rouge par un import fautif
+d'un test de ce lot, corrigé depuis), le gabarit se charge en 128 à 235 s, mais un morceau a pris
+28 min 48 s sur les 30 du job. Un processus laissé libre joue, lui, le test lourd en tête de sa
+tranche, et ne coûte au chargement que 15 % de son temps seul (198 s contre 173, 262 contre 229,
+passage 52331837346). Hors de la chaîne, rien ne change.
+
+Deux passages complets sur ce code, verts, lancés à la main sur la branche (`workflow_dispatch`, palier
+complet) ; **ce ne sont pas des passages de la file de fusion**, dont le critère demande deux, qui
+restent à relever :
+
+| Morceau | 52346789349 : gabarit, s | job | 52351562813 : gabarit, s | job |
+|---|---|---|---|---|
+| 1/7 | 146 | 14 min 34 | 141 | 14 min 30 |
+| 2/7 | 140 | 16 min 48 | 190 | 21 min 59 |
+| 3/7 | 251 | 25 min 01 | 159 | 16 min 05 |
+| 4/7 | 136 | 15 min 17 | 237 | 23 min 40 |
+| 5/7 | 247 | 21 min 39 | 158 | 14 min 21 |
+| 6/7 | 250 | 22 min 52 | 255 | 23 min 48 |
+| 7/7 | 183 | 16 min 57 | 135 | 14 min 17 |
+
+Le plus lent, 255 s, est sous la moitié de l'ancien délai (390 s) et du nouveau (330 s). La somme
+des sept jobs, 133 et 128 min, reste celle d'avant (117 à 138 min sur les quatre passages de
+référence).
+
+*Les délais.* `LOADING_TIMEOUT` passe de 780 à 660 s, un peu plus de deux fois et demie le plus
+lent. Le test des deux plateformes passe de 1000 à 850 s : le délai entier du gabarit, puis 23 s de
+lectures, et près d'un quart. Celui du job **monte** de 30 à 35 minutes : ramené à la mesure, il
+n'était plus assez long, un morceau ayant frôlé les 30 ; le plus lent des deux passages prend 25
+min 01 s, et un chargement qui irait à son échéance en ajouterait près de sept minutes. Les 900 s
+de pytest ne changent pas.
+
+*Ce qui reste inexpliqué.* Les niveaux que L1 n'a pas reproduits sur le poste ne le sont pas davantage
+ici : la correction ôte la cause établie, elle ne prouve pas que les 295 à 574 s du poste venaient
+d'elle. Le chargement « avant » sous les tests prend 160 s ici contre 122 s dans L1, même code du
+chargeur et même accompagnement : c'est l'irrégularité que L1 supposait, relevée cette fois, non
+expliquée. Les 541 à 686 s lues dans la file début décembre dépassent tout ce qui est mesuré ici ; le
+partage des processeurs, qui précède la migration `0076`, en est une cause possible, non éprouvée sur
+le code d'alors. Le gain propre de `DISCARD PLANS` sur un runner n'a pas été isolé : aucun chargement
+seul n'y a été fait sans lui.
 
 **Hors périmètre.** Le chargeur du jeu de référence. Le contenu du témoin.
 

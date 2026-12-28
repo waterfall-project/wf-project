@@ -92,13 +92,14 @@ ENDED = "the loading wrote its records"
 TOOK = "the loading took"
 # The end of what the loading said, given with the failure of a test that waited for it.
 _TAIL = 4000
-# The seconds a loading may last: over twice the slowest measured in the chain, which the closing of
-# #5629 asks. On a runner, one process of the tests beside it (``settled``), it took 198 seconds,
-# and 262 on the slowest processor of the pool (run 52331837346); beside the four, as before
-# US-5370/L2, 251 to 499 there, and 266 to 510 in the run 52320548648. On a workstation of 32
-# threads it takes 98 seconds alone and 123 to 140 beside the tests of a whole ``make check-back``,
-# where nothing holds them. Under the fifteen minutes of a test (``timeout``, pyproject.toml), so
-# that a test that waits fails with what the loading said, rather than by its own timeout.
+# The seconds a loading may last: over twice the slowest measured in the chain, which the closing
+# of #5629 asks. On a runner, one process of the tests beside it (``settled``), it took 135 to 255
+# seconds in the seven parts of two runs (52346789349: 146, 140, 251, 136, 247, 250, 183;
+# 52351562813: 141, 190, 159, 237, 158, 255, 135). Beside the four, as before US-5370/L2, it took
+# 251 to 510 (runs 52320548648, 52331837346). On a workstation of 32 threads it takes 98 seconds
+# alone and 123 to 140 beside the tests of a whole ``make check-back``, where nothing holds them.
+# Under the fifteen minutes of a test (``timeout``, pyproject.toml), so that a test that waits
+# fails with what the loading said, rather than by its own timeout.
 LOADING_TIMEOUT = 660
 # The seconds the end of a run waits past the deadline, for the process that started the loading to
 # kill it, before it drops the template whatever still holds it.

@@ -140,5 +140,71 @@
     "what": "test_witness_two_platforms.py alone, after the correction, 32 cores, exclusive mode, its loading beside that of the template",
     "test": 115,
     "template": 109
+  },
+  "runner_diagnosis": {
+    "what": "run 52331837346, by hand (workflow_dispatch, not a pass of the merge queue), on a temporary commit (reverted): on each runner of back / tests, one after the other, load() alone by the relay of the port of Docker (docker-proxy), the same traced by coverage, the same traced by the address of the container, then the part as it was until the template was loaded (beside_tests, by the relay), then the part whole with a given count of the four processes of the tests not held until the template was loaded; idle_beside_tests = the share of the four processors left idle meanwhile; no time stolen by the host was read; one reading each",
+    "cores": 4,
+    "parts": [
+      {"part": "1/7", "processor": "AMD EPYC 9V74 80-Core", "alone": 167, "alone_traced": 168, "alone_traced_direct": 164, "python_cpu": 70, "postgres_cpu": 107, "beside_tests": 341, "idle_beside_tests": 0.02, "variant": {"processes_not_held": 4, "server": "direct", "loading": 328, "pytest": 916}},
+      {"part": "2/7", "processor": "AMD EPYC 9V45 96-Core", "alone": 112, "alone_traced": 113, "alone_traced_direct": 109, "python_cpu": 50, "postgres_cpu": 70, "beside_tests": 251, "idle_beside_tests": 0.019, "variant": {"processes_not_held": 4, "server": "direct", "loading": 240, "pytest": 816}},
+      {"part": "3/7", "processor": "Intel(R) Xeon(R) 6975P-C", "alone": 145, "alone_traced": 145, "alone_traced_direct": 141, "python_cpu": 58, "postgres_cpu": 96, "beside_tests": 304, "idle_beside_tests": 0.017, "variant": {"processes_not_held": 2, "server": "proxied", "loading": 192, "pytest": 894}},
+      {"part": "4/7", "processor": "AMD EPYC 7763 64-Core", "alone": 227, "alone_traced": 227, "alone_traced_direct": 222, "python_cpu": 89, "postgres_cpu": 155, "beside_tests": 499, "idle_beside_tests": 0.012, "variant": {"processes_not_held": 2, "server": "direct", "loading": 318, "pytest": 1322}},
+      {"part": "5/7", "processor": "AMD EPYC 7763 64-Core", "alone": 229, "alone_traced": 228, "alone_traced_direct": 228, "python_cpu": 90, "postgres_cpu": 157, "beside_tests": 466, "idle_beside_tests": 0.012, "variant": {"processes_not_held": 1, "server": "proxied", "loading": 262, "pytest": 1299}},
+      {"part": "6/7", "processor": "AMD EPYC 9V74 80-Core", "alone": 173, "alone_traced": 173, "alone_traced_direct": 172, "python_cpu": 75, "postgres_cpu": 110, "beside_tests": 368, "idle_beside_tests": 0.019, "variant": {"processes_not_held": 1, "server": "direct", "loading": 198, "pytest": 1044}},
+      {"part": "7/7", "processor": "AMD EPYC 9V45 96-Core", "alone": 135, "alone_traced": 136, "alone_traced_direct": 133, "python_cpu": 66, "postgres_cpu": 78, "beside_tests": 288, "idle_beside_tests": 0.02, "variant": {"processes_not_held": 0, "server": "direct", "loading": 129, "pytest": 864}}
+    ]
+  },
+  "chain_after_plans": {
+    "what": "run 52320548648, by hand (workflow_dispatch, full tier) on 2a0a107d6: DISCARD PLANS alone, the four processes of the tests beside the loading",
+    "parts": [
+      {"part": "1/7", "loading": 342, "pytest": 962, "job": 1011},
+      {"part": "2/7", "loading": 366, "pytest": 1123, "job": 1171},
+      {"part": "3/7", "loading": 510, "pytest": 1441, "job": 1482},
+      {"part": "4/7", "loading": 366, "pytest": 1081, "job": 1121},
+      {"part": "5/7", "loading": 266, "pytest": 764, "job": 823},
+      {"part": "6/7", "loading": 349, "pytest": 1020, "job": 1065},
+      {"part": "7/7", "loading": 484, "pytest": 1322, "job": 1360}
+    ]
+  },
+  "chain_all_held": {
+    "what": "run 52340703089, by hand, full tier: no process of the tests beside the loading; red by the import of one test of the lot (its file not collected) and by keycloak / check, for the same import",
+    "parts": [
+      {"part": "1/7", "loading": 128, "pytest": 925, "job": 971},
+      {"part": "2/7", "loading": 232, "pytest": 1682, "job": 1728},
+      {"part": "3/7", "loading": 154, "pytest": 1009, "job": 1044},
+      {"part": "4/7", "loading": 141, "pytest": 1046, "job": 1087},
+      {"part": "5/7", "loading": 235, "pytest": 1394, "job": 1436},
+      {"part": "6/7", "loading": 226, "pytest": 1434, "job": 1477},
+      {"part": "7/7", "loading": 148, "pytest": 929, "job": 971}
+    ]
+  },
+  "chain_after": {
+    "what": "two whole runs, green, by hand (workflow_dispatch, full tier) on 0b8c84912, not passes of the merge queue: one process of the tests beside the loading, the three others held until it ended",
+    "runs": [
+      {
+        "run": 52346789349,
+        "parts": [
+          {"part": "1/7", "loading": 146, "pytest": 832, "job": 874},
+          {"part": "2/7", "loading": 140, "pytest": 967, "job": 1008},
+          {"part": "3/7", "loading": 251, "pytest": 1464, "job": 1501},
+          {"part": "4/7", "loading": 136, "pytest": 867, "job": 917},
+          {"part": "5/7", "loading": 247, "pytest": 1260, "job": 1299},
+          {"part": "6/7", "loading": 250, "pytest": 1330, "job": 1372},
+          {"part": "7/7", "loading": 183, "pytest": 970, "job": 1017}
+        ]
+      },
+      {
+        "run": 52351562813,
+        "parts": [
+          {"part": "1/7", "loading": 141, "pytest": 828, "job": 870},
+          {"part": "2/7", "loading": 190, "pytest": 1268, "job": 1319},
+          {"part": "3/7", "loading": 159, "pytest": 928, "job": 965},
+          {"part": "4/7", "loading": 237, "pytest": 1377, "job": 1420},
+          {"part": "5/7", "loading": 158, "pytest": 819, "job": 861},
+          {"part": "6/7", "loading": 255, "pytest": 1391, "job": 1428},
+          {"part": "7/7", "loading": 135, "pytest": 805, "job": 857}
+        ]
+      }
+    ]
   }
 }

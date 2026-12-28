@@ -89,9 +89,10 @@ jobs:
     # delay is 30 minutes.
     # Beside the four processes of the tests, which fill the four processors, the loading of the
     # template took 2.0 to 2.2 times its time alone (run 52331837346): since US-5370/L2, one process
-    # runs beside it, the others start once it has ended. The slowest part measured, all four held,
-    # took 28 min 48 s, its loading 232 s (run 52340703089, 2/7), on a slow runner: the delay is 35
-    # minutes, which leaves 6 to a loading that lasts towards its deadline (660 s).
+    # runs beside it, the others start once it has ended. The parts then took 14 to 26 minutes, the
+    # slowest 25 min 01 s (runs 52346789349, 52351562813). With the four held, one took 28 min 48 s
+    # (run 52340703089, 2/7, a loading of 232 s), under 30: the delay is 35 minutes, which leaves
+    # 6 to a loading that lasts towards its deadline (660 s).
     timeout-minutes: 35
     services:
       postgres:
