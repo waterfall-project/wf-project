@@ -48,6 +48,7 @@ from waterfall.platform.settings import SettingsError, WitnessSettings, load_wit
 from waterfall.witness import branches, reference_archive, reference_check, reference_load
 from waterfall.witness.description import Witness
 from waterfall.witness.loader import load_slices
+from waterfall.witness.plans import replan_guard_of_lines
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -143,10 +144,12 @@ def _refused_before_bootstrap(settings: WitnessSettings, command: str) -> bool:
 def load_witness(settings: WitnessSettings) -> int:
     """Load the witness the settings designate on their database; give the status of the command.
 
-    Under a correlation of its own, as the platform.
+    Under a correlation of its own, as the platform. The guard of the lines is planned anew as the
+    partitions grow (``plans``, US-5370).
     """
     schema.declared()
     database = Database(create_database_engine(settings.database_url.get_secret_value()))
+    replan_guard_of_lines(database.engine)
     try:
         with (
             TIME_ZONE.reading_from(stored_in(database)),
