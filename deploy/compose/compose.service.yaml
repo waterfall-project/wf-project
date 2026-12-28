@@ -227,6 +227,8 @@ services:
       <<: [*back-environment, *keycloak-client-environment, *storage-environment, *external-locations]
       WATERFALL_INDICATORS_CACHE_TTL: ${WATERFALL_INDICATORS_CACHE_TTL:-600}
       WATERFALL_API_PROCESSES: *api-processes
+      # The public account of the installation, if the shell exports one; none by default.
+      WATERFALL_PUBLIC_ACCOUNT: ${WATERFALL_PUBLIC_ACCOUNT:-}
     secrets:
       - external-locations
     volumes:
@@ -381,6 +383,26 @@ services:
       - ../../fixtures/api:/fixtures/api:ro
       - ../../fixtures/witness:/fixtures/witness:ro
     command: ["waterfall-api", "load-witness"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The loader of the demonstration set, fixtures/demo, the reference of a fictitious company and
+  # accounts that sign in: written on a platform bootstrapped that holds no witness — then stops.
+  # Run by `make service-demo` alone, once the realm is applied; the production platform has no such
+  # service. As the role of the service; Keycloak as its service account, which creates the
+  # accounts, and as the client of the bootstrap, which makes their password links (#652).
+  demo:
+    <<: *back
+    profiles: [demo]
+    environment:
+      <<: [*back-environment, *keycloak-client-environment]
+      WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?export WATERFALL_INSTALLATION_CLIENT_SECRET}
+      WATERFALL_DEMO_PATH: /fixtures/demo
+    volumes:
+      - ../../fixtures/demo:/fixtures/demo:ro
+    command: ["waterfall-api", "load-demo"]
     restart: "no"
     depends_on:
       postgres:

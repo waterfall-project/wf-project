@@ -15,8 +15,9 @@ import { isMockAuthentication, serverClient } from "@/api/server";
 import { HOME } from "@/navigation/home";
 import { asksIdentifiers, LOGIN_ROUTE, loginHref, signOutHref } from "@/navigation/login";
 import { identityProvider } from "@/session/provider";
+import { hasPublicAccount, isPublicAccount } from "@/session/public-account";
 import { StoreUnreachable } from "@/session/store";
-import { armRequestSignOut, closeRequestSessions } from "@/session/tokens";
+import { armRequestSignOut, closeRequestSessions, forgetRequestSession } from "@/session/tokens";
 
 /** A sign-out done: the browser loads the document at the address it gives. */
 export interface SignedOff {
@@ -55,6 +56,21 @@ async function forgottenSignOut(notAdmitted: boolean, revoked: boolean): Promise
 }
 
 /**
+ * The sign-out of the public account of a demonstration (`src/session/public-account.ts`), shared
+ * by its visitors: only the session of this browser ends, in the front and at the realm; the
+ * sessions of the account are not closed.
+ */
+async function leftAlone(): Promise<Settled | SignedOff> {
+  if (isMockAuthentication()) {
+    return { kind: "left", address: LOGIN_ROUTE };
+  }
+  return inStore(async () => {
+    await forgetRequestSession();
+    return { kind: "left", address: identityProvider().signOutAddress().href };
+  });
+}
+
+/**
  * Close the sessions of the account, on all its workstations (WF-SEC-0020): the API has Keycloak
  * close them, and the front forgets those it keeps, without waiting for the back channel; the
  * browser then loads the sign-in, which forgets the cookie (#724). Without one (401), or the
@@ -76,9 +92,16 @@ async function forgottenSignOut(notAdmitted: boolean, revoked: boolean): Promise
  * browser holding that same cookie (`signOutHref`). The identifier of the action is public, and
  * anyone may call it from a server of their own, with a cookie of their own: the ticket they get
  * is bound to that cookie, and a victim led to it signs in like any other, nothing closed. Redis
- * out of reach, nothing is armed, and the screen says the service out of reach.
+ * out of reach, nothing is armed, and the screen says the service out of reach. The public account
+ * of a demonstration closes none of its sessions (`leftAlone`).
  */
 export async function signOut(): Promise<Settled | SignedOff> {
+  if (hasPublicAccount()) {
+    const account = await decodeOrLost(() => serverClient().GET("/me"));
+    if (account.kind === "done" && isPublicAccount(account.data.email)) {
+      return leftAlone();
+    }
+  }
   const outcome = await decodeOrLost(() => serverClient().DELETE("/me/sessions"));
   if (outcome.kind === "lost") {
     return inStore(armedSignOut);

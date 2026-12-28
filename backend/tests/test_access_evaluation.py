@@ -631,6 +631,10 @@ BY_COMMAND = {"requestExport"}
 # exchanges judging the reading and the writing of its kind with the import (#2473): a 403 for the
 # writing or the quality of contributor, named here, operation by operation.
 BY_KIND = asked_imports.BY_KIND
+# The writings of the account on itself, which ask for no permission and are refused by a 403 to
+# the public account of an installation alone (``WATERFALL_PUBLIC_ACCOUNT``,
+# test_public_account.py).
+PUBLIC_ACCOUNT = {"updateMyPreferences", "closeMySessions", "putMyAvatar", "deleteMyAvatar"}
 
 
 def depends_of(route: APIRoute) -> list[params.Depends]:
@@ -766,6 +770,7 @@ def test_every_served_operation_asks_for_the_permission_the_contract_refuses_it_
             public_404 = PATH_OBJECTS | UNROUTED | set(ON_PROJECT)
             allowed_404: set[str] = {"404"} if name in public_404 else set()
             guarded = name in INACTIVE or name in BY_FIELD or name in BY_COMMAND | BY_KIND
+            guarded = guarded or name in PUBLIC_ACCOUNT
             allowed_403: set[str] = {"403"} if guarded else set()
             refused = refusals - allowed_404 - allowed_403
             assert not refused & responses, name

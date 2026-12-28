@@ -6,8 +6,9 @@ The witness is the universe the examples of the contract describe (``fixtures/ap
 fake back serves: loaded on a platform, the service answers what those examples say, and its
 answers are compared with them. The loader reads them in the form of the contract and writes them
 through the interfaces of the modules, with the identifiers of the witness, as the platform and
-at the instant of the loading. It sits above every layer, as the bootstrap, and nothing imports
-it; the production platform does not offer it: a real installation holds no witness.
+at the instant of the loading. It sits above every layer, as the bootstrap, and only the loader of
+the demonstration set (``waterfall.demo``), which nothing imports, imports it; the production
+platform does not offer it: a real installation holds no witness.
 
 ``main`` runs the command; ``loader`` orders the slices, one per object, each in a file of its
 own that the story of the object fills; ``description`` reads the witness. ``reference_load`` runs

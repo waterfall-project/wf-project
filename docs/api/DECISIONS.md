@@ -16078,6 +16078,20 @@ réponse, et une contrainte de requête relâchée ne refuse rien de ce qu'il en
 `1.10.0` inchangée, deux contrats sous un même numéro ; `2.0.0`, puisque ni champ ni opération n'est
 retiré ; des champs facultatifs, que le front aurait dû deviner absents.
 
+## Le compte public d'une installation
+
+Hors EPIC, sans issue « contrat » : la décision est celle de l'auteur, le 2026-12-26, pour le
+serveur de démonstration. Une installation peut nommer, par `WATERFALL_PUBLIC_ACCOUNT`, un compte
+dont l'identifiant et le mot de passe sont donnés à tous. Les quatre écritures de la famille `me` —
+`updateMyPreferences`, `closeMySessions`, `putMyAvatar`, `deleteMyAvatar` — déclarent un 403
+qu'elles rendent à ce seul compte.
+
+Le code est `PERMISSION_MISSING`, sans `params.missing_permission` : aucune permission n'ouvrirait
+l'opération, et le front le dit alors par sa phrase générale. Écarté : un code nouveau, que les deux
+catalogues du front auraient dû traduire pour un refus que ses écrans ne proposent pas ;
+`STATE_FORBIDS_OPERATION`, un 409 qui dit l'état d'un objet et non qui appelle ; une
+`missing_permission` inventée, hors de `PermissionCode`.
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

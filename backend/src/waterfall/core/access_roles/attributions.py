@@ -105,9 +105,10 @@ def _inscribe(
 def give_first_roles(
     session: Session, account: tuple[UUID, str | None], role_ids: Sequence[UUID], act: Act
 ) -> None:
-    """Give the administrator the bootstrap creates its first roles, and inscribe them.
+    """Give an account a command of the platform creates its first roles, and inscribe them.
 
-    An account created by the API is born without a role (#1732); only the bootstrap gives one.
+    An account created by the API is born without a role (#1732); only the bootstrap, for the
+    administrator, and the loading of the demonstration set, for its accounts, give some.
     Unknown roles are refused (422).
 
     The roles are read under the lock of the guard, which the deletion of a role holds while it

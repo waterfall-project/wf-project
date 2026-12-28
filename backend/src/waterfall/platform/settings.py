@@ -547,6 +547,7 @@ class OperatingParameters:
 class ApiSettings(ServiceSettings):
     """What the API reads besides: on how many processes it serves (US-2230), and its capacities.
 
+    ``public_account`` is the address of the public account, refused what it would change of itself.
     ``api_processes`` is the number of the processes of uvicorn that serve the requests, each with
     its own services and its own reserve of connections to the database: one by default, so that
     the tests and the workstation serve on the process that starts them.
@@ -572,6 +573,7 @@ class ApiSettings(ServiceSettings):
     """
 
     api_processes: int = Field(default=1, ge=1)
+    public_account: Annotated[str | None, BeforeValidator(_none_when_empty)] = None
     database_capacity_bytes: int | None = Field(default=None, ge=1)
     storage_capacity_bytes: int | None = Field(default=None, ge=1)
     tls_certificate: Annotated[str | None, BeforeValidator(_none_when_empty)] = None
@@ -861,6 +863,19 @@ class WitnessSettings(PlatformSettings):
     witness_path: str = Field(min_length=1)
 
 
+class DemoSettings(KeycloakSettings):
+    """What the loader of the demonstration set reads, ``waterfall-api load-demo``.
+
+    ``database_url`` designates the role of the service; ``demo_path`` the directory of the
+    description (``fixtures/demo``). The accounts are created as the service account of the
+    realm, their links made by the client of the bootstrap, whose secret is
+    ``installation_client_secret`` (#652).
+    """
+
+    demo_path: str = Field(min_length=1)
+    installation_client_secret: SecretStr = Field(min_length=1)
+
+
 class ReferenceBackupSettings(WitnessSettings, Settings, StorageSettings):
     """What ``waterfall-api backup-reference`` reads (US-2950, #4114).
 
@@ -937,6 +952,11 @@ def load_installation_settings() -> InstallationSettings:
 def load_components_settings() -> ComponentsSettings:
     """Read the settings of the check of the components, as ``load_settings`` does."""
     return _load(ComponentsSettings)
+
+
+def load_demo_settings() -> DemoSettings:
+    """Read the settings of the loader of the demonstration set, as ``load_settings`` does."""
+    return _load(DemoSettings)
 
 
 def load_witness_settings() -> WitnessSettings:

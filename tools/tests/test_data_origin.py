@@ -30,6 +30,10 @@ RESERVED = "waterfall.test"
 # (witness/projects.py).
 CONTRACT_EXAMPLES = FIXTURES / "api"
 EXAMPLES = "example.com"
+# The demonstration set is shown to the public under a fictitious company: its addresses are in a
+# domain RFC 2606 reserves to examples.
+DEMONSTRATION = FIXTURES / "demo"
+DEMONSTRATED = "acme.example"
 # The realms of the development platform, and the directory it reads: their persons bear the
 # domain of the tests — the one of the realm that plays the external provider, ``external.test``,
 # which RFC 6761 reserves too (external.yaml).
@@ -45,8 +49,12 @@ ADDRESS = re.compile(r"[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})")
 # The platforms of development and of integration: the fake back of the screens, the service
 # platform the parcours and the tests of Keycloak run on, the services of the tests of the back.
 ENVIRONMENTS = ("compose.dev.yaml", "compose.service.yaml", "compose.test.yaml")
-# The one service that writes data on them, and what it writes from.
-LOADER = ("witness", ["waterfall-api", "load-witness"])
+# The services that write data on them, and what they write from: the witness, and the
+# demonstration set.
+LOADERS = (
+    ("witness", ["waterfall-api", "load-witness"]),
+    ("demo", ["waterfall-api", "load-demo"]),
+)
 
 
 def foreign_addresses(text: str, allowed: tuple[str, ...]) -> list[str]:
@@ -62,6 +70,8 @@ def foreign_addresses(text: str, allowed: tuple[str, ...]) -> list[str]:
 
 
 def _allowed(path: Path) -> tuple[str, ...]:
+    if path.is_relative_to(DEMONSTRATION):
+        return (DEMONSTRATED,)
     if path.is_relative_to(CONTRACT_EXAMPLES):
         return (RESERVED, EXAMPLES)
     if path.is_relative_to(REALMS):
@@ -94,7 +104,8 @@ def test_the_engendered_sets_bear_no_address_but_in_the_reserved_domain() -> Non
     # included, the realms of the development platform and its directory, the loader of the
     # witness and the generators of the fake back name no address but in waterfall.test — the
     # examples of the contract in example.com, which the loader of the witness gives
-    # waterfall.test, the person of the external provider in external.test.
+    # waterfall.test, the person of the external provider in external.test, the accounts of the
+    # demonstration set in acme.example.
     texts = _texts()
     assert len(texts) > 100
     for source in (*SOURCES, GENERATORS):
@@ -168,14 +179,14 @@ def test_the_platforms_of_development_and_integration_take_their_data_from_the_r
 @pytest.mark.requirement("WF-EXP-0010-A")
 def test_the_service_platform_writes_its_data_by_the_loader_of_the_repository() -> None:
     # « Le jeu de données des environnements de développement et d'intégration est engendré par un
-    # outil du dépôt, sans copie de production. » : the one service that writes a data set on the
-    # service platform is the loader of the witness, from the fixtures of the repository, read
-    # only.
-    name, command = LOADER
-    loader = _services("compose.service.yaml")[name]
-    assert loader["command"] == command
-    sources = _bind_sources(loader)
-    assert sources
-    for source in sources:
-        assert (COMPOSE / source).resolve().is_relative_to(FIXTURES), source
-    assert all(str(volume).endswith(":ro") for volume in _volumes(loader))
+    # outil du dépôt, sans copie de production. » : the services that write a data set on the
+    # service platform are the loaders of the witness and of the demonstration set, from the
+    # fixtures of the repository, read only.
+    for name, command in LOADERS:
+        loader = _services("compose.service.yaml")[name]
+        assert loader["command"] == command
+        sources = _bind_sources(loader)
+        assert sources
+        for source in sources:
+            assert (COMPOSE / source).resolve().is_relative_to(FIXTURES), source
+        assert all(str(volume).endswith(":ro") for volume in _volumes(loader))

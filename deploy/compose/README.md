@@ -1178,6 +1178,11 @@ dans `.env` et ne garder que l'enregistrement `A` — et, sur une machine dont l
 annonces de son routeur IPv6, poser `net.ipv6.conf.<interface>.accept_ra=2` comme « L'IPv6 » le dit :
 sans lui, elle perd sa route IPv6.
 
+### Un compte donné au public
+
+Pour donner à tous le mot de passe d'un compte en lecture seule, nommez-le par
+`WATERFALL_PUBLIC_ACCOUNT` : [docs/exploitation/compte-public.md](../../docs/exploitation/compte-public.md).
+
 ### Ouvrir la démonstration au public
 
 Le mot de passe est comparé en bcrypt, ce qui ralentit chaque essai, mais rien ne limite leur

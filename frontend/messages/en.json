@@ -51,6 +51,7 @@
     "anonymized": "Anonymised account"
   },
   "account": {
+    "publicAccount": "Shared demonstration account: this setting cannot be changed.",
     "details": "Account details",
     "name": "Name",
     "email": "Email address",

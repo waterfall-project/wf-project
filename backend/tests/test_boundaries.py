@@ -39,6 +39,7 @@ def layered() -> tuple[str, ...]:
 LAYERED = layered()
 LAYOUT = {
     "witness/__init__.py": "",
+    "demo/__init__.py": "",
     "bootstrap.py": "",
     "restore/__init__.py": "",
     "api/__init__.py": "",

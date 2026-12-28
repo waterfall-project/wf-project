@@ -96,6 +96,66 @@ so, on a witness the rules refuse, and the lists of the service compared with th
 contract, the audit columns apart. `fixtures/api/` and Prism remain the examples of the contract and
 the fake back of the screens the service does not serve.
 
+**The demonstration set.** `waterfall-api load-demo` loads, on a demonstration platform, the
+fictitious company Acme Inc.: it is not the witness, which stays the data of the tests. Its
+description is `fixtures/demo/`: the files of the reference of the witness, under the same names and
+in the form of the contract, read by the same slices (`waterfall.demo.loader`, which takes those of
+`waterfall.witness.loader` but the chronology, and asks the shared settings for the name of the
+company besides), and three files of its own, read by strict models: `activities.json`, the activities
+(WF-REF-0200) and, for each, its own rates (WF-REF-0210) — `own_rates`, by category of labour,
+`amounts` by year; elsewhere the default rates of the grid hold —, written after the default rates
+(`waterfall.demo.activities`); `access_roles.json`, the roles
+added to the three delivered ones (« Visiteur », which consults the reference, the portfolio and every
+project, and changes and administers nothing), and `accounts.json`, the accounts — last name, first
+name, address in `acme.example`, node, roles, named by the key of a role of the file or of a delivered
+one (`administrator`, `project_manager`, `manager`). The command
+reads `WATERFALL_DATABASE_URL`, the role of the service, `WATERFALL_DEMO_PATH`, the directory of the
+description, and reaches Keycloak: the service account creates the accounts, the client of the
+bootstrap (`WATERFALL_INSTALLATION_CLIENT_SECRET`) makes their links. Under an advisory lock of its
+own, it creates the accounts in the identity provider, then writes everything in one transaction,
+identifiers imposed or drawn in order; a refusal or a failure writes nothing, the accounts created
+being removed (`demo.refused`, `demo.failed`, 1). It refuses a platform that is not bootstrapped
+(`demo_platform_not_installed`), one that holds a tree of organisation or a project without holding
+its own — the witness, the reference set, a real installation (`demo_platform_holds_other_data`) —,
+and one that lacks a delivered role an account names (`demo_predefined_role_missing`); only a part of
+an object is a 409 `ALREADY_EXISTS`. Run again, it writes nothing and succeeds
+(`demo.already_loaded`); a changed description is therefore loaded again on a platform reset
+(`make service-down WATERFALL_RESET_DATA=yes`). Each run writes on its output, for each account without
+a password, its address and the link that sets it, valid until it is used; the link before it then
+ceases to be valid. The service Compose offers it (service `demo`, `make service-demo`), the
+production one does not. `backend/tests/test_demo.py` tries it, an identity provider played in place
+of Keycloak.
+
+**The projects of the demonstration.** `fixtures/demo/projects/` describes one project per file, read
+by strict models (`waterfall.demo.project_format`): its key and seed, its identity (label, client,
+description, activity code, code given at creation or at the order — `code_at` —, inflation, win
+probability), its creation and the start of its planning, its contributors by address, its
+subprojects (code `<code>/<key>`), its work breakdown, its timelines, then its history, dated and
+ordered events: `offer` (a round of offer, a marked revision that bears its assumptions), `order`
+(the last marked revision becomes the reference), `review` (a monthly review: changes, risks, actual
+costs), `amendment` (a differential opened, filled, merged), `draft` (a revision left open) and
+`exit`. A change adds, removes or sets a task, replaces its lines or reestimates one of them; a risk
+is declared with its own estimate, reviewed, dismissed or occurred. The dates are relative to a month
+of anchor (`{"month": -3, "day": "first_monday"}`), by default the last month whose first Monday has
+passed, `load-demo --anchor YYYY-MM` (`make service-demo DEMO_ANCHOR=YYYY-MM`) imposing it; `{mois}`
+in the name or the description of a revision and `{fin}` in that of a task are replaced. The
+progress, the remaining to commit and the actual costs of each review are derived from the dates the
+engine computes (`project_tracking`): a task finished is completed, a task started is so to its share
+of the working days, the costs of labour follow that share and the purchases fall at completion, with
+a spread drawn from the seed. Before anything is written, every file is judged: years of the grid of
+rates (`demo_anchor_out_of_rates`), events in the past (`demo_anchor_in_the_future`), keys named
+(`demo_project_names_unknown`). Each project is written in one transaction, its identifiers in its
+own series; a project held is skipped, even under another anchor, and a loading stopped is taken up
+at the next one. `backend/tests/test_demo_projects.py` tries it on the two projects of
+`backend/tests/demo_projects/`. The project of the drone, 27 events over 267 tasks, is loaded in
+some forty minutes: each review copies the own estimate of each risk, and the transaction of the
+project has no statistics.
+
+The content is generated (`make demo-data`, `wftools.demodata`): the reference
+(`wftools.demoreference`) and the projects, from templates written by hand (`wftools.demodrone*`,
+`demodroneplan.txt`). Each labour task says its scope, its inputs and its outputs, the inputs
+being the outputs of its predecessors (`tools/tests/test_demodata.py`).
+
 **The reference set (EP-13, US-2950).** `waterfall-api load-reference` loads the reference data set of
 WF-QUA-0040: the witness first, as `load-witness` loads it (or nothing, on a platform that holds
 it), then what the seed (`waterfall.witness.reference_draw`, SHA-256, never `random`) draws beside
@@ -3580,7 +3640,10 @@ its side; a failure of the chain is therefore reproduced by the same command.
 | `make test-back TESTS=…`, `make test-front TESTS=…`, `make e2e TESTS=…` | one single test file, during development; without `TESTS`, all of them, as in the chain                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `make service-install`                                                  | bootstraps the started service platform, its realm applied (`waterfall-api install`, US-0420): applies the migrations under the owner of the tables, creates the installation, its three predefined roles and its local administrator, `WATERFALL_ADMIN_EMAIL` (`administrateur@waterfall.test` by default), in the language `WATERFALL_DEFAULT_LANGUAGE` (`fr` by default), and its minimal reference (EP-05): the shared settings, with the currency `WATERFALL_CURRENCY` (`EUR` by default) and the name of the company `WATERFALL_COMPANY_NAME` (`Delmas Automatismes` by default, those of the witness), and the time zone `WATERFALL_TIME_ZONE` (`UTC` if the variable is empty, at the first writing only, a name of the IANA database, refused if unknown, in which the current day is taken, US-2200), the units of duration, the mapping of the actual costs, empty, the default calendar, the nature and the category of provision for risks; writes on its output only the link that sets its password, valid until it is used; run again, it creates nothing, says another currency, another name or another time zone ignored — run again without a time zone, nothing is said —, and writes a new link, which replaces the previous one, as long as the administrator has no password, none afterwards                                                                                                                                                                                                   |
 | `make service-witness`                                                  | loads the witness on the service platform, started and bootstrapped (`waterfall-api load-witness`, service `witness`, EP-05): the examples of the contract, `fixtures/api/`, mounted read-only, written by the role of the service; run again, it writes nothing; one slice per object, in the order of the dependencies, in one transaction ("The back and the boundaries of the core")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `make service-reference`                                                | loads the reference set (`waterfall-api load-reference`, EP-13, US-2950) on the started and bootstrapped service platform (`make service-install`, which it does not run, and without which it refuses, naming it): the witness, three hundred projects, the history of PRJ-001 at a hundred and eighty marked revisions and eighteen thousand lines of cost; taken up where it stopped; close to an hour; `REFERENCE_PROJECTS`, `REFERENCE_REVISIONS`, `REFERENCE_COST_LINES` ask for less |
+| `make service-demo` | loads the demonstration set (`fixtures/demo`) on the service platform, started and bootstrapped, holding no witness (`waterfall-api load-demo`, service `demo`), and prints the address and the password link of each account without a password; run again, it writes nothing but new links |
+| `make demo-data` | generates the demonstration set, `fixtures/demo/`: the reference of Acme Inc. and its projects (`wftools.demodata`); these files are not retouched by hand |
+| `make demo-data-up-to-date` | the versioned files of `fixtures/demo/` are the ones the generator writes; in `check-repo` |
+| `make service-reference`                                                | loads the reference set (`waterfall-api load-reference`, EP-13, US-2950) on the started and bootstrapped service platform: the witness, three hundred projects, the history of PRJ-001 at a hundred and eighty marked revisions and eighteen thousand lines of cost; taken up where it stopped; close to an hour; `REFERENCE_PROJECTS`, `REFERENCE_REVISIONS`, `REFERENCE_COST_LINES` ask for less |
 | `make service-reference-check`                                          | verifies the reference set the service platform holds (`waterfall-api check-reference`): volumes, identifiers, sums of the portfolio equal to those of its projects (budgets read by the estimate); fails (1) on a fault; same `REFERENCE_*` |
 | `make service-reference-backup`                                         | keeps as a backup the reference set the service platform holds (`waterfall-api backup-reference`, US-2950/L2b): checked whole, backed up by the platform as its schedule does, its archive and its manifest read into `REFERENCE_ARCHIVES` (`~/.local/share/waterfall/reference`), named after the version, the seed and the volumes; same `REFERENCE_*` |
 | `make service-reference-restore`                                        | drops the data of the service platform of the slot, restores on it before it starts the set kept in `REFERENCE_ARCHIVES` (`waterfall-api restore-reference`), then starts it; `make service-reference-check` then verifies it; same `REFERENCE_*` |

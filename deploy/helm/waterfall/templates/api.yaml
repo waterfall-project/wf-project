@@ -66,6 +66,10 @@ spec:
               value: {{ .Values.api.indicatorsCacheTtl | quote }}
             - name: WATERFALL_API_PROCESSES
               value: {{ .Values.api.processes | quote }}
+            {{- with .Values.platform.publicAccount }}
+            - name: WATERFALL_PUBLIC_ACCOUNT
+              value: {{ . | quote }}
+            {{- end }}
             # The bounds of the sessions of its requests (US-5080).
             - name: WATERFALL_DATABASE_LOCK_TIMEOUT
               value: {{ .Values.api.databaseTimeouts.lock | quote }}

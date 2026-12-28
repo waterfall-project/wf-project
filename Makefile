@@ -32,7 +32,7 @@ COMPOSE_SERVICE_FILE = PRISM_VERSION=$(PRISM_VERSION) docker compose -f deploy/c
 COMPOSE_SERVICE = $(COMPOSE_SERVICE_FILE) -p $(WATERFALL_SERVICE_PROJECT)
 # The profiles of the services of that file the platform starts: service-down stops them, and the
 # logs are read under them, Compose leaving out of its commands the services of a profile not given.
-SERVICE_PROFILES = e2e install witness load
+SERVICE_PROFILES = e2e install witness demo load
 COMPOSE_SERVICE_ALL = $(COMPOSE_SERVICE) $(addprefix --profile ,$(SERVICE_PROFILES))
 # The services of the tests (US-1110), under the project of the slot of the worktree.
 COMPOSE_TEST = docker compose -f deploy/compose/compose.test.yaml -p $(WATERFALL_TEST_PROJECT)
@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
-	mock-spec mock-data mock-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
+	mock-spec mock-data mock-data-up-to-date demo-data demo-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
 	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version release-coverage release-kubernetes release-measures release-assets check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
@@ -190,7 +190,7 @@ SLOT_SERVICE := WATERFALL_SERVICE_PROJECT WATERFALL_KEYCLOAK_IMAGE WATERFALL_OPE
 	WATERFALL_POSTGRES_PORT WATERFALL_REDIS_PORT WATERFALL_API_PORT WATERFALL_KEYCLOAK_PORT \
 	WATERFALL_MAILPIT_PORT WATERFALL_PROXY_PORT
 SLOT_PATHS := E2E_API_PORT E2E_FRONT_PORT E2E_METRICS_FRONT_PORT E2E_METRICS_PORT
-$(call slot-export,service-up service-install service-witness service-reference service-reference-check service-reference-backup service-reference-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
+$(call slot-export,service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
 	test-keycloak e2e-service e2e-reference,$(SLOT_SERVICE))
 # e2e-down is not tolerant of a worktree without a slot, on purpose: its first command, stop-servers,
 # already stops on "run make slot" (US-1300), because without a slot there are no ports to look at and
@@ -270,6 +270,12 @@ mock-data: ## Regenerate the volumes of §4.6.2 and the readings and writes of t
 
 mock-data-up-to-date: ## The versioned volumes and witness readings and writes are the ones the generator writes
 	@$(WFTOOLS).mockdata --check
+
+demo-data: ## Regenerate the demonstration set, the reference of Acme Inc. and its projects (fixtures/demo)
+	@$(WFTOOLS).demodata
+
+demo-data-up-to-date: ## The versioned demonstration set is the one the generator writes
+	@$(WFTOOLS).demodata --check
 
 mock: mock-spec ## Serve the fake back on http://localhost:4010 (MOCK_PORT), from the contract's examples
 	@$(PRISM) mock $(MOCK_SPEC) --host 127.0.0.1 --port $(MOCK_PORT)
@@ -413,6 +419,14 @@ name-bootstrap = || { rc=$$?; [ $$rc -ne 3 ] || echo 'make $(1): the installatio
 service-witness: ## Load the witness, the examples of the contract (fixtures/api and fixtures/witness), on the service platform, started (make service-up) and bootstrapped (make service-install, which this target does not run)
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet witness
 	@$(COMPOSE_SERVICE) run --rm --no-TTY witness $(call name-bootstrap,service-witness)
+
+# The demonstration set (fixtures/demo), on a platform bootstrapped that holds no witness:
+# `waterfall-api load-demo` writes it, its accounts in Keycloak too, and prints the link that sets
+# the password of each account that has none; run again, it writes nothing. Its projects
+# (fixtures/demo/projects) are dated around the month DEMO_ANCHOR (YYYY-MM), the current one if unset.
+service-demo: ## Load the demonstration set (fixtures/demo) on the service platform, started and bootstrapped, and print the password links of its accounts
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet demo
+	@$(COMPOSE_SERVICE) run --rm --no-TTY demo$(if $(DEMO_ANCHOR), waterfall-api load-demo --anchor $(DEMO_ANCHOR))
 
 # The reference set of WF-QUA-0040 (US-2950), on the platform that holds the witness or not: the
 # service `witness` runs `waterfall-api load-reference` in place of `load-witness`, which the command
@@ -590,7 +604,7 @@ lint-compose: ## Validate the Compose files
 		WATERFALL_FRONT_CLIENT_SECRET=stand-in WATERFALL_SERVICE_CLIENT_SECRET=stand-in \
 		WATERFALL_INSTALLATION_CLIENT_SECRET=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_STORAGE_RPC_SECRET=stand-in \
-		$(COMPOSE_SERVICE_FILE) --profile e2e --profile install --profile witness config --quiet
+		$(COMPOSE_SERVICE_FILE) --profile e2e --profile install --profile witness --profile demo config --quiet
 	@WATERFALL_DOMAIN=waterfall.localhost WATERFALL_ACME_EMAIL=stand-in $(STAND_IN_DIGESTS) \
 		WATERFALL_ADMIN_EMAIL=stand-in WATERFALL_SERVER_ACTIONS_KEY=stand-in \
 		WATERFALL_CURRENCY=EUR WATERFALL_COMPANY_NAME=stand-in \
@@ -710,7 +724,7 @@ check: ## Run the checks of what the change touches (BASE=origin/main; CHECK_SHA
 check-all: check-repo check-repo-tools check-spec check-contract check-back check-front check-front-image check-roadmap check-measures check-keycloak check-service check-production check-chart ## Run every family of checks
 
 check-repo: reuse lint-workflows lint-shell lint-docker lint-compose sources check-fixtures \
-	requirements screens implementations readmes ## Checks that run on any change
+	requirements screens implementations readmes demo-data-up-to-date ## Checks that run on any change
 
 # The chain runs the tools apart, as the back (tools.yml): check-repo-tools-static on one runner,
 # check-repo-tools-tests TOOLS_SHARD=i/N on each of the others (three in the chain, 1/3 to 3/3). Not SHARD: the tests

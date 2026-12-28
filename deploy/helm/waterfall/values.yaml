@@ -10,6 +10,11 @@
 platform:
   domain: ""
   httpsPort: ""
+  # The address of an account whose credentials are given to the public: it changes nothing of
+  # itself in Waterfall, and the ingress routes the console of account of the realm to the front,
+  # for every account. The ingress cannot refuse an action asked of a sign-in (kc_action): the
+  # password can still be changed (docs/exploitation/compte-public.md). Empty: none.
+  publicAccount: ""
 
 # The images the chain publishes, wf-project-frontend, wf-project-backend and wf-project-keycloak, each designated by its digest, never
 # by a tag, which a writer of the registry may move (#3726): the publication writes them, at each

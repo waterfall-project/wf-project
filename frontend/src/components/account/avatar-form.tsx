@@ -7,7 +7,8 @@
  * the bound of the installation (`avatar_max_bytes`), said before the image is chosen and said
  * again of an image above it, which is not sent —, and, when the account has one, the offer to
  * withdraw it. The API judges the image it receives; once it has done what it was asked, the page
- * is rendered again with the avatar the account now has.
+ * is rendered again with the avatar the account now has. Locked (`lockedBy`), for the public
+ * account of a demonstration, it is greyed and sends nothing.
  */
 "use client";
 
@@ -33,13 +34,46 @@ export interface AvatarFormProps {
   readonly hasAvatar: boolean;
   /** `Installation.avatar_max_bytes`: the size, in bytes, above which the API refuses an image. */
   readonly maxBytes: number;
+  /** The element that says why the avatar cannot be changed, when it cannot. */
+  readonly lockedBy?: string | undefined;
 }
 
 /** What the API did last: put the image, or withdraw it. */
 type Done = "uploaded" | "removed";
 
+/** Render the command that withdraws the avatar the account has, when it has one. */
+function Withdraw({
+  shown,
+  inert,
+  lockedBy,
+  onWithdraw,
+}: {
+  readonly shown: boolean;
+  readonly inert: boolean;
+  readonly lockedBy: string | undefined;
+  readonly onWithdraw: () => void;
+}) {
+  const t = useTranslations("account.avatar");
+  if (!shown) {
+    return null;
+  }
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      aria-disabled={inert}
+      aria-describedby={lockedBy}
+      className={WAITING}
+      onClick={onWithdraw}
+    >
+      <Trash2 aria-hidden="true" />
+      {t("remove")}
+    </Button>
+  );
+}
+
 /** Render the choice of an image, and the withdrawal of the avatar the account has. */
-export function AvatarForm({ hasAvatar, maxBytes }: AvatarFormProps) {
+export function AvatarForm({ hasAvatar, maxBytes, lockedBy }: AvatarFormProps) {
   const t = useTranslations("account.avatar");
   const locale = useLocale();
   const id = useId();
@@ -53,6 +87,8 @@ export function AvatarForm({ hasAvatar, maxBytes }: AvatarFormProps) {
   // A write lost once sent: the form waits until the screen has been read anew (US-2240).
   const reading = useReadAnew(outcome);
   const waiting = busy || reading;
+  // Nothing is asked while a request is under way, nor ever when locked.
+  const inert = waiting || lockedBy !== undefined;
   // A link clicked while the image is sent or withdrawn waits for it, and is not followed when
   // refused.
   const held = useHeldCommand();
@@ -60,7 +96,7 @@ export function AvatarForm({ hasAvatar, maxBytes }: AvatarFormProps) {
   const wrongType = file !== undefined && !isAvatarType(file.type);
   const tooLarge = file !== undefined && !wrongType && file.size > maxBytes;
   const invalid = wrongType || tooLarge;
-  const blocked = waiting || file === undefined || invalid;
+  const blocked = inert || file === undefined || invalid;
   const size = formatBytes(maxBytes, locale);
   // Withdrawn, the avatar takes its button with it: the focus goes to the choice of an image.
   useEffect(() => {
@@ -69,7 +105,7 @@ export function AvatarForm({ hasAvatar, maxBytes }: AvatarFormProps) {
     }
   }, [done]);
   const run = (action: () => Promise<Settled>, success: Done, form?: HTMLFormElement) => {
-    if (waiting) {
+    if (inert) {
       return;
     }
     setBusy(true);
@@ -97,7 +133,7 @@ export function AvatarForm({ hasAvatar, maxBytes }: AvatarFormProps) {
   return (
     <form aria-busy={waiting} onSubmit={submit} className="grid gap-4">
       {/* Held while an image is sent: one chosen meanwhile would be lost unsaid. */}
-      <fieldset disabled={waiting} className="grid max-w-sm gap-2">
+      <fieldset disabled={inert} aria-describedby={lockedBy} className="grid max-w-sm gap-2">
         <Label htmlFor={`${id}-file`}>{t("file")}</Label>
         <Input
           ref={field}
@@ -130,24 +166,23 @@ export function AvatarForm({ hasAvatar, maxBytes }: AvatarFormProps) {
       />
       <DoneNotice title={done === undefined ? undefined : t(done)} of={outcome} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" aria-disabled={blocked} className={WAITING}>
+        <Button
+          type="submit"
+          aria-disabled={blocked}
+          aria-describedby={lockedBy}
+          className={WAITING}
+        >
           <Upload aria-hidden="true" />
           {t("upload")}
         </Button>
-        {hasAvatar ? (
-          <Button
-            type="button"
-            variant="outline"
-            aria-disabled={waiting}
-            className={WAITING}
-            onClick={() => {
-              run(removeAvatar, "removed");
-            }}
-          >
-            <Trash2 aria-hidden="true" />
-            {t("remove")}
-          </Button>
-        ) : null}
+        <Withdraw
+          shown={hasAvatar}
+          inert={inert}
+          lockedBy={lockedBy}
+          onWithdraw={() => {
+            run(removeAvatar, "removed");
+          }}
+        />
       </div>
     </form>
   );

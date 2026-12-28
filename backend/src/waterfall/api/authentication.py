@@ -35,7 +35,7 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 from structlog.contextvars import bind_contextvars
 
-from waterfall.core.access_roles.interface import bound_administration_waits
+from waterfall.core.access_roles.interface import PERMISSION_MISSING, bound_administration_waits
 from waterfall.core.users.interface import (
     Account,
     Admission,
@@ -46,7 +46,7 @@ from waterfall.core.users.interface import (
 )
 from waterfall.platform.cache import IndicatorsCache
 from waterfall.platform.database import Database, utc_now
-from waterfall.platform.errors import UnauthenticatedError
+from waterfall.platform.errors import ForbiddenError, UnauthenticatedError
 from waterfall.platform.keycloak import SESSION_REQUIRED, Bearer, Keycloak
 from waterfall.platform.keycloak_admin import KeycloakAdmin, ProviderAccount
 from waterfall.platform.logs import get_logger
@@ -92,6 +92,7 @@ class Services:
     indicators of the day — none for a process that computes them at each reading (US-1720/L2).
     And the external locations the installation declares for the copy of its backups, none by
     default (US-2910/L3).
+    And the address of the public account of the installation, none by default.
     """
 
     database: Database
@@ -102,6 +103,7 @@ class Services:
     maintenance: Maintenance | None = None
     indicators_cache: IndicatorsCache | None = None
     external_locations: ExternalLocations = NO_LOCATIONS
+    public_account: str | None = None
 
 
 def services_of(request: Request) -> Services:
@@ -221,3 +223,30 @@ async def caller(account: Annotated[CallingAccount, Depends(identify)]) -> Calli
 
 
 Caller = Annotated[CallingAccount, Depends(caller)]
+
+
+def is_public_account(account: Account, public_account: str | None) -> bool:
+    """Tell whether an account is the public one of the installation, by its address.
+
+    Compared in lower case, as the base compares two addresses; no account is it when the setting
+    is not given, nor one that has no address.
+    """
+    if public_account is None or account.email is None:
+        return False
+    return account.email.lower() == public_account.strip().lower()
+
+
+async def changing_own_account(account: Caller, services: ServicesOf) -> CallingAccount:
+    """Give the caller of a write on its own account, refused to the public one (403).
+
+    The credentials of the public account are given to everyone (``WATERFALL_PUBLIC_ACCOUNT``):
+    nobody who signs in with them changes it for the others. Every write of the family ``me``
+    takes this dependency in place of ``Caller``, which a test holds. The refusal names no missing
+    permission: none would open the operation.
+    """
+    if is_public_account(account, services.public_account):
+        raise ForbiddenError(PERMISSION_MISSING)
+    return account
+
+
+OwnAccountWriter = Annotated[CallingAccount, Depends(changing_own_account)]

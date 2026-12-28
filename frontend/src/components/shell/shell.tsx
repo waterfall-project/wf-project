@@ -46,6 +46,8 @@ import { TopBar } from "./top-bar";
 export interface ShellProps {
   readonly locale: Locale;
   readonly account: MenuAccount | undefined;
+  /** Whether the account is the public one of a demonstration, which changes nothing of itself. */
+  readonly publicAccount?: boolean;
   readonly preference: LanguagePreference | undefined;
   readonly theme: ThemePreference | undefined;
   readonly permissions: NavigationProps["permissions"] | undefined;
@@ -63,6 +65,7 @@ export interface ShellProps {
 export function Shell({
   locale,
   account,
+  publicAccount = false,
   preference,
   theme,
   permissions,
@@ -96,6 +99,7 @@ export function Shell({
                   <TopBar
                     navigable={permissions !== undefined}
                     account={account}
+                    publicAccount={publicAccount}
                     language={preference}
                     theme={theme}
                     permissions={

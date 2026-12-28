@@ -11,7 +11,8 @@
  *
  * The page rendered again gives the preferences the account holds: a choice made in the menu
  * meanwhile shows here too. While a choice is recorded, the values are held: none chosen then
- * would be lost without a word.
+ * would be lost without a word. Locked (`lockedBy`), for the public account of a demonstration,
+ * the form is greyed and sends nothing.
  */
 "use client";
 
@@ -39,6 +40,8 @@ export interface PreferencesFormProps {
   readonly theme: ThemePreference;
   /** Whether the series of the charts are drawn with their patterns (`chart_series_patterns`). */
   readonly patterns: boolean;
+  /** The element that says why the preferences cannot be changed, when they cannot. */
+  readonly lockedBy?: string | undefined;
 }
 
 /** A choice among the values of a preference, named by its legend. */
@@ -123,7 +126,7 @@ function PatternsSwitch({
 }
 
 /** Render the preferences of the account, and record them when saved. */
-export function PreferencesForm({ language, theme, patterns }: PreferencesFormProps) {
+export function PreferencesForm({ language, theme, patterns, lockedBy }: PreferencesFormProps) {
   const t = useTranslations();
   const [read, setRead] = useState({ language, theme, patterns });
   const [chosen, setChosen] = useState({ language, theme, patterns });
@@ -135,6 +138,7 @@ export function PreferencesForm({ language, theme, patterns }: PreferencesFormPr
   // A write lost once sent: the form waits until the screen has been read anew (US-2240).
   const reading = useReadAnew(outcome);
   const waiting = busy || reading;
+  const locked = lockedBy !== undefined;
   // A link clicked while the choice is recorded waits for it, and is not followed when refused.
   const held = useHeldCommand();
   // The page rendered again holds other preferences — saved here, or chosen in the menu —: the
@@ -145,7 +149,7 @@ export function PreferencesForm({ language, theme, patterns }: PreferencesFormPr
   }
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (waiting) {
+    if (locked || waiting) {
       return;
     }
     // The language only when it changed: the API reports it to the identity provider (#877).
@@ -160,7 +164,11 @@ export function PreferencesForm({ language, theme, patterns }: PreferencesFormPr
   return (
     <form aria-busy={waiting} onSubmit={submit} className="grid gap-5">
       {/* Held while the choice is recorded: a value chosen meanwhile would be lost unsaid. */}
-      <fieldset disabled={waiting} className="grid gap-6 sm:grid-cols-2">
+      <fieldset
+        disabled={locked || waiting}
+        aria-describedby={lockedBy}
+        className="grid gap-6 sm:grid-cols-2"
+      >
         <Choice
           icon={Languages}
           legend={t("languageSelector.label")}
@@ -201,7 +209,12 @@ export function PreferencesForm({ language, theme, patterns }: PreferencesFormPr
       />
       <DoneNotice title={outcome?.kind === "done" ? t("account.saved") : undefined} of={outcome} />
       <div>
-        <Button type="submit" aria-disabled={waiting} className={WAITING}>
+        <Button
+          type="submit"
+          aria-disabled={locked || waiting}
+          aria-describedby={lockedBy}
+          className={WAITING}
+        >
           <Save aria-hidden="true" />
           {t("account.save")}
         </Button>
