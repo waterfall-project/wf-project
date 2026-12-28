@@ -926,6 +926,42 @@ effet : une requête sans paramètre garde toujours son plan. Interdire la lectu
 (`enable_seqscan = off` sur ses deux fonctions) a été abandonné : lancé à 11 h 05 min 37 et
 interrompu sans avoir fini, le passage suivant partant à 11 h 15 min 07.
 
+**La correction, le 2026-12-28 (US-5370/L2).** Relevés :
+`docs/measures/branches/witness-loading-fixed.json`. Le moteur que `load_witness` ouvre — la
+commande `load-witness`, et le gabarit des tests, qui l'appelle — lance `DISCARD PLANS` avant chaque
+`executemany` d'un `UPDATE estimate_line` (`backend/src/waterfall/witness/plans.py`) : la garde se
+replanifie sur la partition du moment. Ni migration, ni garde modifiée, ni moteur du service touché :
+le cas du service reste #7631. La garde sans jointure d'US-5760 devrait rendre ce module inutile ;
+il se retire alors, le chargement remesuré sans lui. `test_witness_plans.py` fait grandir une
+partition de `node` de 5 000 nœuds dans la transaction du chargement et compte ceux que la mise à
+jour de cinq lignes lit à la suite : 25 030 sans la correction, moins de 5 000 avec.
+
+Trois passages alternés par case, en secondes, la médiane en gras, poste en mode exclusif ;
+« avant » est le même commit, l'écouteur ôté :
+
+| | seul, 12 cœurs | seul, 32 | sous les tests, 32 |
+|---|---|---|---|
+| avant | **214** (215, 214, 214) | **213** (213, 214, 213) | **160** (161, 158, 160) |
+| après | **99** (98, 99, 99) | **98** (97, 98, 103) | **120** (120, 121, 119) |
+
+`make check-back` entier passe sur le poste, le 2026-12-28 à 15 h 03 : 10 022 tests passés, 3 sautés,
+aucune erreur de préparation du témoin, le gabarit chargé en 123 s (574 s le 2026-12-19), 42 min 33 s
+en tout, une charge de 4 à 14 sur 32 cœurs, un autre livreur à côté. `test_witness_two_platforms.py`
+seul : 115 s, le gabarit chargé à côté en 109 s. Le témoin est le même : aucun fichier de
+`fixtures/` ne change, `make mock-data-up-to-date` et les tests `test_witness*.py` passent.
+
+*À faire encore dans ce lot.* Les trois délais ne sont pas ramenés : ils se calculent des durées des
+runners après la correction, qui manquent. Chaque morceau de `back / tests` dit la sienne à la fin de
+son journal (« the template of the witness: the loading took N s »).
+
+*Ce qui reste inexpliqué.* Les niveaux que L1 n'a pas reproduits ne le sont pas davantage ici : la
+correction ôte la cause établie, elle ne prouve pas que les 295 à 574 s du poste venaient d'elle. Le
+chargement « avant » sous les tests prend 160 s ici contre 122 s dans L1, même code du chargeur et
+même accompagnement : c'est l'irrégularité que L1 supposait, relevée cette fois, non expliquée. Dans
+la file, avant la correction, quatre passages des 26 au 28 décembre chargent le gabarit en 233 à
+514 s selon le morceau, au-delà de la moitié du délai (390 s) dans douze des vingt-huit ; la lenteur
+de la file précède la migration `0076`, et ce que la correction y gagne ne se déduit pas du poste.
+
 **Hors périmètre.** Le chargeur du jeu de référence. Le contenu du témoin.
 
 ---

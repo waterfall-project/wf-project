@@ -1,0 +1,138 @@
+{
+  "issue": "#7560",
+  "unit": "s",
+  "taken_on": "2026-12-28",
+  "machine": "AMD Ryzen AI Max+ 395, 16 cores, 32 threads, 61 GiB; governor powersave, energy preference balance_performance",
+  "method": "load() of backend/tests/witness_template.py, in the exclusive mode of slots.py, before and after alternated; the PostgreSQL of compose.test.yaml of the slot; before = the same commit, replan_guard_of_lines (waterfall.witness.plans) replaced by a function that does nothing, one thing changed; 12 cores = processors 0-5 and 16-21 given to the loader (taskset) and to the container (cpuset); under_tests = beside pytest -n 6 in a loop on the tests off the witness, as witness-loading-cause.json took it (no Redis nor storage given: part of them fail); load = the load over one minute at the start; postgres_cpu = that of the whole container",
+  "commit": "e5bc63903, on lot/US-5370/L2",
+  "alone": [
+    {
+      "cores": 12,
+      "variant": "before",
+      "median_seconds": 214.2,
+      "runs": [
+        {"at": "2026-12-28T14:08:57+0100", "load": 1.45, "seconds": 214.8, "python_cpu": 41.1, "postgres_cpu": 178.5},
+        {"at": "2026-12-28T14:25:04+0100", "load": 6.49, "seconds": 213.5, "python_cpu": 41.1, "postgres_cpu": 179.1},
+        {"at": "2026-12-28T14:41:11+0100", "load": 6.28, "seconds": 214.2, "python_cpu": 41.4, "postgres_cpu": 180.6}
+      ]
+    },
+    {
+      "cores": 12,
+      "variant": "after",
+      "median_seconds": 98.6,
+      "runs": [
+        {"at": "2026-12-28T14:12:34+0100", "load": 1.18, "seconds": 97.9, "python_cpu": 41.2, "postgres_cpu": 59.5},
+        {"at": "2026-12-28T14:28:40+0100", "load": 2.07, "seconds": 98.6, "python_cpu": 41.7, "postgres_cpu": 59.6},
+        {"at": "2026-12-28T14:44:48+0100", "load": 1.49, "seconds": 98.8, "python_cpu": 42.0, "postgres_cpu": 59.8}
+      ]
+    },
+    {
+      "cores": 32,
+      "variant": "before",
+      "median_seconds": 212.9,
+      "runs": [
+        {"at": "2026-12-28T14:14:15+0100", "load": 1.21, "seconds": 212.9, "python_cpu": 41.7, "postgres_cpu": 176.8},
+        {"at": "2026-12-28T14:30:22+0100", "load": 1.56, "seconds": 213.8, "python_cpu": 41.1, "postgres_cpu": 178.6},
+        {"at": "2026-12-28T14:46:29+0100", "load": 1.5, "seconds": 212.6, "python_cpu": 40.9, "postgres_cpu": 178.1}
+      ]
+    },
+    {
+      "cores": 32,
+      "variant": "after",
+      "median_seconds": 98.3,
+      "runs": [
+        {"at": "2026-12-28T14:17:51+0100", "load": 1.62, "seconds": 97.3, "python_cpu": 40.9, "postgres_cpu": 59.3},
+        {"at": "2026-12-28T14:33:58+0100", "load": 1.7, "seconds": 98.3, "python_cpu": 41.3, "postgres_cpu": 60.2},
+        {"at": "2026-12-28T14:50:05+0100", "load": 1.36, "seconds": 102.6, "python_cpu": 44.4, "postgres_cpu": 61.7}
+      ]
+    }
+  ],
+  "under_tests": [
+    {
+      "cores": 32,
+      "variant": "before",
+      "median_seconds": 160.4,
+      "runs": [
+        {"at": "2026-12-28T14:20:06+0100", "load": 4.25, "seconds": 161.3, "python_cpu": 56.1, "postgres_cpu": 713.7},
+        {"at": "2026-12-28T14:36:15+0100", "load": 3.17, "seconds": 157.9, "python_cpu": 54.4, "postgres_cpu": 705.6},
+        {"at": "2026-12-28T14:52:26+0100", "load": 6.58, "seconds": 160.4, "python_cpu": 55.8, "postgres_cpu": 710.5}
+      ]
+    },
+    {
+      "cores": 32,
+      "variant": "after",
+      "median_seconds": 119.5,
+      "runs": [
+        {"at": "2026-12-28T14:22:51+0100", "load": 8.37, "seconds": 119.5, "python_cpu": 53.1, "postgres_cpu": 360.7},
+        {"at": "2026-12-28T14:38:56+0100", "load": 7.57, "seconds": 121.2, "python_cpu": 54.4, "postgres_cpu": 380.1},
+        {"at": "2026-12-28T14:55:10+0100", "load": 7.49, "seconds": 118.6, "python_cpu": 52.7, "postgres_cpu": 367.7}
+      ]
+    }
+  ],
+  "queue_before": {
+    "what": "four passes of the chain before the correction, read on 2026-12-28 in the log of each job back / tests: 52234601054 and 52173774574 in the merge queue of main (full tier, measured by coverage), 52031284132 and 52027871724 on pull requests (fast tier); loading = the line 'the template of the witness: the loading took N s', pytest and job their whole durations",
+    "runs": [
+      {
+        "run": 52027871724,
+        "parts": [
+          {"part": "1/7", "loading": 507, "pytest": 1470, "job": 1506},
+          {"part": "2/7", "loading": 364, "pytest": 1088, "job": 1128},
+          {"part": "3/7", "loading": 495, "pytest": 1373, "job": 1410},
+          {"part": "4/7", "loading": 323, "pytest": 874, "job": 914},
+          {"part": "5/7", "loading": 447, "pytest": 1218, "job": 1261},
+          {"part": "6/7", "loading": 246, "pytest": 741, "job": 780},
+          {"part": "7/7", "loading": 395, "pytest": 1114, "job": 1159}
+        ]
+      },
+      {
+        "run": 52031284132,
+        "parts": [
+          {"part": "1/7", "loading": 473, "pytest": 1386, "job": 1427},
+          {"part": "2/7", "loading": 359, "pytest": 1058, "job": 1105},
+          {"part": "3/7", "loading": 493, "pytest": 1365, "job": 1402},
+          {"part": "4/7", "loading": 271, "pytest": 730, "job": 759},
+          {"part": "5/7", "loading": 494, "pytest": 1331, "job": 1370},
+          {"part": "6/7", "loading": 242, "pytest": 725, "job": 763},
+          {"part": "7/7", "loading": 233, "pytest": 695, "job": 734}
+        ]
+      },
+      {
+        "run": 52173774574,
+        "parts": [
+          {"part": "1/7", "loading": 501, "pytest": 1493, "job": 1531},
+          {"part": "2/7", "loading": 241, "pytest": 797, "job": 836},
+          {"part": "3/7", "loading": 514, "pytest": 1411, "job": 1453},
+          {"part": "4/7", "loading": 276, "pytest": 777, "job": 819},
+          {"part": "5/7", "loading": 477, "pytest": 1299, "job": 1342},
+          {"part": "6/7", "loading": 488, "pytest": 1283, "job": 1336},
+          {"part": "7/7", "loading": 338, "pytest": 941, "job": 983}
+        ]
+      },
+      {
+        "run": 52234601054,
+        "parts": [
+          {"part": "1/7", "loading": 268, "pytest": 823, "job": 868},
+          {"part": "2/7", "loading": 434, "pytest": 1356, "job": 1404},
+          {"part": "3/7", "loading": 353, "pytest": 1044, "job": 1086},
+          {"part": "4/7", "loading": 369, "pytest": 1071, "job": 1114},
+          {"part": "5/7", "loading": 236, "pytest": 736, "job": 777},
+          {"part": "6/7", "loading": 260, "pytest": 832, "job": 875},
+          {"part": "7/7", "loading": 273, "pytest": 840, "job": 887}
+        ]
+      }
+    ]
+  },
+  "check_back": {
+    "what": "make check-back whole, fast tier, 32 cores, five processes of tests, the light work of another deliverer beside; the load rose to 14.5",
+    "at": "2026-12-28T15:03:47+0100",
+    "load": 4.36,
+    "loading": 123,
+    "pytest": 2505,
+    "tests": "10022 passed, 3 skipped, none failed"
+  },
+  "two_platforms_alone": {
+    "what": "test_witness_two_platforms.py alone, after the correction, 32 cores, exclusive mode, its loading beside that of the template",
+    "test": 115,
+    "template": 109
+  }
+}
