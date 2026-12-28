@@ -11,11 +11,11 @@ deadline of a test; only the deadline of the loader itself takes the real one.
 import signal
 import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 import pytest
-from conftest import pytest_runtestloop
 from loading_watcher import EXIT, NOT_STARTED
 from project_rows import unguarded
 from sqlalchemy import Engine, delete, func, select, text
@@ -76,14 +76,20 @@ def planned() -> Iterator[Template]:
     dropped(template, None)
 
 
-def session_of(template: Template, shard: str | None) -> pytest.Session:
-    """Give what the loop of the tests reads of a run: its part of the chain, its template."""
+def begin(config: pytest.Config, template: Template, shard: str | None) -> None:
+    """Run what precedes the loop of the tests (conftest.py), for a run of this part and template.
+
+    The hook is read off the plugin pytest registered, by its path: ``conftest`` names another
+    module when the examples are collected too.
+    """
 
     def getoption(name: str) -> str | None:
         return shard if name == "shard" else None
 
-    config = SimpleNamespace(getoption=getoption, stash={TEMPLATE: template})
-    return cast("pytest.Session", SimpleNamespace(config=config))
+    hooks = config.pluginmanager.get_plugin(str(Path(__file__).with_name("conftest.py")))
+    assert hooks is not None
+    given = SimpleNamespace(getoption=getoption, stash={TEMPLATE: template})
+    hooks.pytest_runtestloop(SimpleNamespace(config=given))
 
 
 def server(address: str) -> Engine:
@@ -257,21 +263,23 @@ def test_a_loading_past_its_deadline_fails_the_test_that_waits_and_is_killed(
 
 @pytest.mark.story("US-5370")
 def test_the_tests_of_a_part_of_the_chain_start_once_the_loading_has_ended(
-    planned: Template,
+    planned: Template, pytestconfig: pytest.Config
 ) -> None:
     """Under ``--shard`` the loop of the tests waits for the loading, which failed here, to end."""
     loading = start(planned, LASTING)
     assert loading is not None
-    pytest_runtestloop(session_of(planned, shard="1/7"))
+    begin(pytestconfig, planned, shard="1/7")
     assert (planned.directory / EXIT).read_text("utf-8") == "1"
 
 
 @pytest.mark.story("US-5370")
-def test_the_tests_start_beside_the_loading_outside_the_chain(planned: Template) -> None:
+def test_the_tests_start_beside_the_loading_outside_the_chain(
+    planned: Template, pytestconfig: pytest.Config
+) -> None:
     """Without ``--shard`` the loop does not wait for a loading that still runs."""
     loading = start(planned, FROZEN, timeout=5)
     assert loading is not None
-    pytest_runtestloop(session_of(planned, shard=None))
+    begin(pytestconfig, planned, shard=None)
     assert loading.process.poll() is None
     assert loading.ended() == -signal.SIGKILL
 
