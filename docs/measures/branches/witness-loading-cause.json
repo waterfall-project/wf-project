@@ -290,7 +290,7 @@
       {"node_rows_read": 53976, "sampled_statements": 26, "median_ms": 7.5},
       {"node_rows_read": 59988, "sampled_statements": 32, "median_ms": 9.0},
       {"node_rows_read": 59989, "sampled_statements": 54, "median_ms": 9.2},
-      {"node_rows_read": 65962, "sampled_statements": 30, "median_ms": 9.4}
+      {"node_rows_read": 65962, "sampled_statements": 30, "median_ms": 9.3}
     ]
   },
   "breakdown": {
