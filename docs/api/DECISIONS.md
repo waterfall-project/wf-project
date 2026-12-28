@@ -16156,11 +16156,14 @@ révision (`createRevision`), puis saisit.
   et `declare_risk`, indisponibles, cette condition manquante ; `declare_risk` nomme ensuite
   `at_least_one_task` si la révision que l'ouverture créerait n'a pas de tâche, puis
   `active_provision_category`. Les cinq commandes d'un risque lu sur un tel projet sont
-  indisponibles, la condition avant celles du risque.
-- **`may_create_revision` quitte les risques** : ses sept 409, `edit_risks`, `declare_risk` et la
-  survenance. La condition est d'état : elle se dit de même à qui porte `revisions.write` et à qui
-  ne le porte pas. `may_create_revision` reste aux imports, au squelette et à la fusion d'un
-  différentiel de la dernière révision marquée, qui ouvrent encore la révision.
+  indisponibles, la condition avant celles du risque. La commande du projet
+  `declare_risk_occurrence`, elle, ne nomme pas `current_revision_exists` et reste disponible sans
+  révision en cours : la condition est portée par la commande `declare_occurrence` de chaque risque
+  et par le 409 de `declareRiskOccurrence`.
+- **`may_create_revision` quitte les risques** : ses six 409 qui la nommaient, `edit_risks`,
+  `declare_risk` et la survenance. La condition est d'état : elle se dit de même à qui porte
+  `revisions.write` et à qui ne le porte pas. `may_create_revision` reste aux imports, au squelette
+  et à la fusion d'un différentiel de la dernière révision marquée, qui ouvrent encore la révision.
 - **`creates_current_revision` quitte `RiskOccurrenceReport` et `RiskOccurrence`** : le compte rendu
   est toujours celui de la révision en cours. La confirmation ne porte que les deux compteurs ; la
   révision en cours disparue depuis la lecture, elle est refusée par le 409 de la condition ;
