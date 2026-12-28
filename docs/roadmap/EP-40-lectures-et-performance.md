@@ -778,7 +778,7 @@ modifie le contrat.
 
 ## US-5370 — Le témoin se charge dans son délai, sur le poste comme dans la file
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — le gabarit du témoin des tests du back (#4859, #5629)
 - **opérations** : aucune
 - **issue** : #7558
@@ -813,6 +813,88 @@ marquées coûte 6 à 10 ms par écriture une fois la partition brassée ; à l'
 jointure d'US-5760 ramène 265 écritures de 2,3–3,3 s à 0,2 s. Une validation par révision dans
 le chargeur est l'autre voie, non essayée. Le lot mesure la piste sur le témoin avant de la
 retenir.
+
+**La cause, établie le 2026-12-28 (US-5370/L1).** Relevés :
+`docs/measures/branches/witness-loading-cause.json`. Deux causes s'ajoutent, et le nombre de
+cœurs n'en est pas une.
+
+1. *Le volume, depuis EP-30.* US-3070/L3 copie entier le devis propre de chaque risque : les nœuds
+   insérés passent de 60 120 à 156 129, les lignes de 50 063 à 130 067, le chargement de 74 à 132 s.
+2. *La garde à l'instruction, depuis EP-45.* La migration `0076` (US-4900) fait juger une écriture
+   de ligne par une requête qui joint `node` aux lignes écrites. PostgreSQL ne planifie cette
+   requête, sans paramètre, qu'une fois par session ; son plan, pris quand la partition est petite,
+   la lit entière. Il reste quand elle grandit : le chargeur n'a qu'une transaction, aucune
+   statistique ne vient le périmer. Or le chargeur et la mise à jour des devis propres écrivent
+   28 285 lignes une à une : 4 ms chacune en moyenne, 10 ms une fois la partition brassée — le plan
+   attend 4 445 nœuds et en lit 53 976 —, 1,54 milliard de nœuds lus en tout.
+   La garde des lignes prend 113 des 214 s d'un chargement ventilé ; jugée ligne à ligne, avant
+   `0076`, elle en prenait 17.
+
+Trois passages alternés par case, en secondes, la médiane en gras, poste en mode exclusif :
+
+| Commit | seul, 12 cœurs | seul, 32 | sous les tests, 12 | sous les tests, 32 |
+|---|---|---|---|---|
+| `920941772`, avant US-3070/L3 | **65** (70, 64, 65) | **69** (67, 72, 69) | **100** (101, 100, 100) | **80** (80, 80, 79) |
+| `9504c0cc5`, avant EP-45 | **139** (162, 139, 139) | **145** (145, 153, 140) | **194** (194, 195, 192) | **169** (168, 170, 169) |
+| `afc175991`, après EP-45 | **219** (252, 216, 219) | **220** (216, 267, 220) | **152** (152, 152, 151) | **129** (128, 130, 129) |
+| `37b35f5ef`, aujourd'hui | **213** (213, 211, 214) | **211** (209, 249, 211) | **145** (144, 146, 145) | **122** (122, 123, 122) |
+
+*Où le saut se fait.* Un passage ventilé par commit, 32 cœurs : juste avant US-4900 (`fe08490bc`)
+145 s, avec elle (`d27d263b8`) 352 s, les mêmes lignes écrites, la garde des lignes de 17 à 222 s.
+Le modèle d'EP-45 a ensuite ramené les nœuds insérés à 96 154, et le chargement à 221 s : les 484 s
+« avant » de `witness-loading.json` sont d'un commit (`bffeca49f`) qui portait déjà `0076`, et son
+gain cachait la régression.
+
+*La preuve, sur `37b35f5ef`, seul, 32 cœurs* (211 s sans rien changer) :
+
+| Une seule chose changée | s |
+|---|---|
+| les gardes des lignes et des tâches vidées | **96** (96, 96, 95) |
+| `DISCARD PLANS` avant chaque lot d'écritures de lignes, par le chargeur | **98** (98, 98, 98) |
+| les gardes par ligne d'avant `0076` remises | **110** (109, 111, 110) |
+| la requête de la garde replanifiée à chaque instruction (`EXECUTE`) | **117** (116, 117, 117) |
+| `plan_cache_mode = force_custom_plan` sur les deux gardes, un passage | **212** (212) |
+| le même sur toute la base, un passage | **222** (222) |
+
+*Seul ou sous les tests.* Sous six processus de tests sur le même serveur, le chargement
+d'aujourd'hui est plus rapide que seul, quand ceux d'avant EP-45 sont plus lents. Un seul processus
+qui crée et migre des bases à côté suffit : 104 s (104, 104, 104). Il se déduit que les changements
+de catalogue des tests périment les plans de toutes les sessions, et que la garde se replanifie
+alors sur la partition grandie. Le hasard de ce moment expliquerait un chargement irrégulier : ceux
+des autres exécutions du poste, du 25 au 28 décembre, disent de 113 à 355 s. Que la file (342 à
+686 s) suive la même loi se déduit aussi, et n'est pas mesuré.
+
+*Hypothèses écartées.* Les cœurs : 12 ou 32, l'écart est de 6 % au plus seul, 15 à 25 % sous les
+tests. La mise à jour des devis propres avant marquage (US-3090/L3) et le reste d'EP-29 à EP-44 : 13
+à 20 s ensemble, non séparés. La garde à 6–10 ms par écriture est confirmée sur le témoin, mais par
+le plan gardé, non par les seules lignes mortes : replanifiée, elle ne coûte presque rien sur la
+même partition brassée.
+
+*Ce qui reste inexpliqué.* Les 471 à 512 s du 2026-12-23. Le commit d'alors (`6e87ef62e`), seul à 12
+cœurs, se charge ici en 221 s (224, 220, 221) : ni le code ni les cœurs ne donnent le facteur 2,1 à
+2,3 restant. Le journal du noyau dit 32 processeurs au démarrage du poste du 12 au 25 décembre ;
+d'où venaient les 12 vus, et si c'était ce poste, n'est pas retrouvé. Le dépassement des 780 s sous
+`make check-back` n'a pas été reproduit.
+
+*La mesure, et ce qu'elle n'imite pas.* `load()` de `witness_template.py` de chaque commit, sur le
+même PostgreSQL (image et réglages de `compose.test.yaml` d'aujourd'hui, données en mémoire, base
+neuve). Les 12 cœurs sont les processeurs 0 à 5 et 16 à 21, six cœurs physiques à deux fils, donnés
+au chargeur par `taskset` et au conteneur par son `cpuset`. Un vrai poste de 12 cœurs n'aurait ni ce
+cache, ni cette fréquence, et y logerait aussi le noyau, Docker et son relais de port. Les
+dépendances Python sont celles de chaque commit (psycopg 3.3.9 puis 3.3.10, SQLAlchemy 2.1.9 puis
+2.1.10). Les tests d'accompagnement sont les fichiers de `37b35f5ef` qui ne nomment pas le témoin,
+les mêmes pour tous ; quelques-uns le chargent pourtant par leurs fixtures, un second chargement
+tourne donc à côté. Redis et le stockage n'étaient pas démarrés : une part de ces tests échoue. Ce
+n'est pas un `make test-back` entier, qui n'a pas été mesuré commit par commit. Les travaux légers
+de l'autre livreur passaient : la charge au départ est notée à chaque passage.
+
+*Ce que L2 a à corriger.* Que la garde ne garde plus ce plan. La voie la plus courte est dans le
+chargeur : `DISCARD PLANS` avant chaque lot d'écritures de lignes, sans migration, 98 s à l'essai.
+La garde sans jointure d'US-5760 la rendra inutile ; vider la garde donne sa borne, 96 s. Le reste,
+une centaine de secondes, est le volume : 41 s de Python, 17 s de suppressions de nœuds. Une
+validation par révision n'a pas été essayée. `plan_cache_mode` est sans effet : une requête sans
+paramètre garde toujours son plan ; interdire la lecture entière à la garde est pire (arrêté après
+neuf minutes).
 
 **Hors périmètre.** Le chargeur du jeu de référence. Le contenu du témoin.
 

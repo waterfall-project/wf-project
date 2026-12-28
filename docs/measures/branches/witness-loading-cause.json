@@ -1,0 +1,389 @@
+{
+  "issue": "#7559",
+  "unit": "s",
+  "taken_on": "2026-12-28",
+  "machine": "AMD Ryzen AI Max+ 395, 16 cores, 32 threads, 61 GiB; governor powersave, energy preference balance_performance",
+  "method": "load() of backend/tests/witness_template.py of each commit, in the exclusive mode of slots.py; PostgreSQL 18, the image and the settings of compose.test.yaml of 37b35f5ef for all, data in memory, fsync on; 12 cores = processors 0-5 and 16-21 (6 cores of two threads) given to the loader (taskset) and to the container (cpuset); load = the load over one minute at the start; postgres_cpu = that of the whole container",
+  "commits": {
+    "920941772": "before EP-30, US-3070/L3",
+    "139f9e227": "EP-30, US-3070/L3",
+    "9504c0cc5": "before EP-45",
+    "fe08490bc": "before EP-45, US-4900",
+    "d27d263b8": "EP-45, US-4900",
+    "afc175991": "after EP-45",
+    "6e87ef62e": "the commit measured on 2026-12-23 (#4859)",
+    "37b35f5ef": "epic/EP-40 on 2026-12-28"
+  },
+  "alone": [
+    {
+      "cores": 12,
+      "commit": "920941772",
+      "median_seconds": 64.6,
+      "runs": [
+        {"at": "2026-12-28T07:50:07+0100", "load": 1.89, "seconds": 69.9, "python_cpu": 31.1, "postgres_cpu": 40.7},
+        {"at": "2026-12-28T08:53:30+0100", "load": 5.37, "seconds": 64.5, "python_cpu": 27.2, "postgres_cpu": 39.1},
+        {"at": "2026-12-28T09:20:42+0100", "load": 3.77, "seconds": 64.6, "python_cpu": 27.1, "postgres_cpu": 39.2}
+      ]
+    },
+    {
+      "cores": 12,
+      "commit": "9504c0cc5",
+      "median_seconds": 139.3,
+      "runs": [
+        {"at": "2026-12-28T07:51:22+0100", "load": 3.26, "seconds": 161.9, "python_cpu": 57.0, "postgres_cpu": 109.6},
+        {"at": "2026-12-28T08:54:40+0100", "load": 2.61, "seconds": 139.2, "python_cpu": 43.6, "postgres_cpu": 99.4},
+        {"at": "2026-12-28T09:21:52+0100", "load": 2.15, "seconds": 139.3, "python_cpu": 43.2, "postgres_cpu": 99.9}
+      ]
+    },
+    {
+      "cores": 12,
+      "commit": "afc175991",
+      "median_seconds": 219.2,
+      "runs": [
+        {"at": "2026-12-28T07:54:11+0100", "load": 9.65, "seconds": 251.9, "python_cpu": 46.6, "postgres_cpu": 211.3},
+        {"at": "2026-12-28T08:57:04+0100", "load": 1.35, "seconds": 216.2, "python_cpu": 40.1, "postgres_cpu": 181.2},
+        {"at": "2026-12-28T09:24:16+0100", "load": 1.83, "seconds": 219.2, "python_cpu": 40.6, "postgres_cpu": 183.8}
+      ]
+    },
+    {
+      "cores": 12,
+      "commit": "37b35f5ef",
+      "median_seconds": 212.9,
+      "runs": [
+        {"at": "2026-12-28T07:58:28+0100", "load": 2.96, "seconds": 212.9, "python_cpu": 41.4, "postgres_cpu": 176.4},
+        {"at": "2026-12-28T09:00:45+0100", "load": 1.05, "seconds": 210.6, "python_cpu": 40.8, "postgres_cpu": 174.6},
+        {"at": "2026-12-28T09:28:00+0100", "load": 1.52, "seconds": 213.6, "python_cpu": 41.9, "postgres_cpu": 176.8}
+      ]
+    },
+    {
+      "cores": 32,
+      "commit": "920941772",
+      "median_seconds": 68.7,
+      "runs": [
+        {"at": "2026-12-28T08:05:37+0100", "load": 4.04, "seconds": 67.2, "python_cpu": 28.9, "postgres_cpu": 40.4},
+        {"at": "2026-12-28T09:07:41+0100", "load": 4.87, "seconds": 71.8, "python_cpu": 32.2, "postgres_cpu": 41.7},
+        {"at": "2026-12-28T09:35:15+0100", "load": 4.17, "seconds": 68.7, "python_cpu": 30.0, "postgres_cpu": 40.8}
+      ]
+    },
+    {
+      "cores": 32,
+      "commit": "9504c0cc5",
+      "median_seconds": 144.7,
+      "runs": [
+        {"at": "2026-12-28T08:06:49+0100", "load": 2.71, "seconds": 144.7, "python_cpu": 47.2, "postgres_cpu": 102.2},
+        {"at": "2026-12-28T09:08:58+0100", "load": 3.8, "seconds": 152.8, "python_cpu": 51.6, "postgres_cpu": 105.8},
+        {"at": "2026-12-28T09:36:29+0100", "load": 2.81, "seconds": 140.5, "python_cpu": 44.1, "postgres_cpu": 100.6}
+      ]
+    },
+    {
+      "cores": 32,
+      "commit": "afc175991",
+      "median_seconds": 220.1,
+      "runs": [
+        {"at": "2026-12-28T08:09:19+0100", "load": 1.76, "seconds": 216.5, "python_cpu": 40.8, "postgres_cpu": 181.9},
+        {"at": "2026-12-28T09:11:36+0100", "load": 3.42, "seconds": 266.6, "python_cpu": 46.9, "postgres_cpu": 226.5},
+        {"at": "2026-12-28T09:38:54+0100", "load": 1.25, "seconds": 220.1, "python_cpu": 40.9, "postgres_cpu": 185.1}
+      ]
+    },
+    {
+      "cores": 32,
+      "commit": "37b35f5ef",
+      "median_seconds": 210.9,
+      "runs": [
+        {"at": "2026-12-28T08:13:01+0100", "load": 1.61, "seconds": 208.7, "python_cpu": 40.4, "postgres_cpu": 174.2},
+        {"at": "2026-12-28T09:16:08+0100", "load": 3.3, "seconds": 249.1, "python_cpu": 43.3, "postgres_cpu": 212.5},
+        {"at": "2026-12-28T09:42:39+0100", "load": 1.8, "seconds": 210.9, "python_cpu": 41.0, "postgres_cpu": 175.4}
+      ]
+    }
+  ],
+  "under_the_tests": {
+    "what": "the same loading while six processes play the test files of 37b35f5ef that do not name the witness on the same server and processors, Redis and the storage not started; some load a template of their own",
+    "series": [
+      {
+        "cores": 12,
+        "commit": "920941772",
+        "median_seconds": 100.4,
+        "runs": [
+          {"at": "2026-12-28T11:40:23+0100", "load": 3.71, "seconds": 100.6, "python_cpu": 45.8, "postgres_cpu": 473.0},
+          {"at": "2026-12-28T12:45:25+0100", "load": 3.48, "seconds": 100.0, "python_cpu": 45.1, "postgres_cpu": 480.2},
+          {"at": "2026-12-28T13:11:00+0100", "load": 4.89, "seconds": 100.4, "python_cpu": 46.2, "postgres_cpu": 481.3}
+        ]
+      },
+      {
+        "cores": 12,
+        "commit": "9504c0cc5",
+        "median_seconds": 194.5,
+        "runs": [
+          {"at": "2026-12-28T11:42:10+0100", "load": 7.72, "seconds": 194.5, "python_cpu": 67.4, "postgres_cpu": 693.5},
+          {"at": "2026-12-28T12:47:12+0100", "load": 7.95, "seconds": 195.1, "python_cpu": 66.1, "postgres_cpu": 691.0},
+          {"at": "2026-12-28T13:12:47+0100", "load": 7.75, "seconds": 192.0, "python_cpu": 66.8, "postgres_cpu": 697.2}
+        ]
+      },
+      {
+        "cores": 12,
+        "commit": "afc175991",
+        "median_seconds": 152.1,
+        "runs": [
+          {"at": "2026-12-28T11:45:32+0100", "load": 8.15, "seconds": 152.1, "python_cpu": 63.5, "postgres_cpu": 467.3},
+          {"at": "2026-12-28T12:50:33+0100", "load": 7.39, "seconds": 152.3, "python_cpu": 63.8, "postgres_cpu": 465.6},
+          {"at": "2026-12-28T13:16:06+0100", "load": 7.21, "seconds": 151.4, "python_cpu": 63.5, "postgres_cpu": 450.0}
+        ]
+      },
+      {
+        "cores": 12,
+        "commit": "37b35f5ef",
+        "median_seconds": 144.9,
+        "runs": [
+          {"at": "2026-12-28T11:48:08+0100", "load": 7.21, "seconds": 144.3, "python_cpu": 65.9, "postgres_cpu": 495.7},
+          {"at": "2026-12-28T12:53:10+0100", "load": 8.16, "seconds": 145.9, "python_cpu": 66.1, "postgres_cpu": 484.6},
+          {"at": "2026-12-28T13:18:41+0100", "load": 7.85, "seconds": 144.9, "python_cpu": 65.2, "postgres_cpu": 483.5}
+        ]
+      },
+      {
+        "cores": 32,
+        "commit": "920941772",
+        "median_seconds": 80.0,
+        "runs": [
+          {"at": "2026-12-28T11:52:53+0100", "load": 4.95, "seconds": 80.0, "python_cpu": 36.8, "postgres_cpu": 392.4},
+          {"at": "2026-12-28T12:57:55+0100", "load": 4.6, "seconds": 80.3, "python_cpu": 36.8, "postgres_cpu": 388.4},
+          {"at": "2026-12-28T13:25:34+0100", "load": 4.21, "seconds": 79.3, "python_cpu": 36.1, "postgres_cpu": 389.7}
+        ]
+      },
+      {
+        "cores": 32,
+        "commit": "9504c0cc5",
+        "median_seconds": 168.7,
+        "runs": [
+          {"at": "2026-12-28T11:54:19+0100", "load": 7.54, "seconds": 167.6, "python_cpu": 56.7, "postgres_cpu": 593.1},
+          {"at": "2026-12-28T12:59:21+0100", "load": 7.68, "seconds": 169.5, "python_cpu": 57.6, "postgres_cpu": 597.1},
+          {"at": "2026-12-28T13:27:00+0100", "load": 7.61, "seconds": 168.7, "python_cpu": 57.3, "postgres_cpu": 596.8}
+        ]
+      },
+      {
+        "cores": 32,
+        "commit": "afc175991",
+        "median_seconds": 128.6,
+        "runs": [
+          {"at": "2026-12-28T11:57:12+0100", "load": 7.37, "seconds": 127.8, "python_cpu": 52.5, "postgres_cpu": 394.9},
+          {"at": "2026-12-28T13:02:17+0100", "load": 7.48, "seconds": 129.7, "python_cpu": 54.0, "postgres_cpu": 397.5},
+          {"at": "2026-12-28T13:29:54+0100", "load": 7.15, "seconds": 128.6, "python_cpu": 53.5, "postgres_cpu": 389.5}
+        ]
+      },
+      {
+        "cores": 32,
+        "commit": "37b35f5ef",
+        "median_seconds": 122.1,
+        "runs": [
+          {"at": "2026-12-28T11:59:24+0100", "load": 7.74, "seconds": 122.1, "python_cpu": 55.0, "postgres_cpu": 399.1},
+          {"at": "2026-12-28T13:04:30+0100", "load": 7.22, "seconds": 123.3, "python_cpu": 55.6, "postgres_cpu": 433.1},
+          {"at": "2026-12-28T13:32:07+0100", "load": 8.06, "seconds": 121.7, "python_cpu": 54.7, "postgres_cpu": 422.9}
+        ]
+      }
+    ]
+  },
+  "commit_of_2026_12_23_alone": [
+    {
+      "cores": 12,
+      "commit": "6e87ef62e",
+      "median_seconds": 221.2,
+      "runs": [
+        {"at": "2026-12-28T12:39:13+0100", "load": 4.89, "seconds": 223.8, "python_cpu": 43.2, "postgres_cpu": 186.3},
+        {"at": "2026-12-28T13:06:44+0100", "load": 7.08, "seconds": 219.8, "python_cpu": 41.2, "postgres_cpu": 185.8},
+        {"at": "2026-12-28T13:21:17+0100", "load": 6.95, "seconds": 221.2, "python_cpu": 41.4, "postgres_cpu": 186.9}
+      ]
+    }
+  ],
+  "while_databases_are_migrated": {
+    "what": "the same loading, 32 cores, while one process creates, migrates and drops databases on the same server",
+    "series": [
+      {
+        "commit": "37b35f5ef",
+        "median_seconds": 104.2,
+        "runs": [
+          {"at": "2026-12-28T11:15:07+0100", "load": 1.76, "seconds": 104.2, "python_cpu": 44.6, "postgres_cpu": 102.2},
+          {"at": "2026-12-28T11:18:59+0100", "load": 1.54, "seconds": 104.1, "python_cpu": 44.8, "postgres_cpu": 101.6},
+          {"at": "2026-12-28T11:26:27+0100", "load": 1.49, "seconds": 104.4, "python_cpu": 44.9, "postgres_cpu": 101.8}
+        ]
+      },
+      {
+        "commit": "9504c0cc5",
+        "median_seconds": 146.7,
+        "runs": [{"at": "2026-12-28T11:33:42+0100", "load": 1.57, "seconds": 146.7, "python_cpu": 46.9, "postgres_cpu": 158.6}]
+      }
+    ]
+  },
+  "variants_of_37b35f5ef": {
+    "what": "32 cores, alone, one thing changed; none is delivered",
+    "series": [
+      {
+        "variant": "custom",
+        "what": "plan_cache_mode = force_custom_plan on the two guards",
+        "median_seconds": 212.1,
+        "runs": [{"at": "2026-12-28T10:54:56+0100", "load": 1.69, "seconds": 212.1, "python_cpu": 40.6, "postgres_cpu": 176.9}]
+      },
+      {
+        "variant": "dbcustom",
+        "what": "plan_cache_mode = force_custom_plan on the database",
+        "median_seconds": 221.7,
+        "runs": [{"at": "2026-12-28T11:01:50+0100", "load": 5.26, "seconds": 221.7, "python_cpu": 42.7, "postgres_cpu": 184.8}]
+      },
+      {
+        "variant": "exec",
+        "what": "the query of the guard run by EXECUTE, planned at each statement",
+        "median_seconds": 116.8,
+        "runs": [
+          {"at": "2026-12-28T11:16:57+0100", "load": 2.66, "seconds": 116.4, "python_cpu": 40.8, "postgres_cpu": 79.1},
+          {"at": "2026-12-28T11:24:25+0100", "load": 2.82, "seconds": 116.8, "python_cpu": 41.2, "postgres_cpu": 79.1},
+          {"at": "2026-12-28T11:31:40+0100", "load": 1.57, "seconds": 116.9, "python_cpu": 41.2, "postgres_cpu": 79.3}
+        ]
+      },
+      {
+        "variant": "discard",
+        "what": "DISCARD PLANS by the session before each batch of updates of lines",
+        "median_seconds": 97.8,
+        "runs": [
+          {"at": "2026-12-28T11:20:48+0100", "load": 2.31, "seconds": 97.8, "python_cpu": 41.3, "postgres_cpu": 59.6},
+          {"at": "2026-12-28T11:28:17+0100", "load": 1.9, "seconds": 98.2, "python_cpu": 41.3, "postgres_cpu": 60.1},
+          {"at": "2026-12-28T11:38:09+0100", "load": 1.51, "seconds": 97.8, "python_cpu": 40.9, "postgres_cpu": 60.2}
+        ]
+      },
+      {
+        "variant": "row",
+        "what": "the guards by row of before 0076 put back",
+        "median_seconds": 109.5,
+        "runs": [
+          {"at": "2026-12-28T11:22:31+0100", "load": 1.81, "seconds": 109.0, "python_cpu": 40.7, "postgres_cpu": 71.6},
+          {"at": "2026-12-28T11:36:14+0100", "load": 2.48, "seconds": 110.7, "python_cpu": 41.8, "postgres_cpu": 72.5},
+          {"at": "2026-12-28T12:43:00+0100", "load": 1.3, "seconds": 109.5, "python_cpu": 41.0, "postgres_cpu": 72.2}
+        ]
+      },
+      {
+        "variant": "off",
+        "what": "the guards of the lines and of the tasks emptied",
+        "median_seconds": 95.5,
+        "runs": [
+          {"at": "2026-12-28T11:30:00+0100", "load": 1.6, "seconds": 95.5, "python_cpu": 40.7, "postgres_cpu": 57.9},
+          {"at": "2026-12-28T11:50:41+0100", "load": 7.25, "seconds": 96.3, "python_cpu": 41.2, "postgres_cpu": 59.5},
+          {"at": "2026-12-28T12:55:45+0100", "load": 7.7, "seconds": 95.3, "python_cpu": 40.3, "postgres_cpu": 59.3}
+        ]
+      }
+    ]
+  },
+  "breakdown": {
+    "what": "one loading per commit, 32 cores, alone, track_functions = all; node_rows_read_whole = seq_tup_read of the partitions of node",
+    "commits": [
+      {
+        "commit": "920941772",
+        "seconds": 73.5,
+        "python_cpu": 32.5,
+        "postgres_cpu": 43.1,
+        "statements": 33545,
+        "seconds_in_statements": 45.8,
+        "guard_of_lines": {"calls": 109567, "seconds": 7.7},
+        "guard_of_tasks_seconds": 0.8,
+        "guard_of_nodes_seconds": 0.4,
+        "line_updates_row_by_row": {"rows": 21637, "seconds": 6.1},
+        "node_deletes_seconds": 3.1,
+        "node_rows": {"inserted": 60120, "updated": 39398, "deleted": 6012},
+        "estimate_line_rows": {"inserted": 50063, "updated": 54497, "deleted": 5007},
+        "node_rows_read_whole": 0
+      },
+      {
+        "commit": "139f9e227",
+        "seconds": 131.8,
+        "python_cpu": 48.7,
+        "postgres_cpu": 86.9,
+        "statements": 34297,
+        "seconds_in_statements": 89.2,
+        "guard_of_lines": {"calls": 245086, "seconds": 15.9},
+        "guard_of_tasks_seconds": 1.8,
+        "guard_of_nodes_seconds": 0.7,
+        "line_updates_row_by_row": {"rows": 21635, "seconds": 6.2},
+        "node_deletes_seconds": 17.9,
+        "node_rows": {"inserted": 156129, "updated": 39395, "deleted": 29997},
+        "estimate_line_rows": {"inserted": 130067, "updated": 90020, "deleted": 24999},
+        "node_rows_read_whole": 0
+      },
+      {
+        "commit": "9504c0cc5",
+        "seconds": 151.9,
+        "python_cpu": 50.8,
+        "postgres_cpu": 105.3,
+        "statements": 37863,
+        "seconds_in_statements": 107.0,
+        "guard_of_lines": {"calls": 263971, "seconds": 17.7},
+        "guard_of_tasks_seconds": 1.9,
+        "guard_of_nodes_seconds": 0.8,
+        "line_updates_row_by_row": {"rows": 28285, "seconds": 7.9},
+        "node_deletes_seconds": 23.2,
+        "node_rows": {"inserted": 156093, "updated": 46182, "deleted": 42040},
+        "estimate_line_rows": {"inserted": 130049, "updated": 98901, "deleted": 35021},
+        "node_rows_read_whole": 0
+      },
+      {
+        "commit": "fe08490bc",
+        "seconds": 144.6,
+        "python_cpu": 47.2,
+        "postgres_cpu": 101.6,
+        "statements": 37861,
+        "seconds_in_statements": 103.2,
+        "guard_of_lines": {"calls": 263971, "seconds": 17.1},
+        "guard_of_tasks_seconds": 1.9,
+        "guard_of_nodes_seconds": 0.8,
+        "line_updates_row_by_row": {"rows": 28285, "seconds": 7.7},
+        "node_deletes_seconds": 22.8,
+        "node_rows": {"inserted": 156093, "updated": 46182, "deleted": 42040},
+        "estimate_line_rows": {"inserted": 130049, "updated": 98901, "deleted": 35021},
+        "node_rows_read_whole": 0
+      },
+      {
+        "commit": "d27d263b8",
+        "seconds": 352.0,
+        "python_cpu": 44.4,
+        "postgres_cpu": 316.2,
+        "statements": 37909,
+        "seconds_in_statements": 313.1,
+        "guard_of_lines": {"calls": 33503, "seconds": 222.3},
+        "guard_of_tasks_seconds": 0.2,
+        "guard_of_nodes_seconds": 0.6,
+        "line_updates_row_by_row": {"rows": 28285, "seconds": 234.5},
+        "node_deletes_seconds": 22.3,
+        "node_rows": {"inserted": 156093, "updated": 46182, "deleted": 42040},
+        "estimate_line_rows": {"inserted": 130049, "updated": 98901, "deleted": 35021},
+        "node_rows_read_whole": 2958397071
+      },
+      {
+        "commit": "afc175991",
+        "seconds": 221.0,
+        "python_cpu": 41.3,
+        "postgres_cpu": 185.4,
+        "statements": 38227,
+        "seconds_in_statements": 184.1,
+        "guard_of_lines": {"calls": 33492, "seconds": 112.8},
+        "guard_of_tasks_seconds": 0.1,
+        "guard_of_nodes_seconds": 0.6,
+        "line_updates_row_by_row": {"rows": 28285, "seconds": 121.0},
+        "node_deletes_seconds": 14.3,
+        "node_rows": {"inserted": 96154, "updated": 58198, "deleted": 36046},
+        "estimate_line_rows": {"inserted": 80077, "updated": 83910, "deleted": 30024},
+        "node_rows_read_whole": 1539829323
+      },
+      {
+        "commit": "37b35f5ef",
+        "seconds": 214.1,
+        "python_cpu": 42.1,
+        "postgres_cpu": 177.5,
+        "statements": 40275,
+        "seconds_in_statements": 177.1,
+        "guard_of_lines": {"calls": 33492, "seconds": 112.6},
+        "guard_of_tasks_seconds": 0.1,
+        "guard_of_nodes_seconds": 0.6,
+        "line_updates_row_by_row": {"rows": 28285, "seconds": 120.8},
+        "node_deletes_seconds": 16.7,
+        "node_rows": {"inserted": 96154, "updated": 58198, "deleted": 36046},
+        "estimate_line_rows": {"inserted": 80077, "updated": 83910, "deleted": 30024},
+        "node_rows_read_whole": 1539829323
+      }
+    ]
+  }
+}
