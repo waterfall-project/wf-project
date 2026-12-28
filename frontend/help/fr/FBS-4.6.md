@@ -12,7 +12,7 @@ Le chiffrage d’un risque est préparé sur le projet, dans les grilles du plan
 
 En tête de l’écran :
 
-- **Identifier un risque** ouvre le formulaire de déclaration : libellé, description, actions de mitigation, probabilité en pourcentage, et, quand il y a le choix, la catégorie de la provision, le sous-projet et la tâche qui porte la provision — à défaut, la première tâche de premier niveau ; cette tâche ne désigne plus que l’endroit où la provision pèse : son lot et ses dates, la survenance n’y place rien. Le risque créé, son chiffrage s’ouvre dans la grille de devis. Indisponible sans « au moins une tâche » dans le projet, sans « une catégorie de provision pour risques active », sur un projet clos ou pendant un traitement de fond.
+- **Identifier un risque** ouvre le formulaire de déclaration : libellé, description, actions de mitigation, probabilité en pourcentage, et, quand il y a le choix, la catégorie de la provision, le sous-projet et la tâche qui porte la provision — à défaut, la première tâche de premier niveau ; cette tâche ne désigne plus que l’endroit où la provision pèse : son lot et ses dates, la survenance n’y place rien. Le risque créé, son chiffrage s’ouvre dans la grille de devis. Indisponible sans « une révision en cours d’élaboration » — ouvrez la révision d’abord, depuis la [gestion des révisions](FBS-4.1.md) —, sans « au moins une tâche » dans le projet, sans « une catégorie de provision pour risques active », sur un projet clos ou pendant un traitement de fond.
 
 Au-dessus du registre :
 
@@ -29,7 +29,7 @@ Dans le détail d’un risque :
 - **Déclarer survenu**, après confirmation : son chiffrage est fusionné dans le projet de la révision en cours, avec un montant budgété nul, et sa ligne de provision est retirée ; le risque garde son coût à la survenance, sa gravité à cet instant. La fusion est confiée au traitement de fond. La déclaration est définitive : un risque survenu liste toutes ses commandes indisponibles.
 - **Fermer le détail du risque**.
 
-Ces saisies ne se font que sur la révision en cours, là où elle liste « Modifier les risques » pour vous.
+Ces saisies ne se font que sur la révision en cours, là où elle liste « Modifier les risques » pour vous. Aucune n’en ouvre une : sur un projet sans révision en cours, les commandes d’un risque sont indisponibles, faute d’« une révision en cours d’élaboration », et le redeviennent une fois la révision ouverte depuis la [gestion des révisions](FBS-4.1.md).
 
 ## Ses colonnes et ses valeurs calculées
 

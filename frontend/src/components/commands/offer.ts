@@ -27,6 +27,18 @@ import type { Permission } from "@/session/request";
 /** A condition a command requires, named by the server when it lacks. */
 export type CommandCondition = components["schemas"]["CommandCondition"];
 
+/**
+ * The conditions whose sentence also says what to do to meet them (WF-IHM-0090), by their text of
+ * `commands.remedy`. A project without a revision in progress takes no entry of a risk until one is
+ * opened, by its own command (WF-RIS-0010).
+ */
+const REMEDIED = ["current_revision_exists"] as const satisfies readonly CommandCondition[];
+
+/** The conditions an offer lacks that say what to do to meet them. */
+export function remediesOf(offer: CommandOffer): readonly (typeof REMEDIED)[number][] {
+  return REMEDIED.filter((condition) => offer.missing_conditions.includes(condition));
+}
+
 /** Whether a command can be exercised now, and what it lacks when it cannot. */
 export interface CommandOffer {
   readonly is_available: boolean;

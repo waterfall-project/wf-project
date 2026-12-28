@@ -6,10 +6,13 @@ import { chooseStructure } from "./banner";
 import { MARKING, WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
+import { markRevision } from "./in-progress";
 import { inService, test } from "./mode";
 import { PANEL, TRACKER } from "./names";
-import { SEEDED } from "./planning-seed";
-import { addOwnTask, identifyRisk } from "./risk-seed";
+import { openRevision } from "./own-project";
+import { SEEDED, seedPlanning } from "./planning-seed";
+import { addOwnTask, declareRisk, identifyRisk } from "./risk-seed";
+import { API } from "./service/realm";
 
 // What the fake back cannot replay: the success of a task of occurrence (#1830) — its exemples hold
 // the queued task alone, and the contract is not given another — and the risk it then reads
@@ -305,6 +308,75 @@ test("declares a risk without a cost line: its severity is null @shared [US-4990
     const at = await columnsOf(register, { severity: /Gravité$/ });
     // The cell of the severity, and zero whole: no digit before it nor after it.
     await expect(row.getByRole("gridcell").nth(at.severity)).toHaveText(/^\D*0,00\D*$/);
+  } finally {
+    await calls.dispose();
+  }
+});
+
+// What the fake back cannot replay: it keeps nothing, and cannot open the revision the declaration
+// waits for. The revision is marked by the API, the rest is what a user does.
+test("refuses to declare a risk on a project whose revisions are all marked, naming the condition it lacks and creating no revision, and declares it once the revision is opened @shared [WF-RIS-0010-A] [WF-IHM-0090-A] [US-5440]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  // Two openings of a revision and a marking, each a task of the worker.
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const seeded = await seedPlanning(page, browser, calls, manager, "Risque sans révision");
+    const { headers, ids, own } = seeded;
+    const project = `${API}/projects/${ids.project}`;
+    const marked = `${own.path}/revisions/${ids.revision}/risks`;
+    // A risk declared while the revision is in progress, for the commands of a risk to be read on.
+    await openHydrated(page, marked);
+    await declareRisk(page, "Fuite du toit");
+    const revision = await calls.get(`${project}/revisions/${ids.revision}`, { headers });
+    expect(revision.status(), "GET revision").toBe(200);
+    const { lock_version } = (await revision.json()) as { lock_version: number };
+    await markRevision(
+      calls,
+      headers,
+      ids.project,
+      { revision_id: ids.revision, lock_version },
+      "v1.0",
+    );
+
+    const said =
+      /une révision en cours d’élaboration.*Ouvrir la révision d’abord, depuis la gestion des révisions\./;
+    await openHydrated(page, marked);
+    const identify = page.getByRole("button", { name: "Identifier un risque" });
+    await expect(identify).toHaveAttribute("aria-disabled", "true", { timeout: WORKING });
+    await expect(identify).toHaveAccessibleDescription(said);
+    // Pressed from the keyboard — Playwright does not click a control `aria-disabled` —, it
+    // refuses and says why, without opening the form.
+    await identify.press("Enter");
+    await expect(page.getByRole("alert").filter({ hasText: said })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Identifier un risque" })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Fuite du toit" }).click();
+    const detail = page.getByRole("dialog", { name: "Fuite du toit", exact: true });
+    for (const name of ["Modifier", "Réexaminer", "Déclarer survenu", "Supprimer le risque"]) {
+      const command = detail.getByRole("button", { name, exact: true });
+      await expect(command).toHaveAttribute("aria-disabled", "true", { timeout: WORKING });
+      await expect(command).toHaveAccessibleDescription(said);
+    }
+    // None of it created a revision.
+    const listed = await calls.get(`${project}/revisions`, { headers });
+    expect(listed.status(), "GET revisions").toBe(200);
+    expect(((await listed.json()) as { meta: { total: number } }).meta.total).toBe(1);
+
+    await openRevision(page, own);
+    const opened = new URL(page.url()).searchParams.get("revision_id") ?? "";
+    await openHydrated(page, `${own.path}/revisions/${opened}/risks`);
+    await expect(identify).not.toHaveAttribute("aria-disabled", "true", { timeout: WORKING });
+    await declareRisk(page, "Retard de livraison");
+    await openHydrated(page, `${own.path}/revisions/${opened}/risks`);
+    await expect(page.getByRole("link", { name: "Retard de livraison" })).toBeVisible({
+      timeout: WORKING,
+    });
   } finally {
     await calls.dispose();
   }

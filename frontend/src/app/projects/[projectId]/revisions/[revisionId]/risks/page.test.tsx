@@ -851,6 +851,21 @@ describe("the commands of the risks", () => {
     expect(callsTo(NODES)).toEqual([]);
   });
 
+  it("offers « Identify a risk » unavailable, as the project lists it, on a project without a revision in progress, whose marked revision lists no declaration [WF-RIS-0010-A] [WF-IHM-0090-A] [US-5440]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}": "project_without_current_revision",
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision_marked",
+    };
+    const page = await risksAt();
+    expect(command(page)).toContain('aria-disabled="true"');
+    expect(text(page)).toContain(
+      "Unmet condition: a draft revision. Open the revision first, from revision management.",
+    );
+    expect(callsTo(CATEGORIES)).toEqual([]);
+    expect(callsTo(NODES)).toEqual([]);
+  });
+
   it("offers nothing to a caller whose revision lists no declaration", async () => {
     server.answers = {
       ...server.answers,

@@ -58,6 +58,19 @@ export async function identifyRisk(
   const current = new URL(page.url()).searchParams.get("revision_id");
   const risks = `${seeded.own.path}/revisions/${current ?? ""}/risks`;
   await openHydrated(page, risks);
+  await declareRisk(page, label, declared);
+  return { seeded, risks, own: page.url() };
+}
+
+/**
+ * Identify a risk from the register shown, as a user does: the identification leads to its own
+ * estimate.
+ */
+export async function declareRisk(
+  page: Page,
+  label: string,
+  declared: DeclaredLine = { probability: "20", disbursement: undefined },
+): Promise<void> {
   await page.getByRole("button", { name: "Identifier un risque" }).click();
   const identify = page.getByRole("dialog", { name: "Identifier un risque" });
   await identify.getByRole("textbox", { name: "Libellé" }).fill(label);
@@ -80,7 +93,6 @@ export async function identifyRisk(
   }
   await identify.getByRole("button", { name: "Créer" }).click();
   await expect(page).toHaveURL(/\/estimate\?.*structure=/, { timeout: WORKING });
-  return { seeded, risks, own: page.url() };
 }
 
 /** The text as a regular expression matches it, whole: a label may bear « ( », « + »… */

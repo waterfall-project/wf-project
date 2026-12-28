@@ -1356,6 +1356,9 @@
   "commands": {
     "label": "Commands",
     "unmet": "{count, plural, one {Unmet condition} other {Unmet conditions}}: {conditions}.",
+    "remedy": {
+      "current_revision_exists": "Open the revision first, from revision management."
+    },
     "or": " or ",
     "sidebar": {
       "help": "Folds the side bar to its icons, or unfolds it."
@@ -2800,7 +2803,6 @@
     "earnedRemoved": "Earned value withdrawn: {amount}",
     "provision": "The line of provision of the risk is withdrawn from the remaining to commit: {amount} of provision less.",
     "refusals": "{count, plural, one {# reason refuses the occurrence} other {# reasons refuse the occurrence}}",
-    "unavailable": "If the project has no revision in progress, the report is read on a copy that the server does not complete in time: open a revision, prepare the risk estimate in it, then ask for the report again.",
     "reread": "Read the report again"
   },
   "projectForm": {

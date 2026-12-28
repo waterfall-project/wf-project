@@ -1774,9 +1774,10 @@ la survenance, avec la catégorie et le sous-projet que le risque désigne pour 
 que le serveur résout — la catégorie dite désactivée quand elle ou sa nature l'est
 (`provision_cost_category_is_active`), la provision hors sous-projet quand il n'en désigne aucun
 (EP-14/L42p) —, historique des réexamens. « Identifier un risque » (`risk-commands.tsx`), dans
-l'en-tête de l'écran, suit `declare_risk` comme la révision de la route le liste : absente, rien ;
-indisponible, décrite par la condition qui manque (`at_least_one_task`, `active_provision_category`)
-; disponible, elle ouvre le formulaire `risk-form.tsx` (`ReferenceForm`) — libellé, description,
+l'en-tête de l'écran, suit `declare_risk` comme le projet le liste tant qu'il n'a pas de révision en
+cours (`current_revision_exists` ; une révision marquée ne porte aucune saisie des risques), et comme
+la révision de la route le liste sinon : absente, rien ; indisponible, décrite par la condition qui
+manque (`current_revision_exists`, `at_least_one_task`, `active_provision_category`) ; disponible, elle ouvre le formulaire `risk-form.tsx` (`ReferenceForm`) — libellé, description,
 actions de mitigation, probabilité en pourcentage envoyée en rapport, catégorie de la provision
 demandée seulement quand plusieurs catégories actives de type provision se proposent, sous-projet et
 tâche porteuse facultatifs, lus par la page quand une commande les demande (`provision-options.ts`)
@@ -3061,7 +3062,9 @@ l'appelant a la permission d'exercer, et le front ne sait pas quelle permission 
 commande ; seule exception, décidée par l'utilisateur le 2026-10-05, un import sans révision en
 cours que l'appelant ne pourrait pas créer, listé indisponible, `may_create_revision` manquante —,
 présente et disponible, ou présente et indisponible, marquée `aria-disabled` et décrite par le texte
-visible des conditions qui lui manquent (`enums.CommandCondition.*`). `LifecycleCommands` rend, dans
+visible des conditions qui lui manquent (`enums.CommandCondition.*`), suivies, pour celles que
+`remediesOf` (`offer.ts`) retient, de ce qu'il faut faire pour les satisfaire (`commands.remedy.*`).
+`LifecycleCommands` rend, dans
 l'ordre du serveur, les sorties du cycle de vie d'un projet — les autres commandes du projet
 appartiennent aux formulaires de leur domaine, sa modification à celui de ses paramètres
 (`ProjectIdentity`) —, et `RevisionCommands` celles d'une révision, chacune selon son `is_available`

@@ -34,7 +34,7 @@ import { formatConjunction } from "@/i18n/format";
 
 import { CommandTooltip } from "./command-tooltip";
 import { useHeldCommand } from "./held";
-import { type CommandOffer, UNAVAILABLE, unmetId } from "./offer";
+import { type CommandOffer, remediesOf, UNAVAILABLE, unmetId } from "./offer";
 import { type ObjectNames, OutcomeNotice, useReadAnew } from "./outcome-notice";
 import { WaitingIcon, waitingAttributes } from "./waiting";
 import { WritingNote } from "./writing-note";
@@ -216,7 +216,8 @@ export function PressRefusal({
 
 /**
  * The sentence that names the conditions an unavailable command lacks, each by its label in the
- * language of the reader: the one sentence of every command a screen presents unavailable.
+ * language of the reader, followed by what to do to meet those that say it (`remediesOf`): the one
+ * sentence of every command a screen presents unavailable.
  */
 export function useUnmet(): (offer: CommandOffer) => string {
   const t = useTranslations("commands");
@@ -224,10 +225,11 @@ export function useUnmet(): (offer: CommandOffer) => string {
   const locale = useLocale();
   return (offer) => {
     const missing = offer.missing_conditions.map((condition) => conditionLabel(condition));
-    return t("unmet", {
+    const unmet = t("unmet", {
       count: missing.length,
       conditions: formatConjunction(missing, locale),
     });
+    return [unmet, ...remediesOf(offer).map((condition) => t(`remedy.${condition}`))].join(" ");
   };
 }
 
