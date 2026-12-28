@@ -68,12 +68,6 @@ step = "Run make coverage-back"
 run = 46364377188
 
 [[extract]]
-log = "known/5629-witness-deadline.log"
-job = "back / tests (6/7)"
-step = "Run make coverage-back"
-run = 50450463311
-
-[[extract]]
 log = "known/2932-nodes-move.log"
 job = "back / tests (1/2)"
 step = "Run make coverage-back"
@@ -204,12 +198,6 @@ log = "known/2934-python-syntax.log"
 job = "e2e / paths (2/5)"
 step = "Run make e2e"
 run = 41981582686
-
-[[extract]]
-log = "known/5629-witness-twice.log"
-job = "back / tests (6/7)"
-step = "Run make coverage-back"
-run = 47284741926
 
 [[extract]]
 log = "known/2937-lock.log"

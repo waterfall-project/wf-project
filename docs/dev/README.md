@@ -4232,7 +4232,9 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   it, so that each seventh has as many to within one, and are placed at the head of a slice: under
   pytest-xdist each process gets a contiguous slice of the seventh, and the k-th heavy test off the
   witness takes its head, while one that waits for the template of the witness takes the middle of
-  a slice of the second half, the template loaded (`backend/tests/sharding.py`, #5172, #5232). A
+  a slice of the second half, the template loaded (`backend/tests/sharding.py`, #5172, #5232). In
+  the chain, only the heavy test at the head of the slice of the first process (`gw0`) starts while
+  the template loads: the other processes start once it has ended (US-5370). A
   test of over a minute without the `heavy` mark is told at the end of the session by a GitHub
   `::warning` annotation, which does not fail the job (#5166). The witness
   is loaded by the command once per part, into a template database that each test asking for it
@@ -5138,19 +5140,20 @@ A test that hangs fails after fifteen minutes, named, its traceback where it sto
 (`pytest-timeout`, `timeout` of `backend/pyproject.toml`, by `SIGALRM`): its process goes on with
 the next, instead of freezing its part of the chain until the job is cancelled (#4653). The longest
 test that does not hang reloads the witness once, on the database of the process and in parallel
-with the template (`test_witness_two_platforms.py`): 142 seconds on a workstation, with its own
-deadline of 1000 seconds instead of the fifteen minutes (EP-30). The
-loading of the template has its deadline, thirteen minutes (`LOADING_TIMEOUT`): since the own
-estimates of the risks are born whole, it takes 130 to 140 seconds on a workstation and 280 to 570
-on a runner (run 45209389445), which it says at the end of the output of its part ("the loading
-took N s"). That deadline leaves the test that waits two minutes for its own work, under its own:
-past it, the test fails with what the loading said and how it ended (the exit status its watcher
-writes: a failure, `SIGALRM` at the deadline, `SIGKILL`), the loading stops, and the end of pytest
-no longer waits for it. The delay of a test covers the whole item, its teardown included: a
-teardown that follows a freeze may freeze in turn, and the delay of the job (30 minutes, for parts
-of 8 to 21 minutes: some 9 minutes of margin with a loading of 570 seconds, 5 and a half if the
-loading takes its whole deadline of 780; a part of the queue took 24 min 21 s of pytest, #6788,
-which leaves under 6) remains the net.
+with the template (`test_witness_two_platforms.py`): 115 seconds on a workstation, 332 on the
+slowest runner read, with its own deadline of 850 seconds instead of the fifteen minutes. The
+loading of the template has its deadline, eleven minutes (`LOADING_TIMEOUT`): it takes 98 seconds
+alone on a workstation, 123 to 140 under a whole `make check-back`, and 135 to 255 on a runner
+(runs 52346789349 and 52351562813), which it says at the end of the output of its part ("the
+loading took N s"). In the chain (`--shard`), one process of the tests alone runs beside that
+loading, the others start once it has ended (US-5370): the four already fill the four processors of
+a runner, and the loading took twice its time there; outside the chain, they all run beside it.
+That deadline leaves the test that waits four minutes for its own work, under its own: past it, the
+test fails with what the loading said and how it ended (the exit status its watcher writes: a
+failure, `SIGALRM` at the deadline, `SIGKILL`), the loading stops, and the end of pytest no longer
+waits for it. The delay of a test covers the whole item, its teardown included: a teardown that
+follows a freeze may freeze in turn, and the delay of the job (35 minutes, for parts of 14 to 25
+minutes in those two runs) remains the net.
 
 A pytest killed (`SIGTERM`, `SIGKILL`) without reaching its end leaves the database
 `waterfall_witness_*` (and its copies), the roles `waterfall_witness_*_signing` and

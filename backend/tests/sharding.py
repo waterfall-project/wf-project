@@ -30,6 +30,10 @@ processes idle (#5155). W is the count each process of pytest-xdist is handed (`
 ``--maxprocesses`` is applied. The other tests keep the order of the collection, those on the
 witness last, while it loads.
 
+In a part of the chain only the first process starts before the template is loaded
+(``pytest_runtestloop``, conftest.py, US-5370): the heavy test at the head of its slice runs beside
+the loading, those of the others after it.
+
 A test of more than a minute that is not marked ``heavy`` is told at the end of the run
 (``slow_unmarked``, #5166): the mark is read by a person, not set from a fixture.
 """

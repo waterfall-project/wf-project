@@ -9,9 +9,11 @@ objects, the projects, the lines, the costs, the documents of the 101, the tasks
 loading itself, which costs minutes, is done once for all of them, here.
 
 The loading is done first, on the database of the process, and the copy of the template is taken
-afterwards: the template loads in the background of the run (``witness_template``), and the
-loading of this test does not wait for it. The test lasts as long as the longer of the two, not
-as long as the sum.
+afterwards: on a workstation the template loads in the background of the run
+(``witness_template``), and the loading of this test does not wait for it. The test lasts as long
+as the longer of the two, not as long as the sum. In a part of the chain only the first process
+starts before the template is loaded (``pytest_runtestloop``, conftest.py): played by another, the
+test finds it there.
 """
 
 import json
@@ -37,18 +39,14 @@ from waterfall.platform.database import Database, create_database_engine
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-# The deadline of the test. Its loading and the loading of the template run together, so the test
-# lasts about the longer, not the sum. Measured on the workstation: the test alone 142 s, the
-# template alone 134 s; 160 s and 149 s with the marking of the own estimates (US-3090/L3) and the
-# second estimate (US-3100/L2) on top. Measured in the queue (#5629): a loading takes 300 to 635 s.
-# Computed from those: 635 * 160 / 134 = 758 s with both PR, about the 780 s (``LOADING_TIMEOUT``)
-# the template is given, which would fail the test first. The readings of both platforms and the
-# copy take about 10 s here (not timed apart), so 10 * 635 / 134 = 47 s in the queue: about 805 s
-# at worst. 1000 s keep a quarter over it, and stay 800 s under the 30 minutes of the job. This
-# assumes that two loadings at once do not slow each other down, which no run of the queue has
-# shown yet: to confirm with two runs of the queue. The first commit of the lot asked 1450 s
-# (the sum, the loadings one after the other); that is no longer the arrangement.
-LOADING_AGAIN_TIMEOUT = 1000
+# The deadline of the test: the longer of the two loadings, then the readings of both platforms and
+# the copy. Its own loading runs beside the tests of the other processes, twice as long as alone on
+# a runner (2.0 to 2.2 times, run 52331837346): 229 * 2.2 = 504 seconds on the slowest processor of
+# the pool, where the test whole took 332. The template may take its whole deadline, 660
+# (``LOADING_TIMEOUT``). The readings take about 10 seconds on a workstation (not timed apart), and
+# 229 / 98 times that on the slowest runner: 23. So 683 at worst; 850 keep nearly a quarter over it,
+# under the fifteen minutes of the other tests and the 35 of the job.
+LOADING_AGAIN_TIMEOUT = 850
 
 
 def _lines(database: Database) -> dict[int, dict[Any, dict[str, object]]]:
