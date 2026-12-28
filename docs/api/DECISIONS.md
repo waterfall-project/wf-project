@@ -16225,10 +16225,8 @@ révision, non sa déduction par qui lit des montants qu'il a projetés.
   référence (le facteur vaut 1 jusqu'à cette année comprise), moyenné sur les années que la ligne
   couvre. `budgeted_amount` égale `reestimated_amount` tant qu'aucune référence n'est désignée ;
   ensuite, il vient de la référence et ne se rapporte plus forcément à `base_amount`.
-- **Par les classeurs exportés** (`requestExport`) : celui du devis, sous `estimate.read`, porte
-  les deux mêmes montants par ligne, « Montant (année de réf.) » et « Montant réestimé » ; celui du
-  reste à engager, sous `remaining.read`, écrit dans sa colonne « Coefficient » le facteur
-  d'inflation de chaque tâche non terminée, moyenné sur les années qu'elle couvre.
+- **Par le classeur exporté du devis** (`requestExport`), sous `estimate.read` : il porte les deux
+  mêmes montants par ligne, « Montant (année de réf.) » et « Montant réestimé ».
 
 Motif : aucun rôle livré ne porte `revisions.read`, `planning.read`, `estimate.read` ou
 `remaining.read` sans `project_settings.read`, et fermer ces chemins changerait le contrat.
