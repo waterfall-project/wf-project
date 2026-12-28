@@ -5,7 +5,7 @@
 The declaration on a fresh installation where the category of labour and the role alone were
 entered, retaining the category of provision without asking for it, and its refusal once that
 category is deactivated (WF-REF-0030); the risk, its own estimate, its provision line and its first
-review written in the current revision, created when the project has none; the refusals of the
+review written in the current revision, which a project without one opens first; the refusals of the
 declaration, in the order of ``declare_risk``, then on each field designated. Every answer is
 checked against the contract (``ContractClient``).
 """
@@ -17,6 +17,7 @@ from uuid import UUID
 import pytest
 from estimate_support import Costing, costing
 from nodes_support import Tree, mark, opened
+from opening_support import request_opening
 from projects_support import PROJECTS, Scene, contribute, person, put_in_state
 from projects_support import scene as make_scene
 from risks_support import MAKING, STUDY, Costed, costed
@@ -50,6 +51,8 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 LABEL = "Indisponibilité de la grue de levage"
+# What every entry of a risk lacks on a project whose revisions are all marked (#7611).
+CURRENT = "current_revision_exists"
 
 
 @pytest.fixture
@@ -117,6 +120,18 @@ def counted(stage: Scene) -> tuple[int, int, int]:
             select(func.count()).where(CostStructure.project_id == project_id)
         )
     return risks or 0, evaluations or 0, structures or 0
+
+
+def drafts(project: Costed) -> list[UUID]:
+    """Give the current revisions of the project: one at most."""
+    with project.stage.database.transaction() as session:
+        return list(
+            session.scalars(
+                select(Revision.id).where(
+                    Revision.project_id == project.project_id, Revision.status == "draft"
+                )
+            )
+        )
 
 
 def provision_categories(stage: Scene) -> list[UUID]:
@@ -274,35 +289,15 @@ def test_a_risk_declared_on_a_task_and_a_subproject_bears_its_provision_there(
     assert lineage == task
 
 
+@pytest.mark.requirement("WF-RIS-0010-A")
 @pytest.mark.requirement("WF-RIS-0030-A")
-def test_a_risk_declared_without_a_current_revision_creates_it_by_copy_of_the_last_marked(
-    api: ContractClient, project: Costed
-) -> None:
-    stage = project.stage
-    mark(stage, {"revision_id": str(project.revision_id)})
-    risk = declared(api, stage)
-    with stage.database.transaction() as session:
-        current = session.scalars(
-            select(Revision).where(
-                Revision.project_id == project.project_id, Revision.status == "draft"
-            )
-        ).one()
-        held = session.scalar(
-            select(RiskEvaluation.revision_id).where(
-                RiskEvaluation.risk_id == UUID(risk["risk_id"])
-            )
-        )
-    assert current.source_revision_id == project.revision_id
-    assert held == current.id
-    # The provision line is under the copy of the study, in the revision created.
-    assert risk["provision_task"]["label"] == STUDY
-    assert risk["provision_task"]["node_id"] != str(project.tasks[STUDY])
-
-
-@pytest.mark.requirement("WF-RIS-0030-A")
-def test_a_declaration_that_would_create_the_revision_is_refused_to_who_may_not_create_one(
+@pytest.mark.story("US-5440")
+def test_a_declaration_without_a_current_revision_is_refused_then_goes_through_once_one_is_opened(
     api: ContractClient, project: Costed, database: Database, realm: TestRealm
 ) -> None:
+    # « Sur un projet dont toutes les révisions sont marquées, la déclaration d'un risque est
+    # refusée et nomme la condition manquante, sans créer de révision ; elle aboutit une fois la
+    # révision ouverte. » To who may create a revision as to who may not.
     stage = project.stage
     mark(stage, {"revision_id": str(project.revision_id)})
     entering = person(
@@ -313,8 +308,23 @@ def test_a_declaration_that_would_create_the_revision_is_refused_to_who_may_not_
     )
     contribute(database, stage.project["project_id"], entering, "contributor")
     before = counted(stage)
-    refused_with(declare(api, stage, entering), "may_create_revision")
+    for who in (stage.manager, entering):
+        refused_with(declare(api, stage, who), "current_revision_exists")
     assert counted(stage) == before
+    assert drafts(project) == []
+    current = UUID(opened(api, stage)["revision_id"])
+    risk = declared(api, stage)
+    assert drafts(project) == [current]
+    with stage.database.transaction() as session:
+        held = session.scalar(
+            select(RiskEvaluation.revision_id).where(
+                RiskEvaluation.risk_id == UUID(risk["risk_id"])
+            )
+        )
+    assert held == current
+    # The provision line is under the copy of the study, in the revision opened.
+    assert risk["provision_task"]["label"] == STUDY
+    assert risk["provision_task"]["node_id"] != str(project.tasks[STUDY])
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
@@ -476,8 +486,8 @@ def test_the_entry_of_the_risks_is_the_projects_until_a_revision_is_current_then
     assert lacking(api, base, stage.manager, "edit_risks") is None
     assert lacking(api, base, stage.manager, "declare_risk") is None
     mark(stage, {"revision_id": str(project.revision_id)})
-    assert lacking(api, base, stage.manager, "edit_risks") == []
-    assert lacking(api, base, stage.manager, "declare_risk") == []
+    assert lacking(api, base, stage.manager, "edit_risks") == [CURRENT]
+    assert lacking(api, base, stage.manager, "declare_risk") == [CURRENT]
     assert lacking(api, revision, stage.manager, "edit_risks") is None
     assert lacking(api, revision, stage.manager, "declare_risk") is None
 
@@ -516,16 +526,19 @@ def test_a_declaration_during_a_marking_is_refused_before_the_category_of_provis
 
 
 @pytest.mark.requirement("WF-RIS-0020-A")
+@pytest.mark.story("US-5440")
 def test_declare_risk_lacks_what_create_risk_refuses_in_the_same_order_on_the_project(
     api: ContractClient, stage: Scene, database: Database, realm: TestRealm
 ) -> None:
-    # The project has no revision, so the declaration would open one, a copy of nothing: no task. A
-    # caller who may not create a revision is told so last, as the 409 does.
+    # The project has no revision: the declaration waits for one, and the revision to open, a copy
+    # of nothing, would have no task. The same to who may not create a revision. An opening queued
+    # is named before the revision it has not opened yet; a terminal project before all.
     base = f"{PROJECTS}/{stage.project['project_id']}"
-    judged_alike(api, stage, base, ["at_least_one_task"])
+    judged_alike(api, stage, base, [CURRENT, "at_least_one_task"])
     (delivered,) = provision_categories(stage)
     deactivate(stage, delivered)
-    judged_alike(api, stage, base, ["at_least_one_task", "active_provision_category"])
+    expected = [CURRENT, "at_least_one_task", "active_provision_category"]
+    judged_alike(api, stage, base, expected)
     entering = person(
         database,
         realm,
@@ -533,22 +546,26 @@ def test_declare_risk_lacks_what_create_risk_refuses_in_the_same_order_on_the_pr
         name="Léa",
     )
     contribute(database, stage.project["project_id"], entering, "contributor")
-    expected = ["at_least_one_task", "active_provision_category", "may_create_revision"]
     judged_alike(api, stage, base, expected, entering)
-    assert lacking(api, base, entering, "edit_risks") == ["may_create_revision"]
+    assert lacking(api, base, entering, "edit_risks") == [CURRENT]
+    request_opening(api, f"{base}/revisions", stage.manager.headers)
+    judged_alike(api, stage, base, ["no_background_task_running", *expected])
+    assert lacking(api, base, entering, "edit_risks") == ["no_background_task_running", CURRENT]
+    put_in_state(stage.owner, stage.project["project_id"], "abandoned")
+    refused_with(declare(api, stage), "project_not_terminal")
 
 
 @pytest.mark.requirement("WF-RIS-0020-A")
-def test_declare_risk_of_the_project_judges_the_last_marked_revision_it_would_copy(
+def test_declare_risk_of_the_project_judges_the_last_marked_revision_an_opening_would_copy(
     api: ContractClient, project: Costed
 ) -> None:
     stage = project.stage
     base = f"{PROJECTS}/{stage.project['project_id']}"
     mark(stage, {"revision_id": str(project.revision_id)})
-    assert lacking(api, base, stage.manager, "declare_risk") == []
+    judged_alike(api, stage, base, [CURRENT])
     (delivered,) = provision_categories(stage)
     deactivate(stage, delivered)
-    judged_alike(api, stage, base, ["active_provision_category"])
+    judged_alike(api, stage, base, [CURRENT, "active_provision_category"])
 
 
 def task_outside_the_main_structure(stage: Scene, revision_id: object) -> None:
@@ -594,12 +611,12 @@ def test_declare_risk_of_a_revision_asks_a_task_of_its_main_structure_alone(
 
 
 @pytest.mark.requirement("WF-RIS-0020-A")
-def test_declare_risk_of_the_project_asks_a_task_of_the_main_structure_it_would_copy(
+def test_declare_risk_of_the_project_asks_a_task_of_the_main_structure_to_copy(
     api: ContractClient, project: Costed
 ) -> None:
-    # The same on the project without a current revision, which would copy the last marked one.
+    # The same on the project without a current revision, whose opening copies the last marked one.
     stage = project.stage
     task_outside_the_main_structure(stage, project.revision_id)
     mark(stage, {"revision_id": str(project.revision_id)})
     base = f"{PROJECTS}/{stage.project['project_id']}"
-    judged_alike(api, stage, base, ["at_least_one_task"])
+    judged_alike(api, stage, base, [CURRENT, "at_least_one_task"])

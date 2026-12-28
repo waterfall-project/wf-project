@@ -395,7 +395,7 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
     # rescued, as the write refuses it: ``commands_of`` leaves the rescue unread there.
     rescued = rescued_projects(session, viewer, [row.id for row in rows], kinds)
     # Only a project without a current revision judges the skeleton, and the declaration of a risk,
-    # on the revision it would open.
+    # on the revision its opening would create.
     asking = (
         [row.id for row in rows if row.current_revision_id is None and row.state not in TERMINAL]
         if "planning.write" in viewer.permissions or RISKS_WRITE in viewer.permissions

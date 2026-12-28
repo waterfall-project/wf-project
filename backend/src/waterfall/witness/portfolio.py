@@ -413,7 +413,7 @@ class _Writing:
             )
             own = derived("own", risk.risk_id)
             load = RiskLoad(entry, risk.risk_id, own, derived("provision", risk.risk_id))
-            load_risk(self.session, project.project_id, load, self._writer(act), self.manager)
+            load_risk(self.session, project.project_id, load, self._writer(act))
             self._own_estimate(risk, own, number, act)
 
         return write

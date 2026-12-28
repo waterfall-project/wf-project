@@ -57,6 +57,7 @@ if TYPE_CHECKING:
 
 CONDITION = "STATE_FORBIDS_OPERATION"
 LATE, WHOLE = "own_estimate_up_to_date", "own_estimate_whole"
+CURRENT = "current_revision_exists"
 
 
 @pytest.fixture
@@ -727,10 +728,8 @@ def test_the_commands_of_a_risk_name_the_own_estimate_last_and_for_an_identified
     None
 ):
     # The rule of the commands, which the 409 of the review and of the occurrence shares: after the
-    # conditions of the risk and the permission to create the revision, whole before up to date;
-    # without a current revision, neither: the review and the occurrence recompose and update the
-    # own estimate in the revision they create (EP-30, "La survenance", #4587).
-    permissions = ("risks.write", "risk_occurrence")
+    # conditions of the risk, whole before up to date; without a current revision, neither: every
+    # command names that revision first, before the conditions of the risk (#7609).
     lacking = (WHOLE, LATE)
     identified = RiskStanding(
         "identified",
@@ -740,12 +739,18 @@ def test_the_commands_of_a_risk_name_the_own_estimate_last_and_for_an_identified
         kind=PROJECT_MANAGER,
         own_estimate_missing=lacking,
     )
-    assert risk_conditions("review", identified, permissions) == lacking
-    assert risk_conditions("declare_occurrence", identified, permissions) == lacking
-    assert risk_conditions("update", identified, permissions) == ()
-    opening = replace(identified, current=False)
-    assert risk_conditions("review", opening, permissions) == ()
-    assert risk_conditions("declare_occurrence", opening, permissions) == ("may_create_revision",)
+    assert risk_conditions("review", identified) == lacking
+    assert risk_conditions("declare_occurrence", identified) == lacking
+    assert risk_conditions("update", identified) == ()
+    waiting = replace(identified, current=False)
+    assert risk_conditions("review", waiting) == (CURRENT,)
+    assert risk_conditions("declare_occurrence", waiting) == (CURRENT,)
+    occurred = replace(waiting, state="occurred", cited=True)
+    assert risk_conditions("update", occurred) == (CURRENT, "risk_not_occurred")
+    assert risk_conditions("update_provision", occurred) == (CURRENT, "risk_identified")
+    assert risk_conditions("delete", occurred) == (CURRENT, "risk_not_occurred", "risk_not_cited")
+    participant = replace(waiting, kind="contributor")
+    assert risk_conditions("declare_occurrence", participant) == ("is_project_manager", CURRENT)
     dismissed = RiskStanding(
         "dismissed",
         cited=False,
@@ -754,5 +759,5 @@ def test_the_commands_of_a_risk_name_the_own_estimate_last_and_for_an_identified
         kind=PROJECT_MANAGER,
         own_estimate_missing=lacking,
     )
-    assert risk_conditions("review", dismissed, permissions) == ()
-    assert risk_conditions("declare_occurrence", dismissed, permissions) == ("risk_identified",)
+    assert risk_conditions("review", dismissed) == ()
+    assert risk_conditions("declare_occurrence", dismissed) == ("risk_identified",)

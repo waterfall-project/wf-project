@@ -187,7 +187,7 @@ def rebasing_of(
     a differential not merged of the current revision, out of date, is updated, and the own
     estimate of a risk not occurred, whole and out of date (EP-30). The rows are read as they are:
     the application locks them before (US-3050/L4). ``running`` the background task that updates
-    it, which is not counted: the occurrence that opens the revision (EP-30, "La survenance").
+    it, which is not counted: the marking, before it freezes the revision (US-3090/L3).
     """
     project_id, revision_id, structure_id = structure
     state, main, differential = judged_structure(session, structure, running)

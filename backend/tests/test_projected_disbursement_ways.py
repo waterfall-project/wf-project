@@ -3,10 +3,11 @@
 """The unit disbursement projected whichever way opens the revision of another year (US-4060/L2).
 
 A project costed at 1 000 in ``YEAR`` — lines of material of 600 and 400 —, inflating at 3 %, whose
-revisions are all marked: the declaration of a risk, the occurrence of a risk and the merge of a
-differential each open the current revision, the clock of the service that opens it set to the next
-year, and the revision opened has the unit disbursement of each line but labour projected, as
-``createRevision`` does (``test_projected_disbursement``; WF-REV-0060). The import that opens one is
+revisions are all marked: the merge of a differential opens the current revision, the clock of the
+service that opens it set to the next year, and the revision opened has the unit disbursement of
+each line but labour projected, as ``createRevision`` does (``test_projected_disbursement``;
+WF-REV-0060); the occurrence of a risk merges its own estimate as the opening projected it. No entry
+of a risk opens a revision (#7054). The import that opens one is
 ``test_estimate_import_application``'s. Every answer is checked against the contract.
 """
 
@@ -23,7 +24,7 @@ from nodes_support import mark
 from occurrence_support import SEARCH, Occurring, occurring
 from projects_support import Scene
 from projects_support import scene as make_scene
-from risks_support import Costed, Risks, costed
+from risks_support import Costed, costed
 from sqlalchemy import select, update
 
 from waterfall.core.estimate.tables import EstimateLine
@@ -119,32 +120,17 @@ def opened_by(stage: Scene, source: object) -> tuple[UUID, int]:
 
 
 @pytest.mark.requirement("WF-REV-0060-A")
-def test_a_risk_declared_without_a_current_revision_opens_it_with_its_disbursements_projected(
-    api: ContractClient, project: Costed, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The entry of a risk on a project whose revisions are all marked opens the current revision,
-    # a copy of the last marked, the year after: its lines of material carry 618 and 412.
-    stage = project.stage
-    mark(stage, {"revision_id": str(project.revision_id)})
-    # The writer of a risk is dated by the clock of the writes of the tree (``writer_of``).
-    monkeypatch.setattr("waterfall.api.nodes.utc_now", lambda: LATER)
-    Risks(api, project).declared()
-    revision_id, year = opened_by(stage, project.revision_id)
-    assert year == YEAR + 1
-    found = disbursements(stage, revision_id)
-    assert {label: found[label] for label in PROJECTED} == PROJECTED
-
-
-@pytest.mark.requirement("WF-REV-0060-A")
-def test_an_occurrence_without_a_current_revision_opens_it_with_its_disbursements_projected(
+def test_an_occurrence_in_a_revision_opened_the_next_year_merges_its_disbursements_projected(
     api: ContractClient, project: Costed, worker: Worker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The occurrence confirmed on a project whose revisions are all marked opens the current
-    # revision, the year after, and merges the own estimate into it: the lines of the main
-    # structure and that of the own estimate, 120.00, are projected, then merged.
+    # The revision opened the year after on a project whose revisions are all marked, then the
+    # occurrence confirmed in it (no occurrence opens one, #7054): the lines of the main structure
+    # and that of the own estimate, 120.00, are projected by the opening, then merged.
     ready: Occurring = occurring(api, project)
     stage = project.stage
     mark(stage, ready.revision, "v2.0")
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    ready.risks.revision(whole=True)
     report = ready.reported()
     sent = {
         "confirmed": True,

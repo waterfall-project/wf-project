@@ -142,7 +142,7 @@ def test_the_risks_name_the_qualities_a_declaration_lacks_as_the_projects_do() -
         standing = RiskStanding(
             state="identified", cited=False, terminal=False, current=True, kind=kind
         )
-        return risk_conditions("declare_occurrence", standing, ())
+        return risk_conditions("declare_occurrence", standing)
 
     assert lacks(None) == ("is_contributor", "is_project_manager")
     assert lacks("contributor") == ("is_project_manager",)

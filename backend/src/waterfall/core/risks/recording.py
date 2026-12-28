@@ -5,11 +5,11 @@
 The declaration, the change of the provision, the review and the deletion of a risk are entries of
 the history of their writer (WF-IHM-0110, WF-RIS-0020; ``risk_create``, ``risk_update``,
 ``risk_review``, ``risk_delete``); the change of its identity, a datum of the project, is not (H-02,
-#1782). Each write opens its entry once the revision it writes in is known — created if need be —
-and before it locks a structure (``RiskRecording.open``), so that the locks keep the order of
-every write: the revision, the stack, the structures, the risk. It then hands the history the risk
-as it is before the write, under its locks, and as it is after it (``risk_state``). A writer whose
-token carries no session of sign-in has no stack: its write is made, and no entry kept (#2472).
+#1782). Each write opens its entry once the revision it writes in is known and before it locks a
+structure (``RiskRecording.open``), so that the locks keep the order of every write: the revision,
+the stack, the structures, the risk. It then hands the history the risk as it is before the write,
+under its locks, and as it is after it (``risk_state``). A writer whose token carries no session of
+sign-in has no stack: its write is made, and no entry kept (#2472).
 
 The history keeps a risk as one object, at the counter of the risk (``Risk.lock_version``), which
 every write of the risk, of its evaluation or of its own estimate advances: a change another

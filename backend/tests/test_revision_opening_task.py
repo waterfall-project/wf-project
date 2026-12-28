@@ -291,8 +291,8 @@ def test_an_opening_the_worker_refuses_fails_its_task_creates_nothing_and_may_be
 def test_what_opens_a_revision_within_its_own_task_queues_no_second_task(
     api: ContractClient, stage: Scene
 ) -> None:
-    # [US-4910] The application of an import, an occurrence, a merge open the current revision in
-    # their own task (``open_revision_by_task``): no task of an opening is queued beside.
+    # [US-4910] The application of an import and a merge open the current revision in their own
+    # task (``open_revision_by_task``): no task of an opening is queued beside.
     project_id = UUID(stage.project["project_id"])
     queue = opening_worker(api).queue
     with logging_context(correlation_id="import"), stage.database.transaction() as session:

@@ -132,16 +132,17 @@ def test_an_entry_that_moves_no_amount_advances_the_counter_of_the_risk_alone(
 
 
 @pytest.mark.requirement("WF-RIS-0020-A")
-def test_the_identity_is_written_without_a_revision_and_no_abandonment_undoes_it(
+def test_the_identity_creates_no_revision_and_no_abandonment_undoes_it(
     risks: Risks, project: Costed
 ) -> None:
-    # Declared, then the revision marked: the project has no current revision, and the change of
-    # the identity creates none. A revision opened and abandoned after does not bring it back, and
-    # the counter of the risk never goes back. The opening does not advance it: its own estimate,
-    # which designates nothing, was pruned to no node by the marking (US-3070/L4), and the copy has
+    # Declared, then the revision marked and the next one opened: the change of the identity, made
+    # there, creates none. The abandonment of that revision does not bring it back, and the counter
+    # of the risk never goes back. The opening does not advance it: its own estimate, which
+    # designates nothing, was pruned to no node by the marking (US-3070/L4), and the copy has
     # nothing of it to redate.
     risk = risks.declared()
     mark(project.stage, {"revision_id": str(project.revision_id)})
+    opened = risks.revision()
     before = revisions_of(project)
     answer = risks.update(risk, mitigation_notes="Réserver une seconde grue.")
     assert answer.status_code == 200, answer.text
@@ -152,9 +153,7 @@ def test_the_identity_is_written_without_a_revision_and_no_abandonment_undoes_it
     )
     assert changed["audit"]["updated_by"]["user_id"] == str(project.stage.manager.user_id)
     assert revisions_of(project) == before
-    opened = risks.revision()
     renamed = risks.update(risks.risk(risk), label="Grue indisponible").json()
-    # The renaming advanced the risk once; the opening did not, nothing of it redated.
     assert renamed["lock_version"] == changed["lock_version"] + 1
     risks.abandon(opened)
     after = risks.risk(risk)
@@ -197,6 +196,9 @@ def test_a_change_of_the_identity_is_refused_stale_unknown_or_on_a_terminal_proj
     terminal = risks.update(risk, label="Autre")
     assert terminal.status_code == 409, terminal.text
     assert terminal.json()["params"] == {"missing_condition": "project_not_terminal"}
+    # The state of the project first, as every entry of a risk judges it: before the risk is read.
+    stale = risks.update({**risk, "lock_version": 7}, label="Autre")
+    assert stale.json()["params"] == {"missing_condition": "project_not_terminal"}
     assert risks.risk(risk)["available_commands"] == []
     assert risks.risk(risk)["label"] == LABEL
 
@@ -452,27 +454,6 @@ def test_a_risk_renamed_leaves_the_marked_revisions_with_the_names_they_were_mar
     assert provision_label(risks, current, risks.risk(risk)) == "Provision — Grue indisponible"
     assert own_label(risks, marked, risk) == LABEL
     assert provision_label(risks, marked, risk) == f"Provision — {LABEL}"
-
-
-def test_a_risk_renamed_without_a_current_revision_names_the_revision_opened_after_it(
-    risks: Risks, project: Costed
-) -> None:
-    # Cites no requirement: a decision of #3980, a detail of the copy. Nothing is written but the
-    # identity, the marked revision keeping its names; the copy that opens the next revision names
-    # the own estimate and the line by the label of the risk, not by those of the last revision
-    # marked.
-    risk = risks.declared()
-    mark(project.stage, {"revision_id": str(project.revision_id)})
-    before = revisions_of(project)
-    answer = risks.update(risk, label="Grue indisponible")
-    assert answer.status_code == 200, answer.text
-    assert revisions_of(project) == before
-    assert own_label(risks, project.revision_id, risk) == LABEL
-    opened = risks.revision()["revision_id"]
-    assert own_label(risks, opened, risk) == "Grue indisponible"
-    assert provision_label(risks, opened, risks.risk(risk)) == "Provision — Grue indisponible"
-    assert own_label(risks, project.revision_id, risk) == LABEL
-    assert provision_label(risks, project.revision_id, risk) == f"Provision — {LABEL}"
 
 
 def test_a_risk_renamed_in_a_revision_abandoned_names_the_revision_opened_after_it(

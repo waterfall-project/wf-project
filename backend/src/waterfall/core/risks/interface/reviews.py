@@ -9,8 +9,9 @@ the revision it was made in, never copied: the history of a risk read in a revis
 marked revisions before it and its own (EP-08, "Tables et migrations").
 
 Refused by the conditions of ``review`` (409), the risk unknown (404) or read at another counter
-(412), then by the designations (422), nothing written; the current revision created first when
-the project has none. Declared by US-2550/L1, the socle of EP-08; filled by US-2590/L1.
+(412), then by the designations (422), nothing written; a project without a current revision before
+all of them but the terminal one and the background task (#7611). Declared by US-2550/L1, the socle
+of EP-08; filled by US-2590/L1.
 """
 
 from typing import TYPE_CHECKING
@@ -32,7 +33,7 @@ def review_risk(
     session: Session, project_id: UUID, entry: RiskReviewEntry, writer: Writer, viewer: Viewer
 ) -> RiskView:
     """Review a risk in the current revision, dated today; give it as the review leaves it."""
-    revision_id = review(session, project_id, entry, writer, viewer)
+    revision_id = review(session, project_id, entry, writer)
     return risk_view(
         session, project_id, read_found(session, project_id, entry.risk_id, revision_id), viewer
     )
