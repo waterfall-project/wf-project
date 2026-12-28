@@ -1266,7 +1266,7 @@ une (`may_create_revision`, #790). L'ouverture d'une révision elle-même (US-49
 
 ## US-5450 — Un lecteur de grille ne lit plus les hypothèses du projet, et la liste des lecteurs s'écrit une fois
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #3768, #3776 (décisions de l'auteur du 2026-11-17)
 - **opérations** : `getRevision`, `listRevisions`, `compareRevisions`
 - **issue** : #7571

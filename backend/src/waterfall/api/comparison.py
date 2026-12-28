@@ -3,16 +3,15 @@
 """The comparison of two revisions of a project (WF-REV-0080).
 
 ``compareRevisions`` (US-1530; US-2320), read by whoever may consult one of the three grids
-(``planning.read``, ``estimate.read`` or ``remaining.read``), which read it on the main structure:
-the revision read, current or marked, compared with a marked base, the tree of the revision read
-with the mark of each node and what its base carried of what differs, its totals and its meta, and
-the differences of the amounts by nature and by subproject, and the totals of the base and their
-difference (US-2340, US-2350). It reads the parameters of ``listNodes``, judged as it judges them
-(``node_reading``), ``difference``, the marks it keeps, and ``include_differences``, the nodes in
-difference a filter of progress leaves out; each node is written as ``listNodes`` writes it,
-``fields`` choosing what of it, ``difference``, ``changes``, ``base`` and ``deltas`` always
-returned, ``base`` and ``deltas`` reduced to the fields read as the node is: the core does not
-know ``fields``, and judges a node on every value it carries.
+(``GRID_READERS``), which read it on the main structure: the revision read, current or marked,
+compared with a marked base, the tree of the revision read with the mark of each node and what its
+base carried of what differs, its totals and its meta, and the differences of the amounts by nature
+and by subproject, and the totals of the base and their difference (US-2340, US-2350). It reads the
+parameters of ``listNodes``, judged as it judges them (``node_reading``), ``difference``, the marks
+it keeps, and ``include_differences``, the nodes in difference a filter of progress leaves out; each
+node is written as ``listNodes`` writes it, ``fields`` choosing what of it, ``difference``,
+``changes``, ``base`` and ``deltas`` always returned, ``base`` and ``deltas`` reduced to the fields
+read as the node is: the core does not know ``fields``, and judges a node on every value it carries.
 
 A comparison no filter restricts — ``difference`` and ``fields`` asked or not — reads the reading
 kept of the base (EP-26, "La comparaison", US-2270), made and kept if it is not, and that of the
@@ -35,6 +34,7 @@ from fastapi.responses import JSONResponse
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import NodeListMeta
 from waterfall.api.evaluation import RequiresProject
+from waterfall.api.grid_readers import GRID_READERS
 from waterfall.api.nodes import (
     kept_body,
     node_body,
@@ -68,10 +68,6 @@ if TYPE_CHECKING:
     from waterfall.core.estimate.interface import PlacedNode
 
 router = APIRouter(tags=["revisions"])
-
-# The permissions one at least of which a comparison asks for: those of the three grids, which
-# read it; the first is judged when the caller holds none (US-2320, WF-REV-0080).
-READERS = ("planning.read", "estimate.read", "remaining.read")
 
 
 class DifferenceAsked(StrEnum):
@@ -247,7 +243,7 @@ def comparison_reading(
 @router.get(
     "/projects/{project_id}/revisions/comparison",
     operation_id="compareRevisions",
-    dependencies=[Depends(RequiresProject(one_of=READERS))],
+    dependencies=[Depends(RequiresProject(one_of=GRID_READERS))],
     response_model=None,
 )
 def get_comparison(
