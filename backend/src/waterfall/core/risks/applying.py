@@ -24,8 +24,13 @@ presented is what is written (WF-RIS-0060).
   what it designated, a review of the occurrence is written, and the counter of the risk advances.
   Nothing is marked, the reference does not move, nothing enters the history that can be undone. A
   refusal, or any failure, leaves nothing written.
-- **The locks**, in one order: the natures of cost, the project, the own estimate, its base, the
-  main structure, then the risk.
+- **The locks**, in one order: the natures of cost, the current revision, shared, the project, the
+  own estimate, its base, the main structure, then the risk. The revision comes before the project,
+  as everywhere (``revision_draft``): the abandonment and the request of a marking hold it when they
+  await the project, and judge the task of the occurrence under the two only, so that its worker,
+  the project locked first, deadlocked with them (#7645). The request takes neither the natures nor
+  the revision: it writes nothing but its task, and an abandonment or a marking cannot go past the
+  project it holds.
 - **The witness** (``load_occurrence``) declares the occurrence of one of its risks at the instant
   it imposes, as the worker applies it, without a report to confirm (US-2650/L1); the identifiers
   it imposes on the nodes the merge adds are those its examples read (US-3150/L1, #4840).
@@ -49,6 +54,7 @@ from waterfall.core.revisions.interface import (
     aimed_structure,
     branch_base,
     consume_own_estimate,
+    hold_current_revision,
     merge_parts,
     own_estimate_lacks,
     prune_consumed_own_estimate,
@@ -168,6 +174,22 @@ def _locked(
     return risk, evaluation, main, main_counter
 
 
+def _entered(session: Session, project_id: UUID, running: UUID | None = None) -> UUID:
+    """Lock the current revision, then its project, and judge the project under the two; give it.
+
+    The natures of cost are shared before. Nothing is decided on the revision held first: it is the
+    project, read under its lock, that names the current one and refuses in the order of the
+    contract, and ``revision_draft`` finds that one held already. ``running`` the task of the
+    occurrence, none for the witness.
+    """
+    share_natures(session)
+    hold_current_revision(session, project_id)
+    lock_project(session, project_id)
+    revision_id = judge_project(session, project_id, running)
+    revision_draft(session, project_id, revision_id)
+    return revision_id
+
+
 def submit_occurrence_task(
     session: Session, queue: TaskQueue, request: OccurrenceRequest, act: Act, viewer: Viewer
 ) -> UUID:
@@ -177,7 +199,8 @@ def submit_occurrence_task(
     WF-PRJ-0060), then the conditions of the project (409), before any lock, so that a refusal
     waits for nobody, then again under the lock of the project, which decides; there, the risk read
     (404), those of the risk (409), then, under the locks of the structures and of the risk, the
-    counters (412), as the report read them. Nothing is written then.
+    counters (412), as the report read them. Nothing is written then. The revision is not locked:
+    the request never awaits what an abandonment or a marking that waits for the project holds.
     """
     project_id = request.project_id
     require_project_manager(session, project_id, viewer)
@@ -201,10 +224,7 @@ def run_occurrence_task(
     """
     request = OccurrenceRequest.of(payload)
     project_id, risk_id = request.project_id, request.risk_id
-    share_natures(session)
-    lock_project(session, project_id)
-    revision_id = judge_project(session, project_id, task_id)
-    revision_draft(session, project_id, revision_id)
+    revision_id = _entered(session, project_id, task_id)
     risk, evaluation, main, main_counter = _locked(session, project_id, risk_id, revision_id)
     # The own estimate judged again under the locks, as the request judged it without (#5625).
     missing = own_estimate_lacks(session, project_id, evaluation.structure_id)
@@ -233,10 +253,7 @@ def load_occurrence_at(session: Session, project_id: UUID, load: OccurrenceLoad,
     Judged as the worker judges it, no report confirmed: the conditions of the project, its
     current revision among them, the risk identified.
     """
-    share_natures(session)
-    lock_project(session, project_id)
-    revision_id = judge_project(session, project_id)
-    revision_draft(session, project_id, revision_id)
+    revision_id = _entered(session, project_id)
     risk, evaluation, main, _ = _locked(session, project_id, load.risk_id, revision_id)
     _apply(session, (risk, evaluation, main), Writer(act, None), load.nodes)
     _inscribe(session, risk, revision_id, act)
