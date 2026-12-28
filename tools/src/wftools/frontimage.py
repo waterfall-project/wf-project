@@ -58,6 +58,8 @@ SETTINGS = {
     "WATERFALL_FRONT_CLIENT_SECRET": "stand-in",
     "WATERFALL_REDIS_URL": "redis://:stand-in@redis:6379/0",
     "WATERFALL_METRICS_PORT": "9100",
+    # No public account, as an installation that names none: the variable is there, empty.
+    "WATERFALL_PUBLIC_ACCOUNT": "",
     "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY": "c3RhbmQtaW4ta2V5LW9mLXRoZS1hY3Rpb25zLTMyYnk=",
     # The root of the platform, which the check does not mount: the usual roots of the image.
     "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt",

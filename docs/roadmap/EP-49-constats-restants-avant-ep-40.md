@@ -67,7 +67,9 @@ ce qu'il touche est dans `main`.
   plateforme de service, surveillés ; #7550, une trace au lieu d'un message quand le fichier
   d'autorité TLS manque ; #7546, `chart / check (kind)` annulé par son délai une fois, surveillé ;
   #7547 et #7551, des envois et des tirages d'images sans nouvel essai, lus dans le code et non
-  observés — à un EPIC que l'auteur désignera ;
+  observés ; #7615, trois retouches relevées par la revue d'US-5710 ; #7616, de la spécification ;
+  #7617, du contrat, qui porte aussi le message à l'écran d'une lecture arrêtée, lu d'ici là dans
+  le journal du worker — à un EPIC que l'auteur désignera ;
 - les instabilités vues une fois — #6633, #6723, #7150, #7323, #7336 — et #6853, vue en local
   seulement : elles restent surveillées, sous la règle de `docs/dev/agents.md`, « Une instabilité
   de la file » ; revue une seconde fois, chacune se corrige dans l'EPIC qui la voit (décision de
@@ -444,6 +446,8 @@ module à elle.
 10. US-5690 et US-5700, les constats du 2026-12-26 dans la nuit : US-5700 après US-5650, et jamais
     avec US-5690, pour les fichiers du Compose.
 11. US-5710, le constat du 2026-12-27 : après US-5680, qui écrit la page du raccordement.
+12. US-5790, le délai du parcours de l'import des coûts réels, relevé par les essais d'`images.yml` du
+    2026-12-27 : en dernier, avant deux nouveaux essais.
 
 ### Décisions
 
@@ -817,7 +821,7 @@ avant de travailler, **afin de** ne pas perdre une mesure ni chercher une panne 
 
 ## US-5580 — La chaîne dit ce qu'elle a vu : résumé, entrées connues, familles
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7337, #7325, #7330, #7327, #6401, #6410, #7379, #7402, #6997, #7385, #7436, #7457, #7466, #7465, #7469, #7482, #7490, #7501, #7502, #7514, #7533, #7531, #7539 (entrée connue)
 - **opérations** : aucune
 - **issue** : #7349
@@ -1455,4 +1459,38 @@ désactive tous les comptes de l'annuaire, et la lecture suivante n'en réactive
 L'essai de la liaison, d'abord retenu, demande `manage-realm` au compte de service et ne voit pas
 une branche des personnes fausse : il est écarté.
 
+L'essai du lot est joué sur la plateforme de service, avec de vrais Keycloak et OpenLDAP, et non
+sur le Compose de production (décision de l'auteur du 2026-12-27) : les images et les réglages de
+production et la liaison en `ldaps` ne sont pas couverts.
+
 **Hors périmètre.** La règle de réactivation d'un compte désactivé, qui relève de la spécification.
+
+---
+
+## US-5790 — Le parcours de l'import des coûts réels a son propre délai, mesuré
+
+- **statut** : fini
+- **exigences** : aucune — le parcours garde ses citations
+- **opérations** : aucune
+- **issue** : #7623
+
+**En tant que** mainteneur, **je veux** que le parcours de l'import des coûts réels ait un délai
+global à sa mesure, **afin que** la chaîne de publication ne le coupe pas quand il est lent mais
+juste.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision de l'auteur du 2026-12-27) : `frontend/e2e/bounds.ts` porte le délai global de `service/actual-costs-import.spec.ts`, 180 s, un peu plus de deux fois le pire passage réussi, avec la mesure qui le justifie, et le parcours le prend à la place des 90 s de `test.slow()`.
+- propre à l'US : chaque attente du parcours garde sa borne ; rien d'autre ne change.
+
+**Notes de réalisation.** Au job `paths` d'`images.yml`, du 24 au 27 décembre 2026, le parcours a
+réussi neuf fois, relances comprises, en 53,5 s à 1,4 min (durées du rapporteur, fixtures
+comprises), et a été coupé deux fois à 90 s, sans qu'une attente ait dépassé sa borne, pendant la
+seconde extraction les deux fois : 51670141947 pendant l'attente de son analyse, et 52099966857
+pendant que son application était suivie dans la coquille. Quand un délai global est dépassé, la
+ligne que nomme le rapport peut être postérieure à la coupure, le corps du test continuant pendant
+le démontage : ici l'ouverture des coûts réels et le contrôle des derniers totaux. Le même commit
+que 52099966857 a passé en 1,4 min (52101152140). Dans la file, le parcours prend 42,7 à 57,2 s. Le
+tableau des passages est dans l'issue.
+
+**Hors périmètre.** La vitesse du parcours, et les délais des autres parcours.
