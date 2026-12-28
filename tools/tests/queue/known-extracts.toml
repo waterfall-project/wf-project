@@ -312,3 +312,9 @@ log = "known/7539-entry-viewport.log"
 job = "e2e / paths (2/5)"
 step = "Run make e2e"
 run = 52011633457
+
+[[extract]]
+log = "known/7663-checkout-fetch-cancelled.log"
+job = "changes"
+step = "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
+run = 52402387279
