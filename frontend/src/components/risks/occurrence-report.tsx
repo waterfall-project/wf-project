@@ -7,13 +7,11 @@
  * modifies, and the tasks it abandons, kept (`Differences`, in the marks `+`, `-`, `M` of the diff
  * of the grids); the tasks it completes and the earned value they bring at once; the completed
  * tasks it reopens and the earned value that falls back; the provision withdrawn from the remaining
- * to commit; the motives that refuse it, with which the declaration is not offered. A declaration
- * asked while no revision is in progress says it first creates one by copy
- * (`creates_current_revision`). The report does not tell an own estimate starting before the day
- * of the declaration, nor the tasks the engine redates (WF-RIS-0060-A, #4133, #4134). A report the
- * server cannot read in time — 503, the copy of a large project without a revision in progress
- * outlasting its bound — says to open a revision, recompose the own estimate in it, then ask again
- * (#5666).
+ * to commit; the motives that refuse it, with which the declaration is not offered. The report
+ * does not tell an own estimate starting before the day of the declaration, nor the tasks the
+ * engine redates (WF-RIS-0060-A, #4133, #4134). A report the server cannot read in time — 503, the
+ * copy of a large project without a revision in progress outlasting its bound — says to open a
+ * revision, recompose the own estimate in it, then ask again (#5666).
  *
  * The front computes nothing of the report: the differences are in the order received, and the
  * amounts are the ones the server rendered.
@@ -47,7 +45,6 @@ export function ReportBody({ report }: { readonly report: OccurrenceReport }) {
   const money = (amount: string) => formatMoney(amount, locale, currency);
   return (
     <div className="space-y-3">
-      {report.creates_current_revision ? <p role="note">{t("createsRevision")}</p> : null}
       <Differences differences={report.differences} marks />
       {completed.length === 0 && report.earned_value_added === undefined ? null : (
         <section aria-label={t("completedTitle")} className="space-y-1">

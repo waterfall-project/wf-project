@@ -139,13 +139,17 @@ describe("the tooltip of the header of a column", () => {
   });
 
   it("names the year of reference and the rate of inflation on the header of the amount re-estimated, from the revision [WF-IHM-0140-A]", async () => {
-    renderGrid("fr", { referenceYear: revision.reference_year, rate: revision.inflation_rate });
+    const { reference_year: referenceYear, inflation_rate: rate } = revision;
+    if (rate === undefined) {
+      throw new Error("the revision of the example keeps no rate of inflation");
+    }
+    renderGrid("fr", { referenceYear, rate });
     const header = screen.getByRole("columnheader", { name: /Montant réestimé/ });
     await userEvent.hover(header);
     const tooltip = await screen.findByRole("tooltip");
     // The witness: reference year 2026, inflation of 3 %.
-    expect(revision.reference_year).toBe(2026);
-    expect(revision.inflation_rate).toBe("0.03");
+    expect(referenceYear).toBe(2026);
+    expect(rate).toBe("0.03");
     expect(tooltip).toHaveTextContent(/année de référence \(2026\)/);
     expect(tooltip).toHaveTextContent(/taux d’inflation de la révision \(3\s%/);
     expect(header).toHaveAccessibleDescription(/2026.*3\s%/);

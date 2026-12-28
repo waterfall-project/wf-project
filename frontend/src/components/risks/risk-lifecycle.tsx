@@ -150,7 +150,6 @@ export function DeclareOccurrence({
       : declareRiskOccurrence(projectId, risk.risk_id, {
           mainStructureLockVersion: read.main_structure_lock_version,
           riskLockVersion: read.risk_lock_version,
-          createsCurrentRevision: read.creates_current_revision,
         });
   // The step stands apart from the command: the page read anew while it runs may list the command
   // available, and the step still leads to its confirmation.

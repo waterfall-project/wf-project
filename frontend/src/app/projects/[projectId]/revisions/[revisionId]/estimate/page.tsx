@@ -216,10 +216,11 @@ function EstimateHeader({
 /**
  * What corrects the amounts of the grid for inflation: the year of reference and the rate of
  * inflation the revision keeps (`Revision.reference_year`, `Revision.inflation_rate`), which the
- * reading context holds already (WF-IHM-0140); none without a revision.
+ * reading context holds already (WF-IHM-0140); none without a revision, nor for a reader the
+ * revision omits the rate for, who does not hold `project_settings.read`.
  */
 function inflationOf({ revision }: ProjectReading) {
-  return revision === undefined
+  return revision?.inflation_rate === undefined
     ? undefined
     : { referenceYear: revision.reference_year, rate: revision.inflation_rate };
 }

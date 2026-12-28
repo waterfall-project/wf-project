@@ -154,6 +154,17 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
     expect([inPricing?.editable, inPricing?.tasksEditable]).toEqual([true, true]);
   });
 
+  it("hands the grid the year and the rate of inflation of the revision, and neither when the revision omits the rate [US-5450]", async () => {
+    expect((await estimateFor("me"))?.inflation).toEqual({ referenceYear: 2026, rate: "0.03" });
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision_without_project_settings",
+    };
+    const grid = await estimateFor("me");
+    expect(grid).toBeDefined();
+    expect(grid?.inflation).toBeUndefined();
+  });
+
   it("reads the natures and the tree of the organisation for « Insérer une ligne » only where the estimate is entered, and hands them to its grid alone [US-3650]", async () => {
     const routes = () => server.clients.flatMap((client) => client.calls.map((call) => call.route));
     const readOnly = await estimateFor("me");

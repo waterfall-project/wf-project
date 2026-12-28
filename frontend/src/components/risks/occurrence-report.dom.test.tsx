@@ -75,7 +75,6 @@ describe("le compte rendu de la survenance", () => {
     shown({
       main_structure_lock_version: ABANDONED.main_structure_lock_version,
       risk_lock_version: ABANDONED.risk_lock_version,
-      creates_current_revision: false,
       differences: ABANDONED.differences,
       provision_amount: ABANDONED.provision_amount,
       refusals: [],
@@ -107,10 +106,5 @@ describe("le compte rendu de la survenance", () => {
     expect(screen.queryByText(/commence le/)).toBeNull();
     expect(screen.queryByText(/redat/i)).toBeNull();
     expect(screen.queryByText(/2026-03-02|2 mars 2026|02\/03\/2026/)).toBeNull();
-  });
-
-  it("dit que la survenance crée la révision en cours, quand elle n'en trouve pas [US-3140]", () => {
-    shown({ ...ABANDONED, creates_current_revision: true });
-    expect(screen.getByRole("note")).toHaveTextContent(/crée d’abord par copie/);
   });
 });
