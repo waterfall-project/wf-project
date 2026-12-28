@@ -6029,7 +6029,11 @@ code as `E2E_MEASURE_USERS`, the one the code reads; it always names `1`: only a
 measure), an account each, each in its own browser context,
 and the duration of `getMe` is recorded meanwhile, in the log of the API and by a client that asks
 for it every second, with an account of its own, without any role, which plays no journey and whose
-requests enter no step; its askings without an answer of success are counted (`lost`). The accounts are created by the preparation of the measure, through the
+requests enter no step; its askings without an answer of success are counted (`lost`), the cause of
+those left without any answer written in the log of the command, except an answer 401, which fails
+the pass and the measure: the token of the client, taken before each pass for the five minutes the
+realm gives it, has expired or is refused, and the askings after it would be lost in silence. The
+accounts are created by the preparation of the measure, through the
 operations of the contract, never by an `INSERT`: the administrator of the installation creates
 each account, gives its link and its roles « Manager » and « Chef de projet »; since the project
 managers of the witness have no password, it deactivates them while the first user, who holds the

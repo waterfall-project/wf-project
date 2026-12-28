@@ -1425,7 +1425,7 @@ mille objets avec ses branches.
 
 ## US-5470 — Les outils de mesure sont finis : cibles, sondes, tests et mineurs de revue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #3402, #3413, #3640, #3906, #5626
 - **opérations** : `getMe`
 - **issue** : #7561

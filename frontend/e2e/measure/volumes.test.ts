@@ -29,11 +29,14 @@ describe("the revisions of a project", () => {
     expect(markedOf(REVISIONS).map(({ revision_id: id }) => id)).toEqual(["earlier", "later"]);
   });
 
-  it("spreads a few revisions over the history, the first and the last among them [US-2970]", () => {
-    const history = Array.from({ length: 180 }, (_, index) => index);
-    expect(spread(history, 5)).toEqual([0, 45, 90, 134, 179]);
-    expect(spread([1, 2], 5)).toEqual([1, 2]);
-  });
+  it(
+    "spreads a few revisions over the history, the first and the last among them " + "[US-2970]",
+    () => {
+      const history = Array.from({ length: 180 }, (_, index) => index);
+      expect(spread(history, 5)).toEqual([0, 45, 90, 134, 179]);
+      expect(spread([1, 2], 5)).toEqual([1, 2]);
+    },
+  );
 
   it("reads the day of an instant as the contract writes a date [US-2970]", () => {
     expect(dayOf("2026-07-06T09:00:00Z")).toBe("2026-07-06");
@@ -70,20 +73,23 @@ describe("the indicators kept at a past date", () => {
     expect(asked).toHaveLength(6);
   });
 
-  it("leave out the revisions that kept none, refused 409, and fail when none kept any", async () => {
-    const api = {
-      timed: (path: string) =>
-        Promise.resolve({ seconds: 0.1, status: path.includes("2026-07-06") ? 409 : 200 }),
-    } as unknown as Caller;
-    const reads = await keptReads(api, "p", markedOf(REVISIONS), 2);
-    expect(reads.map(({ name }) => name)).toEqual(["indicators kept at 2026-09-07"]);
-    const refusing = {
-      timed: () => Promise.resolve({ seconds: 0, status: 409 }),
-    } as unknown as Caller;
-    await expect(keptReads(refusing, "p", markedOf(REVISIONS), 2)).rejects.toThrow(
-      "no revision of the project kept its indicators",
-    );
-  });
+  it(
+    "leave out the revisions that kept none, refused 409, " + "and fail when none kept any",
+    async () => {
+      const api = {
+        timed: (path: string) =>
+          Promise.resolve({ seconds: 0.1, status: path.includes("2026-07-06") ? 409 : 200 }),
+      } as unknown as Caller;
+      const reads = await keptReads(api, "p", markedOf(REVISIONS), 2);
+      expect(reads.map(({ name }) => name)).toEqual(["indicators kept at 2026-09-07"]);
+      const refusing = {
+        timed: () => Promise.resolve({ seconds: 0, status: 409 }),
+      } as unknown as Caller;
+      await expect(keptReads(refusing, "p", markedOf(REVISIONS), 2)).rejects.toThrow(
+        "no revision of the project kept its indicators",
+      );
+    },
+  );
 
   it("refuse a revision with no marking instant", async () => {
     const api = {} as unknown as Caller;

@@ -6102,7 +6102,10 @@ passe au code sous `E2E_MEASURE_USERS`, celle que celui-ci lit ; elle nomme touj
 utilisateur seul fait échouer la mesure), un compte chacun, chacun dans son contexte de navigateur, et la durée de `getMe` est relevée pendant ce temps, dans le journal de
 l'API et par un client qui la demande chaque seconde, avec un compte à lui, sans rôle, qui ne joue
 pas le parcours et dont les requêtes n'entrent dans aucune étape ; ses demandes sans réponse de
-succès sont comptées (`lost`). Les comptes sont créés par la préparation de
+succès sont comptées (`lost`), la cause de celles restées sans réponse écrite au journal de la
+commande, sauf une réponse 401, qui fait échouer le passage et la mesure : le jeton du client, pris
+avant chaque passage pour les cinq minutes que le royaume lui donne, a expiré ou est refusé, et les
+demandes suivantes seraient perdues en silence. Les comptes sont créés par la préparation de
 la mesure, par les opérations du contrat, jamais par un `INSERT` : l'administrateur de
 l'installation crée chaque compte, donne son lien et ses rôles « Manager » et « Chef de projet » ;
 puisque les chefs de projet du témoin n'ont pas de mot de passe, il les désactive le temps que le

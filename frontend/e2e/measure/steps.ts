@@ -38,13 +38,15 @@ import { type Browser, expect, type Locator, type Page, type Request } from "@pl
 
 import { ESTIMATE_SEARCH, ESTIMATE_SORT } from "../../bench/screens";
 import { banner } from "../banner";
-import { LOADED } from "../bounds";
+import { LOADED, WORKING } from "../bounds";
 import { pick } from "../check-menu";
 import { columnsOf, hideColumns, showColumns } from "../columns";
 import { scrollToPosition } from "../scroll";
 import { type Person, signIn } from "../service/realm";
 import { isServerAction } from "../server-action";
 import { armUsable, type Expected } from "./armed";
+import { writesHidden } from "./preference-write";
+import { rowOfLabel } from "./task-row";
 import {
   CLICKED,
   followRequests,
@@ -316,15 +318,18 @@ export async function targets({ page, requests }: Player, count: number): Promis
   const written = page.waitForResponse(
     (response) =>
       isServerAction(response.request()) &&
-      (response.request().postData() ?? "").includes("hidden_columns"),
+      writesHidden(response.request().postData(), "planning", "progress"),
     { timeout: LOADED },
   );
   await hideColumns(page, ["Avancement"]);
-  expect((await written).ok()).toBe(true);
+  await written;
   // Proof the preference is back: the planning read anew has no such column.
   await page.goto(address(PLANNING));
   await usableAt(page, PLANNING.grid, LOADED);
-  await expect(grid.getByRole("columnheader", { name: "Avancement" })).toHaveCount(0);
+  await expect(
+    grid.getByRole("columnheader", { name: "Avancement" }),
+    "the column hidden again was not kept by the preference of the planning",
+  ).toHaveCount(0);
   await settle(requests, LOADED);
   return found;
 }
@@ -481,7 +486,9 @@ async function gridsShown(page: Page): Promise<string> {
         `busy ${grid.getAttribute("aria-busy") ?? "?"}`,
         `first row ${first}`,
         `window ${innerWidth.toString()}x${innerHeight.toString()} scrolled ${scrollY.toString()}`,
-        `boxes top/bottom/left/right: header ${seen(grid.querySelector("thead th"))}, totals ${seen(grid.querySelector("tfoot td"))}, row 2 ${seen(grid.querySelector('tbody tr[aria-rowindex="2"] td'))}`,
+        `boxes top/bottom/left/right: header ${seen(grid.querySelector("thead th"))}, ` +
+          `totals ${seen(grid.querySelector("tfoot td"))}, ` +
+          `row 2 ${seen(grid.querySelector('tbody tr[aria-rowindex="2"] td'))}`,
         `drawn ${String(reached?.drawn(grid))}, hydrated ${String(reached?.hydrated(grid))}`,
         `marks ${performance
           .getEntriesByType("mark")
@@ -610,11 +617,10 @@ export async function journey(player: Player, target: Target, tag: string): Prom
       async () => {
         const at = await planningColumns(page);
         // The planning compared reads the union of the two structures, which may hold rows of the
-        // base above the task (one on the witness): the task is found near its position by its
-        // label entered, which the tag makes its own, and its row read where it is.
+        // base above the task: the task is found near its position by its label entered, which the
+        // tag makes its own, and its row read where it is.
         await scrollToPosition(planning, target.position);
-        const row = planning.getByRole("row").filter({ hasText: label });
-        await expect(row).toHaveCount(1);
+        const row = await rowOfLabel(planning, label, target.position, WORKING);
         const rowIndex = Number(await row.getAttribute("aria-rowindex"));
         const cells = row.getByRole("gridcell");
         const finish = (await cells.nth(at.finish).textContent()) ?? "";

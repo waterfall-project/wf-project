@@ -218,7 +218,8 @@ export function cacheOf(core: unknown): Cache {
   const sizes = read.extrapolation.map(({ subprojects }) => subprojects);
   if (sizes.some((size, index) => index > 0 && size <= (sizes[index - 1] ?? -Infinity))) {
     throw new Error(
-      "the cost of the cache: the rows of extrapolation are sorted by subprojects, strictly ascending, one row per size",
+      "the cost of the cache: the rows of extrapolation are sorted by subprojects, " +
+        "strictly ascending, one row per size",
     );
   }
   return read;
@@ -345,7 +346,8 @@ function noted(
 ): { note?: string } {
   const exceeded =
     served.median_s > line.objective
-      ? `Objective exceeded: ${inSeconds(served.median_s)} for ${String(line.objective)} s at the ` +
+      ? `Objective exceeded: ${inSeconds(served.median_s)} ` +
+        `for ${String(line.objective)} s at the ` +
         `median (worst ${inSeconds(served.worst_s)}, dispersion ${inSeconds(served.dispersion_s)}).`
       : "";
   const missed =
@@ -375,8 +377,10 @@ function withNote(cache: Cache, objective: number): Cache {
   return {
     ...cache,
     note:
-      `Objective exceeded by the entry of the cache: one scope read cold, ${inSeconds(cache.cold_cell_s)} ` +
-      `for ${String(objective)} s (one entry by scope, #3628); the calculation of one scope cold is ` +
+      "Objective exceeded by the entry of the cache: one scope read cold, " +
+      `${inSeconds(cache.cold_cell_s)} ` +
+      `for ${String(objective)} s (one entry by scope, #3628); ` +
+      "the calculation of one scope cold is " +
       `decided in ${COLD_CELL_ISSUE}.`,
   };
 }

@@ -104,7 +104,8 @@ export async function placeAndTasks(
   const volumeRefused = volumeFailures(volumes);
   if (volumeRefused.length > 0) {
     throw new Error(
-      `PRJ-001 does not have the volumes of §4.6.2 (${volumeRefused.join("; ")}): the witness is not loaded`,
+      `PRJ-001 does not have the volumes of §4.6.2 (${volumeRefused.join("; ")}):` +
+        " the witness is not loaded",
     );
   }
   const workPackage = items.find((node) => node.task?.work_package_id != null)?.task
@@ -121,7 +122,8 @@ export async function placeAndTasks(
     );
   if (workPackage == null || writable.length < count) {
     throw new Error(
-      `PRJ-001 has ${String(writable.length)} tasks to write in the second half of its planning, ${String(count)} wanted, and a lot: the witness is not loaded`,
+      `PRJ-001 has ${String(writable.length)} tasks to write in the second half of its` +
+        ` planning, ${String(count)} wanted, and a lot: the witness is not loaded`,
     );
   }
   const step = Math.floor(writable.length / count);
