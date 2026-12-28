@@ -26,6 +26,10 @@ the deadline fails with what the loading said, the loading is ended by the syste
 Neither a test nor the end of pytest waits for a loading that froze: the part of the chain fails,
 a test named, rather than being cancelled by the deadline of its job.
 
+In a part of the chain (``--shard``), no test starts before the loading has ended (``settled``): a
+runner has four processors, which the four processes of the tests and their sessions of PostgreSQL
+fill already. Beside them, the loading took twice its time alone (US-5370/L2, run 52331837346).
+
 The loader runs under a watcher of its own (``loading_watcher``), which holds the lock, writes
 how the loader ended (``exit``: its status, or minus the signal that ended it) and ends as it did: a
 test that waits reads there whether the loading failed, was ended at its deadline or was killed. The
@@ -98,7 +102,7 @@ _TAIL = 4000
 # 5.8 to 13 on 32 cores), 140, 155 and 166 seconds before it and 152, 165, 171 and 173 after it
 # (L1b included), within about 15 seconds of noise. The delays stay where they were; #4859 stays
 # open, put off to EP-40 (#5714).
-LOADING_TIMEOUT = 780
+LOADING_TIMEOUT = 600
 # The seconds the end of a run waits past the deadline, for the process that started the loading to
 # kill it, before it drops the template whatever still holds it.
 _GRACE = 60
@@ -282,6 +286,16 @@ def _awaited(template: Template, until: float) -> bool:
                 return True
     finally:
         os.close(descriptor)
+
+
+def settled(template: Template) -> None:
+    """Wait until the loading of the template, if one was started, ends or passes its deadline.
+
+    Whatever came of it: a loading that failed fails the tests on the witness, each when it asks
+    for the template (``built``), and lets the others run.
+    """
+    if (template.directory / _STARTED).exists():
+        _awaited(template, deadline_of(template))
 
 
 def _said(template: Template) -> str:

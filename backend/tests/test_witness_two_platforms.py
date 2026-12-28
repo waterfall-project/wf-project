@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 # assumes that two loadings at once do not slow each other down, which no run of the queue has
 # shown yet: to confirm with two runs of the queue. The first commit of the lot asked 1450 s
 # (the sum, the loadings one after the other); that is no longer the arrangement.
-LOADING_AGAIN_TIMEOUT = 1000
+LOADING_AGAIN_TIMEOUT = 800
 
 
 def _lines(database: Database) -> dict[int, dict[Any, dict[str, object]]]:

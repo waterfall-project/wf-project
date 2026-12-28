@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The template of the witness: a copy of its own for each test, a loading that fails or freezes.
 
-A detail of how the tests run (``witness_template``), which covers no requirement: none is cited.
+A detail of how the tests run (``witness_template``), which covers no requirement: none is cited,
+but US-5370 by the tests of the wait of a part of the chain.
 The loadings that fail, freeze or die are commands of a few lines in place of the loader, given the
 deadline of a test; only the deadline of the loader itself takes the real one.
 """
@@ -10,9 +11,11 @@ deadline of a test; only the deadline of the loader itself takes the real one.
 import signal
 import sys
 import time
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
+from conftest import pytest_runtestloop
 from loading_watcher import EXIT, NOT_STARTED
 from project_rows import unguarded
 from sqlalchemy import Engine, delete, func, select, text
@@ -28,6 +31,7 @@ from witness_template import (
     quoted,
     recorded,
     said_loaded,
+    settled,
     start,
     took,
 )
@@ -54,6 +58,8 @@ ALARMED = (
 )
 # A loader that ends at once, having loaded nothing.
 IDLE = (sys.executable, "-c", "")
+# A loader that lasts a second, then fails.
+LASTING = (sys.executable, "-c", "import time; time.sleep(1); raise SystemExit(1)")
 # A loader that says how long it took and that it wrote its records, then fails all the same.
 ENDED_THEN_FAILING = (
     sys.executable,
@@ -68,6 +74,16 @@ def planned() -> Iterator[Template]:
     template = Template.planned()
     yield template
     dropped(template, None)
+
+
+def session_of(template: Template, shard: str | None) -> pytest.Session:
+    """Give what the loop of the tests reads of a run: its part of the chain, its template."""
+
+    def getoption(name: str) -> str | None:
+        return shard if name == "shard" else None
+
+    config = SimpleNamespace(getoption=getoption, stash={TEMPLATE: template})
+    return cast("pytest.Session", SimpleNamespace(config=config))
 
 
 def server(address: str) -> Engine:
@@ -237,6 +253,41 @@ def test_a_loading_past_its_deadline_fails_the_test_that_waits_and_is_killed(
     assert time.monotonic() - began < 30
     assert loading.ended() == -signal.SIGKILL
     assert time.monotonic() - began < 30
+
+
+@pytest.mark.story("US-5370")
+def test_the_tests_of_a_part_of_the_chain_start_once_the_loading_has_ended(
+    planned: Template,
+) -> None:
+    """Under ``--shard`` the loop of the tests waits for the loading, which failed here, to end."""
+    loading = start(planned, LASTING)
+    assert loading is not None
+    pytest_runtestloop(session_of(planned, shard="1/7"))
+    assert (planned.directory / EXIT).read_text("utf-8") == "1"
+
+
+@pytest.mark.story("US-5370")
+def test_the_tests_start_beside_the_loading_outside_the_chain(planned: Template) -> None:
+    """Without ``--shard`` the loop does not wait for a loading that still runs."""
+    loading = start(planned, FROZEN, timeout=5)
+    assert loading is not None
+    pytest_runtestloop(session_of(planned, shard=None))
+    assert loading.process.poll() is None
+    assert loading.ended() == -signal.SIGKILL
+
+
+@pytest.mark.story("US-5370")
+def test_a_wait_for_the_loading_ends_at_its_deadline_and_without_one_at_once(
+    planned: Template,
+) -> None:
+    """Neither a part that loads no template nor a loading that freezes holds the tests."""
+    settled(planned)
+    assert not (planned.directory / "started").exists()
+    loading = start(planned, FROZEN, timeout=2)
+    assert loading is not None
+    settled(planned)
+    assert time.time() >= loading.deadline
+    assert loading.ended() == -signal.SIGKILL
 
 
 def test_the_loader_ends_itself_at_its_deadline(

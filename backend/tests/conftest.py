@@ -64,6 +64,7 @@ from witness_template import (
     cloned,
     dropped,
     finished,
+    settled,
     start,
     took,
 )
@@ -189,6 +190,18 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         and not config.option.collectonly
     ):
         start(config.stash[TEMPLATE])
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtestloop(session: pytest.Session) -> None:
+    """Hold the tests of a part of the chain (``--shard``) until the loading of the template ended.
+
+    Each process of pytest-xdist waits here, once it has collected, outside any test, whose timeout
+    does not count the wait. On a workstation, whose processors are many, the tests run beside the
+    loading. Returning nothing leaves the loop to pytest, or to pytest-xdist.
+    """
+    if session.config.getoption("shard") is not None:
+        settled(session.config.stash[TEMPLATE])
 
 
 @pytest.fixture(autouse=True)
