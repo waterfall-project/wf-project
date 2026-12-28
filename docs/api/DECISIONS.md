@@ -16184,6 +16184,10 @@ projet. C'est la règle de `Revision.snapshot` (#3493) : un lecteur du seul plan
 révisions et y lisait ce que le projet lui cachait. Compatible à la lecture : qui porte la
 permission les trouve toujours. Le service les omet par US-5450.
 
+*Précisé par US-5450b (#7637, #7638) : ce sont les deux champs que la permission garde, sur la
+révision comme sur le projet ; le taux d'inflation reste déductible d'autres lectures, et la
+probabilité de gain se lit par le portefeuille (ci-dessous).*
+
 **Les exemples.** `risk_without_current_revision`, un risque lu après l'abandon de la révision 102,
 et `risk_without_current_revision_refused`, le 409 unique des sept opérations ;
 `revision_without_project_settings`, la révision de référence lue par qui ne consulte que le
@@ -16199,6 +16203,41 @@ le service ouvre encore la révision et nomme encore `may_create_revision`.
 pour clients que le front et le service livrés avec lui ; une montée par US, qui faisait reprendre
 deux fois le client engendré et le faux back ; les deux champs rendus nuls, qui diraient une valeur
 absente là où la permission manque.
+
+### Le taux d'inflation reste déductible d'autres lectures (US-5450b, #7637)
+
+Décision de l'auteur du 2026-12-28 : la déduction est acceptée. Sans `project_settings.read`, le
+taux n'est rendu ni par le projet ni par une révision, mais des montants qu'il a projetés le
+trahissent. Sous `revisions.read`, `getRateUpdateProposal` rend dans `previous_amount` le taux que
+la révision en cours garde : quand la révision l'a projeté d'une année antérieure dont l'image d'une
+révision marquée (`snapshot`) donne le taux, leur rapport est, à l'arrondi près, (1 + le taux
+d'inflation) élevé à la puissance du nombre d'années qui les séparent. Sous `estimate.read`, les
+lignes de `compareRevisions` portent `base_amount`, avant inflation, à côté de `budgeted_amount` et
+de `reestimated_amount`, inflation comprise : leur rapport approche le taux. Motif : aucun rôle
+livré ne porte `revisions.read` ou `estimate.read` sans `project_settings.read`, et fermer ces
+chemins changerait le contrat. Écartée : demander aussi `project_settings.read` pour lire la
+proposition. Ni le contrat ni le code ne changent. Les mêmes montants se lisent aussi sous
+`planning.read` ou `remaining.read` seul, ce que la décision ne couvre pas et que #7646 laisse à
+trancher.
+
+### Le portefeuille rend la probabilité de gain sans `project_settings.read` (US-5450b, #7638)
+
+Décision de l'auteur du 2026-12-28 : la lecture est voulue. `getPortfolioProjects` rend
+`PortfolioProjectRow.win_probability`, filtre la liste sur elle (`win_probability_min`,
+`win_probability_max`) et la trie (`sort_by`), sous `portfolio_projects.read` seul. Motif : le
+portefeuille pondère par cette probabilité. Écarté : omettre le champ sans
+`project_settings.read`, filtre et tri compris. Ni le contrat ni le code ne changent.
+
+### Renommer un risque n'attend pas la tâche de fond qu'il fait échouer (US-5450b, #7629)
+
+Décision de l'auteur du 2026-12-28 : l'échec de la tâche est assumé. `updateRisk` ne juge pas les
+tâches de fond du projet. Une modification de l'identité d'un risque — un renommage comme les
+autres — faite pendant que sa survenance confirmée attend dans la file avance
+`Risk.lock_version` : le worker, qui rejuge les compteurs lus, fait échouer la tâche en 412
+(`STALE_LOCK_VERSION`), rien n'est écrit, et l'utilisateur la relance. Le 409 d'`updateRisk` ne
+nomme pas `no_background_task_running` : l'identité est une donnée du projet, qui n'attend pas la
+fin d'un traitement. Écarté : refuser le renommage tant qu'une tâche de fond court sur le projet,
+le 409 nommant alors la condition. Ni le contrat ni le code ne changent.
 
 ## Organisation des fichiers
 
