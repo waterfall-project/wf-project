@@ -61,6 +61,7 @@ from waterfall.core.revisions.interface import (
     MergePart,
     StructureMerging,
     aimed_structure,
+    current_revision,
     merge_parts,
     own_estimate_lacks,
     structure_facts,
@@ -75,6 +76,7 @@ from waterfall.core.risks.commands import (
 from waterfall.core.risks.declaring import refuse
 from waterfall.core.risks.reading import Found, read_found
 from waterfall.core.risks.tables import RiskEvaluation
+from waterfall.platform.errors import NotFoundError
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping
@@ -136,19 +138,36 @@ def judge_project(session: Session, project_id: UUID, besides: UUID | None = Non
     return facts.current_revision_id
 
 
-def judge_risk(session: Session, project_id: UUID, risk_id: UUID) -> Found:
+def _judge_still_current(session: Session, project_id: UUID, revision_id: UUID) -> None:
+    """Refuse (409 ``current_revision_exists``) once the revision judged is no longer the current one.
+
+    A read takes no lock: the revision may be marked or abandoned between two of its statements,
+    and a marked one is still read by its identifier.
+    """
+    if current_revision(session, project_id) != revision_id:
+        raise refuse(CURRENT_REVISION_EXISTS)
+
+
+def judge_risk(session: Session, project_id: UUID, risk_id: UUID, revision_id: UUID) -> Found:
     """Read the risk (404) and refuse the occurrence by the first condition of the risk it lacks.
 
     After those of the project (``judge_project``): a risk that is not identified
     (``risk_identified``), and last the state of its own estimate (``own_estimate_whole``,
-    ``own_estimate_up_to_date``). Give the risk read in the current revision.
+    ``own_estimate_up_to_date``). Give the risk read in the revision ``judge_project`` gave, and
+    refuse as it does when that one is no longer current once read, before any condition of the risk.
 
     It does not judge the quality of the requester: ``kind`` is fixed to ``PROJECT_MANAGER`` for
     that reason. The report, a read open to a participant, passes here as well; the quality is
     judged by ``submit_occurrence_task``, under the lock, for the confirmation alone (WF-PRJ-0060).
     """
-    found = read_found(session, project_id, risk_id, None)
+    try:
+        found = read_found(session, project_id, risk_id, revision_id)
+    except NotFoundError:
+        # An abandoned revision takes its evaluations with it: the revision lacking is named first.
+        _judge_still_current(session, project_id, revision_id)
+        raise
     own = own_estimate_lacks(session, project_id, found.evaluation.structure_id)
+    _judge_still_current(session, project_id, revision_id)
     standing = RiskStanding(
         state_named(found.evaluation.state),
         cited=False,
@@ -193,10 +212,11 @@ def report_occurrence(
     ``act`` the reader and the instant of the read: the merge completes on its day, in the time
     zone of the installation, the tasks the own estimate abandons. Judged in the current revision,
     whose counters it gives; a project without one is refused as its facts are read (409
-    ``current_revision_exists``), no lock asked and nothing copied (#5666).
+    ``current_revision_exists``), no lock asked and nothing copied (#5666). So is one whose revision
+    is marked or abandoned while it is read: the revision is judged again once all is computed.
     """
-    judge_project(session, project_id)
-    found = judge_risk(session, project_id, risk_id)
+    revision_id = judge_project(session, project_id)
+    found = judge_risk(session, project_id, risk_id, revision_id)
     evaluation = found.evaluation
     main = aimed_structure(session, project_id, evaluation.revision_id, None)
     if evaluation.provision_node_id is None or main is None:
@@ -205,6 +225,7 @@ def report_occurrence(
     main_counter = structure_facts(session, project_id, main, lock=False).lock_version
     risk_counter = found.risk.lock_version
     judged = judge_occurrence(session, evaluation, main, act)
+    _judge_still_current(session, project_id, revision_id)
     return OccurrenceReport(
         main_structure_lock_version=main_counter,
         risk_lock_version=risk_counter,

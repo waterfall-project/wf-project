@@ -184,9 +184,8 @@ def submit_occurrence_task(
     judge_project(session, project_id)
     lock_project(session, project_id)
     require_project_manager(session, project_id, viewer)
-    judge_project(session, project_id)
-    found = judge_risk(session, project_id, request.risk_id)
-    revision_id = found.evaluation.revision_id
+    revision_id = judge_project(session, project_id)
+    found = judge_risk(session, project_id, request.risk_id, revision_id)
     risk, _, _, main_counter = _locked(session, project_id, request.risk_id, revision_id)
     _judge_counters(request, main_counter, risk)
     return submit(session, queue, "risk_occurrence", act.author, request.payload())

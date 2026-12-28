@@ -31,6 +31,7 @@ from statements_support import heard
 from support import ContractClient, nowhere
 
 import waterfall.core.risks
+import waterfall.core.risks.occurring as occurring_module
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.access_roles.predefined import PROJECT_MANAGER
@@ -38,7 +39,14 @@ from waterfall.core.cost_settings.records import NATURES_LOCK
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.projects.tables import Project
 from waterfall.core.resource_settings.interface.readiness import REFERENCE_LOCK
-from waterfall.core.revisions.interface import RevisionToAbandon, abandon_revision, mark_revision
+from waterfall.core.revisions.interface import (
+    RevisionToAbandon,
+    abandon_revision,
+    create_revision,
+    mark_revision,
+    open_revision_by_task,
+    request_revision,
+)
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReview
 from waterfall.platform.audit import Act
@@ -65,6 +73,8 @@ REFUSED = (409, "STATE_FORBIDS_OPERATION", {"missing_condition": CURRENT})
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "api"
 # The clauses and the functions by which a statement asks for a lock.
 LOCKING = ("for update", "for share", "for no key update", "for key share", "pg_advisory")
+# What opens a revision: in the request, by queueing a task, within a task.
+OPENINGS = (create_revision, request_revision, open_revision_by_task)
 
 
 @dataclass(frozen=True)
@@ -302,25 +312,61 @@ def test_a_revision_closed_while_the_entry_waits_has_it_refused_by_the_same_cond
         holder.execute(select(Project.id).with_for_update())
         asking = start(lambda: operation(held))
         waiting_for_a_lock(stage, holder)
-        with logging_context(correlation_id="closing"), Session(bind=holder) as session:
-            revision_id = UUID(ready.revision["revision_id"])
-            if abandoned:
-                counter = session.get_one(Revision, revision_id).lock_version
-                abandon_revision(
-                    session,
-                    ready.project.project_id,
-                    RevisionToAbandon(revision_id, counter),
-                    Act(stage.manager.user_id, utc_now()),
-                    Viewer(stage.manager.user_id, PROJECT_MANAGER),
-                )
-            else:
-                mark_revision(session, revision_id, "v2.0", None, Act(None, utc_now()))
+        with Session(bind=holder) as session:
+            close(session, ready, abandoned=abandoned)
             session.commit()
         holder.commit()
     assert refusal(asking.result(timeout=30)) == REFUSED
-    with stage.database.transaction() as session:
-        left = list(session.scalars(select(Revision.status)))
-    assert left == (["marked"] if abandoned else ["marked", "marked"])
+    assert statuses(ready) == (["marked"] if abandoned else ["marked", "marked"])
+
+
+def close(session: Session, ready: Occurring, *, abandoned: bool) -> None:
+    """Abandon or mark the current revision, in the transaction of ``session``."""
+    stage = ready.project.stage
+    revision_id = UUID(ready.revision["revision_id"])
+    with logging_context(correlation_id="closing"):
+        if abandoned:
+            counter = session.get_one(Revision, revision_id).lock_version
+            abandon_revision(
+                session,
+                ready.project.project_id,
+                RevisionToAbandon(revision_id, counter),
+                Act(stage.manager.user_id, utc_now()),
+                Viewer(stage.manager.user_id, PROJECT_MANAGER),
+            )
+        else:
+            mark_revision(session, revision_id, "v2.0", None, Act(None, utc_now()))
+
+
+def statuses(ready: Occurring) -> list[str]:
+    """Read the status of every revision of the project."""
+    with ready.project.stage.database.transaction() as session:
+        return list(session.scalars(select(Revision.status)))
+
+
+@pytest.mark.requirement("WF-RIS-0060-A")
+@pytest.mark.story("US-5440")
+@pytest.mark.parametrize("abandoned", [False, True], ids=["marked", "abandoned"])
+@pytest.mark.parametrize("step", ["read_found", "judge_occurrence"])
+def test_a_revision_closed_while_the_report_is_read_has_it_refused_by_the_same_condition(
+    ready: Occurring, monkeypatch: pytest.MonkeyPatch, step: str, *, abandoned: bool
+) -> None:
+    # The report takes no lock: the revision marked or abandoned between the judgement of the
+    # project and the read of the risk, or once the merge is computed, the report names the
+    # revision the project lacks since, never a report of a marked revision.
+    original = getattr(occurring_module, step)
+
+    def interposed(*args: Any) -> Any:
+        # Closed before the risk is read; after the merge, which reads the rows of the revision.
+        result = None if step == "read_found" else original(*args)
+        with ready.project.stage.database.transaction() as session:
+            close(session, ready, abandoned=abandoned)
+        return original(*args) if step == "read_found" else result
+
+    held = asked(ready)
+    monkeypatch.setattr(occurring_module, step, interposed)
+    assert refusal(held.report()) == REFUSED
+    assert statuses(ready) == (["marked"] if abandoned else ["marked", "marked"])
 
 
 @pytest.mark.requirement("WF-RIS-0020-A")
@@ -374,14 +420,15 @@ def test_the_commands_of_a_risk_say_it_beforehand_as_the_example_of_the_contract
 @pytest.mark.story("US-5440")
 def test_no_module_of_the_risks_calls_the_creation_of_a_revision() -> None:
     # « Aucune opération d'un risque n'appelle plus la création d'une révision dans la requête »:
-    # neither ``create_revision`` nor what opens one within a task is named by the module.
+    # neither ``create_revision``, nor what queues the opening of one, nor what opens one within a
+    # task is named by the module.
     (root,) = waterfall.core.risks.__path__
     sources = sorted(Path(root).rglob("*.py"))
     assert sources
     naming = [
         path.name
         for path in sources
-        for name in ("create_revision", "open_revision_by_task", "request_opening")
+        for name in (each.__name__ for each in OPENINGS)
         if name in path.read_text(encoding="utf-8")
     ]
     assert naming == []
