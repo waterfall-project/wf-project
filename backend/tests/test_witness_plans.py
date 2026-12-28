@@ -3,9 +3,9 @@
 """[US-5370] The loading of the witness plans the guard of the lines anew as its partitions grow.
 
 PostgreSQL keeps the plan of the guard ``estimate_line_refuse_marked_change`` for the session:
-taken on a partition of ``node`` of a few rows, it reads the partition whole, and still does once it
-holds thousands (``waterfall.witness.plans``). What is counted here is the rows of the partition read
-one after the other, which PostgreSQL gives: no duration.
+taken on a partition of ``node`` of a few rows, it reads the partition whole, and still does once
+it holds thousands (``waterfall.witness.plans``). What is counted here is the rows of the partition
+read one after the other, which PostgreSQL gives: no duration.
 """
 
 from typing import TYPE_CHECKING

@@ -17,7 +17,7 @@ on the engine of the loading of the witness alone, never on that of the service,
 the loading is measured without it.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from sqlalchemy import event
 
@@ -28,13 +28,13 @@ if TYPE_CHECKING:
 _UPDATE_OF_LINES = "UPDATE estimate_line "
 
 
-def _discard(
-    connection: Connection, _cursor: Any, statement: str, _given: Any, _context: Any, many: bool
-) -> None:
-    """Drop the plans the session keeps, before a batch of updates of lines."""
-    if many and statement.startswith(_UPDATE_OF_LINES):
-        with connection.connection.cursor() as cursor:
-            cursor.execute("DISCARD PLANS")
+def _discard(connection: Connection, _cursor: object, statement: str, *rest: object) -> None:
+    """Drop the plans the session keeps, before a batch of updates of lines.
+
+    The listener's last argument tells a batch (``executemany``) from a statement alone.
+    """
+    if rest[-1] and statement.startswith(_UPDATE_OF_LINES):
+        connection.exec_driver_sql("DISCARD PLANS")
 
 
 def replan_guard_of_lines(engine: Engine) -> None:
