@@ -3,14 +3,16 @@
 """Tests of the reference of the measures of the grids (US-2210)."""
 
 import json
-from typing import TYPE_CHECKING, Any
+import os
+import subprocess
+from pathlib import Path
+from typing import Any
 
 import pytest
 
 from wftools import measurereference
 
-if TYPE_CHECKING:
-    from pathlib import Path
+REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 def _step(next_ms: float, browser_ms: float) -> dict[str, Any]:
@@ -76,3 +78,59 @@ def test_a_step_without_its_medians_is_refused_readably() -> None:
     steps = {"planning.by-address": {}, "estimate.from-planning": _step(1, 1)}
     with pytest.raises(SystemExit, match="lacks its medians"):
         measurereference.assemble(CORE, {"levels": [{"users": 1, "steps": steps}]}, COMMIT)
+
+
+@pytest.mark.story("US-5470")
+@pytest.mark.parametrize("taken_at", [None, "", 1])
+def test_a_report_without_taken_at_is_refused_and_writes_nothing(
+    tmp_path: Path, taken_at: object
+) -> None:
+    journey: dict[str, object] = {k: v for k, v in JOURNEY.items() if k != "taken_at"}
+    if taken_at is not None:
+        journey["taken_at"] = taken_at
+    core_file, journey_file = tmp_path / "core.json", tmp_path / "journey.json"
+    output = tmp_path / "reference.json"
+    core_file.write_text(json.dumps(CORE), encoding="utf-8")
+    journey_file.write_text(json.dumps(journey), encoding="utf-8")
+    with pytest.raises(SystemExit, match="has no taken_at"):
+        measurereference.main([str(core_file), str(journey_file), str(output), "--commit", COMMIT])
+    assert not output.exists()
+
+
+@pytest.mark.story("US-5470")
+def test_a_reference_without_the_commit_measured_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as refused:
+        measurereference.main(["core.json", "journey.json", str(tmp_path / "reference.json")])
+    assert refused.value.code == 2
+    assert "required: --commit" in capsys.readouterr().err
+
+
+def _plan(*variables: str) -> subprocess.CompletedProcess[str]:
+    """Return what make would run for measure-reference, given these variables alone."""
+    outer = ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MEASURED_COMMIT", "CORE", "JOURNEY")
+    environment = {name: value for name, value in os.environ.items() if name not in outer}
+    return subprocess.run(
+        ["make", "--dry-run", "measure-reference", "CORE=c.json", "JOURNEY=j.json", *variables],
+        cwd=REPOSITORY,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.story("US-5470")
+def test_make_refuses_to_assemble_a_reference_without_the_commit_measured() -> None:
+    done = _plan()
+    assert done.returncode != 0
+    assert "measure-reference needs MEASURED_COMMIT=" in done.stderr
+
+
+@pytest.mark.story("US-5470")
+def test_make_passes_the_commit_given_and_deduces_none() -> None:
+    done = _plan(f"MEASURED_COMMIT={COMMIT}")
+    assert done.returncode == 0, done.stderr
+    assert f'--commit "{COMMIT}"' in done.stdout
+    assert "merge-base" not in done.stdout
