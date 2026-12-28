@@ -16167,7 +16167,8 @@ révision (`createRevision`), puis saisit.
 - **`creates_current_revision` quitte `RiskOccurrenceReport` et `RiskOccurrence`** : le compte rendu
   est toujours celui de la révision en cours. La confirmation ne porte que les deux compteurs ; la
   révision en cours disparue depuis la lecture, elle est refusée par le 409 de la condition ;
-  abandonnée puis rouverte, par le 412, l'abandon avançant `Risk.lock_version`. Le champ de
+  abandonnée puis rouverte, par le 412, l'abandon avançant `Risk.lock_version` — ou, le devis propre
+  élagué dans la révision rouverte, par le 409 `own_estimate_whole`, avant le 412. Le champ de
   `StructureMergeReport` et de sa confirmation reste.
 
 Ce que cette section remplace : H-02 (#1782), pour le seul cas d'un projet sans révision en cours,
@@ -16206,19 +16207,27 @@ absente là où la permission manque.
 
 ### Le taux d'inflation reste déductible d'autres lectures (US-5450b, #7637)
 
-Décision de l'auteur du 2026-12-28 : la déduction est acceptée. Sans `project_settings.read`, le
-taux n'est rendu ni par le projet ni par une révision, mais des montants qu'il a projetés le
-trahissent. Sous `revisions.read`, `getRateUpdateProposal` rend dans `previous_amount` le taux que
-la révision en cours garde : quand la révision l'a projeté d'une année antérieure dont l'image d'une
-révision marquée (`snapshot`) donne le taux, leur rapport est, à l'arrondi près, (1 + le taux
-d'inflation) élevé à la puissance du nombre d'années qui les séparent. Sous `estimate.read`, les
-lignes de `compareRevisions` portent `base_amount`, avant inflation, à côté de `budgeted_amount` et
-de `reestimated_amount`, inflation comprise : leur rapport approche le taux. Motif : aucun rôle
-livré ne porte `revisions.read` ou `estimate.read` sans `project_settings.read`, et fermer ces
-chemins changerait le contrat. Écartée : demander aussi `project_settings.read` pour lire la
-proposition. Ni le contrat ni le code ne changent. Les mêmes montants se lisent aussi sous
-`planning.read` ou `remaining.read` seul, ce que la décision ne couvre pas et que #7646 laisse à
-trancher.
+Décision de l'auteur du 2026-12-28 (#7637, étendue par #7646 et #7647) : la déduction est
+acceptée. `project_settings.read` garde la lecture directe du taux, sur le projet comme sur une
+révision, non sa déduction par qui lit des montants qu'il a projetés.
+
+- **Sous `revisions.read`**, `getRateUpdateProposal` rend dans `previous_amount` le taux que la
+  révision en cours garde : quand la révision l'a projeté d'une année antérieure dont l'image d'une
+  révision marquée (`snapshot`) donne le taux, leur rapport est, à l'arrondi près, (1 + le taux
+  d'inflation) élevé à la puissance du nombre d'années qui les séparent.
+- **Par tout lecteur de grille** : `listNodes` sous `planning.read`, `compareRevisions`, contre une
+  révision marquée, sous `planning.read`, `estimate.read` ou `remaining.read`. Leurs lignes portent
+  `base_amount`, avant inflation, à côté de `reestimated_amount`, inflation comprise : hors ligne
+  de provision, jamais projetée, leur rapport approche, à l'arrondi près, le facteur d'inflation et
+  non le taux, soit (1 + le taux d'inflation) élevé à la puissance du nombre d'années écoulées
+  depuis l'année de référence (1 jusqu'à elle), moyenné sur les années que la ligne couvre.
+  `budgeted_amount` égale `reestimated_amount` tant qu'aucune référence n'est désignée ; ensuite,
+  il vient de la référence et ne se rapporte plus forcément à `base_amount`.
+
+Motif : aucun rôle livré ne porte `revisions.read`, `planning.read`, `estimate.read` ou
+`remaining.read` sans `project_settings.read`, et fermer ces chemins changerait le contrat.
+Écartée : demander aussi `project_settings.read` pour lire la proposition. Ni le contrat ni le
+code ne changent.
 
 ### Le portefeuille rend la probabilité de gain sans `project_settings.read` (US-5450b, #7638)
 

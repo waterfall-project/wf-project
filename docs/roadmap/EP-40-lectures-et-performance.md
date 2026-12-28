@@ -1768,7 +1768,7 @@ fusion passent par cette copie : le lot remesure sur le code d'EP-49 avant de ve
 
 ## US-5800 — Les décisions du contrat disent tout ce qui laisse déduire le taux d'inflation
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7646, #7647, #7644
 - **opérations** : aucune
 - **issue** : #7650
