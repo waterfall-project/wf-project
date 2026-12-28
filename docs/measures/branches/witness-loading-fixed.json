@@ -130,6 +130,12 @@
     "pytest": 2505,
     "tests": "10022 passed, 3 skipped, none failed"
   },
+  "check_back_again": {
+    "what": "the same tests, within make check BASE=origin/epic/EP-40 on 2026-12-28 in the afternoon, beside the checks of two other worktrees; the load read once, at 16:19: 16.4",
+    "loading": 140,
+    "pytest": 2607,
+    "tests": "10022 passed, 3 skipped, none failed"
+  },
   "two_platforms_alone": {
     "what": "test_witness_two_platforms.py alone, after the correction, 32 cores, exclusive mode, its loading beside that of the template",
     "test": 115,

@@ -946,7 +946,8 @@ Trois passages alternés par case, en secondes, la médiane en gras, poste en mo
 
 `make check-back` entier passe sur le poste, le 2026-12-28 à 15 h 03 : 10 022 tests passés, 3 sautés,
 aucune erreur de préparation du témoin, le gabarit chargé en 123 s (574 s le 2026-12-19), 42 min 33 s
-en tout, une charge de 4 à 14 sur 32 cœurs, un autre livreur à côté. `test_witness_two_platforms.py`
+en tout, une charge de 4 à 14 sur 32 cœurs, un autre livreur à côté ; rejoué par `make check`,
+sous une charge de 16, 140 s et aucun échec. `test_witness_two_platforms.py`
 seul : 115 s, le gabarit chargé à côté en 109 s. Le témoin est le même : aucun fichier de
 `fixtures/` ne change, `make mock-data-up-to-date` et les tests `test_witness*.py` passent.
 
