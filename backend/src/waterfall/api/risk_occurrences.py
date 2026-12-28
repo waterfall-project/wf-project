@@ -45,7 +45,7 @@ def get_risk_occurrence_report(
 ) -> RiskOccurrenceReport:
     """Tell what the occurrence of an identified risk would do to the main structure."""
     act = Act(actor.user_id, utc_now())
-    report = occurrence_report(session, project_id, risk_id, viewer_of(actor), act)
+    report = occurrence_report(session, project_id, risk_id, act)
     return RiskOccurrenceReport.model_validate(
         {
             "main_structure_lock_version": report.main_structure_lock_version,

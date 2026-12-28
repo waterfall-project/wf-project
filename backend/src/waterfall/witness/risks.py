@@ -240,7 +240,7 @@ def declare(session: Session, risks: Risks, write: RiskDeclared, made: RiskWrite
     load = RiskLoad(
         entry, risk.risk_id, structure_id, risk.provision_lineage_id, risk.named_in(number)
     )
-    load_risk(session, project_id, load, made.writer, made.manager)
+    load_risk(session, project_id, load, made.writer)
     enter_estimate(session, risk, made)
 
 

@@ -3,10 +3,11 @@
 """The reviews of a risk, the changes of its state and its deletion (WF-RIS-0020).
 
 ``reviewRisk``, ``listRiskReviews`` and ``deleteRisk`` (US-2590/L1), under ``risks.read`` and
-``risks.write``. The review and the deletion are entries of the current revision, which they create
-when the project has none; the review answers the risk as it leaves it, dated of the day; the
-deletion answers 204, the risk deleted with its own estimate and its provision line. The reviews
-are read, the most recent first, in the revision named or the one the risks are read in.
+``risks.write``. The review and the deletion are entries of the current revision, refused on a
+project that has none (409 ``current_revision_exists``, #7609); the review answers the risk as it
+leaves it, dated of the day; the deletion answers 204, the risk deleted with its own estimate and
+its provision line. The reviews are read, the most recent first, in the revision named or the one
+the risks are read in.
 
 Registered by the application from US-2550/L1; served by US-2590/L1.
 """
@@ -83,7 +84,7 @@ def post_risk_review(
     entering: Entering,
     session: Transaction,
 ) -> Risk:
-    """Review a risk in the current revision, created if the project has none, dated today."""
+    """Review a risk in the current revision, dated today."""
     entry = RiskReviewEntry(
         risk_id,
         Decimal(body.probability.root.root),
@@ -110,5 +111,5 @@ def delete_a_risk(
 ) -> Response:
     """Delete a risk no marked revision cites, with its own estimate and its provision line."""
     deletion = RiskDeletion(risk_id, lock_version)
-    delete_risk(session, project_id, deletion, entering.writer, entering.viewer)
+    delete_risk(session, project_id, deletion, entering.writer)
     return Response(status_code=204)

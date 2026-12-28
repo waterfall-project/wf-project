@@ -22,7 +22,7 @@ from costs_support import cost, load_import
 from estimate_support import Costing, costing
 from nodes_support import mark, refusal, set_progress
 from planning_support import insert_task
-from projects_support import PROJECTS, Scene, contribute, person, put_in_state
+from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
 from risks_support import (
     MAKING,
@@ -38,9 +38,7 @@ from risks_support import (
     waiting_for_a_lock,
 )
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.exc import DBAPIError
 
-from waterfall.core.access_roles.predefined import PROJECT_MANAGER
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
     CostTypeDraft,
@@ -51,9 +49,6 @@ from waterfall.core.cost_settings.interface import (
 from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.tables import Node
-from waterfall.core.projects.tables import Project
-from waterfall.core.resource_settings.interface.readiness import REFERENCE_LOCK
-from waterfall.core.revisions.tables import Revision
 from waterfall.core.risks.tables import Risk, RiskEvaluation
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -381,58 +376,29 @@ def test_a_stale_counter_an_unknown_risk_and_the_designations_are_refused_nothin
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
-def test_a_provision_that_would_create_the_revision_is_refused_to_who_may_not_create_one(
-    risks: Risks, project: Costed, database: Database, realm: TestRealm
+def test_the_provision_is_the_revisions_and_its_abandonment_brings_the_risk_back(
+    risks: Risks, project: Costed
 ) -> None:
-    stage = project.stage
+    # An entry of the revision opened after the marking, that the abandonment of that revision
+    # reverts (WF-RIS-0020): the line is back under the study.
     risk = risks.declared_costed()
-    mark(stage, {"revision_id": str(project.revision_id)})
-    entering = person(
-        database,
-        realm,
-        *(each for each in PROJECT_MANAGER if each != "revisions.write"),
-        name="Léa",
+    mark(project.stage, {"revision_id": str(project.revision_id)})
+    current = risks.revision()
+    held = risks.api.get(
+        f"{risks.base}/revisions/{current['revision_id']}/structures", headers=risks.headers
+    ).json()
+    main = next(each["structure_id"] for each in held if each["kind"] == "main")
+    path = f"{risks.base}/revisions/{current['revision_id']}/structures/{main}/nodes"
+    making = next(
+        each["node_id"]
+        for each in risks.api.get(path, headers=risks.headers).json()["items"]
+        if each["task"] and each["task"]["label"] == MAKING
     )
-    contribute(database, stage.project["project_id"], entering, "contributor")
-    read = risks.risk(risk)
-    commands = {each["command"] for each in read["available_commands"]}
-    assert "update_provision" in commands
-    refused_by(risks.provision(read, entering, provision_task_id=None), "may_create_revision")
-    with stage.database.transaction() as session:
-        drafts = session.scalar(
-            select(func.count()).where(
-                Revision.project_id == project.project_id, Revision.status == "draft"
-            )
-        )
-    assert drafts == 0
-
-
-@pytest.mark.requirement("WF-RIS-0010-A")
-def test_the_provision_creates_the_revision_and_its_abandonment_brings_the_risk_back(
-    api: ContractClient, risks: Risks, project: Costed
-) -> None:
-    # An entry of the revision, created by copy of the last marked one when the project has none,
-    # that the abandonment of that revision reverts (WF-RIS-0020): the line is back under the study.
-    stage = project.stage
-    risk = risks.declared_costed()
-    mark(stage, {"revision_id": str(project.revision_id)})
-    changed = risks.provisioned(risk, provision_task_id=str(project.tasks[MAKING]))
-    assert changed["provision_task"]["label"] == MAKING
-    assert changed["provision_task"]["node_id"] != str(project.tasks[MAKING])
-    with stage.database.transaction() as session:
-        current = session.scalars(
-            select(Revision).where(
-                Revision.project_id == project.project_id, Revision.status == "draft"
-            )
-        ).one()
+    changed = risks.provisioned(risks.risk(risk), provision_task_id=making)
+    assert changed["provision_task"] == {"node_id": making, "label": MAKING}
     marked = risks.risk(risk, project.revision_id)
     assert marked["provision_task"]["label"] == STUDY
-    path = f"{PROJECTS}/{project.project_id}/revisions/{current.id}"
-    held = api.get(path, headers=stage.manager.headers).json()
-    answer = api.delete(
-        path, headers=stage.manager.headers, params={"lock_version": held["lock_version"]}
-    )
-    assert answer.status_code == 204, answer.text
+    risks.abandon(current)
     back = risks.risk(risk)
     assert back["provision_task"] == marked["provision_task"]
     assert back["lock_version"] > changed["lock_version"]
@@ -544,40 +510,7 @@ def test_a_write_of_the_own_estimate_takes_the_main_structure_before_the_risk(
     assert risks.risk(risk)["lock_version"] > risk["lock_version"]
 
 
-def project_lock_held(stage: Scene, project_id: UUID) -> bool:
-    """Tell whether another transaction holds the lock of a project (``FOR UPDATE NOWAIT``)."""
-    with stage.owner.connect() as connection:
-        try:
-            connection.execute(
-                select(Project.id).where(Project.id == project_id).with_for_update(nowait=True)
-            )
-        except DBAPIError:
-            return True
-        return False
-
-
-@pytest.mark.requirement("WF-RIS-0010-A")
-def test_a_provision_that_would_create_the_revision_waits_for_the_reference_before_the_project(
-    risks: Risks, project: Costed
-) -> None:
-    # The order of every opening: the reference shared, then the project. The reference held by a
-    # writer, the entry waits for it without holding the project: were it the other way round, it
-    # would close an interlock (40P01) with an opening that holds the reference and waits for the
-    # project, the writer waiting behind that opening.
-    risk = risks.declared_costed()
-    stage = project.stage
-    mark(stage, {"revision_id": str(project.revision_id)})
-    with concurrently() as start, stage.owner.connect() as holder:
-        holder.execute(select(func.pg_advisory_xact_lock(REFERENCE_LOCK)))
-        asking = start(lambda: risks.provision(risk, provision_task_id=None))
-        waiting_for_a_lock(stage, holder)
-        assert not project_lock_held(stage, project.project_id)
-        holder.rollback()
-    assert asking.result(timeout=30).status_code == 200
-    assert counted(project, Revision) == 2
-
-
-def counted(project: Costed, table: type[Revision | Node]) -> int:
+def counted(project: Costed, table: type[Node]) -> int:
     """Count the rows of a table of the project: what a provision refused must not have written."""
     with project.stage.database.transaction() as session:
         return (
@@ -591,15 +524,14 @@ def counted(project: Costed, table: type[Revision | Node]) -> int:
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
-def test_the_counter_of_a_provision_that_would_create_the_revision_is_judged_under_the_lock(
+def test_the_counter_of_a_provision_is_judged_under_the_lock_of_the_risk(
     risks: Risks, project: Costed
 ) -> None:
     # « updateRiskProvision … 412 »: the risk locked by another that advances its counter while
     # the entry waits, the counter it carries is stale when it gets the lock — it is refused,
-    # the revision not created, instead of judged on the counter read before the lock.
+    # instead of judged on the counter read before the lock.
     risk = risks.declared_costed()
     stage = project.stage
-    mark(stage, {"revision_id": str(project.revision_id)})
     with concurrently() as start, stage.owner.connect() as holder:
         holder.execute(select(Risk.id).where(Risk.id == UUID(risk["risk_id"])).with_for_update())
         asking = start(lambda: risks.provision(risk, provision_task_id=None))
@@ -615,32 +547,25 @@ def test_the_counter_of_a_provision_that_would_create_the_revision_is_judged_und
         "STALE_LOCK_VERSION",
         {"expected_lock_version": risk["lock_version"] + 1},
     )
-    assert counted(project, Revision) == 1
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
-def test_a_designation_refused_creates_no_revision_and_writes_nothing(
+def test_a_task_of_the_marked_revision_is_unknown_in_the_one_opened_from_it_and_writes_nothing(
     risks: Risks, project: Costed
 ) -> None:
-    # « … refusé sur son champ (422) … rien n'est écrit » — also when the entry would have created
-    # the revision: it is not created, the risk and its line are as they were.
+    # « … refusé sur son champ (422) … rien n'est écrit » — a task is designated in the current
+    # revision, which is opened before the entry: the node it was copied from is no task of it.
     risk = risks.declared_costed()
     mark(project.stage, {"revision_id": str(project.revision_id)})
+    risks.revision()
     read = risks.risk(risk)
-    revisions, nodes = counted(project, Revision), counted(project, Node)
-    refused = risks.provision(read, provision_task_id=str(project.revision_id))
+    nodes = counted(project, Node)
+    refused = risks.provision(read, provision_task_id=str(project.tasks[MAKING]))
     assert refused.status_code == 422, refused.text
     assert [(each["pointer"], each["code"]) for each in refused.json()["fields"]] == [
         ("/provision_task_id", "UNKNOWN_TASK")
     ]
-    assert (counted(project, Revision), counted(project, Node)) == (revisions, nodes)
-    with project.stage.database.transaction() as session:
-        drafts = session.scalar(
-            select(func.count()).where(
-                Revision.project_id == project.project_id, Revision.status == "draft"
-            )
-        )
-    assert drafts == 0
+    assert counted(project, Node) == nodes
     assert risks.risk(risk) == read
 
 

@@ -776,7 +776,7 @@ class ProjectWriting:
         )
         structure_id = new_id()
         load = RiskLoad(entry, risk_id, structure_id, self._id("provision", change.key))
-        load_risk(self.session, self.project_id, load, writer, self.manager)
+        load_risk(self.session, self.project_id, load, writer)
         own = Place(self.project_id, place.revision_id, structure_id)
         rows = [
             self._task_row(spec.key, TaskState.of(spec), (rank, False), new_id())

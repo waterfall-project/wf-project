@@ -4,13 +4,14 @@
 
 A risk is declared with its own estimate, a structure of the current revision of the kind ``risk``,
 and its provision line in the main structure, under the task, the category and the subproject the
-declaration designates or the defaults (WF-RIS-0010, #786): the current revision created first when
-the project has none. It is read in a revision, which freezes the version of its own estimate, of
-its probability and of its state (WF-RIS-0030): its severity is the total of its own estimate, its
-provision that severity weighted by its probability while it is identified, and the share it held
-in the reference revision once occurred or dismissed (WF-RIS-0040, WF-RIS-0050). Its identity — its
-label, its description, its notes — is a datum of the project (H-02), written at the counter of the
-risk read, which advances at every write of the risk, of its evaluation or of its own estimate.
+declaration designates or the defaults (WF-RIS-0010, #786): refused on a project without a current
+revision, which is opened first by its own command (#7054). It is read in a revision, which freezes
+the version of its own estimate, of its probability and of its state (WF-RIS-0030): its severity is
+the total of its own estimate, its provision that severity weighted by its probability while it is
+identified, and the share it held in the reference revision once occurred or dismissed (WF-RIS-0040,
+WF-RIS-0050). Its identity — its label, its description, its notes — is a datum of the project
+(H-02), written at the counter of the risk read, which advances at every write of the risk, of its
+evaluation or of its own estimate.
 
 What a reading gives is a ``RiskView``, which the register, the matrix and the portfolio read too;
 the rules of its computed fields (``Risk.computed_fields``) follow from its state alone, and the API
@@ -51,24 +52,22 @@ def create_risk(
     """Declare a risk in the current revision, its own estimate and its provision line with it.
 
     Refused by the conditions of ``declare_risk`` (409), then by the designations of its provision
-    (422), nothing written; the current revision created first when the project has none. Read in
+    (422), nothing written. Read in
     the revision it was declared in, before the transaction commits.
     """
-    risk_id, revision_id = declare(session, project_id, entry, writer, viewer)
+    risk_id, revision_id = declare(session, project_id, entry, writer)
     return risk_view(
         session, project_id, read_found(session, project_id, risk_id, revision_id), viewer
     )
 
 
-def load_risk(
-    session: Session, project_id: UUID, load: RiskLoad, writer: Writer, viewer: Viewer
-) -> None:
+def load_risk(session: Session, project_id: UUID, load: RiskLoad, writer: Writer) -> None:
     """Declare a risk of the witness as ``create_risk`` does, under the identifiers it imposes.
 
     The risk, its own estimate and its provision line, by the rules of the declaration, at the
     instant and by the author of ``writer`` (US-2650/L1).
     """
-    declare(session, project_id, load, writer, viewer)
+    declare(session, project_id, load, writer)
 
 
 @contextmanager
@@ -112,9 +111,9 @@ def update_risk(
 ) -> RiskView:
     """Write the identity of a risk at the counter read, and read it in the current revision.
 
-    A datum of the project (H-02, #1783): no revision created — the risk is read in the last marked
-    one without a current one —, no entry of the history. Refused unknown (404), at another
-    version (412), on a terminal project, then occurred (409).
+    A datum of the project (H-02, #1783): no entry of the history. Refused on a terminal project,
+    then without a current revision (409), unknown (404), at another version (412), then occurred
+    (409).
     """
     change_identity(session, project_id, change, writer.act)
     return read_risk(session, project_id, change.risk_id, None, viewer)

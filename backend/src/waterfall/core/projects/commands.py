@@ -49,6 +49,7 @@ MAIN_STRUCTURE_WITHOUT_TASKS = "main_structure_without_tasks"
 AT_LEAST_ONE_TASK = "at_least_one_task"
 ACTIVE_PROVISION_CATEGORY = "active_provision_category"
 MAY_CREATE_REVISION = "may_create_revision"
+CURRENT_REVISION_EXISTS = "current_revision_exists"
 ACTUAL_COST_MAPPING_COMPLETE = "actual_cost_mapping_complete"
 
 
@@ -87,8 +88,8 @@ RULES: tuple[Rule, ...] = (
 TERMINAL_RULE = next(rule for rule in RULES if rule.command == MANAGE_CONTRIBUTORS)
 # The imports a project carries, which create the current revision if it has none (WF-INTF-0090).
 IMPORTS = ("import_planning", "import_estimate", "import_remaining")
-# The entries of the risks a project carries, as long as it has no current revision: they
-# create it (WF-RIS-0020).
+# The entries of the risks a project carries, as long as it has no current revision: unavailable,
+# none of them opening it (WF-RIS-0010; #7054, #7611).
 RISK_ENTRIES = ("edit_risks", "declare_risk")
 # What writes the actual costs of a project, In progress only (WF-CRE-0010, WF-CRE-0030; D-04).
 IN_PROGRESS_ONLY = ("import_actual_costs", "exclude_cost_lines", "import_remaining")
@@ -129,6 +130,8 @@ def state_conditions(
         and not no_task_running
     ):
         missing.append(NO_BACKGROUND_TASK_RUNNING)
+    if command in RISK_ENTRIES and current_revision_id is None:
+        missing.append(CURRENT_REVISION_EXISTS)
     return missing
 
 
@@ -155,7 +158,7 @@ class Running:
 def skeleton_conditions(running: Running) -> list[str]:
     """Name the conditions the generation of the skeleton lacks, judged on the revision to open.
 
-    A running import, occurrence or merge creates another revision; the revision to open is a copy
+    A running import or merge creates another revision; the revision to open is a copy
     of the last marked one (WF-PRJ-0030, WF-REV-0010).
     """
     missing = [] if running.no_task_running else [NO_BACKGROUND_TASK_RUNNING]
@@ -188,10 +191,11 @@ def commands_of(
     """List the commands a caller holds on a project, each with the conditions it lacks.
 
     The entry of the risks and the declaration of a risk are listed only while the project has no
-    current revision, to whoever holds ``risks.write``, ``may_create_revision`` missing to whoever
-    cannot open one; the declaration names the task and the category of provision it lacks before
-    it (WF-RIS-0010, WF-RIS-0020). The skeleton is listed only while the project has no current
-    revision, to whoever holds the
+    current revision, to whoever holds ``risks.write``, always unavailable:
+    ``current_revision_exists`` is missing, whether or not he may open one, the revision being
+    opened first by its own command (WF-RIS-0010; #7054); the declaration names the task and the
+    category of provision it lacks after it. The skeleton is listed only while the project has no
+    current revision, to whoever holds the
     planning permission, ``may_create_revision`` missing to whoever cannot open one (WF-PRJ-0030).
     An import is listed whatever the revision, to whoever holds the permission of its kind; without
     a current revision, ``may_create_revision`` missing to whoever cannot create the one it would
@@ -232,7 +236,7 @@ def commands_of(
             missing += _declaration_lacks(running)
         # An import creates the current revision when there is none: who cannot is told so.
         if (
-            (rule.command in IMPORTS or rule.command in RISK_ENTRIES)
+            rule.command in IMPORTS
             and current_revision_id is None
             and "revisions.write" not in permissions
         ):
@@ -244,10 +248,11 @@ def commands_of(
 
 
 def _declaration_lacks(running: Running) -> list[str]:
-    """Name what the declaration of a risk lacks, judged on the revision it would create.
+    """Name what the declaration of a risk lacks, judged on the revision to open first.
 
     A copy of the last marked revision, without a task if the project has none; the category of
-    provision is the installation's (WF-RIS-0010). The background task is named before them.
+    provision is the installation's (WF-RIS-0010). The background task, then the current revision
+    the project lacks, are named before them.
     """
     missing = [] if running.opening_has_main_task else [AT_LEAST_ONE_TASK]
     return missing if running.provision_category_active else [*missing, ACTIVE_PROVISION_CATEGORY]

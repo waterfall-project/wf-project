@@ -5,17 +5,16 @@
 The review (``reviewRisk``) is an entry of the current revision, under ``edit_risks``, entered as
 every write of a risk is (``enter``) and judged in the order the contract lists its conditions (409
 ``STATE_FORBIDS_OPERATION``): a terminal project (``project_not_terminal``), a background task that
-writes in the project (``no_background_task_running``), then, the risk read in its revision and the
-counter it was read at (404, 412), a risk occurred (``risk_not_occurred``: no transition leaves it,
-WF-RIS-0020) and, for a dismissed risk that would be identified again, a main structure without a
-task (``at_least_one_task``) and no active category of the provision kind
-(``active_provision_category``), then, the project without a current revision, the permission to
-create it (``may_create_revision``), and last, for a review that leaves or makes the risk
-identified, the state of its own estimate (``own_estimate_whole``, ``own_estimate_up_to_date``),
-which a review that opens the revision recomposes and updates there instead. Then the designations,
-each refused on its field (422): a probability out of 0 to 1; for the return to the identified
-state, the category asked for when the one the risk designated is no longer active nor of the
-provision kind. Nothing is written then.
+writes in the project (``no_background_task_running``), a project without a current revision
+(``current_revision_exists``), then, the risk read in the revision and the counter it was read at
+(404, 412), a risk occurred (``risk_not_occurred``: no transition leaves it, WF-RIS-0020) and, for a
+dismissed risk that would be identified again, a main structure without a task
+(``at_least_one_task``) and no active category of the provision kind
+(``active_provision_category``), and last, for a review that leaves or makes the risk identified,
+the state of its own estimate (``own_estimate_whole``, ``own_estimate_up_to_date``). Then the
+designations, each refused on its field (422): a probability out of 0 to 1; for the return to the
+identified state, the category asked for when the one the risk designated is no longer active nor of
+the provision kind. Nothing is written then.
 
 It writes, whatever the review changes — its confirmation without change included (WF-RIS-0010) —, a
 review dated of the day, which keeps the probability sent, the severity its evaluation recorded
@@ -87,7 +86,6 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.interface import Place, Writer
-    from waterfall.core.projects.interface import Viewer
     from waterfall.core.risks.entering import Entered, Judge
     from waterfall.core.risks.tables import Risk, RiskEvaluation
     from waterfall.core.risks.views import RiskReviewEntry
@@ -97,43 +95,37 @@ if TYPE_CHECKING:
 def _judging(session: Session, project_id: UUID, entry: RiskReviewEntry) -> Judge:
     """Give what the review judges of the risk it enters, after the counter (409).
 
-    The structure that would bear the line is judged in the revision written in, or in the last
-    marked one a creation would copy.
+    Its state, then, for its return to the identified state, the structure that would bear its line
+    and the category of provision, and last, for a review that leaves or makes it identified, its
+    own estimate (``_judge_own``).
     """
 
     def judge(evaluation: RiskEvaluation, revision_id: UUID) -> None:
         if evaluation.state == OCCURRED:
             raise refuse(RISK_NOT_OCCURRED)
-        if evaluation.state == IDENTIFIED or entry.state != IDENTIFIED:
+        if entry.state != IDENTIFIED:
             return
-        if not main_structure_has_task(session, project_id, revision_id):
-            raise refuse(AT_LEAST_ONE_TASK)
-        if not provision_category_active(session):
-            raise refuse(ACTIVE_PROVISION_CATEGORY)
+        if evaluation.state != IDENTIFIED:
+            if not main_structure_has_task(session, project_id, revision_id):
+                raise refuse(AT_LEAST_ONE_TASK)
+            if not provision_category_active(session):
+                raise refuse(ACTIVE_PROVISION_CATEGORY)
+        _judge_own(session, project_id, evaluation)
 
     return judge
 
 
-def _judging_own(session: Session, project_id: UUID, entry: RiskReviewEntry) -> Judge | None:
-    """Give what the review judges of the own estimate of its risk, last of its conditions (409).
+def _judge_own(session: Session, project_id: UUID, evaluation: RiskEvaluation) -> None:
+    """Judge the own estimate of a risk its review leaves or makes identified, last (409).
 
-    A review that leaves or makes the risk identified waits for its own estimate: pruned by a
-    marking, ``own_estimate_whole``, then out of date, ``own_estimate_up_to_date``; the screen
-    recomposes and updates it first, the review not updating it itself, so that its undo gives
-    back the provision of before. A review that dismisses the risk requires neither, and is not
-    judged (WF-RIS-0070). A review that opens the revision does not judge it: the entry recomposes
-    and updates it in the revision it opens, before the review is recorded, so that its undo gives
-    back the provision of the own estimate updated (``prepare_own_estimate``; EP-30, #4587).
+    Pruned by a marking, ``own_estimate_whole``, then out of date, ``own_estimate_up_to_date``; the
+    screen recomposes and updates it first, the review not updating it itself, so that its undo
+    gives back the provision of before. A review that dismisses the risk requires neither, and is
+    not judged (WF-RIS-0070).
     """
-    if entry.state != IDENTIFIED:
-        return None
-
-    def judge(evaluation: RiskEvaluation, _revision_id: UUID) -> None:
-        missing = own_estimate_lacks(session, project_id, evaluation.structure_id)
-        if missing:
-            raise refuse(missing[0])
-
-    return judge
+    missing = own_estimate_lacks(session, project_id, evaluation.structure_id)
+    if missing:
+        raise refuse(missing[0])
 
 
 def _category_of_return(
@@ -212,24 +204,16 @@ def _write_review(
     session.flush()
 
 
-def review(
-    session: Session, project_id: UUID, entry: RiskReviewEntry, writer: Writer, viewer: Viewer
-) -> UUID:
-    """Review a risk in the current revision, created if need be; give the revision it is in.
+def review(session: Session, project_id: UUID, entry: RiskReviewEntry, writer: Writer) -> UUID:
+    """Review a risk in the current revision; give the revision it is in.
 
     An entry of the history of its writer (``risk_review``, US-2590/L2), whose undoing gives the
     risk back its probability, its state, its line and its reviews.
     """
     with recorded(session, project_id, writer, "risk_review") as recording:
         judge = _judging(session, project_id, entry)
-        held = Held(
-            entry.risk_id,
-            entry.lock_version,
-            judge,
-            judge_own=_judging_own(session, project_id, entry),
-            opened=recording.open,
-        )
-        entered = enter(session, project_id, held, writer, viewer)
+        held = Held(entry.risk_id, entry.lock_version, judge, opened=recording.open)
+        entered = enter(session, project_id, held, writer)
         recording.before(entry.risk_id)
         _reviewed(session, entered, entry, writer)
         recording.after(entry.risk_id)

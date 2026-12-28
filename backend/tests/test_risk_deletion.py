@@ -145,6 +145,7 @@ def test_a_risk_a_marked_revision_cites_is_not_deleted_it_is_dismissed(
     # beforehand, the review dismisses it instead (``deleteRisk``).
     risk = risks.declared_costed()
     mark(project.stage, {"revision_id": str(project.revision_id)})
+    risks.revision(whole=True)
     read = risks.risk(risk)
     commands = {each["command"]: each["missing_conditions"] for each in read["available_commands"]}
     assert commands["delete"] == ["risk_not_cited"]
@@ -212,11 +213,12 @@ def test_the_state_of_the_project_is_judged_before_the_risk_in_the_order_of_the_
 
 
 @pytest.mark.requirement("WF-RIS-0020-A")
-def test_a_risk_cited_is_refused_for_that_reason_to_who_may_not_create_a_revision(
+@pytest.mark.story("US-5440")
+def test_a_risk_cited_waits_for_the_revision_then_is_refused_for_that_reason(
     risks: Risks, project: Costed, database: Database, realm: TestRealm
 ) -> None:
-    # Without a current revision every risk is cited: risk_not_cited is named, never
-    # may_create_revision, which no deletion needs.
+    # Without a current revision every risk is cited: the command names the revision first, then
+    # the citation; once the revision is opened, the citation alone, to who may not create one too.
     risk = risks.declared_costed()
     mark(project.stage, {"revision_id": str(project.revision_id)})
     entering = person(
@@ -226,6 +228,11 @@ def test_a_risk_cited_is_refused_for_that_reason_to_who_may_not_create_a_revisio
         name="Léa",
     )
     contribute(database, project.stage.project["project_id"], entering, "contributor")
+    read = risks.risk(risk)
+    commands = {each["command"]: each["missing_conditions"] for each in read["available_commands"]}
+    assert commands["delete"] == ["current_revision_exists", "risk_not_cited"]
+    refused_by(risks.remove(read, entering), "current_revision_exists")
+    risks.revision()
     refused_by(risks.remove(risks.risk(risk), entering), "risk_not_cited")
 
 
@@ -336,7 +343,8 @@ def test_the_counter_of_a_risk_never_goes_back_the_abandonment_of_a_revision_inc
 def test_the_abandonment_against_a_change_of_the_risk_it_created_answers_cleanly(
     risks: Risks, project: Costed
 ) -> None:
-    # The change of identity waits for the abandonment, at the lock of the project, and answers 404.
+    # The change of identity waits for the abandonment, at the lock of the project, and judges it
+    # again under that lock: the project has no current revision any more, which it names (#7609).
     mark(project.stage, {"revision_id": str(project.revision_id)})
     opened = risks.revision()
     created = risks.declared(label="Créé")
@@ -354,5 +362,5 @@ def test_the_abandonment_against_a_change_of_the_risk_it_created_answers_cleanly
         waiting_for_a_lock(stage, holder, count=2)
         holder.rollback()
     abandoning.result(timeout=30)
-    assert changing.result(timeout=30).status_code == 404
+    refused_by(changing.result(timeout=30), "current_revision_exists")
     assert risks.read(created).status_code == 404

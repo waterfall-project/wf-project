@@ -3,9 +3,10 @@
 """The provision of an identified risk changed (WF-RIS-0010).
 
 ``updateRiskProvision`` (US-2580/L1), under ``risks.read`` and ``risks.write``: the category, the
-subproject and the task of the provision line of a risk, an entry of the current revision, which
-it creates when the project has none (H-02, #1782). A field not sent stays the risk's; the
-response is the risk, its provision task and its counter as the entry left them.
+subproject and the task of the provision line of a risk, an entry of the current revision, refused
+on a project that has none (409 ``current_revision_exists``; H-02, #1782, #7609). A field not sent
+stays the risk's; the response is the risk, its provision task and its counter as the entry left
+them.
 
 Registered by the application from US-2550/L1; served by US-2580/L1.
 """

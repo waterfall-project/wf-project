@@ -8,8 +8,9 @@ stays the risk's, a task named moves the line under it, the total of the estimat
 line itself is written by the estimate, at the request of the risks alone (EP-08, "Modules").
 
 Refused by the conditions of ``update_provision`` (409), the risk unknown (404) or read at another
-counter (412), then by the designations (422), nothing written; the current revision created first
-when the project has none. Declared by US-2550/L1, the socle of EP-08; filled by US-2580/L1.
+counter (412), then by the designations (422), nothing written; none of these on a project without a
+current revision, refused before (``current_revision_exists``, #7611). Declared by US-2550/L1, the
+socle of EP-08; filled by US-2580/L1.
 """
 
 from dataclasses import dataclass
@@ -48,7 +49,7 @@ def update_risk_provision(
     session: Session, project_id: UUID, change: RiskProvisionChange, writer: Writer, viewer: Viewer
 ) -> RiskView:
     """Change the provision of an identified risk, and read it in the revision it was written in."""
-    revision_id = update_provision(session, project_id, change, writer, viewer)
+    revision_id = update_provision(session, project_id, change, writer)
     return risk_view(
         session, project_id, read_found(session, project_id, change.risk_id, revision_id), viewer
     )

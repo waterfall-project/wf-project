@@ -4,10 +4,11 @@
 
 ``createRisk``, ``getRisk`` and ``updateRisk`` (US-2570/L1), under ``risks.read`` and
 ``risks.write``: a risk is read by whoever consults its project, declared and renamed by its
-contributors. The declaration is an entry of the current revision, which it creates when the
-project has none; the change of the identity is a datum of the project, which writes no revision
-(H-02, #1783). The response names the computed fields of the risk and what each depends on, by its
-state (``computed_fields``, WF-IHM-0030).
+contributors. The declaration is an entry of the current revision; the change of the identity is a
+datum of the project, which writes no revision (H-02, #1783). Both are refused on a project without
+a current revision, which neither opens (409 ``current_revision_exists``, #7054, #7609). The
+response names the computed fields of the risk and what each depends on, by its state
+(``computed_fields``, WF-IHM-0030).
 
 Registered by the application from US-2550/L1; served by US-2570/L1.
 """
@@ -253,7 +254,7 @@ def post_risk(
     writer: Writing,
     session: Transaction,
 ) -> Risk:
-    """Declare a risk in the current revision of a project, created if it has none."""
+    """Declare a risk in the current revision of a project."""
     entry = RiskEntry(
         label=body.label,
         probability=Decimal(body.probability.root.root),

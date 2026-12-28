@@ -297,9 +297,9 @@ def utc_now() -> datetime:
 
 
 # How long a report that holds the locks of a write waits for each of them — the update of a
-# differential (``foreseen_rebase``), the occurrence of a risk that opens the revision
-# (``report_occurrence``) —: beyond, it is refused (503) rather than queued behind a write of the
-# project. One value for both, which their tests shorten where each module reads it.
+# differential (``foreseen_rebase``), the figures an occurrence writes (``estimate.merged``) —:
+# beyond, it is refused (503) rather than queued behind a write of the project. One value for both,
+# which their tests shorten where each module reads it.
 REPORT_WAIT = timedelta(seconds=5)
 
 
