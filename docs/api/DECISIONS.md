@@ -16169,8 +16169,8 @@ révision (`createRevision`), puis saisit.
   révision en cours disparue depuis la lecture, elle est refusée par le 409 de la condition ;
   abandonnée puis rouverte, par le 412, l'abandon avançant `Risk.lock_version` — ou, avant le 412,
   par le 409 : `own_estimate_whole`, le devis propre élagué dans la révision rouverte ;
-  `own_estimate_up_to_date`, recomposé depuis et périmé. Le champ de `StructureMergeReport` et de sa
-  confirmation reste.
+  `own_estimate_up_to_date`, le devis propre entier mais périmé. Le champ de `StructureMergeReport`
+  et de sa confirmation reste.
 
 Ce que cette section remplace : H-02 (#1782), pour le seul cas d'un projet sans révision en cours,
 où l'identité d'un risque s'écrivait — elle reste une donnée du projet, hors de l'annulation et de
