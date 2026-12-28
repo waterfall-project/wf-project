@@ -443,8 +443,8 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
     # took it to 1.7.0, which the reprise of EP-44 in EP-39 gathers under 1.8.0 (US-5070b); the
     # contract of EP-45 took main to 1.8.0 as well (US-4910/L1), which the reprise of EP-45 in
     # EP-39 gathers under 1.9.0; the contract of EP-48 takes it to 1.10.0 (US-5340), that of EP-49
-    # to 1.11.0 (US-5490). Each has its entry; the current version is held by the test of the
-    # contract of EP-49.
+    # to 1.11.0 (US-5490), that of EP-40 to 1.12.0 (US-5440). Each has its entry; the current
+    # version is held by the test of the contract of EP-40.
     assert "La version 1.1.0 : le contrat d'EP-29" in text
     assert "### Le collage suit ce que la grille montre" in text
     assert "La version 1.2.0 : le contrat d'EP-35" in text
@@ -460,6 +460,7 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
     assert "La version 1.9.0 : la reprise d'EP-45 dans EP-39" in text
     assert "La version 1.10.0 : le contrat d'EP-48" in text
     assert "La version 1.11.0 : le contrat d'EP-49" in text
+    assert "La version 1.12.0 : le contrat d'EP-40" in text
 
 
 COMPLETED_REFUSED = {
@@ -587,7 +588,7 @@ def test_the_identity_of_a_risk_and_its_provision_are_written_apart_on_one_count
     assert "risk_provision_frozen" in _cited("updateRiskProvision", "409")
     assert "risk_provision_moved" in _cited("updateRiskProvision", "200")
     refusal = _flat(_operations()["updateRiskProvision"]["responses"]["409"]["description"])
-    assert refusal.index("`risk_identified`") < refusal.index("`may_create_revision`")
+    assert refusal.index("`current_revision_exists`") < refusal.index("`risk_identified`")
     updated, moved = fixture("risk_updated"), fixture("risk_provision_moved")
     assert moved["lock_version"] == updated["lock_version"] + 1
     edit = _flat(_schemas("revisions.yaml")["RevisionCommand"]["description"])

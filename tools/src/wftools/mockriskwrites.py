@@ -12,9 +12,10 @@ their answers are read, as the register is, from the risks of ``wftools.mockwitn
 - that risk modified, its actions of mitigation entered, a data of the project
   (``risk_updated``), then its line of provision moved to the task its form designates, the
   total of the estimate unchanged, an entry of the current revision (``risk_provision_moved``;
-  H-02, #1782); and the rework of the wiring modified the same way once the revision 102 is
-  abandoned, the project without a current revision, which creates none
-  (``risk_updated_without_current_revision``);
+  H-02, #1782);
+- the rework of the wiring read once the revision 102 is abandoned, the project without a current
+  revision, none of its commands available (``risk_without_current_revision``), and the one refusal
+  of every entry of a risk there (``risk_without_current_revision_refused``, #7609);
 - the rework of the wiring confirmed today without a change, a review dated of today
   (``risk_reviewed``, WF-RIS-0010), and its reviews read after it (``risk_reviews_reviewed``);
 - the rework of the wiring dismissed today instead, a counterfactual, its line of provision
@@ -53,6 +54,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
 from wftools import mockamendment, mockcore, mockownestimate, mocktext
+from wftools.mockcorrelations import correlation
 from wftools.mockhistory import (
     reference_budget,
     reference_rows,
@@ -61,6 +63,7 @@ from wftools.mockhistory import (
     stamp,
 )
 from wftools.mockids import universe
+from wftools.mockrefusals import state_refused
 from wftools.mockwitness import (
     AMENDMENT_MERGED,
     REWORK_ESTIMATE,
@@ -143,23 +146,31 @@ def risk_updated() -> JsonObject:
     return {**item, "audit": audit, "lock_version": 2}
 
 
-UNVERSIONED_MITIGATION = (
-    "Contrôle du câblage en atelier avant expédition ; essais de continuité et d'isolement "
-    "systématiques."
-)
-"""The actions of mitigation the rework of the wiring receives once the revision 102 is abandoned:
-its identity, a data of the project, entered without a current revision (H-02, #1782)."""
+WITHOUT_CURRENT_REVISION = "current_revision_exists"
+"""The condition every entry of a risk lacks on a project without a current revision (#7609)."""
 
 
-def risk_updated_without_current_revision() -> JsonObject:
-    """Return what updateRisk answers on the rework of the wiring, the revision 102 just abandoned.
+def _awaiting(command: JsonObject) -> JsonObject:
+    """Return a command of a risk on a project without a current revision: unavailable.
+
+    The condition of state first, then those of the risk the command lacks besides.
+    """
+    lacked = cast("list[JsonValue]", command["missing_conditions"])
+    return {
+        **command,
+        "is_available": False,
+        "missing_conditions": [WITHOUT_CURRENT_REVISION, *lacked],
+    }
+
+
+def risk_without_current_revision() -> JsonObject:
+    """Return what getRisk answers of the rework of the wiring, the revision 102 just abandoned.
 
     The project of ``project_without_current_revision``: the risk back at its evaluation in the
     reference 101, the last marked revision — its review of 12 January, its own structure there,
-    its line of provision under the task that bore it —, its actions of mitigation entered. No
-    revision is created, nothing enters the history of undo; its counter, never going back, goes
-    on past its four versions of today, one for the abandon, one for this modification (H-02,
-    #1782; ``abandonRevision``).
+    its line of provision under the task that bore it. Its counter, never going back, is one past
+    its versions of today, for the abandonment (H-02, #1782; ``abandonRevision``). None of its
+    commands is available, no entry of a risk opening the revision (WF-RIS-0010, #7609).
     """
     marked = AMENDMENT_MERGED.instant
     own = next(
@@ -168,23 +179,32 @@ def risk_updated_without_current_revision() -> JsonObject:
         if structure.get("risk_id") == universe(REWORK.number)
     )
     reverted = replace(
-        REWORK,
-        mitigation_notes=UNVERSIONED_MITIGATION,
-        reviews=tuple(review for review in REWORK.reviews if review.at <= marked),
+        REWORK, reviews=tuple(review for review in REWORK.reviews if review.at <= marked)
     )
     rows = {row.number: row for row in reference_rows()}
     bearer = cast("int", rows[cast("int", REWORK.reference_provision_line)].parent)
     item = risk_item(reverted, _budget(), bearer)
-    audit = {**cast("JsonObject", item["audit"]), "updated_at": stamp(MODIFIED_AT)}
+    commands = cast("list[JsonObject]", item["available_commands"])
     return {
         **item,
         "structure_id": own,
         "provision_task": {"node_id": universe(bearer), "label": rows[bearer].label},
+        "available_commands": [_awaiting(command) for command in commands],
         # Read in the 101, against the offer 100 that precedes it, which no risk was identified in.
         "trend": NEW,
-        "audit": audit,
-        "lock_version": REWORK.lock_version + 2,
+        "lock_version": REWORK.lock_version + 1,
     }
+
+
+def risk_without_current_revision_refused() -> JsonObject:
+    """Return the refusal of every entry of a risk on a project without a current revision.
+
+    The seven operations name the same condition, the one the commands of the project and of the
+    risk say they lack (WF-RIS-0010, WF-IHM-0090; #7609).
+    """
+    return state_refused(
+        WITHOUT_CURRENT_REVISION, correlation("risk_without_current_revision_refused")
+    )
 
 
 def risk_provision_moved() -> JsonObject:
@@ -370,7 +390,7 @@ dismissed on 2 February (WF-RIS-0020)."""
 NOT_IDENTIFIED_CORRELATION = universe(1591)
 STALE_CORRELATION = universe(1592)
 
-READ = ("main_structure_lock_version", "risk_lock_version", "creates_current_revision")
+READ = ("main_structure_lock_version", "risk_lock_version")
 """What the confirmation returns of the report, as it read it (`RiskOccurrence`)."""
 
 OWN_ESTIMATE_COUNTER = 2
@@ -455,8 +475,7 @@ def risk_occurrence_report() -> JsonObject:
     never removed (WF-REV-0100) —, its link to the detailed studies removed; the line of provision
     withdrawn, and its amount withdrawn from the remaining to commit; nothing refusing it, no task
     completed or reopened, no earned value moved. The counters read: the main structure's, as
-    `structures` lists it, and the risk's, as the register reads it; the witness has a current
-    revision, the 102, which the occurrence does not create (WF-RIS-0060, WF-REV-0010). An added
+    `structures` lists it, and the risk's, as the register reads it. An added
     node has no lineage in the main structure yet (US-3150/L1).
     """
     main = {row.number: row for row in mockcore.current()}
@@ -476,7 +495,6 @@ def risk_occurrence_report() -> JsonObject:
     return {
         "main_structure_lock_version": mockamendment.structure("main")["lock_version"],
         "risk_lock_version": risk["lock_version"],
-        "creates_current_revision": False,
         "differences": differences,
         "completed_tasks": [],
         "reopened_tasks": [],
@@ -506,8 +524,7 @@ def risk_occurrence_report_completed_task() -> JsonObject:
 def risk_occurrence_sent() -> JsonObject:
     """Return the confirmation of the occurrence of the rework, as its report read it.
 
-    It returns the two counters and ``creates_current_revision`` of ``risk_occurrence_report`` as
-    they were read (WF-IHM-0110).
+    It returns the two counters of ``risk_occurrence_report`` as they were read (WF-IHM-0110).
     """
     report = risk_occurrence_report()
     return {"confirmed": True, **{name: report[name] for name in READ}}
@@ -579,21 +596,34 @@ def _task_label(item: JsonObject) -> str:
     return cast("str", cast("JsonObject", item["provision_task"])["label"])
 
 
-def _without_current_revision_example() -> JsonObject:
-    """Return the example of the modification of an identity without a current revision."""
-    item = risk_updated_without_current_revision()
-    return mocktext.example(
-        f"« {REWORK.label} », modifié aujourd'hui sur le projet sans révision en cours "
-        f"(project_without_current_revision), la révision 102 abandonnée à 14 h 05 : ses "
-        f"actions de mitigation saisies, une donnée du projet. Aucune révision n'est créée, et "
-        f"la modification n'entre dans aucun historique d'annulation. Le risque se lit tel que "
-        f"la dernière révision marquée, la référence 101, le porte, l'abandon l'y ayant rendu : "
-        f"son évaluation du {mocktext.day(REWORK.reviews[0].at.date())}, sa structure propre de "
-        f"la référence et sa ligne de provision sous « {_task_label(item)} ». Son compteur, qui "
-        f"ne revient jamais en arrière, avance d'une version pour l'abandon et d'une pour la "
-        f"modification (WF-RIS-0020, #1782).",
-        item,
-    )
+def _without_current_revision_examples() -> dict[str, JsonObject]:
+    """Return the examples of a risk on a project without a current revision, by file name."""
+    item = risk_without_current_revision()
+    return {
+        "risk_without_current_revision.json": mocktext.example(
+            f"« {REWORK.label} », lu aujourd'hui sur le projet sans révision en cours "
+            f"(project_without_current_revision), la révision 102 abandonnée à 14 h 05. Le risque "
+            f"se lit tel que la dernière révision marquée, la référence 101, le porte, l'abandon "
+            f"l'y ayant rendu : son évaluation du {mocktext.day(REWORK.reviews[0].at.date())}, sa "
+            f"structure propre de la référence et sa ligne de provision sous « {_task_label(item)} "
+            f"». Son compteur, qui ne revient jamais en arrière, avance d'une version pour "
+            f"l'abandon. Aucune de ses commandes n'est disponible, current_revision_exists "
+            f"manquante d'abord : aucune saisie d'un risque n'ouvre la révision, qu'il faut ouvrir "
+            f"par create_revision (WF-RIS-0010, WF-IHM-0090, #7609).",
+            item,
+        ),
+        "risk_without_current_revision_refused.json": mocktext.example(
+            "Une saisie d'un risque sur le projet sans révision en cours "
+            "(project_without_current_revision), la révision 102 abandonnée : sa déclaration, sa "
+            "modification, le changement de sa provision, son réexamen, sa suppression, le compte "
+            "rendu de sa survenance ou sa survenance. Refusée par la condition qui manque, "
+            "current_revision_exists, que la commande disait d'avance, à qui porte la permission "
+            "de créer une révision comme à qui ne la porte pas ; rien n'est écrit, aucune révision "
+            "n'est créée : elle s'ouvre d'abord (createRevision), et la saisie se refait "
+            "(WF-RIS-0010, WF-ARC-0090, WF-IHM-0090, #7609).",
+            risk_without_current_revision_refused(),
+        ),
+    }
 
 
 def _reviews_examples() -> dict[str, JsonObject]:
@@ -677,8 +707,7 @@ def _occurrence_examples() -> dict[str, JsonObject]:
             f"#4240). Rien n'est écrit : la confirmation, qui "
             f"renverra les compteurs lus — celui de la structure principale, "
             f"{report['main_structure_lock_version']}, comme `structures` le dit, et celui du "
-            f"risque, {report['risk_lock_version']}, comme `risk` le dit, et "
-            f"creates_current_revision faux, la révision en cours existant déjà —, est offerte "
+            f"risque, {report['risk_lock_version']}, comme `risk` le dit —, est offerte "
             f"(risk_occurrence_sent ; WF-RIS-0060, WF-IHM-0110, #1383).",
             report,
         ),
@@ -700,11 +729,9 @@ def _occurrence_examples() -> dict[str, JsonObject]:
         "risk_occurrence_sent.json": mocktext.example(
             f"La confirmation de la survenance de « {OCCURRING.label} », après son compte rendu "
             f"(risk_occurrence_report) : elle renvoie ce qu'il a lu, tel quel — le compteur de "
-            f"la structure principale, {report['main_structure_lock_version']}, celui du risque, "
-            f"{report['risk_lock_version']}, et creates_current_revision faux, le projet ayant "
-            f"une révision en cours, que la survenance ne crée donc pas. Lu vrai, faute de "
-            f"révision en cours, il ferait refuser la confirmation par 412 si une révision en "
-            f"cours était née depuis la lecture (WF-RIS-0060, WF-REV-0010, WF-IHM-0110).",
+            f"la structure principale, {report['main_structure_lock_version']}, et celui du "
+            f"risque, {report['risk_lock_version']} ; l'un des deux avancé depuis, elle serait "
+            f"refusée par 412 (WF-RIS-0060, WF-IHM-0110).",
             risk_occurrence_sent(),
         ),
         "risk_occurrence_not_identified.json": mocktext.example(
@@ -759,7 +786,7 @@ def examples() -> dict[str, JsonObject]:
             f"(audit.updated_at ; WF-RIS-0020, #1782).",
             updated,
         ),
-        "risk_updated_without_current_revision.json": _without_current_revision_example(),
+        **_without_current_revision_examples(),
         "risk_provision_moved.json": mocktext.example(
             f"« {DECLARED.label} », modifié (risk_updated), sa provision changée : sa ligne "
             f"déplacée sur la tâche que le formulaire désigne, « {_task_label(moved)} » "

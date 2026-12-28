@@ -282,6 +282,7 @@
       "reference_revision_designated": "révision de référence désignée",
       "at_least_one_task": "au moins une tâche",
       "no_current_revision": "aucune révision en cours d’élaboration",
+      "current_revision_exists": "une révision en cours d’élaboration",
       "revision_draft": "révision en cours d’élaboration",
       "revision_marked": "révision marquée",
       "rate_update_available": "une mise à jour des taux disponible",

@@ -130,6 +130,7 @@ class CommandCondition(StrEnum):
     reference_revision_designated = "reference_revision_designated"
     at_least_one_task = "at_least_one_task"
     no_current_revision = "no_current_revision"
+    current_revision_exists = "current_revision_exists"
     revision_draft = "revision_draft"
     revision_marked = "revision_marked"
     reference_correctable = "reference_correctable"
@@ -3679,17 +3680,17 @@ class Revision(ContractModel):
         ),
     ]
     inflation_rate: Annotated[
-        Percent,
+        Percent | None,
         Field(
-            description="The project's inflation rate that the revision keeps, one of its attributes (WF-REV-0030, WF-REV-0090): the one from which its budgeted and re-estimated amounts are projected (WF-DEV-0030). On a marked revision, the one from its marking, which the revision history presents (WF-REV-0070); on the current revision, the project's, which it follows until its marking (`Project.inflation_rate`). Never entered here."
+            description="The project's inflation rate that the revision keeps, one of its attributes (WF-REV-0030, WF-REV-0090): the one from which its budgeted and re-estimated amounts are projected (WF-DEV-0030). On a marked revision, the one from its marking, which the revision history presents (WF-REV-0070); on the current revision, the project's, which it follows until its marking (`Project.inflation_rate`). Never entered here. Omitted — never null — for whoever does not hold `project_settings.read`, the permission that guards it on the project: a reader of one of the three grids, whose banner reads the revision, does not read it there either, as for `snapshot` (WF-ADM-0100; #3768, #7610)."
         ),
-    ]
+    ] = None
     win_probability: Annotated[
-        Percent,
+        Percent | None,
         Field(
-            description="The project's win probability that the revision keeps, likewise (WF-REV-0030, WF-REV-0090, WF-PRJ-0090): the one from its marking on a marked revision, the project's on the current revision (`Project.win_probability`). Never entered here."
+            description="The project's win probability that the revision keeps, likewise (WF-REV-0030, WF-REV-0090, WF-PRJ-0090): the one from its marking on a marked revision, the project's on the current revision (`Project.win_probability`). Never entered here. Omitted — never null — for whoever does not hold `project_settings.read`, like `inflation_rate` (WF-ADM-0100; #3768, #7610)."
         ),
-    ]
+    ] = None
     activity: Annotated[
         ActivityImage | None,
         Field(
@@ -7069,7 +7070,7 @@ class Risk(ContractModel):
     available_commands: Annotated[
         list[RiskCommandAvailability],
         Field(
-            description="Commands of the risk that the caller has permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090), in the order of `RiskCommand`. A command absent from the list is not presented. The risk names only what depends on it — its state, its citation by a marked revision — and, for the occurrence, the revision that the occurrence would create; the conditions of the project and of the revision are on their commands (`ProjectCommand.declare_risk_occurrence`, `RevisionCommand.edit_risks`). The risk of a terminal project lists no command (US-0702/L3). A call sent despite the list is refused with its error code."
+            description="Commands of the risk that the caller has permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090), in the order of `RiskCommand`. A command absent from the list is not presented. The risk names only what depends on it — its state, its citation by a marked revision, its own estimate — and, first of its own conditions, for every command, the current revision that the project does not have (`current_revision_exists`, #7609); the other conditions of the project and those of the revision are on their commands (`ProjectCommand.declare_risk_occurrence`, `RevisionCommand.edit_risks`). The risk of a terminal project lists no command (US-0702/L3). A call sent despite the list is refused with its error code."
         ),
     ]
     trend: Annotated[
@@ -7240,19 +7241,13 @@ class RiskOccurrenceReport(ContractModel):
     main_structure_lock_version: Annotated[
         LockVersion,
         Field(
-            description="The lock version of the main structure read (`CostStructure.lock_version`) — that of the current revision, or, without a current revision, that of the last marked revision: an entry that writes to it since makes the report stale, and the confirmation is refused with 412."
+            description="The lock version of the main structure of the current revision, as read (`CostStructure.lock_version`): an entry that writes to it since makes the report stale, and the confirmation is refused with 412."
         ),
     ]
     risk_lock_version: Annotated[
         LockVersion,
         Field(
             description="The lock version of the risk read (`Risk.lock_version`), likewise. It also advances on any entry in the risk's own estimate, whose tasks and lines the report lists: an entry that writes to it since makes the report stale."
-        ),
-    ]
-    creates_current_revision: Annotated[
-        bool,
-        Field(
-            description='True when the project has no current revision: the occurrence first creates the current revision by copying the last marked revision, priced at the kept rates, projected, its unit disbursements with them (`createRevision`; US-4060), then merges the own estimate into it, in the same background task — "When the project has no current revision, it creates one beforehand" (WF-RIS-0060, WF-REV-0010, WF-REV-0060). Its differences and its grounds for refusal are then judged on the main structure of the marked revision, which the copy takes over as is, and `main_structure_lock_version` is the lock version of that structure, which the marking froze, as for the merge of a differential (`StructureMergeReport.creates_current_revision`, #790) and as the risk is read (`getRisk`, `revision_id` absent). False when the project has a current revision. A current revision born since the read has the confirmation refused with 412.'
         ),
     ]
     differences: Annotated[
@@ -7310,19 +7305,13 @@ class RiskOccurrence(ContractModel):
     main_structure_lock_version: Annotated[
         LockVersion,
         Field(
-            description="The lock version of the main structure that the report read (`RiskOccurrenceReport.main_structure_lock_version`) — that of the current revision, or, without a current revision, that of the last marked revision."
+            description="The lock version of the main structure that the report read (`RiskOccurrenceReport.main_structure_lock_version`), that of the current revision."
         ),
     ]
     risk_lock_version: Annotated[
         LockVersion,
         Field(
             description="The lock version of the risk that the report read (`RiskOccurrenceReport.risk_lock_version`), which also advances on any entry in its own estimate (`Risk.lock_version`)."
-        ),
-    ]
-    creates_current_revision: Annotated[
-        bool,
-        Field(
-            description="What the report read (`RiskOccurrenceReport.creates_current_revision`), sent back as read: true while a current revision has been born since the read, or false while there is none any more, the confirmation is refused with 412."
         ),
     ]
 

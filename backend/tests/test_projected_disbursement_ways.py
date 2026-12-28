@@ -146,12 +146,10 @@ def test_an_occurrence_without_a_current_revision_opens_it_with_its_disbursement
     stage = project.stage
     mark(stage, ready.revision, "v2.0")
     report = ready.reported()
-    assert report["creates_current_revision"] is True
     sent = {
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": True,
     }
     monkeypatch.setattr("waterfall.worker.occurrence.utc_now", lambda: LATER)
     answer = api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)

@@ -49,11 +49,11 @@ const DEFAULT_SHOWN = [
 ];
 const HIDDEN = ["Année de référence", "Copie de", "Taux d’inflation", "Probabilité de gain"];
 
-function show(preferences?: GridPreferences) {
+function show(preferences?: GridPreferences, revisions: readonly HistoryRevision[] = REVISIONS) {
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <RevisionHistory
-        revisions={REVISIONS}
+        revisions={revisions}
         context={CONTEXT}
         projectLockVersion={3}
         hasActivities={false}
@@ -139,6 +139,23 @@ describe("the columns of the history of the revisions", () => {
     for (const column of HIDDEN) {
       expect(shown).not.toContain(column);
     }
+  });
+
+  it("leaves empty the rate and the probability a revision omits, and shows those it keeps [US-5450]", () => {
+    server.client = fakeClient({ [PREFERENCES]: "preferences" });
+    const all = { hidden_columns: [], known_columns: ["inflationRate", "winProbability"] };
+    const cells = () => {
+      // One revision shown: the cells of the table are those of its row.
+      const read = within(screen.getByRole("table", { name: NAME })).getAllByRole("cell");
+      return ["Taux d’inflation", "Probabilité de gain"].map(
+        (name) => read[headers().indexOf(name)]?.textContent,
+      );
+    };
+    const { unmount } = show(all, [example("revision_marked") as HistoryRevision]);
+    expect(cells()).toEqual([expect.stringMatching(/^3\s%$/), expect.stringMatching(/^\d+\s%$/)]);
+    unmount();
+    show(all, [example("revision_without_project_settings") as HistoryRevision]);
+    expect(cells()).toEqual(["", ""]);
   });
 
   it("shows what an account that knew the column chose to show [WF-IHM-0060-A]", () => {

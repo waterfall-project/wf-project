@@ -329,11 +329,10 @@ describe("« Déclarer survenu »", () => {
     await vi.waitFor(() => {
       expect(client.calls.filter((call) => call.route === OCCURRENCE)).toHaveLength(1);
     });
-    // The counters of the report shown, and `creates_current_revision`, as read.
+    // The counters of the report shown, as read, and nothing else.
     const report = example("risk_occurrence_report") as {
       main_structure_lock_version: number;
       risk_lock_version: number;
-      creates_current_revision: boolean;
     };
     const sent = client.calls.find((call) => call.route === OCCURRENCE);
     expect(sent?.path).toBe(`/projects/${PROJECT}/risks/${IDENTIFIED.risk_id}/occurrence`);
@@ -341,7 +340,6 @@ describe("« Déclarer survenu »", () => {
       confirmed: true,
       main_structure_lock_version: report.main_structure_lock_version,
       risk_lock_version: report.risk_lock_version,
-      creates_current_revision: report.creates_current_revision,
     });
     // Handed to the worker, the task is followed in the tasks like a merge.
     expect(

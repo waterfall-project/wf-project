@@ -72,7 +72,7 @@ def sent(api: ContractClient, stage: Scene) -> dict[str, Callable[[], Any]]:
         "declareRiskOccurrence": lambda: api.post(
             f"{path}/risks/{risk}/occurrence",
             headers=headers,
-            json={"confirmed": True, "creates_current_revision": False, **COUNTERS},
+            json={"confirmed": True, **COUNTERS},
         ),
         "setActualCostTrackedScope": lambda: api.put(
             f"{path}/actual-costs/{line}/tracked-scope",

@@ -188,8 +188,8 @@ export async function deleteRisk(
 
 /**
  * Read what declaring a risk occurred would do (WF-RIS-0060, US-0680): the report shown before
- * anything is applied, with the two counters and `creates_current_revision` the confirmation
- * carries. A read, which writes nothing: abandoning at this step is not confirming.
+ * anything is applied, with the two counters the confirmation carries. A read, which writes
+ * nothing: abandoning at this step is not confirming.
  */
 export async function readRiskOccurrenceReport(
   projectId: string,
@@ -206,7 +206,6 @@ export async function readRiskOccurrenceReport(
 export interface RiskOccurrenceCounters {
   readonly mainStructureLockVersion: number;
   readonly riskLockVersion: number;
-  readonly createsCurrentRevision: boolean;
 }
 
 /**
@@ -214,9 +213,7 @@ export interface RiskOccurrenceCounters {
  * main structure to the worker and answers at once with the reference of the background task
  * (WF-ARC-0090), which the tracker of the shell follows. Final. It sends what the report shown
  * carried (`readRiskOccurrenceReport`): the API refuses it (412, `STALE_LOCK_VERSION`) when the
- * main structure or the risk moved since, or when a revision in progress was born, or vanished,
- * which `creates_current_revision` gives back as read (WF-IHM-0110): the screen offers to read
- * the report anew.
+ * main structure or the risk moved since (WF-IHM-0110): the screen offers to read the report anew.
  */
 export async function declareRiskOccurrence(
   projectId: string,
@@ -230,7 +227,6 @@ export async function declareRiskOccurrence(
         confirmed: true,
         main_structure_lock_version: counters.mainStructureLockVersion,
         risk_lock_version: counters.riskLockVersion,
-        creates_current_revision: counters.createsCurrentRevision,
       },
     }),
   );

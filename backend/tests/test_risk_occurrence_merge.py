@@ -112,7 +112,6 @@ def occurred(api: ContractClient, risk: RiskDifferential, worker: Worker) -> dic
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
     }
     answer = api.post(path_of(risk), headers=headers, json=sent)
     assert answer.status_code == 202, answer.text

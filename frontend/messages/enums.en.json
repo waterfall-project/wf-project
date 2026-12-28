@@ -282,6 +282,7 @@
       "reference_revision_designated": "reference revision designated",
       "at_least_one_task": "at least one task",
       "no_current_revision": "no draft revision",
+      "current_revision_exists": "a draft revision",
       "revision_draft": "draft revision",
       "revision_marked": "marked revision",
       "rate_update_available": "a rate update available",

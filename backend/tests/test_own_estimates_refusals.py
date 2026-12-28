@@ -682,7 +682,6 @@ def declared_occurrence(ready: Occurring, report: dict[str, Any]) -> Any:
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
     }
     return ready.api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
 

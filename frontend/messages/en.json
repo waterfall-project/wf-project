@@ -2790,7 +2790,6 @@
   "riskOccurrenceReport": {
     "title": "Report of the occurrence",
     "reading": "Reading the report…",
-    "createsRevision": "The project has no revision in progress: the occurrence first creates it by copying the last marked revision, and merges the risk estimate into it, in the same background task. If it fails, no revision is created.",
     "completedTitle": "Tasks completed by the occurrence",
     "completed": "{count, plural, =0 {No task completed by the occurrence} one {# task completed by the occurrence} other {# tasks completed by the occurrence}}",
     "completedTask": "“{label}”: the risk estimate abandons it; it is kept and completed on the day of the occurrence, its remaining to commit brought to zero.",

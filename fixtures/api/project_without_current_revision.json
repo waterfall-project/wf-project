@@ -1,5 +1,5 @@
 {
-  "summary": "Le même projet en cours, sa révision courante abandonnée aujourd'hui à 14 h 05 : il garde sa révision de référence marquée, n'a plus de révision en cours, et porte lui-même la saisie des risques, comme les imports — la première saisie créera la révision en cours (WF-RIS-0020, WF-INTF-0090) ; une révision peut de nouveau être ouverte. Le squelette de planning ne s'y engendrerait pas : la révision ouverte copierait la dernière révision marquée, dont la structure principale porte des tâches (generate_skeleton, main_structure_without_tasks manquante, WF-PRJ-0030, WF-REV-0010).",
+  "summary": "Le même projet en cours, sa révision courante abandonnée aujourd'hui à 14 h 05 : il garde sa révision de référence marquée, n'a plus de révision en cours, et porte lui-même les imports, dont le premier créera la révision en cours (WF-INTF-0090), et la saisie des risques, indisponible, current_revision_exists manquante : aucune saisie d'un risque n'ouvre la révision (WF-RIS-0010, #7609), qu'il faut ouvrir d'abord, create_revision étant de nouveau disponible. Le squelette de planning ne s'y engendrerait pas : la révision ouverte copierait la dernière révision marquée, dont la structure principale porte des tâches (generate_skeleton, main_structure_without_tasks manquante, WF-PRJ-0030, WF-REV-0010).",
   "value": {
     "project_id": "01926f3a-7c00-7000-8000-000000000001",
     "label": "Modernisation du poste de commande",
@@ -57,13 +57,17 @@
       },
       {
         "command": "edit_risks",
-        "is_available": true,
-        "missing_conditions": []
+        "is_available": false,
+        "missing_conditions": [
+          "current_revision_exists"
+        ]
       },
       {
         "command": "declare_risk",
-        "is_available": true,
-        "missing_conditions": []
+        "is_available": false,
+        "missing_conditions": [
+          "current_revision_exists"
+        ]
       },
       {
         "command": "declare_risk_occurrence",

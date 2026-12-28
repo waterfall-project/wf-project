@@ -64,13 +64,16 @@
           },
           {
             "command": "edit_risks",
-            "is_available": true,
-            "missing_conditions": []
+            "is_available": false,
+            "missing_conditions": [
+              "current_revision_exists"
+            ]
           },
           {
             "command": "declare_risk",
             "is_available": false,
             "missing_conditions": [
+              "current_revision_exists",
               "at_least_one_task"
             ]
           },
