@@ -1767,9 +1767,10 @@ at the occurrence, with the category and the subproject the risk designates for 
 the server resolves — the category said deactivated when it or its cost type is
 (`provision_cost_category_is_active`), the provision outside any subproject when it designates
 none (EP-14/L42p) —, history of the reviews. « Identify a risk » (`risk-commands.tsx`), in the
-header of the screen, follows `declare_risk` as the revision of the route lists it: absent,
-nothing; unavailable, described by the condition that is missing (`at_least_one_task`,
-`active_provision_category`); available, it opens the form `risk-form.tsx` (`ReferenceForm`) —
+header of the screen, follows `declare_risk` as the project lists it while it has no revision in
+progress (`current_revision_exists`; a marked revision carries no entry of the risks), and as the
+revision of the route lists it otherwise: absent, nothing; unavailable, described by the condition
+that is missing (`current_revision_exists`, `at_least_one_task`, `active_provision_category`); available, it opens the form `risk-form.tsx` (`ReferenceForm`) —
 label, description, mitigation actions, probability as a percentage sent as a ratio, category of
 the provision asked for only when several active categories of the provision type offer
 themselves, subproject and carrying task optional, read by the page when a command asks for them
@@ -3038,7 +3039,9 @@ caller has the permission to exercise, and the front does not know which permiss
 command; the only exception, decided by the user on 2026-10-05, an import without a current
 revision that the caller could not create, listed unavailable, `may_create_revision` missing —,
 present and available, or present and unavailable, marked `aria-disabled` and described by the
-visible text of the conditions it lacks (`enums.CommandCondition.*`). `LifecycleCommands` renders,
+visible text of the conditions it lacks (`enums.CommandCondition.*`), followed, for those
+`remediesOf` (`offer.ts`) retains, by what to do to meet them (`commands.remedy.*`).
+`LifecycleCommands` renders,
 in the order of the server, the exits of the life cycle of a project — the other commands of the
 project belong to the forms of their domain, its modification to the one of its settings
 (`ProjectIdentity`) —, and `RevisionCommands` those of a revision, each according to its

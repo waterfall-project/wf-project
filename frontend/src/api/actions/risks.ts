@@ -40,8 +40,8 @@ export type RiskProvision = Omit<Schemas["RiskProvisionUpdate"], "lock_version">
 /**
  * A modification of a risk from the version read: its identity, its provision, or both — never
  * neither. The two are written by two operations (H-02, #1782): the identity, data of the project,
- * writes no revision and enters no history of undoing; the provision is an entry of the revision in
- * progress, which it creates when there is none.
+ * enters no history of undoing; the provision is an entry of the revision in progress. Without
+ * one, the API refuses either (`current_revision_exists`): no entry of a risk opens a revision.
  */
 export type RiskModification = { readonly id: string; readonly lockVersion: number } & (
   | { readonly identity: RiskIdentity; readonly provision: RiskProvision | undefined }

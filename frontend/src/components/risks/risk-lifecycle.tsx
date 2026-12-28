@@ -4,10 +4,11 @@
  * The two commands of a risk that end it, each asking a confirmation in the page (US-0520,
  * WF-RIS-0020, WF-RIS-0060, WF-IHM-0110): « Supprimer le risque » and « Déclarer survenu ». Each
  * follows the command as the risk lists it — absent, nothing; unavailable, described by the
- * conditions it lacks: `risk_not_cited` for a risk a marked revision cites, which is dismissed
- * rather than deleted, `risk_not_occurred` and `risk_identified` for a risk occurred or
- * dismissed —; the server judges it all the same, and its refusal (`risk_delete_cited`) is told
- * under the confirmation.
+ * conditions it lacks: `current_revision_exists`, first, on a project without a revision in
+ * progress, which either command waits for; `risk_not_cited` for a risk a marked revision cites,
+ * which is dismissed rather than deleted; `risk_not_occurred` and `risk_identified` for a risk
+ * occurred or dismissed —; the server judges it all the same, and its refusal
+ * (`risk_delete_cited`) is told under the confirmation.
  *
  * A risk deleted is gone: the screen leaves its detail for the address without it, the page not
  * being read anew for a risk it can no longer find. A risk declared occurred is handed to the
@@ -111,15 +112,12 @@ export function DeclareOccurrence({
   revisionId,
   risk,
   estimate,
-  inProgress,
 }: {
   readonly projectId: string;
   readonly revisionId: string;
   readonly risk: Risk;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;
-  /** Whether a revision is in progress; see `inProgress` of `OccurrencePanel`. */
-  readonly inProgress?: boolean | undefined;
 }) {
   const t = useTranslations("riskOccurrence");
   const reading = useTranslations("riskOccurrenceReport");
@@ -228,7 +226,6 @@ export function DeclareOccurrence({
           report={report}
           onRead={onRead}
           names={{}}
-          inProgress={inProgress}
         />
       </ConfirmedCommand>
       {followed === undefined ? null : (
