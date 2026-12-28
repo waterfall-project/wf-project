@@ -19,7 +19,7 @@ The report is the merge of the own estimate into the main structure, in the mode
 computed without being written (``merge_parts``, EP-30, "La survenance"): what the own estimate
 adds, modifies and abandons against its base, each as an ``ImportDifference``, and the reasons that
 refuse it; the provision line is removed. It is judged in the current revision; without one, in the
-revision the occurrence would open (``creates_current_revision``, #790), a copy of the last marked
+revision the occurrence would open, a copy of the last marked
 one, its own estimate recomposed and updated there, in a savepoint rolled back, which holds the lock
 of the project no longer than ``REPORT_HOLD`` (503 beyond; up to twice that, see
 ``_bounded_hold``). The counters read are those of the main structure of the revision the risk is
@@ -135,7 +135,6 @@ class OccurrenceReport:
 
     main_structure_lock_version: int
     risk_lock_version: int
-    creates_current_revision: bool
     differences: tuple[Mapping[str, object], ...]
     provision_amount: Decimal
     refusals: tuple[Mapping[str, object], ...]
@@ -266,7 +265,6 @@ def _reported(
     return OccurrenceReport(
         main_structure_lock_version=main_counter,
         risk_lock_version=risk_counter,
-        creates_current_revision=not current,
         differences=judged.differences,
         provision_amount=judged.provision_amount,
         refusals=judged.refusals,

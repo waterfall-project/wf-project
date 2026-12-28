@@ -1087,7 +1087,7 @@ cache des indicateurs (#3628, close).
 
 ## US-5440 — Toute saisie d'un risque est refusée sur un projet sans révision en cours
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-RIS-0010-A`
 - **opérations** : `createRisk`, `updateRisk`, `deleteRisk`, `updateRiskProvision`, `reviewRisk`,
   `getRiskOccurrenceReport`, `declareRiskOccurrence`, `getRisk`, `listRisks`

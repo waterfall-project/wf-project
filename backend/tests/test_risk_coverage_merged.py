@@ -119,7 +119,6 @@ def occurred(ready: Occurring, worker: Worker) -> None:
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
     }
     answer = ready.api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
     assert answer.status_code == 202, answer.text

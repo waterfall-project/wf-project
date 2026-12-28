@@ -24,7 +24,8 @@ le contrat d'EP-45 ») dans `main`, et depuis la reprise de main dans EP-39, qui
 la reprise de main dans EP-39 après la livraison d'EP-45, qui réunit les deux `1.8.0` (« La version
 1.9.0 : la reprise d'EP-45 dans EP-39 »). `1.10.0` depuis le contrat d'EP-48 (US-5340, « La version
 1.10.0 : le contrat d'EP-48 »). `1.11.0` depuis le contrat d'EP-49 (US-5490, « La version 1.11.0 : le
-contrat d'EP-49 »).
+contrat d'EP-49 »). `1.12.0` depuis le contrat d'EP-40 (US-5440/L1, « La version 1.12.0 : le contrat
+d'EP-40 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -1678,6 +1679,8 @@ quand le projet n'a pas de révision en cours, qu'elle créerait ; les condition
 sur `ProjectCommand.declare_risk_occurrence`. Exemples : `risk`, `risks`, `risk_occurred_detail`
 — tous trois cités par la référence, aucun ne se supprime ; le survenu n'a plus aucune commande
 disponible.
+*La survenance ne crée plus la révision et ne nomme plus `may_create_revision` depuis la 1.12.0
+(#7609) : « La version 1.12.0 : le contrat d'EP-40 ».*
 
 **La saisie des risques est une saisie de la révision en cours** (#337, PR #410 ; WF-RIS-0020,
 WF-IHM-0110). `edit_risks` passe de `ProjectCommand` à `RevisionCommand`, après les trois autres
@@ -1700,6 +1703,10 @@ cours dont la révision courante vient d'être abandonnée (`project_without_cur
 `getProject`) la portent, le projet qui a une révision en cours non. Le front la compte parmi les
 commandes de modification de la révision (`availableEdits`), où elle n'est jamais disponible sur
 une révision marquée.
+*Réécrit en partie par la 1.12.0 (US-5440/L1, #7609) : aucune saisie d'un risque ne crée la révision
+en cours. Le projet qui n'en a pas porte toujours `edit_risks`, indisponible,
+`current_revision_exists` manquante, et `may_create_revision` ne la concerne plus : « La version
+1.12.0 : le contrat d'EP-40 ».*
 
 Deux formes du contrat, que la spécification ne dictait pas mot pour mot : la modification d'un
 risque (`updateRisk`) est, comme le réexamen et la suppression, une saisie de la révision en cours,
@@ -6046,6 +6053,10 @@ commande, le formulaire lisant les totaux de la structure principale (`listNodes
 `totals.task_count`), que la première rédaction retenait — le front aurait déduit la règle de
 l'état, ce que L42p a écarté pour `update_provision` ; la condition sur `edit_risks`, qui aurait
 fermé la modification, le réexamen et la suppression d'un risque, qui n'en dépendent pas.
+*Réécrit en partie par la 1.12.0 (US-5440/L1, #7609) : la déclaration n'ouvre plus la révision. Sur
+le projet qui n'en a pas, `declare_risk` est toujours indisponible, `current_revision_exists`
+manquante après `no_background_task_running` et avant `at_least_one_task`, et `may_create_revision`
+quitte ses conditions : « La version 1.12.0 : le contrat d'EP-40 ».*
 
 **La ligne de provision ne porte pas de délai de paiement** (#733 ; WF-DEV-0020 : « un délai de
 paiement, en jours, qui […] reste saisissable sur toute ligne autre qu'une ligne de provision, qui
@@ -7548,6 +7559,9 @@ et de la saisie des risques :
   propre, `main_structure_without_tasks`, puis `may_create_revision` à qui ne peut pas ouvrir la
   révision, comme pour les imports et `declare_risk`. C'est l'exception du 2026-10-05
   (`Project.available_commands`), étendue à cette commande.
+  *Depuis la 1.12.0 (#7609), `declare_risk` nomme `current_revision_exists` et plus
+  `may_create_revision` ; le squelette, qui ouvre toujours la révision, garde les siennes (« La
+  version 1.12.0 : le contrat d'EP-40 »).*
 
 **L'ordre des conditions** (relecture 1 du lot). La première rédaction mettait la condition
 propre avant le traitement de fond, « comme sur la révision » (`RevisionCommand.generate_skeleton`,
@@ -9197,6 +9211,8 @@ ni le cas du jalon.
   `main_structure_lock_version` est le compteur de celle-ci, que le marquage a figé — la révision
   aussi que lit le risque, `revision_id` absent (`getRisk`). Écartée : (b), laisser la question
   ouverte pour EP-08.
+  *Remplacé par la 1.12.0 (US-5440/L1, #7609) : sans révision en cours, ni compte rendu ni
+  survenance, refusés par `current_revision_exists` (« La version 1.12.0 : le contrat d'EP-40 »).*
 - **`creates_current_revision`** (tour 2 de la même revue, question Q3, décision du 2026-10-29,
   option (a), #1453). Les deux compteurs ne suffisaient pas à refuser une révision en cours née
   depuis la lecture : si la copie qui la crée reprend le compteur de la structure marquée, rien
@@ -9213,6 +9229,9 @@ ni le cas du jalon.
   à celui de la marquée —, qui touche toute copie au-delà de la survenance ; (c), faire avancer le
   compteur de chaque risque du projet à l'ouverture d'une révision, qui périme toutes les vues de
   risques. Tenu par le service d'EP-08.
+  *Remplacé par la 1.12.0 (US-5440/L1, #7609) : la survenance n'ouvrant plus de révision, le champ
+  quitte `RiskOccurrenceReport` et `RiskOccurrence` ; celui de la fusion reste (« La version 1.12.0
+  : le contrat d'EP-40 »).*
 - **Le témoin.** Le devis propre du risque 751, « Risque de reprise du câblage », structure 204,
   est décrit dans `wftools.mockwitness` (`REWORK_ESTIMATE`, nœuds 531 à 534, lignées 631 à 634) :
   le « Diagnostic des défauts de câblage », en mode manuel du 1er au 7 juillet 2026, et la
@@ -9284,6 +9303,9 @@ ni le cas du jalon.
   change pas, et la gravité ; le devis propre est marqué `is_merged`. Rien n'est marqué, la référence
   ne bouge pas, rien n'entre à l'historique annulable ; le journal reçoit `risk_occurrence` sur le
   risque, dans sa révision.
+  *Remplacé en partie par la 1.12.0 (US-5440/L1, #7609) : sans révision en cours la survenance est
+  refusée, le worker n'en crée plus, et la confirmation ne porte que les deux compteurs (« La
+  version 1.12.0 : le contrat d'EP-40 »).*
 - **La révision qui suit une survenance garde l'évaluation du risque et une structure vide**
   (US-2620/L2). La copie d'une révision ne reprend pas le devis propre fusionné, ni ses nœuds,
   ses lignes, ses liaisons et ses images. Mais l'évaluation du risque survenu, avec son coût à la
@@ -11027,6 +11049,13 @@ structure principale avancent, celui du risque une seule fois. Écarté : laisse
 ligne le libellé de la déclaration, qui aurait fait lire un ancien nom dans `listCostStructures` et dans la
 grille de la structure principale.*
 
+*Réécrit en partie par la 1.12.0 (US-5440/L1, #7609), décision de l'auteur du 2026-12-23 : sur un
+projet sans révision en cours, `updateRisk` et `updateRiskProvision` sont refusées comme les autres
+saisies d'un risque, `current_revision_exists` manquante ; l'exemple
+`risk_updated_without_current_revision` est retiré, et `createRisk` n'ouvre plus de révision.
+L'identité reste une donnée du projet, hors de l'historique annulable, que l'abandon ne défait pas :
+« La version 1.12.0 : le contrat d'EP-40 ».*
+
 ### Le registre des risques se filtre sur chacune de ses colonnes (US-0704, #1735, H-01, #1785)
 
 Décision de l'auteur du 2026-11-01 : le contrat suit WF-IHM-0130. `listRisks` se triait sur ses six
@@ -11681,6 +11710,9 @@ survenance qui ne s'appliquerait pas. `may_create_revision` y reste, comme le co
 le garde par renvoi à `mergeCostStructure`. Ni statut ni valeur d'énumération ajoutés ;
 `risk_occurrence_not_identified` reste valable, et `risk_occurrence_without_reference`
 (`reference_revision_designated`) illustre les deux 409.
+*Remplacé en partie par la 1.12.0 (US-5440/L1, #7609) : `may_create_revision` quitte ces deux 409,
+où `current_revision_exists` précède `risk_identified` (« La version 1.12.0 : le contrat d'EP-40
+»).*
 
 **Les 409 de `createRisk`, `deleteRisk` et `reviewRisk` nomment, après leurs autres conditions,
 `may_create_revision` quand le projet n'a pas de révision en cours et que l'appelant n'a pas
@@ -11689,6 +11721,10 @@ contrat le disait déjà de `ProjectCommand.declare_risk`/`edit_risks`, de `Comm
 409 d'`updateRiskProvision` ; les trois 409 l'énoncent désormais, dans l'ordre de la commande.
 Exemple `risk_may_create_revision_refused` (variante contrefactuelle : aucun rôle du témoin ne
 sépare `risks.write` de `revisions.write`).
+*Remplacé par la 1.12.0 (US-5440/L1, #7609) : aucune saisie d'un risque n'ouvre la révision, les
+trois 409 et celui d'`updateRiskProvision` nomment `current_revision_exists`, à qui porte
+`revisions.write` comme à qui ne le porte pas ; l'exemple est retiré (« La version 1.12.0 : le
+contrat d'EP-40 »).*
 
 **`ExportRequest.depth` nul ou absent exporte l'image de l'arbre des tâches sur toute la profondeur
 de la structure ; un niveau au-delà de sa profondeur donne toute la structure ; les autres sortes
@@ -12590,6 +12626,9 @@ révision en cours. Les gardes de `compareRevisions` (l'une des trois permission
 lieu de `estimate.read`) viennent avec US-2320/L3. `info.version` reste `1.0.0`. Écartée : l'image
 figée à tout lecteur d'une grille (option 2), qui ouvrait les taux à un compte sans
 `cost_settings.read`.
+*Complétée par la 1.12.0 (#3768, #7610) : le taux d'inflation et la probabilité de gain d'une
+révision suivent la même règle, sous `project_settings.read` (« La version 1.12.0 : le contrat
+d'EP-40 »).*
 
 ### La mise à jour d'un différentiel depuis la structure principale (US-3050/L1, #4034, #4132)
 
@@ -14198,6 +14237,8 @@ l'auteur du 2026-12-04, et de la conception :
   (`openImport`), la saisie et la survenance d'un risque, la fusion sur un projet sans révision en
   cours (`mergeCostStructure`, `StructureMergeReport.creates_current_revision`,
   `RiskOccurrenceReport.creates_current_revision`).
+  *La saisie et la survenance d'un risque n'en sont plus depuis la 1.12.0 (#7609 ; « La version
+  1.12.0 : le contrat d'EP-40 »).*
 
 - **La gravité et la provision** (décision de l'auteur du 2026-12-07, #5731) : l'ouverture d'une
   révision d'une autre année enregistre la gravité et la provision recalculées des risques à devis
@@ -16091,6 +16132,70 @@ l'opération, et le front le dit alors par sa phrase générale. Écarté : un c
 catalogues du front auraient dû traduire pour un refus que ses écrans ne proposent pas ;
 `STATE_FORBIDS_OPERATION`, un 409 qui dit l'état d'un objet et non qui appelle ; une
 `missing_permission` inventée, hors de `PermissionCode`.
+
+### La version 1.12.0 : le contrat d'EP-40 (US-5440, US-5450, #7609, #7610)
+
+**`info.version` passe de `1.11.0` à `1.12.0`** : décisions de l'auteur du 2026-12-27 sur les issues
+« contrat » #7609 et #7610, telles que proposées, réunies en une seule montée. La première est
+cassante : un client qui comptait sur l'ouverture implicite d'une révision reçoit un 409, et
+`creates_current_revision` quitte deux schémas.
+
+**Toute saisie d'un risque attend une révision en cours (#7054, #7014, #7609).** WF-RIS-0010 refuse,
+dans la spécification 1.0.16, la déclaration d'un risque comme toute modification d'un risque sur un
+projet sans révision en cours, et WF-ARC-0090 confie l'ouverture d'une révision au worker : aucune
+requête ne copie plus la dernière révision marquée pour y écrire un risque. L'utilisateur ouvre la
+révision (`createRevision`), puis saisit.
+
+- **Une condition nouvelle, `current_revision_exists`**, l'inverse de `no_current_revision`, après
+  laquelle l'énumération la range. `createRisk`, `updateRisk`, `deleteRisk`, `updateRiskProvision`,
+  `reviewRisk`, `getRiskOccurrenceReport` et `declareRiskOccurrence` la nomment dans leur 409
+  `STATE_FORBIDS_OPERATION`, après `project_not_terminal` et `no_background_task_running`, avant
+  `at_least_one_task` et les conditions du risque. `updateRisk` ne nommait pas
+  `no_background_task_running` et ne la nomme pas davantage.
+- **Les commandes le disent d'avance.** Le projet sans révision en cours porte toujours `edit_risks`
+  et `declare_risk`, indisponibles, cette condition manquante ; `declare_risk` nomme ensuite
+  `at_least_one_task` si la révision que l'ouverture créerait n'a pas de tâche, puis
+  `active_provision_category`. Les cinq commandes d'un risque lu sur un tel projet sont
+  indisponibles, la condition avant celles du risque.
+- **`may_create_revision` quitte les risques** : ses sept 409, `edit_risks`, `declare_risk` et la
+  survenance. La condition est d'état : elle se dit de même à qui porte `revisions.write` et à qui
+  ne le porte pas. `may_create_revision` reste aux imports, au squelette et à la fusion d'un
+  différentiel de la dernière révision marquée, qui ouvrent encore la révision.
+- **`creates_current_revision` quitte `RiskOccurrenceReport` et `RiskOccurrence`** : le compte rendu
+  est toujours celui de la révision en cours. La confirmation ne porte que les deux compteurs ; la
+  révision en cours disparue depuis la lecture, elle est refusée par le 409 de la condition ;
+  abandonnée puis rouverte, par le 412, l'abandon avançant `Risk.lock_version`. Le champ de
+  `StructureMergeReport` et de sa confirmation reste.
+
+Ce que cette section remplace : H-02 (#1782), pour le seul cas d'un projet sans révision en cours,
+où l'identité d'un risque s'écrivait — elle reste une donnée du projet, hors de l'annulation et de
+l'abandon ; « la saisie d'un risque crée la révision en cours » (#337, EP-14/L42s) ; le compte rendu
+et la survenance jugés sur la dernière révision marquée (#1453) ; et le 503 que ce compte rendu
+rendait quand la copie d'un gros projet dépassait sa borne (#5666) : il est refusé aussitôt, sans
+copie ni verrou.
+
+**Deux hypothèses du projet ne se lisent plus par une révision sans leur permission (#3768,
+#7610).** `Revision.inflation_rate` et `Revision.win_probability` sortent de `required` : ils sont
+omis, jamais nuls, pour qui ne porte pas `project_settings.read`, la permission qui les garde sur le
+projet. C'est la règle de `Revision.snapshot` (#3493) : un lecteur du seul planning ouvrait les
+révisions et y lisait ce que le projet lui cachait. Compatible à la lecture : qui porte la
+permission les trouve toujours. Le service les omet par US-5450.
+
+**Les exemples.** `risk_without_current_revision`, un risque lu après l'abandon de la révision 102,
+et `risk_without_current_revision_refused`, le 409 unique des sept opérations ;
+`revision_without_project_settings`, la révision de référence lue par qui ne consulte que le
+planning. `risk_updated_without_current_revision` et `risk_may_create_revision_refused`, qui
+montraient l'ancienne règle, sont retirés. Les projets sans révision en cours listent `edit_risks`
+et `declare_risk` indisponibles.
+
+**Le service suit après.** Ce lot n'y change que ce que les modèles engendrés imposent :
+`creates_current_revision` n'est plus rendu ni lu. Le refus vient par US-5440/L2 (#7569) ; d'ici là,
+le service ouvre encore la révision et nomme encore `may_create_revision`.
+
+Écartés : garder `1.11.0` inchangée, qui n'aurait pas dit la rupture ; `2.0.0`, ce contrat n'ayant
+pour clients que le front et le service livrés avec lui ; une montée par US, qui faisait reprendre
+deux fois le client engendré et le faux back ; les deux champs rendus nuls, qui diraient une valeur
+absente là où la permission manque.
 
 ## Organisation des fichiers
 

@@ -45,9 +45,9 @@ def _objects(value: object) -> Iterator[Entry]:
 
 
 @pytest.mark.story("US-5490")
-def test_the_version_is_1_11_0_and_its_entry_cites_the_issues_it_settles() -> None:
-    # A minor version: neither 1.10.0 kept nor 2.0.0, the entry says why (#7348).
-    assert _read("openapi.yaml")["info"]["version"] == "1.11.0"
+def test_the_entry_of_the_version_1_11_0_cites_the_issues_it_settles() -> None:
+    # A minor version: neither 1.10.0 kept nor 2.0.0, the entry says why (#7348). The current
+    # version is held by the test of the contract of EP-40 (1.12.0, US-5440).
     text = (API / "DECISIONS.md").read_text(encoding="utf-8")
     title = "La version 1.11.0 : le contrat d'EP-49"
     [entry] = [part.split("\n## ")[0] for part in text.split("\n### ") if part.startswith(title)]

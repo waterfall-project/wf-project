@@ -5,9 +5,9 @@
 US-2620/L1. A read that writes nothing: the tasks and the lines of the own estimate added in the
 order of its plan, the task bearing the provision changed by its dates and its duration, the
 provision line removed and its amount, the reasons that refuse it (``TASK_WITHOUT_WORKING_HOURS``),
-the counters read of the main structure and of the risk, and ``creates_current_revision``; a risk
-that is not identified refused by 409, ``risk_identified`` missing (WF-RIS-0060). Every answer is
-checked against the contract (``ContractClient``).
+the counters read of the main structure and of the risk; a risk that is not identified refused by
+409, ``risk_identified`` missing (WF-RIS-0060). Every answer is checked against the contract
+(``ContractClient``).
 """
 
 from datetime import date
@@ -117,7 +117,6 @@ def test_the_report_returns_the_counters_read_and_writes_nothing(ready: Occurrin
     report = ready.reported()
     assert report["main_structure_lock_version"] == before[3]["lock_version"]
     assert report["risk_lock_version"] == before[2]["lock_version"]
-    assert report["creates_current_revision"] is False
     assert ready.reported() == report
     after = (ready.main(), ready.own(), ready.read(), ready.main_structure())
     assert after == before
@@ -131,7 +130,6 @@ def test_without_a_current_revision_the_report_is_judged_on_the_last_marked_one(
     # its counter that of the main structure the marking froze.
     mark(ready.project.stage, ready.revision, "v2.0")
     report = ready.reported()
-    assert report["creates_current_revision"] is True
     held = ready.main_structure(ready.revision["revision_id"])
     assert report["main_structure_lock_version"] == held["lock_version"]
     assert [each["label"] for each in report["differences"][:1]] == [DIAGNOSTIC]

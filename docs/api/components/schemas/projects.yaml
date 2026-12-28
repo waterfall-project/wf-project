@@ -213,28 +213,37 @@ CommandCondition:
     project's), which would reprice the current revision under the task — a marking would freeze
     amounts its author has not seen —, the other fields of the project remaining modifiable: no
     command states it in advance, and `updateProject` names it in its 409 (WF-PRJ-0040,
-    WF-ARC-0100; US-4110); these
-    are also the three exits from the lifecycle (`complete`, `lose`, `abandon`), whose fate
-    would mark or abandon the current revision (WF-CYC-0090) — the marking that an exit has
-    launched included (`exitProject`, US-0701/L9). A project without a current revision has one
-    being born: the application of an import, in a single transaction (WF-INTF-0080), the
-    processing of an occurrence and the merge of a differential of the last marked revision
-    create the current revision they write (WF-INTF-0090, WF-RIS-0060, WF-REV-0050; #790),
-    invisible until they end. Meanwhile, the project names the condition for the commands it
-    carries that would create or open this revision — the imports, `edit_risks`, `declare_risk`,
-    `generate_skeleton` (EP-15/US-0490/L4) —, and the last marked revision for its merge
-    (`RevisionCommand.merge_structure`). The analysis of an import (`analysing`) suspends
+    WF-ARC-0100; US-4110); these are also the three exits from the lifecycle (`complete`,
+    `lose`, `abandon`), whose fate would mark or abandon the current revision (WF-CYC-0090) —
+    the marking that an exit has launched included (`exitProject`,
+    US-0701/L9). A project without a current revision has one
+    being born: the application of an import, in a single transaction (WF-INTF-0080), and the
+    merge of a differential of the last marked revision create the current revision they write
+    (WF-INTF-0090, WF-REV-0050; #790), invisible until they end, as the opening of a revision
+    does (`createRevision`). Meanwhile, the project names the condition for the commands it
+    carries that would create, open or await this revision — the imports, `generate_skeleton`
+    (EP-15/US-0490/L4), `edit_risks`, `declare_risk` —, and the last marked revision for its
+    merge (`RevisionCommand.merge_structure`). The analysis of an import (`analysing`) suspends
     nothing: it modifies nothing (WF-ARC-0100), and the actual costs import does not write to
     the revision (WF-INTF-0090, WF-CRE-0010, WF-IHM-0080, WF-IHM-0090, WF-ARC-0090).
     `may_create_revision` is missing, when the project has no current revision, for whoever
     lacks the permission to create a revision (`revisions.write`), for a command that would
-    create it: the imports of a planning, an estimate or a remaining to commit (WF-INTF-0090),
-    the entry of the risks (`ProjectCommand.edit_risks`, WF-RIS-0020), the declaration of a risk
-    (`ProjectCommand.declare_risk`, EP-14/L42s), the declaration of an occurred risk
-    (`RiskCommand.declare_occurrence`, WF-RIS-0060) and the merge of a differential of the last
-    marked revision (`RevisionCommand.merge_structure`, WF-REV-0050; #790); and for a command
+    create it: the imports of a planning, an estimate or a remaining to commit (WF-INTF-0090)
+    and the merge of a differential of the last marked revision
+    (`RevisionCommand.merge_structure`, WF-REV-0050; #790); and for a command
     that requires opening the revision first: the generation of the planning skeleton
     (`ProjectCommand.generate_skeleton`, WF-PRJ-0030, WF-REV-0010; EP-15/US-0490/L4).
+    `current_revision_exists`, the reverse of `no_current_revision`, is missing for every entry
+    of a risk on a project without a current revision, none of which opens one: the revision is
+    opened first by its own command (`createRevision`), which hands the copy to the worker
+    (WF-RIS-0010, WF-ARC-0090; #7054, #7609). The project names it for the entry of the risks
+    and the declaration of a risk (`edit_risks`, `declare_risk`), the risk for each of its
+    commands (`Risk.available_commands`), and `createRisk`, `updateRisk`, `deleteRisk`,
+    `updateRiskProvision`, `reviewRisk`, `getRiskOccurrenceReport` and `declareRiskOccurrence`
+    in their 409, after `project_not_terminal` and, where the operation names it,
+    `no_background_task_running`, before `at_least_one_task` and the conditions of the risk. It
+    is a condition of state: it is said to whoever holds the permission to create a revision as
+    to whoever lacks it, and `may_create_revision` is named for no entry of a risk.
     `restored_subproject_exists` is missing for every undo and every redo (`undoLastChange`,
     `redoLastUndo`) that would bring back a subproject deleted since: for the provision of a
     risk — its creation, its modification or its deletion undone or redone — or for an estimate
@@ -300,15 +309,16 @@ CommandCondition:
     condition" (WF-RIS-0010) — the provision line would have no task in which to be placed;
     `createRisk` names it in its 409, after the state conditions of the entry of the risks,
     `project_not_terminal` — named by the 409 alone, a terminal project listing no other command
-    than `manage_contributors` —
-    then `no_background_task_running`, and before `active_provision_category`. The
+    than `manage_contributors` — then `no_background_task_running` and
+    `current_revision_exists`, and before `active_provision_category`. The
     `declare_risk` command of the revision, or of the project without a current revision, states
     in advance, in this order on a non-terminal state, `no_background_task_running`,
-    `at_least_one_task` and `active_provision_category`, then the other conditions of
-    `edit_risks` (EP-14/L42s). `at_least_one_task` is also missing for the return of a dismissed
-    risk to the identified state on such a structure, which `reviewRisk` names in its 409,
-    before `active_provision_category` (WF-RIS-0010; decision of the author, #787); and likewise
-    for every undo and every redo that would recreate the provision line of a risk on a main
+    `current_revision_exists` — on the project alone —, `at_least_one_task` and
+    `active_provision_category` (EP-14/L42s; #7609). `at_least_one_task` is also missing for the
+    return of a dismissed risk to the identified state on such a structure, which `reviewRisk`
+    names in its 409, before `active_provision_category` (WF-RIS-0010; decision of the author,
+    #787); and likewise for every undo and every redo that would
+    recreate the provision line of a risk on a main
     structure without a task (`undoLastChange`, `redoLastUndo`; WF-RIS-0010, #795); and for the
     deletion of a task that would leave without a task a main structure that carries a provision
     line, refused, naming the risks (`deleteNode`, `params.risks`, WF-RIS-0010; H-05,
@@ -485,12 +495,12 @@ CommandCondition:
     `getStructureRebaseReport`, `rebaseCostStructure`), the own estimate being first recomposed
     (`recomposeCostStructure`); and for the review that leaves or makes its risk identified
     (`reviewRisk`), the preliminary report of its occurrence and its declaration
-    (`getRiskOccurrenceReport`, `declareRiskOccurrence`), which require it whole — in the current
-    revision: without one, these three recompose it, and update it if need be, in the revision
-    they create by copy, and name neither condition.
-    `own_estimate_up_to_date` is missing on an out of date own estimate — the main structure
-    having changed since its base, the write of a provision line apart — for its entry, for the
-    review that leaves or makes its risk identified, and for the report and the declaration of its
+    (`getRiskOccurrenceReport`, `declareRiskOccurrence`), which require it whole. Without a
+    current revision, these three name neither condition: `current_revision_exists` comes first,
+    and the own estimate is judged once the revision is opened. `own_estimate_up_to_date` is
+    missing on an out of date own estimate — the main structure having changed since its base,
+    the write of a provision line apart — for its entry, for the review that leaves or makes its
+    risk identified, and for the report and the declaration of its
     occurrence, which wait for its update (`rebaseCostStructure`): an entry on an out of date own
     estimate would be priced on a project that no longer exists, and an occurrence would merge a
     designation that has not been confronted with it. The writes that only take away go through on
@@ -536,6 +546,7 @@ CommandCondition:
     - reference_revision_designated
     - at_least_one_task
     - no_current_revision
+    - current_revision_exists
     - revision_draft
     - revision_marked
     - reference_correctable
@@ -673,21 +684,25 @@ ProjectCommand:
     which its `edit_estimate` command states in advance (`StructureCommand`, WF-INTF-0100; C-358).
     The entry of the risks is a command of the revision (`RevisionCommand.edit_risks`, WF-RIS-0020),
     and each risk carries its own (`Risk.available_commands`); the project carries `edit_risks` as
-    long as it has no current revision, whether or not it has marked revisions, like the imports:
-    the entry of a risk creates the current revision (WF-RIS-0020), and names `may_create_revision`
-    to whoever lacks the permission to create it. The modification of the identity of a risk does
-    not fall under it: data of the project, it creates no revision (`updateRisk`,
-    `RiskCommand.update`; H-02, #1782). As soon as a revision is in progress, the command is no
-    longer listed on the project, but on it. `declare_risk` follows it, as on the revision
-    (`RevisionCommand.declare_risk`), and names its conditions in the same order: those of the state
-    first, `project_not_terminal` — which only the 409 names, a terminal project listing no other
-    command than `manage_contributors` — then `no_background_task_running`, then `at_least_one_task`
-    and `active_provision_category`, then `may_create_revision`. The revision that the declaration
-    would create copies the last marked revision, and has no task if the project has no marked
-    revision, `at_least_one_task` then missing (WF-REV-0010, WF-RIS-0010; EP-14/L42s).
-    `generate_skeleton` states in advance, as long as the project has no current revision, whether
-    the planning skeleton would be generated on the revision that would be opened (WF-PRJ-0030,
-    WF-REV-0010): this is what the offer to start the planning of a just-created project reads
+    long as it has no current revision, whether or not it has marked revisions, always
+    unavailable, `current_revision_exists` missing after `no_background_task_running`: the entry
+    of a risk does not open the revision, which `create_revision` opens first (WF-RIS-0010,
+    WF-ARC-0090; #7054, #7609). The modification of the identity of a risk does not fall under
+    it: data of the project, it writes no assessment (`updateRisk`, `RiskCommand.update`; H-02,
+    #1782), but waits for the current revision likewise. As soon as a revision is in progress,
+    the command is no longer listed on the project, but on it. `declare_risk` follows it, as on
+    the revision (`RevisionCommand.declare_risk`), and names its conditions in the same order:
+    those of the state first, `project_not_terminal` — which only the
+    409 names, a terminal project listing no other
+    command than `manage_contributors` — then `no_background_task_running` and
+    `current_revision_exists`, then `at_least_one_task` and `active_provision_category`. The
+    first of these two is judged on the revision that the opening would create, as
+    `generate_skeleton` judges its own: a copy of the last marked revision, which has no task if
+    the project has no marked revision, `at_least_one_task` then missing too (WF-REV-0010,
+    WF-RIS-0010; EP-14/L42s). `generate_skeleton` states in advance, as long as the project has
+    no current revision, whether the planning skeleton would be generated on the revision that
+    would be opened (WF-PRJ-0030, WF-REV-0010): this is what the offer to
+    start the planning of a just-created project reads
     (EP-15/US-0490/L4). It is guarded by the planning permission, `planning.write`, like
     `RevisionCommand.generate_skeleton`, and listed just before the imports; as soon as a revision
     is in progress, it is no longer listed on the project, but on
@@ -696,9 +711,9 @@ ProjectCommand:
     (`generatePlanningSkeleton`), which in turn lists `generate_skeleton`. Its conditions, in the
     order of `declare_risk`: those of the state first, `project_not_terminal`, on which no revision
     opens and which only the 409 of `createRevision` names (WF-CYC-0100), then
-    `no_background_task_running` during the application of an import, the processing of an
-    occurrence or the merge of a differential of the last marked revision, which create the current
-    revision; then `main_structure_without_tasks`, judged on the revision that the opening would
+    `no_background_task_running` during the application of an import or the merge of a
+    differential of the last marked revision, which create the current revision; then
+    `main_structure_without_tasks`, judged on the revision that the opening would
     create — a copy of the last marked revision, without a task if the project has none —; then
     `may_create_revision` to whoever lacks the permission to open it (`revisions.write`). On the
     revision, the specific condition comes first (`RevisionCommand.generate_skeleton`): the

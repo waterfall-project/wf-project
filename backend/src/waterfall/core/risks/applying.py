@@ -9,10 +9,9 @@ presented is what is written (WF-RIS-0060).
 
 - **The request** judges the confirmation in the order of the contract, under the lock of the
   project, then of the two structures and of the risk (the order of ``enter``): the conditions of
-  the project (409), the risk read (404), those of the risk (409), then the counters it read — the
-  main structure, the risk — and ``creates_current_revision`` (412 ``STALE_LOCK_VERSION``,
-  ``params.expected_lock_version`` the counter of the risk, whichever advanced). Nothing is written
-  but the task.
+  the project (409), the risk read (404), those of the risk (409), then the counters it read, of the
+  main structure and of the risk (412 ``STALE_LOCK_VERSION``, ``params.expected_lock_version`` the
+  counter of the risk, whichever advanced). Nothing is written but the task.
 - **The worker** judges the same again as it stands when the task runs, under the same locks; the
   project having no current revision, it opens one first, a copy of the last marked one at the
   rates it kept, projected (``open_revision_by_task``), after the counters were judged on the
@@ -46,7 +45,6 @@ from waterfall.core.projects.interface import (
     current_day,
     lock_project,
     project_code,
-    project_facts,
     project_label,
     require_project_manager,
 )
@@ -100,7 +98,6 @@ if TYPE_CHECKING:
 RISK = "risk_id"
 MAIN_LOCK_VERSION = "main_structure_lock_version"
 RISK_LOCK_VERSION = "risk_lock_version"
-CREATES_REVISION = "creates_current_revision"
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +108,6 @@ class OccurrenceRequest:
     risk_id: UUID
     main_structure_lock_version: int
     risk_lock_version: int
-    creates_current_revision: bool
 
     def payload(self) -> dict[str, Any]:
         """Give what the task carries of it."""
@@ -120,7 +116,6 @@ class OccurrenceRequest:
             RISK: str(self.risk_id),
             MAIN_LOCK_VERSION: self.main_structure_lock_version,
             RISK_LOCK_VERSION: self.risk_lock_version,
-            CREATES_REVISION: self.creates_current_revision,
         }
 
     @classmethod
@@ -131,7 +126,6 @@ class OccurrenceRequest:
             UUID(payload[RISK]),
             payload[MAIN_LOCK_VERSION],
             payload[RISK_LOCK_VERSION],
-            payload[CREATES_REVISION],
         )
 
 
@@ -145,12 +139,6 @@ def _judge_counters(request: OccurrenceRequest, main_counter: int, risk: Risk) -
     if main_counter != request.main_structure_lock_version:
         raise _stale(risk)
     if risk.lock_version != request.risk_lock_version:
-        raise _stale(risk)
-
-
-def _judge_creation(request: OccurrenceRequest, current: UUID | None, risk: Risk) -> None:
-    """Refuse (412) a current revision born since the report, or gone."""
-    if (current is None) != request.creates_current_revision:
         raise _stale(risk)
 
 
@@ -193,8 +181,7 @@ def submit_occurrence_task(
     Under the lock of the project, the requester judged a project manager of it (403,
     ``require_project_manager``, WF-PRJ-0060), the conditions of the project (409), the risk read
     (404), those of the risk (409), then, under the locks of the structures and of the risk, the
-    counters and ``creates_current_revision`` (412), as the report read them. Nothing is written
-    then.
+    counters (412), as the report read them. Nothing is written then.
     """
     project_id = request.project_id
     lock_project(session, project_id)
@@ -203,7 +190,6 @@ def submit_occurrence_task(
     found = judge_risk(session, project_id, request.risk_id, viewer)
     revision_id = found.evaluation.revision_id
     risk, _, _, main_counter = _locked(session, project_id, request.risk_id, revision_id)
-    _judge_creation(request, project_facts(session, project_id).current_revision_id, risk)
     _judge_counters(request, main_counter, risk)
     return submit(session, queue, "risk_occurrence", act.author, request.payload())
 
@@ -240,7 +226,6 @@ def run_occurrence_task(
     judge_project(session, project_id, task_id)
     found = read_found(session, project_id, risk_id, None)
     current = facts.current_revision_id
-    _judge_creation(request, current, found.risk)
     if current is None:
         revision_id = _opened(session, request, found.evaluation.revision_id, (act, task_id))
         prepare_own_estimate(

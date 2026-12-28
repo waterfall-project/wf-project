@@ -515,7 +515,6 @@ def test_the_task_of_an_occurrence_judges_the_own_estimate_again_under_its_locks
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
     }
     answer = api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
     assert answer.status_code == 202, answer.text

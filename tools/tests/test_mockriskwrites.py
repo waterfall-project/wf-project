@@ -32,7 +32,8 @@ from wftools.mockwitnessrisks import DELIVERY_DELAY, REGISTER
 CITED = (
     ("risks.yaml", "createRisk", "201", "risk_created"),
     ("risks.yaml", "updateRisk", "200", "risk_updated"),
-    ("risks.yaml", "updateRisk", "200", "risk_updated_without_current_revision"),
+    ("risks.yaml", "getRisk", "200", "risk_without_current_revision"),
+    ("risks.yaml", "createRisk", "409", "risk_without_current_revision_refused"),
     ("risks.yaml", "updateRisk", "409", "risk_update_occurred_refused"),
     ("risks.yaml", "updateRiskProvision", "200", "risk_provision_moved"),
     ("risks.yaml", "reviewRisk", "201", "risk_reviewed"),
@@ -124,17 +125,15 @@ def test_a_risk_modified_changes_its_identity_alone_and_keeps_its_provision() ->
     assert updated["audit"]["updated_at"] == stamp(TODAY)
 
 
-def test_an_identity_modified_without_a_current_revision_reads_the_risk_of_the_reference() -> None:
-    # H-02, #1782: the project of project_without_current_revision; the risk back at its
-    # evaluation in the reference 101, its counter on past the abandon, no revision created.
+def test_a_risk_read_without_a_current_revision_is_that_of_the_reference_with_no_command() -> None:
+    # WF-RIS-0010, #7609: the project of project_without_current_revision; the risk back at its
+    # evaluation in the reference 101, its counter on past the abandon, no entry offered.
     project = mockwitness.fixture("project_without_current_revision")
     assert project["current_revision_id"] is None
-    read, updated = example("risk")["value"], example("risk_updated_without_current_revision")
-    value = updated["value"]
+    read, value = example("risk")["value"], example("risk_without_current_revision")["value"]
     assert value["risk_id"] == read["risk_id"] == universe(751)
-    assert value["mitigation_notes"] == mockriskwrites.UNVERSIONED_MITIGATION
-    assert value["mitigation_notes"] != read["mitigation_notes"]
-    assert value["lock_version"] == read["lock_version"] + 2
+    assert value["mitigation_notes"] == read["mitigation_notes"]
+    assert value["lock_version"] == read["lock_version"] + 1
     first = mockwitnessrisks.REWORK.reviews[0]
     assert value["last_review_on"] == first.at.date().isoformat()
     assert (value["probability"], value["severity"]) == (str(first.probability), "1000000.00")
@@ -145,9 +144,13 @@ def test_an_identity_modified_without_a_current_revision_reads_the_risk_of_the_r
     }
     assert value["structure_id"] == reference[universe(751)] != read["structure_id"]
     assert value["provision_task"]["node_id"] == universe(N.WIRING)
-    assert value["audit"]["updated_at"] == stamp(TODAY)
-    assert "Aucune révision n'est créée" in updated["summary"]
-    assert "aucun historique d'annulation" in updated["summary"]
+    commands = value["available_commands"]
+    assert [each["command"] for each in commands] == [
+        each["command"] for each in read["available_commands"]
+    ]
+    for each in commands:
+        assert each["is_available"] is False, each
+        assert each["missing_conditions"][0] == "current_revision_exists", each
 
 
 def test_a_provision_changed_moves_its_line_to_the_task_designated_on_the_one_counter() -> None:
@@ -431,23 +434,19 @@ def test_a_write_in_the_own_estimate_advances_the_counter_the_confirmation_carri
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
-@pytest.mark.requirement("WF-REV-0010-A")
-def test_the_confirmation_returns_whether_its_report_creates_the_current_revision() -> None:
-    # Without a current revision, the occurrence creates one (WF-RIS-0060) by copy of the last
-    # marked revision (WF-REV-0010): the report says so and the confirmation returns it as read,
-    # as the report of the merge of an amendment (#790), so that a current revision born since the
-    # reading, or gone, makes it refused by 412. The witness has a current revision.
+def test_the_confirmation_returns_the_counters_of_its_report_and_no_revision_to_create() -> None:
+    # No occurrence opens the current revision (#7609): neither the report nor the confirmation
+    # says whether it would, and the confirmation returns the two counters as read. The witness has
+    # a current revision.
     for name in ("RiskOccurrenceReport", "RiskOccurrence"):
         schema = _schema("schemas/risks.yaml", name)
-        assert "creates_current_revision" in schema["required"], name
-        assert schema["properties"]["creates_current_revision"]["type"] == "boolean", name
+        assert "creates_current_revision" not in schema["properties"], name
     revisions = mockwitness.fixture("revisions")["items"]
     assert [each["status"] for each in revisions].count("draft") == 1
     report = example("risk_occurrence_report")["value"]
-    assert report["creates_current_revision"] is False
     sent = example("risk_occurrence_sent")["value"]
     assert sent == {"confirmed": True, **{name: report[name] for name in mockriskwrites.READ}}
     post = _occurrence()["post"]
     examples = post["requestBody"]["content"]["application/json"]["examples"]
     assert examples == {"sent": {"$ref": "../../../fixtures/api/risk_occurrence_sent.json"}}
-    assert "`creates_current_revision`" in post["responses"]["412"]["description"]
+    assert "`creates_current_revision`" not in post["responses"]["412"]["description"]

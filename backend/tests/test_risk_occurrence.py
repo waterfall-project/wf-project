@@ -117,15 +117,13 @@ def ready(api: ContractClient, project: Costed) -> Occurring:
     return occurring(api, project)
 
 
-def confirm(ready: Occurring, **changes: Any) -> Any:
-    """Confirm the occurrence as its report was read, but for the changes; give the answer."""
+def confirm(ready: Occurring) -> Any:
+    """Confirm the occurrence as its report was read; give the answer."""
     report = ready.reported()
     sent = {
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
-        **changes,
     }
     return ready.api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
 
@@ -318,9 +316,8 @@ def test_an_occurred_risk_of_an_own_estimate_of_200_has_a_severity_of_200_in_the
 
 @pytest.mark.requirement("WF-RIS-0060-A")
 def test_a_stale_report_is_refused_with_412_and_nothing_is_deposited(ready: Occurring) -> None:
-    # One of the three values changed since the read: the counter of the main structure (a
-    # provision line written), of the risk (an entry in its own estimate), or the revision created
-    # that the report read as not to be.
+    # One of the two counters changed since the read: that of the main structure (a provision line
+    # written); that of the risk (an entry in its own estimate) is the test that follows.
     report = ready.reported()
     # A provision line written in the main structure moves its counter and leaves the own estimate
     # up to date, which a task added would not (``own_estimate_up_to_date``, WF-RIS-0070).
@@ -332,11 +329,9 @@ def test_a_stale_report_is_refused_with_412_and_nothing_is_deposited(ready: Occu
             "confirmed": True,
             "main_structure_lock_version": report["main_structure_lock_version"],
             "risk_lock_version": report["risk_lock_version"],
-            "creates_current_revision": False,
         },
     )
     assert refusal(answer)[:2] == (412, STALE)
-    assert refusal(confirm(ready, creates_current_revision=True))[:2] == (412, STALE)
     assert ready.read()["state"] == "identified"
 
 
@@ -353,7 +348,6 @@ def test_an_entry_in_the_own_estimate_after_the_report_has_the_confirmation_refu
             "confirmed": True,
             "main_structure_lock_version": report["main_structure_lock_version"],
             "risk_lock_version": report["risk_lock_version"],
-            "creates_current_revision": report["creates_current_revision"],
         },
     )
     assert refusal(answer)[:2] == (412, STALE)
@@ -367,8 +361,6 @@ def test_without_a_current_revision_the_occurrence_creates_one_by_copy_and_merge
     # the revision marked is untouched, the task fails nothing.
     stage = ready.project.stage
     mark(stage, ready.revision, "v2.0")
-    report = ready.reported()
-    assert report["creates_current_revision"] is True
     answer = confirm(ready)
     assert answer.status_code == 202, answer.text
     assert worker.step()
@@ -424,7 +416,6 @@ def test_without_a_current_revision_an_update_refused_fails_the_whole_occurrence
     # update; the task, confirmed, fails with it, and writes nothing, not even the revision.
     late_with_a_loop(ready)
     report = ready.reported()
-    assert report["creates_current_revision"] is True
     assert [each["code"] for each in report["refusals"]] == ["LINK_CYCLE"]
     before = (ready.read(), counted(ready.project.stage))
     answer = confirm(ready)
@@ -479,7 +470,7 @@ def test_without_a_current_revision_the_report_waits_a_bounded_time_for_the_lock
         connection.execute(project_locked(ready.project.project_id))
         refused = ready.report()
     assert refusal(refused) == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
-    assert ready.reported()["creates_current_revision"] is True
+    assert ready.report().status_code == 200
 
 
 @pytest.mark.requirement("WF-RIS-0060-A")
@@ -555,7 +546,6 @@ def test_a_project_whose_copy_outlasts_the_bound_is_reported_once_a_revision_is_
     opened = ready.risks.revision(whole=True)
     answer = ready.report()
     assert answer.status_code == 200, answer.text
-    assert answer.json()["creates_current_revision"] is False
     with ready.project.stage.database.transaction() as session:
         assert session.scalar(select(Project.current_revision_id)) == UUID(opened["revision_id"])
 
@@ -637,7 +627,6 @@ def test_no_undoing_takes_back_an_occurrence(
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": report["creates_current_revision"],
     }
     answer = ready.api.post(f"{ready.path}/occurrence", headers=who.headers, json=sent)
     assert answer.status_code == 202, answer.text
@@ -666,7 +655,6 @@ def test_an_identified_risk_only_occurs_and_a_second_confirmation_is_refused(
             "confirmed": True,
             "main_structure_lock_version": report["main_structure_lock_version"],
             "risk_lock_version": report["risk_lock_version"],
-            "creates_current_revision": False,
         },
     )
     assert refusal(answer) == (409, CONDITION, {"missing_condition": "risk_identified"})
@@ -867,7 +855,6 @@ def test_the_confirmation_is_refused_by_the_conditions_of_the_project_and_of_the
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": False,
     }
     path = f"{ready.path}/occurrence"
     unknown = f"{ready.risks.base}/risks/{uuid4()}/occurrence"
@@ -895,7 +882,6 @@ def test_who_may_not_create_the_revision_is_refused_and_who_lacks_the_permission
         "confirmed": True,
         "main_structure_lock_version": report["main_structure_lock_version"],
         "risk_lock_version": report["risk_lock_version"],
-        "creates_current_revision": True,
     }
     path = f"{ready.path}/occurrence"
     keeper = person(stage.database, realm, "risks.read", "risk_occurrence", "planning.read")
@@ -924,7 +910,6 @@ def test_a_participant_holding_the_permission_does_not_declare_the_occurrence_bu
         "confirmed": True,
         "main_structure_lock_version": report.json()["main_structure_lock_version"],
         "risk_lock_version": report.json()["risk_lock_version"],
-        "creates_current_revision": report.json()["creates_current_revision"],
     }
     before = counted(stage)
     answer = ready.api.post(f"{ready.path}/occurrence", headers=participant.headers, json=sent)
@@ -960,7 +945,6 @@ def test_the_service_refuses_a_participant_by_itself_and_deposits_nothing(
         UUID(ready.risk["risk_id"]),
         report["main_structure_lock_version"],
         report["risk_lock_version"],
-        report["creates_current_revision"],
     )
     with stage.database.transaction() as session, pytest.raises(ForbiddenError) as refused:
         submit_occurrence(session, queue, request, Act(viewer.user_id, utc_now()), viewer)

@@ -11,7 +11,8 @@ today adds (`EmployedReference`). The reference 101 and the offer 100 are those 
 revisions written by hand names (``revisions``), each with the snapshot of the structure it
 marked (``mockhistory``): ``revision_marked`` and ``revision_offer`` are never written by hand. No
 object of the reference changed since the installation, so that the image of each is the object
-read today, its commands left out.
+read today, its commands left out. The reference read by a reader of the planning alone has
+neither the snapshot nor the parameters of the project (``revision_without_project_settings``).
 """
 
 from decimal import Decimal
@@ -153,6 +154,14 @@ def examples(found: Mapping[str, JsonObject]) -> dict[str, JsonObject]:
             f"{_said(marked)[0].upper()}{_said(marked)[1:]}.",
             completed(marked),
         ),
+        "revision_without_project_settings.json": mocktext.example(
+            "La révision de référence du projet, marquée, lue par un appelant qui ne consulte que "
+            "le planning (planning.read), sans project_settings.read ni revisions.read : le taux "
+            "d'inflation et la probabilité de gain que la révision conserve en sont omis, jamais "
+            "nuls, comme son instantané ; il n'exerce que les exports du planning et de son "
+            "arborescence (WF-ADM-0100, #3493, #7610).",
+            planning_reader(marked),
+        ),
     }
 
 
@@ -160,6 +169,25 @@ EXPORTS = frozenset(
     {"export_planning", "export_estimate", "export_remaining", "export_task_tree_image"}
 )
 """The commands of a revision that read it without modifying it: its exports."""
+
+
+PLANNING_EXPORTS = frozenset({"export_planning", "export_task_tree_image"})
+"""The exports the consultation of the planning guards (WF-CYC-0110)."""
+
+GUARDED = frozenset({"inflation_rate", "win_probability", "snapshot"})
+"""What a revision gives under a permission of its own: `project_settings.read` for the two
+parameters of the project (#7610), `revisions.read` for the snapshot (#3493)."""
+
+
+def planning_reader(marked: JsonObject) -> JsonObject:
+    """Return the marked revision as a caller who consults the planning alone reads it."""
+    commands = cast("list[JsonObject]", marked["available_commands"])
+    return {
+        **{key: value for key, value in marked.items() if key not in GUARDED},
+        "available_commands": cast(
+            "JsonValue", [each for each in commands if each["command"] in PLANNING_EXPORTS]
+        ),
+    }
 
 
 def completed(marked: JsonObject) -> JsonObject:

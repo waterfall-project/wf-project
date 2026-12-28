@@ -315,7 +315,6 @@ NUMBERED = frozenset(
         "risk_delete_cited",
         "risk_delete_occurred",
         "risk_delete_stale",
-        "risk_may_create_revision_refused",
         "risk_occurrence_not_identified",
         "risk_occurrence_report_stale",
         "risk_occurrence_without_reference",
