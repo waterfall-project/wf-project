@@ -239,7 +239,7 @@
       },
       {
         "variant": "exec",
-        "what": "the query of the guard run by EXECUTE, planned at each statement",
+        "what": "in task_refuse_marked_change() and estimate_line_refuse_marked_change(), as by_statement() of migration 0076 writes them, each of the three SELECT bool_or(...) AS touched run by EXECUTE '...' INTO marked, so planned at each statement",
         "median_seconds": 116.8,
         "runs": [
           {"at": "2026-12-28T11:16:57+0100", "load": 2.66, "seconds": 116.4, "python_cpu": 40.8, "postgres_cpu": 79.1},
@@ -269,7 +269,7 @@
       },
       {
         "variant": "off",
-        "what": "the guards of the lines and of the tasks emptied",
+        "what": "task_refuse_marked_change() and estimate_line_refuse_marked_change() replaced by an empty function",
         "median_seconds": 95.5,
         "runs": [
           {"at": "2026-12-28T11:30:00+0100", "load": 1.6, "seconds": 95.5, "python_cpu": 40.7, "postgres_cpu": 57.9},
@@ -408,6 +408,32 @@
         "estimate_line_rows": {"inserted": 80077, "updated": 83910, "deleted": 30024},
         "node_rows_read_whole": 1539829323
       }
+    ]
+  },
+  "dependencies": {
+    "source": "backend/uv.lock of each commit",
+    "psycopg 3.3.9, sqlalchemy 2.1.9": ["920941772", "139f9e227", "9504c0cc5", "fe08490bc", "d27d263b8", "afc175991", "6e87ef62e"],
+    "psycopg 3.3.10, sqlalchemy 2.1.10": ["37b35f5ef"]
+  },
+  "processors_at_boot": {
+    "source": "journalctl -k of the workstation, read on 2026-12-28; a count at boot, not of what was left to a run",
+    "boots": [
+      {"from": "2026-12-12T19:09:57", "to": "2026-12-25T07:23:00", "processors": 32},
+      {"from": "2026-12-25T07:23:22", "to": "2026-12-28", "processors": 32}
+    ]
+  },
+  "loadings_of_other_runs": {
+    "source": "the line 'the loading took N s' of /tmp/waterfall-witness-*/loading.log, left on the workstation by runs other than this measure; at = creation of the log, local time; commit, load and processors of those runs unknown",
+    "runs": [
+      {"at": "2026-12-25T13:21", "seconds": 202},
+      {"at": "2026-12-25T15:28", "seconds": 211},
+      {"at": "2026-12-25T22:29", "seconds": 288},
+      {"at": "2026-12-25T23:26", "seconds": 355},
+      {"at": "2026-12-26T00:58", "seconds": 127},
+      {"at": "2026-12-26T04:29", "seconds": 137},
+      {"at": "2026-12-26T05:41", "seconds": 228},
+      {"at": "2026-12-26T19:27", "seconds": 132},
+      {"at": "2026-12-26T21:53", "seconds": 113}
     ]
   }
 }
