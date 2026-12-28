@@ -16209,14 +16209,16 @@ absente là où la permission manque.
 Décision de l'auteur du 2026-12-28 : la déduction est acceptée. Sans `project_settings.read`, le
 taux n'est rendu ni par le projet ni par une révision, mais des montants qu'il a projetés le
 trahissent. Sous `revisions.read`, `getRateUpdateProposal` rend dans `previous_amount` le taux que
-la révision en cours garde : projeté depuis celui que l'image d'une révision marquée
-(`snapshot`) donne pour une année antérieure, leur rapport est, à l'arrondi près, 1 + le taux
-d'inflation à la puissance du nombre d'années qui les séparent. Sous `estimate.read`, les lignes
-de `compareRevisions` portent `base_amount`, avant inflation, à côté de `budgeted_amount` et de
-`reestimated_amount`, inflation comprise : leur rapport approche le taux. Motif : aucun rôle livré
-ne porte `revisions.read` ou `estimate.read` sans `project_settings.read`, et fermer ces chemins
-changerait le contrat. Écartée : demander aussi `project_settings.read` pour lire la proposition.
-Ni le contrat ni le code ne changent.
+la révision en cours garde : quand la révision l'a projeté d'une année antérieure dont l'image d'une
+révision marquée (`snapshot`) donne le taux, leur rapport est, à l'arrondi près, (1 + le taux
+d'inflation) élevé à la puissance du nombre d'années qui les séparent. Sous `estimate.read`, les
+lignes de `compareRevisions` portent `base_amount`, avant inflation, à côté de `budgeted_amount` et
+de `reestimated_amount`, inflation comprise : leur rapport approche le taux. Motif : aucun rôle
+livré ne porte `revisions.read` ou `estimate.read` sans `project_settings.read`, et fermer ces
+chemins changerait le contrat. Écartée : demander aussi `project_settings.read` pour lire la
+proposition. Ni le contrat ni le code ne changent. Les mêmes montants se lisent aussi sous
+`planning.read` ou `remaining.read` seul, ce que la décision ne couvre pas et que #7646 laisse à
+trancher.
 
 ### Le portefeuille rend la probabilité de gain sans `project_settings.read` (US-5450b, #7638)
 
