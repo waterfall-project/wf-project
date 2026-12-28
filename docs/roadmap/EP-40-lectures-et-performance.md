@@ -871,8 +871,9 @@ qui crée et migre des bases à côté suffit : 104 s (104, 104, 104). Un change
 autre base ne périme pas directement les plans d'une session ; la voie plausible est le débordement
 de la file d'invalidation partagée du serveur, qui fait remettre en retard tous les caches de la
 session, et la garde se replanifie alors sur la partition grandie. C'est déduit, non vérifié. Le
-hasard de ce moment expliquerait un chargement irrégulier : neuf chargements laissés sur le poste
-par d'autres exécutions, les 25 et 26 décembre, disent de 113 à 355 s.
+hasard de ce moment pourrait rendre le chargement irrégulier, sans que rien ici ne le prouve : les
+neuf chargements laissés sur le poste par d'autres exécutions, les 25 et 26 décembre, de 113 à
+355 s, sont de commit, de charge et de cœurs inconnus.
 
 *Hypothèses écartées.* Les cœurs : 12 ou 32, l'écart est de 6 % au plus seul, 15 à 25 % sous les
 tests. La mise à jour des devis propres avant marquage (US-3090/L3) et le reste d'EP-29 à EP-44 : 13
@@ -881,14 +882,16 @@ gardé, non par les seules lignes mortes : replanifiée à chaque lot d'écritur
 presque rien sur la même partition brassée (98 s, contre 96 sans garde) ; à chaque instruction
 (`EXECUTE`, 117 s), elle coûte encore une vingtaine de secondes, contre 2 avec `DISCARD PLANS`.
 
-*Ce qui est expliqué, et ce qui ne l'est pas.* Les mesures expliquent les écarts entre commits : le
-volume, puis la garde à US-4900. Elles ne reproduisent pas les niveaux relevés ailleurs :
+*Ce qui est expliqué, et ce qui ne l'est pas.* Les mesures expliquent l'essentiel des écarts entre
+commits : le volume, puis la garde à US-4900. Elles ne reproduisent pas les niveaux relevés
+ailleurs :
 
 - après EP-45 (#6872, `witness-loading.json`), 295, 331 et 420 s par `load-witness` seul et 308 à
-  337 s sous `make test-back` d'un fichier, contre 219 à 220 s seul ici pour `afc175991` ;
-- avant le modèle d'EP-45, dans les mêmes conditions, 515 à 544 s et 457 à 508 s, et les 574 s d'un
-  `make check-back` (#6872), quand le passage ventilé le plus lent d'ici, `d27d263b8`,
-  en prend 352 ;
+  337 s sous `make test-back` d'un fichier, contre, ici pour `afc175991`, 219 à 220 s seul et 129 à
+  152 s sous les tests ; et 574 s sous un `make check-back` entier du 2026-12-19, le modèle
+  présent ;
+- avant le modèle d'EP-45, dans les mêmes conditions, 515 à 544 s et 457 à 508 s, quand le passage
+  ventilé le plus lent d'ici, `d27d263b8`, en prend 352 ;
 - les 471 à 512 s du 2026-12-23 : le commit d'alors (`6e87ef62e`), seul à 12 cœurs, se charge ici en
   221 s (224, 220, 221), et ni le code ni les cœurs ne donnent le facteur 2,1 à 2,3 restant. Le
   journal du noyau dit 32 processeurs au démarrage du poste du 12 au 25 décembre ; d'où venaient les
