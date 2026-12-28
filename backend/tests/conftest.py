@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The fixtures of the tests of the service."""
 
-import contextlib
 import json
 import logging
 import os
@@ -158,18 +157,6 @@ def pytest_unconfigure(config: pytest.Config) -> None:
     finished()
     if not hasattr(config, "workerinput"):
         dropped(config.stash[TEMPLATE], os.environ.get(TEST_DATABASE_VARIABLE))
-
-
-@pytest.hookimpl(tryfirst=True)
-def pytest_runtestloop(session: pytest.Session) -> None:
-    """Temporary (US-5370/L2): hold the processes past WITNESS_FREE until the template is loaded."""
-    given = getattr(session.config, "workerinput", None)
-    free = os.environ.get("WITNESS_FREE")
-    template = session.config.stash[TEMPLATE]
-    if given is not None and free is not None and int(given["workerid"][2:]) >= int(free):
-        start(template)
-        with contextlib.suppress(BaseException):
-            built(template)
 
 
 @pytest.hookimpl(trylast=True)
