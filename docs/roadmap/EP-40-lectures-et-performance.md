@@ -89,7 +89,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7630, la commande de projet `declare_risk_occurrence` que le service ne rend jamais : reportée
   à un EPIC que l'auteur désignera, pour la retirer du contrat (décision de l'auteur du 2026-12-28) ;
 - #7632, le relevé `witness-loading.json` d'EP-45 parti d'un commit déjà régressé : sans suite, les
-  notes d'US-5370 le disant (décision de l'auteur du 2026-12-28).
+  notes d'US-5370 le disant (décision de l'auteur du 2026-12-28) ;
+- #7642, un compte rendu de survenance qui peut répondre 500 ou 404 quand la révision est
+  abandonnée pendant sa lecture, et #7643, un marqueur de traçabilité manquant : reportés à un
+  EPIC que l'auteur désignera (décision de l'auteur du 2026-12-28).
 
 ## Exigences réalisées
 
@@ -1250,6 +1253,7 @@ worker, et jamais par la requête d'une saisie.
   permission de créer une révision comme à qui ne la porte pas.
 - propre à l'US : l'écran de survenance ne décrit plus le contournement d'US-3140/L3 (ouvrir une
   révision, y recomposer le devis propre, puis demander le compte rendu).
+- propre à l'US (#7645, décision de l'auteur du 2026-12-28) : un test à deux connexions établit si la survenance d'un risque et l'abandon ou le marquage d'une révision peuvent s'attendre l'un l'autre ; si oui, la survenance prend ses verrous dans l'ordre de `revision_draft` ; sinon, sa docstring dit pourquoi la survenance fait exception.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-21 (#7054, option a), étendue le
 2026-12-23 à toute saisie d'un risque, survenance comprise (« refus partout »), et à `updateRisk`,
@@ -1765,7 +1769,7 @@ fusion passent par cette copie : le lot remesure sur le code d'EP-49 avant de ve
 ## US-5800 — Les décisions du contrat disent tout ce qui laisse déduire le taux d'inflation
 
 - **statut** : à faire
-- **exigences** : aucune — #7646, #7647
+- **exigences** : aucune — #7646, #7647, #7644
 - **opérations** : aucune
 - **issue** : #7650
 
@@ -1777,6 +1781,7 @@ garde et ce qu'elle ne garde pas.
 
 - propre à l'US (#7646, décision de l'auteur du 2026-12-28) : `docs/api/DECISIONS.md` présente comme acceptée la déduction du taux d'inflation par tout lecteur de grille — `planning.read`, `estimate.read` ou `remaining.read` — et dit que `project_settings.read` garde la lecture directe du taux, non sa déduction.
 - propre à l'US (#7647, décision de l'auteur du 2026-12-28) : la même entrée dit que le rapport des montants approche le facteur d'inflation, taux composé sur les années écoulées, hors provision.
+- propre à l'US (#7644, décision de l'auteur du 2026-12-28) : la section de la 1.12.0 dit qu'une révision rouverte sur un devis propre élagué est refusée par le 409 `own_estimate_whole`, avant le 412.
 
 **Notes de réalisation.** Relevés par la revue d'US-5450b. Ni le contrat ni le code ne changent.
 
