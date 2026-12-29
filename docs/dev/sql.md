@@ -271,14 +271,24 @@ sous les réglages qui la tiennent à son index :
 
 - `BY_THE_INDEX` pour une existence servie par un seul index (`category_is_employed`) ;
 - des réglages propres, à côté de la requête et avec leur raison, quand elle en demande d'autres :
-  `work_breakdown_item_cited` réunit deux index par un `OR`, ce que seul un parcours par bitmap sait
-  faire, et que `BY_THE_INDEX` interdit.
+  deux index réunis par un `OR` ne se lisent que par un bitmap, que `BY_THE_INDEX` interdit.
 
 Il ne se pose que si **l'index répond toujours mieux** : une question d'existence ou d'emploi, qui
 cherche peu de lignes. Une requête qui ramène une grande part de la partition se lit mieux en
 séquence, et le remède la ralentirait. Un réglage `enable_…` à `off` décourage un plan, il ne
 l'interdit pas : sans index utile, PostgreSQL parcourt un index entier, ou la table. Le plan se
 regarde donc toujours.
+
+**Le projet nommé ne suffit pas à une existence.** Elle retombe dans le piège à l'intérieur de sa
+partition, quand celle-ci tient peu de valeurs, et `BY_THE_INDEX` l'aggrave : plusieurs index
+s'ouvrent par `project_id`, et le plan générique en parcourt un en entier. Sur une partition de
+60 000 nœuds d'une seule structure, la question « cette autre structure a-t-elle une tâche ? » lit
+1 091 pages par un `EXISTS`, 60 429 sous `BY_THE_INDEX`, 3 par la forme retenue (`_has_tasks`,
+US-5400) : la première ligne, `ORDER BY` dans l'ordre de l'index voulu et `LIMIT 1`, que cet index
+seul sert sans tri. La limite s'écrit dans le texte (`literal_column("1")`) : en paramètre, le plan
+générique ne la connaît pas. Une question dont la moyenne est faible par construction — un élément
+du découpage n'est porté que d'une tâche au plus par structure, `work_breakdown_item_cited` — ne
+demande que son projet.
 
 Le bloc ne contient que la requête : les réglages sont locaux à la transaction et rendus à sa
 sortie, mais tout ce qui s'exécute dedans les subit. Et une connexion garde le plan d'une requête
@@ -293,7 +303,7 @@ EP-49).
 valeur cherchée y soit écrite — son échantillon la manque —, et le plan de la requête que le service
 envoie, lu sur sa connexion et sous ses réglages. `EXPLAIN (GENERIC_PLAN)` montre celui qui ne
 connaît pas la valeur ; un `EXPLAIN` avec les paramètres ne le montrerait que pour une valeur venue
-d'un `unnest` ou d'une jointure. Le test échoue quand on retire `planned_with`.
+d'un `unnest` ou d'une jointure. Le test échoue quand on retire le remède.
 
 *Pourquoi* : une requête dont la durée dépend du tirage d'`ANALYZE` passe en test et échoue en
 service. *Contrôle* : `tests/test_plans_by_the_index.py` et `tests/test_category_employment.py` pour

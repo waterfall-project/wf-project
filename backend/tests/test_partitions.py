@@ -5,7 +5,9 @@
 One partition per project, by list on its identifier, created by the function of the owner in the
 transaction that creates the project; the plan of a reading of a revision reads the partition of
 its project alone. The rows are written around the service, by the owner; the volumes, six hundred
-projects, are EP-13's.
+projects, are EP-13's. Two questions of the planning that read every partition until US-5400 —
+whether a structure has a task, whether an element of the work breakdown is cited — are held to
+that of their project on the statements they send.
 
 The creation waits for no lock while it holds one (migration ``0026``; #2603, #2667): a reading or
 a write of another project that holds one of the tables it locks does not wait for it in return,
@@ -24,7 +26,7 @@ from uuid import uuid4
 
 import pytest
 from installed_reference import install
-from planning_support import node_row
+from planning_support import insert_task, node_row
 from project_rows import (
     drop_partitions,
     insert_project,
@@ -37,16 +39,21 @@ from projects_support import complete_reference
 from sqlalchemy import event, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
+from test_plans_by_the_index import new_items
+from test_revision_reads_in_partition import partitions_read, statements_of
 
 import waterfall
+from waterfall.core.planning.interface import generate_skeleton, work_breakdown_item_cited
 from waterfall.core.planning.tables import Node
+from waterfall.core.planning.writing import Place, Writer
 from waterfall.core.projects.interface import ProjectDraft, Viewer, create_project
 from waterfall.core.projects.tables import Project
 from waterfall.core.revisions.interface import create_project_partitions
 from waterfall.core.revisions.interface.revisions import PARTITIONS_LOCK
-from waterfall.core.revisions.tables import CostStructure
+from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
+from waterfall.platform.errors import ConflictError
 from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
@@ -110,6 +117,53 @@ def test_the_plan_of_a_reading_of_a_revision_reads_the_partition_of_its_project_
         assert plan_of(connection, everywhere, revision=revisions[first]) == {
             partition_of(project_id) for project_id in projects
         }
+
+
+@pytest.mark.story("US-5400")
+def test_the_questions_of_the_tasks_of_a_structure_and_of_an_element_read_their_project_alone(
+    database: Database, owner: Engine
+) -> None:
+    # « Le plan d'exécution d'une lecture de révision ne parcourt que la partition du projet. » The
+    # statements the code sends, explained with their parameters: whether a structure has a task,
+    # which the skeleton asks and refuses on, and whether a task of a marked revision bears an
+    # element, on three projects that each hold one. The revision of the first is current, so its
+    # element is borne but not cited; that of the second is marked.
+    with projects_with_partitions(owner, 3) as projects:
+        held: list[tuple[UUID, UUID, UUID, UUID]] = []
+        with owner.begin() as connection:
+            for project_id in projects:
+                revision_id, structure_id = uuid4(), uuid4()
+                connection.execute(insert_revision(project_id, id=revision_id))
+                connection.execute(insert_structure(project_id, revision_id, id=structure_id))
+                (item,) = new_items(connection, project_id, 1)
+                insert_task(connection, project_id, revision_id, structure_id, order_item_id=item)
+                held.append((project_id, revision_id, structure_id, item))
+            connection.execute(
+                update(Revision)
+                .where(Revision.id == held[1][1])
+                .values(status="marked", marked_at=utc_now(), version_name="V1")
+            )
+        first, second, _ = held
+        writer = Writer(Act(None, utc_now()), None)
+        with statements_of(database.engine) as skeleton, database.transaction() as session:
+            with pytest.raises(ConflictError) as refused:
+                generate_skeleton(session, Place(*first[:3]), writer)
+            assert refused.value.params == {"missing_condition": "main_structure_without_tasks"}
+        with statements_of(database.engine) as cited, database.transaction() as session:
+            answers = [
+                work_breakdown_item_cited(session, project_id, item)
+                for project_id, _, _, item in (first, second)
+            ]
+        assert answers == [False, True]
+        asked = [each for each in skeleton if "ORDER BY node.parent_id" in each[0]]
+        borne = [each for each in cited if "JOIN task" in each[0]]
+        assert (len(asked), len(borne)) == (1, 2)
+        with owner.connect() as connection:
+            assert partitions_read(connection, *asked[0]) == {"node": {f"node_p_{first[0].hex}"}}
+            for (project_id, *_), sent in zip((first, second), borne, strict=True):
+                assert partitions_read(connection, *sent) == {
+                    name: {f"{name}_p_{project_id.hex}"} for name in ("node", "task")
+                }
 
 
 def test_the_service_creates_the_partitions_of_a_project_in_the_transaction_that_creates_it(

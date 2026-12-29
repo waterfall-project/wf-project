@@ -8,23 +8,50 @@ question the lines of a revision — the stamp of the lines the key of the indic
 categories of labour a revision employs — or of every project — the categories a line employs —
 join them in the database rather than list their nodes into the service and send them back (#4912):
 what they count is unchanged, an own estimate's lines among them, a base's left out (US-3050).
+
+So do, since US-5400, the roles a project employs, whether a marked revision bears a line, and the
+guard of the calendars, which reads the roles of the structures a change replays, project by
+project. The criteria of the lines of a revision, written once (#5747), are tried on each kind of
+structure.
 """
 
+from dataclasses import replace
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 import pytest
-from amendments_support import on
-from estimate_support import Costing, Lines, costing
-from projects_support import Scene
+from amendments_support import deleted, on, opened_amendment
+from estimate_support import Costing, Lines, add_role, costing
+from nodes_support import opened
+from projects_support import Scene, create
 from projects_support import scene as make_scene
 from risks_support import Costed, Risks, costed
-from statements_support import heard
+from sqlalchemy import select, update
+from statements_support import heard, touching
 from test_amendments_base_counted import labour
 
-from waterfall.core.estimate.interface import category_is_employed, lines_stamp
+from waterfall.core.estimate.interface import (
+    category_is_employed,
+    lines_stamp,
+    marked_revision_has_lines,
+    roles_employed,
+)
+from waterfall.core.estimate.interface.calendars import idle_tasks_for_role_calendar
 from waterfall.core.estimate.keeping import labour_categories
+from waterfall.core.planning.interface import (
+    line_lineages,
+    lines_of_revision,
+    revision_line_nodes,
+    revision_lines,
+)
+from waterfall.core.planning.tables import Node
+from waterfall.core.resource_settings.interface import CalendarChange, IdleProject, role_calendars
+from waterfall.core.revisions.tables import CostStructure, Revision
+from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
@@ -107,3 +134,119 @@ def test_the_statement_that_asks_the_categories_of_labour_does_not_grow_with_the
     for n in range(3):
         own_estimate_with_lines(f"Grue {n}")
     assert (few, statements()) == (1, 1)
+
+
+@pytest.mark.story("US-5400")
+def test_each_reading_of_the_lines_of_a_revision_keeps_the_structures_it_names(
+    api: ContractClient, project: Costed
+) -> None:
+    # The criteria written once (#5747) keep to each reading its set: the lines out of the bases are
+    # not those of the main structure alone, the amendment and the own estimate of a risk hold
+    # theirs too.
+    Risks(api, project).declared(label="Grue")
+    opened_amendment(api, project)
+    project_id, revision_id = project.project_id, project.revision_id
+    asked = (project_id, revision_id)
+    with project.stage.database.transaction() as session:
+        held: dict[str, dict[UUID, UUID]] = {}
+        for kind, node_id, lineage_id in session.execute(
+            select(CostStructure.kind, Node.id, Node.lineage_id)
+            .join(CostStructure, CostStructure.id == Node.structure_id)
+            .where(Node.revision_id == revision_id, Node.kind == "estimate_line")
+        ):
+            held.setdefault(kind, {})[node_id] = lineage_id
+        assert held.keys() == {"main", "amendment", "risk", "base"}
+        served = held["main"] | held["amendment"] | held["risk"]
+        every = served | held["base"]
+        assert lines_of_revision(session, *asked) == {
+            lineage: node for node, lineage in held["main"].items()
+        }
+        joined = {
+            name: dict(session.execute(select(line_lineages(*asked, name))).all())
+            for name in ("main", "bases", "every")
+        }
+        assert joined == {"main": held["main"], "bases": held["base"], "every": every}
+        assert revision_lines(session, *asked, bases=True) == every
+        assert revision_lines(session, *asked, bases=False) == served
+        nodes = session.scalars(select(revision_line_nodes(*asked).c.node_id)).all()
+        assert sorted(nodes) == sorted(served)
+
+
+@pytest.mark.story("US-5400")
+def test_the_roles_a_project_employs_and_the_lines_of_its_marked_revision_leave_the_bases_out(
+    api: ContractClient, project: Costed, costs: Costing
+) -> None:
+    # A line only the base of an amendment still holds employs no role, and is not one a marked
+    # revision bears; each question is one statement on the lines, which joins their nodes.
+    engine = project.stage.database.engine
+    Lines(project.tree).made(project.tree.made(WIRING), **labour(costs, WIRED))
+    amendment = on(project.tree, opened_amendment(api, project))
+
+    def employed() -> frozenset[UUID]:
+        with project.stage.database.transaction() as session, heard(engine) as sent:
+            roles = roles_employed(session, project.project_id)
+        assert len(touching(sent, ["estimate_line"])) == len(touching(sent, ["node"])) == 1
+        return roles
+
+    def marked_with_lines() -> bool:
+        with project.stage.database.transaction() as session, heard(engine) as sent:
+            session.execute(
+                update(Revision)
+                .where(Revision.id == project.revision_id)
+                .values(status="marked", marked_at=utc_now(), version_name="V1")
+            )
+            found = marked_revision_has_lines(session, project.project_id)
+            session.rollback()
+        assert len(touching(sent, ["estimate_line"])) == len(touching(sent, ["node"])) == 1
+        return found
+
+    assert employed() == {costs.role}
+    assert marked_with_lines()
+    for tree in (project.tree, amendment):
+        for node in [each for each in tree.items() if each["parent_id"] is None]:
+            deleted(tree, node["task"]["label"], project.stage.manager)
+    assert employed() == frozenset()
+    assert not marked_with_lines()
+
+
+@pytest.mark.story("US-5400")
+def test_the_guard_of_the_calendars_reads_the_roles_of_the_structures_replayed_project_by_project(
+    api: ContractClient, project: Costed
+) -> None:
+    # A change of the hours of a calendar asks each project the roles its structures replayed
+    # employ, once, and reads the lines and the tasks of the projects concerned alone: neither a
+    # line of every project at once, nor the roles again for each project judged.
+    stage = project.stage
+    other = replace(stage, project=create(api, stage.manager, label="B"))
+    opened(api, other)
+    role = add_role(stage.database, "SOUD", (8, 8, 8, 8, 8, 0, 0))
+    line = {"label": "Soudure", "quantity": "1", "resource_role_id": str(role), "hours": "4"}
+    with stage.database.transaction() as session:
+        calendar = role_calendars(session, {role})[role]
+    emptied = CalendarChange(
+        calendar,
+        dict.fromkeys(
+            ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"),
+            Decimal(0),
+        ),
+        default=False,
+    )
+
+    def judged(change: CalendarChange) -> tuple[tuple[IdleProject, ...], int]:
+        with stage.database.transaction() as session, heard(stage.database.engine) as sent:
+            idle = idle_tasks_for_role_calendar(session, change)
+        asked = touching(sent, ["estimate_line"])
+        assert all("estimate_line.project_id = " in each for each in asked), asked
+        return idle, len(asked)
+
+    # An own estimate left to its update employs the role: nothing replayed does.
+    own = on(project.tree, Risks(api, project).declared(label="Grue")["structure_id"])
+    Lines(own).made(own.made("Poste de soudure"), **line)
+    assert judged(emptied) == ((), 2)
+    # The main structure employs it: its roles asked of the two projects, then the lines of the
+    # role and the roles of their tasks, of the project concerned.
+    Lines(project.tree).made(project.tree.made("Soudage"), **line)
+    idle = (IdleProject(str(stage.project["label"]), None, (role,)),)
+    assert judged(emptied) == (idle, 4)
+    # The role named, given that calendar: its lines asked of the two projects, no role read first.
+    assert judged(replace(emptied, resource_role_id=role)) == (idle, 3)

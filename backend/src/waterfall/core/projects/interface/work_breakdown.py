@@ -530,13 +530,14 @@ def _remove(scope: _Scope, items: list[OrderItem], packages: list[WorkPackage]) 
     for item_id in leaving:
         detach_item(session, scope.project_id, item_id, act.at)
     for item in items:
-        _drop(session, item, act, kept=item_cited(session, item.id))
+        _drop(session, item, act, kept=item_cited(session, scope.project_id, item.id))
     session.flush()
     for package in packages:
         under = session.scalar(
             select(OrderItem.id).where(OrderItem.work_package_id == package.id).limit(1)
         )
-        _drop(session, package, act, kept=under is not None or item_cited(session, package.id))
+        cited = under is not None or item_cited(session, scope.project_id, package.id)
+        _drop(session, package, act, kept=cited)
     session.flush()
 
 
