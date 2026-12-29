@@ -6025,8 +6025,8 @@ was, nor silence. A step
 served from the router's cache, without a request, has no API time either. The
 journey is played by one,
 four and eight users at once (`MEASURE_USERS`, the variable of the Makefile, which it hands to the
-code as `E2E_MEASURE_USERS`, the one the code reads; it always names `1`: only a user alone fails the
-measure), an account each, each in its own browser context,
+code as `E2E_MEASURE_USERS`, the one the code reads; it always names `1`: only a user alone fails
+the measure), an account each, each in its own browser context,
 and the duration of `getMe` is recorded meanwhile, in the log of the API and by a client that asks
 for it every second, with an account of its own, without any role, which plays no journey and whose
 requests enter no step; its askings without an answer of success are counted (`lost`), the cause of
@@ -6072,8 +6072,9 @@ to fifteen minutes: it is played once, when it has succeeded, not in a loop. The
 measure from before any correction of the grids, taken on the screens the branch of the EPIC then
 carried, by `make measure-core` and `make measure` (one, four and eight users, five passes) in the
 same session, which `make measure-reference CORE=<JSON of measure-core> JOURNEY=<JSON of measure>
-MEASURED_COMMIT=<commit>` assembles. It keeps as they were written what the two tools write — `core`, the JSON of
-`make measure-core`, and `journey`, that of `make measure` — with no duration touched up, and adds
+MEASURED_COMMIT=<commit>` assembles. It keeps as they were written what the two tools write —
+`core`, the JSON of `make measure-core`, and `journey`, that of `make measure` — with no duration
+touched up, and adds
 `targets`: the target of the API for opening a quote grid and a planning grid, in milliseconds
 (`api_target_ms`), that is the second of the table 15 (§4.6.2) less the parts of Next and of the
 browser of the step, medians for a user alone; US-2220/L1 and US-2280/L1 read it. Their keys:

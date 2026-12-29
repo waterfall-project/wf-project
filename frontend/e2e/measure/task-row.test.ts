@@ -8,14 +8,14 @@ import { rowOfLabel } from "./task-row";
 
 /** A grid whose rows rendered bear these labels: what `rowOfLabel` asks of a `Locator`. */
 function rendering(...labels: string[]) {
+  const timedOut = Object.assign(new Error("Timeout"), { name: "TimeoutError" });
   const filtered = (text: string) => {
     const found = labels.filter((label) => label.includes(text));
     const rows = {
       text,
       count: () => Promise.resolve(found.length),
       first: () => ({
-        waitFor: () =>
-          found.length > 0 ? Promise.resolve() : Promise.reject(new Error("Timeout")),
+        waitFor: () => (found.length > 0 ? Promise.resolve() : Promise.reject(timedOut)),
       }),
     };
     return rows;
@@ -37,6 +37,16 @@ describe("rowOfLabel", () => {
       "the task « 1u0 » is not among the rows rendered around position 20: " +
         "it lies out of the virtualised window of the grid",
     );
+  });
+
+  it("throws as it is what is not a wait that timed out [US-5470]", async () => {
+    const closed = new Error("Target page, context or browser has been closed");
+    const grid = {
+      getByRole: () => ({
+        filter: () => ({ first: () => ({ waitFor: () => Promise.reject(closed) }) }),
+      }),
+    } as unknown as Locator;
+    await expect(rowOfLabel(grid, "1u0", 20, 1)).rejects.toBe(closed);
   });
 
   it("refuses to choose between two rows [US-5470]", async () => {

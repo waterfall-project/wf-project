@@ -70,7 +70,7 @@ export function probeGetMe(
       } catch (error) {
         state.lost += 1;
         state.thrown += 1;
-        state.first ??= error instanceof Error ? error.message : String(error);
+        state.first ??= messageOf(error);
       }
       await new Promise((resolve) => setTimeout(resolve, every));
     }
@@ -92,17 +92,27 @@ export function probeGetMe(
   };
 }
 
-/** Play a pass while the client of `getMe` asks, then stop it: what it rejects fails the pass. */
+/**
+ * Play a pass while the client of `getMe` asks, then stop it: what it rejects fails the pass. When
+ * both the pass and the client reject, both are said, the error of the pass first.
+ */
 export async function probedPass<T>(
   stop: () => Promise<Probed>,
   play: () => Promise<T>,
 ): Promise<{ readonly played: T; readonly probed: Probed }> {
   let played: T;
-  let probed: Probed;
   try {
     played = await play();
-  } finally {
-    probed = await stop();
+  } catch (error) {
+    const refused = await stop().then(() => undefined, messageOf);
+    if (refused === undefined) {
+      throw error;
+    }
+    throw new Error(`${messageOf(error)}\nAnd ${refused}`, { cause: error });
   }
-  return { played, probed };
+  return { played, probed: await stop() };
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

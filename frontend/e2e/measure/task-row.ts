@@ -10,7 +10,8 @@ import type { Locator } from "@playwright/test";
 /**
  * The row of a grid that bears a label, near a position the grid was scrolled to. The grid renders
  * a window of its rows alone: a task moved out of it is not there to be found, which is said
- * (US-5470) rather than left to a count that expects 1.
+ * (US-5470) rather than left to a count that expects 1. Only a wait that times out says so; any
+ * other error of it is thrown as it is.
  */
 export async function rowOfLabel(
   grid: Locator,
@@ -22,6 +23,9 @@ export async function rowOfLabel(
   try {
     await row.first().waitFor({ state: "attached", timeout });
   } catch (error) {
+    if (!(error instanceof Error) || error.name !== "TimeoutError") {
+      throw error;
+    }
     throw new Error(
       `the task « ${label} » is not among the rows rendered around position ` +
         `${String(position)}: it lies out of the virtualised window of the grid`,

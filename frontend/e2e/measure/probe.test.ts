@@ -54,6 +54,29 @@ describe("probeGetMe", () => {
     expect(get).toHaveBeenCalledTimes(2);
   });
 
+  it("leaves the error of a pass as it is when the client is well [US-5470]", async () => {
+    const { request } = answering();
+    const stop = probeGetMe(request, "/me", token, 1_000);
+    const broken = new Error("the link was renamed");
+    const failed = expect(probedPass(stop, () => Promise.reject(broken))).rejects.toBe(broken);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await failed;
+  });
+
+  it("says the error of a pass before that of a 401 [US-5470]", async () => {
+    const { request } = answering(401);
+    const stop = probeGetMe(request, "/me", token, 1_000);
+    const pass = probedPass(stop, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      throw new Error("the link was renamed");
+    });
+    const failed = expect(pass).rejects.toThrow(
+      /^the link was renamed\nAnd getMe answered 401 .* The pass fails/,
+    );
+    await vi.advanceTimersByTimeAsync(3_000);
+    await failed;
+  });
+
   it("gives the pass what it played and what was seen when all is well [US-5470]", async () => {
     const { request } = answering();
     const stop = probeGetMe(request, "/me", token, 1_000);

@@ -6099,8 +6099,9 @@ n'a pas non plus de temps d'API. Le
 parcours se
 joue à un, quatre et huit utilisateurs à la fois (`MEASURE_USERS`, la variable du Makefile, qu'il
 passe au code sous `E2E_MEASURE_USERS`, celle que celui-ci lit ; elle nomme toujours `1` : seul un
-utilisateur seul fait échouer la mesure), un compte chacun, chacun dans son contexte de navigateur, et la durée de `getMe` est relevée pendant ce temps, dans le journal de
-l'API et par un client qui la demande chaque seconde, avec un compte à lui, sans rôle, qui ne joue
+utilisateur seul fait échouer la mesure), un compte chacun, chacun dans son contexte de navigateur,
+et la durée de `getMe` est relevée pendant ce temps, dans le journal de l'API et par un client qui
+la demande chaque seconde, avec un compte à lui, sans rôle, qui ne joue
 pas le parcours et dont les requêtes n'entrent dans aucune étape ; ses demandes sans réponse de
 succès sont comptées (`lost`), la cause de celles restées sans réponse écrite au journal de la
 commande, sauf une réponse 401, qui fait échouer le passage et la mesure : le jeton du client, pris
@@ -6146,8 +6147,9 @@ pose `make measure` seule : aucune cible de la chaîne ne le joue, et les autres
 mesure d'avant toute correction des grilles, prise sur les écrans que la branche d'EPIC portait
 alors, par `make measure-core` et `make measure` (un, quatre et huit utilisateurs, cinq passages)
 dans la même session, que `make measure-reference CORE=<JSON de measure-core>
-JOURNEY=<JSON de measure> MEASURED_COMMIT=<commit>` assemble. Il garde tel quel ce que les deux outils écrivent — `core`, le JSON de
-`make measure-core`, et `journey`, celui de `make measure` — sans durée retouchée, et ajoute
+JOURNEY=<JSON de measure> MEASURED_COMMIT=<commit>` assemble. Il garde tel quel ce que les deux
+outils écrivent — `core`, le JSON de `make measure-core`, et `journey`, celui de `make measure` —
+sans durée retouchée, et ajoute
 `targets` : la cible de l'API pour ouvrir une grille de devis et une grille de planning, en
 millisecondes (`api_target_ms`), soit la seconde du tableau 15 (§4.6.2) moins les parts de Next et du
 navigateur de l'étape, médianes pour un utilisateur seul ; US-2220/L1 et US-2280/L1 la lisent. Leurs
