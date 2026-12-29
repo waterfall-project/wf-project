@@ -92,7 +92,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   notes d'US-5370 le disant (décision de l'auteur du 2026-12-28) ;
 - #7642, un compte rendu de survenance qui peut répondre 500 ou 404 quand la révision est
   abandonnée pendant sa lecture, et #7643, un marqueur de traçabilité manquant : reportés à un
-  EPIC que l'auteur désignera (décision de l'auteur du 2026-12-28).
+  EPIC que l'auteur désignera (décision de l'auteur du 2026-12-28) ;
+- #7655, un refus 409 qui nomme la condition sans dire d'ouvrir la révision, écart à
+  `WF-IHM-0090-A` : reporté à un EPIC du front que l'auteur désignera (décision de l'auteur du 2026-12-29) ;
+- #7663 et #7664, deux instabilités de la chaîne vues une fois : surveillées (décision de l'auteur du 2026-12-29).
 
 ## Exigences réalisées
 
@@ -1345,6 +1348,9 @@ worker, et jamais par la requête d'une saisie.
 - propre à l'US : l'écran de survenance ne décrit plus le contournement d'US-3140/L3 (ouvrir une
   révision, y recomposer le devis propre, puis demander le compte rendu).
 - propre à l'US (#7645, décision de l'auteur du 2026-12-28) : un test à deux connexions établit si la survenance d'un risque et l'abandon ou le marquage d'une révision peuvent s'attendre l'un l'autre ; si oui, la survenance prend ses verrous dans l'ordre de `revision_draft` ; sinon, sa docstring dit pourquoi la survenance fait exception.
+- propre à l'US (#7657, décision de l'auteur du 2026-12-29) : `updateRisk` prend la révision avant le projet, et un test à deux connexions tient qu'un abandon concurrent n'est plus interrompu ; le même test établit si le marquage et la confirmation d'un import sont touchés, sans les corriger.
+- propre à l'US (#7659, décision de l'auteur du 2026-12-29) : `docs/api/DECISIONS.md` dit accepté le facteur d'inflation que le classeur du reste à engager écrit sous `remaining.read` seul.
+- propre à l'US (#7654, décision de l'auteur du 2026-12-29) : le test de la copie de révision qui passe soixante secondes sur un runner est marqué `heavy`.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-21 (#7054, option a), étendue le
 2026-12-23 à toute saisie d'un risque, survenance comprise (« refus partout »), et à `updateRisk`,
@@ -1425,8 +1431,8 @@ mille objets avec ses branches.
 
 ## US-5470 — Les outils de mesure sont finis : cibles, sondes, tests et mineurs de revue
 
-- **statut** : fini
-- **exigences** : aucune — #3402, #3413, #3640, #3906, #5626
+- **statut** : en cours
+- **exigences** : aucune — #3402, #3413, #3640, #3906, #5626, #7665
 - **opérations** : `getMe`
 - **issue** : #7561
 
@@ -1451,8 +1457,10 @@ mille objets avec ses branches.
 - propre à l'US : aucune ligne de code de `frontend/e2e/measure/` ne dépasse cent colonnes
   (#3640).
 
-**Notes de réalisation.** `thrown`, la cause d'une perte de la sonde, est déjà au rapport (#3402,
-point 2). EP-36 touche `grids.measure.ts` et quatre tests de `frontend/e2e/measure/`.
+- propre à l'US (#7665, décision de l'auteur du 2026-12-29) : une passe de `make measure` de plus de cinq minutes garde sa sonde — le jeton est renouvelé pendant la passe, sans navigateur —, et une passe qui échoue écrit d'abord le rapport des niveaux déjà mesurés, dit partiel ; un 401 reçu malgré le renouvellement fait toujours échouer la passe.
+
+**Notes de réalisation.** `thrown`, la cause d'une perte de la sonde, est au journal de la commande,
+et le guide le dit (#3402, point 2, seconde option ; #7666). EP-36 touche `grids.measure.ts` et quatre tests de `frontend/e2e/measure/`.
 
 **Hors périmètre.** Les lignes longues des fichiers Markdown. Une mesure nouvelle.
 
