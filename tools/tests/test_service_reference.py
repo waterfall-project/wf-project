@@ -45,6 +45,16 @@ TARGETS = {
 }
 
 
+def environment() -> dict[str, str]:
+    """Give the environment of a target run from a test: the variables of a slot, of none."""
+    given = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in {"MAKEFLAGS", "MFLAGS", "MAKELEVEL"}
+    }
+    return given | {f"WATERFALL_{name}": "0" for name in SLOT}
+
+
 def played(tmp_path: Path, target: str, status: int) -> subprocess.CompletedProcess[str]:
     """Run the target with a Compose whose loading ends with ``status``."""
     asked, loading, _ = TARGETS[target]
@@ -53,16 +63,10 @@ def played(tmp_path: Path, target: str, status: int) -> subprocess.CompletedProc
         f'#!/bin/sh\ncase "$*" in {loading}) exit {status};; esac\n', encoding="utf-8"
     )
     compose.chmod(0o755)
-    environment = {
-        name: value
-        for name, value in os.environ.items()
-        if name not in {"MAKEFLAGS", "MFLAGS", "MAKELEVEL"}
-    }
-    environment |= {f"WATERFALL_{name}": "0" for name in SLOT}
     return subprocess.run(
         ["make", "--no-print-directory", *asked, f"COMPOSE_SERVICE={compose}", "RETRIED=env"],
         cwd=REPOSITORY,
-        env=environment,
+        env=environment(),
         capture_output=True,
         text=True,
         check=False,
@@ -104,3 +108,61 @@ def test_any_other_end_of_the_loading_keeps_its_status_and_says_nothing_more(
 @pytest.mark.parametrize("target", ["service-witness", "service-reference"])
 def test_a_loading_that_succeeds_ends_the_target_with_success(target: str, tmp_path: Path) -> None:
     assert played(tmp_path, target, 0).returncode == 0
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize("verified", [True, False])
+def test_the_standard_set_is_verified_by_its_tool_before_it_is_kept(
+    tmp_path: Path, *, verified: bool
+) -> None:
+    asked, tool, compose = (tmp_path / name for name in ("asked", "tool", "compose"))
+    tool.write_text(
+        f'#!/bin/sh\necho "tool $*" >> {asked}\nexit {0 if verified else 1}\n', encoding="utf-8"
+    )
+    compose.write_text(f'#!/bin/sh\necho "compose $*" >> {asked}\n', encoding="utf-8")
+    for each in (tool, compose):
+        each.chmod(0o755)
+    run = subprocess.run(
+        [
+            *("make", "--no-print-directory", "service-standard-backup", f"standard-set={tool}"),
+            *(
+                f"COMPOSE_SERVICE={compose}",
+                "RETRIED=env",
+                f"REFERENCE_ARCHIVES={tmp_path / 'kept'}",
+            ),
+        ],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    said = asked.read_text(encoding="utf-8").splitlines()
+    assert said[0] == "tool --check"
+    assert (run.returncode == 0) is verified
+    if verified:
+        assert said[-1].endswith("backup-reference --set standard --into /reference")
+    else:
+        assert len(said) == 1
+
+
+@pytest.mark.story("US-5720")
+def test_a_standard_set_never_kept_is_not_restored_and_drops_nothing(tmp_path: Path) -> None:
+    asked, compose = tmp_path / "asked", tmp_path / "compose"
+    compose.write_text(f'#!/bin/sh\necho "$*" >> {asked}\n', encoding="utf-8")
+    compose.chmod(0o755)
+    run = subprocess.run(
+        [
+            *("make", "--no-print-directory", "service-standard-restore"),
+            *(f"COMPOSE_SERVICE={compose}", f"COMPOSE_SERVICE_ALL={compose}", "RETRIED=env"),
+            f"REFERENCE_ARCHIVES={tmp_path}",
+        ],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode != 0
+    assert "nothing is dropped: run make service-standard-backup first" in run.stderr
+    assert not asked.exists()

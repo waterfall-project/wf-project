@@ -77,7 +77,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 
 .DEFAULT_GOAL := help
 .PHONY: help build-doc build-doc-strict build-openapi lint-openapi inventory allocate-pbs mock \
-	mock-spec mock-data mock-data-up-to-date demo-data demo-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
+	mock-spec mock-data mock-data-up-to-date demo-data demo-data-up-to-date dev dev-down lint-compose service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-standard service-standard-backup service-standard-restore service-purge service-logs service-logs-search service-logs-fields service-down measure-core migrate \
 	build-keycloak save-keycloak load-keycloak build-cache test-keycloak check-keycloak keycloak-authority e2e-service e2e-reference e2e-release e2e-release-play release-reference-key release-reference-held release-version release-coverage release-kubernetes release-measures release-assets check-service images \
 	production-trial check-production kube-tools lint-chart test-chart chart-trial chart-trial-k3s chart-upgrade check-chart \
 	check-migrations migrations-tests migrations-backup \
@@ -190,7 +190,7 @@ SLOT_SERVICE := WATERFALL_SERVICE_PROJECT WATERFALL_KEYCLOAK_IMAGE WATERFALL_OPE
 	WATERFALL_POSTGRES_PORT WATERFALL_REDIS_PORT WATERFALL_API_PORT WATERFALL_KEYCLOAK_PORT \
 	WATERFALL_MAILPIT_PORT WATERFALL_PROXY_PORT
 SLOT_PATHS := E2E_API_PORT E2E_FRONT_PORT E2E_METRICS_FRONT_PORT E2E_METRICS_PORT
-$(call slot-export,service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
+$(call slot-export,service-up service-install service-witness service-demo service-reference service-reference-check service-reference-backup service-reference-restore service-standard service-standard-backup service-standard-restore service-purge keycloak-authority service-logs service-logs-search service-logs-fields service-down service-api-processes \
 	test-keycloak e2e-service e2e-reference,$(SLOT_SERVICE))
 # e2e-down is not tolerant of a worktree without a slot, on purpose: its first command, stop-servers,
 # already stops on "run make slot" (US-1300), because without a slot there are no ports to look at and
@@ -460,13 +460,15 @@ service-reference-check: ## Check the reference set the service platform holds: 
 # in a container of the service of the restoration, as their owners), then starts the platform.
 REFERENCE_ARCHIVES ?= $(HOME)/.local/share/waterfall/reference
 REFERENCE_VOLUMES = --projects $(REFERENCE_PROJECTS) --revisions $(REFERENCE_REVISIONS) --cost-lines $(REFERENCE_COST_LINES)
+# The set the two targets keep and restore, as the commands name it: the standard one is given below.
+KEPT_SET = $(REFERENCE_VOLUMES)
 service-reference-backup: ## Keep the reference set the service platform holds as a backup, its archive and manifest in REFERENCE_ARCHIVES (~/.local/share/waterfall/reference), named after the version and the seed; same REFERENCE_* variables
 	@mkdir -p $(REFERENCE_ARCHIVES) && chmod 700 $(REFERENCE_ARCHIVES)
 	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet worker
 	@$(COMPOSE_SERVICE) run --rm --no-TTY --no-deps --user "$$(id -u):$$(id -g)" \
 		--env WATERFALL_WITNESS_PATH=/fixtures/api --volume "$(CURDIR)/fixtures/api:/fixtures/api:ro" \
 		--volume "$(CURDIR)/fixtures/witness:/fixtures/witness:ro" --volume "$(REFERENCE_ARCHIVES):/reference" \
-		worker waterfall-api backup-reference $(REFERENCE_VOLUMES) --into /reference
+		worker waterfall-api backup-reference $(KEPT_SET) --into /reference
 
 service-reference-restore: ## Drop the data of the service platform, restore on it the reference set kept in REFERENCE_ARCHIVES (make service-reference-backup) before it starts, then start it; same REFERENCE_* variables
 	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
@@ -476,8 +478,25 @@ service-reference-restore: ## Drop the data of the service platform, restore on 
 	@$(COMPOSE_SERVICE) run --rm --no-TTY migrate
 	@$(COMPOSE_SERVICE) run --rm --no-TTY --no-deps --user "$$(id -u):$$(id -g)" \
 		--volume "$(REFERENCE_ARCHIVES):/reference:ro" \
-		restore waterfall-api restore-reference $(REFERENCE_VOLUMES) --from /reference
+		restore waterfall-api restore-reference $(KEPT_SET) --from /reference
 	@$(MAKE) --no-print-directory service-up
+
+# The set of the standard profile (US-5720): the demonstration set, loaded by make service-demo, its
+# projects multiplied in the database by backend/measure/standard.py, a tool out of the image, which
+# refuses any database but that of the platform of a slot, and one that holds clones already. Kept and
+# restored as the reference set, beside it (standard-<version>.tar), once the tool has replayed its
+# verification: the image, which does not hold it, cannot.
+standard-set = cd $(BACK) && PYTHONPATH=../tools/src PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure.standard
+service-standard: ## Multiply the demonstration set the service platform holds (make service-demo) into the set of the standard profile: twenty-five clones of DA.2511, fifty projects in all, verified, or nothing at all (US-5720)
+	@$(standard-set)
+
+service-standard-backup: ## Verify the set of the standard profile the service platform holds, then keep it as a backup, standard-<version>.tar and its manifest, in REFERENCE_ARCHIVES
+	@$(standard-set) --check
+	@$(MAKE) --no-print-directory service-reference-backup KEPT_SET='--set standard'
+
+service-standard-restore: ## Drop the data of the service platform, restore on it the set of the standard profile kept in REFERENCE_ARCHIVES (make service-standard-backup) before it starts, then start it
+	@ls $(REFERENCE_ARCHIVES)/standard-*.tar > /dev/null 2>&1 || { echo 'make service-standard-restore: no archive of the set in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-standard-backup first.' >&2; exit 1; }
+	@$(MAKE) --no-print-directory service-reference-restore KEPT_SET='--set standard'
 
 # The purge of what expired (EP-06, "La purge"), by hand: the schedule the scheduler calls every five
 # minutes, run in its container with a purge interval of one second, so that the purge is due now;
