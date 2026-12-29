@@ -13,6 +13,7 @@ import {
   createdLabel,
   type Gesture,
   gesturesOf,
+  givenBack,
   judgeDeletion,
   type Means,
   played,
@@ -188,10 +189,13 @@ async function cleanup({
   fates = {},
   rows = 1,
   ready = true,
+  unsettled,
 }: {
   fates?: Partial<Record<(typeof STRUCTURE_STEPS)[number], Fate>>;
   rows?: number;
   ready?: boolean;
+  /** The step after which the page does not settle. */
+  unsettled?: (typeof STRUCTURE_STEPS)[number];
 }) {
   const said = vi.spyOn(console, "log").mockImplementation(() => undefined);
   const sends: string[] = [];
@@ -232,7 +236,8 @@ async function cleanup({
     gestures,
     open: () => Promise.resolve(grid),
     sent,
-    settled: () => Promise.resolve(),
+    settled: () =>
+      sends.at(-1) === unsettled ? Promise.reject(new Error("never settled")) : Promise.resolve(),
   });
   said.mockRestore();
   return { found, sends };
@@ -243,6 +248,14 @@ describe("the cleanup of the task the journey created", () => {
     const { found, sends } = await cleanup({});
     expect(found.left).toBeUndefined();
     expect(found.duration).toBe("7 j");
+    expect(found.inserted).toBe(true);
+    expect(sends).toEqual([...STRUCTURE_STEPS]);
+  });
+
+  it("has nothing to do once the task is gone, the page never settled after [US-5720]", async () => {
+    const { found, sends } = await cleanup({ unsettled: "planning.delete", rows: 1 });
+    expect(found.timed.at(-1)).toMatchObject({ step: "planning.delete", span: undefined });
+    expect(found.left).toBeUndefined();
     expect(sends).toEqual([...STRUCTURE_STEPS]);
   });
 
@@ -274,7 +287,40 @@ describe("the cleanup of the task the journey created", () => {
   ] as const)("has nothing to delete when the insertion was %s [US-5720]", async (_, given) => {
     const { found, sends } = await cleanup(given);
     expect(found.left).toBeUndefined();
+    expect(found.inserted).toBeUndefined();
     expect(sends).not.toContain("planning.delete");
+  });
+});
+
+describe("the duration given back to the task written", () => {
+  const playing = [{ player: {} as never, target: { position: 20, label: "Étude" } }];
+
+  it.each([
+    ["given back", true, []],
+    ["not given back", false, ["Étude"]],
+  ])("names the task when its duration is %s [US-5720]", async (_, done, kept) => {
+    const restore = vi.fn(() => Promise.resolve(done));
+    const gestures = [{ timed: [], duration: "7 j", inserted: true }];
+    await expect(givenBack(playing, gestures, restore)).resolves.toEqual(kept);
+    expect(restore).toHaveBeenCalledWith(playing[0]?.player, playing[0]?.target, "7 j");
+  });
+
+  it("fails, saying so, a duration not read before an insertion sent [US-5720]", async () => {
+    const said = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const restore = vi.fn(() => Promise.resolve(true));
+    const gestures = [{ timed: [], inserted: true }];
+    await expect(givenBack(playing, gestures, restore)).resolves.toEqual(["Étude"]);
+    expect(said).toHaveBeenCalledWith(
+      "The duration of « Étude » is not given back: it was not read before the insertion",
+    );
+    expect(restore).not.toHaveBeenCalled();
+    said.mockRestore();
+  });
+
+  it("has nothing to give back when no insertion left [US-5720]", async () => {
+    const restore = vi.fn(() => Promise.resolve(true));
+    await expect(givenBack(playing, [{ timed: [] }], restore)).resolves.toEqual([]);
+    expect(restore).not.toHaveBeenCalled();
   });
 });
 

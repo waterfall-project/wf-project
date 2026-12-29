@@ -278,6 +278,8 @@ export interface Structured {
   readonly left?: string;
   /** The duration the task written had before a task was inserted below it, to give it back. */
   readonly duration?: string;
+  /** Whether an insertion left for the service and may have changed the task written. */
+  readonly inserted?: boolean;
 }
 
 /** What the gestures of structure are played with: the screen's, replaced in their tests. */
@@ -383,10 +385,11 @@ export async function structure(
     try {
       const { span, settled } = await bounded(step, async (signal) => {
         const passed = await played(player, gesture, refused, signal, means.open, means.sent);
+        // The grid shows the row gone: deleted, whether or not the page settles within the bound.
+        deleted ||= step === "planning.delete";
         await means.settled(player);
         return { span: passed, settled: Date.now() };
       });
-      deleted ||= step === "planning.delete";
       timed.push({ step, span, settled, destination: screenOf(page.url()), conflicts });
     } catch (error) {
       console.log(
@@ -396,7 +399,10 @@ export async function structure(
       timed.push({ step, span: undefined, destination: "", conflicts });
     }
   }
-  const before = duration === undefined ? {} : { duration };
+  const before = {
+    ...(duration === undefined ? {} : { duration }),
+    ...(creation.asked ? { inserted: true } : {}),
+  };
   if (!creation.asked || deleted) {
     return { timed, ...before };
   }
@@ -439,4 +445,31 @@ export async function restored(player: Player, target: Target, duration: string)
     console.log(`The duration of « ${target.label} » is not given back: ${reason(error)}`);
     return false;
   }
+}
+
+/**
+ * Give back to the task of each user the duration it had before its gestures of structure, one user
+ * after the other. The tasks that have not theirs: not given back, or never read although an
+ * insertion left for the service, which is said.
+ */
+export async function givenBack(
+  playing: readonly { readonly player: Player; readonly target: Target }[],
+  gestures: readonly Structured[],
+  restore: typeof restored = restored,
+): Promise<string[]> {
+  const kept: string[] = [];
+  for (const [index, { player, target }] of playing.entries()) {
+    const { duration, inserted = false } = gestures[index] ?? {};
+    if (duration !== undefined) {
+      if (!(await restore(player, target, duration))) {
+        kept.push(target.label);
+      }
+    } else if (inserted) {
+      console.log(
+        `The duration of « ${target.label} » is not given back: it was not read before the insertion`,
+      );
+      kept.push(target.label);
+    }
+  }
+  return kept;
 }

@@ -69,7 +69,7 @@ import {
   targets,
   type Timed,
 } from "./steps";
-import { restored, structure, type Structured, STRUCTURE_STEPS } from "./structure";
+import { givenBack, structure, type Structured, STRUCTURE_STEPS } from "./structure";
 
 /** The numbers of users who play the journey at once, one level after the other. */
 const LEVELS = userLevels(process.env);
@@ -109,24 +109,6 @@ function samplesOf(
 /** The tasks the gestures of structure of a pass created and could not delete. */
 function leftBehind(gestures: readonly Structured[]): string[] {
   return gestures.flatMap(({ left }) => (left === undefined ? [] : [left]));
-}
-
-/**
- * Give back to the task of each user the duration it had before its gestures of structure, one user
- * after the other; the tasks it could not be given back to.
- */
-async function givenBack(
-  playing: readonly Member[],
-  gestures: readonly Structured[],
-): Promise<string[]> {
-  const kept: string[] = [];
-  for (const [index, { player, target }] of playing.entries()) {
-    const duration = gestures[index]?.duration;
-    if (duration !== undefined && !(await restored(player, target, duration))) {
-      kept.push(target.label);
-    }
-  }
-  return kept;
 }
 
 /** A line of the log of the run for each step whose weight left samples out. */
