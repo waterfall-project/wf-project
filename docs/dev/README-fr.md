@@ -3858,8 +3858,21 @@ service-reference-restore` : l'archive de `make service-reference-backup`, jamai
 sans elle, la mesure s'arrête en le disant ; `MEASURE_FROM=witness` charge le témoin à neuf, comme
 `make measure`, pour un essai), redemande le lien du premier administrateur — l'archive porte un
 administrateur qui n'a posé aucun mot de passe —, puis mesure sur PRJ-001, sous la charge de
-cinquante utilisateurs, chaque opération d'écran du tableau 15 que le service sert. Le jeu restauré
-a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est plus celle du
+cinquante utilisateurs, chaque opération d'écran du tableau 15 que le service sert. La vue de
+portefeuille s'ouvre en demandant les états des trois cents projets, les offres en chiffrage,
+remises ou non, et les projets en cours (`?states=in_progress,pricing`, `portfolio-screen.ts`), et
+non les seuls projets en cours que le serveur retient par défaut, à froid, à chaud et sous la charge
+(US-5380, #5223) ; le rapport porte le nombre de projets listés (`portfolio.projects`), et sur le
+jeu de référence la mesure s'arrête, avant la charge, sous trois cents ; sur le témoin, un essai, le
+nombre est seulement dit. Le PostgreSQL de la plateforme de service, sur laquelle se prennent les
+mesures de durée (`make measure`, `measure-core`, `measure-version`, `measure-scale`), est réglé par
+son fichier de Compose : `shared_buffers` à 512 Mo, `work_mem` à 16 Mo, `effective_cache_size` à 4
+Go, la valeur de l'image, écrite pour que le réglage soit dit en entier. Des valeurs modestes : la
+même plateforme sert les parcours contre le service sur les machines de la chaîne et à plusieurs
+créneaux d'un poste. Ce n'est pas le réglage de la production, que son fichier de Compose ne reprend
+pas ; une durée mesurée avant ce réglage l'a été avec `shared_buffers` à 128 Mo et `work_mem` à 4
+Mo. Le jeu restauré a cent quatre-vingts révisions marquées sur PRJ-001 : la révision en cours n'est
+plus celle du
 témoin, la préparation la lit (`listRevisions`, `measuredRevision` de `steps.ts`) et les grilles, la
 charge et l'export s'ouvrent sur elle. La préparation, hors de la mesure, crée par les
 opérations du contrat cinquante et un comptes (`accounts.ts`) — cinquante pour la charge, un pour le

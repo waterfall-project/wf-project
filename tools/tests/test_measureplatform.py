@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The platform the measures are taken on: the memory of its PostgreSQL, and what it is told.
+
+(US-5380.)
+
+The script that starts the PostgreSQL of the service platform is run for the settings it hands to
+the server. The file of Compose of the production and the Makefile are read for what they say: the
+production takes none of these settings, and the measure is told where the data of the report of a
+version come from.
+"""
+
+import subprocess
+from itertools import pairwise
+
+import pytest
+import yaml
+
+from wftools import REPOSITORY
+
+COMPOSE = REPOSITORY / "deploy" / "compose"
+SETTINGS = ("shared_buffers=512MB", "work_mem=16MB", "effective_cache_size=4GB")
+
+
+def postgres(name: str) -> str:
+    """Return the service of PostgreSQL of a file of Compose, written out."""
+    services = yaml.safe_load((COMPOSE / name).read_text(encoding="utf-8"))["services"]
+    return yaml.safe_dump(services["postgres"], width=10_000)
+
+
+def settings_handed(name: str) -> list[str]:
+    """Return the `-c` settings the entrypoint of PostgreSQL of a file of Compose hands over."""
+    services = yaml.safe_load((COMPOSE / name).read_text(encoding="utf-8"))["services"]
+    shell, option, script = services["postgres"]["entrypoint"]
+    # Compose's $$ unescaped, the server of the image shown in place of being started.
+    shown = subprocess.run(
+        [shell, option, script.replace("$$", "$").replace("exec docker-entrypoint.sh", "echo")],
+        env={"WATERFALL_API_PROCESSES": "4"},
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    return [value for flag, value in pairwise(shown) if flag == "-c"]
+
+
+@pytest.mark.story("US-5380")
+def test_the_postgresql_of_the_service_platform_takes_the_written_settings() -> None:
+    # Each parameter once: the server takes the last value of one given twice.
+    names = {setting.partition("=")[0] for setting in SETTINGS}
+    handed = settings_handed("compose.service.yaml")
+    taken = [value for value in handed if value.partition("=")[0] in names]
+    assert sorted(taken) == sorted(SETTINGS)
+
+
+@pytest.mark.story("US-5380")
+def test_the_production_takes_none_of_the_settings_of_the_measure() -> None:
+    production = postgres("compose.prod.yaml")
+    names = [setting.split("=")[0] for setting in SETTINGS]
+    assert [name for name in names if name in production] == []
+
+
+@pytest.mark.story("US-5380")
+def test_the_measure_of_a_version_is_told_where_its_data_come_from() -> None:
+    makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
+    assert "\nmeasure-version: export E2E_MEASURE_FROM = $(MEASURE_FROM)\n" in makefile
