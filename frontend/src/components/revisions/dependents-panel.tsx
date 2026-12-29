@@ -19,12 +19,12 @@
  * of the update of each own estimate out of date whose update is available
  * (`getStructureRebaseReport`), which says whether it signals something. `DependentsPanel` draws.
  */
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Network } from "lucide-react";
 
 import { LocalTime } from "@/components/local-time";
 import { CELL, ListCard, ListTable } from "@/components/projects/project-tables";
+import { AppLink } from "@/components/ui/app-link";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { structureHref } from "@/components/context/structure";
 
@@ -85,9 +85,9 @@ export function DependentsPanel({
         {rows.map((row) => (
           <TableRow key={row.structureId}>
             <TableCell className={CELL}>
-              <Link className="underline" href={gridOf(projectId, revisionId, row)}>
+              <AppLink className="underline" href={gridOf(projectId, revisionId, row)}>
                 {row.label}
-              </Link>
+              </AppLink>
             </TableCell>
             <TableCell className={CELL}>{t(`kinds.${row.nature}`)}</TableCell>
             <TableCell className={CELL}>

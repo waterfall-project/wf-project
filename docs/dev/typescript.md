@@ -43,6 +43,18 @@ de `next build`, que `make build-front` lance au palier rapide, sans API joignab
 et `make e2e` au palier complet.
 `make client-up-to-date`.
 
+### Un lien s'écrit `AppLink`
+
+Un lien vers une page du front s'écrit `AppLink` (`src/components/ui/app-link.tsx`), jamais
+`next/link` : le préchargement y est coupé par défaut. Un lien qui doit précharger le demande par
+`prefetch`, et écrit sa raison à côté ; aucun aujourd'hui.
+
+*Pourquoi* : chaque lien à l'écran préchargeait sa page, dont la disposition lit `getMe` et
+`getProject` : une page de grille adressait à l'API trois fois les requêtes de sa propre lecture,
+pour rien, le routeur ne réutilisant aucune page dynamique (US-5730).
+*Contrôle* : ESLint refuse l'import de `next/link` hors du composant ; `network-guard.test.ts`
+éprouve le refus sous chaque bloc de la configuration qui restreint les imports.
+
 ### Une action serveur en tête d'un module des actions, rien pour le mode brouillon
 
 Une action serveur ne s'écrit qu'en tête d'un module de `src/api/actions/`, qui s'ouvre sur

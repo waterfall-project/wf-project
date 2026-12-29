@@ -13,13 +13,13 @@
  */
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 
 import type { Problem } from "@/api/problem";
 import { riskHref } from "@/components/risks/address";
 import { useWhenTaskFails } from "@/components/tasks/task-tracker";
+import { AppLink } from "@/components/ui/app-link";
 
 /** The address of the detail of a risk, in the revision the gesture was made in. */
 function detailOf(projectId: string, revisionId: string, riskId: string): string {
@@ -74,13 +74,13 @@ function Named({
         {risks.map((risk) => (
           <li key={risk.risk_id}>
             {risk.label}{" "}
-            <Link
+            <AppLink
               className="underline"
               href={detailOf(projectId, revisionId, risk.risk_id)}
               aria-label={t("readOf", { label: risk.label })}
             >
               {t("read")}
-            </Link>
+            </AppLink>
           </li>
         ))}
       </ul>

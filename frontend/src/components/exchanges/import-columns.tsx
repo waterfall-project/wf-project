@@ -13,13 +13,13 @@
  * Neither server nor client: the page reads the key and the columns sorted; the grid, in the
  * browser, the rest.
  */
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
 import { type GridConfig, sortColumns } from "@/components/grid/columns";
 import type { GridSort } from "@/components/grid/query";
 import { LocalTime } from "@/components/local-time";
+import { AppLink } from "@/components/ui/app-link";
 
 import type { ImportSortColumn } from "./import-address";
 import { IMPORT_GRID_KEY, importHref } from "./offers";
@@ -81,13 +81,13 @@ export function importGrid(
         contract: "filename",
         value: (entry) => entry.filename,
         render: (entry) => (
-          <Link
+          <AppLink
             href={importHref(start, entry.import_id)}
             aria-current={entry.import_id === current ? "page" : undefined}
             className="font-medium underline-offset-4 hover:underline aria-[current=page]:underline"
           >
             {entry.filename}
-          </Link>
+          </AppLink>
         ),
       },
       {

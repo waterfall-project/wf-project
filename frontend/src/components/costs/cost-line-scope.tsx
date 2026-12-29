@@ -12,7 +12,6 @@
 "use client";
 
 import { X } from "lucide-react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
@@ -21,6 +20,7 @@ import { Command } from "@/components/commands/command";
 import { commandIcon, PROJECT_COMMAND_ICONS } from "@/components/commands/icons";
 import type { CommandOffer } from "@/components/commands/offer";
 import { rejectedWrite } from "@/components/commands/rejection";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,7 +38,7 @@ function CloseLine() {
   const t = useTranslations("actualCosts.line");
   const { href, onClick } = useLineNavigation(undefined);
   return (
-    <Link
+    <AppLink
       href={href}
       onClick={onClick}
       scroll={false}
@@ -46,7 +46,7 @@ function CloseLine() {
       className={buttonVariants({ variant: "ghost", size: "icon" })}
     >
       <X aria-hidden="true" className="size-4" />
-    </Link>
+    </AppLink>
   );
 }
 

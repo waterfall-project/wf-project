@@ -10,7 +10,6 @@
 "use client";
 
 import { Equal, type LucideIcon, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext } from "react";
@@ -18,6 +17,7 @@ import { createContext, type ReactNode, useContext } from "react";
 import { usePendingLink } from "@/components/grid/pending-address";
 import { MarkTip } from "@/components/mark-tip";
 import { Signal } from "@/components/signal/signal";
+import { AppLink } from "@/components/ui/app-link";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/utils";
 
@@ -54,7 +54,7 @@ export function RiskLabelCell({ risk }: { readonly risk: RiskRow }) {
   const { href, onClick } = useRiskNavigation(risk.risk_id);
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <Link
+      <AppLink
         href={href}
         onClick={onClick}
         tabIndex={-1}
@@ -64,7 +64,7 @@ export function RiskLabelCell({ risk }: { readonly risk: RiskRow }) {
         scroll={false}
       >
         {risk.label}
-      </Link>
+      </AppLink>
       <OpportunityBadge severity={risk.severity} />
     </span>
   );
@@ -108,7 +108,7 @@ export function RiskStateCell({ risk }: { readonly risk: RiskRow }) {
   }
   const named = lines("occurredLines", { risk: risk.label });
   return (
-    <Link
+    <AppLink
       href={originHref(originGrid, risk.risk_id)}
       tabIndex={-1}
       aria-label={lines("occurredStateLines", { state, risk: risk.label })}
@@ -116,7 +116,7 @@ export function RiskStateCell({ risk }: { readonly risk: RiskRow }) {
       className="block truncate underline underline-offset-2"
     >
       {state}
-    </Link>
+    </AppLink>
   );
 }
 

@@ -13,12 +13,12 @@
  * each an icon and a short label, all icons alone together when the header is too narrow.
  */
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ExportMenu } from "@/components/exchanges/export-menu";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 
@@ -242,12 +242,12 @@ function ViewLink({ view, collapse }: { readonly view: ShownView; readonly colla
   }
   return (
     <CommandTooltip label={name} help={said(keys.help)}>
-      <Link
+      <AppLink
         href={view.href}
         className={cn(buttonVariants({ variant: "outline", size: "sm" }), collapse.link)}
       >
         {content}
-      </Link>
+      </AppLink>
     </CommandTooltip>
   );
 }

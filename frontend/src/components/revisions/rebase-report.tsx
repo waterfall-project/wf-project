@@ -15,7 +15,6 @@
  */
 "use client";
 
-import Link from "next/link";
 import { useLocale, useMessages, useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
@@ -24,6 +23,7 @@ import { Differences, useFieldName } from "@/components/exchanges/report-tables"
 import { SEARCH } from "@/components/grid/query";
 import { KeptValue } from "@/components/grid/compared";
 import { CELL, ListTable } from "@/components/projects/project-tables";
+import { AppLink } from "@/components/ui/app-link";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { useCurrency } from "@/currency/context";
 import { formatMoney } from "@/i18n/format";
@@ -209,9 +209,9 @@ export function ReportBody({
                   : refusedTasks(refusal).map((task) => (
                       <span key={`${task.in}/${task.label}`}>
                         {" "}
-                        <Link className="underline" href={taskHref(where, nature, task)}>
+                        <AppLink className="underline" href={taskHref(where, nature, task)}>
                           {t(task.in === "main" ? "goToMain" : "goTo", { label: task.label })}
-                        </Link>
+                        </AppLink>
                       </span>
                     ))}
               </li>

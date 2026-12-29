@@ -1600,7 +1600,7 @@ reste celle de `make measure-version`.
 
 ## US-5730 — Le front ne précharge plus les pages que l'utilisateur n'ouvre pas
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `getMe`, `getProject`
 - **issue** : #7575

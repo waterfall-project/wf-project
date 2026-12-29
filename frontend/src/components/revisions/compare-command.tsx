@@ -10,8 +10,8 @@
 "use client";
 
 import { GitCompareArrows } from "lucide-react";
-import Link from "next/link";
 
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -51,7 +51,7 @@ export function CompareCommand({ label, name, grids }: CompareCommandProps) {
       <DropdownMenuContent align="start">
         {grids.map((grid) => (
           <DropdownMenuItem key={grid.key} asChild>
-            <Link href={grid.href}>{grid.label}</Link>
+            <AppLink href={grid.href}>{grid.label}</AppLink>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

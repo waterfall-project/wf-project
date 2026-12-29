@@ -93,9 +93,8 @@ function workBetween(before: Counters, after: Counters): Work {
 }
 
 /**
- * Open the planning hydrated, wait until the page has had no request under way for half a second
- * — the screens its links lead to prefetched —, then leave it for the revisions, the processor
- * slowed, and return the work of the departure.
+ * Open the planning hydrated, wait until the page has had no request under way for half a second,
+ * then leave it for the revisions, the processor slowed, and return the work of the departure.
  */
 async function depart(page: Page, session: CDPSession): Promise<Work> {
   await openHydrated(page, PLANNING);

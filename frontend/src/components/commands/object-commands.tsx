@@ -21,7 +21,6 @@
  * `edit_remaining`, `edit_risks`), and the skeleton, which the empty grid of the planning offers
  * (EP-14/L44d).
  */
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -29,6 +28,7 @@ import type { components } from "@/api/generated/schema";
 import type { Revision } from "@/components/context/read-only";
 import type { Project } from "@/components/context/reading";
 import type { LastMarked } from "@/components/revisions/last-marked";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import type { ProjectContext } from "@/navigation/context";
 import { functionHref, functionOf } from "@/navigation/functions";
@@ -155,10 +155,10 @@ function DeclareRiskCommand({
       label={t("enums.RevisionCommand.declare_risk")}
       help={t("commands.revision.declare_risk.help")}
     >
-      <Link href={href} className={buttonVariants({ variant: "outline", size: "sm" })}>
+      <AppLink href={href} className={buttonVariants({ variant: "outline", size: "sm" })}>
         {commandIcon(Icon)}
         {t("enums.RevisionCommand.declare_risk")}
-      </Link>
+      </AppLink>
     </CommandTooltip>
   );
 }

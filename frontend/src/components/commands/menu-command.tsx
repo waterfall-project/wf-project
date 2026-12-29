@@ -13,8 +13,9 @@
  */
 "use client";
 
-import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
+
+import { AppLink } from "@/components/ui/app-link";
 
 import { CommandTooltip, Keys } from "./command-tooltip";
 
@@ -99,7 +100,7 @@ export function MenuCommand({
         </Item>
       ) : (
         <Item {...styled} asChild>
-          <Link href={href}>{content}</Link>
+          <AppLink href={href}>{content}</AppLink>
         </Item>
       )}
     </CommandTooltip>

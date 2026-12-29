@@ -16,13 +16,13 @@
 "use client";
 
 import { ChevronDown, Clock, Rocket, Workflow } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Command } from "@/components/commands/command";
 import { commandIcon, PROJECT_COMMAND_ICONS } from "@/components/commands/icons";
 import { FileDrop } from "@/components/exchanges/file-drop";
+import { AppLink } from "@/components/ui/app-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 import type { StartOffers } from "./start-offers";
@@ -102,10 +102,13 @@ export function ProjectStart({
       <p className="text-sm text-muted-foreground">{t("lead")}</p>
       <div className="flex flex-wrap items-start gap-2">
         {skeleton.is_available ? (
-          <Link href={breakdownHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <AppLink
+            href={breakdownHref}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
             <Workflow aria-hidden="true" />
             {t("skeleton")}
-          </Link>
+          </AppLink>
         ) : (
           <Command
             offer={skeleton}

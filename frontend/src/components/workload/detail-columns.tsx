@@ -13,10 +13,10 @@
  * on the server, their titles and definitions only.
  */
 import { ClipboardList, Users } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import type { GridColumn, GridConfig } from "@/components/grid/columns";
+import { AppLink } from "@/components/ui/app-link";
 
 import { DETAIL_GRID_KEY, type DetailRow, type DetailTotals } from "./detail-rows";
 
@@ -49,9 +49,9 @@ function DetailLabel({ row }: { readonly row: DetailRow }) {
   return row.href === undefined ? (
     row.label
   ) : (
-    <Link href={row.href} tabIndex={-1} className={LINK}>
+    <AppLink href={row.href} tabIndex={-1} className={LINK}>
       {row.label}
-    </Link>
+    </AppLink>
   );
 }
 

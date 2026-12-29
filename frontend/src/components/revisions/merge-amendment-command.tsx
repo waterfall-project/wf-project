@@ -35,7 +35,6 @@
  */
 "use client";
 
-import Link from "next/link";
 import { useLocale, useMessages, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -50,6 +49,7 @@ import { Differences } from "@/components/exchanges/report-tables";
 import { DiffMark } from "@/components/grid/diff-mark";
 import { DoneNotice } from "@/components/notices/done-notice";
 import { Following } from "@/components/tasks/following";
+import { AppLink } from "@/components/ui/app-link";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { problemMessage } from "@/i18n/problem";
@@ -511,9 +511,9 @@ export function MergeAmendmentCommand({
         title={reference === undefined ? undefined : t("reference", reference)}
         of={reference}
       >
-        <Link ref={revisions} href={`/projects/${projectId}/revisions`} className="underline">
+        <AppLink ref={revisions} href={`/projects/${projectId}/revisions`} className="underline">
           {t("seeRevisions")}
-        </Link>
+        </AppLink>
       </DoneNotice>
     </div>
   );
