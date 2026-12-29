@@ -599,6 +599,17 @@ export interface MeasureReport {
   readonly levels: readonly LevelReport[];
   /** Present when the measure failed on the way: `levels` are those measured before it did. */
   readonly partial?: PartialRun;
+  /**
+   * Present when every level was measured and the measure failed all the same (`finalFailures`):
+   * a report that is no reference. Never with `partial`.
+   */
+  readonly failure?: FailedRun;
+}
+
+/** What a report of a measure that failed once every level was measured says of it. */
+export interface FailedRun {
+  /** The message of the error the measure fails with: every cause of it. */
+  readonly error: string;
 }
 
 /** What a report of a measure that failed on the way says of what it lacks. */
@@ -607,6 +618,24 @@ export interface PartialRun {
   readonly levels_asked: readonly number[];
   /** The message of the error the measure failed with. */
   readonly error: string;
+}
+
+/**
+ * The report of a measure as it is written, from what its run measured: `partial` and `failure`
+ * are keys of it only when given, never keys left `undefined`.
+ */
+export function measureReport(
+  run: Omit<MeasureReport, "measure" | "version" | "partial" | "failure">,
+  partial?: PartialRun,
+  failure?: FailedRun,
+): MeasureReport {
+  return {
+    measure: "grids-against-the-service",
+    version: 1,
+    ...run,
+    ...(partial === undefined ? {} : { partial }),
+    ...(failure === undefined ? {} : { failure }),
+  };
 }
 
 /**
@@ -630,14 +659,62 @@ export function partialNotice({ partial, levels }: MeasureReport): string | unde
   );
 }
 
+/** The line of the log of the run that says a report failed. */
+export function failureNotice({ failure }: MeasureReport): string | undefined {
+  return failure === undefined
+    ? undefined
+    : `FAILED REPORT, not a reference: the measure failed: ${failure.error}`;
+}
+
+/**
+ * Why a measure whose every level was played fails all the same, one message a cause: the tasks
+ * the journey created and left, those whose duration it could not give back, and the steps a user
+ * alone did not complete (`brokenSteps`). None for a measure that succeeds.
+ */
+export function finalFailures(
+  levels: readonly LevelReport[],
+  left: readonly string[],
+  changed: readonly string[],
+): string[] {
+  const failures: string[] = [];
+  if (left.length > 0) {
+    failures.push(
+      `Tasks the journey created are left in PRJ-001, or not found to be deleted: ` +
+        left.join(", "),
+    );
+  }
+  if (changed.length > 0) {
+    failures.push(`Tasks of PRJ-001 have not their duration back: ${changed.join(", ")}`);
+  }
+  const broken = brokenSteps(levels);
+  if (broken.length > 0) {
+    failures.push(
+      `The journey no longer works: a user alone did not reach the end of ${broken.join(", ")}`,
+    );
+  }
+  return failures;
+}
+
+/** Write a report of a measure that fails, whose writing must not take the place of its error. */
+function writtenBeforeFailing(kind: "partial" | "failed", write: () => void): void {
+  try {
+    write();
+  } catch (unwritten) {
+    console.log(`The ${kind} report could not be written: ${String(unwritten)}`);
+  }
+}
+
 /**
  * Play each level asked in turn, then `write` their report. When a level fails, `write` the levels
- * already measured, said partial, and fail with its error, even if that writing fails too.
+ * already measured, said partial, and fail with its error. When every level is played but
+ * `failures` finds causes to fail the measure, `write` the report said failed, with all of them,
+ * and fail with them. The measure fails even if that writing fails too.
  */
 export async function reportedLevels(
   asked: readonly number[],
   play: (users: number) => Promise<LevelReport>,
-  write: (levels: readonly LevelReport[], partial?: PartialRun) => void,
+  write: (levels: readonly LevelReport[], partial?: PartialRun, failure?: FailedRun) => void,
+  failures: (levels: readonly LevelReport[]) => readonly string[],
 ): Promise<readonly LevelReport[]> {
   const levels: LevelReport[] = [];
   try {
@@ -645,16 +722,22 @@ export async function reportedLevels(
       levels.push(await play(users));
     }
   } catch (error) {
-    try {
+    writtenBeforeFailing("partial", () => {
       const message = error instanceof Error ? error.message : String(error);
       write(levels, { levels_asked: asked, error: message });
-    } catch (unwritten) {
-      console.log(`The partial report could not be written: ${String(unwritten)}`);
-    }
+    });
     throw error;
   }
-  write(levels);
-  return levels;
+  const found = failures(levels);
+  if (found.length === 0) {
+    write(levels);
+    return levels;
+  }
+  const failure = { error: found.join("; ") };
+  writtenBeforeFailing("failed", () => {
+    write(levels, undefined, failure);
+  });
+  throw new Error(failure.error);
 }
 
 /** The durations of `getMe` at the API within a span, whoever asked: `GET /api/v1/me`. */

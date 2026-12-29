@@ -31,11 +31,12 @@
  * measured, said partial (`partial`), before failing with its error: beside the whole report
  * (`partialReportPath`), which it leaves as it was, and the partial one of an earlier run is
  * removed as the measure starts. The measure fails on no duration: only a journey that no longer
- * works fails it — an account it cannot make, a user it cannot sign in, or a step a user alone does
- * not reach the end of, which fails it once the report is written (`brokenSteps`), a task the
- * journey created that it did not delete, and a task whose duration it could not give back. Under
- * four or eight users, a step that does not reach its end is counted in the report, not failed: the
- * load's doing.
+ * works fails it — an account it cannot make, a user it cannot sign in, a step a user alone does
+ * not reach the end of, a task the journey created that it did not delete, or a task whose duration
+ * it could not give back. The last three are found once every level is measured: the whole report
+ * is written at its own path, said failed with every cause (`failure`, `finalFailures`), and the
+ * measure then fails with them; such a report is no reference. Under four or eight users, a step
+ * that does not reach its end is counted in the report, not failed: the load's doing.
  *
  * Not a path: it plays alone, in its project `measure-service` (`playwright.config.ts`), which no
  * goal of the chain plays.
@@ -52,11 +53,13 @@ import { one, userLevels } from "./levels";
 import { probedPass, probeGetMe, renewedBearer, renewedTokens } from "./probe";
 import {
   type ApiRequest,
-  brokenSteps,
+  type FailedRun,
+  failureNotice,
+  finalFailures,
   getMeDurations,
   getMeReport,
   type LevelReport,
-  type MeasureReport,
+  measureReport,
   openingsOf,
   partialNotice,
   partialReportPath,
@@ -210,7 +213,8 @@ test(
           ? []
           : [{ person, player: one, target }];
       });
-      // The tasks the journey created and could not delete: they fail the measure, once reported.
+      // The tasks the journey created and could not delete: they fail the measure, and its report
+      // says so.
       const left: string[] = [];
       // The tasks written whose duration could not be given back: they fail it too.
       const changed: string[] = [];
@@ -280,43 +284,35 @@ test(
         loggedUnweighed(count, samples);
         return level;
       };
-      const writeReport = (levels: readonly LevelReport[], partial?: PartialRun) => {
-        const measured: MeasureReport = {
-          measure: "grids-against-the-service",
-          version: 1,
-          taken_at: new Date().toISOString(),
-          project: PROJECT,
-          revision: REVISION,
-          passes: PASSES,
-          clock_offset_ms: Math.round(offset * 10) / 10,
-          levels,
-          ...(partial === undefined ? {} : { partial }),
-        };
+      const writeReport = (
+        levels: readonly LevelReport[],
+        partial?: PartialRun,
+        failure?: FailedRun,
+      ) => {
+        const measured = measureReport(
+          {
+            taken_at: new Date().toISOString(),
+            project: PROJECT,
+            revision: REVISION,
+            passes: PASSES,
+            clock_offset_ms: Math.round(offset * 10) / 10,
+            levels,
+          },
+          partial,
+          failure,
+        );
         const path = partial === undefined ? report : partialReportPath(report);
         mkdirSync(dirname(path), { recursive: true });
         writeFileSync(path, `${JSON.stringify(measured, null, 2)}\n`);
         console.log(`The report of the measure: ${path}`);
-        const notice = partialNotice(measured);
+        const notice = partialNotice(measured) ?? failureNotice(measured);
         if (notice !== undefined) {
           console.log(notice);
         }
       };
-      const levels = await reportedLevels(LEVELS, playLevel, writeReport);
-      const broken = brokenSteps(levels);
-      if (left.length > 0) {
-        throw new Error(
-          `Tasks the journey created are left in PRJ-001, or not found to be deleted: ` +
-            left.join(", "),
-        );
-      }
-      if (changed.length > 0) {
-        throw new Error(`Tasks of PRJ-001 have not their duration back: ${changed.join(", ")}`);
-      }
-      if (broken.length > 0) {
-        throw new Error(
-          `The journey no longer works: a user alone did not reach the end of ${broken.join(", ")}`,
-        );
-      }
+      await reportedLevels(LEVELS, playLevel, writeReport, (levels) =>
+        finalFailures(levels, left, changed),
+      );
     } finally {
       await calls.dispose();
     }

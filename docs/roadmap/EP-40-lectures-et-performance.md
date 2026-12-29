@@ -1902,7 +1902,7 @@ garde et ce qu'elle ne garde pas.
 
 ## US-5810 — Un rapport de mesure dit l'échec de sa commande, et `make -n measure` tourne à blanc
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7674, #7671
 - **opérations** : aucune
 - **issue** : #7679

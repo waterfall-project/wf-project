@@ -81,10 +81,23 @@ def test_a_step_without_its_medians_is_refused_readably() -> None:
 
 
 @pytest.mark.story("US-5470")
+@pytest.mark.story("US-5810")
 def test_a_partial_report_is_refused_as_a_reference() -> None:
     partial = {"levels_asked": [1, 4, 8], "error": "getMe answered 401"}
     with pytest.raises(SystemExit, match="is partial"):
         measurereference.assemble(CORE, {**JOURNEY, "partial": partial}, COMMIT)
+
+
+@pytest.mark.story("US-5810")
+def test_a_failed_report_is_refused_with_its_cause_and_writes_nothing(tmp_path: Path) -> None:
+    cause = "Tasks of PRJ-001 have not their duration back: T-3"
+    core_file, journey_file = tmp_path / "core.json", tmp_path / "journey.json"
+    output = tmp_path / "reference.json"
+    core_file.write_text(json.dumps(CORE), encoding="utf-8")
+    journey_file.write_text(json.dumps({**JOURNEY, "failure": {"error": cause}}), encoding="utf-8")
+    with pytest.raises(SystemExit, match=f"measure failed, it is no reference: {cause}"):
+        measurereference.main([str(core_file), str(journey_file), str(output), "--commit", COMMIT])
+    assert not output.exists()
 
 
 @pytest.mark.story("US-5470")
