@@ -246,30 +246,33 @@ et une archive prise sur un schéma plus récent que celui de la branche ne se m
 réengendre alors (`backend/tests/test_witness_reference_archive.py` en joue la forme sur un mois).
 
 **Le jeu du profil standard (US-5720).** Vingt-cinq utilisateurs, chacun sur son projet, une
-cinquantaine de projets en base : c'est le jeu d'une mesure, d'elle seule — ni le jeu de référence, ni
-le test d'un résultat métier ne s'en servent. Il se construit une fois par version, sur la
+cinquantaine de projets en base : c'est le jeu d'une mesure, d'elle seule — ni le jeu de référence,
+ni le test d'un résultat métier ne s'en servent. Il se construit une fois par version, sur la
 plateforme de service d'un créneau, installée et sans témoin : `make service-demo` charge les
-projets de la démonstration par le noyau, `make service-standard` les multiplie en base —
-vingt-cinq clones de DA.2511, puis des clones des autres jusqu'à cinquante projets en tout —, et
-`make service-standard-backup` le garde. L'outil, `backend/measure/standard.py`, est hors de
-l'image. Il lit au catalogue de PostgreSQL les tables qui portent un projet, leurs clés et leurs
-partitions (`backend/measure/catalog.py`) : une migration qui ajoute une table ne le change pas, et
-ce qu'il ne saurait pas copier — un document opaque, une table qui cite un projet sans le nommer —
-est refusé. Chaque clone prend le code de sa source, suffixé (`DA.2511-c01`), et des identifiants
-neufs, remplacés partout où ils sont cités, listes, textes et documents JSON compris ; ce qui cite
-le référentiel est gardé. Les lectures gardées (`structure_reading`) ne sont pas copiées : c'est un
+projets de la démonstration par le noyau, `make service-standard` les multiplie en base — vingt-cinq
+clones de DA.2511, puis des clones des autres jusqu'à cinquante projets en tout —, et `make
+service-standard-backup` le garde. L'outil, `backend/measure/standard.py`, est hors de l'image. Il
+lit au catalogue de PostgreSQL les tables qui portent un projet, leurs clés et leurs partitions
+(`backend/measure/catalog.py`) : une migration qui ajoute une table ne le change pas, et ce qu'il ne
+saurait pas copier — un document opaque, une table qui cite un projet sans le nommer — est refusé.
+Chaque clone prend le code de sa source, suffixé (`DA.2511-c01`), et des identifiants neufs,
+remplacés partout où ils sont cités, listes, textes et documents JSON compris ; ce qui cite le
+référentiel est gardé. Les lectures gardées (`structure_reading`) ne sont pas copiées : c'est un
 cache, que le service refait à la première lecture. Les gardes des révisions marquées ne sont levées
 que sur les partitions du clone en cours, une à une, pour l'insertion seule ; copies, gardes
 rétablies et vérification tiennent en une transaction, et un échec laisse la base comme elle était.
 Il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau — le projet
 Compose et le port que le Makefile donne ensemble, du même créneau —, et une base qui porte déjà des
 clones. Sa vérification — autant de lignes par table que la source, aucun identifiant de la source,
-chaque clé étrangère tenue, aucune garde levée — se rejoue seule (`--check`), ce que fait
-`make service-standard-backup` avant de garder l'archive : `backup-reference --set standard` ne peut
-pas la faire, l'image n'ayant pas l'outil. L'archive, `standard-<version>.tar`, est à côté de celles
-du jeu de référence, dans `REFERENCE_ARCHIVES`, et `make service-standard-restore` la rend à une
-plateforme neuve comme `make service-reference-restore` le fait des autres.
-`backend/tests/test_measure_standard.py` éprouve l'outil sur les deux petits projets de
+chaque clé étrangère tenue, aucune garde levée — se rejoue seule (`--check`), ce que fait `make
+service-standard-backup` avant de garder l'archive : `backup-reference --set standard` ne peut pas
+la faire, l'image n'ayant pas l'outil. L'archive, `standard-<version>.tar`, est à côté de celles du
+jeu de référence, dans `REFERENCE_ARCHIVES`, et `make service-standard-restore` la rend à une
+plateforme neuve comme `make service-reference-restore` le fait des autres. Relevé le 2026-12-29,
+version 0.4.0, sur le poste : une heure huit de chargement (DA.2417 dix-sept minutes, DA.2511
+cinquante-deux), cinq minutes de multiplication, une minute pour garder l'archive, 141 Mo, un peu
+plus de deux pour la restaurer et démarrer la plateforme ; la vérification seule, trente-six
+secondes. `backend/tests/test_measure_standard.py` éprouve l'outil sur les deux petits projets de
 `backend/tests/demo_projects/`.
 
 **La tranche des projets (EP-04, US-0990).** Chargée après celle du référentiel, par les interfaces

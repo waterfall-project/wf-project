@@ -525,6 +525,12 @@ def orphans(connection: Connection, catalog: Catalog, key: Key, project_id: UUID
     return connection.execute(asked).scalar_one()
 
 
+def _said(line: str) -> None:
+    """Write a line at once: minutes go by between the first clone and the last."""
+    sys.stdout.write(f"{line}\n")
+    sys.stdout.flush()
+
+
 def main(argv: Sequence[str] | None = None, plan: Plan = STANDARD) -> int:
     """Multiply the set, or replay its verification; 1 on a refusal or a fault, said."""
     parser = argparse.ArgumentParser(
@@ -543,7 +549,7 @@ def main(argv: Sequence[str] | None = None, plan: Plan = STANDARD) -> int:
             if checking:
                 found = faults(engine, plan)
             else:
-                multiply(engine, plan, lambda said: sys.stdout.write(f"{said}\n"))
+                multiply(engine, plan, _said)
                 found = []
         finally:
             engine.dispose()
@@ -561,7 +567,8 @@ def main(argv: Sequence[str] | None = None, plan: Plan = STANDARD) -> int:
         return 1
     sys.stdout.write(
         f"the standard set is whole: {plan.total} projects, {plan.clones} clones of "
-        f"{plan.played}, verified in {perf_counter() - began:.0f} s\n"
+        f"{plan.played}, {'verified' if checking else 'made and verified'} in "
+        f"{perf_counter() - began:.0f} s\n"
     )
     return 0
 

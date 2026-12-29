@@ -244,30 +244,33 @@ recent than the branch's does not migrate: the set is then engendered again
 (`backend/tests/test_witness_reference_archive.py` plays its shape on one month).
 
 **The set of the standard profile (US-5720).** Twenty-five users, each on a project of his own, some
-fifty projects in the database: it is the set of a measure, and of that alone — neither the reference
-set nor the test of a figure of the domain uses it. It is built once per version, on the service
-platform of a slot, installed and without the witness: `make service-demo` loads the projects of the
-demonstration through the core, `make service-standard` multiplies them in the database —
-twenty-five clones of DA.2511, then clones of the others up to fifty projects in all —, and
-`make service-standard-backup` keeps it. The tool, `backend/measure/standard.py`, is out of the image.
-It reads in the catalogue of PostgreSQL the tables that hold a project, their keys and their
-partitions (`backend/measure/catalog.py`): a migration that adds a table does not change it, and what
-it could not copy — an opaque document, a table that cites a project without naming it — is refused.
-Each clone takes the code of its source, suffixed (`DA.2511-c01`), and new identifiers, replaced
-wherever they are cited, lists, texts and JSON documents included; what cites the referential is
-kept. The readings kept (`structure_reading`) are not copied: they are a cache, which the service
-makes again at the first reading. The guards of the marked revisions are lifted on the partitions of
-the clone being written alone, one by one, for the insertion only; copies, guards put back and
-verification are one transaction, and a failure leaves the database as it was. It refuses any
-database but that of the service platform of a slot — the Compose project and the port the Makefile
-gives together, of the same slot —, and a database that holds clones already. Its verification — as
-many rows by table as the source, no identifier of the source, each foreign key held, no guard
-lifted — is replayed alone (`--check`), which `make service-standard-backup` does before it keeps the
-archive: `backup-reference --set standard` cannot, the image not holding the tool. The archive,
-`standard-<version>.tar`, is beside those of the reference set, in `REFERENCE_ARCHIVES`, and
-`make service-standard-restore` gives it to a fresh platform as `make service-reference-restore` does
-the others. `backend/tests/test_measure_standard.py` tries the tool on the two small projects
-of `backend/tests/demo_projects/`.
+fifty projects in the database: it is the set of a measure, and of that alone — neither the
+reference set nor the test of a figure of the domain uses it. It is built once per version, on the
+service platform of a slot, installed and without the witness: `make service-demo` loads the
+projects of the demonstration through the core, `make service-standard` multiplies them in the
+database — twenty-five clones of DA.2511, then clones of the others up to fifty projects in all —,
+and `make service-standard-backup` keeps it. The tool, `backend/measure/standard.py`, is out of the
+image. It reads in the catalogue of PostgreSQL the tables that hold a project, their keys and their
+partitions (`backend/measure/catalog.py`): a migration that adds a table does not change it, and
+what it could not copy — an opaque document, a table that cites a project without naming it — is
+refused. Each clone takes the code of its source, suffixed (`DA.2511-c01`), and new identifiers,
+replaced wherever they are cited, lists, texts and JSON documents included; what cites the
+referential is kept. The readings kept (`structure_reading`) are not copied: they are a cache, which
+the service makes again at the first reading. The guards of the marked revisions are lifted on the
+partitions of the clone being written alone, one by one, for the insertion only; copies, guards put
+back and verification are one transaction, and a failure leaves the database as it was. It refuses
+any database but that of the service platform of a slot — the Compose project and the port the
+Makefile gives together, of the same slot —, and a database that holds clones already. Its
+verification — as many rows by table as the source, no identifier of the source, each foreign key
+held, no guard lifted — is replayed alone (`--check`), which `make service-standard-backup` does
+before it keeps the archive: `backup-reference --set standard` cannot, the image not holding the
+tool. The archive, `standard-<version>.tar`, is beside those of the reference set, in
+`REFERENCE_ARCHIVES`, and `make service-standard-restore` gives it to a fresh platform as `make
+service-reference-restore` does the others. Read on 2026-12-29, version 0.4.0, on the workstation:
+an hour and eight minutes of loading (DA.2417 seventeen minutes, DA.2511 fifty-two), five minutes of
+multiplication, one minute to keep the archive, 141 MB, a little over two to restore it and start
+the platform; the verification alone, thirty-six seconds. `backend/tests/test_measure_standard.py`
+tries the tool on the two small projects of `backend/tests/demo_projects/`.
 
 **The slice of the projects (EP-04, US-0990).** Loaded after that of the reference, through the
 interfaces of the modules, it writes PRJ-001 and PRJ-002 with their attributes and their client
