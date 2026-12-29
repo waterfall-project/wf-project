@@ -1,0 +1,24 @@
+2026-12-29T17:21:22.3694806Z ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+2026-12-29T17:21:22.3695249Z 
+2026-12-29T17:21:22.3697403Z  FAIL   node  src/components/shell/header-views-guard.test.ts > the buttons of the header of a screen (US-4320) > link to another view by the views of the header alone, never by a link among its commands [US-4320]
+2026-12-29T17:21:22.3699238Z TestTimeoutError: Test timed out in 5000ms.
+2026-12-29T17:21:22.3700506Z If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+2026-12-29T17:21:22.3701859Z  ❯ src/components/shell/header-views-guard.test.ts:116:3
+2026-12-29T17:21:22.3702553Z     114|
+2026-12-29T17:21:22.3703479Z     115| describe("the buttons of the header of a screen (US-4320)", () => {
+2026-12-29T17:21:22.3706263Z     116|   it("link to another view by the views of the header alone, never by …
+2026-12-29T17:21:22.3707144Z        |   ^
+2026-12-29T17:21:22.3707906Z     117|     const linked = components()
+2026-12-29T17:21:22.3709078Z     118|       .map((file): [string, string[]] => [
+2026-12-29T17:21:22.3709634Z 
+2026-12-29T17:21:22.3710172Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+2026-12-29T17:21:22.3710606Z 
+2026-12-29T17:21:22.3710659Z 
+2026-12-29T17:21:22.3711505Z  Test Files  1 failed | 292 passed (293)
+2026-12-29T17:21:22.3712929Z       Tests  1 failed | 4053 passed (4054)
+2026-12-29T17:21:22.3713855Z    Start at  17:14:24
+2026-12-29T17:21:22.3715034Z    Duration  417.53s (tests 66%, import 22%, environment 5%, setup 3%, transform 3%, worker 1%)
+2026-12-29T17:21:22.3715752Z 
+2026-12-29T17:21:22.3716687Z blob report written to /home/runner/work/wf-project/wf-project/frontend/.vitest/blob/blob-1-2.json
+2026-12-29T17:21:22.5145453Z make: *** [Makefile:941: coverage-front] Error 1
+2026-12-29T17:21:22.5160927Z ##[error]Process completed with exit code 2.
