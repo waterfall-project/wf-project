@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The gestures of structure the measure plays for each user on the planning of PRJ-001 (US-5720),
+ * The gestures of structure the measure plays for each user on the planning of its project
+ * (US-5720),
  * after the journey of the grids (`steps.ts`): insert a task below the one the user writes, indent
  * it under it, outdent it, delete it. Each step lasts from the key that sends to the grid read
  * anew, showing the row created, moved or gone.
@@ -65,7 +66,7 @@ export type StructureStep = (typeof STRUCTURE_STEPS)[number];
  */
 export const ATTEMPTS = 40;
 
-/** The label of the task a user creates in a pass, its own: no other row of PRJ-001 reads it. */
+/** The label of the task a user creates in a pass, its own: no other row of the project has it. */
 export function createdLabel(tag: string, position: number): string {
   return `Tâche de mesure ${tag}-${String(position)}`;
 }
@@ -111,8 +112,8 @@ export function writtenPattern(label: string): RegExp {
 }
 
 /** The planning read anew, outside the measure. */
-async function opened({ page, requests }: Player): Promise<Locator> {
-  await page.goto(address(PLANNING));
+async function opened({ page, requests, place }: Player): Promise<Locator> {
+  await page.goto(address(PLANNING, place));
   await usableAt(page, PLANNING.grid, LOADED);
   await settle(requests, LOADED);
   return page.getByRole("treegrid", { name: PLANNING.grid });
@@ -332,6 +333,11 @@ function reason(error: unknown): string {
   return why;
 }
 
+/** A task as the failure of the measure names it: with its project, unless on PRJ-001. */
+export function named({ place }: Pick<Player, "place">, label: string): string {
+  return place === undefined ? label : `${label} (${place.code})`;
+}
+
 /**
  * Play the gestures of structure once for a user, on a task it creates below the one it writes. A
  * step that does not reach its end ends the gestures of the pass, as in the journey of the grids;
@@ -413,7 +419,7 @@ export async function structure(
     target.position + 1,
     means,
   );
-  return { timed, ...before, ...(clean ? {} : { left: label }) };
+  return { timed, ...before, ...(clean ? {} : { left: named(player, label) }) };
 }
 
 /**
@@ -462,14 +468,14 @@ export async function givenBack(
     const { duration, inserted = false } = gestures[index] ?? {};
     if (duration !== undefined) {
       if (!(await restore(player, target, duration))) {
-        kept.push(target.label);
+        kept.push(named(player, target.label));
       }
     } else if (inserted) {
       console.log(
         `The duration of « ${target.label} » is not given back: ` +
           "it was not read before the insertion",
       );
-      kept.push(target.label);
+      kept.push(named(player, target.label));
     }
   }
   return kept;

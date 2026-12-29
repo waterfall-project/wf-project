@@ -27,6 +27,7 @@ import {
   type PartialRun,
   partsOf,
   reportedLevels,
+  type Sample,
   screenOf,
   statisticOf,
   stepReports,
@@ -729,6 +730,60 @@ describe("a measure that fails once every level is measured", () => {
     const error = `${LEFT}; ${CHANGED}; ${BROKEN}`;
     await expect(run).rejects.toThrow(new Error(error));
     expect(written).toEqual([{ users: [1, 4], failure: { error } }]);
+  });
+
+  it("gives the 95th percentile of a step only when asked [US-5720]", () => {
+    const usable = Array.from({ length: 20 }, (_, index) => (index + 1) * 10);
+    expect(statisticOf([usable], true)).toMatchObject({ median: 105, worst: 200, p95: 190 });
+    expect(statisticOf([usable])).not.toHaveProperty("p95");
+    expect(statisticOf([], true)).toMatchObject({ p95: 0 });
+  });
+
+  it("gives the 95th percentile of each gesture in the report of a step only when asked [US-5720]", () => {
+    const samples: Sample[] = Array.from({ length: 20 }, (_, index) => ({
+      step: "open",
+      pass: 0,
+      parts: {
+        usable: (index + 1) * 10,
+        api: 0,
+        next: 0,
+        browser: 0,
+        bytes: 0,
+        unweighed: 0,
+        apiRequests: index + 1,
+        apiRequestsUntilSettled: index + 21,
+      },
+    }));
+    const asked = stepReports(["open"], samples, 1, true).open;
+    expect(asked?.usable_ms.p95).toBe(190);
+    expect(asked?.api_requests_until_settled?.p95).toBe(39);
+    const plain = stepReports(["open"], samples, 1).open;
+    expect(plain?.usable_ms).not.toHaveProperty("p95");
+    expect(plain?.api_requests_until_settled).not.toHaveProperty("p95");
+  });
+
+  it("names the projects measured in the causes of a failure [US-5720]", () => {
+    expect(finalFailures([], ["T-1"], ["T-3"], "DA.2511-c01, DA.2511-c02")).toEqual([
+      "Tasks the journey created are left in DA.2511-c01, DA.2511-c02, or not found to be " +
+        "deleted: T-1",
+      "Tasks of DA.2511-c01, DA.2511-c02 have not their duration back: T-3",
+    ]);
+  });
+
+  it("says the set and the project of each user of the standard profile [US-5720]", () => {
+    const projects = [{ user: 1, code: "DA.2511-c01", project: "p", revision: "r" }];
+    const report = measureReport({
+      taken_at: "2026-12-29T00:00:00.000Z",
+      project: "p",
+      revision: "r",
+      set: "standard",
+      projects,
+      window: { width: 1366, height: 900 },
+      passes: 1,
+      clock_offset_ms: 0,
+      levels: [],
+    });
+    expect(report).toMatchObject({ set: "standard", projects });
   });
 
   it("writes a report without failure for a measure that succeeds [US-5810]", async () => {

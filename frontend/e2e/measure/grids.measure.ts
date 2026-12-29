@@ -8,7 +8,9 @@
  * four and eight users at once, each with an account of its own, five passes each, on the front
  * built for production, which reaches the API directly — no proxy of the contract between them,
  * whose checking of each answer is the harness's cost, not the users' —, on a platform whose
- * witness was loaded afresh.
+ * witness was loaded afresh. On the set of the standard profile (`MEASURE_SET=standard`, US-5720),
+ * restored from its archive, one user then twenty-five play, each on a clone of DA.2511 of its own
+ * (`projects.ts`); `PROJECT` names one project instead.
  *
  * The preparation makes the accounts through the operations of the contract (`accounts.ts`), and
  * signs each user in, in a browser context of its own: none of it is measured. Each level of users
@@ -24,7 +26,8 @@
  * (`probe.ts`, US-5470).
  *
  * The report, a JSON whose form `report.ts` declares (`MeasureReport`), is written where `make
- * measure` says (`E2E_MEASURE_REPORT`): for each level, each step, the median, the worst and the
+ * measure` says (`E2E_MEASURE_REPORT`), with the set and the project of each user when the run
+ * names them: for each level, each step, the median, the worst and the
  * spread over the passes of its duration and of its three parts — the API, Next, the browser —,
  * of the bytes Next sent and of the requests the API answered; and `getMe`. The log of the run
  * writes the medians. A measure that fails on the way writes the report of the levels it had
@@ -44,13 +47,15 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-import { test } from "@playwright/test";
+import { type APIRequestContext, type Browser, expect, test } from "@playwright/test";
 
+import { ESTIMATE_SEARCH } from "../../bench/screens";
 import { API, frontTokens, type LocalPerson, REALM, resetGridPreferences } from "../service/realm";
-import { administratorReady, contributorsOf, measureUsers } from "./accounts";
+import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
 import { apiAnswered, clockOffset } from "./api-log";
 import { one, userLevels } from "./levels";
 import { probedPass, probeGetMe, renewedBearer, renewedTokens } from "./probe";
+import { measureSetting, type Place, placeOf, projectCodes, type Read } from "./projects";
 import {
   type ApiRequest,
   type FailedRun,
@@ -80,6 +85,7 @@ import {
   targets,
   type Timed,
 } from "./steps";
+import { MEASURE_WINDOW, PROJECT_WINDOW } from "./window";
 import { givenBack, structure, type Structured, STRUCTURE_STEPS } from "./structure";
 
 /** The numbers of users who play the journey at once, one level after the other. */
@@ -115,6 +121,55 @@ function samplesOf(
         ? undefined
         : partsOf(span, player.front, answered, person.id, destination, settled),
   }));
+}
+
+/**
+ * How much longer a level of many users is given than one of eight or fewer: the preparation of an
+ * account and a pass of its journey take longer as users share the platform.
+ */
+function crowding(users: number): number {
+  return Math.max(1, Math.ceil(users / 8));
+}
+
+/** The API as an account reads it, by its token. */
+function readingAs(browser: Browser, calls: APIRequestContext, person: LocalPerson): Read {
+  const token = renewedToken(browser, person);
+  return async <T>(path: string): Promise<T> => {
+    // Asked at each reading: one token would not outlive the reads of a slow host's clones.
+    const headers = { Authorization: `Bearer ${await token()}` };
+    const answer = await calls.get(`${API}${path}`, { headers });
+    expect(answer.status(), `GET ${path}`).toBe(200);
+    return (await answer.json()) as T;
+  };
+}
+
+/**
+ * Register each user as a project manager of its project, and give the place of each: the project
+ * of the code at its rank in `codes`, its current revision and the lot its estimate is filtered by.
+ */
+async function placed(
+  browser: Browser,
+  calls: APIRequestContext,
+  users: readonly LocalPerson[],
+  codes: readonly string[],
+): Promise<Place[]> {
+  const [first] = users;
+  if (first === undefined) {
+    throw new Error("no user to play the journey");
+  }
+  const read = readingAs(browser, calls, first);
+  const places = new Map<string, Place>();
+  for (const code of new Set(codes)) {
+    const place = await placeOf(read, code, ESTIMATE_SEARCH);
+    const theirs = users.filter((_, index) => codes[index] === code);
+    await contributorsOf(browser, calls, place.project, theirs);
+    console.log(`${code}: the estimate filtered by the lot « ${place.lot} »`);
+    places.set(code, place);
+  }
+  return codes.flatMap((code) => {
+    const place = places.get(code);
+    return place === undefined ? [] : [place];
+  });
 }
 
 /** The tasks the gestures of structure of a pass created and could not delete. */
@@ -156,7 +211,8 @@ function logged(level: LevelReport): void {
         ` ${String(report.conflicts ?? 0)} conflict(s)),` +
         ` Next ${String(report.next_ms.median)},` +
         ` browser ${String(report.browser_ms.median)}; ${kib};` +
-        ` ${String(report.incomplete)} incomplete`,
+        ` ${String(report.incomplete)} incomplete` +
+        (report.usable_ms.p95 === undefined ? "" : `; p95 ${String(report.usable_ms.p95)} ms`),
     );
   }
   console.log(
@@ -171,7 +227,10 @@ test(
     "users at once, in three parts",
   async ({ browser, playwright }, testInfo) => {
     // A bound of its working alone: five minutes a pass, a quarter of an hour to prepare.
-    test.setTimeout(LEVELS.length * (PASSES + 1) * 5 * 60_000 + 15 * 60_000);
+    test.setTimeout(
+      LEVELS.reduce((sum, users) => sum + crowding(users) * (PASSES + 1) * 5 * 60_000, 0) +
+        crowding(USERS) * 15 * 60_000,
+    );
     const report = process.env.E2E_MEASURE_REPORT;
     const api = process.env.WATERFALL_API_ADDRESS;
     if (report === undefined || report === "" || api === undefined) {
@@ -179,6 +238,9 @@ test(
         "E2E_MEASURE_REPORT and WATERFALL_API_ADDRESS are given by make measure: run it",
       );
     }
+    // Refused before anything is prepared: a level the standard set has not the projects for.
+    const setting = measureSetting(process.env);
+    const codes = projectCodes(setting, USERS);
     // That of an earlier run must not pass for this one's.
     rmSync(partialReportPath(report), { force: true });
     const origin = new URL(String(testInfo.project.use.baseURL)).origin;
@@ -186,7 +248,10 @@ test(
     try {
       await administratorReady(browser);
       const { users, probe } = await measureUsers(browser, calls, USERS);
-      await contributorsOf(browser, calls, PROJECT, users);
+      if (codes === undefined) {
+        await contributorsOf(browser, calls, PROJECT, users);
+      }
+      const places = codes === undefined ? [] : await placed(browser, calls, users, codes);
       const probeToken = renewedBearer(
         () => frontTokens(browser, probe),
         (refresh) =>
@@ -198,12 +263,21 @@ test(
           ),
       );
       const offset = await clockOffset(calls, api);
-      const players = await signedIn(browser, users, origin);
+      const viewport = codes === undefined ? MEASURE_WINDOW : PROJECT_WINDOW;
+      const players = (await signedIn(browser, users, origin, viewport)).map((player, index) => {
+        const place = places[index];
+        return place === undefined ? player : { ...player, place };
+      });
       const [first] = players;
       if (first === undefined) {
         throw new Error("no user to play the journey");
       }
-      const written = await targets(first, USERS);
+      // The clones of the standard set are copies of one project: the task found in the first is at
+      // the same position, under the same label, in each, and is read once.
+      const cloned = new Set(codes).size > 1;
+      const found = await targets(first, cloned ? 1 : USERS);
+      const [cloneTarget] = found;
+      const written = cloned && cloneTarget !== undefined ? players.map(() => cloneTarget) : found;
       const positions = written.map(({ position }) => String(position)).join(", ");
       console.log(`Prepared: ${String(users.length)} accounts signed in, tasks at ${positions}`);
       const team: Member[] = players.flatMap((one, index) => {
@@ -273,7 +347,9 @@ test(
             `${String(count)} user(s), pass ${String(pass + 1)} read: ${String(to - from)} ms`,
           );
         }
-        const steps = stepReports([...STEPS, ...STRUCTURE_STEPS], samples, PASSES);
+        // The 95th percentile besides the median, of a set or a project named (US-5720).
+        const names = [...STEPS, ...STRUCTURE_STEPS];
+        const steps = stepReports(names, samples, PASSES, codes !== undefined);
         const level: LevelReport = {
           users: count,
           steps,
@@ -292,8 +368,20 @@ test(
         const measured = measureReport(
           {
             taken_at: new Date().toISOString(),
-            project: PROJECT,
-            revision: REVISION,
+            project: places[0]?.project ?? PROJECT,
+            revision: places[0]?.revision ?? REVISION,
+            ...(setting.set === undefined ? {} : { set: setting.set }),
+            ...(codes === undefined
+              ? {}
+              : {
+                  window: PROJECT_WINDOW,
+                  projects: places.map(({ code, project, revision }, index) => ({
+                    user: index + 1,
+                    code,
+                    project,
+                    revision,
+                  })),
+                }),
             passes: PASSES,
             clock_offset_ms: Math.round(offset * 10) / 10,
             levels,
@@ -311,7 +399,12 @@ test(
         }
       };
       await reportedLevels(LEVELS, playLevel, writeReport, (levels) =>
-        finalFailures(levels, left, changed),
+        finalFailures(
+          levels,
+          left,
+          changed,
+          codes === undefined ? "PRJ-001" : [...new Set(codes)].join(", "),
+        ),
       );
     } finally {
       await calls.dispose();

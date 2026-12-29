@@ -15,6 +15,9 @@ from pathlib import Path
 from typing import Any, NoReturn
 
 OBJECTIVE_MS = 1000.0
+# What the report of make measure-core names when it is of the witness (backend/measure).
+WITNESS_SET = "witness"
+WITNESS_PROJECT = "PRJ-001"
 # The step of the journey that opens each grid by itself: the planning by its address, the quote by
 # the navigation from the planning.
 OPENINGS = {"planning": "planning.by-address", "estimate": "estimate.from-planning"}
@@ -44,10 +47,32 @@ def _opening_steps(journey: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return steps
 
 
+def _check_witness_core(core: dict[str, Any]) -> None:
+    """Stop unless the report of make measure-core is of PRJ-001 of the witness.
+
+    A report taken before it named its set and project says nothing of them, and passes.
+    """
+    subject = core.get("subject", {})
+    if (subject.get("set", WITNESS_SET), subject.get("project", WITNESS_PROJECT)) != (
+        WITNESS_SET,
+        WITNESS_PROJECT,
+    ):
+        _refuse(
+            "the report of make measure-core is not of PRJ-001 of the witness "
+            "(MEASURE_SET or PROJECT): it is no reference"
+        )
+
+
 def assemble(core: dict[str, Any], journey: dict[str, Any], commit: str) -> dict[str, Any]:
     """Return the reference of the two reports, the commit measured and the target of the API."""
+    _check_witness_core(core)
     if "partial" in journey:
         _refuse("the report of make measure is partial, its measure failed: it is no reference")
+    if "set" in journey or "projects" in journey:
+        _refuse(
+            "the report of make measure is not of the witness (MEASURE_SET or PROJECT): "
+            "it is no reference"
+        )
     if "failure" in journey:
         _refuse(
             "the report of make measure says its measure failed, it is no reference: "

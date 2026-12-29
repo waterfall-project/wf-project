@@ -305,6 +305,16 @@ describe("the duration given back to the task written", () => {
     expect(restore).toHaveBeenCalledWith(playing[0]?.player, playing[0]?.target, "7 j");
   });
 
+  it("names the project of a task of a user placed on one [US-5720]", async () => {
+    const placed = [
+      { player: { place: { code: "DA.2511-c03" } } as never, target: playing[0]?.target as never },
+    ];
+    const restore = vi.fn(() => Promise.resolve(false));
+    await expect(givenBack(placed, [{ timed: [], duration: "7 j" }], restore)).resolves.toEqual([
+      "Étude (DA.2511-c03)",
+    ]);
+  });
+
   it("fails, saying so, a duration not read before an insertion sent [US-5720]", async () => {
     const said = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const restore = vi.fn(() => Promise.resolve(true));

@@ -899,3 +899,16 @@ message = 'git [^\n]* fetch [^\n]*\nThe operation was canceled\.'
 runs = [52402387279]
 frequency = "1 passage, le 2026-12-28 (52402387279, job 162093854255, file d'`epic/EP-40`, pr-7662, `changes` : `git fetch` muet de 22:48:48 à 22:53:47, puis le job annulé à sa borne de 5 min)"
 cause = "hypothèse : le réseau entre le runner et GitHub a figé le transfert ; le journal ne le dit pas"
+
+# La garde des boutons de l'en-tête, qui lit et analyse tous les composants du front dans un seul
+# test, sous la borne de cinq secondes de Vitest (#6942). Le message exige le délai : une assertion
+# fausse de la même garde, un lien mis parmi les commandes, reste « à classer ».
+[[known]]
+class = "known flakiness"
+family = "la garde des boutons de l'en-tête, 5 s dépassées sous la couverture"
+issue = "#6942"
+job = '^front / tests \(\d+/\d+\)$'
+test = 'src/components/shell/header-views-guard\.test\.ts'
+message = 'Test timed out in 5000ms'
+frequency = "1 passage de la file, le 2026-12-29 (52572087861, job 162667420750, file d'`epic/EP-40`, pr-7694) ; vu une fois avant sur un poste, suite entière chargée, le 2026-12-20"
+cause = "hypothèse : le test analyse tous les composants par l'analyseur de TypeScript, sous la couverture et la charge du runner"

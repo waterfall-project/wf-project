@@ -39,7 +39,7 @@ TARGETS = {
     # The part branches of the measure alone: the witness freshly loaded before it is left out, and
     # MAKE=false makes a sub-make fail instead of dropping and starting the platform (#7426).
     "measure-core-run": (
-        ["measure-core-run", "--old-file=measure-fresh-witness", "ONLY=branches", "MAKE=false"],
+        ["measure-core-run", "--old-file=measure-set", "ONLY=branches", "MAKE=false"],
         "*load-branches*",
         "measure-core",
     ),
@@ -203,3 +203,130 @@ def test_a_standard_set_kept_at_this_version_passes_to_its_restoration(tmp_path:
     assert "nothing is dropped:" not in run.stderr
     assert "service-standard-restore] " in run.stderr
     assert run.returncode != 0
+
+
+def measure_set(tmp_path: Path, *asked: str) -> subprocess.CompletedProcess[str]:
+    """Run a target of a measure; a sub-make only says what it is asked, Compose writes it."""
+    compose = tmp_path / "compose"
+    compose.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path / "asked"}\n', encoding="utf-8")
+    compose.chmod(0o755)
+    return subprocess.run(
+        [
+            *("make", "--no-print-directory", *asked, "MAKE=echo"),
+            *(f"COMPOSE_SERVICE={compose}", f"COMPOSE_SERVICE_ALL={compose}", "RETRIED=env"),
+        ],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    ("asked", "prepared"),
+    [([], "measure-fresh-witness"), (["MEASURE_SET=standard"], "service-standard-restore")],
+    ids=["the witness", "the standard set"],
+)
+def test_a_measure_prepares_the_data_of_the_set_it_is_asked(
+    tmp_path: Path, asked: list[str], prepared: str
+) -> None:
+    name = f"standard-{current_version()}"
+    (tmp_path / f"{name}.tar").touch()
+    (tmp_path / f"{name}.manifest.json").touch()
+    run = measure_set(tmp_path, "measure-set", f"REFERENCE_ARCHIVES={tmp_path}", *asked)
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.split()[-1] == prepared
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        (["MEASURE_SET=reference"], "unknown MEASURE_SET: reference"),
+        (["MEASURE_SET=standard witness"], "unknown MEASURE_SET: standard witness"),
+        (["MEASURE_SET=standard"], "nothing is dropped: run make service-standard-backup first"),
+        (["ONLY=branches", "PROJECT=PRJ-002"], "branches reads PRJ-001 of the witness alone"),
+        (["ONLY=read pages"], "unknown ONLY: pages:"),
+    ],
+    ids=["unknown set", "two words", "archive not kept", "branches of another project", "part"],
+)
+def test_a_measure_that_cannot_be_played_is_refused_before_the_platform_is_touched(
+    tmp_path: Path, asked: list[str], said: str
+) -> None:
+    run = measure_set(tmp_path, "measure-core", f"REFERENCE_ARCHIVES={tmp_path}", *asked)
+    assert run.returncode != 0
+    assert said in run.stderr
+    assert not (tmp_path / "asked").exists()
+    assert "measure-core-run" not in run.stdout
+
+
+@pytest.mark.story("US-5720")
+def test_the_parts_the_makefile_accepts_are_those_of_the_tool() -> None:
+    tool = (REPOSITORY / "backend" / "measure" / "__main__.py").read_text(encoding="utf-8")
+    default = re.search(r"^DEFAULT_PARTS = (\(.*?\))", tool, re.MULTILINE | re.DOTALL)
+    every = re.search(r"^PARTS = \(\*DEFAULT_PARTS, (.*)\)$", tool, re.MULTILINE)
+    makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
+    named = re.search(r"^MEASURE_PARTS := (.*)$", makefile, re.MULTILINE)
+    assert default is not None
+    assert every is not None
+    assert named is not None
+    parts = [*re.findall(r'"(\w+)"', default[1]), *re.findall(r'"(\w+)"', every[1])]
+    assert named[1].split() == parts
+
+
+def measure_levels(tmp_path: Path, *asked: str) -> subprocess.CompletedProcess[str]:
+    """Run ``make measure`` up to its first refusal, with nothing it could take or start."""
+    name = f"standard-{current_version()}"
+    (tmp_path / f"{name}.tar").touch()
+    (tmp_path / f"{name}.manifest.json").touch()
+    ports = ("E2E_API_PORT", "E2E_FRONT_PORT", "E2E_METRICS_FRONT_PORT", "E2E_METRICS_PORT")
+    kept = (f"REFERENCE_ARCHIVES={tmp_path}", "exclusive=env", *(f"{each}=0" for each in ports))
+    return measure_set(tmp_path, *asked, *kept)
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        (["MEASURE_SET=standard", "MEASURE_USERS=25"], "must name 1"),
+        (["MEASURE_SET=standard", "MEASURE_USERS=1 26"], "25 at most"),
+        (["MEASURE_SET=standard", "MEASURE_USERS=1 " + "9" * 30], "25 at most"),
+        (["MEASURE_SET=standard", "PROJECT=DA.2417", "MEASURE_USERS=1 4"], "one alone with"),
+        (["MEASURE_SET=standard", "PROJECT=DA.2417", "MEASURE_USERS="], "one alone with"),
+        (["MEASURE_USERS=4 8"], "must name 1"),
+        (["MEASURE_USERS=1,25"], "whole numbers of 1 or more"),
+        (["MEASURE_USERS=1 0"], "whole numbers of 1 or more"),
+        (["MEASURE_USERS=1 04"], "whole numbers of 1 or more"),
+        (["MEASURE_SET=standard", "MEASURE_USERS=1 *"], "whole numbers of 1 or more"),
+    ],
+)
+def test_levels_the_journey_would_refuse_are_refused_before_anything_is_dropped(
+    tmp_path: Path, asked: list[str], said: str
+) -> None:
+    run = measure_levels(tmp_path, "measure", "--old-file=install-front", *asked)
+    assert run.returncode != 0
+    assert said in run.stderr
+    assert "Nothing is dropped." in run.stderr
+    assert "Illegal number" not in run.stderr
+    assert not (tmp_path / "asked").exists()
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    "asked",
+    [
+        [],
+        ["MEASURE_USERS="],
+        ["MEASURE_USERS=  "],
+        ["MEASURE_USERS= 8\t 1 "],
+        ["MEASURE_USERS=1 100"],
+        ["MEASURE_SET=standard"],
+        ["MEASURE_SET=standard", "MEASURE_USERS=25 1"],
+        ["MEASURE_SET=standard", "PROJECT=DA.2417"],
+    ],
+)
+def test_levels_the_journey_accepts_pass_the_guard(tmp_path: Path, asked: list[str]) -> None:
+    run = measure_levels(tmp_path, "measure-levels-check", *asked)
+    assert run.returncode == 0, run.stderr
