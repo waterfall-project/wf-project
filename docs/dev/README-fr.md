@@ -6113,7 +6113,9 @@ par un navigateur avant son premier passage pour les cinq minutes que le royaume
 renouvelé à l'approche de son terme, pendant un passage aussi, par son jeton de renouvellement
 (`refresh_token`), sans navigateur. Une mesure qui échoue en cours de route écrit d'abord le rapport
 des niveaux déjà mesurés, dit partiel (`partial` : les niveaux demandés et l'erreur), que
-`make measure-reference` refuse, puis échoue avec son erreur. Les comptes sont créés par la préparation de
+`make measure-reference` refuse, puis échoue avec son erreur. Ce rapport partiel s'écrit à côté du
+rapport complet (`measure.partial.json` pour `measure.json`), qu'il laisse tel quel ; celui d'une
+exécution antérieure est retiré au départ de la mesure. Les comptes sont créés par la préparation de
 la mesure, par les opérations du contrat, jamais par un `INSERT` : l'administrateur de
 l'installation crée chaque compte, donne son lien et ses rôles « Manager » et « Chef de projet » ;
 puisque les chefs de projet du témoin n'ont pas de mot de passe, il les désactive le temps que le

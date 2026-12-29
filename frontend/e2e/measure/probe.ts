@@ -116,8 +116,8 @@ export function probeGetMe(
           roundTrips.push(performance.now() - asked);
         } else if (answer.status() === 401) {
           state.failure =
-            "getMe answered 401 to the client of the measure: its token, renewed during the " +
-            "pass, is refused. The pass fails rather than count its askings lost";
+            "getMe answered 401 to the client of the measure: its token, kept renewed, is " +
+            "refused. The pass fails rather than count its askings lost";
           break;
         } else {
           state.lost += 1;

@@ -19,6 +19,7 @@ import {
   momentOf,
   openingsOf,
   partialNotice,
+  partialReportPath,
   type PartialRun,
   partsOf,
   reportedLevels,
@@ -639,6 +640,11 @@ describe("reportedLevels", () => {
     ).rejects.toBe(broken);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("disk full"));
     log.mockRestore();
+  });
+
+  it("writes a partial report beside the whole one, never over it [US-5470]", () => {
+    expect(partialReportPath("/w/.e2e/measure.json")).toBe("/w/.e2e/measure.partial.json");
+    expect(partialReportPath("/w/.e2e/report")).toBe("/w/.e2e/report.partial.json");
   });
 
   it("says a partial report in the log, and nothing of a whole one [US-5470]", () => {

@@ -28,18 +28,19 @@
  * spread over the passes of its duration and of its three parts — the API, Next, the browser —,
  * of the bytes Next sent and of the requests the API answered; and `getMe`. The log of the run
  * writes the medians. A measure that fails on the way writes the report of the levels it had
- * measured, said partial (`partial`), before failing with its error. The measure fails on no
- * duration: only a journey that no longer works
- * fails it — an account it cannot make, a user it cannot sign in, or a step a user alone does not
- * reach the end of, which fails it once the report is written (`brokenSteps`), a task the journey
- * created that it did not delete, and a task whose duration it could not give back. Under four or
- * eight users,
- * a step that does not reach its end is counted in the report, not failed: the load's doing.
+ * measured, said partial (`partial`), before failing with its error: beside the whole report
+ * (`partialReportPath`), which it leaves as it was, and the partial one of an earlier run is
+ * removed as the measure starts. The measure fails on no duration: only a journey that no longer
+ * works fails it — an account it cannot make, a user it cannot sign in, or a step a user alone does
+ * not reach the end of, which fails it once the report is written (`brokenSteps`), a task the
+ * journey created that it did not delete, and a task whose duration it could not give back. Under
+ * four or eight users, a step that does not reach its end is counted in the report, not failed: the
+ * load's doing.
  *
  * Not a path: it plays alone, in its project `measure-service` (`playwright.config.ts`), which no
  * goal of the chain plays.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { test } from "@playwright/test";
@@ -58,6 +59,7 @@ import {
   type MeasureReport,
   openingsOf,
   partialNotice,
+  partialReportPath,
   type PartialRun,
   partsOf,
   reportedLevels,
@@ -174,6 +176,8 @@ test(
         "E2E_MEASURE_REPORT and WATERFALL_API_ADDRESS are given by make measure: run it",
       );
     }
+    // That of an earlier run must not pass for this one's.
+    rmSync(partialReportPath(report), { force: true });
     const origin = new URL(String(testInfo.project.use.baseURL)).origin;
     const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
     try {
@@ -288,9 +292,10 @@ test(
           levels,
           ...(partial === undefined ? {} : { partial }),
         };
-        mkdirSync(dirname(report), { recursive: true });
-        writeFileSync(report, `${JSON.stringify(measured, null, 2)}\n`);
-        console.log(`The report of the measure: ${report}`);
+        const path = partial === undefined ? report : partialReportPath(report);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, `${JSON.stringify(measured, null, 2)}\n`);
+        console.log(`The report of the measure: ${path}`);
         const notice = partialNotice(measured);
         if (notice !== undefined) {
           console.log(notice);

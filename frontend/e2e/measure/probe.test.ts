@@ -176,7 +176,7 @@ describe("the token of the client of getMe", () => {
       ),
     );
     await expect(played(request, renewedBearer(obtain, renew), 6)).rejects.toThrow(
-      /getMe answered 401 .* renewed during the pass, is refused\. The pass fails/,
+      /getMe answered 401 .* kept renewed, is refused\. The pass fails/,
     );
     expect(renew).toHaveBeenCalledTimes(1);
   });

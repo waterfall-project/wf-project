@@ -609,6 +609,14 @@ export interface PartialRun {
   readonly error: string;
 }
 
+/**
+ * Where the report said partial is written, beside the whole one, which it must not overwrite:
+ * `measure.partial.json` for `measure.json`.
+ */
+export function partialReportPath(report: string): string {
+  return `${report.replace(/\.json$/, "")}.partial.json`;
+}
+
 /** The line of the log of the run that says a report partial. */
 export function partialNotice({ partial, levels }: MeasureReport): string | undefined {
   if (partial === undefined) {

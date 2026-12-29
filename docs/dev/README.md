@@ -6039,7 +6039,9 @@ lost in silence. The token of the client, taken by a browser before its first pa
 minutes the realm gives it, is renewed as it nears its end, during a pass too, by its refresh token
 (`refresh_token`), with no browser. A measure that fails on the way first writes the report of the
 levels already measured, said partial (`partial`: the levels asked and the error), which
-`make measure-reference` refuses, then fails with its error. The
+`make measure-reference` refuses, then fails with its error. That partial report is written beside
+the whole one (`measure.partial.json` for `measure.json`), which it leaves as it was; the one of an
+earlier run is removed as the measure starts. The
 accounts are created by the preparation of the measure, through the
 operations of the contract, never by an `INSERT`: the administrator of the installation creates
 each account, gives its link and its roles « Manager » and « Chef de projet »; since the project
