@@ -50,8 +50,12 @@ export const STRUCTURE_STEPS = [
 
 export type StructureStep = (typeof STRUCTURE_STEPS)[number];
 
-/** How many times a gesture refused for a stale version is played before its step fails. */
-export const ATTEMPTS = 20;
+/**
+ * How many times a gesture refused for a stale version is played before its step fails: past the
+ * writes of the seven other users of the highest level, four each, one of which each refusal
+ * needs.
+ */
+export const ATTEMPTS = 40;
 
 /** The label of the task a user creates in a pass, its own: no other row of PRJ-001 reads it. */
 export function createdLabel(tag: string, position: number): string {
