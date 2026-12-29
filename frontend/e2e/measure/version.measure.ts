@@ -184,7 +184,8 @@ async function prepared(
   }
   await prepareLoad(browser, loaders, place, tasks);
   console.log(
-    `Prepared: ${String(loaders.length)} users of the load, the browser at ${String(target.position)}`,
+    `Prepared: ${String(loaders.length)} users of the load, ` +
+      `the browser at ${String(target.position)}`,
   );
   const marked = markedOf(revisions);
   const subprojects = await costsSubprojects(api, PROJECT);
@@ -286,7 +287,8 @@ async function portfolioColdAndHot({ player }: Measurer): Promise<PortfolioReadi
     .innerText();
   const projects = Number(/(\d+) projets/.exec(total)?.[1] ?? "0");
   console.log(
-    `Portfolio, ${String(projects)} projects: cold ${cold.toFixed(2)} s, hot ${hot.map((value) => value.toFixed(2)).join(" ")} s`,
+    `Portfolio, ${String(projects)} projects: cold ${cold.toFixed(2)} s, ` +
+      `hot ${hot.map((value) => value.toFixed(2)).join(" ")} s`,
   );
   return portfolioReading(projects, 2, cold, hot);
 }
@@ -303,7 +305,8 @@ function written(report: string, measured: VersionReport): void {
       "unserved" in operation
         ? `${operation.id}: unserved, ${operation.unserved}`
         : `${operation.id}: ${String(operation.median_s)} s (worst ${String(operation.worst_s)},` +
-            ` dispersion ${String(operation.dispersion_s)}; objective ${String(operation.objective_s)} s)`,
+            ` dispersion ${String(operation.dispersion_s)};` +
+            ` objective ${String(operation.objective_s)} s)`,
     );
   }
   mkdirSync(dirname(report), { recursive: true });
@@ -311,92 +314,94 @@ function written(report: string, measured: VersionReport): void {
   console.log(`The report of the version: ${report}`);
 }
 
-test("measures each operation of table 15 the service serves under the load of fifty users, and writes the report of the version [WF-QUA-0060-A]", async ({
-  browser,
-  playwright,
-}, testInfo) => {
-  // A bound of its working alone: an hour to prepare and to play the screens, and twenty minutes
-  // for each background task of each pass.
-  test.setTimeout(60 * 60_000 + 3 * TASK_PASSES * 20 * 60_000);
-  const report = process.env.E2E_MEASURE_VERSION_REPORT ?? "";
-  const version = process.env.E2E_MEASURE_VERSION ?? "";
-  if (report === "" || version === "") {
-    throw new Error(
-      "E2E_MEASURE_VERSION_REPORT and E2E_MEASURE_VERSION are given by make measure-version: run it",
-    );
-  }
-  const cache = cacheRead(process.env.E2E_MEASURE_CACHE ?? "");
-  const origin = new URL(String(testInfo.project.use.baseURL)).origin;
-  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
-  try {
-    const { measurer, users, volumes } = await prepared(browser, calls, origin);
-    const portfolio = await portfolioColdAndHot(measurer);
-    const kept = await keptAtPastDates(measurer);
-    console.log(`Portfolio: ${portfolio.decision}`);
-    let summary: LoadSummary | undefined;
-    let refusals: readonly Refusal[] = [];
-    let measured: Measured[];
-    let tasks: Measured[];
-    let frozenAt: number | undefined;
-    const started = Date.now();
-    let stopped = started;
-    let durationSeconds = 0;
-    try {
-      startLoad();
-      measured = await screens(browser, calls, measurer);
-      ({ tasks, frozenAt } = await backgroundTasks(measurer, version));
-      stopped = Date.now();
-      durationSeconds = (stopped - started) / 1000;
-    } finally {
-      ({ summary, refusals } = stopLoad());
-    }
-    console.log(`The load: ${JSON.stringify(summary)}, ${durationSeconds.toFixed(0)} s`);
-    const unreached = [...new Set(measured.flatMap(({ unreached: step }) => step ?? []))];
-    if (unreached.length > 0) {
-      console.log(
-        `Not reached, counted at their bound, objective exceeded: ${unreached.join(", ")}`,
+test(
+  "measures each operation of table 15 the service serves under the load of fifty " +
+    "users, and writes the report of the version [WF-QUA-0060-A]",
+  async ({ browser, playwright }, testInfo) => {
+    // A bound of its working alone: an hour to prepare and to play the screens, and twenty minutes
+    // for each background task of each pass.
+    test.setTimeout(60 * 60_000 + 3 * TASK_PASSES * 20 * 60_000);
+    const report = process.env.E2E_MEASURE_VERSION_REPORT ?? "";
+    const version = process.env.E2E_MEASURE_VERSION ?? "";
+    if (report === "" || version === "") {
+      throw new Error(
+        "E2E_MEASURE_VERSION_REPORT and E2E_MEASURE_VERSION " +
+          "are given by make measure-version: run it",
       );
     }
-    // The marking, last of the background tasks, froze the revision
-    // from the asking of its first pass.
-    const frozenSeconds = frozenAt === undefined ? 0 : (stopped - frozenAt) / 1000;
-    // The refusals over the tolerance that the saturation of the API explains are the report's to
-    // say (`conditions.load.saturation`, #5158), not the measure's to fail on.
-    const saturation: string[] = [];
-    const failures = loadFailures(
-      summary,
-      { users, duration_s: durationSeconds, frozen_s: frozenSeconds },
-      refusals,
-      saturation,
-    );
-    if (summary === undefined || failures.length > 0) {
-      throw new Error(`The load did not run as asked: ${failures.join("; ")}`);
-    }
-    const conditions = {
-      project: PROJECT,
-      revision: measurer.revision,
-      users,
-      tasks: volumes.tasks,
-      estimate_lines: volumes.estimate_lines,
-      passes: PASSES,
-      task_passes: TASK_PASSES,
-      load: {
-        ...summary,
-        duration_s: Math.round(durationSeconds),
-        gestures_expected: Math.round(gesturesExpected(users, durationSeconds)),
+    const cache = cacheRead(process.env.E2E_MEASURE_CACHE ?? "");
+    const origin = new URL(String(testInfo.project.use.baseURL)).origin;
+    const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+    try {
+      const { measurer, users, volumes } = await prepared(browser, calls, origin);
+      const portfolio = await portfolioColdAndHot(measurer);
+      const kept = await keptAtPastDates(measurer);
+      console.log(`Portfolio: ${portfolio.decision}`);
+      let summary: LoadSummary | undefined;
+      let refusals: readonly Refusal[] = [];
+      let measured: Measured[];
+      let tasks: Measured[];
+      let frozenAt: number | undefined;
+      const started = Date.now();
+      let stopped = started;
+      let durationSeconds = 0;
+      try {
+        startLoad();
+        measured = await screens(browser, calls, measurer);
+        ({ tasks, frozenAt } = await backgroundTasks(measurer, version));
+        stopped = Date.now();
+        durationSeconds = (stopped - started) / 1000;
+      } finally {
+        ({ summary, refusals } = stopLoad());
+      }
+      console.log(`The load: ${JSON.stringify(summary)}, ${durationSeconds.toFixed(0)} s`);
+      const unreached = [...new Set(measured.flatMap(({ unreached: step }) => step ?? []))];
+      if (unreached.length > 0) {
+        console.log(
+          `Not reached, counted at their bound, objective exceeded: ${unreached.join(", ")}`,
+        );
+      }
+      // The marking, last of the background tasks, froze the revision
+      // from the asking of its first pass.
+      const frozenSeconds = frozenAt === undefined ? 0 : (stopped - frozenAt) / 1000;
+      // The refusals over the tolerance that the saturation of the API explains are the report's to
+      // say (`conditions.load.saturation`, #5158), not the measure's to fail on.
+      const saturation: string[] = [];
+      const failures = loadFailures(
+        summary,
+        { users, duration_s: durationSeconds, frozen_s: frozenSeconds },
         refusals,
-        ...(saturation.length > 0 ? { saturation } : {}),
-      },
-    };
-    written(
-      report,
-      versionReport(version, new Date(), conditions, [...measured, ...tasks], cache, {
-        portfolio,
-        kept,
-        scale: scaleRead(process.env.E2E_MEASURE_SCALE ?? ""),
-      }),
-    );
-  } finally {
-    await calls.dispose();
-  }
-});
+        saturation,
+      );
+      if (summary === undefined || failures.length > 0) {
+        throw new Error(`The load did not run as asked: ${failures.join("; ")}`);
+      }
+      const conditions = {
+        project: PROJECT,
+        revision: measurer.revision,
+        users,
+        tasks: volumes.tasks,
+        estimate_lines: volumes.estimate_lines,
+        passes: PASSES,
+        task_passes: TASK_PASSES,
+        load: {
+          ...summary,
+          duration_s: Math.round(durationSeconds),
+          gestures_expected: Math.round(gesturesExpected(users, durationSeconds)),
+          refusals,
+          ...(saturation.length > 0 ? { saturation } : {}),
+        },
+      };
+      written(
+        report,
+        versionReport(version, new Date(), conditions, [...measured, ...tasks], cache, {
+          portfolio,
+          kept,
+          scale: scaleRead(process.env.E2E_MEASURE_SCALE ?? ""),
+        }),
+      );
+    } finally {
+      await calls.dispose();
+    }
+  },
+);

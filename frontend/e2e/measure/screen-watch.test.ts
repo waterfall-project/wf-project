@@ -52,7 +52,8 @@ describe("armScreen", () => {
   it("takes a section whose chart is drawn, with no button in it", async () => {
     page(
       "/indicators",
-      `<section aria-label="Coûts cumulés"><div role="img"><svg><path d="M0 0"/></svg></div></section>`,
+      `<section aria-label="Coûts cumulés">` +
+        `<div role="img"><svg><path d="M0 0"/></svg></div></section>`,
     );
     hydrate(document.querySelector("section") as Element);
     arm();
@@ -60,16 +61,19 @@ describe("armScreen", () => {
     expect(slot()).toEqual(expect.any(Number));
   });
 
-  it("takes a section that says it has nothing to draw, hydrated, with no button in it", async () => {
-    page(
-      "/indicators",
-      `<section aria-label="Coûts cumulés"><p>Rien à tracer : aucune ligne.</p></section>`,
-    );
-    hydrate(document.querySelector("section") as Element);
-    arm();
-    await frames();
-    expect(slot()).toEqual(expect.any(Number));
-  });
+  it(
+    "takes a section that says it has nothing to draw, " + "hydrated, with no button in it",
+    async () => {
+      page(
+        "/indicators",
+        `<section aria-label="Coûts cumulés"><p>Rien à tracer : aucune ligne.</p></section>`,
+      );
+      hydrate(document.querySelector("section") as Element);
+      arm();
+      await frames();
+      expect(slot()).toEqual(expect.any(Number));
+    },
+  );
 
   it("waits for the hydration of the section, in either state", async () => {
     page(
@@ -95,20 +99,25 @@ describe("armScreen", () => {
     expect(slot()).toBeNull();
   });
 
-  it("does not take a section whose chart is not drawn for a paragraph that is not its empty state", async () => {
-    page(
-      "/indicators",
-      `<section aria-label="Coûts cumulés"><p>Une note</p><div role="img"><svg></svg></div></section>`,
-    );
-    hydrate(document.querySelector("section") as Element);
-    arm();
-    await frames();
-    expect(slot()).toBeNull();
-    page("/indicators", `<section aria-label="Coûts cumulés"><p>Une note</p></section>`);
-    hydrate(document.querySelector("section") as Element);
-    await frames();
-    expect(slot()).toBeNull();
-  });
+  it(
+    "does not take a section whose chart is not drawn for a paragraph that is not its" +
+      " empty state",
+    async () => {
+      page(
+        "/indicators",
+        `<section aria-label="Coûts cumulés"><p>Une note</p>` +
+          `<div role="img"><svg></svg></div></section>`,
+      );
+      hydrate(document.querySelector("section") as Element);
+      arm();
+      await frames();
+      expect(slot()).toBeNull();
+      page("/indicators", `<section aria-label="Coûts cumulés"><p>Une note</p></section>`);
+      hydrate(document.querySelector("section") as Element);
+      await frames();
+      expect(slot()).toBeNull();
+    },
+  );
 
   it("does not take a section of the screen before, nor one outside the main", async () => {
     page(

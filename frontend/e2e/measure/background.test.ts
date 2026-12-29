@@ -40,11 +40,15 @@ describe("the subprojects of the import of the costs", () => {
     );
   });
 
-  it("asks nothing of the project in the step: the upload comes first, the subprojects are given", async () => {
-    const { api, asked } = recorded([]);
-    await expect(importCosts(api, "PRJ-001", 0, ["PRJ-001.A"])).rejects.toThrow(/upload/);
-    expect(asked).toEqual(["UPLOAD"]);
-  });
+  it(
+    "asks nothing of the project in the step: the upload comes first, the subprojects" +
+      " are given",
+    async () => {
+      const { api, asked } = recorded([]);
+      await expect(importCosts(api, "PRJ-001", 0, ["PRJ-001.A"])).rejects.toThrow(/upload/);
+      expect(asked).toEqual(["UPLOAD"]);
+    },
+  );
 });
 
 /** The options a fake request context was given, by the verb that took them. */

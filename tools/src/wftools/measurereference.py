@@ -51,10 +51,13 @@ def assemble(core: dict[str, Any], journey: dict[str, Any], commit: str) -> dict
         targets = {grid: api_target(step) for grid, step in steps.items()}
     except (KeyError, TypeError) as error:
         _refuse(f"a step of the report of make measure lacks its medians: {error}")
+    taken_at = journey.get("taken_at")
+    if not isinstance(taken_at, str) or not taken_at:
+        _refuse("the report of make measure has no taken_at: the reference says when it was taken")
     return {
         "reference": "before the corrections of EP-26 (US-2210)",
         "commit": commit,
-        "taken_at": journey.get("taken_at"),
+        "taken_at": taken_at,
         "targets": {
             "objective_ms": OBJECTIVE_MS,
             "api_target_ms": targets,
@@ -71,7 +74,7 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("core", type=Path, help="the JSON of make measure-core")
     parser.add_argument("journey", type=Path, help="the JSON of make measure")
     parser.add_argument("output", type=Path, help="the reference to write")
-    parser.add_argument("--commit", required=True, help="the commit of epic/EP-26 measured")
+    parser.add_argument("--commit", required=True, help="the commit the two measures were taken on")
     options = parser.parse_args(arguments)
     reference = assemble(
         json.loads(options.core.read_text(encoding="utf-8")),

@@ -15,9 +15,12 @@ and that of the tasks (``kinds=task``), as the grid of the planning asks it, rea
 The readings are timed apart from the comparison, by the functions it calls, and the union is what
 the comparison takes beyond them: a subtraction, the core giving no time of its union alone. The
 two are timed in the same transaction, one after the other, the second on what the first warmed:
-their order alternates from one run to the next, so that each is the first half the time; their
-spreads are given, and a union the subtraction would give under nought is said. Everything is
-rolled back: the reading kept the first comparison makes of the base is not left behind.
+their order alternates from one run to the next, the readings first on the first run; with an odd
+number of runs one order is played once more than the other, which ``runs_readings_first`` says.
+Their spreads are given, and a union the subtraction would give under nought is said, the
+threshold of #3168 then not published. That transaction is rolled back: the reading kept the first
+comparison makes of the base is not left behind. The check that the current revision copies the
+marked one is made before it, in a transaction of its own.
 """
 
 from collections import Counter
@@ -224,10 +227,13 @@ def _timed[**P, T](work: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> t
 
 
 @dataclass(frozen=True, slots=True)
-class _Run:
+class Run:
+    """One run of a comparison: its three durations, in seconds, and which was timed first."""
+
     readings: float
     compared: float
     body: float
+    readings_first: bool
 
 
 _PARTS_NOTE = (
@@ -235,7 +241,10 @@ _PARTS_NOTE = (
     "the comparison of the core, by subtraction, the two timed in an order that alternates from "
     "one run to the next; body: the response written and rendered. The parts are those of the "
     "median total, the readings and the body by their medians, the union what remains; "
-    "union_clamped the readings over the comparison, runs_union_negative the runs where they were"
+    "union_clamped the readings over the comparison, runs_union_negative the runs where they were; "
+    "runs_readings_first the runs where the readings were timed first, one more than the others "
+    "when the runs are odd in number; union_and_body_under_threshold is not published when "
+    "union_clamped, the union floored at nought then understating it"
 )
 _ROWS_WHOLE = (
     "before option 1 of #3168: the threshold of its first line is read here. Under "
@@ -252,9 +261,9 @@ _TASKS_ROWS = (
 )
 
 
-def _split_measure(
+def split_measure(
     name: str,
-    runs: Sequence[_Run],
+    runs: Sequence[Run],
     facts: Mapping[str, Scalar],
     note: str,
     *,
@@ -272,8 +281,9 @@ def _split_measure(
         "readings_spread_ms": _ms(readings.spread),
         "compared_spread_ms": _ms(compared.spread),
         "runs_union_negative": sum(each.compared < each.readings for each in runs),
+        "runs_readings_first": sum(each.readings_first for each in runs),
     }
-    if threshold:
+    if threshold and not split.clamped:
         measured["union_and_body_under_threshold"] = (
             ratio(split.union + split.body, split.total) < UNION_AND_BODY
         )
@@ -315,13 +325,13 @@ def measure_current(database: Database, target: Target, runs: int) -> tuple[Meas
     nodes = {"nodes": sum(each.nodes for each in differing)}
     named = "comparison of the current revision with the marked one it copies"
     return (
-        _split_measure(
+        split_measure(
             f"{named}, whole, from the rows", rows_runs, nodes, _ROWS_WHOLE, threshold=True
         ),
-        _split_measure(
+        split_measure(
             f"{named}, whole, from what is kept", kept_runs, nodes, _KEPT_WHOLE, threshold=False
         ),
-        _split_measure(
+        split_measure(
             f"{named}, kinds=task, from the rows",
             tasks_runs,
             {"tasks": next((each.nodes for each in differing if each.kind == "task"), 0)},
@@ -337,13 +347,13 @@ def _rendered(found: Comparison) -> None:
     read_body(comparison_body(found, None))
 
 
-def _run[T](
+def time_run[T](
     readings: Callable[[], object],
     compared: Callable[[], T],
     rendered: Callable[[T], object],
     *,
     readings_first: bool,
-) -> tuple[_Run, T]:
+) -> tuple[Run, T]:
     """Time the readings and the comparison, in the order given, then the body of the second."""
     if readings_first:
         _, read = _timed(readings)
@@ -352,7 +362,7 @@ def _run[T](
         found, took = _timed(compared)
         _, read = _timed(readings)
     _, rendering = _timed(rendered, found)
-    return _Run(read, took, rendering), found
+    return Run(read, took, rendering, readings_first), found
 
 
 def _measured(
@@ -360,7 +370,7 @@ def _measured(
     places: tuple[Place, Place],
     asked: tuple[ComparisonAsked, ComparisonAsked],
     runs: int,
-) -> tuple[list[_Run], list[_Run], list[_Run], dict[str, Any]]:
+) -> tuple[list[Run], list[Run], list[Run], dict[str, Any]]:
     """Time each run of the three comparisons, and give the last body written from what is kept."""
     base, current = places
     whole, tasks = asked
@@ -390,15 +400,19 @@ def _measured(
     body = kept()
     compare_revisions(session, project_id, whole, node_body)
     compare_revisions(session, project_id, tasks, node_body)
-    rows_runs: list[_Run] = []
-    kept_runs: list[_Run] = []
-    tasks_runs: list[_Run] = []
+    rows_runs: list[Run] = []
+    kept_runs: list[Run] = []
+    tasks_runs: list[Run] = []
     for each in range(runs):
         first = each % 2 == 0
-        run, _ = _run(rows_readings(whole.filters), rows(whole), _rendered, readings_first=first)
+        run, _ = time_run(
+            rows_readings(whole.filters), rows(whole), _rendered, readings_first=first
+        )
         rows_runs.append(run)
-        run, body = _run(kept_readings, kept, read_body, readings_first=first)
+        run, body = time_run(kept_readings, kept, read_body, readings_first=first)
         kept_runs.append(run)
-        run, _ = _run(rows_readings(tasks.filters), rows(tasks), _rendered, readings_first=first)
+        run, _ = time_run(
+            rows_readings(tasks.filters), rows(tasks), _rendered, readings_first=first
+        )
         tasks_runs.append(run)
     return rows_runs, kept_runs, tasks_runs, body

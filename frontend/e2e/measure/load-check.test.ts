@@ -76,22 +76,26 @@ describe("loadFailures", () => {
     ]);
   });
 
-  it("says, without failing, the entries refused over the tolerance when the saturation explains them, up to a tenth [US-2970]", () => {
-    // 5 of 433 entries on the measure of 2026-11-27: over the tolerance of 4, far under a tenth.
-    const seen = { ...NOMINAL, writes: 433, writes_refused: 5 };
-    const saturation: string[] = [];
-    expect(loadFailures(seen, RUN, named(5), saturation)).toEqual([]);
-    expect(saturation).toEqual(["5 of 433 entries refused, 4 tolerated"]);
-    // Asked without the list, it fails as it did.
-    expect(loadFailures(seen, RUN, named(5))).toEqual(["5 of 433 entries refused, 4 tolerated"]);
-    // Over a tenth, the load has failed as a whole, saturation or not.
-    const failed = { ...NOMINAL, reads_refused: 300 };
-    const none: string[] = [];
-    expect(loadFailures(failed, RUN, named(50), none)).toEqual([
-      "300 of 2610 readings refused, 26 tolerated",
-    ]);
-    expect(none).toEqual([]);
-  });
+  it(
+    "says, without failing, the entries refused over the tolerance when the " +
+      "saturation explains them, up to a tenth [US-2970]",
+    () => {
+      // 5 of 433 entries on the measure of 2026-11-27: over the tolerance of 4, far under a tenth.
+      const seen = { ...NOMINAL, writes: 433, writes_refused: 5 };
+      const saturation: string[] = [];
+      expect(loadFailures(seen, RUN, named(5), saturation)).toEqual([]);
+      expect(saturation).toEqual(["5 of 433 entries refused, 4 tolerated"]);
+      // Asked without the list, it fails as it did.
+      expect(loadFailures(seen, RUN, named(5))).toEqual(["5 of 433 entries refused, 4 tolerated"]);
+      // Over a tenth, the load has failed as a whole, saturation or not.
+      const failed = { ...NOMINAL, reads_refused: 300 };
+      const none: string[] = [];
+      expect(loadFailures(failed, RUN, named(50), none)).toEqual([
+        "300 of 2610 readings refused, 26 tolerated",
+      ]);
+      expect(none).toEqual([]);
+    },
+  );
 
   it("rounds the tolerated readings down, one at least [WF-QUA-0060-A]", () => {
     expect(refusedTolerated(70)).toBe(1);
@@ -153,12 +157,16 @@ describe("loadFailures", () => {
     expect(loadFailures(frozen, { ...RUN, frozen_s: 600 }, NAMED)).toEqual([]);
   });
 
-  it("bounds the entries refused as frozen by the share of the load the revision stood frozen [WF-QUA-0060-A]", () => {
-    // Frozen for a tenth of the load: a tenth of the entries, and the slack, may be refused.
-    const run = { ...RUN, frozen_s: 60 };
-    expect(loadFailures({ ...NOMINAL, writes_frozen: 55 }, run, NAMED)).toEqual([]);
-    expect(loadFailures({ ...NOMINAL, writes_frozen: 90 }, run, NAMED)).toHaveLength(1);
-  });
+  it(
+    "bounds the entries refused as frozen by the share of the load the revision stood" +
+      " frozen [WF-QUA-0060-A]",
+    () => {
+      // Frozen for a tenth of the load: a tenth of the entries, and the slack, may be refused.
+      const run = { ...RUN, frozen_s: 60 };
+      expect(loadFailures({ ...NOMINAL, writes_frozen: 55 }, run, NAMED)).toEqual([]);
+      expect(loadFailures({ ...NOMINAL, writes_frozen: 90 }, run, NAMED)).toHaveLength(1);
+    },
+  );
 
   it("tolerates the readings a marked revision refuses, and no other [WF-QUA-0060-A]", () => {
     // The workload of a project left without a current revision, read after the marking.
@@ -175,11 +183,15 @@ describe("loadFailures", () => {
     expect(failures).toContain("8 readings refused though the revision was never frozen");
   });
 
-  it("bounds the readings refused as frozen by the share of the load the revision stood frozen [WF-QUA-0060-A]", () => {
-    const run = { ...RUN, frozen_s: 60 };
-    expect(loadFailures({ ...NOMINAL, reads_frozen: 500 }, run, NAMED)).toEqual([]);
-    expect(loadFailures({ ...NOMINAL, reads_frozen: 900 }, run, NAMED)).toHaveLength(1);
-  });
+  it(
+    "bounds the readings refused as frozen by the share of the load the revision " +
+      "stood frozen [WF-QUA-0060-A]",
+    () => {
+      const run = { ...RUN, frozen_s: 60 };
+      expect(loadFailures({ ...NOMINAL, reads_frozen: 500 }, run, NAMED)).toEqual([]);
+      expect(loadFailures({ ...NOMINAL, reads_frozen: 900 }, run, NAMED)).toHaveLength(1);
+    },
+  );
 
   it("refuses a load that made far fewer gestures than its pauses promise [WF-QUA-0060-A]", () => {
     const few = { ...NOMINAL, gestures: 900, reads: 810, writes: 90 };
@@ -188,10 +200,14 @@ describe("loadFailures", () => {
 });
 
 describe("volumeFailures", () => {
-  it("accepts a thousand tasks of five lines each, or of the 4,999 lines the witness carries [WF-QUA-0060-A]", () => {
-    expect(volumeFailures({ tasks: 1000, estimate_lines: 5000 })).toEqual([]);
-    expect(volumeFailures({ tasks: 1000, estimate_lines: 4999 })).toEqual([]);
-  });
+  it(
+    "accepts a thousand tasks of five lines each, or of the 4,999 lines the witness " +
+      "carries [WF-QUA-0060-A]",
+    () => {
+      expect(volumeFailures({ tasks: 1000, estimate_lines: 5000 })).toEqual([]);
+      expect(volumeFailures({ tasks: 1000, estimate_lines: 4999 })).toEqual([]);
+    },
+  );
 
   it("refuses fewer than a thousand tasks, or fewer than five lines a task [WF-QUA-0060-A]", () => {
     expect(volumeFailures({ tasks: 999, estimate_lines: 6000 })).toHaveLength(1);

@@ -14,7 +14,8 @@ import { type Cache, cacheOf } from "./version";
 export function cacheRead(file: string): Cache {
   if (file === "" || !existsSync(file)) {
     throw new Error(
-      `the cost of the cache of the indicators is read in ${file === "" ? "E2E_MEASURE_CACHE" : file}, ` +
+      "the cost of the cache of the indicators is read in " +
+        `${file === "" ? "E2E_MEASURE_CACHE" : file}, ` +
         "which make measure-core ONLY=indicators JSON=<file> writes: run it first",
     );
   }
