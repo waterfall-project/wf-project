@@ -33,7 +33,8 @@ The identity (``updateRisk``) is a datum of the project (H-02, #1783): the label
 and the notes of mitigation, refused on a terminal project, then on a project without a current
 revision (409, #7609), before any lock, then written at the counter of the risk read (412), refused
 on a risk occurred in the current revision (409), without entering the history: no abandonment
-undoes it. The project is locked, then the risk.
+undoes it. The current revision is held ``FOR SHARE``, then the project locked, as the marking and
+the abandonment take them (#7657), then the own estimate, then the risk.
 """
 
 from decimal import Decimal
@@ -71,6 +72,7 @@ from waterfall.core.projects.interface import (
 from waterfall.core.revisions.interface import (
     OwnEstimateKept,
     aimed_structure,
+    hold_current_revision,
     main_structure_has_task,
     rename_own_estimate,
     revision_draft,
@@ -389,9 +391,13 @@ def change_identity(
     A new label renames the own estimate and the provision line of the risk in the current
     revision, as the declaration named them: outside the history, like the identity (H-02), the
     revisions marked keeping the names they were marked with (#3980). The own estimate is locked
-    before the risk, as every write of its tree locks them.
+    before the risk, as every write of its tree locks them. The current revision is held before the
+    project: the guard of its tables shares its lock when the label is written, and an abandonment
+    or a marking holds the revision while it waits for the project (#7657). Nothing is decided on
+    the revision held: the project, read under its lock, names the current one, or none.
     """
     _identity_revision(project_facts(session, project_id))
+    hold_current_revision(session, project_id)
     revision_id = _identity_revision(lock_project(session, project_id))
     pending = evaluation_of(session, project_id, change.risk_id, revision_id)
     if pending is not None:
