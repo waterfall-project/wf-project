@@ -106,7 +106,12 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   de l'auteur du 2026-12-29) ;
 - #7684, #7688, #7686 et #7687, quatre mineurs de revue — un commentaire faux, un commentaire trop
   exclusif et un test trop étroit, deux limites du parcours au Tab qu'aucun écran connu ne
-  déclenche : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-29).
+  déclenche : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-29) ;
+- #7692, les totaux du reste à engager sous la fenêtre à 1366 x 768 sur un grand projet : non
+  corrigé — l'application vise un écran Full HD au minimum, et `WF-CMP-0010-A` est à réviser
+  (#7695) ; la mesure du profil standard reste à 1366 x 900 (décision de l'auteur du 2026-12-29) ;
+- #7693, trois mineurs de la mesure qu'aucune mesure n'a rencontrés : reportés à un EPIC que
+  l'auteur désignera (décision de l'auteur du 2026-12-29).
 
 ## Exigences réalisées
 
@@ -1969,3 +1974,28 @@ sans défaut, ou qu'un défaut d'accessibilité soit connu.
 FBS-4.4.5), jamais dans la file.
 
 **Hors périmètre.** La correction de la grille, si elle est en cause : elle revient au tri.
+
+---
+
+## US-5830 — Le test de garde des vues de l'en-tête tient son délai dans la file
+
+- **statut** : à faire
+- **exigences** : aucune — #6942
+- **opérations** : aucune
+- **issue** : #7696
+
+**En tant que** développeur, **je veux** que le test de garde des vues de l'en-tête ne dépasse
+plus sa borne sous la charge, **afin que** la file ne rejette pas un lot sans défaut.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#6942, décision de l'auteur du 2026-12-29) :
+  `frontend/src/components/shell/header-views-guard.test.ts` a un délai propre, ramené à la mesure
+  de sa durée sous la couverture, ou n'analyse les composants qu'une fois.
+- propre à l'US : l'entrée de #6942 dans `tools/queue-known.toml` est retirée.
+
+**Notes de réalisation.** Vu sur le poste le 2026-12-20, puis dans la file d'`epic/EP-40` le
+2026-12-29 (passage 52572087861). #6111 suivait le même symptôme sur `shortcuts-guard.test.ts` : le
+lot relit son remède d'abord.
+
+**Hors périmètre.** Les autres tests de garde, sauf si le même remède d'une ligne y vaut.
