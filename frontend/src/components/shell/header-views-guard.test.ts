@@ -123,12 +123,12 @@ describe("the buttons of the header of a screen (US-4320)", () => {
   // `shortcuts-guard.test.ts`): a single test did all of it within the default 5 s, exceeded under
   // coverage in the merge queue (run 52572087861). Measured on a developer's machine, the file
   // alone, 421 components: the read 5 ms, the parse 285 to 305 ms, the walk left to the test 111 to
-  // 118 ms.
+  // 118 ms. Under coverage, in the full tier: 1.3 s for the file, hook and tests, imports left out.
   beforeAll(() => {
     files = components().map((path) => parsed(readFileSync(path, "utf-8"), path));
   }, 60_000);
 
-  it("link to another view by the views of the header alone, never by a link among its commands [US-4320]", () => {
+  it("link to another view by the views of the header alone, never by a link among its commands [US-4320] [US-5830]", () => {
     const linked = files
       .map((file): [string, string[]] => [relative(SOURCES, file.fileName), linkedActions(file)])
       .filter(([, headers]) => headers.length > 0);
