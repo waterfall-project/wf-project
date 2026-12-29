@@ -107,3 +107,42 @@ describe("the watch of a cell written in a grid compared", () => {
     },
   );
 });
+
+/** The rows of a planning, each with its label and its depth. */
+function rows(...found: readonly (readonly [string, number])[]): void {
+  document.body.innerHTML = `<table role="treegrid" aria-label="Planning"><tbody>${found
+    .map(
+      ([label, level], index) =>
+        `<tr aria-rowindex="${String(index + 2)}" aria-level="${String(level)}">` +
+        `<td data-column="label">${label}</td></tr>`,
+    )
+    .join("")}</tbody></table>`;
+}
+
+describe("the watch of a row a gesture of structure acts on", () => {
+  afterEach(() => {
+    slot[`${ARMED}:generation`] = null;
+    document.body.innerHTML = "";
+  });
+
+  it("waits for the row at the depth asked [US-5720]", async () => {
+    rows(["Étude", 1], ["Créée", 1]);
+    arm({ grid: "Planning", row: { label: "Créée", level: 2 } });
+    await frames();
+    expect(slot[ARMED]).toBeNull();
+    rows(["Étude", 1], ["Créée", 2]);
+    await frames();
+    expect(slot[ARMED]).toEqual(expect.any(Number));
+  });
+
+  it("waits for the row to be gone, the row beside it still there [US-5720]", async () => {
+    rows(["Étude", 1], ["Créée", 1]);
+    arm({ grid: "Planning", row: { label: "Créée", gone: true, beside: "Étude" } });
+    rows();
+    await frames();
+    expect(slot[ARMED]).toBeNull();
+    rows(["Étude", 1]);
+    await frames();
+    expect(slot[ARMED]).toEqual(expect.any(Number));
+  });
+});

@@ -95,6 +95,8 @@ export interface ApiRequest extends Interval {
   readonly method: string;
   readonly path: string;
   readonly status: number;
+  /** The identifier of correlation of the request (WF-OBS-0020), its own when none was sent. */
+  readonly correlation?: string;
 }
 
 /** How the time of a step splits, in milliseconds, and what the server of Next sent. */
@@ -109,8 +111,24 @@ export interface StepParts {
    * any, `bytes` is a floor, not a weight, and the report leaves the sample out of its statistic.
    */
   readonly unweighed: number;
-  /** How many requests of the account the API answered within the step. */
+  /**
+   * How many requests of the account the API answered within the step, during a request of Next the
+   * step waits for: the count the part of the API rests on.
+   */
   readonly apiRequests: number;
+  /**
+   * How many requests of the account started from the start of the step to the end of its settling,
+   * a prefetch of a screen to come included: all that the gesture asks of the API, each counted in
+   * one step alone.
+   */
+  readonly apiRequestsUntilSettled: number;
+  /** How long the writes of the project the step made took at the API; absent when none. */
+  readonly write?: number;
+  /**
+   * How long the reads took at the API: those that followed the last write of the step, or all of
+   * them when it wrote nothing; absent when there is none.
+   */
+  readonly read?: number;
 }
 
 /** Whether two spans of time meet. */
@@ -158,6 +176,10 @@ function awaited(request: FrontRequest, step: Interval, destination: string): bo
  * of the grid prefetch the screens they lead to — and under the load of several users, queued, it
  * would cover the whole step and leave nothing to Next or the browser. `destination` is the screen
  * the step ends on, as `screenOf` writes it.
+ *
+ * `settled`, when the page had settled after the step, bounds the other count of requests,
+ * `apiRequestsUntilSettled`, which takes every request of the account that started meanwhile and
+ * changes no part of the time.
  */
 export function partsOf(
   step: Interval,
@@ -165,16 +187,17 @@ export function partsOf(
   api: readonly ApiRequest[],
   actor: string,
   destination = "",
+  settled = step.end,
 ): StepParts {
   const usable = step.end - step.start;
   const answered = front.filter(
     (request) => meets(request, step) && awaited(request, step, destination),
   );
-  const pieces = api
+  const own = api
     .filter((request) => request.actor === actor && meets(request, step))
-    .map((request) => within(request, answered))
-    .filter((parts) => parts.length > 0);
-  const ownApi = pieces.flat();
+    .map((request) => ({ request, parts: within(request, answered) }))
+    .filter(({ parts }) => parts.length > 0);
+  const ownApi = own.flatMap(({ parts }) => parts);
   const served = covered(answered, step);
   const apiPart = covered(ownApi, step);
   return {
@@ -184,7 +207,52 @@ export function partsOf(
     browser: usable - served,
     bytes: answered.reduce((sum, request) => sum + request.bytes, 0),
     unweighed: answered.filter((request) => request.weighed === false).length,
-    apiRequests: pieces.length,
+    apiRequests: own.length,
+    apiRequestsUntilSettled: api.filter(
+      (request) =>
+        request.actor === actor && request.start >= step.start && request.start <= settled,
+    ).length,
+    ...writtenAndRead(own, step),
+  };
+}
+
+/**
+ * Whether a request writes the project: a method that writes, under `/api/v1/projects/`. The
+ * preferences of the grid a filter or a sort keeps are written under the account, not the project:
+ * a gesture that reads writes nothing.
+ */
+function writes({ method, path }: ApiRequest): boolean {
+  return (
+    ["POST", "PATCH", "PUT", "DELETE"].includes(method) && path.startsWith("/api/v1/projects/")
+  );
+}
+
+/** A request of the API a step waits for, and its parts within the requests of Next of the step. */
+interface Waited {
+  readonly request: ApiRequest;
+  readonly parts: readonly Interval[];
+}
+
+/**
+ * The time of the writes of a step at the API, and of its reads, counted as the part of the API is:
+ * the reads that start once the last write is answered — the reading anew —, or every read of a
+ * step that writes nothing.
+ */
+function writtenAndRead(
+  waited: readonly Waited[],
+  step: Interval,
+): { write?: number; read?: number } {
+  const written = waited.filter(({ request }) => writes(request));
+  const after = Math.max(Number.NEGATIVE_INFINITY, ...written.map(({ request }) => request.end));
+  const read = waited.filter(({ request }) => request.method === "GET" && request.start >= after);
+  const lasted = (some: readonly Waited[]) =>
+    covered(
+      some.flatMap(({ parts }) => parts),
+      step,
+    );
+  return {
+    ...(written.length === 0 ? {} : { write: lasted(written) }),
+    ...(read.length === 0 ? {} : { read: lasted(read) }),
   };
 }
 
@@ -207,6 +275,7 @@ interface Completed {
   readonly method?: unknown;
   readonly path?: unknown;
   readonly status?: unknown;
+  readonly correlation_id?: unknown;
 }
 
 /**
@@ -222,22 +291,36 @@ export function momentOf(timestamp: string): number {
   return Date.parse(`${seconds}Z`) + (fraction === "" ? 0 : Number(`0.${fraction}`) * 1000);
 }
 
+/** The record of JSON a line of the log holds, if any. */
+function recordOf(line: string): Completed | undefined {
+  const start = line.indexOf("{");
+  if (start < 0) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(line.slice(start)) as Completed;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A field of a record that is a text, empty otherwise. */
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
 /**
  * The requests the API answered, read from its log: one record of JSON a line, of which only those
- * that close a request count. A record is written as its answer ends: the request spans its
- * duration before it. `offset` is how far the clock of the API is ahead of the workstation's.
+ * that close a request count, a request once, by its identifier of correlation. A record is
+ * written as its answer ends: the request spans its duration before it. `offset` is how far the
+ * clock of the API is ahead of the workstation's.
  */
 export function apiRequests(log: string, offset = 0): ApiRequest[] {
   const requests: ApiRequest[] = [];
+  const seen = new Set<string>();
   for (const line of log.split("\n")) {
-    const start = line.indexOf("{");
-    if (start < 0) {
-      continue;
-    }
-    let record: Completed;
-    try {
-      record = JSON.parse(line.slice(start)) as Completed;
-    } catch {
+    const record = recordOf(line);
+    if (record === undefined) {
       continue;
     }
     const { event, timestamp, duration_ms: duration, actor, method, path, status } = record;
@@ -252,12 +335,20 @@ export function apiRequests(log: string, offset = 0): ApiRequest[] {
     if (Number.isNaN(end)) {
       continue;
     }
+    const correlation = text(record.correlation_id);
+    if (seen.has(correlation)) {
+      continue;
+    }
+    if (correlation !== "") {
+      seen.add(correlation);
+    }
     requests.push({
+      ...(correlation === "" ? {} : { correlation }),
       start: end - duration,
       end,
-      actor: typeof actor === "string" ? actor : "",
-      method: typeof method === "string" ? method : "",
-      path: typeof path === "string" ? path : "",
+      actor: text(actor),
+      method: text(method),
+      path: text(path),
       status: typeof status === "number" ? status : 0,
     });
   }
@@ -312,6 +403,8 @@ export interface Sample {
   readonly step: string;
   readonly pass: number;
   readonly parts: StepParts | undefined;
+  /** How many times a gesture was refused for a version another moved on, and played anew. */
+  readonly conflicts?: number;
 }
 
 /** What the report says of a step, at a number of users. */
@@ -334,6 +427,20 @@ export interface StepReport {
    */
   readonly unweighed: number;
   readonly api_requests: Statistic;
+  /**
+   * All the requests of the step, its settling included (`StepParts.apiRequestsUntilSettled`).
+   * Absent from a report taken before US-5720.
+   */
+  readonly api_requests_until_settled?: Statistic;
+  /**
+   * How long the writes of the step took at the API; `null` when it writes nothing. Absent from a
+   * report taken before US-5720, as are `read_ms` and `conflicts`.
+   */
+  readonly write_ms?: Statistic | null;
+  /** How long its reads took at the API (`StepParts.read`); `null` when it reads nothing. */
+  readonly read_ms?: Statistic | null;
+  /** How many times the gesture was refused for a stale version, over the samples. */
+  readonly conflicts?: number;
 }
 
 /**
@@ -352,11 +459,12 @@ function partStatistic(
 ): Statistic {
   return statisticOf(
     Array.from({ length: passes }, (_, pass) =>
-      samples.flatMap((sample) =>
-        sample.pass === pass && sample.parts !== undefined && weighs(sample.parts, part)
-          ? [sample.parts[part]]
-          : [],
-      ),
+      samples.flatMap((sample) => {
+        const value = sample.pass === pass ? sample.parts?.[part] : undefined;
+        return value !== undefined && sample.parts !== undefined && weighs(sample.parts, part)
+          ? [value]
+          : [];
+      }),
     ),
   );
 }
@@ -371,6 +479,8 @@ export function stepReports(
     steps.map((step) => {
       const own = samples.filter((sample) => sample.step === step);
       const statistic = (part: keyof StepParts) => partStatistic(own, passes, part);
+      const whereAny = (part: "write" | "read") =>
+        own.some((sample) => sample.parts?.[part] !== undefined) ? statistic(part) : null;
       const report: StepReport = {
         samples: own.filter((sample) => sample.parts !== undefined).length,
         incomplete: own.filter((sample) => sample.parts === undefined).length,
@@ -383,6 +493,10 @@ export function stepReports(
           : null,
         unweighed: own.filter((sample) => (sample.parts?.unweighed ?? 0) > 0).length,
         api_requests: statistic("apiRequests"),
+        api_requests_until_settled: statistic("apiRequestsUntilSettled"),
+        write_ms: whereAny("write"),
+        read_ms: whereAny("read"),
+        conflicts: own.reduce((sum, sample) => sum + (sample.conflicts ?? 0), 0),
       };
       return [step, report];
     }),
@@ -422,7 +536,37 @@ export function getMeReport({ api, roundTrip, lost }: GetMeSamples): GetMeReport
 export interface LevelReport {
   readonly users: number;
   readonly steps: Record<string, StepReport>;
+  /** What the opening of each grid asks of the API; absent from a report before US-5720. */
+  readonly openings?: Record<string, Opening>;
   readonly get_me: GetMeReport;
+}
+
+/** The requests of the API the opening of a grid makes, and the step that opens it. */
+export interface Opening {
+  readonly step: string;
+  /**
+   * The requests of the step that opens the grid, its settling included; `null` when no user
+   * reached the end of the step.
+   */
+  readonly api_requests_until_settled: Statistic | null;
+}
+
+/** The step of the journey that opens each grid. */
+const OPENINGS = {
+  planning: "planning.by-address",
+  estimate: "estimate.from-planning",
+  remaining: "remaining.from-estimate",
+} as const;
+
+/** What the opening of each grid asks of the API, from the reports of the steps of a level. */
+export function openingsOf(steps: Record<string, StepReport>): Record<string, Opening> {
+  return Object.fromEntries(
+    Object.entries(OPENINGS).map(([grid, step]) => {
+      const report = steps[step];
+      const requests = report?.samples ? report.api_requests_until_settled : undefined;
+      return [grid, { step, api_requests_until_settled: requests ?? null }];
+    }),
+  );
 }
 
 /**

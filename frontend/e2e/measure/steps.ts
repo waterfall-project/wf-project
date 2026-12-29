@@ -98,13 +98,13 @@ export const STEPS = [
 export type Step = (typeof STEPS)[number];
 
 /** A screen of a grid: its address, the link of the navigation to it, its grid. */
-interface GridScreen {
+export interface GridScreen {
   readonly segment: string;
   readonly link: string;
   readonly grid: string;
 }
 
-const PLANNING: GridScreen = {
+export const PLANNING: GridScreen = {
   segment: "planning",
   link: "Planification",
   grid: "Grille de planning",
@@ -121,22 +121,26 @@ const REMAINING: GridScreen = {
 };
 
 /** The address of the screen of a grid. */
-function address(screen: GridScreen): string {
+export function address(screen: GridScreen): string {
   return `/projects/${PROJECT}/revisions/${measured}/${screen.segment}`;
 }
 
-/** Where the start of a gesture by a key that sends — Enter — is kept, beside that of a click. */
-const KEYED = "wf_measure_keyed";
+/**
+ * Where the start of a gesture by a key that sends — Enter, the move of a row by Alt+Shift and an
+ * arrow, its deletion by Ctrl+Delete — is kept, beside that of a click.
+ */
+export const KEYED = "wf_measure_keyed";
 
 /** Where the script started before a gesture in place writes the moment the grid became usable. */
-const ARMED = "wfMeasureUsable";
+export const ARMED = "wfMeasureUsable";
 
-/** Run in each document from its start: keep the time of each key Enter, as that of a click. */
+/** Run in each document from its start: keep the time of each key that sends, as of a click. */
 function markKeys(keyed: string): void {
   document.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Enter") {
+      const moves = event.altKey && event.shiftKey && event.key.startsWith("Arrow");
+      if (event.key === "Enter" || moves || (event.ctrlKey && event.key === "Delete")) {
         sessionStorage.setItem(keyed, String(performance.timeOrigin + event.timeStamp));
       }
     },
@@ -424,7 +428,7 @@ async function inPlace(
  * its body has come — waited for within the bound of a wait, an answer whose end the browser never
  * reports (`Response.finished()` then never settles) failing the step instead.
  */
-async function answeredAt(request: Request): Promise<number> {
+export async function answeredAt(request: Request): Promise<number> {
   await expect
     .poll(() => request.timing().responseEnd >= 0, {
       message: "the answer of the server action ends",
@@ -467,7 +471,7 @@ function otherDuration(shown: string): string {
 }
 
 /** What the grids of the page say of themselves, for the log of a step not reached. */
-async function gridsShown(page: Page): Promise<string> {
+export async function gridsShown(page: Page): Promise<string> {
   const shown = await page.evaluate((reachedName) => {
     const seen = (element: Element | null) => {
       if (element === null) {
@@ -507,31 +511,75 @@ async function gridsShown(page: Page): Promise<string> {
  */
 export const STEP_BOUND = 180_000;
 
-/** Play a step within its bound; past it, the step fails. */
-async function bounded<T>(step: Step, play: () => Promise<T>): Promise<T> {
+/**
+ * How long a play past its bound is given to stop, in milliseconds: it ends its wait under way,
+ * which its own bound ends, and then finds its signal aborted.
+ */
+export const STOP_BOUND = 2 * LOADED;
+
+/**
+ * Play a step within its bound; past it, the step fails. A race alone cancels nothing: the signal
+ * given to the play is aborted, which a play that sends writes reads before each of them, and the
+ * play is waited for until it stops, so that what follows — the next step, the cleanup — finds the
+ * page to itself.
+ */
+export async function bounded<T>(
+  step: string,
+  play: (signal: AbortSignal) => Promise<T>,
+  bound = STEP_BOUND,
+): Promise<T> {
+  const aborting = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error(`${step} took more than ${String(STEP_BOUND / 1000)} s`));
-    }, STEP_BOUND);
+      const error = new Error(`${step} took more than ${String(bound / 1000)} s`);
+      aborting.abort(error);
+      reject(error);
+    }, bound);
   });
+  const playing = play(aborting.signal);
   try {
-    return await Promise.race([play(), late]);
+    return await Promise.race([playing, late]);
+  } catch (error) {
+    if (aborting.signal.aborted) {
+      await stopped(playing);
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Wait until a play ends, however it ends, or for `STOP_BOUND`. */
+async function stopped(playing: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const given = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, STOP_BOUND);
+  });
+  await Promise.race([
+    playing.then(
+      () => undefined,
+      () => undefined,
+    ),
+    given,
+  ]);
+  clearTimeout(timer);
 }
 
 /**
  * A step of the journey: its name, its span if the user reached its end, and the screen
  * it ended on (`screenOf`), which the parts of the step take for its destination (`partsOf`).
  */
-export interface Timed {
-  readonly step: Step;
+export interface Timed<S extends string = Step> {
+  readonly step: S;
   readonly span: Interval | undefined;
   readonly destination: string;
+  /** When the page had settled after the step: the requests made until then are the step's. */
+  readonly settled?: number;
+  /** How many times a gesture of structure was refused for a stale version (`structure.ts`). */
+  readonly conflicts?: number;
   /** The step that ended the journey of the pass, when this one was not played for it. */
-  readonly after?: Step;
+  readonly after?: S;
 }
 
 /**
@@ -647,12 +695,12 @@ export async function journey(player: Player, target: Target, tag: string): Prom
       continue;
     }
     try {
-      const span = await bounded(step, async () => {
+      const { span, settled } = await bounded(step, async () => {
         const played = await play();
         await settle(requests, LOADED);
-        return played;
+        return { span: played, settled: Date.now() };
       });
-      timed.push({ step, span, destination: screenOf(page.url()) });
+      timed.push({ step, span, settled, destination: screenOf(page.url()) });
     } catch (error) {
       const [why = ""] = (error instanceof Error ? error.message : String(error)).split("\n");
       console.log(`${step}: not reached at ${page.url()}, ${await gridsShown(page)} (${why})`);

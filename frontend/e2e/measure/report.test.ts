@@ -15,6 +15,7 @@ import {
   getMeReport,
   type LevelReport,
   momentOf,
+  openingsOf,
   partsOf,
   screenOf,
   statisticOf,
@@ -73,11 +74,13 @@ describe("partsOf", () => {
       expect(partsOf(step, front, api, USER)).toEqual({
         usable: 1_000,
         api: 250,
+        read: 250,
         next: 390 + 100 - 250,
         browser: 1_000 - 490,
         bytes: 32_000,
         unweighed: 0,
         apiRequests: 2,
+        apiRequestsUntilSettled: 2,
       });
     },
   );
@@ -180,6 +183,7 @@ describe("partsOf", () => {
         next: 150,
         browser: 150,
         apiRequests: 1,
+        apiRequestsUntilSettled: 2,
       });
     },
   );
@@ -345,6 +349,7 @@ describe("stepReports", () => {
         bytes: 1_000,
         unweighed: 0,
         apiRequests: 3,
+        apiRequestsUntilSettled: 3,
       });
       const reports = stepReports(
         ["open", "write"],
@@ -382,6 +387,7 @@ describe("stepReports, bytes unknown", () => {
     bytes,
     unweighed,
     apiRequests: 1,
+    apiRequestsUntilSettled: 1,
   });
 
   it("gives no weight, neither 0 nor silence, when every sample waited for unknown bytes", () => {
@@ -421,6 +427,7 @@ describe("brokenSteps", () => {
       bytes: 0,
       unweighed: 0,
       apiRequests: 0,
+      apiRequestsUntilSettled: 0,
     };
     const steps = ["open", "filter", "sort"];
     const samples = steps.map((step) => ({
@@ -441,6 +448,112 @@ describe("brokenSteps", () => {
 
   it("names none that only four or eight users did not complete: the load's doing", () => {
     expect(brokenSteps([level(1, []), level(4, ["open"]), level(8, ["sort"])])).toEqual([]);
+  });
+});
+
+describe("the writes and the reads of a gesture at the API", () => {
+  const step = { start: 1_000, end: 2_000 };
+  const front = [{ start: 1_000, end: 2_000, bytes: 10, path: PLANNING, prefetch: false }];
+  const NODES = "/api/v1/projects/p/revisions/r/structures/s/nodes";
+  const asked = (method: string, start: number, end: number, path = NODES) => ({
+    ...answered(start, end, USER, path),
+    method,
+  });
+
+  it("times the write, then the reads that follow its answer [US-5720]", () => {
+    const api = [
+      // A read the write does before it, neither the write nor the reading anew.
+      asked("GET", 1_050, 1_060),
+      asked("POST", 1_100, 1_300),
+      asked("GET", 1_400, 1_500),
+      asked("GET", 1_450, 1_600),
+    ];
+    expect(partsOf(step, front, api, USER)).toMatchObject({
+      write: 200,
+      read: 200,
+      apiRequests: 4,
+      apiRequestsUntilSettled: 4,
+    });
+  });
+
+  it("says no write for a gesture that writes the preferences alone [US-5720]", () => {
+    const api = [
+      asked("PATCH", 1_100, 1_150, "/api/v1/me/preferences"),
+      asked("GET", 1_200, 1_500),
+    ];
+    const parts = partsOf(step, front, api, USER);
+    expect(parts).not.toHaveProperty("write");
+    expect(parts).toMatchObject({ read: 300, apiRequests: 2 });
+  });
+
+  it("reports a time only where a sample has one, and sums the conflicts [US-5720]", () => {
+    const parts = partsOf(step, front, [asked("DELETE", 1_100, 1_300)], USER);
+    const reports = stepReports(
+      ["delete"],
+      [
+        { step: "delete", pass: 0, parts, conflicts: 2 },
+        { step: "delete", pass: 1, parts, conflicts: 1 },
+      ],
+      2,
+    );
+    expect(reports.delete).toMatchObject({
+      write_ms: { median: 200, worst: 200, spread: 0 },
+      read_ms: null,
+      conflicts: 3,
+    });
+  });
+
+  it("reads a request once, by its identifier of correlation [US-5720]", () => {
+    const line = (correlation: string) =>
+      record({
+        timestamp: "2026-12-29T10:00:00.000Z",
+        duration_ms: 5,
+        correlation_id: correlation,
+      });
+    const read = apiRequests([line("a"), line("a"), line("b")].join("\n"));
+    expect(read.map(({ correlation }) => correlation)).toEqual(["a", "b"]);
+  });
+
+  it("gives the requests of the opening of each grid [US-5720]", () => {
+    const parts = partsOf(step, front, [asked("GET", 1_100, 1_200)], USER);
+    const reports = stepReports(
+      ["planning.by-address", "estimate.from-planning"],
+      [
+        { step: "planning.by-address", pass: 0, parts },
+        { step: "estimate.from-planning", pass: 0, parts: undefined },
+      ],
+      1,
+    );
+    expect(openingsOf(reports)).toMatchObject({
+      planning: { step: "planning.by-address", api_requests_until_settled: { median: 1 } },
+      estimate: { step: "estimate.from-planning", api_requests_until_settled: null },
+      remaining: { step: "remaining.from-estimate", api_requests_until_settled: null },
+    });
+  });
+
+  it("counts a prefetch made after the step and before it settled, not in its time [US-5720]", () => {
+    const api = [asked("GET", 1_100, 1_200), asked("GET", 2_100, 2_300)];
+    const links = [
+      ...front,
+      { start: 2_050, end: 2_400, bytes: 5, path: "/estimate", prefetch: true },
+    ];
+    const alone = partsOf(step, links, api.slice(0, 1), USER);
+    const parts = partsOf(step, links, api, USER, "", 2_900);
+    expect(parts).toMatchObject({ apiRequests: 1, apiRequestsUntilSettled: 2 });
+    expect({ ...parts, apiRequestsUntilSettled: 1 }).toEqual(alone);
+  });
+
+  it("counts each request in one step, and none of another account [US-5720]", () => {
+    const api = [
+      asked("GET", 1_100, 1_200),
+      asked("GET", 1_950, 2_600),
+      asked("GET", 3_100, 3_200),
+      { ...asked("GET", 1_300, 1_400), actor: "probe" },
+    ];
+    const first = partsOf(step, front, api, USER, "", 2_500);
+    const next = partsOf({ start: 2_500, end: 3_000 }, front, api, USER, "", 3_500);
+    expect(first.apiRequestsUntilSettled).toBe(2);
+    expect(next.apiRequestsUntilSettled).toBe(1);
   });
 });
 
