@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The reference set kept as a backup, and restored by what needs it (US-2950, #4114).
+"""The set of a measure kept as a backup, and restored by what needs it (US-2950, #4114, US-5720).
 
 Engendered in most of an hour, the set is engendered once per version, then kept as a backup: the
 paths, the measure and the exercise of recovery restore it instead (EP-13, "Le jeu de données de
@@ -22,6 +22,14 @@ référence"). Neither actor, nor route, nor token of an administrator:
 - ``waterfall-api restore-reference [the same volumes] --from DIR`` restores that archive on a fresh
   platform, before it starts, as the test of a restoration restores a backup on its ephemeral
   platform (``waterfall.restore.fresh``).
+
+Both take the name of the set, ``--set reference`` by default. ``--set standard`` names that of the
+standard profile (US-5720), kept beside the reference one under its own name (``STANDARD_NAME``),
+without volumes: the demonstration multiplied by a tool of the repository, ``measure.standard``, out
+of the image, which alone knows what it copied. ``backup-reference`` cannot check that set: ``make
+service-standard-backup`` replays the verification of the tool before it calls it. The rest is the
+same for both sets: the refusal of an external copy, the backup, its archive verified, its
+restoration.
 
 Each ends 0; 1 on a set not whole, a backup held back, failed or not ended in time, an archive
 missing or unreadable, a platform not fresh; 2 on a setting that lacks or volumes refused.
@@ -79,6 +87,10 @@ BACKUP = "backup-reference"
 RESTORE = "restore-reference"
 ARCHIVE = ".tar"
 MANIFEST = ".manifest.json"
+REFERENCE = "reference"
+STANDARD = "standard"
+# The archive of the set of the standard profile: one by version, its volumes are its tool's.
+STANDARD_NAME = f"{STANDARD}-{__version__}"
 # Only their owner reads what the commands write: the archive holds the secrets of the realm.
 PRIVATE = 0o077
 
@@ -111,9 +123,27 @@ def backup_reference(
     into: Path,
     waiting: Waiting | None = None,
 ) -> int:
-    """Check the set, have it backed up, keep its archive and its manifest in ``into``."""
-    schema.declared()
+    """Check the reference set, have it backed up, keep its archive and manifest in ``into``."""
     witness = Witness(Path(settings.witness_path), Act(None, utc_now()))
+
+    def checked(session: Session) -> reference_check.Report:
+        return reference_check.check(session, witness, wanted, history)
+
+    return backup_set(settings, archive_name(wanted, history), into, checked, waiting)
+
+
+def backup_set(
+    settings: ReferenceBackupSettings,
+    name: str,
+    into: Path,
+    checked: Callable[[Session], reference_check.Report] | None = None,
+    waiting: Waiting | None = None,
+) -> int:
+    """Have a set backed up, keep its archive and its manifest in ``into`` under ``name``.
+
+    ``checked`` says whether the platform holds it whole; none for a set its caller has verified.
+    """
+    schema.declared()
     database = Database(create_database_engine(settings.database_url.get_secret_value()))
     queue = TaskQueue.connect(settings.redis_url.get_secret_value(), timeout=DEPOSIT_TIMEOUT)
     try:
@@ -121,9 +151,7 @@ def backup_reference(
             TIME_ZONE.reading_from(stored_in(database)),
             logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM),
         ):
-            if refused(
-                database, lambda session: reference_check.check(session, witness, wanted, history)
-            ):
+            if refused(database, checked):
                 return 1
             deposited = deposit_backup(database, queue)
             if isinstance(deposited, list):
@@ -134,7 +162,7 @@ def backup_reference(
             result = ended(database, deposited, waiting)
             if result is None:
                 return 1
-            backup_id, name = UUID(str(result["backup_id"])), archive_name(wanted, history)
+            backup_id = UUID(str(result["backup_id"]))
             bucket = Bucket.of_backups(settings)
             left = replace(waiting, patience=deadline - waiting.clock())
             if not kept(database, bucket, backup_id, into / name, left):
@@ -146,21 +174,23 @@ def backup_reference(
         database.dispose()
 
 
-def refused(database: Database, checked: Callable[[Session], reference_check.Report]) -> bool:
+def refused(
+    database: Database, checked: Callable[[Session], reference_check.Report] | None
+) -> bool:
     """Tell whether the platform is refused, before anything is deposited, and say why in the logs.
 
     Refused, a platform whose schedule sets an external copy not suspended: the worker would
     deposit the copy of the backup (``deposit_copy``), the secrets of the realm in its archive. A
     copy set or resumed while the backup runs is not seen: the platform holds the reference set, no
     real installation does. Refused, then, a platform that does not hold the set whole
-    (``checked``).
+    (``checked``, none for a set verified already).
     """
     with database.transaction() as session:
         copy = read_backup_schedule(session).schedule.external_copy
         if copy is not None and copy.is_enabled:
             logger.error("reference.external_copy_set", location=copy.location)
             return True
-        faults = checked(session).faults
+        faults = [] if checked is None else checked(session).faults
     if faults:
         logger.error("reference.not_whole", faults=len(faults), first=faults[0])
         return True
@@ -295,13 +325,16 @@ def main(command: str, arguments: Sequence[str]) -> int:
     backing_up = command == BACKUP
     parser = argparse.ArgumentParser(
         prog=f"waterfall-api {command}",
-        description="Keep the reference set as a backup, out of the platform."
+        description="Keep the set as a backup, out of the platform."
         if backing_up
-        else "Restore the reference set kept, on a fresh platform, before it starts.",
+        else "Restore the set kept, on a fresh platform, before it starts.",
     )
-    parser.add_argument("--projects", type=int, default=PROJECTS)
-    parser.add_argument("--revisions", type=int, default=MARKED)
-    parser.add_argument("--cost-lines", type=int, default=COST_LINES)
+    parser.add_argument("--set", dest="named", choices=(REFERENCE, STANDARD), default=REFERENCE)
+    parser.add_argument("--projects", type=int, help=f"of the reference set, by default {PROJECTS}")
+    parser.add_argument("--revisions", type=int, help=f"of the reference set, by default {MARKED}")
+    parser.add_argument(
+        "--cost-lines", type=int, help=f"of the reference set, by default {COST_LINES}"
+    )
     folder_option = "--into" if backing_up else "--from"
     parser.add_argument(folder_option, dest="folder", type=Path, required=True)
     parsed = parser.parse_args(arguments)
@@ -309,7 +342,15 @@ def main(command: str, arguments: Sequence[str]) -> int:
     if not folder.is_dir():
         sys.stderr.write(f"waterfall-api {command}: {folder}: is not a directory\n")
         return 2
-    asked = (parsed.projects, History(parsed.revisions, parsed.cost_lines))
+    volumes = (parsed.projects, parsed.revisions, parsed.cost_lines)
+    if parsed.named == STANDARD and any(each is not None for each in volumes):
+        sys.stderr.write(f"waterfall-api {command}: the set {STANDARD} takes no volumes\n")
+        return 2
+    projects, revisions, cost_lines = (
+        default if given is None else given
+        for given, default in zip(volumes, (PROJECTS, MARKED, COST_LINES), strict=True)
+    )
+    asked = None if parsed.named == STANDARD else (projects, History(revisions, cost_lines))
     try:
         return _backed_up(asked, folder) if backing_up else _restored(asked, folder)
     except SettingsError as error:
@@ -319,16 +360,20 @@ def main(command: str, arguments: Sequence[str]) -> int:
     return 2
 
 
-def _backed_up(asked: tuple[int, History], folder: Path) -> int:
+def _backed_up(asked: tuple[int, History] | None, folder: Path) -> int:
     settings = load_reference_backup_settings()
     configure_logging(settings.log_level, secrets=settings.secret_values())
-    status = backup_reference(settings, *asked, folder)
+    if asked is None:
+        status, name = backup_set(settings, STANDARD_NAME, folder), STANDARD_NAME
+    else:
+        status, name = backup_reference(settings, *asked, folder), archive_name(*asked)
     if status == 0:
-        sys.stdout.write(f"{archive_name(*asked)}{ARCHIVE}\n")
+        sys.stdout.write(f"{name}{ARCHIVE}\n")
     return status
 
 
-def _restored(asked: tuple[int, History], folder: Path) -> int:
+def _restored(asked: tuple[int, History] | None, folder: Path) -> int:
     settings = load_reference_restore_settings()
     configure_logging(settings.log_level, secrets=settings.secret_values())
-    return restore_reference(settings, folder / f"{archive_name(*asked)}{ARCHIVE}")
+    name = STANDARD_NAME if asked is None else archive_name(*asked)
+    return restore_reference(settings, folder / f"{name}{ARCHIVE}")

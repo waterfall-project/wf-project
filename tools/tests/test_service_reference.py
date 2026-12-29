@@ -10,6 +10,7 @@ target translates into its own remedy.
 import os
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -45,6 +46,16 @@ TARGETS = {
 }
 
 
+def environment() -> dict[str, str]:
+    """Give the environment of a target run from a test: the variables of a slot, of none."""
+    given = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in {"MAKEFLAGS", "MFLAGS", "MAKELEVEL"}
+    }
+    return given | {f"WATERFALL_{name}": "0" for name in SLOT}
+
+
 def played(tmp_path: Path, target: str, status: int) -> subprocess.CompletedProcess[str]:
     """Run the target with a Compose whose loading ends with ``status``."""
     asked, loading, _ = TARGETS[target]
@@ -53,16 +64,10 @@ def played(tmp_path: Path, target: str, status: int) -> subprocess.CompletedProc
         f'#!/bin/sh\ncase "$*" in {loading}) exit {status};; esac\n', encoding="utf-8"
     )
     compose.chmod(0o755)
-    environment = {
-        name: value
-        for name, value in os.environ.items()
-        if name not in {"MAKEFLAGS", "MFLAGS", "MAKELEVEL"}
-    }
-    environment |= {f"WATERFALL_{name}": "0" for name in SLOT}
     return subprocess.run(
         ["make", "--no-print-directory", *asked, f"COMPOSE_SERVICE={compose}", "RETRIED=env"],
         cwd=REPOSITORY,
-        env=environment,
+        env=environment(),
         capture_output=True,
         text=True,
         check=False,
@@ -104,3 +109,97 @@ def test_any_other_end_of_the_loading_keeps_its_status_and_says_nothing_more(
 @pytest.mark.parametrize("target", ["service-witness", "service-reference"])
 def test_a_loading_that_succeeds_ends_the_target_with_success(target: str, tmp_path: Path) -> None:
     assert played(tmp_path, target, 0).returncode == 0
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize("verified", [True, False])
+def test_the_standard_set_is_verified_by_its_tool_before_it_is_kept(
+    tmp_path: Path, *, verified: bool
+) -> None:
+    asked, tool, compose = (tmp_path / name for name in ("asked", "tool", "compose"))
+    tool.write_text(
+        f'#!/bin/sh\necho "tool $*" >> {asked}\nexit {0 if verified else 1}\n', encoding="utf-8"
+    )
+    compose.write_text(f'#!/bin/sh\necho "compose $*" >> {asked}\n', encoding="utf-8")
+    for each in (tool, compose):
+        each.chmod(0o755)
+    run = subprocess.run(
+        [
+            *("make", "--no-print-directory", "service-standard-backup", f"standard-set={tool}"),
+            *(
+                f"COMPOSE_SERVICE={compose}",
+                "RETRIED=env",
+                f"REFERENCE_ARCHIVES={tmp_path / 'kept'}",
+            ),
+        ],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    said = asked.read_text(encoding="utf-8").splitlines()
+    assert said[0] == "tool --check"
+    assert (run.returncode == 0) is verified
+    if verified:
+        assert said[-1].endswith("backup-reference --set standard --into /reference")
+    else:
+        assert len(said) == 1
+
+
+def current_version() -> str:
+    """Give the version of the back, which names the archive of the standard set."""
+    declared = tomllib.loads((REPOSITORY / "backend" / "pyproject.toml").read_text("utf-8"))
+    return str(declared["project"]["version"])
+
+
+def restored(tmp_path: Path, *kept: str) -> subprocess.CompletedProcess[str]:
+    """Run service-standard-restore on a folder of these files; a sub-make, which drops, fails."""
+    for name in kept:
+        (tmp_path / name).touch()
+    compose = tmp_path / "compose"
+    compose.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path / "asked"}\n', encoding="utf-8")
+    compose.chmod(0o755)
+    return subprocess.run(
+        [
+            *("make", "--no-print-directory", "service-standard-restore", "MAKE=false"),
+            *(f"COMPOSE_SERVICE={compose}", f"COMPOSE_SERVICE_ALL={compose}", "RETRIED=env"),
+            f"REFERENCE_ARCHIVES={tmp_path}",
+        ],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    "kept",
+    [
+        [],
+        ["standard-0.0.1.tar", "standard-0.0.1.manifest.json"],
+        ["standard-{version}.tar"],
+        ["standard-{version}.manifest.json"],
+    ],
+    ids=["never kept", "another version", "no manifest", "no archive"],
+)
+def test_a_standard_set_not_kept_at_this_version_is_not_restored_and_drops_nothing(
+    tmp_path: Path, kept: list[str]
+) -> None:
+    run = restored(tmp_path, *(name.format(version=current_version()) for name in kept))
+    assert run.returncode != 0
+    assert f"no standard-{current_version()}.tar and its manifest" in run.stderr
+    assert "nothing is dropped: run make service-standard-backup first" in run.stderr
+    assert not (tmp_path / "asked").exists()
+
+
+@pytest.mark.story("US-5720")
+def test_a_standard_set_kept_at_this_version_passes_to_its_restoration(tmp_path: Path) -> None:
+    name = f"standard-{current_version()}"
+    run = restored(tmp_path, f"{name}.tar", f"{name}.manifest.json")
+    # The guard passed: the sub-make of the restoration is what fails here.
+    assert "nothing is dropped:" not in run.stderr
+    assert "service-standard-restore] " in run.stderr
+    assert run.returncode != 0
