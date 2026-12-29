@@ -155,6 +155,35 @@ describe("the bound of the scroll before a gesture of the measure", () => {
     expect(tracing.stop.mock.calls).toEqual([[]]);
   });
 
+  it("stops no trace that fails to start past the bound of the diagnosis [US-5840]", async () => {
+    ending(SLOW + 1);
+    const { grid, tracing } = gridOf([]);
+    tracing.start.mockImplementation(
+      () =>
+        new Promise((_, reject) =>
+          setTimeout(() => {
+            reject(new Error("context closed"));
+          }, 15_000),
+        ),
+    );
+    const done = scrollToPosition(grid, 42);
+    await vi.advanceTimersByTimeAsync(SLOW + 15_000);
+    await done;
+    expect(tracing.stop).not.toHaveBeenCalled();
+    expect(logged()).not.toContain("the late trace is not stopped");
+  });
+
+  it("says that a trace that starts late is not stopped [US-5840]", async () => {
+    ending(SLOW + 1);
+    const { grid, tracing } = gridOf([]);
+    tracing.start.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 15_000)));
+    tracing.stop.mockRejectedValue(new Error("context closed"));
+    const done = scrollToPosition(grid, 42);
+    await vi.advanceTimersByTimeAsync(SLOW + 15_000);
+    await done;
+    expect(logged()).toContain("the late trace is not stopped: Error: context closed");
+  });
+
   it("stops no trace that did not start [US-5840]", async () => {
     ending(SLOW + 1);
     const { grid, tracing } = gridOf([]);
