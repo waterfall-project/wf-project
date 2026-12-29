@@ -1043,7 +1043,7 @@ seul n'y a été fait sans lui.
 
 ## US-5380 — Après les corrections des grilles, ce qui sature encore sur le jeu de référence est établi
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26) ; #5158, #7161, #5223
 - **opérations** : `getPortfolioProjects`, `getPortfolioValue`, `updateTaskFacet`, `listNodes`,
   `listRevisions`, `getMe`
@@ -1088,6 +1088,13 @@ vérifier ici : les cinquante utilisateurs sont sur PRJ-001, dont chaque lecture
 cent quatre-vingts révisions à quatre ou cinq instructions chacune et précharge une vingtaine de
 liens, sur des processus de l'API que le calcul Python sature avant PostgreSQL. `GET
 …/subprojects`, relevé à 60,3 s, fait 8 ms dans le noyau : il attendait.
+
+US-5380/L1 (2026-12-29), les outils. `portfolio.view` ouvre la liste avec
+`?states=in_progress,pricing` : « offre remise » n'est pas un état du contrat, mais une vie du tirage
+(`reference_projects.py`), une offre marquée, à l'état `pricing`. Sur le jeu de référence, la mesure
+refuse moins de trois cents projets listés (`portfolio.projects`). PostgreSQL de la plateforme de
+service : `shared_buffers` 512 Mo, `work_mem` 16 Mo, `effective_cache_size` 4 Go (guide,
+« Commandes ») ; L2 compare à la mesure 0.4.0, prise à 128 Mo et 4 Mo.
 
 **Hors périmètre.** Corriger le service : les US suivantes, et celles que la reprise ajoutera.
 

@@ -3826,7 +3826,18 @@ service-reference-restore`: the archive of `make service-reference-backup`, neve
 here — without it, the measure stops and says so; `MEASURE_FROM=witness` loads the witness afresh, as
 `make measure` does, for a trial), asks again for the link of the first administrator — the archive
 holds an administrator who set no password —, then measures on PRJ-001, under the load of fifty
-users, each screen operation of table 15 the service serves. The restored set holds a hundred and
+users, each screen operation of table 15 the service serves. The portfolio view is opened
+asking for the states of the three hundred projects, the offers in pricing, marked or not, and the
+projects in progress (`?states=in_progress,pricing`, `portfolio-screen.ts`), not only the projects
+in progress the server retains by default, cold, hot and under the load (US-5380, #5223); the report
+carries the number of projects listed (`portfolio.projects`), and on the reference set the measure
+stops, before the load, under three hundred; on the witness, a trial, the number is only said. The
+PostgreSQL of the service platform, on which every measure is taken, is set by its Compose file:
+`shared_buffers` at 512 MB, `work_mem` at 16 MB, `effective_cache_size` at 4 GB, the value of the
+image, written so that the measure says it. Modest values: the same platform serves the paths
+against the service on the machines of the chain and several slots of a workstation at once. This is
+not the sizing of the production, whose Compose file does not take it; a duration measured before
+this setting was taken with `shared_buffers` at 128 MB and `work_mem` at 4 MB. The restored set holds a hundred and
 eighty marked revisions of PRJ-001: the current revision is no longer the witness's, the preparation
 reads it (`listRevisions`, `measuredRevision` of `steps.ts`) and the grids, the load and the export
 open on it. The preparation, outside the measure, makes fifty-one
