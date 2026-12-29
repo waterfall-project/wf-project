@@ -1999,3 +1999,30 @@ plus sa borne sous la charge, **afin que** la file ne rejette pas un lot sans d�
 lot relit son remède d'abord.
 
 **Hors périmètre.** Les autres tests de garde, sauf si le même remède d'une ligne y vaut.
+
+---
+
+## US-5840 — Le défilement vers une tâche, dans la mesure, a la borne des autres attentes et dit pourquoi il échoue
+
+- **statut** : à faire
+- **exigences** : aucune — #7698
+- **opérations** : aucune
+- **issue** : #7700
+
+**En tant que** développeur, **je veux** que le parcours de mesure à vingt-cinq utilisateurs
+n'échoue plus sur un défilement borné à 5 s, ou dise pourquoi il échoue, **afin de** prendre la
+mesure de départ du profil standard.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7698, décision de l'auteur du 2026-12-29) : dans la mesure, le défilement qui
+  précède un geste a la borne des autres attentes de préparation (40 s).
+- propre à l'US : un défilement qui échoue dit au journal la ligne visée et les lignes rendues, et
+  la trace du navigateur en échec est gardée.
+
+**Notes de réalisation.** `make measure MEASURE_SET=standard` est sorti en erreur deux fois sur
+deux à vingt-cinq utilisateurs le 2026-12-29 (US-5720/L4) ; la cause du dépassement n'est pas
+établie. US-5720/L4 en dépend et rejoue le parcours seul ; si la grille ne rend pas la ligne, c'est
+un défaut du produit, qui revient au tri. L'attente précède le geste, hors des durées mesurées.
+
+**Hors périmètre.** Prendre la mesure. Chercher la cause du dépassement.
