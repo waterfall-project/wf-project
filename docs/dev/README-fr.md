@@ -6235,7 +6235,8 @@ projet ne porte fait échouer la préparation, après le chargement du jeu. Le l
 est le premier du projet dont les nœuds portent le texte cherché (« revue ») ; sur PRJ-001 sans
 `MEASURE_SET` ni `PROJECT`, « Lot 1 » comme auparavant. Les navigateurs y ont une fenêtre de 1366 × 900, que le rapport dit (`window`), et non de
 1366 × 768 : sur DA.2511, les cartes du reste à engager repoussent les totaux de sa grille sous les
-768 points, qui ne serait jamais utilisable. Le rapport dit le jeu (`set`) et le projet
+768 points, qui ne serait jamais utilisable — un défaut du produit que cette fenêtre contourne
+(#7692). Le rapport dit le jeu (`set`) et le projet
 de chaque utilisateur (`projects`), qu'un rapport du témoin ne porte pas : `make measure-reference`
 refuse un rapport qui les porte.
 

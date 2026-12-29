@@ -19,6 +19,7 @@ export const MEASURE_WINDOW = { width: 1366, height: 768 } as const;
  * The window of a run that names a set or a project (`projects.ts`, US-5720): as wide, and higher.
  * On the project of the targets, DA.2511, the cards of the remaining to commit push the totals of
  * its grid past the 768 points of the witness — they ended at 808 —, and the grid was never usable
- * as the measure defines it (`usable.ts`). The report says the window it was taken in.
+ * as the measure defines it (`usable.ts`). The window works around a fault of the product, followed
+ * by #7692. The report says the window it was taken in.
  */
 export const PROJECT_WINDOW = { width: 1366, height: 900 } as const;

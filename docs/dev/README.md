@@ -6156,7 +6156,8 @@ bears fails the preparation, once the set is loaded. The lot the estimate is fil
 first of the project whose nodes hold the text searched (« revue »); on PRJ-001 without
 `MEASURE_SET` nor `PROJECT`, « Lot 1 » as before. Its browsers have a window of 1366 × 900, which the report says (`window`), rather than
 1366 × 768: on DA.2511, the cards of the remaining to commit push the totals of its grid below the
-768 points, and it would never be usable. The report says the set (`set`) and the project of
+768 points, and it would never be usable — a fault of the product this window works around
+(#7692). The report says the set (`set`) and the project of
 each user (`projects`), which a report of the witness does not carry: `make measure-reference`
 refuses a report that carries them.
 

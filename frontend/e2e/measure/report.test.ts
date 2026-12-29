@@ -27,6 +27,7 @@ import {
   type PartialRun,
   partsOf,
   reportedLevels,
+  type Sample,
   screenOf,
   statisticOf,
   stepReports,
@@ -736,6 +737,29 @@ describe("a measure that fails once every level is measured", () => {
     expect(statisticOf([usable], true)).toMatchObject({ median: 105, worst: 200, p95: 190 });
     expect(statisticOf([usable])).not.toHaveProperty("p95");
     expect(statisticOf([], true)).toMatchObject({ p95: 0 });
+  });
+
+  it("gives the 95th percentile of each gesture in the report of a step only when asked [US-5720]", () => {
+    const samples: Sample[] = Array.from({ length: 20 }, (_, index) => ({
+      step: "open",
+      pass: 0,
+      parts: {
+        usable: (index + 1) * 10,
+        api: 0,
+        next: 0,
+        browser: 0,
+        bytes: 0,
+        unweighed: 0,
+        apiRequests: index + 1,
+        apiRequestsUntilSettled: index + 21,
+      },
+    }));
+    const asked = stepReports(["open"], samples, 1, true).open;
+    expect(asked?.usable_ms.p95).toBe(190);
+    expect(asked?.api_requests_until_settled?.p95).toBe(39);
+    const plain = stepReports(["open"], samples, 1).open;
+    expect(plain?.usable_ms).not.toHaveProperty("p95");
+    expect(plain?.api_requests_until_settled).not.toHaveProperty("p95");
   });
 
   it("names the projects measured in the causes of a failure [US-5720]", () => {

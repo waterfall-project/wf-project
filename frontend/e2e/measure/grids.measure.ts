@@ -50,15 +50,8 @@ import { dirname } from "node:path";
 import { type APIRequestContext, type Browser, expect, test } from "@playwright/test";
 
 import { ESTIMATE_SEARCH } from "../../bench/screens";
-import {
-  API,
-  frontToken,
-  frontTokens,
-  type LocalPerson,
-  REALM,
-  resetGridPreferences,
-} from "../service/realm";
-import { administratorReady, contributorsOf, measureUsers } from "./accounts";
+import { API, frontTokens, type LocalPerson, REALM, resetGridPreferences } from "../service/realm";
+import { administratorReady, contributorsOf, measureUsers, renewedToken } from "./accounts";
 import { apiAnswered, clockOffset } from "./api-log";
 import { one, userLevels } from "./levels";
 import { probedPass, probeGetMe, renewedBearer, renewedTokens } from "./probe";
@@ -139,13 +132,11 @@ function crowding(users: number): number {
 }
 
 /** The API as an account reads it, by its token. */
-async function readingAs(
-  browser: Browser,
-  calls: APIRequestContext,
-  person: LocalPerson,
-): Promise<Read> {
-  const headers = { Authorization: `Bearer ${await frontToken(browser, person)}` };
+function readingAs(browser: Browser, calls: APIRequestContext, person: LocalPerson): Read {
+  const token = renewedToken(browser, person);
   return async <T>(path: string): Promise<T> => {
+    // Asked at each reading: one token would not outlive the reads of a slow host's clones.
+    const headers = { Authorization: `Bearer ${await token()}` };
     const answer = await calls.get(`${API}${path}`, { headers });
     expect(answer.status(), `GET ${path}`).toBe(200);
     return (await answer.json()) as T;
@@ -166,7 +157,7 @@ async function placed(
   if (first === undefined) {
     throw new Error("no user to play the journey");
   }
-  const read = await readingAs(browser, calls, first);
+  const read = readingAs(browser, calls, first);
   const places = new Map<string, Place>();
   for (const code of new Set(codes)) {
     const place = await placeOf(read, code, ESTIMATE_SEARCH);
