@@ -7,7 +7,7 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 
-import { finishInPage, readInPage } from "./focus-probe";
+import { finishInPage, finishWalk, readInPage, readWalk, startWalk } from "./focus-probe";
 import { BATCH, faults, lost, NO_FAULTS, walkByTab } from "./tab-walk";
 
 /** A page of its own, written in the window of the harness. */
@@ -300,11 +300,27 @@ test("finds no fault with an element the page uncovers by the second frame after
   expect(faults(walk)).toEqual(NO_FAULTS);
 });
 
+/**
+ * The script that runs `then` a frame after a look of the probe at the element of this id while it
+ * has the focus, which the page hears by what the probe asks it: whenever the next press comes,
+ * the wait is under way.
+ */
+const onLook = (id: string, then: string) =>
+  `<script>
+     {
+       const looked = document.getElementById("${id}");
+       looked.checkVisibility = (options) => {
+         if (document.activeElement === looked) {
+           requestAnimationFrame(() => { ${then} });
+         }
+         return Element.prototype.checkVisibility.call(looked, options);
+       };
+     }
+   </script>`;
+
 test("says what it first saw of an element at fault that passes the focus on before the page is rendered, and reads the one it passed it to [US-5820]", async ({
   page,
 }) => {
-  // The focus is passed on a frame after the first look of the probe at the element, which the
-  // page hears by what the probe asks it: whenever the next press comes, the wait is under way.
   await write(
     page,
     `<style>
@@ -313,15 +329,7 @@ test("says what it first saw of an element at fault that passes the focus on bef
      </style>
      <button>Avant</button><button id="passing">Passe</button><button id="next">Suivant</button>
      <button>Fin</button>
-     <script>
-       const passing = document.getElementById("passing");
-       passing.checkVisibility = (options) => {
-         if (document.activeElement === passing) {
-           requestAnimationFrame(() => document.getElementById("next").focus());
-         }
-         return Element.prototype.checkVisibility.call(passing, options);
-       };
-     </script>`,
+     ${onLook("passing", 'document.getElementById("next").focus();')}`,
   );
   const walk = await walkByTab(page);
   expect(walk.reached).toEqual([
@@ -331,6 +339,127 @@ test("says what it first saw of an element at fault that passes the focus on bef
     "button « Fin »",
   ]);
   expect(faults(walk)).toEqual({ ...NO_FAULTS, unmarked: ["button « Passe »"] });
+});
+
+test("says an element of a dialog removed while it is waited for at fault, not outside the dialog [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>
+       button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+       #leaving:focus-visible { outline: none; }
+     </style>
+     <div role="dialog" aria-label="Boîte">
+       <button>Un</button><button id="leaving">Passe</button><button>Trois</button>
+     </div>
+     ${onLook("leaving", "looked.remove();")}`,
+  );
+  const walk = await walkByTab(page, page.getByRole("dialog"));
+  expect(walk.reached).toEqual(["button « Un »", "button « Passe »", "button « Trois »"]);
+  expect(faults(walk)).toEqual({ ...NO_FAULTS, unmarked: ["button « Passe »"] });
+});
+
+test("judges an element the page takes the focus from after the second frame as it is rendered then, and swallows whole the press that went down during the wait [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>
+       button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+       #late:focus-visible { outline: none; }
+       #late.drawn:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+     </style>
+     <button id="late">Tard</button><button id="next">Suivant</button>
+     ${onLook(
+       "late",
+       `looked.classList.add("drawn");
+        requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("next").focus()));`,
+     )}`,
+  );
+  await startWalk(page);
+  await page.keyboard.press("Tab");
+  await page.keyboard.down("Tab");
+  await expect(page.getByRole("button", { name: "Suivant" })).toBeFocused();
+  await page.keyboard.up("Tab");
+  const { focuses, swallowed } = await readWalk(page);
+  expect(focuses).toMatchObject([{ said: "button « Tard »", marked: true }]);
+  expect(swallowed).toBe(1);
+  await finishWalk(page, focuses.length);
+});
+
+// The page takes the focus from an element at fault and gives it to one the walk read already.
+for (const { title, then, reached, trapped } of [
+  {
+    title: "takes for no trap an element removed that gives the focus back to one already reached",
+    then: 'looked.remove(); document.getElementById("middle").focus();',
+    reached: ["button « Avant »", "button « Milieu »", "button « Passe »", "button « Fin »"],
+    trapped: undefined,
+  },
+  {
+    title: "ends the walk when the element at fault gives the focus back to the first one",
+    then: 'looked.remove(); document.getElementById("first").focus();',
+    reached: ["button « Avant »", "button « Milieu »", "button « Passe »"],
+    trapped: undefined,
+  },
+  {
+    title: "still says the trap of an element at fault that gives the focus back each time",
+    then: 'document.getElementById("middle").focus();',
+    reached: ["button « Avant »", "button « Milieu »", "button « Passe »"],
+    trapped: "button « Passe »",
+  },
+]) {
+  test(`${title} [US-5820]`, async ({ page }) => {
+    await write(
+      page,
+      `<style>
+         button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+         #passing:focus-visible { outline: none; }
+       </style>
+       <button id="first">Avant</button><button id="middle">Milieu</button>
+       <button id="passing">Passe</button><button>Fin</button>
+       ${onLook("passing", then)}`,
+    );
+    const walk = await walkByTab(page);
+    expect(walk.reached).toEqual(reached);
+    expect(walk.unmarked).toEqual(["button « Passe »"]);
+    expect(walk.trapped).toBe(trapped);
+  });
+}
+
+test("waits eight times at most for one press: a page that hands the focus to a new element at fault each time is read as it is [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>button { outline: none; }</style><button id="born">Née</button>
+     <script>
+       let born = 0;
+       const passOn = (button) => {
+         let passed = false;
+         button.checkVisibility = (options) => {
+           if (!passed && born < 40 && document.activeElement === button) {
+             passed = true;
+             requestAnimationFrame(() => {
+               born += 1;
+               const next = document.createElement("button");
+               next.textContent = "Née " + born;
+               passOn(next);
+               button.after(next);
+               next.focus();
+             });
+           }
+           return Element.prototype.checkVisibility.call(button, options);
+         };
+       };
+       passOn(document.getElementById("born"));
+     </script>`,
+  );
+  await startWalk(page);
+  await page.keyboard.press("Tab");
+  const { focuses } = await readWalk(page);
+  expect(focuses).toHaveLength(9);
+  await finishWalk(page, focuses.length);
 });
 
 test("waits for an element born during the walk that shows no indicator yet, before it keeps its look to judge it once left [US-5820]", async ({

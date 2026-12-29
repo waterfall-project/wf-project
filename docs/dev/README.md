@@ -6217,12 +6217,16 @@ the two widths:
   nor counted in what Tab did not reach. The count of reached elements and of traps stays on the
   test's side. A fault is said only of a page rendered since the focus came: an element found at
   fault is judged again two frames later, the Tabs swallowed meanwhile so that it keeps the focus,
-  and what is wrong then is said. Should the page take the focus from it first — moved, the element
-  removed or hidden —, what was first seen is said, and what has the focus instead is read next. An
-  element born during the walk, whose indicator is judged once it is left, waits too when no part of
-  it shows any. The scroll a focus brings is told to the page only at the next frame (`scroll`), and
-  the total row of a grid of free height, placed again at that moment, covered the first row until
-  then when the loaded workstation delayed the frame, which the user never sees (#7676). The tests
+  and what is wrong then, at the second frame, is said. Should the page take the focus from it first
+  — moved, the element removed or hidden —, what was first seen is said, and what has the focus
+  instead is read then; an element the walk had read already, the first aside, is not read again —
+  the page gave the focus back to it, no Tab led there —, and the element left remains a trap should
+  Tab bring it again. An element born during the walk, whose indicator is judged once it is left,
+  waits too when no part of it shows any. A press waits eight times at most: past that, a page that
+  hands the focus to a new element at fault each time is read as it is. The scroll a focus brings is
+  told to the page only at the next frame (`scroll`), and the total row of a grid of free height,
+  placed again at that moment, covered the first row until then when the loaded workstation delayed
+  the frame, which the user never sees (#7676). The tests
   that walk by Tab — the screen, and what a gesture opens —, and they alone, keep their trace
   without DOM snapshots (`withoutSnapshots`): a snapshot per key weighed more than the walk itself
   under load (#1540), and its faults are read in its findings. `test.use({ trace })` does not apply
