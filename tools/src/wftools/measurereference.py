@@ -46,6 +46,8 @@ def _opening_steps(journey: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def assemble(core: dict[str, Any], journey: dict[str, Any], commit: str) -> dict[str, Any]:
     """Return the reference of the two reports, the commit measured and the target of the API."""
+    if "partial" in journey:
+        _refuse("the report of make measure is partial, its measure failed: it is no reference")
     steps = _opening_steps(journey)
     try:
         targets = {grid: api_target(step) for grid, step in steps.items()}

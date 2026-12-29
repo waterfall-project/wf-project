@@ -466,7 +466,8 @@ export async function givenBack(
       }
     } else if (inserted) {
       console.log(
-        `The duration of « ${target.label} » is not given back: it was not read before the insertion`,
+        `The duration of « ${target.label} » is not given back: ` +
+          "it was not read before the insertion",
       );
       kept.push(target.label);
     }

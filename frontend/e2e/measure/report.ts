@@ -597,6 +597,64 @@ export interface MeasureReport {
   /** How far the clock of the API was found ahead of the workstation's, in milliseconds. */
   readonly clock_offset_ms: number;
   readonly levels: readonly LevelReport[];
+  /** Present when the measure failed on the way: `levels` are those measured before it did. */
+  readonly partial?: PartialRun;
+}
+
+/** What a report of a measure that failed on the way says of what it lacks. */
+export interface PartialRun {
+  /** The numbers of users of the levels the run was asked. */
+  readonly levels_asked: readonly number[];
+  /** The message of the error the measure failed with. */
+  readonly error: string;
+}
+
+/**
+ * Where the report said partial is written, beside the whole one, which it must not overwrite:
+ * `measure.partial.json` for `measure.json`.
+ */
+export function partialReportPath(report: string): string {
+  return `${report.replace(/\.json$/, "")}.partial.json`;
+}
+
+/** The line of the log of the run that says a report partial. */
+export function partialNotice({ partial, levels }: MeasureReport): string | undefined {
+  if (partial === undefined) {
+    return undefined;
+  }
+  const measured = levels.map(({ users }) => String(users)).join(", ");
+  return (
+    `PARTIAL REPORT, not a reference: of the levels of ${partial.levels_asked.join(", ")} ` +
+    `user(s), measured: ${measured === "" ? "none" : measured}; the measure failed: ` +
+    partial.error
+  );
+}
+
+/**
+ * Play each level asked in turn, then `write` their report. When a level fails, `write` the levels
+ * already measured, said partial, and fail with its error, even if that writing fails too.
+ */
+export async function reportedLevels(
+  asked: readonly number[],
+  play: (users: number) => Promise<LevelReport>,
+  write: (levels: readonly LevelReport[], partial?: PartialRun) => void,
+): Promise<readonly LevelReport[]> {
+  const levels: LevelReport[] = [];
+  try {
+    for (const users of asked) {
+      levels.push(await play(users));
+    }
+  } catch (error) {
+    try {
+      const message = error instanceof Error ? error.message : String(error);
+      write(levels, { levels_asked: asked, error: message });
+    } catch (unwritten) {
+      console.log(`The partial report could not be written: ${String(unwritten)}`);
+    }
+    throw error;
+  }
+  write(levels);
+  return levels;
 }
 
 /** The durations of `getMe` at the API within a span, whoever asked: `GET /api/v1/me`. */
