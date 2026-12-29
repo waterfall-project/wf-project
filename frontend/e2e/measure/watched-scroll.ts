@@ -9,6 +9,11 @@
  * is started only for a scroll already slower than the bound of the paths, thrown away if the
  * scroll ends, written under `frontend/.e2e/`, which no run empties, if it fails. Nothing of the
  * diagnosis replaces the error of the scroll.
+ *
+ * So a scroll that fails in less than `SLOW` keeps no trace: only one recorded from the start of
+ * every scroll would hold it, and it would weigh on the measure. A trace recording may weigh on the
+ * durations of the other users, who play in the same process: the log says when one starts, and how
+ * long the scroll took if it then ends.
  */
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
@@ -41,11 +46,13 @@ export function nameUser(context: BrowserContext, name: string): void {
 /** Scroll a grid until the row at a position is rendered and in view, and give that row. */
 export async function scrollToPosition(grid: Locator, position: number): Promise<Locator> {
   const context = grid.page().context();
+  const user = users.get(context) ?? "unnamed";
+  const scroll = `scroll to position ${String(position)}`;
+  const from = Date.now();
   let tracing: Promise<boolean> | undefined;
   const slow = setTimeout(() => {
-    tracing = attempted("the trace is not started", () =>
-      context.tracing.start({ screenshots: true, snapshots: true }),
-    );
+    console.log(`Recording a trace of the ${scroll} for the user ${user}, slow to end`);
+    tracing = started(context);
   }, SLOW);
   let failed = false;
   try {
@@ -53,11 +60,7 @@ export async function scrollToPosition(grid: Locator, position: number): Promise
   } catch (error) {
     failed = true;
     clearTimeout(slow);
-    const user = users.get(context) ?? "unnamed";
-    console.log(
-      `The scroll to position ${String(position)} failed for the user ${user}: ` +
-        (await shownOf(grid, position)),
-    );
+    console.log(`The ${scroll} failed for the user ${user}: ${await shownOf(grid, position)}`);
     if ((await tracing) === true) {
       const path = join(TRACES, traceName(user, position));
       if (await attempted("the trace is not kept", () => context.tracing.stop({ path }))) {
@@ -69,10 +72,33 @@ export async function scrollToPosition(grid: Locator, position: number): Promise
     throw error;
   } finally {
     clearTimeout(slow);
-    if (!failed && (await tracing) === true) {
-      await attempted("the trace is not thrown away", () => context.tracing.stop());
+    if (!failed && tracing !== undefined) {
+      const seconds = ((Date.now() - from) / 1000).toFixed(1);
+      console.log(`The ${scroll} for the user ${user} ended after ${seconds} s`);
+      if (await tracing) {
+        await attempted("the trace is not thrown away", () => context.tracing.stop());
+      }
     }
   }
+}
+
+/** Whether the trace of a context starts within the bound of the diagnosis. */
+async function started(context: BrowserContext): Promise<boolean> {
+  const start = context.tracing.start({ screenshots: true, snapshots: true });
+  const inTime = await attempted("the trace is not started", () => start);
+  if (!inTime) {
+    // Started past the bound, it would record until the context ends and keep the next ones from
+    // starting: stopped as soon as it answers. A start that fails is already said.
+    start
+      .then(
+        () => context.tracing.stop(),
+        () => undefined,
+      )
+      .catch((error: unknown) => {
+        console.log(`the late trace is not stopped: ${String(error)}`);
+      });
+  }
+  return inTime;
 }
 
 /** A name of its own for the trace of a failure. */

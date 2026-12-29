@@ -46,7 +46,7 @@ function rowOf(position: number, top: number) {
 /** A grid that renders the rows given, in a box 100 to 600 high, and its context. */
 function gridOf(rows: readonly ReturnType<typeof rowOf>[]) {
   const tracing = {
-    start: vi.fn(() => Promise.resolve()),
+    start: vi.fn<(options: object) => Promise<void>>(() => Promise.resolve()),
     stop: vi.fn<(options?: { path: string }) => Promise<void>>(() => Promise.resolve()),
   };
   const context = { tracing } as unknown as BrowserContext;
@@ -114,6 +114,7 @@ describe("the bound of the scroll before a gesture of the measure", () => {
     await done;
     expect(tracing.start).not.toHaveBeenCalled();
     expect(tracing.stop).not.toHaveBeenCalled();
+    expect(logged()).toBe("");
   });
 
   it("throws away the trace of a slow scroll that ends [US-5840]", async () => {
@@ -122,15 +123,54 @@ describe("the bound of the scroll before a gesture of the measure", () => {
     const done = scrollToPosition(grid, 42);
     await vi.runAllTimersAsync();
     await done;
-    expect(tracing.start).toHaveBeenCalledTimes(1);
+    expect(tracing.start.mock.calls).toEqual([[{ screenshots: true, snapshots: true }]]);
     expect(tracing.stop.mock.calls).toEqual([[]]);
+  });
+
+  it("says that a trace is recorded, then how long the slow scroll took [US-5840]", async () => {
+    ending(SLOW + 2_300);
+    const done = scrollToPosition(gridOf([]).grid, 42);
+    await vi.advanceTimersByTimeAsync(SLOW);
+    expect(logged()).toBe(
+      "Recording a trace of the scroll to position 42 for the user user-7@waterfall.test, " +
+        "slow to end",
+    );
+    await vi.runAllTimersAsync();
+    await done;
+    expect(logged()).toContain(
+      "The scroll to position 42 for the user user-7@waterfall.test ended after 7.3 s",
+    );
+  });
+
+  it("stops a trace that starts past the bound of the diagnosis [US-5840]", async () => {
+    ending(SLOW + 1);
+    const { grid, tracing } = gridOf([]);
+    tracing.start.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 15_000)));
+    const done = scrollToPosition(grid, 42);
+    await vi.advanceTimersByTimeAsync(SLOW + 14_999);
+    await done;
+    expect(logged()).toContain("the trace is not started: Error: no answer within 10 s");
+    expect(tracing.stop).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(tracing.stop.mock.calls).toEqual([[]]);
+  });
+
+  it("stops no trace that did not start [US-5840]", async () => {
+    ending(SLOW + 1);
+    const { grid, tracing } = gridOf([]);
+    tracing.start.mockRejectedValue(new Error("already started"));
+    const done = scrollToPosition(grid, 42);
+    await vi.runAllTimersAsync();
+    await done;
+    expect(logged()).toContain("the trace is not started: Error: already started");
+    expect(tracing.stop).not.toHaveBeenCalled();
   });
 });
 
 describe("a scroll of the measure that fails", () => {
-  /** The scroll to position 42 of a grid, failed after its bound. */
-  async function failing(grid: Locator) {
-    ending(LOADED, FAILURE);
+  /** The scroll to position 42 of a grid, failed after `milliseconds`, its bound by default. */
+  async function failing(grid: Locator, milliseconds = LOADED) {
+    ending(milliseconds, FAILURE);
     const done = expect(scrollToPosition(grid, 42)).rejects.toBe(FAILURE);
     await vi.runAllTimersAsync();
     await done;
@@ -164,5 +204,31 @@ describe("a scroll of the measure that fails", () => {
     await failing(grid);
     expect(logged()).toContain("the grid is not read: Error: page closed");
     expect(logged()).toContain("the trace is not kept: Error: disk full");
+  });
+
+  it("keeps the error of the scroll when the diagnosis never answers [US-5840]", async () => {
+    const { grid, tracing } = gridOf([]);
+    tracing.stop.mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(grid, "evaluate").mockReturnValue(new Promise(() => undefined));
+    await failing(grid);
+    expect(logged()).toContain("the grid is not read: Error: no answer within 10 s");
+    expect(logged()).toContain("the trace is not kept: Error: no answer within 10 s");
+    expect(logged()).not.toContain("The trace of that scroll");
+  });
+
+  it("says that no trace is recorded of a scroll that fails at once [US-5840]", async () => {
+    const { grid, tracing } = gridOf([]);
+    await failing(grid, SLOW - 1);
+    expect(tracing.start).not.toHaveBeenCalled();
+    expect(tracing.stop).not.toHaveBeenCalled();
+    expect(logged()).toContain("No trace of that scroll was recorded");
+  });
+
+  it("says that no trace is recorded when it does not start [US-5840]", async () => {
+    const { grid, tracing } = gridOf([]);
+    tracing.start.mockRejectedValue(new Error("already started"));
+    await failing(grid);
+    expect(logged()).toContain("No trace of that scroll was recorded");
+    expect(tracing.stop).not.toHaveBeenCalled();
   });
 });
