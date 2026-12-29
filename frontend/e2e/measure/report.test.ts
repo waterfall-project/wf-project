@@ -3,7 +3,7 @@
 /**
  * The arithmetic of the measure of the journey of the grids against the service (US-2210): a tool
  * of the repository, which covers no requirement of its own and cites none; the report said partial
- * is a criterion of US-5470.
+ * is a criterion of US-5470, the report said failed one of US-5810.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,10 @@ import {
   apiRequests,
   brokenSteps,
   covered,
+  type FailedRun,
   failedRequest,
+  failureNotice,
+  finalFailures,
   getMeDurations,
   getMeReport,
   type LevelReport,
@@ -600,6 +603,9 @@ describe("reportedLevels", () => {
     get_me: getMeReport({ api: [], roundTrip: [], lost: 0 }),
   });
 
+  /** The causes of a measure that succeeds: none. */
+  const none = () => [];
+
   /** What `write` was given, a call after the other. */
   function writing() {
     const written: { users: number[]; partial: PartialRun | undefined }[] = [];
@@ -611,7 +617,7 @@ describe("reportedLevels", () => {
 
   it("writes every level, partial in nothing, when all are played [US-5470]", async () => {
     const { written, write } = writing();
-    await reportedLevels([1, 4], (users) => Promise.resolve(level(users)), write);
+    await reportedLevels([1, 4], (users) => Promise.resolve(level(users)), write, none);
     expect(written).toEqual([{ users: [1, 4], partial: undefined }]);
   });
 
@@ -620,7 +626,7 @@ describe("reportedLevels", () => {
     const broken = new Error("getMe answered 401");
     const play = (users: number) =>
       users === 4 ? Promise.reject(broken) : Promise.resolve(level(users));
-    await expect(reportedLevels([1, 4, 8], play, write)).rejects.toBe(broken);
+    await expect(reportedLevels([1, 4, 8], play, write, none)).rejects.toBe(broken);
     expect(written).toEqual([
       { users: [1], partial: { levels_asked: [1, 4, 8], error: "getMe answered 401" } },
     ]);
@@ -636,6 +642,7 @@ describe("reportedLevels", () => {
         () => {
           throw new Error("disk full");
         },
+        none,
       ),
     ).rejects.toBe(broken);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("disk full"));
@@ -665,5 +672,100 @@ describe("reportedLevels", () => {
         "the measure failed: boom",
     );
     expect(partialNotice({ ...whole, levels: [], partial })).toContain("measured: none");
+  });
+});
+
+describe("a measure that fails once every level is measured", () => {
+  /** A level of some users, whose step `open` some did not complete. */
+  const level = (users: number, incomplete = 0): LevelReport => ({
+    users,
+    steps: stepReports(
+      ["open"],
+      Array.from({ length: incomplete }, () => ({ step: "open", pass: 0, parts: undefined })),
+      1,
+    ),
+    get_me: getMeReport({ api: [], roundTrip: [], lost: 0 }),
+  });
+
+  /** Measure the levels 1 and 4, keeping what is written of them. */
+  function measured(left: readonly string[], changed: readonly string[], incomplete = 0) {
+    const written: { users: number[]; partial?: PartialRun; failure?: FailedRun }[] = [];
+    const run = reportedLevels(
+      [1, 4],
+      (users) => Promise.resolve(level(users, users === 1 ? incomplete : 0)),
+      (levels, partial, failure) => {
+        written.push({
+          users: levels.map(({ users }) => users),
+          ...(partial === undefined ? {} : { partial }),
+          ...(failure === undefined ? {} : { failure }),
+        });
+      },
+      (levels) => finalFailures(levels, left, changed),
+    );
+    return { written, run };
+  }
+
+  const LEFT =
+    "Tasks the journey created are left in PRJ-001, or not found to be deleted: T-1, T-2";
+  const CHANGED = "Tasks of PRJ-001 have not their duration back: T-3";
+  const BROKEN = "The journey no longer works: a user alone did not reach the end of open";
+
+  it.each([
+    ["a task the journey left", ["T-1", "T-2"], [], 0, LEFT],
+    ["a duration not given back", [], ["T-3"], 0, CHANGED],
+    ["a step a user alone did not complete", [], [], 1, BROKEN],
+  ])(
+    "writes the whole report said failed for %s, then fails with its cause [US-5810]",
+    async (_, left, changed, incomplete, error) => {
+      const { written, run } = measured(left, changed, incomplete);
+      await expect(run).rejects.toThrow(new Error(error));
+      expect(written).toEqual([{ users: [1, 4], failure: { error } }]);
+    },
+  );
+
+  it("says every cause, in the report as in its error [US-5810]", async () => {
+    const { written, run } = measured(["T-1", "T-2"], ["T-3"], 1);
+    const error = `${LEFT}; ${CHANGED}; ${BROKEN}`;
+    await expect(run).rejects.toThrow(new Error(error));
+    expect(written).toEqual([{ users: [1, 4], failure: { error } }]);
+  });
+
+  it("writes a report without failure for a measure that succeeds [US-5810]", async () => {
+    const { written, run } = measured([], []);
+    await expect(run).resolves.toHaveLength(2);
+    expect(written).toEqual([{ users: [1, 4] }]);
+  });
+
+  it("fails with its cause even when its report cannot be written [US-5810]", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    await expect(
+      reportedLevels(
+        [1],
+        (users) => Promise.resolve(level(users)),
+        () => {
+          throw new Error("disk full");
+        },
+        (levels) => finalFailures(levels, [], ["T-3"]),
+      ),
+    ).rejects.toThrow(new Error(CHANGED));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("disk full"));
+    log.mockRestore();
+  });
+
+  it("says a failed report in the log, and nothing of a sound one [US-5810]", () => {
+    const sound: MeasureReport = {
+      measure: "grids-against-the-service",
+      version: 1,
+      taken_at: "2026-12-29T10:00:00.000Z",
+      project: "p",
+      revision: "r",
+      passes: 5,
+      clock_offset_ms: 0,
+      levels: [level(1)],
+    };
+    expect(failureNotice(sound)).toBeUndefined();
+    expect(failureNotice({ ...sound, failure: { error: CHANGED } })).toBe(
+      `FAILED REPORT, not a reference: the measure failed: ${CHANGED}`,
+    );
   });
 });
