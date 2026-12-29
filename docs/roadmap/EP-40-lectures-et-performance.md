@@ -95,7 +95,11 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   EPIC que l'auteur désignera (décision de l'auteur du 2026-12-28) ;
 - #7655, un refus 409 qui nomme la condition sans dire d'ouvrir la révision, écart à
   `WF-IHM-0090-A` : reporté à un EPIC du front que l'auteur désignera (décision de l'auteur du 2026-12-29) ;
-- #7663 et #7664, deux instabilités de la chaîne vues une fois : surveillées (décision de l'auteur du 2026-12-29).
+- #7663 et #7664, deux instabilités de la chaîne vues une fois : surveillées (décision de l'auteur du 2026-12-29) ;
+- #7657 pour l'import : `openImport` contre un abandon ou une demande de marquage, et `applyImport`
+  contre un abandon, répondent un 503 rejouable quand les deux requêtes se croisent ; reporté à un
+  EPIC que l'auteur désignera, la sonde gardée dans l'issue — seul `updateRisk` est corrigé ici
+  (décision de l'auteur du 2026-12-29).
 
 ## Exigences réalisées
 
@@ -203,7 +207,8 @@ au relevé brut, dont environ 0,7 s — l'écriture part 0,6 à 0,8 s après la 
 1,6 s.
 
 Au profil d'usage standard — vingt-cinq utilisateurs, chacun sur son projet, une cinquantaine de
-projets en base, vingt à trente risques par projet (auteur, 2026-12-26) —, le 95ᵉ centile de
+projets en base, seize à dix-neuf risques par projet, ceux du jeu de démonstration (auteur,
+2026-12-26 ; #7673, décision de l'auteur du 2026-12-29) —, le 95ᵉ centile de
 chaque geste reste sous le double de sa cible.
 
 ## Définition de fini
@@ -743,7 +748,7 @@ modifie le contrat.
 |---|---|
 | Fin de la saturation, objectifs restants documentés (auteur, 2026-12-23) | tenir le tableau 15 sur la référence : sans borne connue, on part d'étapes non atteintes à 180 s |
 | Investigation menée hors EPIC, avant lui ; l'EPIC part des causes mesurées (auteur, 2026-12-26) — **revient sur « diagnostic d'abord » du 2026-12-23** | le diagnostic comme premier lot de l'EPIC : aucune vue de la part de chaque composant avant d'engager les lots ; la reprise du cadrage reste, après la remesure d'US-5380 |
-| Le profil d'usage standard, cible des mesures de fluidité : vingt à vingt-cinq utilisateurs, une cinquantaine de projets, un utilisateur par projet, vingt à trente risques par projet (auteur, 2026-12-26) | les seuls cinquante utilisateurs sur PRJ-001 : aucun n'y est sur son projet, et aucun geste de structure n'y est joué ; ils restent la condition de la mesure de la version |
+| Le profil d'usage standard, cible des mesures de fluidité : vingt à vingt-cinq utilisateurs, une cinquantaine de projets, un utilisateur par projet, vingt à trente risques par projet (auteur, 2026-12-26) — seize à dix-neuf, ceux du jeu de démonstration, acceptés le 2026-12-29 (#7673) | les seuls cinquante utilisateurs sur PRJ-001 : aucun n'y est sur son projet, et aucun geste de structure n'y est joué ; ils restent la condition de la mesure de la version |
 | Le paramétrage de PostgreSQL fermé comme levier d'un geste (mesure du 2026-12-27) | régler `jit`, `random_page_cost`, `work_mem` ou `plan_cache_mode` : sans effet mesurable sur une lecture ni sur une saisie |
 | Seuil écrit pour les constats « à mesurer d'abord » (auteur, 2026-12-23) | tout corriger : des interfaces partagées changées sans gain démontré ; trancher au cas par cas : un lot en question par constat |
 | Option 3 de #3168 écartée (auteur, 2026-12-23) ; non rouverte par l'investigation du 2026-12-27 | l'empreinte par nœud : une migration et une comparaison réécrite pour 0,5 à 0,9 s sur 2,8 s, sans ramener la saisie comparée sous 2 s |
@@ -788,7 +793,7 @@ modifie le contrat.
 
 ## US-5370 — Le témoin se charge dans son délai, sur le poste comme dans la file
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — le gabarit du témoin des tests du back (#4859, #5629)
 - **opérations** : aucune
 - **issue** : #7558
@@ -823,6 +828,11 @@ marquées coûte 6 à 10 ms par écriture une fois la partition brassée ; à l'
 jointure d'US-5760 ramène 265 écritures de 2,3–3,3 s à 0,2 s. Une validation par révision dans
 le chargeur est l'autre voie, non essayée. Le lot mesure la piste sur le témoin avant de la
 retenir.
+
+**Fini le 2026-12-29 (décisions de l'auteur).** Deux passages de la file chargent le gabarit sous
+la moitié du délai de 330 s : 52384196253 (160 à 252 s) et 52460128573 (129 à 248 s) ; #5629 est
+fermée. La cause expliquée en partie est acceptée, et le délai du job `back / tests` porté de 30 à
+35 minutes est validé.
 
 **La cause, établie le 2026-12-28 (US-5370/L1).** Relevés :
 `docs/measures/branches/witness-loading-cause.json`. La part établie de l'écart vient de la garde à
@@ -1525,7 +1535,9 @@ qu'un utilisateur attend et qu'une régression du front s'y voie.
   pour chacun, le rapport porte l'attente de l'utilisateur, la durée de l'écriture à l'API, celle
   de la relecture, et le nombre de requêtes adressées à l'API.
 - propre à l'US : la mesure a un mode « profil standard » — vingt-cinq utilisateurs, chacun sur
-  son projet, une cinquantaine de projets en base, vingt à trente risques par projet — ; le
+  son projet, une cinquantaine de projets en base, seize à dix-neuf risques par projet, ceux du jeu de
+  démonstration (#7673, décision de l'auteur du 2026-12-29 : vingt à trente étaient visés, l'archive
+  n'est pas refaite, et la note de la mesure de départ le dit) — ; le
   rapport y porte la médiane et le 95ᵉ centile de chaque geste, et dit le jeu mesuré.
 - propre à l'US : le jeu du profil standard est une archive, restaurée pour la mesure comme celle
   du jeu de référence : les projets du jeu de démonstration, chargés par le noyau, puis multipliés
@@ -1886,3 +1898,57 @@ garde et ce qu'elle ne garde pas.
 
 **Hors périmètre.** Masquer les montants d'une grille selon la permission.
 
+---
+
+## US-5810 — Un rapport de mesure dit l'échec de sa commande, et `make -n measure` tourne à blanc
+
+- **statut** : à faire
+- **exigences** : aucune — #7674, #7671
+- **opérations** : aucune
+- **issue** : #7679
+
+**En tant que** développeur, **je veux** qu'un rapport de `make measure` dise si la commande a
+échoué et que `make measure-reference` le refuse, **afin qu'**aucune référence ne soit prise sur
+une mesure en échec.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7674, décision de l'auteur du 2026-12-29) : un rapport de `make measure` écrit
+  avant un échec final — une tâche laissée, une durée non rendue, une étape qu'un utilisateur seul
+  n'achève pas — dit l'échec et sa cause, et `make measure-reference` refuse un rapport en échec ou
+  partiel, avec un test de chacun.
+- propre à l'US (#7671, décision de l'auteur du 2026-12-29) : `make -n measure` ne prend pas le
+  poste en exclusif.
+
+**Notes de réalisation.** Relevés par US-5470b et US-5720/L2. À fusionner avant la mesure de départ
+(US-5720/L4), qui en dépend : l'outil changé après elle, les mesures ne se comparent plus.
+
+**Hors périmètre.** Les autres cibles qui écrivent `$(exclusive) $(MAKE)` sur une même ligne :
+listées dans #7671, non corrigées.
+
+---
+
+## US-5820 — Le parcours au clavier d'accessibilité ne dit plus à tort une cellule couverte par la ligne de total
+
+- **statut** : à faire
+- **exigences** : aucune — #7676
+- **opérations** : aucune
+- **issue** : #7680
+
+**En tant que** développeur, **je veux** savoir pourquoi le parcours au clavier juge par moments
+une cellule couverte par la ligne de total, **afin que** le palier complet du front ne tombe pas
+sans défaut, ou qu'un défaut d'accessibilité soit connu.
+
+**Critères d'acceptation.**
+
+- propre à l'US (#7676, décision de l'auteur du 2026-12-29) : la cause de l'échec de
+  `frontend/e2e/accessibility.spec.ts:531` est établie par la trace et écrite dans #7676 — la
+  cellule focalisée finit découverte, ou non.
+- propre à l'US : si le jugement est pris trop tôt, l'attente du parcours est corrigée sans
+  affaiblir ce qu'il vérifie ; si la cellule reste couverte, le lot le dit dans #7676 et ne corrige
+  pas la grille.
+
+**Notes de réalisation.** Vu deux fois sur le poste le 2026-12-29, sur deux écrans (FBS-4.4.4,
+FBS-4.4.5), jamais dans la file.
+
+**Hors périmètre.** La correction de la grille, si elle est en cause : elle revient au tri.
