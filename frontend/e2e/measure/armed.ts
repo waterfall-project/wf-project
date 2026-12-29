@@ -25,6 +25,15 @@ export interface Expected {
      */
     readonly marked?: number;
   };
+  /** A row found by its label, which the gesture creates, moves or deletes. */
+  readonly row?: {
+    readonly label: string;
+    /** The depth the row has then (`aria-level`). */
+    readonly level?: number;
+    /** The row is gone from the grid, the row labelled `beside` still there. */
+    readonly gone?: boolean;
+    readonly beside?: string;
+  };
 }
 
 /** The arguments of the script that watches a grid changed in place. */
@@ -55,19 +64,28 @@ export function armUsable({ reached: reachedName, armed, expected }: Watch): voi
     column === undefined ||
     (row instanceof HTMLTableRowElement &&
       (row.cells.item(column)?.textContent ?? "").includes("Δ"));
-  const shows = (grid: Element): boolean => {
-    if (expected.query !== undefined && !window.location.search.includes(expected.query)) {
-      return false;
+  // The rows of the grid whose cell of the label reads exactly a label: written here too.
+  const labelled = (grid: Element, label: string): Element[] =>
+    [...grid.querySelectorAll("tbody tr[aria-rowindex]")].filter(
+      (row) => row.querySelector('td[data-column="label"]')?.textContent.trim() === label,
+    );
+  // Whether the row a gesture of structure acts on is as it leaves it.
+  const showsRow = (grid: Element, sought: NonNullable<Expected["row"]>): boolean => {
+    const found = labelled(grid, sought.label);
+    if (sought.gone === true) {
+      return found.length === 0 && labelled(grid, sought.beside ?? "").length > 0;
     }
-    const { cell: wanted } = expected;
-    if (wanted === undefined) {
-      // Drawn in place: the header, the totals and the first row within the height of the window —
-      // a grid sorted by a column far to the right has scrolled sideways to it, and stays so.
-      return ["thead th", "tfoot td", 'tbody tr[aria-rowindex="2"] td'].every((selector) => {
-        const box = grid.querySelector(selector)?.getBoundingClientRect();
-        return box !== undefined && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight;
-      });
-    }
+    const [one] = found;
+    return (
+      found.length === 1 &&
+      one !== undefined &&
+      grid.querySelector("input, textarea") === null &&
+      tests.inWindow(one.querySelector('td[data-column="label"]')) &&
+      (sought.level === undefined || one.getAttribute("aria-level") === String(sought.level))
+    );
+  };
+  // Whether the cell written shows what was asked.
+  const showsCell = (grid: Element, wanted: NonNullable<Expected["cell"]>): boolean => {
     const row = grid.querySelector(`tbody tr[aria-rowindex="${String(wanted.row)}"]`);
     const cell = row instanceof HTMLTableRowElement ? row.cells.item(wanted.column) : null;
     const text = cell?.textContent ?? "";
@@ -79,6 +97,24 @@ export function armUsable({ reached: reachedName, armed, expected }: Watch): voi
       (wanted.differsFrom === undefined || text !== wanted.differsFrom) &&
       marked(row, wanted.marked)
     );
+  };
+  const shows = (grid: Element): boolean => {
+    if (expected.query !== undefined && !window.location.search.includes(expected.query)) {
+      return false;
+    }
+    const { row: sought, cell: wanted } = expected;
+    if (sought !== undefined) {
+      return showsRow(grid, sought);
+    }
+    if (wanted === undefined) {
+      // Drawn in place: the header, the totals and the first row within the height of the window —
+      // a grid sorted by a column far to the right has scrolled sideways to it, and stays so.
+      return ["thead th", "tfoot td", 'tbody tr[aria-rowindex="2"] td'].every((selector) => {
+        const box = grid.querySelector(selector)?.getBoundingClientRect();
+        return box !== undefined && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight;
+      });
+    }
+    return showsCell(grid, wanted);
   };
   const frame = () => {
     if (slot[`${armed}:generation`] !== generation) {

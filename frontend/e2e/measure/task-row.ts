@@ -38,3 +38,19 @@ export async function rowOfLabel(
   }
   return row;
 }
+
+/** A text as a pattern takes it, its special characters escaped. */
+export function escaped(text: string): string {
+  return text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+}
+
+/**
+ * The rows of a grid whose cell of the label reads exactly a label, or matches a pattern, among
+ * those it renders.
+ */
+export function rowLabelled(grid: Locator, label: RegExp | string): Locator {
+  const pattern = typeof label === "string" ? new RegExp(`^\\s*${escaped(label)}\\s*$`) : label;
+  return grid
+    .locator("tbody tr[aria-rowindex]")
+    .filter({ has: grid.page().locator('td[data-column="label"]').filter({ hasText: pattern }) });
+}

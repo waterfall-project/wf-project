@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The measure of the journey of the grids against the service (US-2210, `make measure`): the
- * journey of `steps.ts` — the grids, then the same grids compared to the reference (EP-27, US-2390:
- * `STEPS` carries the steps compared too, reported at each level) — played by one, four and eight
- * users at once, each with an account of its own, five passes each, on the front built for
- * production, which reaches the API directly — no proxy of the contract between them, whose
- * checking of each answer is the harness's cost, not the users' —, on a platform whose witness was
- * loaded afresh.
+ * journey of `steps.ts` — the grids, then the same grids compared to the reference (EP-27,
+ * US-2390: `STEPS` carries the steps compared too, reported at each level) —, then the gestures of
+ * structure of `structure.ts` (US-5720), once every user has ended the journey —, played by one,
+ * four and eight users at once, each with an account of its own, five passes each, on the front
+ * built for production, which reaches the API directly — no proxy of the contract between them,
+ * whose checking of each answer is the harness's cost, not the users' —, on a platform whose
+ * witness was loaded afresh.
  *
  * The preparation makes the accounts through the operations of the contract (`accounts.ts`), and
  * signs each user in, in a browser context of its own: none of it is measured. Each level of users
@@ -27,7 +28,8 @@
  * of the bytes Next sent and of the requests the API answered; and `getMe`. The log of the run
  * writes the medians. The measure fails on no duration: only a journey that no longer works fails
  * it — an account it cannot make, a user it cannot sign in, or a step a user alone does not reach
- * the end of, which fails it once the report is written (`brokenSteps`). Under four or eight users,
+ * the end of, which fails it once the report is written (`brokenSteps`), and a task the journey
+ * created that it could not delete. Under four or eight users,
  * a step that does not reach its end is counted in the report, not failed: the load's doing.
  *
  * Not a path: it plays alone, in its project `measure-service` (`playwright.config.ts`), which no
@@ -44,11 +46,13 @@ import { apiAnswered, clockOffset } from "./api-log";
 import { one, userLevels } from "./levels";
 import { freshToken, probedPass, probeGetMe } from "./probe";
 import {
+  type ApiRequest,
   brokenSteps,
   getMeDurations,
   getMeReport,
   type LevelReport,
   type MeasureReport,
+  openingsOf,
   partsOf,
   type Sample,
   stepReports,
@@ -62,7 +66,9 @@ import {
   STEPS,
   type Target,
   targets,
+  type Timed,
 } from "./steps";
+import { structure, type Structured, STRUCTURE_STEPS } from "./structure";
 
 /** The numbers of users who play the journey at once, one level after the other. */
 const LEVELS = userLevels(process.env);
@@ -81,6 +87,44 @@ interface Member {
   readonly target: Target;
 }
 
+/** The samples of a pass of a user: the parts of each step it reached the end of. */
+function samplesOf(
+  { person, player }: Member,
+  timed: readonly Timed<string>[],
+  answered: readonly ApiRequest[],
+  pass: number,
+): Sample[] {
+  return timed.map(({ step, span, destination, conflicts }) => ({
+    step,
+    pass,
+    ...(conflicts === undefined ? {} : { conflicts }),
+    parts:
+      span === undefined
+        ? undefined
+        : partsOf(span, player.front, answered, person.id, destination),
+  }));
+}
+
+/** The tasks the gestures of structure of a pass created and could not delete. */
+function leftBehind(gestures: readonly Structured[]): string[] {
+  return gestures.flatMap(({ left }) => (left === undefined ? [] : [left]));
+}
+
+/** A line of the log of the run for each step whose weight left samples out. */
+function loggedUnweighed(users: number, samples: readonly Sample[]): void {
+  for (const step of [...STEPS, ...STRUCTURE_STEPS]) {
+    const unknown = samples.filter(
+      (sample) => sample.step === step && (sample.parts?.unweighed ?? 0) > 0,
+    ).length;
+    if (unknown > 0) {
+      console.log(
+        `${String(users)} user(s), ${step}: ${String(unknown)} sample(s) waited for a request` +
+          ` whose bytes are unknown (cut by the router): left out of the weight`,
+      );
+    }
+  }
+}
+
 /** A line of the log of the run: a step at a level, its medians. */
 function logged(level: LevelReport): void {
   for (const [step, report] of Object.entries(level.steps)) {
@@ -92,7 +136,12 @@ function logged(level: LevelReport): void {
       `${String(level.users)} user(s), ${step}: usable ${String(report.usable_ms.median)} ms` +
         ` (worst ${String(report.usable_ms.worst)},` +
         ` spread ${String(report.usable_ms.spread ?? "none")});` +
-        ` API ${String(report.api_ms.median)}, Next ${String(report.next_ms.median)},` +
+        ` API ${String(report.api_ms.median)}` +
+        ` (write ${String(report.write_ms?.median ?? "none")},` +
+        ` read ${String(report.read_ms?.median ?? "none")},` +
+        ` ${String(report.api_requests.median)} request(s),` +
+        ` ${String(report.conflicts ?? 0)} conflict(s)),` +
+        ` Next ${String(report.next_ms.median)},` +
         ` browser ${String(report.browser_ms.median)}; ${kib};` +
         ` ${String(report.incomplete)} incomplete`,
     );
@@ -141,6 +190,8 @@ test(
           : [{ person, player: one, target }];
       });
       const levels: LevelReport[] = [];
+      // The tasks the journey created and could not delete: they fail the measure, once reported.
+      const left: string[] = [];
       for (const count of LEVELS) {
         const playing = team.slice(0, count);
         const samples: Sample[] = [];
@@ -155,13 +206,19 @@ test(
           await probeToken(true);
           const stop = probeGetMe(calls, `${API}/me`, probeToken, GET_ME_EVERY);
           const from = Date.now();
-          const { played: timed, probed } = await probedPass(stop, () =>
-            Promise.all(
-              playing.map(({ player: one, target }) =>
-                journey(one, target, `${String(count)}u${String(pass)}`),
-              ),
-            ),
-          );
+          const tag = `${String(count)}u${String(pass)}`;
+          const { played, probed } = await probedPass(stop, async () => {
+            const grids = await Promise.all(
+              playing.map(({ player: one, target }) => journey(one, target, tag)),
+            );
+            // Once every journey has ended: a structure written meanwhile would move the rows the
+            // journeys find by their position.
+            const gestures = await Promise.all(
+              playing.map(({ player: one, target }) => structure(one, target, tag)),
+            );
+            return { grids, gestures };
+          });
+          left.push(...leftBehind(played.gestures));
           if (probed.thrown.count > 0) {
             console.log(
               `getMe: ${String(probed.thrown.count)} asking(s) threw,` +
@@ -174,17 +231,12 @@ test(
           }
           await Promise.all(playing.map(({ player: one }) => one.drained()));
           const answered = apiAnswered(from, to, offset);
-          playing.forEach(({ person, player: one }, index) => {
-            for (const { step, span, destination } of timed[index] ?? []) {
-              samples.push({
-                step,
-                pass,
-                parts:
-                  span === undefined
-                    ? undefined
-                    : partsOf(span, one.front, answered, person.id, destination),
-              });
-            }
+          playing.forEach((member, index) => {
+            const timed = [
+              ...(played.grids[index] ?? []),
+              ...(played.gestures[index]?.timed ?? []),
+            ];
+            samples.push(...samplesOf(member, timed, answered, pass));
           });
           getMe.api.push(getMeDurations(answered, { start: from, end: to }));
           getMe.roundTrip.push(probed.roundTrips);
@@ -193,24 +245,15 @@ test(
             `${String(count)} user(s), pass ${String(pass + 1)} read: ${String(to - from)} ms`,
           );
         }
+        const steps = stepReports([...STEPS, ...STRUCTURE_STEPS], samples, PASSES);
         const level: LevelReport = {
           users: count,
-          steps: stepReports(STEPS, samples, PASSES),
+          steps,
+          openings: openingsOf(steps),
           get_me: getMeReport(getMe),
         };
         logged(level);
-        for (const step of STEPS) {
-          const unknown = samples.filter(
-            (sample) => sample.step === step && (sample.parts?.unweighed ?? 0) > 0,
-          ).length;
-          if (unknown > 0) {
-            console.log(
-              `${String(count)} user(s), ${step}: ${String(unknown)} sample(s)` +
-                " waited for a request" +
-                ` whose bytes are unknown (cut by the router): left out of the weight`,
-            );
-          }
-        }
+        loggedUnweighed(count, samples);
         levels.push(level);
       }
       const measured: MeasureReport = {
@@ -227,6 +270,9 @@ test(
       writeFileSync(report, `${JSON.stringify(measured, null, 2)}\n`);
       console.log(`The report of the measure: ${report}`);
       const broken = brokenSteps(levels);
+      if (left.length > 0) {
+        throw new Error(`Tasks the journey created are left in PRJ-001: ${left.join(", ")}`);
+      }
       if (broken.length > 0) {
         throw new Error(
           `The journey no longer works: a user alone did not reach the end of ${broken.join(", ")}`,
