@@ -198,7 +198,7 @@ def measure_kept(database: Database, target: Target, runs: int) -> tuple[Measure
             notes=(
                 (
                     f"{OBJECTS} nodes a revision, {MARKED_REVISIONS} marked revisions a project, "
-                    f"{PROJECTS} projects (§4.6.2), at the bytes by node of PRJ-001 kept"
+                    f"{PROJECTS} projects (§4.6.2), at the bytes by node of {target.code} kept"
                 ),
             ),
         ),

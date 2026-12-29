@@ -39,7 +39,7 @@ TARGETS = {
     # The part branches of the measure alone: the witness freshly loaded before it is left out, and
     # MAKE=false makes a sub-make fail instead of dropping and starting the platform (#7426).
     "measure-core-run": (
-        ["measure-core-run", "--old-file=measure-fresh-witness", "ONLY=branches", "MAKE=false"],
+        ["measure-core-run", "--old-file=measure-set", "ONLY=branches", "MAKE=false"],
         "*load-branches*",
         "measure-core",
     ),
@@ -203,3 +203,59 @@ def test_a_standard_set_kept_at_this_version_passes_to_its_restoration(tmp_path:
     assert "nothing is dropped:" not in run.stderr
     assert "service-standard-restore] " in run.stderr
     assert run.returncode != 0
+
+
+def measure_set(tmp_path: Path, *asked: str) -> subprocess.CompletedProcess[str]:
+    """Run a target of a measure; a sub-make only says what it is asked, Compose writes it."""
+    compose = tmp_path / "compose"
+    compose.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path / "asked"}\n', encoding="utf-8")
+    compose.chmod(0o755)
+    return subprocess.run(
+        [
+            *("make", "--no-print-directory", *asked, "MAKE=echo"),
+            *(f"COMPOSE_SERVICE={compose}", f"COMPOSE_SERVICE_ALL={compose}", "RETRIED=env"),
+        ],
+        cwd=REPOSITORY,
+        env=environment(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    ("asked", "prepared"),
+    [([], "measure-fresh-witness"), (["MEASURE_SET=standard"], "service-standard-restore")],
+    ids=["the witness", "the standard set"],
+)
+def test_a_measure_prepares_the_data_of_the_set_it_is_asked(
+    tmp_path: Path, asked: list[str], prepared: str
+) -> None:
+    name = f"standard-{current_version()}"
+    (tmp_path / f"{name}.tar").touch()
+    (tmp_path / f"{name}.manifest.json").touch()
+    run = measure_set(tmp_path, "measure-set", f"REFERENCE_ARCHIVES={tmp_path}", *asked)
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.split()[-1] == prepared
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    ("asked", "said"),
+    [
+        (["MEASURE_SET=reference"], "unknown MEASURE_SET: reference"),
+        (["MEASURE_SET=standard witness"], "unknown MEASURE_SET: standard witness"),
+        (["MEASURE_SET=standard"], "nothing is dropped: run make service-standard-backup first"),
+        (["ONLY=branches", "PROJECT=PRJ-002"], "branches reads PRJ-001 of the witness alone"),
+    ],
+    ids=["unknown set", "two words", "archive not kept", "branches of another project"],
+)
+def test_a_measure_that_cannot_be_played_is_refused_before_the_platform_is_touched(
+    tmp_path: Path, asked: list[str], said: str
+) -> None:
+    run = measure_set(tmp_path, "measure-core", f"REFERENCE_ARCHIVES={tmp_path}", *asked)
+    assert run.returncode != 0
+    assert said in run.stderr
+    assert not (tmp_path / "asked").exists()
+    assert "measure-core-run" not in run.stdout

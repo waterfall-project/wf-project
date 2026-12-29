@@ -500,8 +500,9 @@ service-standard-backup: ## Verify the set of the standard profile the service p
 # The archive restore-reference will look for, that of the version of this branch, without its
 # suffix: asked with its manifest before anything is dropped.
 STANDARD_ARCHIVE = $(REFERENCE_ARCHIVES)/standard-$(shell sed -n 's/^version = "\(.*\)"$$/\1/p' $(BACK)/pyproject.toml)
+standard-kept = test -f "$(STANDARD_ARCHIVE).tar" && test -f "$(STANDARD_ARCHIVE).manifest.json" || { echo 'make $(1): no $(notdir $(STANDARD_ARCHIVE)).tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-standard-backup first.' >&2; exit 1; }
 service-standard-restore: ## Drop the data of the service platform, restore on it the set of the standard profile kept in REFERENCE_ARCHIVES (make service-standard-backup) before it starts, then start it
-	@test -f "$(STANDARD_ARCHIVE).tar" && test -f "$(STANDARD_ARCHIVE).manifest.json" || { echo 'make service-standard-restore: no $(notdir $(STANDARD_ARCHIVE)).tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-standard-backup first.' >&2; exit 1; }
+	@$(call standard-kept,service-standard-restore)
 	@$(MAKE) --no-print-directory service-reference-restore KEPT_SET='--set standard'
 
 # The purge of what expired (EP-06, "La purge"), by hand: the schedule the scheduler calls every five
@@ -528,20 +529,42 @@ service-purge: ## Deposit the purge of what expired on the service platform, sta
 # missing; it connects as the owner of the tables too (WATERFALL_POSTGRES_PASSWORD), for the plans of the openings it
 # decomposes: `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45.
 .PHONY: measure-core measure-core-run measure-fresh-witness measure-secrets
+# MEASURE_SET=standard measures the set of the standard profile instead of the witness (US-5720): its
+# archive restored (service-standard-restore) where the witness would be loaded afresh, by the target
+# the measures share, measure-set; its project measured the first clone of DA.2511 (DA.2511-c01), the
+# set holding no PRJ-001. PROJECT=<code> measures another project of either set; the part branches, of
+# PRJ-001 of the witness alone, is refused then. The part page (ONLY=page), each read of the planning
+# and estimate pages with its statements, is played when asked alone.
+MEASURE_SET ?=
+# The sets MEASURE_SET names besides the witness, which it names by nothing.
+MEASURE_SETS := standard
+measure-set-kind = $(if $(filter $(MEASURE_SETS),$(MEASURE_SET)),$(MEASURE_SET))
+.PHONY: measure-set measure-set-check measure-core-check
+# Before anything of the platform is touched: an unknown set, a set whose archive is not kept.
+measure-set-check:
+	@case '$(subst ','\'',$(MEASURE_SET))' in ''|$(subst $() ,|,$(MEASURE_SETS))) ;; *) echo 'make: unknown MEASURE_SET: $(subst ','\'',$(MEASURE_SET)): $(MEASURE_SETS), or none for the witness. Nothing is dropped.' >&2; exit 1;; esac
+	@$(if $(filter standard,$(measure-set-kind)),$(call standard-kept,$(firstword $(MAKECMDGOALS) measure-set)),:)
+# The data of the set measured, on the platform of the slot, started: the witness freshly loaded, or
+# the standard set restored. Called under the exclusive turn of a measure.
+measure-set: measure-set-check
+	@$(MAKE) --no-print-directory $(if $(filter standard,$(measure-set-kind)),service-standard-restore,measure-fresh-witness)
+measure-core-check: measure-set-check
+	@$(if $(and $(filter branches,$(ONLY)),$(or $(MEASURE_SET),$(filter-out PRJ-001,$(PROJECT)))),echo 'make measure-core: the part branches reads PRJ-001 of the witness alone: play it without PROJECT and MEASURE_SET. Nothing is dropped.' >&2; exit 1,:)
 # The secrets of service-up, asked before the workstation is taken: the Compose file refuses to
 # render without them and names the one missing (the same check as lint-compose).
 $(call slot-export,measure-secrets,$(SLOT_SERVICE))
 measure-secrets:
 	@$(COMPOSE_SERVICE) --profile install --profile witness config --quiet
 
-measure-core: measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4), the branches carried by PRJ-001 and by a project of twenty risks, read without an objective (US-4870); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches", JSON=<file>
+measure-core: measure-core-check measure-secrets ## Measure the core in process, the workstation for itself alone, on a witness freshly loaded of the service platform, or MEASURE_SET=standard the set of the standard profile restored; PROJECT=<code> the project measured (PRJ-001, DA.2511-c01 on the standard set); ONLY=page each read of the planning and estimate pages and its statements (US-5720) (needs the secrets of service-up): whole reads of PRJ-001, profile, threads and processes, a cell entered, a revision opened, a marked revision read as kept, the marking, the comparison of two marked ones and the filtered readings against the document (US-2270), the comparison of the current revision in its parts and its nodes differing (US-2390), the entry of the cache of the indicators of the day (US-2420), the merge of a differential and the occurrence of a risk, read without an objective (US-2650/L2), the units of duration, a rate of the year, the default calendar designated again and its hours written, read without an objective (US-3090/L4), the branches carried by PRJ-001 and by a project of twenty risks, read without an objective (US-4870); RUNS, ONLY="read profile parallel write revision kept current indicators merge occurrence reference branches page", JSON=<file>
 	@$(exclusive) $(MAKE) --no-print-directory measure-core-run
 
 $(call slot-export,measure-core-run,$(SLOT_SERVICE))
-measure-core-run: measure-fresh-witness
+measure-core-run: measure-set
 	@$(if $(filter branches,$(ONLY)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches $(call name-bootstrap,measure-core))
-	@cd $(BACK) && PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
-		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) --commit "$$(git rev-parse HEAD)"
+	@cd $(BACK) && PYTHONPATH=../tools/src PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
+		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) \
+		$(if $(measure-set-kind),--set $(measure-set-kind)) $(if $(PROJECT),--project '$(subst ','\'',$(PROJECT))') --commit "$$(git rev-parse HEAD)"
 
 # The measure of the workbooks (US-3190/L2b, EP-33, "Les bornes des classeurs"): backend/measure/workbooks.py,
 # on workbooks it engenders alone (tests/workbook_bombs.py, the writers of the exports, the support of the
