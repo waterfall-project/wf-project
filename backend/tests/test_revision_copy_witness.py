@@ -349,6 +349,7 @@ def test_a_revision_opened_on_prj_001_bears_the_same_tasks_and_lines_as_its_mark
         assert _rates(session, opened) == _rates(session, REVISION_101) != {}
 
 
+@pytest.mark.heavy
 def test_a_revision_opened_on_prj_001_a_year_later_projects_the_rates_its_source_kept(
     witness: Database,
 ) -> None:

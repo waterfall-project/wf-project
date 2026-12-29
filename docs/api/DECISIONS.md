@@ -16227,6 +16227,9 @@ révision, non sa déduction par qui lit des montants qu'il a projetés.
   ensuite, il vient de la référence et ne se rapporte plus forcément à `base_amount`.
 - **Par le classeur exporté du devis** (`requestExport`), sous `estimate.read` : il porte les deux
   mêmes montants par ligne, « Montant (année de réf.) » et « Montant réestimé ».
+- **Par le classeur exporté du reste à engager** (`requestExport`), sous `remaining.read` seul : la
+  colonne « Coefficient » de l'onglet « Tâches » y écrit tel quel le facteur d'inflation de chaque
+  tâche non terminée, que la spécification prévoit (accepté le 2026-12-29, #7659).
 
 Motif : aucun rôle livré ne porte `revisions.read`, `planning.read`, `estimate.read` ou
 `remaining.read` sans `project_settings.read`, et fermer ces chemins changerait le contrat.
