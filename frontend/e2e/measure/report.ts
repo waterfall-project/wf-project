@@ -34,8 +34,11 @@
  *
  * Five passes give the dispersion: for each step, the median and the worst of every sample of the
  * passes, and the spread, the gap between the highest and the lowest median of a pass — what a
- * difference must exceed to be told a gain or a loss, which this report never says.
+ * difference must exceed to be told a gain or a loss, which this report never says. A run that
+ * names a set or a project (US-5720) gives the 95th percentile of the same samples too.
  */
+
+import type { MeasureSet } from "./projects";
 
 /** A span of time, in milliseconds since the epoch, on the clock of the workstation. */
 export interface Interval {
@@ -364,6 +367,11 @@ export interface Statistic {
    * when fewer than two passes have a sample: a single pass would say 0, as a stable one would.
    */
   readonly spread: number | null;
+  /**
+   * The 95th percentile of every sample, by the nearest rank; only in the report of a run that
+   * names a set or a project (`projects.ts`).
+   */
+  readonly p95?: number;
 }
 
 /**
@@ -378,6 +386,12 @@ export function median(values: readonly number[]): number {
     : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
 }
 
+/** The 95th percentile of some values, by the nearest rank; 0 for none. */
+export function percentile95(values: readonly number[]): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0;
+}
+
 /** A value of the report, to the tenth. */
 function tenth(value: number): number {
   return Math.round(value * 10) / 10;
@@ -388,13 +402,17 @@ function tenth(value: number): number {
  * step in that pass —; a pass without any sample has no median, and counts for nothing, so that the
  * spread may rest on fewer passes than were played, and on none.
  */
-export function statisticOf(byPass: readonly (readonly number[])[]): Statistic {
+export function statisticOf(
+  byPass: readonly (readonly number[])[],
+  percentiles = false,
+): Statistic {
   const all = byPass.flat();
   const medians = byPass.filter((pass) => pass.length > 0).map((pass) => median(pass));
   return {
     median: tenth(median(all)),
     worst: tenth(all.length === 0 ? 0 : Math.max(...all)),
     spread: medians.length < 2 ? null : tenth(Math.max(...medians) - Math.min(...medians)),
+    ...(percentiles ? { p95: tenth(percentile95(all)) } : {}),
   };
 }
 
@@ -456,6 +474,7 @@ function partStatistic(
   samples: readonly Sample[],
   passes: number,
   part: keyof StepParts,
+  percentiles: boolean,
 ): Statistic {
   return statisticOf(
     Array.from({ length: passes }, (_, pass) =>
@@ -466,6 +485,7 @@ function partStatistic(
           : [];
       }),
     ),
+    percentiles,
   );
 }
 
@@ -474,11 +494,12 @@ export function stepReports(
   steps: readonly string[],
   samples: readonly Sample[],
   passes: number,
+  percentiles = false,
 ): Record<string, StepReport> {
   return Object.fromEntries(
     steps.map((step) => {
       const own = samples.filter((sample) => sample.step === step);
-      const statistic = (part: keyof StepParts) => partStatistic(own, passes, part);
+      const statistic = (part: keyof StepParts) => partStatistic(own, passes, part, percentiles);
       const whereAny = (part: "write" | "read") =>
         own.some((sample) => sample.parts?.[part] !== undefined) ? statistic(part) : null;
       const report: StepReport = {
@@ -585,14 +606,32 @@ export function brokenSteps(levels: readonly LevelReport[]): string[] {
     );
 }
 
+/** The project a user of the measure plays on: its rank, from 1, and what it is. */
+export interface MeasuredProject {
+  readonly user: number;
+  readonly code: string;
+  readonly project: string;
+  readonly revision: string;
+}
+
 /** The report of a measure, written as JSON: its form, which `version` names, is this lot's. */
 export interface MeasureReport {
   readonly measure: "grids-against-the-service";
   readonly version: 1;
   /** When the measure ended, in ISO 8601. */
   readonly taken_at: string;
+  /** The project measured, that of the first user, and its revision. */
   readonly project: string;
   readonly revision: string;
+  /**
+   * The set measured when it is not the witness: a report that names one, or `projects`, is not one
+   * of the witness, which `make measure-reference` requires.
+   */
+  readonly set?: MeasureSet;
+  /** The project of each user when the run names a set or a project; absent on PRJ-001. */
+  readonly projects?: readonly MeasuredProject[];
+  /** The window of the browsers, when it is not that of the witness (`window.ts`). */
+  readonly window?: { readonly width: number; readonly height: number };
   readonly passes: number;
   /** How far the clock of the API was found ahead of the workstation's, in milliseconds. */
   readonly clock_offset_ms: number;
@@ -675,16 +714,17 @@ export function finalFailures(
   levels: readonly LevelReport[],
   left: readonly string[],
   changed: readonly string[],
+  where = "PRJ-001",
 ): string[] {
   const failures: string[] = [];
   if (left.length > 0) {
     failures.push(
-      `Tasks the journey created are left in PRJ-001, or not found to be deleted: ` +
+      `Tasks the journey created are left in ${where}, or not found to be deleted: ` +
         left.join(", "),
     );
   }
   if (changed.length > 0) {
-    failures.push(`Tasks of PRJ-001 have not their duration back: ${changed.join(", ")}`);
+    failures.push(`Tasks of ${where} have not their duration back: ${changed.join(", ")}`);
   }
   const broken = brokenSteps(levels);
   if (broken.length > 0) {

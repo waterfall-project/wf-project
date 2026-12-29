@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The journey of the grids the measure plays for each user (US-2210), on PRJ-001: open the grid of
+ * The journey of the grids the measure plays for each user (US-2210), on the project of the user
+ * (`projects.ts`: PRJ-001 of the witness or a clone of the standard set, US-5720): open the grid of
  * the planning by its address; go to that of the estimate, filter it by a lot, sort it, search it;
  * go to that of the remaining to commit, then back to the planning; enter a label, then a duration
  * that redates its task. Then the same grids compared to the reference (EP-27, US-2390): the base
@@ -46,6 +47,7 @@ import { type Person, signIn } from "../service/realm";
 import { isServerAction } from "../server-action";
 import { armUsable, type Expected } from "./armed";
 import { writesHidden } from "./preference-write";
+import type { Place } from "./projects";
 import { rowOfLabel } from "./task-row";
 import {
   CLICKED,
@@ -60,6 +62,7 @@ import {
 import { failedRequest, type FrontRequest, type Interval, screenOf } from "./report";
 import { MEASURE_WINDOW } from "./window";
 
+/** The project and revision of PRJ-001 of the witness, which a user without a place plays on. */
 export const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 export const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 
@@ -120,9 +123,17 @@ const REMAINING: GridScreen = {
   grid: "Grille de reste à engager",
 };
 
-/** The address of the screen of a grid. */
-export function address(screen: GridScreen): string {
-  return `/projects/${PROJECT}/revisions/${measured}/${screen.segment}`;
+/** The lot of PRJ-001 of the witness the estimate is filtered by. */
+const WITNESS_LOT = "Lot 1";
+
+/**
+ * The address of the screen of a grid, on the project of a place (`projects.ts`), or on PRJ-001 of
+ * the witness at the revision measured.
+ */
+export function address(screen: GridScreen, place?: Place): string {
+  const project = place?.project ?? PROJECT;
+  const revision = place?.revision ?? measured;
+  return `/projects/${project}/revisions/${revision}/${screen.segment}`;
 }
 
 /**
@@ -156,6 +167,8 @@ export interface Player {
   readonly front: readonly FrontRequest[];
   /** Wait until every request finished so far is kept, its bytes read. */
   readonly drained: () => Promise<void>;
+  /** The project the user plays on; none for PRJ-001 of the witness. */
+  readonly place?: Place;
 }
 
 /**
@@ -245,10 +258,11 @@ export async function signedIn(
   browser: Browser,
   users: readonly Person[],
   origin: string,
+  viewport: { readonly width: number; readonly height: number } = MEASURE_WINDOW,
 ): Promise<Player[]> {
   const players: Player[] = [];
   for (const user of users) {
-    const context = await browser.newContext({ viewport: MEASURE_WINDOW });
+    const context = await browser.newContext({ viewport });
     const page = await context.newPage();
     const one = await player(page, origin);
     await signIn(page, user, "/account");
@@ -293,8 +307,8 @@ const FROM = 20;
  * another, read on the planning as the first user sees it, outside the measure — a duration
  * entered redates such a task.
  */
-export async function targets({ page, requests }: Player, count: number): Promise<Target[]> {
-  await page.goto(address(PLANNING));
+export async function targets({ page, requests, place }: Player, count: number): Promise<Target[]> {
+  await page.goto(address(PLANNING, place));
   await usableAt(page, PLANNING.grid, LOADED);
   const grid = page.getByRole("treegrid", { name: PLANNING.grid });
   // The planning opens on the columns of use alone (US-3720): the status icon of a task, « Non
@@ -328,7 +342,7 @@ export async function targets({ page, requests }: Player, count: number): Promis
   await hideColumns(page, ["Avancement"]);
   await written;
   // Proof the preference is back: the planning read anew has no such column.
-  await page.goto(address(PLANNING));
+  await page.goto(address(PLANNING, place));
   await usableAt(page, PLANNING.grid, LOADED);
   await expect(
     grid.getByRole("columnheader", { name: "Avancement" }),
@@ -358,8 +372,8 @@ export async function gestureStart(page: Page, key: string): Promise<number> {
 }
 
 /** Open the screen of a grid by its address: from the start of the navigation. */
-async function byAddress(page: Page, screen: GridScreen): Promise<Interval> {
-  await page.goto(address(screen), { waitUntil: "commit" });
+async function byAddress(page: Page, screen: GridScreen, place?: Place): Promise<Interval> {
+  await page.goto(address(screen, place), { waitUntil: "commit" });
   const { drawn, hydrated } = await usableAt(page, screen.grid, LOADED);
   const start = await page.evaluate(() => performance.timeOrigin);
   return { start, end: Math.max(drawn, hydrated) };
@@ -589,20 +603,20 @@ export interface Timed<S extends string = Step> {
  * alone, they fail the measure once its report is written (`brokenSteps`).
  */
 export async function journey(player: Player, target: Target, tag: string): Promise<Timed[]> {
-  const { page, requests } = player;
+  const { page, requests, place } = player;
   const planning = page.getByRole("treegrid", { name: PLANNING.grid });
   const estimate = page.getByRole("treegrid", { name: ESTIMATE.grid });
   // The label the task is given, which makes it differ from the base; the duration entered last.
   const label = `${target.label} · ${tag}`;
   let entered = "";
   const plays: readonly (readonly [Step, () => Promise<Interval>])[] = [
-    ["planning.by-address", () => byAddress(page, PLANNING)],
+    ["planning.by-address", () => byAddress(page, PLANNING, place)],
     ["estimate.from-planning", () => byLink(page, ESTIMATE)],
     [
       "estimate.filter",
       () =>
         inPlace(page, { grid: ESTIMATE.grid, query: "work_package_id=" }, CLICKED, () =>
-          pick(page, "Lot ou poste", "Lot : Lot 1", "radio"),
+          pick(page, "Lot ou poste", `Lot\u00a0: ${place?.lot ?? WITNESS_LOT}`, "radio"),
         ),
     ],
     [

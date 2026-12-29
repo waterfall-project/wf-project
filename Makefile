@@ -1340,12 +1340,19 @@ release-assets: ## Keep the reports, and the digests of the images, with the rel
 # API (E2E_SERVICE_API) for its part of each step. One, four and eight users (MEASURE_USERS), five
 # passes (MEASURE_PASSES); the report, a JSON, where MEASURE_REPORT says. It takes the workstation for
 # itself alone (the exclusive turn, US-2210/L2), once the front is built, and starts from a witness
-# freshly loaded: the platform stopped and its data dropped, then started again. It fails on no
-# duration, and no goal of the chain plays it (E2E_PART).
-MEASURE_USERS ?= 1 4 8
+# freshly loaded: the platform stopped and its data dropped, then started again. With
+# MEASURE_SET=standard, the set of the standard profile is restored in its place (measure-set, US-5720).
+# It fails on no duration, and no goal of the chain plays it (E2E_PART).
+# One, four and eight users on the witness; one and twenty-five on the set of the standard profile,
+# each on a project of its own, one user alone when PROJECT names it (US-5720).
+MEASURE_USERS ?= $(if $(measure-set-kind),$(if $(PROJECT),1,1 25),1 4 8)
 MEASURE_PASSES ?= 5
 MEASURE_REPORT ?= $(FRONT)/.e2e/measure.json
-.PHONY: measure measure-run
+.PHONY: measure measure-run measure-levels-check
+# Before anything is dropped: the standard set has a project for each of twenty-five users, the
+# clones of DA.2511, and one alone when PROJECT names it (frontend/e2e/measure/projects.ts).
+measure-levels-check:
+	@$(if $(measure-set-kind),for users in $(MEASURE_USERS); do [ "$$users" -le $(if $(PROJECT),1,25) ] || { echo "make measure: MEASURE_USERS=$$users: the standard profile gives each user a project of its own: $(if $(PROJECT),one alone with PROJECT,25 at most). Nothing is dropped." >&2; exit 1; }; done,:)
 $(call slot-export,measure measure-run,$(SLOT_SERVICE) $(SLOT_PATHS))
 measure: export WATERFALL_FRONT_ADDRESS = http://127.0.0.1:$(E2E_FRONT_PORT)
 measure: export WATERFALL_FRONT_BACKCHANNEL = http://host.docker.internal:$(E2E_FRONT_PORT)
@@ -1356,16 +1363,18 @@ measure: export E2E_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 measure: export E2E_MEASURE_USERS = $(MEASURE_USERS)
 measure: export E2E_MEASURE_PASSES = $(MEASURE_PASSES)
 measure: export E2E_MEASURE_REPORT = $(abspath $(MEASURE_REPORT))
-measure: measure-secrets install-front $(call e2e-build) ## Measure the journey of the grids against the service, the front built for production and no proxy of the contract, at one, four and eight users, five passes, in three parts: the API, Next, the browser (US-2210); MEASURE_USERS="1 4 8", MEASURE_PASSES=5, MEASURE_REPORT=<file of the JSON> (frontend/.e2e/measure.json); the workstation for itself alone, on a witness freshly loaded; needs the secrets of service-up and a browser
+measure: export E2E_MEASURE_SET = $(measure-set-kind)
+measure: export E2E_MEASURE_PROJECT = $(PROJECT)
+measure: measure-set-check measure-levels-check measure-secrets install-front $(call e2e-build) ## Measure the journey of the grids against the service, the front built for production and no proxy of the contract, at one, four and eight users, five passes, in three parts: the API, Next, the browser (US-2210); MEASURE_USERS="1 4 8", MEASURE_PASSES=5, MEASURE_REPORT=<file of the JSON> (frontend/.e2e/measure.json); the workstation for itself alone, on a witness freshly loaded, or MEASURE_SET=standard on the set of the standard profile restored, at one and twenty-five users, each on a project of its own (US-5720); PROJECT=<code> the project every user plays on; needs the secrets of service-up and a browser
 	@$(if $(dry-run),,$(exclusive)) $(MAKE) --no-print-directory measure-run
 
+# The data of the set measured (measure-set) take the place of those of the platform. The bootstrap,
+# run again, gives the link of the administrator, who has set no password, on the witness freshly
+# loaded as on the standard set restored.
 measure-run:
-	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
-	@$(MAKE) --no-print-directory service-down WATERFALL_RESET_DATA=yes
-	@$(MAKE) --no-print-directory service-up
-	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install witness
+	@$(MAKE) --no-print-directory measure-set
+	@$(RETRIED) $(COMPOSE_SERVICE) build --quiet install
 	@E2E_INSTALLATION_LINK=$$($(COMPOSE_SERVICE) run --rm --no-TTY install) && \
-		$(COMPOSE_SERVICE) run --rm --no-TTY witness && \
 		E2E_SERVICE_API=$$($(COMPOSE_SERVICE) ps --quiet api) && \
 		WATERFALL_API_ADDRESS=http://127.0.0.1:$${WATERFALL_API_PORT:-8000} && \
 		WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \

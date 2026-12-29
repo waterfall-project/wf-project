@@ -88,6 +88,17 @@ def test_a_partial_report_is_refused_as_a_reference() -> None:
         measurereference.assemble(CORE, {**JOURNEY, "partial": partial}, COMMIT)
 
 
+@pytest.mark.parametrize(
+    "named", [{"set": "standard"}, {"projects": [{"user": 1, "code": "DA.2511-c01"}]}]
+)
+def test_a_report_of_another_set_or_project_is_no_reference_of_the_witness(
+    named: dict[str, Any],
+) -> None:
+    """[US-5720] The reference is of the witness: a report naming a set or projects is refused."""
+    with pytest.raises(SystemExit, match="not of the witness"):
+        measurereference.assemble(CORE, {**JOURNEY, **named}, COMMIT)
+
+
 @pytest.mark.story("US-5810")
 def test_a_failed_report_is_refused_with_its_cause_and_writes_nothing(tmp_path: Path) -> None:
     cause = "Tasks of PRJ-001 have not their duration back: T-3"
