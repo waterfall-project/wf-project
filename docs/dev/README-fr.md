@@ -6303,12 +6303,26 @@ largeurs :
   lot n'atteignent ni les écouteurs posés par la page après la sonde ni le focus, si bien que le
   focus est revenu au premier élément quand le parcours suivant commence ; ce que la page a mesuré
   au-delà d'un piège n'est pas lu, ni compté dans ce que Tab n'a pas atteint. Le décompte des
-  éléments atteints et des pièges reste du côté du test. Les tests qui parcourent au Tab — l'écran,
-  et ce qu'un geste ouvre —, et eux seuls, gardent leur trace sans instantanés du DOM
-  (`withoutSnapshots`) : un instantané par touche pesait plus que le parcours lui-même sous charge
-  (#1540), et ses fautes se lisent dans ses relevés. `test.use({ trace })` ne vaut pas pour un seul
-  test — un groupe refuse une option qui impose un nouveau worker : le test relance la trace que le
-  harnais a ouverte, avec les mêmes options, sans les instantanés ;
+  éléments atteints et des pièges reste du côté du test. Une faute ne se dit que d'une page rendue
+  depuis l'arrivée du focus : un élément trouvé en faute est jugé de nouveau deux images plus tard,
+  les Tab avalés d'ici là pour qu'il garde le focus, et ce qui ne va pas alors, à la seconde image,
+  est dit. Si la page lui retire le focus avant — déplacé, l'élément retiré ou masqué —, ce qui a
+  été vu d'abord est dit, et ce qui a le focus à sa place est lu alors ; un élément que le parcours
+  avait déjà lu, hors le premier, ne l'est pas de nouveau — la page lui a rendu le focus, aucun Tab
+  ne l'y a mené —, et l'élément quitté reste un piège si Tab le ramène. Cela ne vaut que si la page
+  rend le focus à l'élément qui précède immédiatement l'élément quitté, ou au premier : rendu à un
+  plus ancien, le parcours dit un piège sur un autre élément. Un élément né pendant le
+  parcours, jugé sur son indicateur une fois quitté, attend aussi quand aucune de ses parties n'en
+  montre. Une touche attend huit fois au plus : au-delà, une page qui passe le focus à un nouvel
+  élément en faute à chaque fois est lue telle quelle. Le défilement qu'apporte un focus n'est dit à
+  la page qu'à l'image suivante (`scroll`), et la ligne de total d'une grille de hauteur libre,
+  replacée à ce moment, couvrait jusque-là la première ligne quand le poste chargé retardait
+  l'image, ce que l'utilisateur ne voit jamais (#7676). Les tests
+  qui parcourent au Tab — l'écran, et ce qu'un geste ouvre —, et eux seuls, gardent leur trace sans
+  instantanés du DOM (`withoutSnapshots`) : un instantané par touche pesait plus que le parcours
+  lui-même sous charge (#1540), et ses fautes se lisent dans ses relevés. `test.use({ trace })` ne
+  vaut pas pour un seul test — un groupe refuse une option qui impose un nouveau worker : le test
+  relance la trace que le harnais a ouverte, avec les mêmes options, sans les instantanés ;
 - ce qu'un geste ouvre (US-0710, `frontend/e2e/opened.ts`) : sur chaque écran, les déclencheurs d'un
   dialogue ou d'un menu — `aria-haspopup="dialog"` ou `"menu"`, que pose chaque commande qui ouvre
   un dialogue et chaque déclencheur d'un menu —, affichés et actifs, reçoivent le focus et Entrée ;

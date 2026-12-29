@@ -42,7 +42,8 @@
  * (`focus-probe.ts`): the press is the one trip to the browser left for each element, which the
  * keyboard needs (#1540). The page stops at the return to the first element, and what it read
  * past a trap is left unread: the presses left of the last batch change nothing of what the walk
- * says.
+ * says. Nor do those it swallows while it waits to judge an element, which are pressed again: an
+ * element is said to be at fault only once the page was rendered with the focus on it (#7676).
  */
 import type { Locator, Page } from "@playwright/test";
 
@@ -207,8 +208,11 @@ export async function walkByTab(page: Page, within?: Locator): Promise<Walk> {
       for (let press = 0; press < batch; press += 1) {
         await page.keyboard.press("Tab");
       }
-      pressed += batch;
-      for (const focus of await readWalk(page)) {
+      const { focuses, swallowed } = await readWalk(page);
+      // The first press of a batch is never swallowed, no element waiting once a batch is read:
+      // each batch brings the walk nearer to its bound.
+      pressed += batch - swallowed;
+      for (const focus of focuses) {
         if (!going()) {
           break;
         }

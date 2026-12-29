@@ -1930,7 +1930,7 @@ listées dans #7671, non corrigées.
 
 ## US-5820 — Le parcours au clavier d'accessibilité ne dit plus à tort une cellule couverte par la ligne de total
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7676
 - **opérations** : aucune
 - **issue** : #7680

@@ -7,8 +7,8 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 
-import { finishInPage, readInPage } from "./focus-probe";
-import { BATCH, lost, walkByTab } from "./tab-walk";
+import { finishInPage, finishWalk, readInPage, readWalk, startWalk } from "./focus-probe";
+import { BATCH, faults, lost, NO_FAULTS, walkByTab } from "./tab-walk";
 
 /** A page of its own, written in the window of the harness. */
 async function write(page: Page, body: string): Promise<void> {
@@ -241,6 +241,274 @@ test("names a transparent layer that takes the pointer from an element, not one 
   const walk = await walkByTab(page);
   expect(walk.unseen).toEqual([]);
   expect(walk.covered).toEqual(["button « Capté », under div «  »"]);
+});
+
+/**
+ * A page whose second button is laid under a line of totals as it takes the focus, until what the
+ * script `uncovered`, run at that moment, does takes it away.
+ */
+const underTotals = (uncovered: string) =>
+  `<style>button:focus-visible { outline: 2px solid rgb(0, 0, 255); outline-offset: -2px; }</style>
+   <button>Avant</button>
+   <div style="position: relative; display: inline-block">
+     <button id="cell">Débours</button>
+     <div id="totals" hidden style="position: absolute; inset: 0; background: rgb(255, 255, 255)">Total</div>
+   </div>
+   <button>Après</button><button>Fin</button>
+   <script>
+     const totals = document.getElementById("totals");
+     document.getElementById("cell").addEventListener("focus", () => {
+       totals.hidden = false;
+       ${uncovered}
+     });
+   </script>`;
+
+test("names an element that stays covered once the page is rendered with the focus on it, once, and goes on from it [US-5820]", async ({
+  page,
+}) => {
+  await write(page, underTotals(""));
+  const walk = await walkByTab(page);
+  expect(walk.reached).toEqual([
+    "button « Avant »",
+    "button « Débours »",
+    "button « Après »",
+    "button « Fin »",
+  ]);
+  expect(walk.covered).toEqual(["button « Débours », under div « Total »"]);
+  expect(walk.unseen).toEqual(["button « Débours », under div « Total »"]);
+  expect(walk.unmarked).toEqual(["button « Débours »"]);
+  expect(walk.trapped).toBeUndefined();
+  expect(walk.missed).toEqual([]);
+});
+
+test("finds no fault with an element the page uncovers by the second frame after its focus, as the totals of a grid follow the scroll it brought [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    underTotals(
+      "requestAnimationFrame(() => requestAnimationFrame(() => { totals.hidden = true; }));",
+    ),
+  );
+  const walk = await walkByTab(page);
+  expect(walk.reached).toEqual([
+    "button « Avant »",
+    "button « Débours »",
+    "button « Après »",
+    "button « Fin »",
+  ]);
+  expect(faults(walk)).toEqual(NO_FAULTS);
+});
+
+/**
+ * The script that runs `then` a frame after a look of the probe at the element of this id while it
+ * has the focus, which the page hears by what the probe asks it: whenever the next press comes,
+ * the wait is under way.
+ */
+const onLook = (id: string, then: string) =>
+  `<script>
+     {
+       const looked = document.getElementById("${id}");
+       looked.checkVisibility = (options) => {
+         if (document.activeElement === looked) {
+           requestAnimationFrame(() => { ${then} });
+         }
+         return Element.prototype.checkVisibility.call(looked, options);
+       };
+     }
+   </script>`;
+
+test("says what it first saw of an element at fault that passes the focus on before the page is rendered, and reads the one it passed it to [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>
+       button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+       #passing:focus-visible { outline: none; }
+     </style>
+     <button>Avant</button><button id="passing">Passe</button><button id="next">Suivant</button>
+     <button>Fin</button>
+     ${onLook("passing", 'document.getElementById("next").focus();')}`,
+  );
+  const walk = await walkByTab(page);
+  expect(walk.reached).toEqual([
+    "button « Avant »",
+    "button « Passe »",
+    "button « Suivant »",
+    "button « Fin »",
+  ]);
+  expect(faults(walk)).toEqual({ ...NO_FAULTS, unmarked: ["button « Passe »"] });
+});
+
+test("says an element of a dialog removed while it is waited for at fault, not outside the dialog [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>
+       button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+       #leaving:focus-visible { outline: none; }
+     </style>
+     <div role="dialog" aria-label="Boîte">
+       <button>Un</button><button id="leaving">Passe</button><button>Trois</button>
+     </div>
+     ${onLook("leaving", "looked.remove();")}`,
+  );
+  const walk = await walkByTab(page, page.getByRole("dialog"));
+  expect(walk.reached).toEqual(["button « Un »", "button « Passe »", "button « Trois »"]);
+  expect(faults(walk)).toEqual({ ...NO_FAULTS, unmarked: ["button « Passe »"] });
+});
+
+test("judges an element the page takes the focus from after the second frame as it is rendered then, and swallows whole the press that went down during the wait [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>
+       button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+       #late:focus-visible { outline: none; }
+       #late.drawn:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+     </style>
+     <button id="late">Tard</button><button id="next">Suivant</button>
+     ${onLook(
+       "late",
+       `looked.classList.add("drawn");
+        requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("next").focus()));`,
+     )}`,
+  );
+  await startWalk(page);
+  await page.keyboard.press("Tab");
+  await page.keyboard.down("Tab");
+  await expect(page.getByRole("button", { name: "Suivant" })).toBeFocused();
+  await page.keyboard.up("Tab");
+  const { focuses, swallowed } = await readWalk(page);
+  expect(focuses).toMatchObject([{ said: "button « Tard »", marked: true }]);
+  expect(swallowed).toBe(1);
+  await finishWalk(page, focuses.length);
+});
+
+// The page takes the focus from an element at fault and gives it to one the walk read already.
+for (const { title, then, reached, trapped } of [
+  {
+    title: "takes for no trap an element removed that gives the focus back to one already reached",
+    then: 'looked.remove(); document.getElementById("middle").focus();',
+    reached: ["button « Avant »", "button « Milieu »", "button « Passe »", "button « Fin »"],
+    trapped: undefined,
+  },
+  {
+    title: "ends the walk when the element at fault gives the focus back to the first one",
+    then: 'looked.remove(); document.getElementById("first").focus();',
+    reached: ["button « Avant »", "button « Milieu »", "button « Passe »"],
+    trapped: undefined,
+  },
+  {
+    title: "still says the trap of an element at fault that gives the focus back each time",
+    then: 'document.getElementById("middle").focus();',
+    reached: ["button « Avant »", "button « Milieu »", "button « Passe »"],
+    trapped: "button « Passe »",
+  },
+]) {
+  test(`${title} [US-5820]`, async ({ page }) => {
+    await write(
+      page,
+      `<style>
+         button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+         #passing:focus-visible { outline: none; }
+       </style>
+       <button id="first">Avant</button><button id="middle">Milieu</button>
+       <button id="passing">Passe</button><button>Fin</button>
+       ${onLook("passing", then)}`,
+    );
+    const walk = await walkByTab(page);
+    expect(walk.reached).toEqual(reached);
+    expect(walk.unmarked).toEqual(["button « Passe »"]);
+    expect(walk.trapped).toBe(trapped);
+  });
+}
+
+test("waits eight times at most for one press: a page that hands the focus to a new element at fault each time is read as it is [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>button { outline: none; }</style><button id="born">Née</button>
+     <script>
+       let born = 0;
+       const passOn = (button) => {
+         let passed = false;
+         button.checkVisibility = (options) => {
+           if (!passed && born < 40 && document.activeElement === button) {
+             passed = true;
+             requestAnimationFrame(() => {
+               born += 1;
+               const next = document.createElement("button");
+               next.textContent = "Née " + born;
+               passOn(next);
+               button.after(next);
+               next.focus();
+             });
+           }
+           return Element.prototype.checkVisibility.call(button, options);
+         };
+       };
+       passOn(document.getElementById("born"));
+     </script>`,
+  );
+  await startWalk(page);
+  await page.keyboard.press("Tab");
+  const { focuses } = await readWalk(page);
+  expect(focuses).toHaveLength(9);
+  await finishWalk(page, focuses.length);
+});
+
+test("waits for an element born during the walk that shows no indicator yet, before it keeps its look to judge it once left [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    `<style>
+       button:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+       #born:focus-visible { outline: none; }
+       #born.drawn:focus-visible { outline: 2px solid rgb(0, 0, 255); }
+     </style>
+     <button id="first">Avant</button><button>Fin</button>
+     <script>
+       const first = document.getElementById("first");
+       first.addEventListener("focus", () => {
+         if (document.getElementById("born") !== null) {
+           return;
+         }
+         const born = document.createElement("button");
+         born.id = "born";
+         born.textContent = "Née";
+         born.addEventListener("focus", () => {
+           requestAnimationFrame(() => requestAnimationFrame(() => born.classList.add("drawn")));
+         });
+         first.after(born);
+       });
+     </script>`,
+  );
+  const walk = await walkByTab(page);
+  expect(walk.reached).toEqual(["button « Avant »", "button « Née »", "button « Fin »"]);
+  expect(faults(walk)).toEqual(NO_FAULTS);
+});
+
+test("waits for an element at fault without counting the presses it swallows: a page of faults is walked to its end [US-5820]", async ({
+  page,
+}) => {
+  const elements = 100;
+  await write(
+    page,
+    `<style>button { outline: none; }</style>${Array.from(
+      { length: elements },
+      (_, index) => `<button>B${String(index)}</button>`,
+    ).join("")}`,
+  );
+  const walk = await walkByTab(page);
+  expect(walk.reached).toHaveLength(elements);
+  expect(walk.unmarked).toEqual(walk.reached);
+  expect(walk.trapped).toBeUndefined();
 });
 
 test("names what lies beyond the edge of a box that hides it, and the links, buttons and boxes to check — elements or roles — out of the order of the keyboard but in a widget of their own", async ({
