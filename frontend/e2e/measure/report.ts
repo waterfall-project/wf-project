@@ -621,6 +621,24 @@ export interface PartialRun {
 }
 
 /**
+ * The report of a measure as it is written, from what its run measured: `partial` and `failure`
+ * are keys of it only when given, never keys left `undefined`.
+ */
+export function measureReport(
+  run: Omit<MeasureReport, "measure" | "version" | "partial" | "failure">,
+  partial?: PartialRun,
+  failure?: FailedRun,
+): MeasureReport {
+  return {
+    measure: "grids-against-the-service",
+    version: 1,
+    ...run,
+    ...(partial === undefined ? {} : { partial }),
+    ...(failure === undefined ? {} : { failure }),
+  };
+}
+
+/**
  * Where the report said partial is written, beside the whole one, which it must not overwrite:
  * `measure.partial.json` for `measure.json`.
  */

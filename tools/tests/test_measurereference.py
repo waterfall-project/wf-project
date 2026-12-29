@@ -81,6 +81,7 @@ def test_a_step_without_its_medians_is_refused_readably() -> None:
 
 
 @pytest.mark.story("US-5470")
+@pytest.mark.story("US-5810")
 def test_a_partial_report_is_refused_as_a_reference() -> None:
     partial = {"levels_asked": [1, 4, 8], "error": "getMe answered 401"}
     with pytest.raises(SystemExit, match="is partial"):

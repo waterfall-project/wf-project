@@ -6171,10 +6171,10 @@ trois parts ne somment pas à celle de la durée. Sa forme est déclarée par
 `MeasureReport` (`frontend/e2e/measure/report.ts`), dont les calculs ont leurs tests unitaires ; il
 ne dit jamais un écart un gain. La mesure n'échoue sur aucune durée : seul un parcours qui ne
 fonctionne plus la fait échouer — un compte qu'elle ne peut créer, un utilisateur qu'elle ne peut
-connecter, ou une étape qu'un utilisateur seul ne mène pas à sa fin : un lien renommé, une grille
-qui ne s'affiche plus ; la mesure échoue alors à la fin, une fois le rapport écrit, en nommant ces
-étapes. Une tâche que le parcours a créée et laissée, ou une durée qu'il n'a pas rendue, la font
-échouer de même. Le rapport complet ainsi écrit est dit en échec (`failure.error`, les causes
+connecter, une étape qu'un utilisateur seul ne mène pas à sa fin (un lien renommé, une grille qui
+ne s'affiche plus), une tâche que le parcours a créée et laissée, ou une durée qu'il n'a pas
+rendue ; pour les trois derniers, la mesure échoue à la fin, une fois le rapport écrit, en les
+nommant. Le rapport complet ainsi écrit est dit en échec (`failure.error`, les causes
 jointes par « ; ») : `make measure-reference` le refuse, en disant la cause, et n'écrit aucune
 référence. À quatre et huit utilisateurs, une étape qui n'atteint pas sa fin est le fait de la
 charge : elle est comptée inachevée, et ne fait rien échouer. Le front est construit

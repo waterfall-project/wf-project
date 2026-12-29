@@ -59,7 +59,7 @@ import {
   getMeDurations,
   getMeReport,
   type LevelReport,
-  type MeasureReport,
+  measureReport,
   openingsOf,
   partialNotice,
   partialReportPath,
@@ -289,18 +289,18 @@ test(
         partial?: PartialRun,
         failure?: FailedRun,
       ) => {
-        const measured: MeasureReport = {
-          measure: "grids-against-the-service",
-          version: 1,
-          taken_at: new Date().toISOString(),
-          project: PROJECT,
-          revision: REVISION,
-          passes: PASSES,
-          clock_offset_ms: Math.round(offset * 10) / 10,
-          levels,
-          ...(partial === undefined ? {} : { partial }),
-          ...(failure === undefined ? {} : { failure }),
-        };
+        const measured = measureReport(
+          {
+            taken_at: new Date().toISOString(),
+            project: PROJECT,
+            revision: REVISION,
+            passes: PASSES,
+            clock_offset_ms: Math.round(offset * 10) / 10,
+            levels,
+          },
+          partial,
+          failure,
+        );
         const path = partial === undefined ? report : partialReportPath(report);
         mkdirSync(dirname(path), { recursive: true });
         writeFileSync(path, `${JSON.stringify(measured, null, 2)}\n`);

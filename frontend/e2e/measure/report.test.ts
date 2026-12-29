@@ -18,6 +18,7 @@ import {
   getMeDurations,
   getMeReport,
   type LevelReport,
+  measureReport,
   type MeasureReport,
   momentOf,
   openingsOf,
@@ -750,6 +751,24 @@ describe("a measure that fails once every level is measured", () => {
     ).rejects.toThrow(new Error(CHANGED));
     expect(log).toHaveBeenCalledWith(expect.stringContaining("disk full"));
     log.mockRestore();
+  });
+
+  it("keys a report by its partial and its failure only when given [US-5810]", () => {
+    const run = {
+      taken_at: "2026-12-29T00:00:00.000Z",
+      project: "p",
+      revision: "r",
+      passes: 5,
+      clock_offset_ms: 0,
+      levels: [],
+    };
+    const whole = { measure: "grids-against-the-service", version: 1, ...run };
+    const partial = { levels_asked: [1, 4], error: "boom" };
+    const failure = { error: CHANGED };
+    expect(Object.keys(measureReport(run))).toEqual(Object.keys(whole));
+    expect(measureReport(run)).toEqual(whole);
+    expect(measureReport(run, partial)).toStrictEqual({ ...whole, partial });
+    expect(measureReport(run, undefined, failure)).toStrictEqual({ ...whole, failure });
   });
 
   it("says a failed report in the log, and nothing of a sound one [US-5810]", () => {

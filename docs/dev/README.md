@@ -6094,10 +6094,10 @@ duration, of its three parts, of the bytes of Next and of the requests of the AP
 median step, and the medians of the three parts do not sum to that of the duration. Its form is declared by `MeasureReport` (`frontend/e2e/measure/report.ts`), whose
 computations have their unit tests; it never calls a difference a gain. The measure fails on no
 duration: only a journey that no longer works fails it — an account it cannot create, a user it
-cannot sign in, or a step that a user alone does not bring to its end: a link renamed, a grid that
-no longer shows; the measure then fails at the end, once the report is written, and names those
-steps. A task the journey created and left, or a duration it did not give back, fails it the same
-way. The whole report so written is said failed (`failure.error`, the causes joined by "; "):
+cannot sign in, a step that a user alone does not bring to its end (a link renamed, a grid that no
+longer shows), a task the journey created and left, or a duration it did not give back; for the
+last three, the measure fails at the end, once the report is written, and names them. The whole
+report so written is said failed (`failure.error`, the causes joined by "; "):
 `make measure-reference` refuses it, saying the cause, and writes no reference. At four and eight
 users, a step that does not reach its end is the load's doing: it is
 counted unfinished, and fails nothing. The front is built for
