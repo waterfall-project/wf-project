@@ -318,9 +318,3 @@ log = "known/7663-checkout-fetch-cancelled.log"
 job = "changes"
 step = "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 run = 52402387279
-
-[[extract]]
-log = "known/6942-header-views-guard.log"
-job = "front / tests (1/2)"
-step = "Run make check-front-tests"
-run = 52572087861

@@ -1979,7 +1979,7 @@ FBS-4.4.5), jamais dans la file.
 
 ## US-5830 — Le test de garde des vues de l'en-tête tient son délai dans la file
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #6942
 - **opérations** : aucune
 - **issue** : #7696
