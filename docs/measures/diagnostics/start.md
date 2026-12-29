@@ -27,11 +27,17 @@ changent les outils de `frontend/e2e/` (US-5840) et un test d'US-5830.
 - Les projets du profil portent seize à dix-neuf risques, ceux du jeu de démonstration, et non
   les vingt à trente visés (#7673, décision de l'auteur du 2026-12-29 : accepté, l'archive n'est
   pas refaite).
-- `make measure-core` joue le noyau dans le processus, sur DA.2511-c01, cinq passages. Ses
-  chiffres ne se comparent pas à ceux de l'API sous `make measure`.
-- Poste de 32 cœurs, aucun autre livreur, charge 0,19 au départ du parcours ; y restaient deux
-  bancs de test oubliés et quatre conteneurs au repos. La charge pendant la mesure n'a pas été
-  relevée.
+- `make measure-core` joue dans le processus, sur DA.2511-c01, cinq passages. Ses chiffres ne se
+  comparent pas à ceux de l'API sous `make measure`.
+- `start-core.json` mesure le noyau. Ses écritures citées ici (libellé, durée, ouverture d'une
+  révision, marquage, fusion, survenance) sont chronométrées jusqu'au `flush`, puis annulées,
+  sans `COMMIT`.
+- `start-page.json` ne mesure pas le noyau : `backend/measure/page.py` joue chaque requête
+  entière à travers l'application de l'API, en processus (gardes, transaction, rendu), sans
+  réseau ni front. La lecture du compte et de la maintenance est comprise dans `ms` et
+  `statements`.
+- Poste de 32 cœurs, aucun autre livreur, charge 0,19 au départ du parcours ; il restait en tout
+  quatre conteneurs de test, au repos. La charge pendant la mesure n'a pas été relevée.
 
 ## Les cibles
 
@@ -80,16 +86,16 @@ nombre d'utilisateurs.
 | insertion, désindentation et suppression relisent la page entière | écriture 0,46–0,78 s, relecture de 13 requêtes en 0,45–1,0 s ; indentation appliquée sans relecture, 0,26–0,28 s | parcours à 1, `write_ms` / `read_ms` : insertion 397 / 186, désindentation 135 / 197, suppression 142 / 174, temps d'API et non durée de la relecture à l'écran. **Indentation sans relecture : non retrouvé** : `read_ms` 165, 48 requêtes, et le journal montre les mêmes lectures après son écriture (voir sous le tableau) | US-5740 |
 | un geste fait pendant la relecture du précédent est refusé (`busy`) | lu dans le code, non chiffré | **non rejoué** : le parcours attend la grille relue avant le geste suivant | US-5740 |
 | tri, filtre et recherche sont une navigation complète | 12 à 13 requêtes, 0,6–1,2 s sur le témoin | parcours, médianes à 1, sur DA.2511 et non le témoin : filtre 475, tri 232, recherche 228 ms ; 14 requêtes attendues, 16 à 19 jusqu'à la page posée | US-5740 |
-| la liste des révisions pose ses questions révision par révision | 110 instructions SQL pour 24 révisions, 170–290 ms dans le noyau | page, `listRevisions` : 115 instructions, 69 ms (première lecture 131 ms) ; journal à 1 : médiane 153 ms. Le rapport ne dit pas le nombre de révisions | US-5400, US-5750 |
-| la liste des risques, lue à chaque lecture de la page du planning | 42 instructions pour 19 risques, 120–150 ms dans le noyau | page, `listRisks` : 46 instructions, 51 ms (première lecture 67 ms) ; journal à 1 : médiane 87 ms | US-5750 |
-| une lecture légère attend les lourdes | `listSubprojects` : 8 ms dans le noyau, 0,4–1,3 s à l'API | page, `listSubprojects` : 89 ms et 15 instructions dans le noyau, loin des 8 ms d'alors, sans cause établie ; journal : médiane 155 ms et p95 443 à 1, 1 601 et 3 207 ms à 25 | US-5750 |
-| une durée écrit ses tâches redatées une à une, sous une garde qui joint `node` | 500–600 ms dans le noyau ; sur DA.2417, 227 `UPDATE` pour 227 tâches ; 480–620 ms à 50 jeux de partitions, 1 150 à 301 | noyau, `write a duration, redating` : médiane 218 ms, 288 tâches redatées, sur DA.2511-c01 ; parcours, `planning.duration` : 250 ms à 1. **Nombre d'`UPDATE` et 301 jeux de partitions : non rejoués**, aucun rapport ne les porte | US-5760 |
+| la liste des révisions pose ses questions révision par révision | 110 instructions SQL pour 24 révisions, 170–290 ms dans le noyau | page, `listRevisions`, requête entière, en processus : 115 instructions, 69 ms (première lecture 131 ms), non comparables tels quels à ceux d'alors, dans le noyau ; journal à 1 : médiane 153 ms. Le rapport ne dit pas le nombre de révisions | US-5400, US-5750 |
+| la liste des risques, lue à chaque lecture de la page du planning | 42 instructions pour 19 risques, 120–150 ms dans le noyau | page, `listRisks`, requête entière, en processus : 46 instructions, 51 ms (première lecture 67 ms), non comparables tels quels à ceux d'alors, dans le noyau ; journal à 1 : médiane 87 ms | US-5750 |
+| une lecture légère attend les lourdes | `listSubprojects` : 8 ms dans le noyau, 0,4–1,3 s à l'API dans une lecture de page de 14 requêtes, sur quatre processus | page, `listSubprojects`, requête entière, en processus : 89 ms et 15 instructions, non comparables tels quels aux 8 ms d'alors, dans le noyau ; journal : médiane 155 ms et p95 443 à 1, 1 601 et 3 207 ms à 25 | US-5750 |
+| une durée écrit ses tâches redatées une à une, sous une garde qui joint `node` | 500–600 ms dans le noyau ; sur DA.2417, 227 `UPDATE` pour 227 tâches redatées, et à l'essai, écriture groupée et garde sans jointure : de 480–620 à 320 ms à 50 jeux de partitions, de 1 150 à 420 ms à 301 | noyau, `write a duration, redating` : médiane 218 ms, 288 tâches redatées, sur DA.2511-c01 ; parcours, `planning.duration` : 250 ms à 1. **Nombre d'`UPDATE` et 301 jeux de partitions : non rejoués**, aucun rapport ne les porte | US-5760 |
 | un libellé relit la grille | 47 instructions, 100–170 ms dans le noyau ; écriture minimale à l'essai, 9 ms | noyau, `write a label` : médiane 45 ms (pire 92) ; parcours, `planning.label` : 117 ms à 1. **Instructions et écriture minimale : non rejouées**, aucun rapport ne les porte | US-5770 |
-| le profil standard dans le noyau seul, sur le banc (clones de DA.2417) | un geste toutes les 5 s : libellé 199 ms (p95 458), durée 939 ms (p95 1 196) ; un par seconde : 573 et 2 535 ms, plafond à 10,7 gestes par seconde, aucune attente dans PostgreSQL | **non rejoué sous cette forme** (rythme, plafond, attentes de PostgreSQL). Autre grandeur, à travers l'API et le front, clones de DA.2511, parcours à 25 : libellé 156 ms (p95 430), durée 340 ms (p95 1 243) | US-5720, US-5480 |
+| le profil standard dans le noyau seul, sur le banc (clones de DA.2417) | 25 utilisateurs, quatre processus ; un geste toutes les 5 s : libellé 199 ms (p95 458), durée 939 ms (p95 1 196) ; un par seconde : 573 et 2 535 ms, plafond à 10,7 gestes par seconde, aucune attente dans PostgreSQL | **non rejoué sous cette forme** (rythme, plafond, attentes de PostgreSQL). Autre grandeur, à travers l'API et le front, clones de DA.2511, parcours à 25 : libellé 156 ms (p95 430), durée 340 ms (p95 1 243) | US-5720, US-5480 |
 | les mesures mettent tous les utilisateurs sur PRJ-001 et ne jouent aucun geste de structure | lu dans le code | ne tient plus : `projects` porte vingt-cinq clones distincts, et `steps` les quatre gestes de structure | US-5720 |
 | le mode développement masque le préchargement et allonge chaque geste | cinq libellés à la suite : 5,1–6,9 s en développement, 2,3–2,5 s construit ; 13 requêtes par page contre 34 à 54 | **non rejoué** : la mesure ne joue que le front construit, et pas cinq libellés à la suite | US-5720 |
-| la fusion d'un différentiel, l'ouverture d'une révision, le marquage, la survenance d'un risque | 17,7, 1,8, 2,65 et 2,8 s dans le noyau ; quatre suppressions de 520–645 ms, dix copies de 720 nœuds ; 0,08–0,16 ms par ligne pour une clé vers une table partitionnée | noyau : `merge a differential` 5,45 s, `open a revision` 0,42 s, `mark the current revision` 0,63 s (0,68 avec la lecture gardée), `occur a risk` 0,71 s. **Ventilation (suppressions, copies, clés) : non rejouée**, à US-5780 | US-5780 |
-| le chargeur écrit un projet en une transaction | garde à 6–10 ms par écriture, 316 838 lignes mortes pour 22 506 vivantes | **non rejoué** : la mesure restaure une archive, elle ne charge aucun projet | US-5370 |
+| la fusion d'un différentiel, l'ouverture d'une révision, le marquage, la survenance d'un risque | 17,7, 1,8, 2,65 et 2,8 s dans le noyau ; quatre suppressions de 520–645 ms, dix copies de 720 nœuds ; 0,08–0,16 ms par ligne pour une clé vers une table partitionnée, contre 0,007 ms vers `user_account` | noyau : `merge a differential` 5,45 s, `open a revision` 0,42 s, `mark the current revision` 0,63 s (0,68 avec la lecture gardée), `occur a risk` 0,71 s. **Ventilation (suppressions, copies, clés) : non rejouée**, à US-5780 | US-5780 |
+| le chargeur écrit un projet en une transaction | garde à 6–10 ms par écriture sous brassage ; 316 838 lignes mortes pour 22 506 vivantes dans la partition de `node` ; aucun autre projet ne s'écrit pendant le chargement | **non rejoué** : la mesure restaure une archive, elle ne charge aucun projet | US-5370 |
 
 L'indentation : `send` (`frontend/src/components/grid/gesture-engine.tsx`) relit la page après
 toute écriture faite, et montre entre-temps les lignes rendues par la réponse quand le geste les
@@ -124,5 +130,5 @@ Pour que la remesure (US-5380/L2) se compare à ces chiffres : `MEASURE_SET=stan
 `standard-0.4.0` et les projets DA.2511-c01 à -c25 ; un et vingt-cinq utilisateurs, cinq
 passages ; fenêtre de 1366 × 900, front construit ; le même poste, pris seul, sans banc de plus ;
 la plateforme de service avec les mêmes réglages de l'API et de PostgreSQL ; le projet des
-cibles DA.2511-c01 pour le noyau, cinq passages. Un changement des outils de mesure, d'un de ces
-réglages ou de l'archive se dit à côté des chiffres.
+cibles DA.2511-c01 pour `make measure-core`, cinq passages. Un changement des outils de mesure,
+d'un de ces réglages ou de l'archive se dit à côté des chiffres.
