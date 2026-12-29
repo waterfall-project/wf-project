@@ -350,8 +350,9 @@ export async function structure(
     duration = shown;
   });
   // Whether an insertion left for the service and may have created the task: only a refusal for a
-  // stale version says it did not — an answer never seen says nothing.
-  const creation = { asked: false };
+  // stale version says it did not — an answer never seen says nothing. And whether the grid showed
+  // the task it created gone.
+  const creation = { asked: false, deleted: false };
   const insert = gestures["planning.insert"];
   const inserting: Gesture = {
     ready: insert.ready,
@@ -362,7 +363,6 @@ export async function structure(
   };
   const timed: Timed<StructureStep>[] = [];
   let missed: StructureStep | undefined;
-  let deleted = false;
   try {
     await means.open(player);
   } catch (error) {
@@ -386,7 +386,7 @@ export async function structure(
       const { span, settled } = await bounded(step, async (signal) => {
         const passed = await played(player, gesture, refused, signal, means.open, means.sent);
         // The grid shows the row gone: deleted, whether or not the page settles within the bound.
-        deleted ||= step === "planning.delete";
+        creation.deleted ||= step === "planning.delete";
         await means.settled(player);
         return { span: passed, settled: Date.now() };
       });
@@ -403,7 +403,7 @@ export async function structure(
     ...(duration === undefined ? {} : { duration }),
     ...(creation.asked ? { inserted: true } : {}),
   };
-  if (!creation.asked || deleted) {
+  if (!creation.asked || creation.deleted) {
     return { timed, ...before };
   }
   const clean = await removed(
