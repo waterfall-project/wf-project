@@ -119,9 +119,10 @@ services:
     # It is also the platform of the paths against the service, on the runners of the chain (16 GiB)
     # and on several slots of a workstation at once, so it stays modest; the container has no memory
     # limit. shared_buffers, four times the 128 MB of the image, is only taken as it is used.
-    # work_mem, 16 MB against 4, bounds each sort and hash of a query, a parallel one within the
-    # shared memory above. effective_cache_size takes no memory: what the planner supposes cached,
-    # written at the 4 GB of the image so that the measure says it.
+    # work_mem, 16 MB against 4, bounds each sort of a query, and each hash at twice that
+    # (hash_mem_multiplier, 2 by default), in each of its processes; only the table of a parallel
+    # hash join lies in the shared memory above. effective_cache_size takes no memory: what the
+    # planner supposes cached, written at the 4 GB of the image so that the setting is said whole.
     entrypoint:
       - /bin/sh
       - -c

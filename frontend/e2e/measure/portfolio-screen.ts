@@ -42,6 +42,32 @@ export function portfolioShortfall(projects: number, from: string | undefined): 
   );
 }
 
+/**
+ * The projects the portfolio open on `page` says it lists, logged with the durations of its
+ * openings, then refused if too few (`portfolioShortfall`, of `E2E_MEASURE_FROM`).
+ */
+export async function listedProjects(
+  page: Page,
+  cold: number,
+  hot: readonly number[],
+): Promise<number> {
+  const total = await page
+    .getByRole("main")
+    .getByText(/\d+ projets/)
+    .first()
+    .innerText();
+  const projects = Number(/(\d+) projets/.exec(total)?.[1] ?? "0");
+  console.log(
+    `Portfolio, ${String(projects)} projects: cold ${cold.toFixed(2)} s, ` +
+      `hot ${hot.map((value) => value.toFixed(2)).join(" ")} s`,
+  );
+  const shortfall = portfolioShortfall(projects, process.env.E2E_MEASURE_FROM);
+  if (shortfall !== undefined) {
+    throw new Error(shortfall);
+  }
+  return projects;
+}
+
 /** Open the portfolio by its address: from the request to its value and its first project shown. */
 export async function openPortfolio(page: Page): Promise<Interval> {
   const start = Date.now();

@@ -59,7 +59,7 @@ import {
 } from "./load-check";
 import { placeAndTasks, prepareLoad, startLoad, stopLoad } from "./load-users";
 import type { Interval } from "./report";
-import { openPortfolio, PORTFOLIO_STEP, portfolioShortfall } from "./portfolio-screen";
+import { listedProjects, openPortfolio, PORTFOLIO_STEP } from "./portfolio-screen";
 import { scaleRead } from "./scale-read";
 import { portfolioReading, type PortfolioReading, type ReadingSummary } from "./scale";
 import {
@@ -281,20 +281,7 @@ async function portfolioColdAndHot({ player }: Measurer): Promise<PortfolioReadi
   for (let opening = 0; opening < HOT_OPENINGS; opening += 1) {
     hot.push(await seconds());
   }
-  const total = await player.page
-    .getByRole("main")
-    .getByText(/\d+ projets/)
-    .first()
-    .innerText();
-  const projects = Number(/(\d+) projets/.exec(total)?.[1] ?? "0");
-  console.log(
-    `Portfolio, ${String(projects)} projects: cold ${cold.toFixed(2)} s, ` +
-      `hot ${hot.map((value) => value.toFixed(2)).join(" ")} s`,
-  );
-  const shortfall = portfolioShortfall(projects, process.env.E2E_MEASURE_FROM);
-  if (shortfall !== undefined) {
-    throw new Error(shortfall);
-  }
+  const projects = await listedProjects(player.page, cold, hot);
   return portfolioReading(projects, 2, cold, hot);
 }
 

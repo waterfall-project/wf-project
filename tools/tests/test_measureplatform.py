@@ -4,10 +4,14 @@
 
 (US-5380.)
 
-The files of Compose and the Makefile are read for what they say: the settings written for the
-PostgreSQL of the service platform, which the production does not take, and where the data of the
-report of a version come from, given to the measure.
+The script that starts the PostgreSQL of the service platform is run for the settings it hands to
+the server. The file of Compose of the production and the Makefile are read for what they say: the
+production takes none of these settings, and the measure is told where the data of the report of a
+version come from.
 """
+
+import subprocess
+from itertools import pairwise
 
 import pytest
 import yaml
@@ -24,10 +28,28 @@ def postgres(name: str) -> str:
     return yaml.safe_dump(services["postgres"], width=10_000)
 
 
+def settings_handed(name: str) -> list[str]:
+    """Return the `-c` settings the entrypoint of PostgreSQL of a file of Compose hands over."""
+    services = yaml.safe_load((COMPOSE / name).read_text(encoding="utf-8"))["services"]
+    shell, option, script = services["postgres"]["entrypoint"]
+    # Compose's $$ unescaped, the server of the image shown in place of being started.
+    shown = subprocess.run(
+        [shell, option, script.replace("$$", "$").replace("exec docker-entrypoint.sh", "echo")],
+        env={"WATERFALL_API_PROCESSES": "4"},
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    return [value for flag, value in pairwise(shown) if flag == "-c"]
+
+
 @pytest.mark.story("US-5380")
 def test_the_postgresql_of_the_service_platform_takes_the_written_settings() -> None:
-    service = postgres("compose.service.yaml")
-    assert [setting for setting in SETTINGS if f"-c {setting}" not in service] == []
+    # Each parameter once: the server takes the last value of one given twice.
+    names = {setting.partition("=")[0] for setting in SETTINGS}
+    handed = settings_handed("compose.service.yaml")
+    taken = [value for value in handed if value.partition("=")[0] in names]
+    assert sorted(taken) == sorted(SETTINGS)
 
 
 @pytest.mark.story("US-5380")
