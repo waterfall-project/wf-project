@@ -6217,14 +6217,17 @@ the two widths:
   nor counted in what Tab did not reach. The count of reached elements and of traps stays on the
   test's side. A fault is said only of a page rendered since the focus came: an element found at
   fault is judged again two frames later, the Tabs swallowed meanwhile so that it keeps the focus,
-  and what is wrong then is said. The scroll a focus brings is told to the page only at the next
-  frame (`scroll`), and the total row of a grid of free height, placed again at that moment, covered
-  the first row until then when the loaded workstation delayed the frame, which the user never sees
-  (#7676). The tests that walk by Tab — the screen, and what a gesture opens —, and they alone, keep
-  their trace without DOM snapshots (`withoutSnapshots`): a snapshot per key weighed more than the
-  walk itself under load (#1540), and its faults are read in its findings. `test.use({ trace })`
-  does not apply to a single test — a group refuses an option that forces a new worker: the test
-  restarts the trace the harness opened, with the same options, without the snapshots;
+  and what is wrong then is said. Should the page take the focus from it first — moved, the element
+  removed or hidden —, what was first seen is said, and what has the focus instead is read next. An
+  element born during the walk, whose indicator is judged once it is left, waits too when no part of
+  it shows any. The scroll a focus brings is told to the page only at the next frame (`scroll`), and
+  the total row of a grid of free height, placed again at that moment, covered the first row until
+  then when the loaded workstation delayed the frame, which the user never sees (#7676). The tests
+  that walk by Tab — the screen, and what a gesture opens —, and they alone, keep their trace
+  without DOM snapshots (`withoutSnapshots`): a snapshot per key weighed more than the walk itself
+  under load (#1540), and its faults are read in its findings. `test.use({ trace })` does not apply
+  to a single test — a group refuses an option that forces a new worker: the test restarts the trace
+  the harness opened, with the same options, without the snapshots;
 - what a gesture opens (US-0710, `frontend/e2e/opened.ts`): on each screen, the triggers of a dialog
   or of a menu — `aria-haspopup="dialog"` or `"menu"`, which each command that opens a dialog and
   each trigger of a menu sets —, displayed and enabled, receive the focus and Enter; those of the

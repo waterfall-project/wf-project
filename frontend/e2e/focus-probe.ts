@@ -27,7 +27,10 @@
  * the walk reads when a loaded workstation delays the frame past the next presses (#7676). An
  * element found at fault is thus judged again two frames later — the second for what the page
  * changes in answer to the first —, the presses of Tab swallowed meanwhile so that it keeps the
- * focus, and what is wrong with it then is said. An element without a fault costs no wait.
+ * focus, and what is wrong with it then is said. Should the page take the focus from it first —
+ * moved, the element removed or hidden —, what was first seen of it is said, and what has the
+ * focus instead is read next. An element born during the walk, whose indicator is judged once it
+ * is left, waits too when no part of it shows any. An element without a fault costs no wait.
  */
 import type { ElementHandle, Page } from "@playwright/test";
 
@@ -588,18 +591,16 @@ async function install(page: Page): Promise<void> {
       reached.includes(element) ||
       (element.matches(COMPOSITE) && reached.some((focused) => element.contains(focused)));
 
-    // Where the focus is, and whether the element it is on shows, and shows that it has it. For an
-    // element at fault the page has not been `rendered` with since: nothing, and nothing noted.
-    const focus = (rendered: boolean): Focus | undefined => {
-      const element = document.activeElement;
-      if (element === null || element === document.body || element === document.documentElement) {
-        walked.push(undefined);
-        return { kind: "document", settled: settle(element) };
-      }
-      if (element.localName === "nextjs-portal") {
-        walked.push(undefined);
-        return { kind: "tools", settled: settle(element) };
-      }
+    // What the page saw of an element of its own the focus is on, before anything is noted of it.
+    interface Seen {
+      readonly element: Element;
+      readonly said: string;
+      readonly hidden: string | undefined;
+      readonly caught: string | undefined;
+      readonly looks: Map<Element, Look>;
+      readonly now: boolean | undefined;
+    }
+    const examine = (element: Element): Seen => {
       const said = say(element);
       const caught = covered(element);
       const parts = [element, ...element.children];
@@ -608,9 +609,29 @@ async function install(page: Page): Promise<void> {
         looks: new Map(parts.map((drawn) => [drawn, shownLook(drawn)] as const)),
       }));
       const now = baseline.has(element) ? marked(looks, (drawn) => baseline.get(drawn)) : undefined;
-      if (!rendered && (hidden !== undefined || caught !== undefined || now === false)) {
+      return { element, said, hidden, caught, looks, now };
+    };
+    // Whether what was seen is a fault. An element born during the walk is judged once left, but it
+    // is at fault already when no part of it shows any indicator.
+    const faulty = ({ hidden, caught, looks, now }: Seen) =>
+      hidden !== undefined ||
+      caught !== undefined ||
+      now === false ||
+      (now === undefined &&
+        [...looks.values()].every(
+          ({ outline, shadows }) => outline === "" && shadows.length === 0,
+        ));
+    // The reading of a focus on no element of the page, if it is on none.
+    const elsewhere = (element: Element): Focus | undefined => {
+      const none = element === document.body || element === document.documentElement;
+      if (!none && element.localName !== "nextjs-portal") {
         return undefined;
       }
+      walked.push(undefined);
+      return { kind: none ? "document" : "tools", settled: settle(element) };
+    };
+    // The reading of an element the focus reached, and what it leaves to settle.
+    const noted = ({ element, said, hidden, caught, looks, now }: Seen): Focus => {
       const settled = settle(element);
       const id = idOf(element);
       walked.push(element);
@@ -637,10 +658,11 @@ async function install(page: Page): Promise<void> {
     let previous: number | undefined;
     let failure: string | undefined;
     // The wait for the page to be rendered with an element found at fault, if one is under way or
-    // over, and the presses swallowed by such waits since the last read.
-    let wait: { over: boolean; readonly frames: Promise<void> } | undefined;
+    // over, with what was seen of it then; and the presses swallowed by such waits since the last
+    // read.
+    let wait: { over: boolean; readonly seen: Seen; readonly frames: Promise<void> } | undefined;
     let swallowed = 0;
-    const rendering = () => {
+    const rendering = (seen: Seen) => {
       const frames = new Promise<void>((resolve) => {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -649,35 +671,63 @@ async function install(page: Page): Promise<void> {
           });
         });
       });
-      const begun = { over: false, frames };
+      const begun = { over: false, seen, frames };
       return begun;
     };
-    // Take the reading a press owes, unless it waits for the page to be rendered, and note whether
-    // it brings the focus back to the first element: an element other than the one read just
-    // before, which a field made of fields keeps.
+    // Keep a reading for the walk, and note whether it brings the focus back to the first element:
+    // an element other than the one read just before, which a field made of fields keeps.
+    const keep = (reading: Focus) => {
+      unread.push(reading);
+      if (reading.kind !== "element") {
+        previous = undefined;
+      } else if (reading.id !== previous) {
+        previous = reading.id;
+        back = reading.id === first;
+        first ??= reading.id;
+      }
+    };
+    // The reading of what the focus is on, none when its element is to be waited for. An element
+    // already waited for, or already read in the walk, is not: a page that passes the focus around
+    // thus ends its waits.
+    const current = (waited: Element | undefined): Focus | undefined => {
+      const element = document.activeElement ?? document.body;
+      const beside = elsewhere(element);
+      if (beside !== undefined) {
+        return beside;
+      }
+      const seen = examine(element);
+      if (element !== waited && !walked.includes(element) && faulty(seen)) {
+        wait = rendering(seen);
+        return undefined;
+      }
+      return noted(seen);
+    };
+    // End the wait under way, if any, and say what was waited for. An element the focus left
+    // meanwhile keeps what was first seen of it.
+    const waitedFor = (): Element | undefined => {
+      const waited = wait?.seen;
+      wait = undefined;
+      if (waited !== undefined && waited.element !== document.activeElement) {
+        keep(noted(waited));
+      }
+      return waited?.element;
+    };
+    // Take the reading a press owes, unless it waits for the page to be rendered. What the page
+    // gave the focus to during a wait is read after the element it took it from, as if Tab had
+    // reached it — nothing past the return to the first.
     const owe = () => {
-      if (!owed) {
+      if (!owed || wait?.over === false) {
         return;
       }
       try {
-        const reading = focus(wait?.over === true);
-        if (reading === undefined) {
-          wait ??= rendering();
-          return;
+        const waited = waitedFor();
+        const reading = back ? undefined : current(waited);
+        if (reading !== undefined) {
+          keep(reading);
         }
-        owed = false;
-        wait = undefined;
-        unread.push(reading);
-        if (reading.kind !== "element") {
-          previous = undefined;
-        } else if (reading.id !== previous) {
-          previous = reading.id;
-          back = reading.id === first;
-          first ??= reading.id;
-        }
+        owed = reading === undefined && !back;
       } catch (error) {
         owed = false;
-        wait = undefined;
         failure ??= error instanceof Error ? (error.stack ?? error.message) : String(error);
       }
     };
@@ -777,7 +827,7 @@ async function install(page: Page): Promise<void> {
       read: async () => {
         owe();
         // The element of the last press found at fault: judged once the page is rendered with it.
-        if (wait !== undefined) {
+        while (wait !== undefined) {
           await wait.frames;
           owe();
         }
