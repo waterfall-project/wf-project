@@ -6,7 +6,7 @@ What the planning asks of the facet the estimate registers (``FacetHooks``): the
 intersected from the roles of its lines and the line refused that would leave it without an hour
 (``calendar_of``), its lines priced again once the task is redated (``reinflate``), their snapshot
 and their restoration by the history (``snapshot``, ``restore``), the question of the designation
-(``revision_has_lines``). Every answer is checked against the contract; US-1560 writes here those
+(``revisions_with_lines``). Every answer is checked against the contract; US-1560 writes here those
 of the paste.
 """
 
@@ -328,7 +328,7 @@ def test_an_undoing_of_a_line_another_contributor_took_up_since_names_it_by_its_
 def test_a_revision_is_designated_the_reference_once_it_bears_a_line(
     api: ContractClient, stage: Scene, tree: Tree, costs: Costing
 ) -> None:
-    # The estimate answers the question of the lines (``revision_has_lines``): tasks alone do not
+    # The estimate answers the question of the lines (``revisions_with_lines``): tasks alone do not
     # make a revision designable.
     path = f"{PROJECTS}/{stage.project['project_id']}"
 

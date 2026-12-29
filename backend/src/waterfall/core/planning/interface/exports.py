@@ -148,6 +148,9 @@ from waterfall.core.planning.interface.lines import (
     revision_lines as revision_lines,
 )
 from waterfall.core.planning.interface.lines import (
+    revisions_bearing as revisions_bearing,
+)
+from waterfall.core.planning.interface.lines import (
     structure_line_nodes as structure_line_nodes,
 )
 from waterfall.core.planning.interface.lines import (
@@ -464,6 +467,7 @@ __all__ = [
     "revision_bears",
     "revision_line_nodes",
     "revision_lines",
+    "revisions_bearing",
     "settled",
     "structure_line_nodes",
     "structures_of",

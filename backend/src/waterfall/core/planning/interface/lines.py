@@ -42,6 +42,9 @@ Declared by US-1380/L1; filled by US-1490/L3 (EP-07, "Les points d'extension"); 
 move and the places of the lines by US-1490/L4; the counters of nodes an import reads before each
 of its deletions (``node_versions``) and the write of its lines (``write_lines``) by US-1550/L3;
 the lines it removes entered in that write by US-3220.
+
+``revisions_bearing`` asks of several revisions at once what ``revision_bears`` asks of one, and
+``revisions_with_tasks`` answers the designation of a reference by it (WF-CYC-0030; US-5400).
 """
 
 from dataclasses import dataclass
@@ -65,7 +68,7 @@ from waterfall.core.planning.shaping import deleted, stamp
 from waterfall.core.planning.shaping import place as put_in_place
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tallying import provision_lines
-from waterfall.core.planning.tree import LINE, read_tree
+from waterfall.core.planning.tree import LINE, TASK, read_tree
 from waterfall.core.planning.writing import writing
 from waterfall.core.revisions.interface import holds_its_lineages, in_no_base, not_a_base
 from waterfall.platform.database import among
@@ -486,6 +489,37 @@ def revision_bears(session: Session, project_id: UUID, revision_id: UUID, kind: 
         not_a_base(Node.structure_id, project_id, revision_id),
     )
     return bool(session.scalar(select(exists().where(*criteria))))
+
+
+def revisions_bearing(
+    session: Session, project_id: UUID, revision_ids: Collection[UUID], kind: str
+) -> frozenset[UUID]:
+    """Give, of revisions of a project, those a structure of which holds a node of a kind (US-5400).
+
+    As ``revision_bears`` judges one, a base being none (US-3050), in one statement for them all.
+    The bases left out are those of the project, not those of each row's revision, which would
+    correlate the exclusion and run it for every node. For a single revision PostgreSQL stops at
+    the first node, ``IN`` of one value being an equality and its ``DISTINCT`` then a ``LIMIT 1``.
+    """
+    return frozenset(
+        session.scalars(
+            select(Node.revision_id)
+            .where(
+                Node.project_id == project_id,
+                Node.revision_id.in_(revision_ids),
+                Node.kind == kind,
+                not_a_base(Node.structure_id, project_id),
+            )
+            .distinct()
+        )
+    )
+
+
+def revisions_with_tasks(
+    session: Session, project_id: UUID, revision_ids: Collection[UUID]
+) -> frozenset[UUID]:
+    """Give the revisions that bear a task: the planning's part of a designation (WF-CYC-0030)."""
+    return revisions_bearing(session, project_id, revision_ids, TASK)
 
 
 @dataclass(frozen=True, slots=True)

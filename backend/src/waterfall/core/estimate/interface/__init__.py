@@ -321,7 +321,7 @@ from waterfall.core.estimate.interface.lines import (
     load_lines as load_lines,
 )
 from waterfall.core.estimate.interface.lines import (
-    revision_has_lines as revision_has_lines,
+    revisions_with_lines as revisions_with_lines,
 )
 from waterfall.core.estimate.interface.lines import (
     update_line as update_line,
@@ -712,7 +712,7 @@ from waterfall.core.revisions.interface import (
 # estimate, the lines laid after the planning's tasks (US-3070/L5). The exporters of the detail of
 # the spending projection and of the workload of a project (US-4270/L1).
 register_facet("estimate_line", LINE_FACET)
-register_tasks_and_lines("lines", revision_has_lines)
+register_tasks_and_lines("lines", revisions_with_lines)
 register_rate_update(rate_update_offered)
 register_closing("content", close_rates)
 register_employment(category_is_employed, reprice_after_rate)

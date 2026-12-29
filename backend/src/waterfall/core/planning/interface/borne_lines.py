@@ -23,7 +23,7 @@ Filled by US-2570/L1; completed by US-2580/L1.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ColumnElement, exists, select
+from sqlalchemy import ColumnElement, select
 
 from waterfall.core.planning.interface.lines import (
     judge_bearer,
@@ -44,7 +44,6 @@ if TYPE_CHECKING:
     from collections.abc import Collection
     from uuid import UUID
 
-    from sqlalchemy import Select
     from sqlalchemy.orm import Session
 
     from waterfall.core.planning.writing import Place
@@ -76,23 +75,25 @@ def first_task(session: Session, project_id: UUID, structure_id: UUID) -> TaskNa
     return found[0] if found else None
 
 
-def structures_have_task(session: Session, project_id: UUID, structures: Select[UUID]) -> bool:
-    """Tell whether one of the structures selected has a task at its first level.
+def structures_with_task(
+    session: Session, project_id: UUID, structure_ids: Collection[UUID]
+) -> frozenset[UUID]:
+    """Give, of structures of a project, those that have a task at their first level.
 
     What the declaration of a risk asks of the main structure of a revision (WF-RIS-0010,
-    ``createRisk``): as ``first_task`` judges it, in one statement, whichever tasks the other
-    structures of the revision bear.
+    ``createRisk``): as ``first_task`` judges it, in one statement for them all, whichever tasks
+    the other structures of the revision bear.
     """
-    return bool(
-        session.scalar(
-            select(
-                exists().where(
-                    Node.project_id == project_id,
-                    Node.structure_id.in_(structures),
-                    Node.kind == TASK,
-                    Node.parent_id.is_(None),
-                )
+    return frozenset(
+        session.scalars(
+            select(Node.structure_id)
+            .where(
+                Node.project_id == project_id,
+                Node.structure_id.in_(structure_ids),
+                Node.kind == TASK,
+                Node.parent_id.is_(None),
             )
+            .distinct()
         )
     )
 

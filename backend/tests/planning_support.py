@@ -139,7 +139,7 @@ def main_structure(connection: Connection, revision_id: UUID) -> tuple[UUID, UUI
 def give_a_task(connection: Connection, revision_id: UUID) -> UUID:
     """Give a current revision a task in its main structure, around the service; give its node.
 
-    What the designation of the reference asks of the planning (``revision_has_tasks``). Last of
+    What the designation of the reference asks of the planning (``revisions_with_tasks``). Last of
     the roots: a revision opened from a marked one holds the tasks its copy brought (US-1380/L2).
     """
     project_id, structure_id = main_structure(connection, revision_id)
