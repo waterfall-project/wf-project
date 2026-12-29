@@ -6,8 +6,10 @@ The risks a revision holds, each read as ``getRisk`` reads it (``reading.risk_vi
 register and the detail never disagree on a column: kept by the filters on each column, sorted,
 totalled — all the risks the filters retain, whatever the page (WF-IHM-0130, #1367) — then
 paginated. The label is searched in the database, as every search of the contract is (``unaccent``,
-README); every other column is judged on the value the risk is read at, which is computed (severity,
-provision, zone, reestimated amount) and so is in no column of a table.
+README), and the states are those of a column of the evaluation: the risks of other states are not
+read at all, nor is what only they would need (US-5750). Every other column is judged on the value
+the risk is read at, which is computed (severity, provision, zone, reestimated amount) and so is in
+no column of a table.
 
 - the provisions are summed by state: the identified at their current provision, the occurred and
   the dismissed at the share they held in the reference (WF-RIS-0040, H-03), and the reserve beside
@@ -40,7 +42,7 @@ from waterfall.core.risks.views import ProvisionTotals, RiskList
 from waterfall.platform.database import contains
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -78,10 +80,12 @@ def _within[T: (Decimal, date)](value: T | None, bounds: Bounds[T]) -> bool:
 
 
 def _kept(view: RiskView, filters: RiskFilters) -> bool:
-    """Tell whether the filters retain a risk: every column asked for, all together."""
+    """Tell whether the filters retain a risk: every column judged on what is read, together.
+
+    The states and the label searched are filtered by ``found_in``, in the database.
+    """
     return (
-        (filters.states is None or view.state in filters.states)
-        and (filters.zones is None or view.matrix_cell.zone in filters.zones)
+        (filters.zones is None or view.matrix_cell.zone in filters.zones)
         and (filters.trends is None or (view.trend is not None and view.trend in filters.trends))
         and _within(view.probability, filters.probability)
         and _within(view.severity, filters.severity)
@@ -156,9 +160,17 @@ def provision_totals(
 
 
 def found_in(
-    session: Session, project_id: UUID, revision_id: UUID, search: str | None
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    search: str | None,
+    states: Collection[RiskState] | None = None,
 ) -> list[Found]:
-    """Read the risks a revision holds, in the order of their declaration, the label searched."""
+    """Read the risks a revision holds, in the order of their declaration.
+
+    The label searched and the states kept, when given: the state is that of the evaluation of the
+    risk in the revision, stored as the contract names it (``commands.state_named``).
+    """
     query = (
         select(Risk, RiskEvaluation)
         .join(
@@ -171,6 +183,8 @@ def found_in(
     )
     if search is not None:
         query = query.where(contains(Risk.label, search))
+    if states is not None:
+        query = query.where(RiskEvaluation.state.in_(states))
     return [Found(risk, evaluation) for risk, evaluation in session.execute(query)]
 
 
@@ -199,15 +213,15 @@ def read_register(
 
     The revision named, else the current, else the last marked (404 for one of another project); a
     project with none holds no risk, and its register is empty, its totals nought. A revision that
-    holds no risk, or none the search names, is read without the reference settings, which a
-    register of no risk has no use for (#4012).
+    holds no risk, or none the search and the states keep, is read without the reference settings,
+    which a register of no risk has no use for (#4012).
     """
     filters, sort, page = query
     revision_id = revision_read(session, project_id, filters.revision_id)
     if revision_id is None:
         empty = ProvisionTotals(NOUGHT, NOUGHT, NOUGHT, NOUGHT, NOUGHT)
         return RiskList([], 0, empty)
-    founds = found_in(session, project_id, revision_id, filters.search)
+    founds = found_in(session, project_id, revision_id, filters.search, filters.states)
     views: list[RiskView] = []
     if founds:
         context = read_context(session, project_id, founds, viewer, trended=True)
