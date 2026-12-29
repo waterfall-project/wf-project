@@ -138,6 +138,9 @@ heavy = $(if $(TESTS),,$(SLOTS) run --heavy -- env)
 # fixed order, once those in progress have ended; the heavy runs started meanwhile wait for it. The
 # light work of the other deliverers goes on. TESTS changes nothing: a measure is never a light run.
 exclusive = $(SLOTS) run --exclusive -- env
+# `n` among the short options of make, its first word, when it runs dry (-n, --dry-run): never the
+# `n` of a long option or of a variable given. A line that holds $(MAKE) is run even then.
+dry-run = $(findstring n,$(firstword -$(MAKEFLAGS)))
 # A ceiling of memory on the tests of the tools (2026-11-12: a test whose fake never ended its pages
 # filled the 122 GB of the workstation twice, and the kernel killed the whole session of the pilot
 # with its four deliverers). Under systemd the run is a scope of its own: past TOOLS_MEMORY the
@@ -1331,7 +1334,7 @@ measure: export E2E_MEASURE_USERS = $(MEASURE_USERS)
 measure: export E2E_MEASURE_PASSES = $(MEASURE_PASSES)
 measure: export E2E_MEASURE_REPORT = $(abspath $(MEASURE_REPORT))
 measure: measure-secrets install-front $(call e2e-build) ## Measure the journey of the grids against the service, the front built for production and no proxy of the contract, at one, four and eight users, five passes, in three parts: the API, Next, the browser (US-2210); MEASURE_USERS="1 4 8", MEASURE_PASSES=5, MEASURE_REPORT=<file of the JSON> (frontend/.e2e/measure.json); the workstation for itself alone, on a witness freshly loaded; needs the secrets of service-up and a browser
-	@$(exclusive) $(MAKE) --no-print-directory measure-run
+	@$(if $(dry-run),,$(exclusive)) $(MAKE) --no-print-directory measure-run
 
 measure-run:
 	@echo 'The data of the service platform of this slot are dropped (service-down WATERFALL_RESET_DATA=yes).'
