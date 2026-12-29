@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The arithmetic of the measure of the journey of the grids against the service (US-2210): a tool
- * of the repository, which covers no requirement of its own and cites none.
+ * of the repository, which covers no requirement of its own and cites none; the report said partial
+ * is a criterion of US-5470.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   apiRequests,
@@ -14,9 +15,13 @@ import {
   getMeDurations,
   getMeReport,
   type LevelReport,
+  type MeasureReport,
   momentOf,
   openingsOf,
+  partialNotice,
+  type PartialRun,
   partsOf,
+  reportedLevels,
   screenOf,
   statisticOf,
   stepReports,
@@ -531,7 +536,7 @@ describe("the writes and the reads of a gesture at the API", () => {
     });
   });
 
-  it("counts a prefetch made after the step and before it settled, not in its time [US-5720]", () => {
+  it("counts a prefetch after the step and before it settled, not in its time [US-5720]", () => {
     const api = [asked("GET", 1_100, 1_200), asked("GET", 2_100, 2_300)];
     const links = [
       ...front,
@@ -583,5 +588,76 @@ describe("getMe", () => {
       api_ms: { median: 20, worst: 30, spread: 0 },
       round_trip_ms: { median: 20, worst: 25, spread: 10 },
     });
+  });
+});
+
+describe("reportedLevels", () => {
+  /** A level of some users, without a step. */
+  const level = (users: number): LevelReport => ({
+    users,
+    steps: {},
+    get_me: getMeReport({ api: [], roundTrip: [], lost: 0 }),
+  });
+
+  /** What `write` was given, a call after the other. */
+  function writing() {
+    const written: { users: number[]; partial: PartialRun | undefined }[] = [];
+    const write = (levels: readonly LevelReport[], partial?: PartialRun) => {
+      written.push({ users: levels.map(({ users }) => users), partial });
+    };
+    return { written, write };
+  }
+
+  it("writes every level, partial in nothing, when all are played [US-5470]", async () => {
+    const { written, write } = writing();
+    await reportedLevels([1, 4], (users) => Promise.resolve(level(users)), write);
+    expect(written).toEqual([{ users: [1, 4], partial: undefined }]);
+  });
+
+  it("writes the levels measured, said partial, then fails with the error [US-5470]", async () => {
+    const { written, write } = writing();
+    const broken = new Error("getMe answered 401");
+    const play = (users: number) =>
+      users === 4 ? Promise.reject(broken) : Promise.resolve(level(users));
+    await expect(reportedLevels([1, 4, 8], play, write)).rejects.toBe(broken);
+    expect(written).toEqual([
+      { users: [1], partial: { levels_asked: [1, 4, 8], error: "getMe answered 401" } },
+    ]);
+  });
+
+  it("keeps the error of the measure when its report cannot be written [US-5470]", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const broken = new Error("the link was renamed");
+    await expect(
+      reportedLevels(
+        [1],
+        () => Promise.reject(broken),
+        () => {
+          throw new Error("disk full");
+        },
+      ),
+    ).rejects.toBe(broken);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("disk full"));
+    log.mockRestore();
+  });
+
+  it("says a partial report in the log, and nothing of a whole one [US-5470]", () => {
+    const whole: MeasureReport = {
+      measure: "grids-against-the-service",
+      version: 1,
+      taken_at: "2026-12-29T10:00:00.000Z",
+      project: "p",
+      revision: "r",
+      passes: 5,
+      clock_offset_ms: 0,
+      levels: [level(1)],
+    };
+    expect(partialNotice(whole)).toBeUndefined();
+    const partial = { levels_asked: [1, 4], error: "boom" };
+    expect(partialNotice({ ...whole, partial })).toBe(
+      "PARTIAL REPORT, not a reference: of the levels of 1, 4 user(s), measured: 1; " +
+        "the measure failed: boom",
+    );
+    expect(partialNotice({ ...whole, levels: [], partial })).toContain("measured: none");
   });
 });

@@ -18,17 +18,20 @@
  * sort is kept in the preferences of the account, and the next pass would start from it. The users
  * of a level start each pass together. Meanwhile, `getMe` is asked of the API once a second by a
  * client of its own, with an account of its own that plays no journey — its requests enter no
- * step —, its token asked anew before each pass, and every `getMe` the API answers within the pass
- * is read from its log; an asking that gets no answer of success is counted lost, but one answered
- * 401 fails the pass (`probe.ts`, US-5470).
+ * step —, its token renewed by its refresh token as it nears its end, during a pass too, and every
+ * `getMe` the API answers within the pass is read from its log; an asking that gets no answer of
+ * success is counted lost, but one answered 401, or a token that cannot be renewed, fails the pass
+ * (`probe.ts`, US-5470).
  *
  * The report, a JSON whose form `report.ts` declares (`MeasureReport`), is written where `make
  * measure` says (`E2E_MEASURE_REPORT`): for each level, each step, the median, the worst and the
  * spread over the passes of its duration and of its three parts — the API, Next, the browser —,
  * of the bytes Next sent and of the requests the API answered; and `getMe`. The log of the run
- * writes the medians. The measure fails on no duration: only a journey that no longer works fails
- * it — an account it cannot make, a user it cannot sign in, or a step a user alone does not reach
- * the end of, which fails it once the report is written (`brokenSteps`), a task the journey
+ * writes the medians. A measure that fails on the way writes the report of the levels it had
+ * measured, said partial (`partial`), before failing with its error. The measure fails on no
+ * duration: only a journey that no longer works
+ * fails it — an account it cannot make, a user it cannot sign in, or a step a user alone does not
+ * reach the end of, which fails it once the report is written (`brokenSteps`), a task the journey
  * created that it did not delete, and a task whose duration it could not give back. Under four or
  * eight users,
  * a step that does not reach its end is counted in the report, not failed: the load's doing.
@@ -41,11 +44,11 @@ import { dirname } from "node:path";
 
 import { test } from "@playwright/test";
 
-import { API, frontToken, type LocalPerson, resetGridPreferences } from "../service/realm";
+import { API, frontTokens, type LocalPerson, REALM, resetGridPreferences } from "../service/realm";
 import { administratorReady, contributorsOf, measureUsers } from "./accounts";
 import { apiAnswered, clockOffset } from "./api-log";
 import { one, userLevels } from "./levels";
-import { freshToken, probedPass, probeGetMe } from "./probe";
+import { probedPass, probeGetMe, renewedBearer, renewedTokens } from "./probe";
 import {
   type ApiRequest,
   brokenSteps,
@@ -54,7 +57,10 @@ import {
   type LevelReport,
   type MeasureReport,
   openingsOf,
+  partialNotice,
+  type PartialRun,
   partsOf,
+  reportedLevels,
   type Sample,
   stepReports,
 } from "./report";
@@ -174,7 +180,16 @@ test(
       await administratorReady(browser);
       const { users, probe } = await measureUsers(browser, calls, USERS);
       await contributorsOf(browser, calls, PROJECT, users);
-      const probeToken = freshToken(() => frontToken(browser, probe));
+      const probeToken = renewedBearer(
+        () => frontTokens(browser, probe),
+        (refresh) =>
+          renewedTokens(
+            calls,
+            `${REALM}/protocol/openid-connect/token`,
+            process.env.WATERFALL_FRONT_CLIENT_SECRET ?? "",
+            refresh,
+          ),
+      );
       const offset = await clockOffset(calls, api);
       const players = await signedIn(browser, users, origin);
       const [first] = players;
@@ -191,12 +206,11 @@ test(
           ? []
           : [{ person, player: one, target }];
       });
-      const levels: LevelReport[] = [];
       // The tasks the journey created and could not delete: they fail the measure, once reported.
       const left: string[] = [];
       // The tasks written whose duration could not be given back: they fail it too.
       const changed: string[] = [];
-      for (const count of LEVELS) {
+      const playLevel = async (count: number): Promise<LevelReport> => {
         const playing = team.slice(0, count);
         const samples: Sample[] = [];
         const getMe = { api: [] as number[][], roundTrip: [] as number[][], lost: 0 };
@@ -207,7 +221,8 @@ test(
           for (const { person } of playing) {
             await resetGridPreferences(browser, calls, person);
           }
-          await probeToken(true);
+          // The sign-in of the client, in a browser, before its first pass and never during one.
+          await probeToken();
           const stop = probeGetMe(calls, `${API}/me`, probeToken, GET_ME_EVERY);
           const from = Date.now();
           const tag = `${String(count)}u${String(pass)}`;
@@ -259,21 +274,29 @@ test(
         };
         logged(level);
         loggedUnweighed(count, samples);
-        levels.push(level);
-      }
-      const measured: MeasureReport = {
-        measure: "grids-against-the-service",
-        version: 1,
-        taken_at: new Date().toISOString(),
-        project: PROJECT,
-        revision: REVISION,
-        passes: PASSES,
-        clock_offset_ms: Math.round(offset * 10) / 10,
-        levels,
+        return level;
       };
-      mkdirSync(dirname(report), { recursive: true });
-      writeFileSync(report, `${JSON.stringify(measured, null, 2)}\n`);
-      console.log(`The report of the measure: ${report}`);
+      const writeReport = (levels: readonly LevelReport[], partial?: PartialRun) => {
+        const measured: MeasureReport = {
+          measure: "grids-against-the-service",
+          version: 1,
+          taken_at: new Date().toISOString(),
+          project: PROJECT,
+          revision: REVISION,
+          passes: PASSES,
+          clock_offset_ms: Math.round(offset * 10) / 10,
+          levels,
+          ...(partial === undefined ? {} : { partial }),
+        };
+        mkdirSync(dirname(report), { recursive: true });
+        writeFileSync(report, `${JSON.stringify(measured, null, 2)}\n`);
+        console.log(`The report of the measure: ${report}`);
+        const notice = partialNotice(measured);
+        if (notice !== undefined) {
+          console.log(notice);
+        }
+      };
+      const levels = await reportedLevels(LEVELS, playLevel, writeReport);
       const broken = brokenSteps(levels);
       if (left.length > 0) {
         throw new Error(

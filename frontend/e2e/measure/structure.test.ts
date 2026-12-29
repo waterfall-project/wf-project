@@ -252,7 +252,7 @@ describe("the cleanup of the task the journey created", () => {
     expect(sends).toEqual([...STRUCTURE_STEPS]);
   });
 
-  it("has nothing to do once the task is gone, the page never settled after [US-5720]", async () => {
+  it("has nothing to do once the task is gone, the page never settled [US-5720]", async () => {
     const { found, sends } = await cleanup({ unsettled: "planning.delete", rows: 1 });
     expect(found.timed.at(-1)).toMatchObject({ step: "planning.delete", span: undefined });
     expect(found.left).toBeUndefined();
