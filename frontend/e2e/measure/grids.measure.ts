@@ -28,8 +28,9 @@
  * of the bytes Next sent and of the requests the API answered; and `getMe`. The log of the run
  * writes the medians. The measure fails on no duration: only a journey that no longer works fails
  * it — an account it cannot make, a user it cannot sign in, or a step a user alone does not reach
- * the end of, which fails it once the report is written (`brokenSteps`), and a task the journey
- * created that it could not delete. Under four or eight users,
+ * the end of, which fails it once the report is written (`brokenSteps`), a task the journey
+ * created that it did not delete, and a task whose duration it could not give back. Under four or
+ * eight users,
  * a step that does not reach its end is counted in the report, not failed: the load's doing.
  *
  * Not a path: it plays alone, in its project `measure-service` (`playwright.config.ts`), which no
@@ -68,7 +69,7 @@ import {
   targets,
   type Timed,
 } from "./steps";
-import { structure, type Structured, STRUCTURE_STEPS } from "./structure";
+import { restored, structure, type Structured, STRUCTURE_STEPS } from "./structure";
 
 /** The numbers of users who play the journey at once, one level after the other. */
 const LEVELS = userLevels(process.env);
@@ -94,20 +95,38 @@ function samplesOf(
   answered: readonly ApiRequest[],
   pass: number,
 ): Sample[] {
-  return timed.map(({ step, span, destination, conflicts }) => ({
+  return timed.map(({ step, span, destination, settled, conflicts }) => ({
     step,
     pass,
     ...(conflicts === undefined ? {} : { conflicts }),
     parts:
       span === undefined
         ? undefined
-        : partsOf(span, player.front, answered, person.id, destination),
+        : partsOf(span, player.front, answered, person.id, destination, settled),
   }));
 }
 
 /** The tasks the gestures of structure of a pass created and could not delete. */
 function leftBehind(gestures: readonly Structured[]): string[] {
   return gestures.flatMap(({ left }) => (left === undefined ? [] : [left]));
+}
+
+/**
+ * Give back to the task of each user the duration it had before its gestures of structure, one user
+ * after the other; the tasks it could not be given back to.
+ */
+async function givenBack(
+  playing: readonly Member[],
+  gestures: readonly Structured[],
+): Promise<string[]> {
+  const kept: string[] = [];
+  for (const [index, { player, target }] of playing.entries()) {
+    const duration = gestures[index]?.duration;
+    if (duration !== undefined && !(await restored(player, target, duration))) {
+      kept.push(target.label);
+    }
+  }
+  return kept;
 }
 
 /** A line of the log of the run for each step whose weight left samples out. */
@@ -140,6 +159,7 @@ function logged(level: LevelReport): void {
         ` (write ${String(report.write_ms?.median ?? "none")},` +
         ` read ${String(report.read_ms?.median ?? "none")},` +
         ` ${String(report.api_requests.median)} request(s),` +
+        ` ${String(report.api_requests_until_settled?.median ?? "none")} until settled,` +
         ` ${String(report.conflicts ?? 0)} conflict(s)),` +
         ` Next ${String(report.next_ms.median)},` +
         ` browser ${String(report.browser_ms.median)}; ${kib};` +
@@ -192,6 +212,8 @@ test(
       const levels: LevelReport[] = [];
       // The tasks the journey created and could not delete: they fail the measure, once reported.
       const left: string[] = [];
+      // The tasks written whose duration could not be given back: they fail it too.
+      const changed: string[] = [];
       for (const count of LEVELS) {
         const playing = team.slice(0, count);
         const samples: Sample[] = [];
@@ -226,6 +248,7 @@ test(
             );
           }
           const to = Date.now();
+          changed.push(...(await givenBack(playing, played.gestures)));
           if (pass < 0) {
             continue;
           }
@@ -271,7 +294,13 @@ test(
       console.log(`The report of the measure: ${report}`);
       const broken = brokenSteps(levels);
       if (left.length > 0) {
-        throw new Error(`Tasks the journey created are left in PRJ-001: ${left.join(", ")}`);
+        throw new Error(
+          `Tasks the journey created are left in PRJ-001, or not found to be deleted: ` +
+            left.join(", "),
+        );
+      }
+      if (changed.length > 0) {
+        throw new Error(`Tasks of PRJ-001 have not their duration back: ${changed.join(", ")}`);
       }
       if (broken.length > 0) {
         throw new Error(

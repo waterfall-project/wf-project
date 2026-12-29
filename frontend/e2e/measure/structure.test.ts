@@ -8,15 +8,20 @@ import type { Locator, Page } from "@playwright/test";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  attempt,
   ATTEMPTS,
   createdLabel,
   type Gesture,
   gesturesOf,
   judgeDeletion,
+  type Means,
   played,
   refusedStale,
+  structure,
+  STRUCTURE_STEPS,
   writtenPattern,
 } from "./structure";
+import { bounded } from "./steps";
 
 vi.mock("../scroll", () => ({ scrollToPosition: () => Promise.resolve() }));
 
@@ -83,7 +88,7 @@ describe("the deletion of the task the journey created", () => {
       return { start: 0, end: 1 };
     });
     await expect(
-      played({ page } as never, gesture, () => undefined, undefined, sent),
+      played({ page } as never, gesture, () => undefined, undefined, undefined, sent),
     ).rejects.toThrow(`the task « ${LABEL} » the journey created ${why}: nothing is deleted`);
     expect(sent).not.toHaveBeenCalled();
     expect(press).not.toHaveBeenCalled();
@@ -117,7 +122,7 @@ describe("a gesture refused for a stale version", () => {
       .mockResolvedValueOnce("stale")
       .mockResolvedValueOnce({ start: 5, end: 9 });
     const refused = vi.fn();
-    await expect(played(player, gesture, refused, open, sent)).resolves.toEqual({
+    await expect(played(player, gesture, refused, undefined, open, sent)).resolves.toEqual({
       start: 5,
       end: 9,
     });
@@ -127,10 +132,149 @@ describe("a gesture refused for a stale version", () => {
 
   it("fails its step once refused too many times [US-5720]", async () => {
     const sent = vi.fn().mockResolvedValue("stale");
-    await expect(played(player, gesture, () => undefined, reopened, sent)).rejects.toThrow(
-      `refused for a stale version ${String(ATTEMPTS)} times`,
-    );
+    await expect(
+      played(player, gesture, () => undefined, undefined, reopened, sent),
+    ).rejects.toThrow(`refused for a stale version ${String(ATTEMPTS)} times`);
     expect(sent).toHaveBeenCalledTimes(ATTEMPTS);
+  });
+
+  it("is played no more once the bound of its step is past [US-5720]", async () => {
+    vi.useFakeTimers();
+    const sent = vi.fn(
+      () =>
+        new Promise<"stale">((resolve) => {
+          setTimeout(() => {
+            resolve("stale");
+          }, 1_000);
+        }),
+    );
+    const open = vi.fn(reopened);
+    const step = bounded(
+      "planning.indent",
+      (signal) => played(player, gesture, () => undefined, signal, open, sent),
+      2_500,
+    );
+    const failed = expect(step).rejects.toThrow("planning.indent took more than 2.5 s");
+    // The third attempt is under way at the bound: the step ends once it has, nothing after it.
+    await vi.advanceTimersByTimeAsync(3_000);
+    await failed;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveBeenCalledTimes(3);
+    expect(open).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("presses no key once aborted while the grid is watched [US-5720]", async () => {
+    const aborting = new AbortController();
+    const send = vi.fn(() => Promise.resolve());
+    const page = {
+      evaluate: () => {
+        aborting.abort(new Error("past its bound"));
+        return Promise.resolve();
+      },
+    } as unknown as Page;
+    await expect(
+      attempt(page, { grid: "Grille de planning" }, send, aborting.signal),
+    ).rejects.toThrow("past its bound");
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
+/** What becomes of each gesture sent: shown, refused for a stale version, or never seen. */
+type Fate = "shown" | "stale" | "unseen";
+
+/** The gestures of structure played without a screen: what becomes of each, and the rows found. */
+async function cleanup({
+  fates = {},
+  rows = 1,
+  ready = true,
+}: {
+  fates?: Partial<Record<(typeof STRUCTURE_STEPS)[number], Fate>>;
+  rows?: number;
+  ready?: boolean;
+}) {
+  const said = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  const sends: string[] = [];
+  const grid = rendering(rows);
+  const page = {
+    ...pageOf(grid).page,
+    url: () => "http://front.invalid/planning",
+    evaluate: () => Promise.resolve([]),
+  } as unknown as Page;
+  const gestures: Means["gestures"] = (_player, _target, _label, lasting) =>
+    Object.fromEntries(
+      STRUCTURE_STEPS.map((step) => [
+        step,
+        {
+          ready: () => {
+            if (!ready) {
+              return Promise.reject(new Error("no row"));
+            }
+            lasting?.("7 j");
+            return Promise.resolve({ grid: "Grille de planning", row: { label: step } });
+          },
+          send: () => {
+            sends.push(step);
+            return Promise.resolve();
+          },
+        },
+      ]),
+    ) as unknown as ReturnType<Means["gestures"]>;
+  const sent: Means["sent"] = async (_page, expected, send) => {
+    await send();
+    const fate = fates[expected.row?.label as (typeof STRUCTURE_STEPS)[number]] ?? "shown";
+    if (fate === "unseen") {
+      throw new Error("never shown");
+    }
+    return fate === "stale" ? "stale" : { start: 0, end: 1 };
+  };
+  const found = await structure({ page } as never, { position: 20, label: "Étude" }, "1u0", {
+    gestures,
+    open: () => Promise.resolve(grid),
+    sent,
+    settled: () => Promise.resolve(),
+  });
+  said.mockRestore();
+  return { found, sends };
+}
+
+describe("the cleanup of the task the journey created", () => {
+  it("has nothing to do once the task is deleted by its step [US-5720]", async () => {
+    const { found, sends } = await cleanup({});
+    expect(found.left).toBeUndefined();
+    expect(found.duration).toBe("7 j");
+    expect(sends).toEqual([...STRUCTURE_STEPS]);
+  });
+
+  it("deletes the task left by a step that does not reach its end [US-5720]", async () => {
+    const { found, sends } = await cleanup({ fates: { "planning.indent": "unseen" } });
+    expect(found.left).toBeUndefined();
+    expect(sends).toEqual(["planning.insert", "planning.indent", "planning.delete"]);
+  });
+
+  it.each([
+    ["inserted then not found", { "planning.indent": "unseen" }],
+    ["sent, its answer never seen, then not found", { "planning.insert": "unseen" }],
+    ["deleted by a step never shown", { "planning.delete": "unseen" }],
+  ] as const)("fails the measure with the name of a task %s [US-5720]", async (_, fates) => {
+    const { found } = await cleanup({ fates, rows: 0 });
+    expect(found.left).toBe(createdLabel("1u0", 20));
+  });
+
+  it("fails the measure with the name of a task it cannot delete [US-5720]", async () => {
+    const { found } = await cleanup({
+      fates: { "planning.indent": "unseen", "planning.delete": "unseen" },
+    });
+    expect(found.left).toBe(createdLabel("1u0", 20));
+  });
+
+  it.each([
+    ["never sent", { ready: false, rows: 0 }],
+    ["refused for a stale version every time", { fates: { "planning.insert": "stale" }, rows: 0 }],
+  ] as const)("has nothing to delete when the insertion was %s [US-5720]", async (_, given) => {
+    const { found, sends } = await cleanup(given);
+    expect(found.left).toBeUndefined();
+    expect(sends).not.toContain("planning.delete");
   });
 });
 

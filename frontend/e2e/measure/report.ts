@@ -111,8 +111,17 @@ export interface StepParts {
    * any, `bytes` is a floor, not a weight, and the report leaves the sample out of its statistic.
    */
   readonly unweighed: number;
-  /** How many requests of the account the API answered within the step. */
+  /**
+   * How many requests of the account the API answered within the step, during a request of Next the
+   * step waits for: the count the part of the API rests on.
+   */
   readonly apiRequests: number;
+  /**
+   * How many requests of the account started from the start of the step to the end of its settling,
+   * a prefetch of a screen to come included: all that the gesture asks of the API, each counted in
+   * one step alone.
+   */
+  readonly apiRequestsUntilSettled: number;
   /** How long the writes of the project the step made took at the API; absent when none. */
   readonly write?: number;
   /**
@@ -167,6 +176,10 @@ function awaited(request: FrontRequest, step: Interval, destination: string): bo
  * of the grid prefetch the screens they lead to — and under the load of several users, queued, it
  * would cover the whole step and leave nothing to Next or the browser. `destination` is the screen
  * the step ends on, as `screenOf` writes it.
+ *
+ * `settled`, when the page had settled after the step, bounds the other count of requests,
+ * `apiRequestsUntilSettled`, which takes every request of the account that started meanwhile and
+ * changes no part of the time.
  */
 export function partsOf(
   step: Interval,
@@ -174,6 +187,7 @@ export function partsOf(
   api: readonly ApiRequest[],
   actor: string,
   destination = "",
+  settled = step.end,
 ): StepParts {
   const usable = step.end - step.start;
   const answered = front.filter(
@@ -194,6 +208,10 @@ export function partsOf(
     bytes: answered.reduce((sum, request) => sum + request.bytes, 0),
     unweighed: answered.filter((request) => request.weighed === false).length,
     apiRequests: own.length,
+    apiRequestsUntilSettled: api.filter(
+      (request) =>
+        request.actor === actor && request.start >= step.start && request.start <= settled,
+    ).length,
     ...writtenAndRead(own, step),
   };
 }
@@ -410,6 +428,11 @@ export interface StepReport {
   readonly unweighed: number;
   readonly api_requests: Statistic;
   /**
+   * All the requests of the step, its settling included (`StepParts.apiRequestsUntilSettled`).
+   * Absent from a report taken before US-5720.
+   */
+  readonly api_requests_until_settled?: Statistic;
+  /**
    * How long the writes of the step took at the API; `null` when it writes nothing. Absent from a
    * report taken before US-5720, as are `read_ms` and `conflicts`.
    */
@@ -470,6 +493,7 @@ export function stepReports(
           : null,
         unweighed: own.filter((sample) => (sample.parts?.unweighed ?? 0) > 0).length,
         api_requests: statistic("apiRequests"),
+        api_requests_until_settled: statistic("apiRequestsUntilSettled"),
         write_ms: whereAny("write"),
         read_ms: whereAny("read"),
         conflicts: own.reduce((sum, sample) => sum + (sample.conflicts ?? 0), 0),
@@ -520,8 +544,11 @@ export interface LevelReport {
 /** The requests of the API the opening of a grid makes, and the step that opens it. */
 export interface Opening {
   readonly step: string;
-  /** `null` when no user reached the end of the step. */
-  readonly api_requests: Statistic | null;
+  /**
+   * The requests of the step that opens the grid, its settling included; `null` when no user
+   * reached the end of the step.
+   */
+  readonly api_requests_until_settled: Statistic | null;
 }
 
 /** The step of the journey that opens each grid. */
@@ -536,8 +563,8 @@ export function openingsOf(steps: Record<string, StepReport>): Record<string, Op
   return Object.fromEntries(
     Object.entries(OPENINGS).map(([grid, step]) => {
       const report = steps[step];
-      const reached = report !== undefined && report.samples > 0;
-      return [grid, { step, api_requests: reached ? report.api_requests : null }];
+      const requests = report?.samples ? report.api_requests_until_settled : undefined;
+      return [grid, { step, api_requests_until_settled: requests ?? null }];
     }),
   );
 }

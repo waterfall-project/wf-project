@@ -511,19 +511,59 @@ export async function gridsShown(page: Page): Promise<string> {
  */
 export const STEP_BOUND = 180_000;
 
-/** Play a step within its bound; past it, the step fails. */
-export async function bounded<T>(step: string, play: () => Promise<T>): Promise<T> {
+/**
+ * How long a play past its bound is given to stop, in milliseconds: it ends its wait under way,
+ * which its own bound ends, and then finds its signal aborted.
+ */
+export const STOP_BOUND = 2 * LOADED;
+
+/**
+ * Play a step within its bound; past it, the step fails. A race alone cancels nothing: the signal
+ * given to the play is aborted, which a play that sends writes reads before each of them, and the
+ * play is waited for until it stops, so that what follows — the next step, the cleanup — finds the
+ * page to itself.
+ */
+export async function bounded<T>(
+  step: string,
+  play: (signal: AbortSignal) => Promise<T>,
+  bound = STEP_BOUND,
+): Promise<T> {
+  const aborting = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
-      reject(new Error(`${step} took more than ${String(STEP_BOUND / 1000)} s`));
-    }, STEP_BOUND);
+      const error = new Error(`${step} took more than ${String(bound / 1000)} s`);
+      aborting.abort(error);
+      reject(error);
+    }, bound);
   });
+  const playing = play(aborting.signal);
   try {
-    return await Promise.race([play(), late]);
+    return await Promise.race([playing, late]);
+  } catch (error) {
+    if (aborting.signal.aborted) {
+      await stopped(playing);
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Wait until a play ends, however it ends, or for `STOP_BOUND`. */
+async function stopped(playing: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const given = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, STOP_BOUND);
+  });
+  await Promise.race([
+    playing.then(
+      () => undefined,
+      () => undefined,
+    ),
+    given,
+  ]);
+  clearTimeout(timer);
 }
 
 /**
@@ -534,6 +574,8 @@ export interface Timed<S extends string = Step> {
   readonly step: S;
   readonly span: Interval | undefined;
   readonly destination: string;
+  /** When the page had settled after the step: the requests made until then are the step's. */
+  readonly settled?: number;
   /** How many times a gesture of structure was refused for a stale version (`structure.ts`). */
   readonly conflicts?: number;
   /** The step that ended the journey of the pass, when this one was not played for it. */
@@ -653,12 +695,12 @@ export async function journey(player: Player, target: Target, tag: string): Prom
       continue;
     }
     try {
-      const span = await bounded(step, async () => {
+      const { span, settled } = await bounded(step, async () => {
         const played = await play();
         await settle(requests, LOADED);
-        return played;
+        return { span: played, settled: Date.now() };
       });
-      timed.push({ step, span, destination: screenOf(page.url()) });
+      timed.push({ step, span, settled, destination: screenOf(page.url()) });
     } catch (error) {
       const [why = ""] = (error instanceof Error ? error.message : String(error)).split("\n");
       console.log(`${step}: not reached at ${page.url()}, ${await gridsShown(page)} (${why})`);

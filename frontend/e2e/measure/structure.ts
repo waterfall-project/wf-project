@@ -9,7 +9,12 @@
  * The journey deletes only the task it created, which it names before the key that deletes it: the
  * one row that reads its label, without subordinates and holding the focus. A task without
  * subordinates is deleted at once, without confirmation; a task it cannot find fails the step,
- * saying so, and nothing is deleted.
+ * saying so, and nothing is deleted. A task it created, or may have created, and did not delete
+ * fails the measure with its name, one it does not find included.
+ *
+ * The task written, indented under, is a summary for a while: outdented, it keeps the duration it
+ * computed from the task created (WF-PLA-0040), and is given back the one it had, outside the
+ * measure (`restored`).
  *
  * Several users write one structure at once: a move or a deletion judged against a version another
  * user has moved on is refused (`STALE_LOCK_VERSION`). The planning is then read anew, outside the
@@ -53,7 +58,10 @@ export type StructureStep = (typeof STRUCTURE_STEPS)[number];
 /**
  * How many times a gesture refused for a stale version is played before its step fails: past the
  * writes of the seven other users of the highest level, four each, one of which each refusal
- * needs.
+ * needs. It bounds a loop that would not end, not its time: each attempt reads the planning anew,
+ * and the bound of the step (`STEP_BOUND`) cuts first when an attempt takes more than that bound
+ * divided by the attempts, four seconds and a half. The loop then stops, its signal aborted, and
+ * the step is not reached, its refusals counted.
  */
 export const ATTEMPTS = 40;
 
@@ -128,13 +136,15 @@ async function focusedRow(grid: Locator, position: number, label: RegExp | strin
 }
 
 /** A gesture sent: its span, or `stale` when the service refused its version. */
-async function attempt(
+export async function attempt(
   page: Page,
   expected: Expected,
   gesture: () => Promise<void>,
+  signal?: AbortSignal,
 ): Promise<Interval | "stale"> {
   await forget(page);
   await page.evaluate(armUsable, { reached: REACHED, armed: ARMED, expected });
+  signal?.throwIfAborted();
   const sending = page.waitForRequest(isServerAction, { timeout: LOADED });
   await Promise.all([sending, gesture()]);
   const sent = await sending;
@@ -164,22 +174,29 @@ export interface Gesture {
   readonly send: () => Promise<void>;
 }
 
-/** Play a gesture until the service takes it, the planning read anew after each refusal. */
+/**
+ * Play a gesture until the service takes it, the planning read anew after each refusal. Once
+ * `signal` is aborted, nothing more is read anew nor sent.
+ */
 export async function played(
   player: Player,
   gesture: Gesture,
   refused: () => void,
+  signal?: AbortSignal,
   open: (player: Player) => Promise<Locator> = opened,
   sent: typeof attempt = attempt,
 ): Promise<Interval> {
   let grid = player.page.getByRole("treegrid", { name: PLANNING.grid });
   for (let time = 1; time <= ATTEMPTS; time += 1) {
+    signal?.throwIfAborted();
     const expected = await gesture.ready(grid);
-    const span = await sent(player.page, expected, gesture.send);
+    signal?.throwIfAborted();
+    const span = await sent(player.page, expected, gesture.send, signal);
     if (span !== "stale") {
       return span;
     }
     refused();
+    signal?.throwIfAborted();
     grid = await open(player);
   }
   throw new Error(`the gesture was refused for a stale version ${String(ATTEMPTS)} times`);
@@ -195,6 +212,7 @@ export function gesturesOf(
   { page }: Pick<Player, "page">,
   target: Target,
   label: string,
+  lasting: (duration: string) => void = () => undefined,
 ): Record<StructureStep, Gesture> {
   // What the row of the task written reads, and its depth, as the insertion found them.
   let beside = target.label;
@@ -213,6 +231,7 @@ export function gesturesOf(
         const row = await focusedRow(grid, target.position, writtenPattern(target.label));
         beside = (await row.locator('td[data-column="label"]').textContent())?.trim() ?? "";
         level = await levelOf(row);
+        lasting((await row.locator('td[data-column="duration"]').textContent())?.trim() ?? "");
         // Insert asks the task below in the planning; Ctrl+Insert asks a line, which it has not.
         await page.keyboard.press("Insert");
         const dialog = page.getByRole("dialog", { name: "Insérer au-dessous" });
@@ -255,30 +274,50 @@ async function deletionShown(grid: Locator, label: string): Promise<Deletion> {
 /** What one user did of the gestures of structure in a pass. */
 export interface Structured {
   readonly timed: Timed<StructureStep>[];
-  /** The label of the task created and left in the project, which fails the measure. */
+  /** The label of a task created, or maybe created, and not deleted, which fails the measure. */
   readonly left?: string;
+  /** The duration the task written had before a task was inserted below it, to give it back. */
+  readonly duration?: string;
 }
+
+/** What the gestures of structure are played with: the screen's, replaced in their tests. */
+export interface Means {
+  readonly gestures: typeof gesturesOf;
+  readonly open: (player: Player) => Promise<Locator>;
+  readonly sent: typeof attempt;
+  readonly settled: (player: Player) => Promise<void>;
+}
+
+const SCREEN: Means = {
+  gestures: gesturesOf,
+  open: opened,
+  sent: attempt,
+  settled: ({ requests }) => settle(requests, LOADED),
+};
 
 /**
  * Delete the task created by a pass whose gestures did not reach their end, outside the measure:
- * the next pass finds the structure as it was. Whether nothing of it is left; a task not found is
- * said, and nothing deleted.
+ * the next pass finds the structure as it was. Whether it is deleted: a task not found is not — its
+ * insertion may still be under way, or its row be where the grid does not render —, and is said.
  */
 async function removed(
   player: Player,
   gesture: Gesture,
   label: string,
   position: number,
+  { open, sent }: Means,
 ): Promise<boolean> {
   try {
-    const grid = await opened(player);
-    await scrollToPosition(grid, position);
-    if ((await rowLabelled(grid, label).count()) === 0) {
-      console.log(`The task « ${label} » is not found: nothing is deleted`);
+    return await bounded(`the deletion of « ${label} »`, async (signal) => {
+      const grid = await open(player);
+      await scrollToPosition(grid, position);
+      if ((await rowLabelled(grid, label).count()) === 0) {
+        console.log(`The task « ${label} » is not found: nothing is deleted, it may be left`);
+        return false;
+      }
+      await played(player, gesture, () => undefined, signal, open, sent);
       return true;
-    }
-    await played(player, gesture, () => undefined);
-    return true;
+    });
   } catch (error) {
     console.log(`The task « ${label} » is left: ${reason(error)}`);
     return false;
@@ -296,16 +335,34 @@ function reason(error: unknown): string {
  * step that does not reach its end ends the gestures of the pass, as in the journey of the grids;
  * the task created is then deleted outside the measure.
  */
-export async function structure(player: Player, target: Target, tag: string): Promise<Structured> {
-  const { page, requests } = player;
+export async function structure(
+  player: Player,
+  target: Target,
+  tag: string,
+  means: Means = SCREEN,
+): Promise<Structured> {
+  const { page } = player;
   const label = createdLabel(tag, target.position);
-  const gestures = gesturesOf(player, target, label);
+  let duration: string | undefined;
+  const gestures = means.gestures(player, target, label, (shown) => {
+    duration = shown;
+  });
+  // Whether an insertion left for the service and may have created the task: only a refusal for a
+  // stale version says it did not — an answer never seen says nothing.
+  const creation = { asked: false };
+  const insert = gestures["planning.insert"];
+  const inserting: Gesture = {
+    ready: insert.ready,
+    send: async () => {
+      creation.asked = true;
+      await insert.send();
+    },
+  };
   const timed: Timed<StructureStep>[] = [];
   let missed: StructureStep | undefined;
-  let inserting = false;
   let deleted = false;
   try {
-    await opened(player);
+    await means.open(player);
   } catch (error) {
     console.log(`the planning is not opened for the gestures of structure (${reason(error)})`);
     missed = "planning.insert";
@@ -316,17 +373,21 @@ export async function structure(player: Player, target: Target, tag: string): Pr
       continue;
     }
     let conflicts = 0;
-    inserting ||= step === "planning.insert";
+    const gesture = step === "planning.insert" ? inserting : gestures[step];
+    const refused = () => {
+      conflicts += 1;
+      if (step === "planning.insert") {
+        creation.asked = false;
+      }
+    };
     try {
-      const span = await bounded(step, async () => {
-        const passed = await played(player, gestures[step], () => {
-          conflicts += 1;
-        });
-        await settle(requests, LOADED);
-        return passed;
+      const { span, settled } = await bounded(step, async (signal) => {
+        const passed = await played(player, gesture, refused, signal, means.open, means.sent);
+        await means.settled(player);
+        return { span: passed, settled: Date.now() };
       });
       deleted ||= step === "planning.delete";
-      timed.push({ step, span, destination: screenOf(page.url()), conflicts });
+      timed.push({ step, span, settled, destination: screenOf(page.url()), conflicts });
     } catch (error) {
       console.log(
         `${step}: not reached at ${page.url()}, ${await gridsShown(page)} (${reason(error)})`,
@@ -335,9 +396,47 @@ export async function structure(player: Player, target: Target, tag: string): Pr
       timed.push({ step, span: undefined, destination: "", conflicts });
     }
   }
-  if (!inserting || deleted) {
-    return { timed };
+  const before = duration === undefined ? {} : { duration };
+  if (!creation.asked || deleted) {
+    return { timed, ...before };
   }
-  const clean = await removed(player, gestures["planning.delete"], label, target.position + 1);
-  return clean ? { timed } : { timed, left: label };
+  const clean = await removed(
+    player,
+    gestures["planning.delete"],
+    label,
+    target.position + 1,
+    means,
+  );
+  return { timed, ...before, ...(clean ? {} : { left: label }) };
+}
+
+/**
+ * Give the task a user writes the duration it had before the gestures of structure, outside the
+ * measure and once every user has ended them, so that no write refuses this one. Whether it has it.
+ */
+export async function restored(player: Player, target: Target, duration: string): Promise<boolean> {
+  const { page } = player;
+  try {
+    const grid = await opened(player);
+    const row = await focusedRow(grid, target.position, writtenPattern(target.label));
+    const cell = row.locator('td[data-column="duration"]');
+    const shown = (await cell.textContent())?.trim() ?? "";
+    if (shown === duration) {
+      return true;
+    }
+    await cell.click();
+    await page.keyboard.press("F2");
+    await grid.locator("input, textarea").fill(duration);
+    const sending = page.waitForRequest(isServerAction, { timeout: LOADED });
+    await Promise.all([sending, page.keyboard.press("Enter")]);
+    const answer = (await (await (await sending).response())?.text()) ?? "";
+    expect(refusedStale(answer), "the duration given back is refused").toBe(false);
+    await expect(cell).toHaveText(duration, { timeout: LOADED });
+    await settle(player.requests, LOADED);
+    console.log(`The duration of « ${target.label} » is given back: ${shown} -> ${duration}`);
+    return true;
+  } catch (error) {
+    console.log(`The duration of « ${target.label} » is not given back: ${reason(error)}`);
+    return false;
+  }
 }
