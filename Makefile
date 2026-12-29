@@ -1463,7 +1463,8 @@ test-services-down: ## Remove the services of the tests of the slot of this work
 # The reference of the measures of the grids, before any correction (US-2210/L4): the reports of
 # make measure-core (CORE) and make measure (JOURNEY), as written, and the target of the API for
 # opening a grid, in docs/measures/reference.json. Not the report of a version. The commit the two
-# measures were taken on is given (MEASURED_COMMIT): no branch says it, so none is guessed (US-5470).
+# measures were taken on is given (MEASURED_COMMIT): no branch says it, so none is guessed
+# (US-5470).
 measure-reference: ## Assemble docs/measures/reference.json from the JSON of measure-core (CORE=<file>) and of measure (JOURNEY=<file>), taken on MEASURED_COMMIT=<commit>
 	$(if $(and $(CORE),$(JOURNEY)),,$(error measure-reference needs CORE=<JSON of make measure-core> and JOURNEY=<JSON of make measure>))
 	$(if $(MEASURED_COMMIT),,$(error measure-reference needs MEASURED_COMMIT=<the commit the two measures were taken on>))
