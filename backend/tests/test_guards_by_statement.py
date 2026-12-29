@@ -430,14 +430,18 @@ def _refused(owner: Engine, statement: Executable, verb: str) -> None:
     )
 
 
-# A row moved from a revision to the other: a review by its own revision, a line by its node.
+# A row moved from a revision to the other: a review by its own revision, a line by its node and
+# the revision it bears with it (US-5760) — by its node alone, a key refuses it before the guard
+# (``test_migration_task_and_line_revision.py``).
 # The statement names the table, or the partition of the project that the test passes.
 MOVES: dict[str, Callable[[Table, Branch, Branch], Executable]] = {
     "risk_review": lambda named, moved, there: (
         update(named).where(named.c.id == moved.review).values(revision_id=there.revision)
     ),
     "estimate_line": lambda named, moved, there: (
-        update(named).where(named.c.node_id == moved.line).values(node_id=there.bare)
+        update(named)
+        .where(named.c.node_id == moved.line)
+        .values(node_id=there.bare, revision_id=there.revision)
     ),
 }
 MODELS = {"risk_review": RiskReview, "estimate_line": EstimateLine}

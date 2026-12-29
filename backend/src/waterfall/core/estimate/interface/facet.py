@@ -81,8 +81,16 @@ AMOUNTS = {
 
 
 def _columns(row: EstimateLine) -> dict[str, object]:
-    """Give the columns of a line, by name."""
-    return {column.key: getattr(row, column.key) for column in inspect(row).mapper.column_attrs}
+    """Give the columns of a line the history keeps, by name: all but its revision, its node's.
+
+    A line restored takes that of its node again, and the entry stays one the code before the column
+    (migration 0081) reads.
+    """
+    return {
+        column.key: getattr(row, column.key)
+        for column in inspect(row).mapper.column_attrs
+        if column.key != "revision_id"
+    }
 
 
 def delete_lines(session: Session, project_id: UUID, node_ids: Collection[UUID]) -> None:

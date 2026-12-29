@@ -88,7 +88,9 @@ class EstimateLine(Base):
 
     A labour line names a role of resources and its hours, and no unit disbursement; any other
     line, a unit disbursement and neither role nor hours (WF-DEV-0020). Its subproject is one of its
-    project's. Its columns of audit and its counter are its own, those of its node aside.
+    project's. Its columns of audit and its counter are its own, those of its node aside. It bears
+    the revision of its node, which the guard of a marked revision reads on it; the base gives it to
+    a row inserted without one (migration 0081).
     """
 
     __tablename__ = "estimate_line"
@@ -96,6 +98,11 @@ class EstimateLine(Base):
         ForeignKeyConstraint(
             ["project_id", "node_id", "kind"],
             ["node.project_id", "node.id", "node.kind"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["revision_id", "node_id", "project_id"],
+            ["node.revision_id", "node.id", "node.project_id"],
             ondelete="CASCADE",
         ),
         ForeignKeyConstraint(
@@ -139,6 +146,7 @@ class EstimateLine(Base):
 
     project_id: Mapped[UUID] = mapped_column(primary_key=True)
     node_id: Mapped[UUID] = mapped_column(primary_key=True)
+    revision_id: Mapped[UUID | None]
     kind: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))
     cost_category_id: Mapped[UUID] = mapped_column(
