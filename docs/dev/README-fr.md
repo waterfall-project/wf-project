@@ -6304,7 +6304,9 @@ largeurs :
   est dit. Si la page lui retire le focus avant — déplacé, l'élément retiré ou masqué —, ce qui a
   été vu d'abord est dit, et ce qui a le focus à sa place est lu alors ; un élément que le parcours
   avait déjà lu, hors le premier, ne l'est pas de nouveau — la page lui a rendu le focus, aucun Tab
-  ne l'y a mené —, et l'élément quitté reste un piège si Tab le ramène. Un élément né pendant le
+  ne l'y a mené —, et l'élément quitté reste un piège si Tab le ramène. Cela ne vaut que si la page
+  rend le focus à l'élément qui précède immédiatement l'élément quitté, ou au premier : rendu à un
+  plus ancien, le parcours dit un piège sur un autre élément. Un élément né pendant le
   parcours, jugé sur son indicateur une fois quitté, attend aussi quand aucune de ses parties n'en
   montre. Une touche attend huit fois au plus : au-delà, une page qui passe le focus à un nouvel
   élément en faute à chaque fois est lue telle quelle. Le défilement qu'apporte un focus n'est dit à

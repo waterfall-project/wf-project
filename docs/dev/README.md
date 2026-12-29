@@ -6221,7 +6221,9 @@ the two widths:
   — moved, the element removed or hidden —, what was first seen is said, and what has the focus
   instead is read then; an element the walk had read already, the first aside, is not read again —
   the page gave the focus back to it, no Tab led there —, and the element left remains a trap should
-  Tab bring it again. An element born during the walk, whose indicator is judged once it is left,
+  Tab bring it again. That holds only if the page gives the focus back to the element just before
+  the one left, or to the first: given back to an earlier one, the walk says a trap on another
+  element. An element born during the walk, whose indicator is judged once it is left,
   waits too when no part of it shows any. A press waits eight times at most: past that, a page that
   hands the focus to a new element at fault each time is read as it is. The scroll a focus brings is
   told to the page only at the next frame (`scroll`), and the total row of a grid of free height,

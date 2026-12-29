@@ -31,7 +31,9 @@
  * focus from it first — moved, the element removed or hidden —, what was first seen of it is said,
  * and what has the focus instead is read there, unless the walk read it already and it is not the
  * first: the page gave the focus back, which no press of Tab did, and only that is noted, so that
- * the element given up is a trap should Tab bring it again. An element born during the walk,
+ * the element given up is a trap should Tab bring it again. That holds only if the focus is given
+ * back to the element just before the one given up, or to the first: given back to an earlier one,
+ * the walk says a trap on another element. An element born during the walk,
  * whose indicator is judged once it is left, waits too when no part of it shows any. A press waits
  * eight times at most: past that, a page that hands the focus to a new element at fault each time
  * is read as it is. An element without a fault costs no wait.
