@@ -25,7 +25,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { LOADED } from "../bounds";
-import { scrollToPosition } from "../scroll";
 import { isServerAction } from "../server-action";
 import { REACHED, settle, usableAt } from "../usable";
 import { armUsable, type Expected } from "./armed";
@@ -45,6 +44,7 @@ import {
   type Timed,
 } from "./steps";
 import { escaped, rowLabelled } from "./task-row";
+import { scrollToPosition } from "./watched-scroll";
 
 /** The gestures of structure, in their order: the names the report gives them. */
 export const STRUCTURE_STEPS = [
