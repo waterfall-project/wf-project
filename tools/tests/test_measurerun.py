@@ -22,7 +22,7 @@ def _isolated_makefile() -> str:
     """Return a Makefile holding the recipe of measure alone, its turn taken by a witness."""
     text = MAKEFILE.read_text(encoding="utf-8")
     variables = re.findall(r"^(?:exclusive|dry-run) = .*$", text, re.MULTILINE)
-    recipe = re.search(r"^measure: measure-secrets .*\n((?:\t.*\n)+)", text, re.MULTILINE)
+    recipe = re.search(r"^measure: (?:.* )?measure-secrets .*\n((?:\t.*\n)+)", text, re.MULTILINE)
     assert recipe is not None
     return "\n".join(
         [
