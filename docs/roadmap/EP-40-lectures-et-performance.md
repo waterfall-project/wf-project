@@ -99,7 +99,14 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7657 pour l'import : `openImport` contre un abandon ou une demande de marquage, et `applyImport`
   contre un abandon, répondent un 503 rejouable quand les deux requêtes se croisent ; reporté à un
   EPIC que l'auteur désignera, la sonde gardée dans l'issue — seul `updateRisk` est corrigé ici
-  (décision de l'auteur du 2026-12-29).
+  (décision de l'auteur du 2026-12-29) ;
+- #7682, le rapport d'un passage antérieur que `make measure-reference` accepte après une mesure
+  en échec : accepté pour la mesure de départ — US-5720/L4 et US-5380/L2 retirent l'ancien rapport
+  avant de mesurer —, la correction de l'outil reportée à un EPIC que l'auteur désignera (décision
+  de l'auteur du 2026-12-29) ;
+- #7684, #7688, #7686 et #7687, quatre mineurs de revue — un commentaire faux, un commentaire trop
+  exclusif et un test trop étroit, deux limites du parcours au Tab qu'aucun écran connu ne
+  déclenche : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-29).
 
 ## Exigences réalisées
 
@@ -1094,7 +1101,10 @@ US-5380/L1 (2026-12-29), les outils. `portfolio.view` ouvre la liste avec
 (`reference_projects.py`), une offre marquée, à l'état `pricing`. Sur le jeu de référence, la mesure
 refuse moins de trois cents projets listés (`portfolio.projects`). PostgreSQL de la plateforme de
 service : `shared_buffers` 512 Mo, `work_mem` 16 Mo, `effective_cache_size` 4 Go (guide,
-« Commandes ») ; L2 compare à la mesure 0.4.0, prise à 128 Mo et 4 Mo.
+« Commandes ») ; L2 compare à la mesure 0.4.0, prise à 128 Mo et 4 Mo, et rejoue une passe aux
+valeurs de l'image, par une surcharge de Compose propre à la mesure, pour chiffrer l'effet du
+réglage seul : le Compose de production ne le porte pas, et le rapport dit si la fin de la
+saturation en dépend (#7685, décision de l'auteur du 2026-12-29).
 
 **Hors périmètre.** Corriger le service : les US suivantes, et celles que la reprise ajoutera.
 
