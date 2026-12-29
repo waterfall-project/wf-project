@@ -42,7 +42,6 @@ import { banner } from "../banner";
 import { LOADED, WORKING } from "../bounds";
 import { pick } from "../check-menu";
 import { columnsOf, hideColumns, showColumns } from "../columns";
-import { scrollToPosition } from "../scroll";
 import { type Person, signIn } from "../service/realm";
 import { isServerAction } from "../server-action";
 import { armUsable, type Expected } from "./armed";
@@ -59,6 +58,7 @@ import {
   usableAt,
   watchGrids,
 } from "../usable";
+import { nameUser, scrollToPosition } from "./watched-scroll";
 import { failedRequest, type FrontRequest, type Interval, screenOf } from "./report";
 import { MEASURE_WINDOW } from "./window";
 
@@ -263,6 +263,7 @@ export async function signedIn(
   const players: Player[] = [];
   for (const user of users) {
     const context = await browser.newContext({ viewport });
+    nameUser(context, user.email);
     const page = await context.newPage();
     const one = await player(page, origin);
     await signIn(page, user, "/account");

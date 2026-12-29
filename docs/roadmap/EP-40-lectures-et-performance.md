@@ -2004,7 +2004,7 @@ lot relit son remède d'abord.
 
 ## US-5840 — Le défilement vers une tâche, dans la mesure, a la borne des autres attentes et dit pourquoi il échoue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — #7698
 - **opérations** : aucune
 - **issue** : #7700
