@@ -538,6 +538,9 @@ service-purge: ## Deposit the purge of what expired on the service platform, sta
 MEASURE_SET ?=
 # The sets MEASURE_SET names besides the witness, which it names by nothing.
 MEASURE_SETS := standard
+# The parts ONLY names, those of python -m measure (tools/tests/test_service_reference.py holds the
+# two lists together): an unknown one is refused before anything of the platform is touched.
+MEASURE_PARTS := read profile parallel write revision kept current indicators merge occurrence reference branches page
 measure-set-kind = $(if $(filter $(MEASURE_SETS),$(MEASURE_SET)),$(MEASURE_SET))
 .PHONY: measure-set measure-set-check measure-core-check
 # Before anything of the platform is touched: an unknown set, a set whose archive is not kept.
@@ -549,6 +552,7 @@ measure-set-check:
 measure-set: measure-set-check
 	@$(MAKE) --no-print-directory $(if $(filter standard,$(measure-set-kind)),service-standard-restore,measure-fresh-witness)
 measure-core-check: measure-set-check
+	@$(if $(filter-out $(MEASURE_PARTS),$(ONLY)),echo 'make measure-core: unknown ONLY: $(subst ','\'',$(filter-out $(MEASURE_PARTS),$(ONLY))): $(MEASURE_PARTS). Nothing is dropped.' >&2; exit 1,:)
 	@$(if $(and $(filter branches,$(ONLY)),$(or $(MEASURE_SET),$(filter-out PRJ-001,$(PROJECT)))),echo 'make measure-core: the part branches reads PRJ-001 of the witness alone: play it without PROJECT and MEASURE_SET. Nothing is dropped.' >&2; exit 1,:)
 # The secrets of service-up, asked before the workstation is taken: the Compose file refuses to
 # render without them and names the one missing (the same check as lint-compose).
@@ -1349,10 +1353,21 @@ MEASURE_USERS ?= $(if $(measure-set-kind),$(if $(PROJECT),1,1 25),1 4 8)
 MEASURE_PASSES ?= 5
 MEASURE_REPORT ?= $(FRONT)/.e2e/measure.json
 .PHONY: measure measure-run measure-levels-check
-# Before anything is dropped: the standard set has a project for each of twenty-five users, the
-# clones of DA.2511, and one alone when PROJECT names it (frontend/e2e/measure/projects.ts).
+# Before anything is dropped, whatever the set: what the front refuses once the data are restored
+# (frontend/e2e/measure/levels.ts), whole numbers of 1 or more, 1 among them, empty for the default;
+# and the standard set has a project for each of twenty-five users, the clones of DA.2511, and one
+# alone when PROJECT names it (frontend/e2e/measure/projects.ts). The value is read from the
+# environment, never written into the recipe.
+measure-levels-check: export E2E_MEASURE_USERS = $(MEASURE_USERS)
 measure-levels-check:
-	@$(if $(measure-set-kind),for users in $(MEASURE_USERS); do [ "$$users" -le $(if $(PROJECT),1,25) ] || { echo "make measure: MEASURE_USERS=$$users: the standard profile gives each user a project of its own: $(if $(PROJECT),one alone with PROJECT,25 at most). Nothing is dropped." >&2; exit 1; }; done,:)
+	@set -f; asked=$${E2E_MEASURE_USERS:-1 4 8}; alone=; \
+	refuse() { echo "make measure: MEASURE_USERS=$$asked: $$1. Nothing is dropped." >&2; exit 1; }; \
+	set -- $$asked; [ $$# -gt 0 ] || refuse 'whole numbers of 1 or more, apart by spaces'; \
+	for users do \
+		case $$users in *[!0-9]*|0*) refuse 'whole numbers of 1 or more, apart by spaces';; 1) alone=1;; esac; \
+		$(if $(measure-set-kind),[ $${#users} -le 2 ] && [ $$users -le $(if $(PROJECT),1,25) ] || refuse 'the standard profile gives each user a project of its own: $(if $(PROJECT),one alone with PROJECT,25 at most)';,) \
+	done; \
+	[ -n "$$alone" ] || refuse 'it must name 1: only a user alone can fail the measure'
 $(call slot-export,measure measure-run,$(SLOT_SERVICE) $(SLOT_PATHS))
 measure: export WATERFALL_FRONT_ADDRESS = http://127.0.0.1:$(E2E_FRONT_PORT)
 measure: export WATERFALL_FRONT_BACKCHANNEL = http://host.docker.internal:$(E2E_FRONT_PORT)

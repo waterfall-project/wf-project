@@ -99,6 +99,33 @@ def test_a_report_of_another_set_or_project_is_no_reference_of_the_witness(
         measurereference.assemble(CORE, {**JOURNEY, **named}, COMMIT)
 
 
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    "subject",
+    [
+        {"set": "standard", "project": "DA.2511-c01"},
+        {"set": "standard", "project": "PRJ-001"},
+        {"set": "witness", "project": "PRJ-002"},
+        {"project": "PRJ-002"},
+    ],
+)
+def test_a_core_report_of_another_set_or_project_is_no_reference_of_the_witness(
+    subject: dict[str, str],
+) -> None:
+    with pytest.raises(SystemExit, match="measure-core is not of PRJ-001 of the witness"):
+        measurereference.assemble({**CORE, "subject": subject}, JOURNEY, COMMIT)
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    "core", [{}, {"subject": {}}, {"subject": {"set": "witness", "project": "PRJ-001"}}]
+)
+def test_a_core_report_of_the_witness_or_older_than_these_keys_is_kept(
+    core: dict[str, Any],
+) -> None:
+    assert measurereference.assemble(core, JOURNEY, COMMIT)["core"] == core
+
+
 @pytest.mark.story("US-5810")
 def test_a_failed_report_is_refused_with_its_cause_and_writes_nothing(tmp_path: Path) -> None:
     cause = "Tasks of PRJ-001 have not their duration back: T-3"

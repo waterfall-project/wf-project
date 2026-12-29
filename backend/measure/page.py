@@ -128,8 +128,18 @@ class Played:
     statements: list[int] = field(default_factory=list[int])
 
 
+# A string, kept as it is, or a comment, removed: whichever starts first.
+_STRING_OR_COMMENT = re.compile(
+    r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*(?s:.*?)\*/"""
+)
+
+
 def _strings(source: str) -> list[str]:
-    return re.findall(r'"([^"]*)"', re.sub(r"//[^\n]*", "", source))
+    return re.findall(r'"([^"]*)"', source)
+
+
+def _uncommented(source: str) -> str:
+    return _STRING_OR_COMMENT.sub(lambda found: found[1] or "", source)
 
 
 def _declared(sources: Path, file: str, name: str, pattern: str) -> str:
@@ -142,8 +152,9 @@ def _declared(sources: Path, file: str, name: str, pattern: str) -> str:
 
 
 def _read(path: Path) -> str:
+    """Give a source of the front without its comments, whose brackets would cut a list short."""
     try:
-        return path.read_text(encoding="utf-8")
+        return _uncommented(path.read_text(encoding="utf-8"))
     except OSError as error:
         message = f"the fields the front asks cannot be read: {path} ({error.strerror})"
         raise MeasureError(message) from None

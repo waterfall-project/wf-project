@@ -9,6 +9,7 @@ requirement's: its tests cite the story whose criteria it carries.
 
 import json
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 import pytest
 
@@ -16,7 +17,7 @@ import measure.__main__
 import measure.page
 import measure.target
 from measure.__main__ import main
-from measure.page import SOURCES, fields_of, measure_page, planning_kinds
+from measure.page import SOURCES, Pages, Request, fields_of, measure_page, planning_kinds
 from measure.target import MeasureError, locate
 from waterfall.core.access_roles.interface import (
     RoleWrite,
@@ -167,6 +168,113 @@ def test_a_front_whose_fields_cannot_be_read_is_said_and_nothing_is_guessed(
     (tmp_path / "planning.tsx").write_text("export const OTHER = 1;\n", encoding="utf-8")
     with pytest.raises(MeasureError, match="PLANNING_KINDS"):
         planning_kinds(tmp_path)
+
+
+def test_a_bracket_in_a_comment_of_the_front_cuts_no_list_short(tmp_path: Path) -> None:
+    (tmp_path / "nodes.tsx").write_text(
+        "export const COMMON_FIELDS = {\n"
+        '  node: ["node_id", // the key ] of a row\n'
+        "    /* }\n"
+        '    ] "never" */ "label"],\n'
+        '  task: ["start"],\n'
+        '  line: ["quantity"],\n'
+        "};\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "planning.tsx").write_text(
+        "// export const PLANNING_KINDS = []\n"
+        "export const PLANNING_FIELDS = {\n"
+        '  node: [/* ] */ "position"],\n'
+        "  task: [],\n"
+        "  line: [],\n"
+        "};\n"
+        'export const PLANNING_KINDS = ["task" /* ] */, "milestone"];\n',
+        encoding="utf-8",
+    )
+
+    assert fields_of(tmp_path, "planning") == (
+        "node_id,label,position,task.start,estimate_line.quantity"
+    )
+    assert planning_kinds(tmp_path) == "task,milestone"
+
+
+_PROJECT_ID = UUID(int=1)
+_REVISION_ID = UUID(int=2)
+_PROJECT_PATH = f"/projects/{_PROJECT_ID}"
+_REVISION_PATH = f"{_PROJECT_PATH}/revisions/{_REVISION_ID}"
+_FIRST_PAGE = (("limit", "500"), ("offset", "0"))
+_OF_REVISION = (("revision_id", str(_REVISION_ID)),)
+_ABSENT = (403, 404)
+
+
+def _grid_requests(*nodes: tuple[str, str]) -> list[Request]:
+    return [
+        Request("getProject", _PROJECT_PATH),
+        Request("getRevision", _REVISION_PATH),
+        Request("listRevisions", f"{_PROJECT_PATH}/revisions", _FIRST_PAGE),
+        Request("listCostStructures", f"{_REVISION_PATH}/structures"),
+        Request("listNodes", f"{_REVISION_PATH}/structures/{{structure}}/nodes", nodes),
+        Request("getWorkBreakdown", f"{_PROJECT_PATH}/work-breakdown", (), (404, 422, 503)),
+        Request(
+            "listRisks",
+            f"{_PROJECT_PATH}/risks",
+            (*_OF_REVISION, ("states", "occurred"), *_FIRST_PAGE),
+            _ABSENT,
+        ),
+    ]
+
+
+def test_the_planning_asks_each_read_with_its_path_and_parameters() -> None:
+    pages = Pages(_PROJECT_ID, _REVISION_ID, SOURCES)
+
+    assert pages.planning() == [
+        *_grid_requests(("fields", fields_of(SOURCES, "planning")), ("kinds", "task")),
+        Request("listTimelines", f"{_PROJECT_PATH}/timelines", (), (404,)),
+        Request("getDurationUnits", "/reference/duration-units", (), _ABSENT),
+    ]
+
+
+@pytest.mark.parametrize("entered", [True, False])
+@pytest.mark.parametrize(
+    ("permissions", "categories", "roles"),
+    [
+        (frozenset[str](), False, False),
+        (frozenset({"cost_settings.write"}), True, False),
+        (frozenset({"resource_settings.write"}), False, True),
+    ],
+)
+def test_the_estimate_asks_each_read_with_its_path_and_parameters(
+    permissions: frozenset[str], categories: bool, roles: bool, entered: bool
+) -> None:
+    pages = Pages(_PROJECT_ID, _REVISION_ID, SOURCES)
+    indicators = f"{_PROJECT_PATH}/estimate-indicators"
+    inactive = (("include_inactive", "true"),)
+
+    expected = [
+        *_grid_requests(("fields", fields_of(SOURCES, "estimate"))),
+        Request("getEstimateIndicators", indicators, _OF_REVISION, (404, 409, 422)),
+        Request("getMissingRates", f"{indicators}/missing-rates", _OF_REVISION),
+        Request(
+            "listCostCategories",
+            "/reference/cost-categories",
+            (*(inactive if categories else ()), *_FIRST_PAGE),
+            _ABSENT,
+        ),
+        Request(
+            "listResourceRoles",
+            "/reference/resource-roles",
+            (*(inactive if roles else ()), *_FIRST_PAGE),
+            _ABSENT,
+        ),
+        Request("listSubprojects", f"{_PROJECT_PATH}/subprojects", (), _ABSENT),
+    ]
+    if entered:
+        expected += [
+            Request("listCostTypes", "/reference/cost-types", _FIRST_PAGE, _ABSENT),
+            Request("listOrgNodes", "/reference/org-nodes", (), _ABSENT),
+        ]
+
+    assert pages.estimate(permissions, entered=entered) == expected
 
 
 def test_a_code_no_project_bears_is_refused_by_its_name(witness: Database) -> None:

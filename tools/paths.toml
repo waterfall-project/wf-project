@@ -105,6 +105,8 @@ paths = [
     "docs/recette/WF-EXP-0060-AAAA-MM-JJ.md",
     "docs/releases/0.4.0.md",
     "docs/releases/0.4.1.md",
+    # The parts of make measure-core, those the Makefile names (test_service_reference.py, US-5720).
+    "backend/measure/__main__.py",
     "backend/pgdg.asc",
     "backend/src/waterfall/platform/metrics.py",
     "frontend/e2e/service/realm.ts",
