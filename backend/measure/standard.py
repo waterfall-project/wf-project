@@ -15,8 +15,10 @@ object of the project replaced by a new one, wherever it is cited — a column, 
 what cites the referential, an account, a category, a role, is kept.
 
 The rows of the marked revisions are refused by the guards of their tables. They are written into
-the partitions of the clone, each named itself, whose guards of insertion are lifted one by one for
-the time of the copy: never those of a table, nor of the partition of another project. Everything —
+the partitions of the clone, each named itself, whose guards that judge an insertion are lifted one
+by one for the time of the copy: never those of a table, nor of the partition of another project.
+That of ``cost_structure`` is a single trigger, which judges updates and deletions too: it is off
+whole, on the partition of the clone. Everything —
 the copies, the guards put back, the verification — is one transaction: a failure, at any point,
 leaves the database as it was, no guard lifted and no clone. Because it lifts guards, the tool
 refuses any database but that of the service platform of a slot (``platform_address``), and one that
@@ -162,6 +164,11 @@ def platform_address(environment: Mapping[str, str]) -> str:
     (``wftools.slots``). Both are asked, and must be of the same slot: a port alone, 5432 by
     default elsewhere, could be that of any PostgreSQL of the workstation. No other address is
     taken, from the command line or from ``WATERFALL_DATABASE_URL``.
+
+    What is refused is an address, not a database: nothing asks the one that answers what it is.
+    The pair of the slot 0, that of the main repository, on the port 5432, is taken as
+    ``make measure-core`` takes it: another PostgreSQL listening there, with the same password of
+    its owner, would be taken for the platform.
     """
     lacking = [
         name
@@ -557,9 +564,11 @@ def main(argv: Sequence[str] | None = None, plan: Plan = STANDARD) -> int:
         sys.stderr.write(f"measure.standard: {error}\n")
         return 1
     except OperationalError as error:
+        # The message of the driver, not that of SQLAlchemy, which quotes the statement and its
+        # values; libpq writes no password in it.
         sys.stderr.write(
-            f"measure.standard: the database does not answer or gave up "
-            f"({error.__class__.__name__}): start the platform of the slot (make service-up)\n"
+            f"measure.standard: the database does not answer or gave up: {error.orig}\n"
+            "measure.standard: is the platform of the slot started (make service-up)?\n"
         )
         return 1
     if found:

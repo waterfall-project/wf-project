@@ -325,12 +325,27 @@ SPOILED: list[tuple[str, str]] = [
         "cite no row of risk",
     ),
     ("UPDATE project SET code = 'DA.9001-c07' WHERE id = :clone", "3 clones held"),
+    (
+        (
+            "UPDATE undo_entry SET before = jsonb_build_object('node', (SELECT id FROM node "
+            "WHERE project_id = :source LIMIT 1)) WHERE project_id = :clone"
+        ),
+        "DA.9001-c01: 1 identifiers of its source",
+    ),
+    (
+        (
+            "UPDATE undo_entry SET node_ids = ARRAY(SELECT id FROM node WHERE "
+            "project_id = :source LIMIT 1) WHERE project_id = :clone"
+        ),
+        "DA.9001-c01: 1 identifiers of its source",
+    ),
 ]
 
 
 @pytest.mark.story("US-5720")
 def test_the_verification_replayed_says_what_is_wrong_with_a_set(demonstration: Engine) -> None:
     owner = demonstration
+    write_what_a_user_leaves(owner, projects_of(owner)["DA.9001"])
     multiply(owner, PLAN)
     held = projects_of(owner)
     source, clone = held["DA.9001"], held["DA.9001-c01"]
@@ -371,7 +386,11 @@ def test_a_table_the_tool_cannot_copy_is_refused_not_copied_wrong(
 ) -> None:
     assert database
     cases = {
-        "CREATE TABLE odd (project_id uuid, document bytea)": "odd.document is opaque",
+        "CREATE TABLE odd (project_id uuid, document bytea)": "odd.document is of type bytea",
+        "CREATE TABLE odd (project_id uuid, document json)": "odd.document is of type json,",
+        "CREATE TABLE odd (project_id uuid, document character varying(80))": (
+            "odd.document is of type character varying,"
+        ),
         "CREATE TABLE odd (risk_id uuid REFERENCES risk (id))": "odd cites risk but names no",
         "CREATE TABLE odd (id uuid PRIMARY KEY, project_id uuid); CREATE TABLE even (id uuid "
         "PRIMARY KEY REFERENCES odd (id), project_id uuid); ALTER TABLE odd ADD FOREIGN KEY (id) "
@@ -433,6 +452,23 @@ def test_the_address_is_that_of_the_platform_of_the_slot_as_the_owner_of_its_sch
     for slot, port in ((0, 5432), (4, 20410)):
         address = platform_address(slot_environment(slot, {}))
         assert address == f"postgresql://waterfall:p%40ss%2Fword@127.0.0.1:{port}/waterfall"
+
+
+@pytest.mark.story("US-5720")
+def test_a_database_that_does_not_answer_is_said_in_the_words_of_postgresql_without_the_secret(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def address(_: object) -> str:
+        return "postgresql://waterfall:s3cret@127.0.0.1:9/waterfall"
+
+    monkeypatch.setattr(standard, "platform_address", address)
+    assert main(["--check"]) == 1
+    said = capsys.readouterr().err
+    # The reason libpq gives, where it tried; the remedy after it.
+    assert "127.0.0.1" in said
+    assert "port 9 failed" in said
+    assert "make service-up" in said
+    assert "s3cret" not in said
 
 
 @pytest.mark.story("US-5720")

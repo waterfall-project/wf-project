@@ -22,6 +22,22 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection
 
 PROJECT = "project"
+# The types of column the tool copies and verifies: ``measure.standard`` replaces the identifiers of
+# ``uuid``, ``uuid[]``, ``jsonb`` and ``text``; the others hold none. Any other type is refused.
+_COPIED = frozenset(
+    {
+        "boolean",
+        "date",
+        "integer",
+        "jsonb",
+        "numeric",
+        "smallint",
+        "text",
+        "timestamp with time zone",
+        "uuid",
+        "uuid[]",
+    }
+)
 KEPT_READING = "structure_reading"
 """The readings kept of the marked revisions: a cache, whose documents hold identifiers under a
 compression, and whose digest names the work packages of the project: a copy would be stale at its
@@ -179,9 +195,13 @@ def _refuse_unknown(held: Mapping[str, Held], keys: list[Key]) -> None:
         message = "the database holds no table of the projects: its migrations are not applied"
         raise CatalogError(message)
     for table in held.values():
-        for column in table.typed("bytea"):
-            message = f"{table.name}.{column} is opaque: the identifiers it may hold are not seen"
-            raise CatalogError(message)
+        for column, kind in table.columns.items():
+            if kind not in _COPIED:
+                message = (
+                    f"{table.name}.{column} is of type {kind}, which the tool does not copy: the "
+                    "identifiers it may hold would not be seen"
+                )
+                raise CatalogError(message)
     for key in keys:
         if key.cited in held and key.table not in held and key.table != KEPT_READING:
             message = f"{key.table} cites {key.cited} but names no project: it would not be copied"
@@ -226,7 +246,11 @@ def partitions_of(connection: Connection, catalog: Catalog, project_id: UUID) ->
 
 
 def insertion_guards(connection: Connection, partitions: list[str]) -> list[Guard]:
-    """Name the guards that refuse an insertion in a marked revision, on these partitions alone."""
+    """Name the guards that refuse an insertion in a marked revision, on these partitions alone.
+
+    That of ``cost_structure`` is one trigger by row, which judges updates and deletions too:
+    lifted, it judges none of the three.
+    """
     rows = connection.execute(_GUARDS, {"partitions": partitions, "inserting": _ON_INSERT})
     return [Guard(partition, name) for partition, name in rows]
 

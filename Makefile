@@ -494,8 +494,11 @@ service-standard-backup: ## Verify the set of the standard profile the service p
 	@$(standard-set) --check
 	@$(MAKE) --no-print-directory service-reference-backup KEPT_SET='--set standard'
 
+# The archive restore-reference will look for, that of the version of this branch, without its
+# suffix: asked with its manifest before anything is dropped.
+STANDARD_ARCHIVE = $(REFERENCE_ARCHIVES)/standard-$(shell sed -n 's/^version = "\(.*\)"$$/\1/p' $(BACK)/pyproject.toml)
 service-standard-restore: ## Drop the data of the service platform, restore on it the set of the standard profile kept in REFERENCE_ARCHIVES (make service-standard-backup) before it starts, then start it
-	@ls $(REFERENCE_ARCHIVES)/standard-*.tar > /dev/null 2>&1 || { echo 'make service-standard-restore: no archive of the set in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-standard-backup first.' >&2; exit 1; }
+	@test -f "$(STANDARD_ARCHIVE).tar" && test -f "$(STANDARD_ARCHIVE).manifest.json" || { echo 'make service-standard-restore: no $(notdir $(STANDARD_ARCHIVE)).tar and its manifest in $(REFERENCE_ARCHIVES), nothing is dropped: run make service-standard-backup first.' >&2; exit 1; }
 	@$(MAKE) --no-print-directory service-reference-restore KEPT_SET='--set standard'
 
 # The purge of what expired (EP-06, "La purge"), by hand: the schedule the scheduler calls every five

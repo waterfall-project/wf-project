@@ -254,13 +254,16 @@ clones de DA.2511, puis des clones des autres jusqu'à cinquante projets en tout
 service-standard-backup` le garde. L'outil, `backend/measure/standard.py`, est hors de l'image. Il
 lit au catalogue de PostgreSQL les tables qui portent un projet, leurs clés et leurs partitions
 (`backend/measure/catalog.py`) : une migration qui ajoute une table ne le change pas, et ce qu'il ne
-saurait pas copier — un document opaque, une table qui cite un projet sans le nommer — est refusé.
+saurait pas copier — une colonne d'un type hors de la liste de ceux qu'il copie et vérifie, une
+table qui cite un projet sans le nommer — est refusé.
 Chaque clone prend le code de sa source, suffixé (`DA.2511-c01`), et des identifiants neufs,
 remplacés partout où ils sont cités, listes, textes et documents JSON compris ; ce qui cite le
 référentiel est gardé. Les lectures gardées (`structure_reading`) ne sont pas copiées : c'est un
-cache, que le service refait à la première lecture. Les gardes des révisions marquées ne sont levées
-que sur les partitions du clone en cours, une à une, pour l'insertion seule ; copies, gardes
-rétablies et vérification tiennent en une transaction, et un échec laisse la base comme elle était.
+cache, que le service refait à la première lecture. Seules les gardes des révisions marquées qui
+jugent une insertion sont levées, une à une, et sur les seules partitions du clone en cours ; celle
+de `cost_structure`, un unique déclencheur qui juge aussi la modification et la suppression, y est
+désactivée en entier. Copies, gardes rétablies et vérification tiennent en une transaction, et un
+échec laisse la base comme elle était.
 Il refuse toute base qui n'est pas celle de la plateforme de service d'un créneau — le projet
 Compose et le port que le Makefile donne ensemble, du même créneau —, et une base qui porte déjà des
 clones. Sa vérification — autant de lignes par table que la source, aucun identifiant de la source,

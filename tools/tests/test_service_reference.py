@@ -10,6 +10,7 @@ target translates into its own remedy.
 import os
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -146,14 +147,22 @@ def test_the_standard_set_is_verified_by_its_tool_before_it_is_kept(
         assert len(said) == 1
 
 
-@pytest.mark.story("US-5720")
-def test_a_standard_set_never_kept_is_not_restored_and_drops_nothing(tmp_path: Path) -> None:
-    asked, compose = tmp_path / "asked", tmp_path / "compose"
-    compose.write_text(f'#!/bin/sh\necho "$*" >> {asked}\n', encoding="utf-8")
+def current_version() -> str:
+    """Give the version of the back, which names the archive of the standard set."""
+    declared = tomllib.loads((REPOSITORY / "backend" / "pyproject.toml").read_text("utf-8"))
+    return str(declared["project"]["version"])
+
+
+def restored(tmp_path: Path, *kept: str) -> subprocess.CompletedProcess[str]:
+    """Run service-standard-restore on a folder of these files; a sub-make, which drops, fails."""
+    for name in kept:
+        (tmp_path / name).touch()
+    compose = tmp_path / "compose"
+    compose.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path / "asked"}\n', encoding="utf-8")
     compose.chmod(0o755)
-    run = subprocess.run(
+    return subprocess.run(
         [
-            *("make", "--no-print-directory", "service-standard-restore"),
+            *("make", "--no-print-directory", "service-standard-restore", "MAKE=false"),
             *(f"COMPOSE_SERVICE={compose}", f"COMPOSE_SERVICE_ALL={compose}", "RETRIED=env"),
             f"REFERENCE_ARCHIVES={tmp_path}",
         ],
@@ -163,6 +172,34 @@ def test_a_standard_set_never_kept_is_not_restored_and_drops_nothing(tmp_path: P
         text=True,
         check=False,
     )
+
+
+@pytest.mark.story("US-5720")
+@pytest.mark.parametrize(
+    "kept",
+    [
+        [],
+        ["standard-0.0.1.tar", "standard-0.0.1.manifest.json"],
+        ["standard-{version}.tar"],
+        ["standard-{version}.manifest.json"],
+    ],
+    ids=["never kept", "another version", "no manifest", "no archive"],
+)
+def test_a_standard_set_not_kept_at_this_version_is_not_restored_and_drops_nothing(
+    tmp_path: Path, kept: list[str]
+) -> None:
+    run = restored(tmp_path, *(name.format(version=current_version()) for name in kept))
     assert run.returncode != 0
+    assert f"no standard-{current_version()}.tar and its manifest" in run.stderr
     assert "nothing is dropped: run make service-standard-backup first" in run.stderr
-    assert not asked.exists()
+    assert not (tmp_path / "asked").exists()
+
+
+@pytest.mark.story("US-5720")
+def test_a_standard_set_kept_at_this_version_passes_to_its_restoration(tmp_path: Path) -> None:
+    name = f"standard-{current_version()}"
+    run = restored(tmp_path, f"{name}.tar", f"{name}.manifest.json")
+    # The guard passed: the sub-make of the restoration is what fails here.
+    assert "nothing is dropped:" not in run.stderr
+    assert "service-standard-restore] " in run.stderr
+    assert run.returncode != 0

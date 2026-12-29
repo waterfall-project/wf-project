@@ -252,13 +252,15 @@ database — twenty-five clones of DA.2511, then clones of the others up to fift
 and `make service-standard-backup` keeps it. The tool, `backend/measure/standard.py`, is out of the
 image. It reads in the catalogue of PostgreSQL the tables that hold a project, their keys and their
 partitions (`backend/measure/catalog.py`): a migration that adds a table does not change it, and
-what it could not copy — an opaque document, a table that cites a project without naming it — is
-refused. Each clone takes the code of its source, suffixed (`DA.2511-c01`), and new identifiers,
+what it could not copy — a column of a type out of the list of those it copies and verifies, a table
+that cites a project without naming it — is refused. Each clone takes the code of its source, suffixed (`DA.2511-c01`), and new identifiers,
 replaced wherever they are cited, lists, texts and JSON documents included; what cites the
 referential is kept. The readings kept (`structure_reading`) are not copied: they are a cache, which
-the service makes again at the first reading. The guards of the marked revisions are lifted on the
-partitions of the clone being written alone, one by one, for the insertion only; copies, guards put
-back and verification are one transaction, and a failure leaves the database as it was. It refuses
+the service makes again at the first reading. Only the guards of the marked revisions that judge an
+insertion are lifted, one by one, and on the partitions of the clone being written alone; that of
+`cost_structure`, a single trigger that judges updates and deletions too, is off whole there.
+Copies, guards put back and verification are one transaction, and a failure leaves the database as
+it was. It refuses
 any database but that of the service platform of a slot — the Compose project and the port the
 Makefile gives together, of the same slot —, and a database that holds clones already. Its
 verification — as many rows by table as the source, no identifier of the source, each foreign key
