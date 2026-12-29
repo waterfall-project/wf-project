@@ -1540,7 +1540,7 @@ fait pas partie »).
 
 ## US-5720 — La mesure joue ce que fait un utilisateur : le profil standard, les gestes de structure, les requêtes de chaque geste
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — la mesure de WF-QUA-0060, que clôt US-2300 (EP-26)
 - **opérations** : `listNodes`, `createNode`, `deleteNode`, `moveNodes`, `updateTaskFacet`,
   `getMe`
