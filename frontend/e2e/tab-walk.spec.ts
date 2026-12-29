@@ -8,7 +8,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { finishInPage, readInPage } from "./focus-probe";
-import { BATCH, lost, walkByTab } from "./tab-walk";
+import { BATCH, faults, lost, NO_FAULTS, walkByTab } from "./tab-walk";
 
 /** A page of its own, written in the window of the harness. */
 async function write(page: Page, body: string): Promise<void> {
@@ -241,6 +241,80 @@ test("names a transparent layer that takes the pointer from an element, not one 
   const walk = await walkByTab(page);
   expect(walk.unseen).toEqual([]);
   expect(walk.covered).toEqual(["button « Capté », under div «  »"]);
+});
+
+/**
+ * A page whose second button is laid under a line of totals as it takes the focus, until what the
+ * script `uncovered`, run at that moment, does takes it away.
+ */
+const underTotals = (uncovered: string) =>
+  `<style>button:focus-visible { outline: 2px solid rgb(0, 0, 255); outline-offset: -2px; }</style>
+   <button>Avant</button>
+   <div style="position: relative; display: inline-block">
+     <button id="cell">Débours</button>
+     <div id="totals" hidden style="position: absolute; inset: 0; background: rgb(255, 255, 255)">Total</div>
+   </div>
+   <button>Après</button><button>Fin</button>
+   <script>
+     const totals = document.getElementById("totals");
+     document.getElementById("cell").addEventListener("focus", () => {
+       totals.hidden = false;
+       ${uncovered}
+     });
+   </script>`;
+
+test("names an element that stays covered once the page is rendered with the focus on it, once, and goes on from it [US-5820]", async ({
+  page,
+}) => {
+  await write(page, underTotals(""));
+  const walk = await walkByTab(page);
+  expect(walk.reached).toEqual([
+    "button « Avant »",
+    "button « Débours »",
+    "button « Après »",
+    "button « Fin »",
+  ]);
+  expect(walk.covered).toEqual(["button « Débours », under div « Total »"]);
+  expect(walk.unseen).toEqual(["button « Débours », under div « Total »"]);
+  expect(walk.unmarked).toEqual(["button « Débours »"]);
+  expect(walk.trapped).toBeUndefined();
+  expect(walk.missed).toEqual([]);
+});
+
+test("finds no fault with an element the page uncovers by the second frame after its focus, as the totals of a grid follow the scroll it brought [US-5820]", async ({
+  page,
+}) => {
+  await write(
+    page,
+    underTotals(
+      "requestAnimationFrame(() => requestAnimationFrame(() => { totals.hidden = true; }));",
+    ),
+  );
+  const walk = await walkByTab(page);
+  expect(walk.reached).toEqual([
+    "button « Avant »",
+    "button « Débours »",
+    "button « Après »",
+    "button « Fin »",
+  ]);
+  expect(faults(walk)).toEqual(NO_FAULTS);
+});
+
+test("waits for an element at fault without counting the presses it swallows: a page of faults is walked to its end [US-5820]", async ({
+  page,
+}) => {
+  const elements = 100;
+  await write(
+    page,
+    `<style>button { outline: none; }</style>${Array.from(
+      { length: elements },
+      (_, index) => `<button>B${String(index)}</button>`,
+    ).join("")}`,
+  );
+  const walk = await walkByTab(page);
+  expect(walk.reached).toHaveLength(elements);
+  expect(walk.unmarked).toEqual(walk.reached);
+  expect(walk.trapped).toBeUndefined();
 });
 
 test("names what lies beyond the edge of a box that hides it, and the links, buttons and boxes to check — elements or roles — out of the order of the keyboard but in a widget of their own", async ({
