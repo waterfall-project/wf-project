@@ -209,7 +209,8 @@ export function gesturesOf(
         const row = await focusedRow(grid, target.position, writtenPattern(target.label));
         beside = (await row.locator('td[data-column="label"]').textContent())?.trim() ?? "";
         level = await levelOf(row);
-        await page.keyboard.press("Control+Insert");
+        // Insert asks the task below in the planning; Ctrl+Insert asks a line, which it has not.
+        await page.keyboard.press("Insert");
         const dialog = page.getByRole("dialog", { name: "Insérer au-dessous" });
         await dialog.getByRole("textbox", { name: "Libellé" }).fill(label);
         return { grid: PLANNING.grid, row: { label, level } };

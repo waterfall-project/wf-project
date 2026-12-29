@@ -194,7 +194,7 @@ export function partsOf(
     bytes: answered.reduce((sum, request) => sum + request.bytes, 0),
     unweighed: answered.filter((request) => request.weighed === false).length,
     apiRequests: own.length,
-    ...writtenAndRead(own.map(({ request }) => request)),
+    ...writtenAndRead(own, step),
   };
 }
 
@@ -209,19 +209,29 @@ function writes({ method, path }: ApiRequest): boolean {
   );
 }
 
-/** How long some requests cover, whole, each instant counted once. */
-function lasted(requests: readonly ApiRequest[]): number {
-  return covered(requests, { start: Number.NEGATIVE_INFINITY, end: Number.POSITIVE_INFINITY });
+/** A request of the API a step waits for, and its parts within the requests of Next of the step. */
+interface Waited {
+  readonly request: ApiRequest;
+  readonly parts: readonly Interval[];
 }
 
 /**
- * The time of the writes of a step at the API, and of its reads: the reads that start once the
- * last write is answered — the reading anew —, or every read of a step that writes nothing.
+ * The time of the writes of a step at the API, and of its reads, counted as the part of the API is:
+ * the reads that start once the last write is answered — the reading anew —, or every read of a
+ * step that writes nothing.
  */
-function writtenAndRead(requests: readonly ApiRequest[]): { write?: number; read?: number } {
-  const written = requests.filter(writes);
-  const after = Math.max(Number.NEGATIVE_INFINITY, ...written.map(({ end }) => end));
-  const read = requests.filter((request) => request.method === "GET" && request.start >= after);
+function writtenAndRead(
+  waited: readonly Waited[],
+  step: Interval,
+): { write?: number; read?: number } {
+  const written = waited.filter(({ request }) => writes(request));
+  const after = Math.max(Number.NEGATIVE_INFINITY, ...written.map(({ request }) => request.end));
+  const read = waited.filter(({ request }) => request.method === "GET" && request.start >= after);
+  const lasted = (some: readonly Waited[]) =>
+    covered(
+      some.flatMap(({ parts }) => parts),
+      step,
+    );
   return {
     ...(written.length === 0 ? {} : { write: lasted(written) }),
     ...(read.length === 0 ? {} : { read: lasted(read) }),
