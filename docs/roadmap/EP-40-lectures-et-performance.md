@@ -1160,7 +1160,7 @@ portefeuille.
 
 ## US-5400 — Aucune lecture d'une révision ne sort de la partition de son projet
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — WF-DAT-0050, close par US-2970 (EP-13) ; le reste de #4484 et de #4485,
   #5747
 - **opérations** : `listRevisions`, `listNodes`
@@ -1204,6 +1204,32 @@ pas reprendre.
 L'investigation du 2026-12-27 chiffre la liste des révisions : 110 instructions pour 24
 révisions, 170 à 290 ms dans le noyau, à chaque lecture de la page du planning — c'est la lecture
 la plus lourde de la page, et ce critère passe dans le deuxième temps avec US-5750.
+
+**La liste des révisions (US-5400/L1).** `revision_states` (`core/revisions/states.py`) lit les
+faits de toutes les révisions d'une page, et `state_of` les juge sans rien lire ; `revision_state`,
+pour une seule, passe par elle. Les registres `register_tasks_and_lines` et
+`register_main_task_question` posent leur question sur plusieurs révisions, ou structures, à la
+fois. La mise à jour des taux et la catégorie de provision active ne se demandent que d'une
+révision en cours, et un projet en a une au plus (WF-REV-0010) : une fois par liste, ou aucune. La
+première coûte encore une requête par catégorie de coût (`reference_rates`, hors périmètre), quel
+que soit le nombre des révisions. `test_revisions_list_statements.py` tient le critère sur 6 et 16
+révisions de mêmes contenus ; le code d'avant y envoyait 44 et 82 instructions.
+
+Mesure avant et après, `make measure-core MEASURE_SET=standard ONLY=page`, le 2026-12-30, sur le
+jeu du profil standard restauré à chaque fois : la requête entière dans le processus, sur les 24
+révisions de DA.2511-c01 (20 040 nœuds). La médiane porte sur cinq lectures à chaud. Les durées
+sont indicatives : deux passages seulement, un de chaque côté, en mode exclusif, mais sur un poste
+où cinq autres lots travaillaient et dont la charge pendant la mesure n'a pas été relevée. Les
+instructions, elles, ne dépendent pas du poste.
+
+| Lecture | Instructions, avant | après | Médiane, avant | après | Première lecture, avant | après |
+|---|---|---|---|---|---|---|
+| `listRevisions` | 115 | 24 | 77,0 ms | 35,7 ms | 135,3 ms | 64,6 ms |
+| `getRevision` | 22 | 23 | 17,6 ms | 16,9 ms | 37,6 ms | 34,1 ms |
+| `listCostStructures` | 20 | 21 | 25,2 ms | 20,8 ms | 30,0 ms | 23,9 ms |
+
+L'instruction de plus des deux dernières lit la structure principale, que la question de sa tâche
+prenait auparavant en sous-requête. Avant : `33753a6dc` ; après : `2cde27a54`.
 
 **Hors périmètre.** `reference_rates`, une requête par catégorie, et les `IN` longs d'`indicating`
 et de `keeping` (BCH-12), secondaires et non mesurés.
