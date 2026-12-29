@@ -24,7 +24,7 @@ import {
 } from "./structure";
 import { bounded } from "./steps";
 
-vi.mock("../scroll", () => ({ scrollToPosition: () => Promise.resolve() }));
+vi.mock("./watched-scroll", () => ({ scrollToPosition: () => Promise.resolve() }));
 
 const LABEL = "Tâche de mesure 1u0-20";
 
