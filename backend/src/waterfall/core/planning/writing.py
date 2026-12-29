@@ -57,7 +57,7 @@ from waterfall.core.planning.tree import (
     read_links,
     read_tree,
 )
-from waterfall.core.planning.views import NodeView, Reading, ScheduleView
+from waterfall.core.planning.views import CountedReading, NodeView, Reading, ScheduleView
 from waterfall.core.projects.interface import (
     NO_BACKGROUND_TASK_RUNNING,
     PROJECT_NOT_TERMINAL,
@@ -155,6 +155,9 @@ class NodesWritten:
     —, which a branch gives back removed where its base holds them (US-4920, #6458). No other
     write answered by ``NodesWritten`` takes a node out of the tree — a cell, a creation, a move,
     a link, a paste, a progress —; the import of a file, which does, answers by a report.
+    ``of_main`` tells the structure written is the main one, as the write read it under its lock:
+    it is no branch, so its answer is numbered and marked against no base, and needs no other
+    reading to know it (``written_in``, US-5770); false for a write that does not say.
     """
 
     nodes: tuple[NodeView, ...]
@@ -165,6 +168,7 @@ class NodesWritten:
     reinflated: tuple[InflationView, ...] = ()
     totals: StructureTotals | None = None
     deleted_lineages: frozenset[UUID] = frozenset()
+    of_main: bool = False
 
 
 def facts_of(session: Session, place: Place, *, lock: bool, base: bool = False) -> StructureFacts:
@@ -293,9 +297,16 @@ class Write:
         self.frame.name(node_ids)
 
     def before(self, node_ids: Collection[UUID]) -> None:
-        """Hand the history the nodes the write touches, as they are before it."""
+        """Hand the history the nodes the write touches, as they are before it.
+
+        Those a write whose columns are all inert names were read as objects under the lock of the
+        structure (``read_inert``): their rows are taken from them, not read again (US-5770).
+        """
         self.touched.update(node_ids)
-        self.frame.keep_before(taken(self.session, self.place.project_id, node_ids))
+        inert = self.inert
+        held = None if inert is None or inert.nodes.keys() != set(node_ids) else inert
+        objects = None if held is None else (held.nodes, held.tasks)
+        self.frame.keep_before(taken(self.session, self.place.project_id, node_ids, objects))
 
     def redate(
         self,
@@ -365,7 +376,8 @@ class Write:
         shown = {each for node_id in self.touched for each in (node_id, *tree.ancestors(node_id))}
         calendars = calendars_of(session, place.project_id, shown & tree.tasks.keys())
         structure = (place, self.facts.scheduled_at, self.facts.is_main)
-        reading = Reading(session, structure, tree, self.links, calendars)
+        read = (tree, self.links, self.conflicts)
+        reading = CountedReading(session, structure, read, calendars)
         return Redated(reading, frozenset(), counter)
 
     def after(self, node_ids: Collection[UUID]) -> None:
@@ -446,6 +458,7 @@ class Redated[N: NodeColumns = Node, T: TaskColumns = Task]:
             structure_lock_version=self.counter,
             reinflated=tuple(self._inflation(each) for each in tree.ordered(priced | bearing)),
             totals=StructureTotals(len(lines), reading.totals(lines)),
+            of_main=reading.is_main,
         )
 
     def _inflation(self, node_id: UUID) -> InflationView:

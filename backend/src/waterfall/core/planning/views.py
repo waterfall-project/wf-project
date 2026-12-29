@@ -49,7 +49,13 @@ if TYPE_CHECKING:
     from waterfall.core.planning.interface.facets import FacetColumns, FacetRead, Tally
     from waterfall.core.planning.interface.physical_progress import PhysicalShare
     from waterfall.core.planning.tables import Node, Task
-    from waterfall.core.planning.tree import LinkColumns, NodeColumns, TaskColumns, Tree
+    from waterfall.core.planning.tree import (
+        Conflict,
+        LinkColumns,
+        NodeColumns,
+        TaskColumns,
+        Tree,
+    )
     from waterfall.core.planning.writing import Place
 
 MANUAL = "manual"
@@ -509,14 +515,18 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
         self._incoming: dict[UUID, list[LinkColumns]] = {}
         for link in links:
             self._incoming.setdefault(link.successor_id, []).append(link)
-        self._named = self._conflicts_named(session, links)
-        lineages = {tree.nodes[node_id].lineage_id for node_id in tree.tasks}
+        self._session, self._project_id = session, project_id
+        self._named = self._conflicts_named(links)
+        told = self._told()
+        lineages = {tree.nodes[node_id].lineage_id for node_id in told}
         self.tracking = tracking_of(session, project_id, lineages)
         # The label of a work package or an order item borne, one marked deleted included, which
         # a marked revision still shows (WF-PLA-0170).
-        borne = any(task.work_package_id or task.order_item_id for task in tree.tasks.values())
+        borne = any(
+            tree.tasks[node_id].work_package_id or tree.tasks[node_id].order_item_id
+            for node_id in told
+        )
         self.items = work_breakdown_items(session, project_id) if borne else {}
-        self._session, self._project_id = session, project_id
         # The figures of each node of another kind, read once by the hooks of its facet; the
         # facets as read, asked for the nodes a reading returns (``prefetch``).
         self.figures: dict[UUID, Amounts] = {}
@@ -562,8 +572,20 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
             total += self.figures.get(each, Amounts())
         return total
 
+    def _told(self) -> Collection[UUID]:
+        """Give the tasks whose inscriptions and element of the work breakdown it reads: all."""
+        return self.tree.tasks
+
+    def _stored_conflicts(self) -> frozenset[Conflict]:
+        """Read the links in conflict of the structure."""
+        return read_conflicts(self._session, self._project_id, self.place.structure_id)
+
     def _tallies(self) -> Mapping[UUID, Tally] | None:
         """Give what the reading counted already under each task, none if it counted nothing."""
+        return None
+
+    def earnable(self) -> Mapping[UUID, Decimal] | None:
+        """Give the budgeted amounts each task bears, none for a reading that has them read."""
         return None
 
     def progress(self, node_ids: Collection[UUID]) -> None:
@@ -582,7 +604,7 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
             each: ProgressTask(tree.nodes[each].parent_id, self.states[each].progress == COMPLETED)
             for each in tree.tasks
         }
-        summaries = SummariesAsked(self.place, asked, tasks, self._tallies())
+        summaries = SummariesAsked(self.place, asked, tasks, self._tallies(), self.earnable())
         self._shares.update(physical_progress_of(self._session, summaries))
         self._asked |= asked
 
@@ -657,9 +679,7 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
             )
         )
 
-    def _conflicts_named(
-        self, session: Session, links: Sequence[LinkColumns]
-    ) -> dict[UUID, list[ConflictView]]:
+    def _conflicts_named(self, links: Sequence[LinkColumns]) -> dict[UUID, list[ConflictView]]:
         """Read the conflicts of the structure, built once by each task they name (#3984).
 
         Those of the links read, which name a task of the tree: a reading leaves out a link whose
@@ -667,8 +687,7 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
         """
         typed = {(link.predecessor_id, link.successor_id): link.link_type for link in links}
         named: dict[UUID, list[ConflictView]] = {}
-        place = self.place
-        for each in read_conflicts(session, place.project_id, place.structure_id):
+        for each in self._stored_conflicts():
             link_type = typed.get((each.predecessor_id, each.successor_id))
             if link_type is None or each.manual_node_id not in self.tree.tasks:
                 continue
@@ -921,6 +940,48 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
         """Give the level of the deepest summary of the structure, nought without any (0110)."""
         tree = self.tree
         return max((tree.level[each] for each in tree.tasks if tree.is_summary(each)), default=0)
+
+
+class CountedReading[N: NodeColumns, T: TaskColumns](Reading[N, T]):
+    """What the short path of a write derives of the structure it leaves (``Write.count``, US-5770).
+
+    The same views as any write gives, of the nodes written and of their ancestors alone, and
+    nothing read again of what the write holds under the lock of its structure. The links in
+    conflict are those it read there: it writes no link, moves no date, and whatever writes a
+    conflict holds that lock. The inscriptions and the element of the work breakdown are read of
+    the tasks it gives, which are those whose calendar it is handed. The budgeted amounts the
+    physical progress weighs are summed from the figures of the lines, read for the totals, and
+    from the provisions the tree tells, as ``Tally.earnable`` counts them.
+    """
+
+    def __init__(
+        self,
+        session: Session,
+        structure: tuple[Place, datetime, bool],
+        read: tuple[Tree[N, T], Sequence[LinkColumns], frozenset[Conflict]],
+        calendars: dict[UUID, Applicable],
+    ) -> None:
+        """Derive the states and the sums of the tasks, on the conflicts the write read."""
+        tree, links, conflicts = read
+        self._held_conflicts = conflicts
+        super().__init__(session, structure, tree, links, calendars)
+
+    def _told(self) -> Collection[UUID]:
+        """Give the tasks it gives back: those whose calendar the write read."""
+        return self.calendars
+
+    def _stored_conflicts(self) -> frozenset[Conflict]:
+        """Give the links in conflict the write read under the lock of its structure."""
+        return self._held_conflicts
+
+    def earnable(self) -> Mapping[UUID, Decimal]:
+        """Sum the budgeted amounts of the lines each task bears, the provisions left out."""
+        found: dict[UUID, Decimal] = {}
+        for task_id in self.tree.tasks:
+            own = self.tree.own_lines(task_id)
+            if own:
+                found[task_id] = self.totals(own).budgeted
+        return found
 
 
 class RowsReading(Reading[NodeRow, TaskRow]):
