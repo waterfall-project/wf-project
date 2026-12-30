@@ -484,9 +484,9 @@ describe("the nodes a gesture of the estimate reads alone", () => {
         "structures_own_estimate_late",
     };
     await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000206" });
-    expect(grids.estimate.at(-1)?.updatedFirst).toBe(true);
+    expect(grids.estimate.at(-1)?.updatedFirst).toBe("updatedFirst");
     await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000204" });
-    expect(grids.estimate.at(-1)?.updatedFirst).toBe(false);
+    expect(grids.estimate.at(-1)?.updatedFirst).toBeUndefined();
   });
 
   it("are asked by the very request of the page, its search, its sort and its filters included [US-5740]", async () => {
