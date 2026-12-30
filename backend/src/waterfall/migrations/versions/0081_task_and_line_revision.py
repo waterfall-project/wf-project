@@ -29,8 +29,11 @@ alone is refused by its key to it, which bears its structure.
 
 The guards keep their name, their triggers and their refusal; their function alone is replaced. It
 has two branches until every row is filled: the rows that bear their revision are judged by it,
-those ``0082`` has not reached yet through their node, as before. A row of a marked revision is
-refused all along.
+those ``0082`` has not reached yet through their node, as before.
+
+One limit until the keys of ``0083``: a row that names a node of a marked revision and is given
+explicitly another revision is judged by the one it is given, and the guard does not see it. No code
+writes such a row; ``0082`` then fails on it, and the keys refuse it.
 
 The tables change under their exclusive lock and that of their partitions, awaited ``LOCK_WAIT`` at
 most at a time, in a savepoint that, refused, gives back every lock it took, and tried again after

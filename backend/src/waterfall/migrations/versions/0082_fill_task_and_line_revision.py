@@ -22,7 +22,9 @@ the rows once the lock is held, passes it. Moved after, its write waits for the 
 the line again, filled, and gives it that of its new node.
 
 That lock is awaited ``LOCK_WAIT`` at most, the batch rolled back when it is refused and tried again
-after ``LOCK_RETRY_SECONDS`` (rule 6). The rows filled call the autovacuum to the partition being
+after ``LOCK_RETRY_SECONDS`` (rule 6). So is a batch that PostgreSQL chooses as the victim of a
+deadlock, with a write that holds a row of the batch, then asks the partition the batch holds: it
+waits beyond ``deadlock_timeout``, so it may be the one that finds the cycle. The rows filled call the autovacuum to the partition being
 filled, whose lock refuses that of a batch: PostgreSQL cancels it for who has waited
 ``deadlock_timeout``, a second by default, which ``LOCK_WAIT`` therefore exceeds. Under half a
 second, the filling of the reference set stopped behind each autovacuum, for minutes. ``BATCH_ROWS``
@@ -43,7 +45,7 @@ from uuid import UUID
 
 import sqlalchemy as sa
 from alembic import op
-from psycopg.errors import LockNotAvailable
+from psycopg.errors import DeadlockDetected, LockNotAvailable
 from sqlalchemy.exc import OperationalError
 
 if TYPE_CHECKING:
@@ -164,7 +166,7 @@ def _fill_briefly(
         try:
             return _fill_batch(connection, table, partition, batch)
         except OperationalError as error:
-            if not isinstance(error.orig, LockNotAvailable):
+            if not isinstance(error.orig, DeadlockDetected | LockNotAvailable):
                 raise
         refused += 1
         now = time.monotonic()

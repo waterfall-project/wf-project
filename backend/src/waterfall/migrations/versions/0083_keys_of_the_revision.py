@@ -14,7 +14,10 @@ a key ``NOT VALID`` on a partitioned table. From the first step on, a row writte
 Each key is posed in a transaction of its own, whose locks — ``SHARE ROW EXCLUSIVE`` on the two
 tables and their partitions — are awaited ``LOCK_WAIT`` at most at a time, given back when one is
 refused, and asked again after ``LOCK_RETRY_SECONDS``, as in ``0082``, whose rows filled the
-autovacuum may be cleaning: ``LOCK_WAIT`` is long enough for it to give way. The validation, out of
+autovacuum may be cleaning: ``LOCK_WAIT`` is long enough for it to give way. It is therefore beyond
+``deadlock_timeout`` too: a write that holds the table a key names, then asks that of the key,
+makes a deadlock whose victim the step may be. It gives its locks back to its savepoint and is tried
+again, as a refused one. The validation, out of
 any transaction, goes partition by partition, then marks the key of the table, whose partitions are
 then all validated: each reads its partition under a lock that lets the writes go, and none holds
 the table itself long, which the creation of a project asks for ten seconds at most
@@ -31,7 +34,7 @@ from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from alembic import op
-from psycopg.errors import LockNotAvailable
+from psycopg.errors import DeadlockDetected, LockNotAvailable
 from sqlalchemy.exc import OperationalError
 
 if TYPE_CHECKING:
@@ -127,7 +130,7 @@ def _locking_briefly(step: Callable[[Key], None], key: Key, name: str) -> None:
             with bind.begin_nested():
                 step(key)
         except OperationalError as error:
-            if not isinstance(error.orig, LockNotAvailable):
+            if not isinstance(error.orig, DeadlockDetected | LockNotAvailable):
                 raise
             refused += 1
             now = time.monotonic()

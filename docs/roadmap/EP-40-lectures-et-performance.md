@@ -2018,10 +2018,19 @@ Précisions et écarts à la conception :
   non, elle est refusée par la garde (`23001`) si elle quitte ou rejoint une révision marquée, et
   `test_guards_by_statement.py` ne change pas. Déplacée pendant un lot de `0082`, son écriture
   attend le lot, relit la ligne et lui donne la révision de son nouveau nœud ;
-- jusqu'à ce que le code donne la colonne (US-5760/L2), la copie d'une structure et la
-  restauration d'une tâche la laissent au déclencheur (`null()` dans les deux `copying.py`), et
-  l'historique d'une ligne ne la garde pas : la 0.4.0, après un retour arrière, ne saurait pas la
-  relire ;
+- jusqu'à ce que le code donne la colonne (US-5760/L2), la copie d'une structure la laisse au
+  déclencheur (`null()` dans les deux `copying.py`). La restauration d'une tâche présente ne la
+  réécrit pas (`TASK_KEPT`) ; celle d'une tâche supprimée l'insère avec la `revision_id` que
+  l'historique a gardée, et le déclencheur ne la remplit que si l'historique n'en garde aucune.
+  L'historique d'une ligne de devis ne la garde pas : la 0.4.0, après un retour arrière, ne saurait
+  pas la relire ;
+- jusqu'aux clés de `0083`, la garde juge une ligne par la révision qu'elle porte : une tâche ou une
+  ligne de devis écrite sur un nœud d'une révision marquée avec une autre `revision_id` donnée
+  explicitement passe. Aucun code ne le fait ; `0082` échoue alors sur elle, et les clés la
+  refusent ;
+- `0082` et `0083` attendant au-delà de `deadlock_timeout`, PostgreSQL peut les choisir comme victime
+  d'un interblocage avec une écriture : elles le traitent comme un verrou refusé, rendent les leurs
+  et réessaient ;
 - la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
   suppression d'une structure le paie, qu'US-5760/L2 mesure.
 

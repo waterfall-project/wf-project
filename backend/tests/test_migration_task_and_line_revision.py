@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from sqlalchemy import Connection, Engine, Table
+    from sqlalchemy.engine import ExceptionContext
     from sqlalchemy.sql import Executable
 
     from waterfall.platform.database import Database
@@ -799,3 +800,74 @@ def test_behind_a_write_that_lasts_each_migration_gives_its_locks_back_and_tries
     with empty_engine.connect() as connection:
         assert connection.scalar(APPLIED) == migration
         assert connection.scalar(OFF) == 0
+
+
+# --- A deadlock with a write --------------------------------------------------------------------
+
+# What waits for a lock, of a table or of a row, in the database of the test.
+BLOCKED = text(
+    "SELECT count(*) FROM pg_locks JOIN pg_stat_activity AS backend USING (pid) "
+    "WHERE NOT granted AND backend.datname = current_database()"
+)
+
+
+def _row_of(table: str, branch: Branch) -> Executable:
+    """Give the reading of the row of a table that locks it, and leaves the table to the others."""
+    held = Base.metadata.tables[table]
+    return select(held.c.node_id).where(held.c.node_id == branch.nodes[table]).with_for_update()
+
+
+# What the write holds before the migration comes, which the migration then waits for while it holds
+# the table the write asks next: the row for a batch of ``0082``, the table a key names for ``0083``.
+HELD: dict[str, tuple[str, str, Callable[[Branch], Executable]]] = {
+    "0082, a task": (FILLED, "task", lambda branch: _row_of("task", branch)),
+    "0082, a line": (FILLED, "estimate_line", lambda branch: _row_of("estimate_line", branch)),
+    "0083, a task": (
+        KEYED,
+        "task",
+        lambda branch: text("UPDATE cost_structure SET id = id WHERE id = :id").bindparams(
+            id=branch.structure
+        ),
+    ),
+    "0083, a line": (
+        KEYED,
+        "estimate_line",
+        lambda branch: (
+            update(Node).where(Node.id == branch.nodes["estimate_line"]).values(rank=Node.rank)
+        ),
+    ),
+}
+
+
+@pytest.mark.parametrize("case", HELD)
+def test_a_migration_chosen_as_the_victim_of_a_deadlock_tries_again_and_the_write_passes(
+    empty_engine: Engine, written: tuple[Branch, Branch], case: str
+) -> None:
+    # [US-5760] « sans tenir un verrou au-delà du délai de verrou de l'API » : the migration waits
+    # for what a write holds, longer than ``deadlock_timeout``; the write then asks the table the
+    # migration holds. The migration, which waited first and alone looks for the cycle, is the
+    # victim: it gives its locks back, the write passes, and the migration ends.
+    _, current = written
+    migration, table, holding = HELD[case]
+    upgrade(empty_engine, STEPS[migration][0])
+    failures: list[type[BaseException]] = []
+
+    @event.listens_for(empty_engine, "handle_error")
+    def noted(context: ExceptionContext) -> None:
+        failures.append(type(context.original_exception))
+
+    with ThreadPoolExecutor(1) as pool:
+        with empty_engine.connect() as writing, writing.begin():
+            writing.execute(text("SET LOCAL deadlock_timeout = '30s'"))
+            writing.execute(holding(current))
+            migrating = pool.submit(upgrade, empty_engine, migration)
+            _until(empty_engine, lambda watching: watching.scalar(BLOCKED) == 1, "it waits")
+            writing.execute(_change(table, "table", current))
+        migrating.result(timeout=60)
+    assert failures == [psycopg.errors.DeadlockDetected]
+    with empty_engine.connect() as connection:
+        assert connection.scalar(APPLIED) == migration
+        assert connection.scalar(OFF) == 0
+        held = Base.metadata.tables[table]
+        label = select(held.c.label).where(held.c.node_id == current.nodes[table])
+        assert connection.scalar(label) == "Écrite"
