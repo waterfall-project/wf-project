@@ -17,7 +17,14 @@ import { forgetMessages } from "@/components/notices/message-history";
 import { StructureCommands } from "@/components/revisions/structure-commands";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
+import {
+  example,
+  type FakeAnswers,
+  type FakeClient,
+  fakeClient,
+  held,
+  reshaped,
+} from "@/test/fixtures";
 import { estimateReference } from "@/test/reference";
 
 import { CardsReading, ReadCardsAnew } from "./cards-reading";
@@ -45,6 +52,7 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 type CostStructure = components["schemas"]["CostStructure"];
+type UndoResult = components["schemas"]["UndoResult"];
 
 const REVISION_PATH = "/projects/{project_id}/revisions/{revision_id}";
 const STRUCTURE_PATH = `${REVISION_PATH}/structures/{structure_id}` as const;
@@ -296,11 +304,41 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
     await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
     await waitFor(() => {
       expect(client.calls.find((call) => call.route === MOVE)?.body).toMatchObject({
-        lock_version: (example("undo_task_renamed") as components["schemas"]["UndoResult"]).written
-          ?.structure_lock_version,
+        lock_version: (example("undo_task_renamed") as UndoResult).written?.structure_lock_version,
       });
     });
   });
+
+  // No example of the contract undoes a write of the structure itself, nor an entry of a risk: the
+  // answer of each is derived from the undo of a task, in what the contract says of its kind.
+  it.each([
+    [
+      "the start date or the label of the structure, which the page shows out of the grid",
+      "undoneStructure",
+      (answer: UndoResult): UndoResult => ({
+        ...answer,
+        undone: { ...answer.undone, kind: "structure_update", node_ids: [] },
+      }),
+    ],
+    [
+      "an entry of a risk, whose answer gives no version of the structure",
+      "undoneRisk",
+      (answer: UndoResult): UndoResult => ({ ...answer, written: null }),
+    ],
+  ])(
+    "reads the page whole, and notes it in the log of the server, when the undo is of %s [US-5740]",
+    async (_, why, change) => {
+      const client = serve({ [UNDO]: "undo_task_renamed" });
+      reshaped(client, UNDO, change);
+      render(planningScreen(nested));
+      await press("Annuler");
+      await waitFor(() => {
+        expect(router.refresh).toHaveBeenCalledTimes(1);
+      });
+      expect(routes(client)).toEqual([UNDO]);
+      expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith(why, "/");
+    },
+  );
 
   it("reads the page whole, and notes it in the log of the server, when the change undone is of nodes the grid never showed — another structure of the revision [US-5740]", async () => {
     const client = serve({ [UNDO]: "undo_task_renamed" });
