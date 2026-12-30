@@ -1810,7 +1810,7 @@ le navigateur. Les rendus de la grille.
 
 ## US-5750 — Une page de grille ne lit que ce qu'elle montre, chaque lecture en un nombre fixe de requêtes
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `listRevisions`, `listRisks`, `listCostStructures`, `listSubprojects`,
   `listTimelines`, `getWorkBreakdown`, `getProject`, `getMe`
@@ -1896,6 +1896,70 @@ montant réestimé des survenus et cinq pour la base de la gravité, que la rép
 l'origine n'en lit que l'identifiant et le libellé, mais le contrat ne sert pas de réponse réduite.
 Le compte ne dépend pas du nombre de risques : un test le tient à N et 2N risques de chaque état,
 avec et sans le filtre.
+
+**US-5750/L2, le coût fixe d'une requête.** Le 2026-12-30, jeu du profil standard, avant au commit
+`88ca9d57b`, après au commit `82725f820`. `make measure MEASURE_SET=standard`, un passage de chaque,
+sorti sans erreur, cinq passes, quatre processus ; `make measure-core MEASURE_SET=standard
+ONLY=page RUNS=20`, un passage de chaque, DA.2511-c01. Les autres livreurs gardaient leurs travaux
+légers : charge de 4 à 10 sur 32 cœurs pendant le parcours d'après, non relevée pendant celui
+d'avant.
+
+| Requête entière, dans le processus | avant | après |
+|---|---|---|
+| les gardes seules, route de la mesure : temps, médiane | 7,9 ms | 7,1 ms |
+| leurs instructions | 5 | 5 |
+| leurs transactions, maintenance comprise | 4 | 2 |
+| `listSubprojects` : temps, médiane | 91,0 ms | 93,6 ms |
+| ses instructions | 15 | 15 |
+| ses transactions | 5 | 3 |
+
+- *Ce qu'il pèse.* Rapporté à la somme des lectures d'une page, avant : 71 ms sur 198 au planning
+  (neuf lectures), 95 sur 357 au devis (douze). Le client de test est compris dans ces temps.
+- *La règle du seuil.* À un utilisateur, chaque étape tient sa cible. À vingt-cinq, l'ouverture des
+  grilles et trois gestes de structure dépassent le double de la leur au 95ᵉ centile, et ce coût se
+  paie à chacune de leurs requêtes : il est donc réduit. Le compte, ses permissions et sa qualité
+  sur le projet se lisent dans une transaction (`Standings`, `api/authentication.py`) ; chaque
+  garde juge à son tour, dans le même ordre, et rien n'est gardé d'une requête à l'autre.
+- *La branche non prise : `pool_pre_ping` reste.* À l'essai hors mesure, poste partagé, les trois
+  variantes en alternance sur la même base, 720 lectures chacune : trois transactions 4,36 ms, une
+  seule 3,67, une seule sans le contrôle 3,51. Le retirer rendrait 0,15 ms, au prix d'une erreur à
+  la première requête de chaque connexion gardée après un redémarrage de PostgreSQL.
+- *Ce que l'utilisateur y gagne : rien de mesurable.* Les écarts vont dans les deux sens et restent
+  dans la dispersion.
+
+| Parcours, quatre processus | avant | après |
+|---|---|---|
+| ouvrir le planning, 1 utilisateur, médiane | 464 ms | 456 ms |
+| ouvrir le devis, 1 utilisateur, médiane | 357 ms | 656 ms |
+| ouvrir le planning, 25, 95ᵉ centile (double de la cible : 2 000) | 3 171 ms | 3 085 ms |
+| ouvrir le devis, 25, 95ᵉ centile (2 000) | 4 762 ms | 5 235 ms |
+| insérer une tâche, 25, 95ᵉ centile (1 400) | 2 629 ms | 2 418 ms |
+| `listSubprojects` au journal de l'API, 1 utilisateur, médiane | 148 ms | 151 ms |
+| la même, 25 utilisateurs, médiane | 1 853 ms | 1 656 ms |
+| étapes inachevées et réponses 503, 25 utilisateurs | 32 et 9 | 0 et 0 |
+
+À un utilisateur, l'ouverture du devis prend tantôt 0,35, tantôt 0,65 s dans un même parcours
+(dispersion de 304 à 311 ms sur cinq mesures) : la médiane tombe d'un côté ou de l'autre. La cause
+n'est pas établie. L'ouverture des deux grilles tient une seconde dans les trois parcours, pire
+mesure comprise (665 ms). Rien n'attribue à ce lot la disparition des étapes inachevées et des 503,
+sur un seul passage de chaque.
+
+*Ce qui pèse dans `listSubprojects` n'est pas son coût fixe.* Elle prend 90 à 155 ms de processeur
+à l'essai, contre 3 à 4 pour les gardes. Cause probable, lue dans le code et non profilée : pour
+dire si un sous-projet peut être supprimé, `_bearing` (`core/estimate/interface/employment.py`)
+ramène deux fois les lignes de devis de toutes les révisions du projet, 8 470 sur DA.2511-c01, puis
+cherche la révision de chacune. Les 8 ms de l'investigation n'ont pas été retrouvées. Hors du
+périmètre de ce lot, non corrigé.
+
+**US-5750/L2, les processus de l'API.** Au même commit `82725f820`, un passage à quatre et un à
+huit, versionnés dans `docs/measures/processes.json` (`standard_profile`). À vingt-cinq utilisateurs,
+de quatre à huit : ouvrir le planning, médiane de 2 732 à 2 018 ms et 95ᵉ centile de 3 085 à 2 186 ;
+ouvrir le devis, 3 382 à 1 715 et 5 235 à 2 639 ; insérer, 1 239 à 623 et 2 418 à 1 041 ; `getMe`,
+médiane de 95 à 26 ms. Les trois ouvertures et la désindentation dépassent encore leur borne à huit.
+Dans le noyau seul (`measure_processes`), quatre lectures entières à la fois font 55,7 lectures par
+seconde, huit 101,1. Mémoire des processus à la fin : 1,9 et 3,4 Go. « Quatre est un plafond
+mesuré » ne tient donc plus ; les deux textes le disent, l'exemple reste à quatre, pour lequel la
+limite de mémoire du Compose est calculée, et le défaut à un.
 
 **Hors périmètre.** La lecture des nœuds elle-même — 27 instructions, 100 à 170 ms, dont 60 % de
 calcul Python —, non touchée tant qu'une cible ne le demande pas. Le cache d'une lecture entre

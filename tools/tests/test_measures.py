@@ -404,6 +404,52 @@ def test_the_figures_of_the_compose_readme_are_the_ones_of_the_processes_report(
     assert f"à quatre, {runs[4]['max_connections']}" in text
 
 
+@pytest.mark.story("US-5750")
+def test_the_compose_readme_and_the_example_say_the_measure_at_the_standard_profile() -> None:
+    # [US-5750] « remesurée au profil standard, à quatre et à huit processus, et ces deux textes
+    # disent le résultat ; la valeur par défaut du Compose de production […] ne change pas ».
+    root = measures.MEASURES.parents[1]
+    found = json.loads((measures.MEASURES / "processes.json").read_text(encoding="utf-8"))
+    runs = {run["processes"]: run for run in found["standard_profile"]["runs"]}
+    assert set(runs) == {4, 8}
+    assert len({run["commit"] for run in runs.values()}) == 1
+    many = {}
+    for processes, run in runs.items():
+        assert [level["users"] for level in run["levels"]] == [1, 25]
+        assert run["max_connections"] == 15 * processes + 200
+        assert len(run["memory"]["processes"]) == processes
+        many[processes] = run["levels"][1]["steps"]
+    readme = (root / "deploy/compose/README.md").read_text("utf-8")
+
+    def french(milliseconds: float, decimals: int) -> str:
+        return f"{milliseconds / 1000:.{decimals}f}".replace(".", ",") + " s"
+
+    def row(label: str, step: str, decimals: int = 1) -> str:
+        cells = [
+            f"{french(many[each][step]['usable_ms'], decimals)}"
+            f" ({french(many[each][step]['p95_usable_ms'], decimals)})"
+            for each in (4, 8)
+        ]
+        return f"| {label} | {cells[0]} | {cells[1]} |"
+
+    assert row("ouvrir le planning", "planning.by-address") in readme
+    assert row("ouvrir le devis", "estimate.from-planning") in readme
+    assert row("insérer une tâche", "planning.insert") in readme
+    assert row("saisir un libellé", "planning.label", 2) in readme
+    held = [
+        f"{sum(each['rss_mb'] for each in runs[n]['memory']['processes']) / 1000:.1f}"
+        for n in (4, 8)
+    ]
+    memory = " | ".join(each.replace(".", ",") + " Go" for each in held)
+    assert f"| mémoire des processus, à la fin | {memory} |" in readme
+    assert f"PostgreSQL passe à {runs[8]['max_connections']} connexions" in " ".join(readme.split())
+    example = (root / "deploy/compose/production.env.example").read_text("utf-8")
+    assert "WATERFALL_API_PROCESSES=4\n" in example
+    assert "measured ceiling" not in example
+    production = (root / "deploy/compose/compose.prod.yaml").read_text("utf-8")
+    assert "${WATERFALL_API_PROCESSES:-1}" in production
+
+
 def _indicators(body: dict[str, object]) -> dict[str, object]:
     return next(
         each

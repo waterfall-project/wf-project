@@ -956,7 +956,9 @@ au serveur de la mémoire partagée, même inemployée — avec `max_locks_per_t
 l'ordre de 300 Ko : le nombre de processus se choisit avec la mémoire de la machine, pas seulement
 ses cœurs.
 
-Le nombre se règle sur les cœurs, tant que la mémoire et les connexions tiennent. La mesure de
+Le nombre se règle sur les cœurs, tant que la mémoire et les connexions tiennent. Quatre est ce que
+conseille `production.env.example` et ce que porte la limite de mémoire du Compose ; huit est le
+plus grand nombre mesuré, et sert mieux vingt-cinq utilisateurs. La première mesure de
 `docs/measures/processes.json` (`make measure` à un, quatre et huit utilisateurs, à un, deux et
 quatre processus, sur un poste de 32 cœurs) dit pourquoi quatre : à huit utilisateurs qui lisent le
 même projet, l'ouverture du planning passe de 4,2 s à 2,9 s puis 1,7 s, le devis de 11,2 s à 5,7 s
@@ -969,9 +971,26 @@ les porte toutes) : quatre processus, 2,4 Go ; la mémoire à deux n'a pas été
 connexions ouvertes pendant la mesure ne l'a pas été non plus : la tenue repose sur
 `max_connections` = 15 × processus + 200. Le parcours de `make measure` de la référence
 `reference.json` des rapports de version a été pris à un processus, et ces rapports se comparent à
-lui. Au-delà de quatre, rien n'a été
-mesuré : un poste qui a plus de cœurs et de mémoire monte le nombre d'un cran à la fois, et en
-rejoue la mesure.
+lui.
+
+La seconde mesure du même fichier (`standard_profile`, US-5750, le 2026-12-30 : `make measure
+MEASURE_SET=standard`, un passage à quatre processus et un à huit, sur 32 cœurs) porte sur le profil
+d'usage standard, chacun sur son projet de 350 tâches :
+
+| À vingt-cinq utilisateurs | Quatre processus, médiane (95ᵉ centile) | Huit processus, médiane (95ᵉ centile) |
+|---|---|---|
+| ouvrir le planning | 2,7 s (3,1 s) | 2,0 s (2,2 s) |
+| ouvrir le devis | 3,4 s (5,2 s) | 1,7 s (2,6 s) |
+| insérer une tâche | 1,2 s (2,4 s) | 0,6 s (1,0 s) |
+| saisir un libellé | 0,14 s (0,39 s) | 0,14 s (0,26 s) |
+| mémoire des processus, à la fin | 1,9 Go | 3,4 Go |
+
+Quatre n'est donc pas un plafond : à vingt-cinq utilisateurs, huit divisent par deux l'ouverture du
+devis. À un seul utilisateur, huit ne changent rien que la
+dispersion des passes ne contienne. Un hôte qui a huit cœurs pour l'API et la mémoire peut monter à
+huit ; il relève alors la limite de mémoire de l'API, calculée pour quatre, à 16 Gio (« La mémoire
+de l'API et du worker »), et PostgreSQL passe à 320 connexions. Au-delà de huit, et à huit sur un
+hôte de moins de 32 cœurs, rien n'a été mesuré : on monte d'un cran à la fois, en rejouant la mesure.
 
 Une requête ne tient pas sa connexion sans borne (US-5080) : chaque session des requêtes de l'API
 attend un verrou dix secondes au plus (`WATERFALL_DATABASE_LOCK_TIMEOUT`), exécute une instruction
