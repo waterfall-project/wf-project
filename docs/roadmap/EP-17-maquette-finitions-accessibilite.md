@@ -958,6 +958,13 @@ prédécesseurs, **afin de** démarrer le travail du jour sans parcourir trois c
 - écart : `WF-RAE-0030-A` — « Sur un projet qui n’est pas En cours, le Kanban ne propose aucun
   geste. » : ajouté par la spécification 1.0.7 (#3372) ; le contrat ferme déjà tout geste du Kanban
   hors En cours.
+- écart : `WF-RAE-0030-A` — « Sur une révision marquée d'un projet qui était En cours à son
+  marquage, le Kanban présente les tâches dans l'état qu'elles avaient à ce marquage et ne propose
+  aucun geste ; une tâche démarrée depuis y figure non démarrée. » : ajouté par la spécification
+  1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement de son cadrage.
+- écart : `WF-RAE-0030-A` — « Sur un projet Terminé, le Kanban de sa dernière révision marquée se
+  lit de même. » : ajouté par la spécification 1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage.
 - `WF-IHM-0070-A` — « Aucun écran ne distingue deux états par la seule couleur. » : la marque
   « prête à démarrer » se lit sans couleur, et le tiret décoratif de la carte n'est pas lu par les
   lecteurs d'écran (#1356, point 1) ;
@@ -1057,8 +1064,8 @@ la zone que le serveur lui rend, **afin de** voir d'un coup d'œil où sont les 
 - écart : `WF-RIS-0040-A` — « Le tri par provision classe les risques du plus lourd au plus
   léger. » : idem ; EP-08 clôt.
 - écart : `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec
-  une provision nulle, et figure dans la matrice au plus bas niveau de gravité. » : ajouté par la
-  spécification 1.0.9 (#4517) ; EP-30 (US-3080).
+  une provision nulle, et compte dans la matrice au plus bas niveau de gravité ; le nuage la place à
+  part. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30 (US-3080).
 - écart : `WF-RIS-0040-A` — « Un risque identifié dont le produit de la gravité par la probabilité
   est passé de 60 à 75 depuis la révision marquée précédente est présenté en hausse ; passé de 60 à
   45, en baisse ; resté à 60, stable. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30
@@ -1424,6 +1431,11 @@ la main (#1787, #1763).
   autre réexaminé et un troisième déclaré survenu, le premier n’existe plus, le second présente la
   probabilité et l’état de la dernière révision marquée, et le troisième est identifié, avec sa
   provision et sans coût à la survenance. » : du service ; EP-08 clôt.
+- écart : `WF-RIS-0020-A` — « Sur un projet dont toutes les révisions sont marquées, le réexamen, la
+  modification, la suppression et la déclaration de survenance d'un risque sont refusés et nomment
+  la condition manquante, sans créer de révision ; chacun aboutit une fois la révision ouverte, la
+  suppression portant alors sur un risque déclaré dans cette révision. » : ajouté par la
+  spécification 1.0.17 (#7611) ; EP-40 le réalise (US-5440).
 - écart : `WF-RIS-0050-A` — « Sur un projet chiffré à 1 000 portant un risque de gravité 200 à 30 %,
   le devis totalise 1 060, le budget de référence 1 000 et la réserve 60. » : du service ; EP-08
   clôt.
@@ -1461,6 +1473,18 @@ la main (#1787, #1763).
 - écart : `WF-RIS-0050-A` — « Sur un projet de réserve 60 dont un risque est survenu à 250, la
   survenance d'une opportunité de −50 porte le coût des survenus à 200 et l'écart de couverture de
   −190 à −140. » : ajouté par la spécification 1.0.9 (#4518) ; EP-30 (US-3110) ;
+- écart : `WF-RIS-0050-A` — « Sur un projet de budget de référence 1 000 et de réserve 60, dont les
+  provisions restantes sont de 40, la réserve est présentée à 6 % du budget de référence et les
+  provisions restantes à 4 % ; après la survenance du dernier risque identifié, les provisions
+  restantes sont présentées à 0 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le
+  réalisera, à l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet sans révision de référence, ces parts sont présentées
+  non calculables. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet dont deux révisions marquées portent des provisions
+  restantes de 150 puis de 100 pour un budget de référence de 1 000, la première présente 15 % et la
+  seconde 10 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage ;
 - écart : `WF-RIS-0060-A` — « Après déclaration de survenance d’un risque dont le devis propre porte
   deux lignes de 120 et 80, ces lignes figurent dans la structure principale de la révision en cours
   avec des montants budgétés nuls et des montants réestimés de 120 et 80 ; la ligne de provision a
@@ -1498,6 +1522,11 @@ la main (#1787, #1763).
 - écart : `WF-RIS-0060-A` — « Une tâche ajoutée à la structure principale après la préparation du
   devis propre, que celui-ci ne désigne pas, figure toujours dans la structure principale après la
   survenance. » : ajouté par la spécification 1.0.9 (#4518) ; EP-30 (US-3100) ;
+- écart : `WF-RIS-0060-A` — « Sur un projet dont toutes les révisions sont marquées, le réexamen, la
+  modification, la suppression et la déclaration de survenance d'un risque sont refusés et nomment
+  la condition manquante, sans créer de révision ; chacun aboutit une fois la révision ouverte, la
+  suppression portant alors sur un risque déclaré dans cette révision. » : ajouté par la
+  spécification 1.0.17 (#7611) ; EP-40 le réalise (US-5440) ;
 - propre à l'US : le registre se filtre sur chacune de ses colonnes depuis son adresse, comme le
   contrat le permet (WF-IHM-0130) — la zone par une liste, chaque colonne de nombres (probabilité,
   gravité, provision, coût à la survenance, réestimé des survenus) par ses deux bornes, la date du
@@ -1656,6 +1685,18 @@ et de suivre mon import sans recompter à la main (#1947, #1953, #1922).
 - écart : `WF-RIS-0050-A` — « Sur un projet de réserve 60 dont un risque est survenu à 250, la
   survenance d'une opportunité de −50 porte le coût des survenus à 200 et l'écart de couverture de
   −190 à −140. » : ajouté par la spécification 1.0.9 (#4518) ; EP-30 (US-3110) ;
+- écart : `WF-RIS-0050-A` — « Sur un projet de budget de référence 1 000 et de réserve 60, dont les
+  provisions restantes sont de 40, la réserve est présentée à 6 % du budget de référence et les
+  provisions restantes à 4 % ; après la survenance du dernier risque identifié, les provisions
+  restantes sont présentées à 0 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le
+  réalisera, à l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet sans révision de référence, ces parts sont présentées
+  non calculables. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet dont deux révisions marquées portent des provisions
+  restantes de 150 puis de 100 pour un budget de référence de 1 000, la première présente 15 % et la
+  seconde 10 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage ;
 - écart : `WF-PTF-0090-A` — « Le total des provisions identifiées égale la somme des provisions des
   risques identifiés des projets du périmètre. » : du service ; EP-11 clôt.
 - écart : `WF-PTF-0090-A` — « La matrice compte chaque risque identifié une fois. » : idem ; EP-11

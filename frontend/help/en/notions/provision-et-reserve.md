@@ -2,7 +2,7 @@
 
 ## What the glossary says
 
-> **Provision** — Designates the amount reserved to cover the consequences of an identified risk, equal to its severity weighted by its probability, without going below zero. It counts in the estimate and in the remaining to commit, never in the reference budget; a risk occurred or dismissed no longer bears one. It comes under a cost type of the kind risk provision; a provision entered, for contingencies for instance, is an ordinary non-labour line.
+> **Provision** — Designates the amount reserved to cover the consequences of an identified risk, equal to its severity weighted by its probability, without going below zero. It counts in the estimate and in the remaining to commit, never in the reference budget; a risk occurred or dismissed no longer bears a line of it; its provision is the one it bore in the reference revision. It comes under a cost type of the kind risk provision; a provision entered, for contingencies for instance, is an ordinary non-labour line.
 
 > **Risk reserve** — Designates the sum of the provision lines of the reference revision. It is not part of the reference budget and moves only with it; it is to it that the remaining provisions and the cost of the risks occurred are compared.
 
