@@ -825,8 +825,9 @@ def test_a_project_created_after_the_migrations_requires_the_revision_and_bears_
     )
     assert sorted(filling) == sorted(2 * [relation for _, relation in held])
     changed = {name for name, definition in kept.items() if definition != functions[name]}
-    assert changed == {f"{table}_refuse_marked_change" for table in TABLES}
-    assert all("node" not in kept[name] for name in changed)
+    judging = {f"{table}_refuse_marked_change" for table in TABLES}
+    assert changed == judging | {f"{table}_fill_revision" for table in TABLES}
+    assert all("node" not in kept[name] for name in judging)
 
 
 @pytest.mark.parametrize("through", ["table", "partition"])
@@ -843,6 +844,41 @@ def test_the_revision_of_a_row_is_never_taken_off(
         with pytest.raises(IntegrityError) as raised, owner.begin() as connection:
             connection.execute(taken.values(revision_id=None))
         assert _cause(raised).sqlstate == NOT_NULL_VIOLATION
+
+
+# The key to its node, which refuses a row whose structure or node does not exist.
+KEYS_TO_NODE = {
+    "task": "fk_task_node_id_node",
+    "estimate_line": "fk_estimate_line_project_id_node",
+}
+
+
+@pytest.mark.parametrize("state", [KEYED, REQUIRED])
+@pytest.mark.parametrize("through", ["table", "partition"])
+@pytest.mark.parametrize("table", TABLES)
+def test_a_row_of_an_unknown_structure_or_node_is_refused_by_its_key_required_or_not(
+    empty_engine: Engine, written: tuple[Branch, Branch], table: str, through: str, state: str
+) -> None:
+    # [US-5760] « make check-migrations passe sans écart nouveau » : inserted or moved without its
+    # revision, which the base then finds nowhere, the row is refused as before the column was
+    # required, by the name of the key, which the tests of the 0.4.0 read; not by the NOT NULL.
+    _, current = written
+    upgrade(empty_engine, state)
+    named = _named(table, through, current.project)
+    unknown = {"structure_id" if table == "task" else "node_id": uuid4()}
+    statements: tuple[Executable, ...] = (
+        insert(named).values(**(current.row(table) | unknown)),
+        update(named).where(named.c.node_id == current.nodes[table]).values(**unknown),
+    )
+    for statement in statements:
+        with pytest.raises(IntegrityError) as raised, empty_engine.begin() as connection:
+            connection.execute(statement)
+        cause = _cause(raised)
+        assert (cause.sqlstate, cause.diag.table_name) == (
+            FOREIGN_KEY_VIOLATION,
+            f"{table}_p_{current.project.hex}",
+        )
+        assert cause.diag.constraint_name == KEYS_TO_NODE[table]
 
 
 def _deletion(table: str, through: str, branch: Branch) -> Executable:
@@ -950,8 +986,9 @@ def test_after_each_step_of_the_requirement_a_write_of_a_marked_revision_is_refu
         upgrade(empty_engine)
     else:
         downgrade(empty_engine, KEYED)
-    # Up: for each table, the pose, a validation by partition and that of the table; the functions.
-    assert len(steps) == (2 * (1 + 2 + 1) + 2 if way == "up" else 4)
+    # Up: for each table, the function that fills it, the pose, a validation by partition and that
+    # of the table; then the guards. Down: for each table, its two functions and the constraint.
+    assert len(steps) == (2 * (1 + 1 + 2 + 1) + 2 if way == "up" else 2 * 3)
     assert set(answers) == {RESTRICT_VIOLATION, LOCK_NOT_AVAILABLE}
 
 

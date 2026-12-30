@@ -2146,6 +2146,70 @@ Précisions et écarts à la conception :
 - la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
   suppression d'une structure le paie, qu'US-5760/L2 mesure.
 
+**La migration `0084` (US-5760/L4).** Prouvé sur PostgreSQL 18, par les mêmes tests :
+
+- *la contrainte* : une table partitionnée admet un `NOT NULL` posé `NOT VALID`, qui se pose de même
+  sur chacune de ses partitions et refuse dès lors toute ligne écrite sans révision ; il se valide
+  partition par partition, puis sur la table. Aucun `CHECK` n'est nécessaire. Une partition créée
+  ensuite par `create_project_partitions`, inchangée, le reçoit déjà validé (`LIKE`) ;
+- *l'ordre* : la contrainte posée, puis validée, puis la garde sans sa branche par `node`, la
+  dernière. Une ligne restée sans révision arrête la validation, la base reste à `0083`, et la garde
+  à deux branches refuse toujours l'écriture de cette ligne si sa révision est marquée. À la montée
+  comme à la descente, après chaque instruction qui change une table ou une fonction, une autre
+  session qui modifie ou supprime une ligne d'une révision marquée est refusée (`23001`) ou attend le
+  verrou. Une écriture qui ôterait sa révision à une ligne est refusée par la contrainte (`23502`),
+  jugée avant la garde ;
+- *un écart à la conception, à confirmer* : la fonction de remplissage change aussi. Une ligne sans
+  révision qui nomme une structure ou un nœud inexistants était refusée par la clé vers `node`
+  (`23503`) ; la contrainte, jugée avant les clés, l'aurait refusée à sa place, sans nom (`23502`), et
+  un test de la 0.4.0 lit ce nom
+  (`test_the_database_refuses_a_row_of_the_planning_that_breaks_a_rule[--fk_task_node_id_node]`).
+  La fonction refuse donc elle-même la ligne, avec le code et le nom de cette clé, quand elle ne
+  trouve pas où lire la révision. Écartés : donner une révision nulle de convention
+  (`00000000-…`), que la clé refuse aussi à l'essai, mais qu'une base aux clés levées garderait ;
+  inscrire le test dans `tools/migrations-known.toml`, dont il ne remplit pas la condition. La
+  descente remet la fonction de `0081`.
+
+Mesuré le 2026-12-30 au tour exclusif du poste, sur la base et dans le PostgreSQL 18 décrits plus
+haut, passée par `0081` à `0083`. Premier passage à la suite de `0083`, second sur une base préparée
+avant. La fonction de remplissage n'y était pas encore remplacée ; un passage de la migration
+définitive, le même jour et de même au tour exclusif, sur la base qui venait de servir à la mesure des
+écritures, fait 3,6 s et tient le verrou 0,07 s :
+
+| `0084` | Premier passage | Second passage |
+| --- | --- | --- |
+| Durée | 2,6 s | 2,4 s |
+| Verrou exclusif, à la pose, sur une table et ses partitions | 0,05 s | 0,05 s |
+| Plus longue validation d'une partition, qui laisse lire et écrire | 0,54 s | 0,41 s |
+
+**La garde sur une connexion ouverte avant la croissance d'un projet (#7631, US-5760/L4).** Même
+séance. Une connexion sous le rôle du service écrit une ligne d'un devis propre d'un projet de douze
+nœuds, assez pour que la session garde le plan de la garde ; une autre ajoute 40 000 nœuds et leurs
+lignes, puis une ligne au devis propre ; la première écrit cette dernière ligne. Durée du seul
+`UPDATE` d'une ligne, de l'envoi à la réponse, chacun dans sa transaction ; cinq passages après un
+passage non compté, vingt écritures par passage, l'ordre des schémas tournant, l'autovacuum arrêté ;
+médiane et étendue des cent écritures, en millisecondes, projet analysé quand il était petit :
+
+| Schéma | Connexion d'avant la croissance | Connexion neuve | Celle d'avant, après `ANALYZE` |
+| --- | --- | --- | --- |
+| `0080`, la garde de `0076` | 2,10 (1,68 à 4,99) | 0,75 (0,51 à 1,67) | 0,67 (0,52 à 1,46) |
+| `0083`, la garde à deux branches | 0,68 (0,48 à 1,54) | 0,61 (0,48 à 1,74) | 0,68 (0,48 à 1,91) |
+| `0084`, la garde à une branche | 0,29 (0,20 à 0,95) | 0,35 (0,20 à 0,85) | 0,26 (0,20 à 1,21) |
+
+- la cause de #7631 se reproduit à `0080` : le plan gardé lit la partition de `node` en séquence
+  (`Seq Scan`, 40 012 lignes écartées, 1,2 à 1,5 ms dans la garde aux cinq passages), quand une
+  connexion neuve passe par l'index (0,03 ms). Le surcoût, 1,4 ms par ligne, croît avec la partition ;
+- `0083` la lève déjà, pour une ligne remplie : la branche par `node` ne reçoit aucune ligne et ne lit
+  aucune partition. `0084` n'y ajoute que de ne plus préparer ces partitions, 0,3 à 0,4 ms par
+  écriture sur 364 jeux ;
+- elle a trois conditions : le projet analysé quand il était petit — jamais analysé, son plan prend
+  l'index, et rien ne se reproduit — ; une ligne écrite loin du début de la partition — la première
+  ligne du projet s'y trouve aussitôt (0,70 ms à `0080`) — ; et aucune analyse depuis la croissance,
+  qui fait refaire le plan. L'autovacuum en marche borne donc le cas du service, ce qui n'a pas été
+  mesuré ;
+- sur une base de quelques projets, au lieu de 361, même résultat : 1,76 ms à `0080` contre 0,38 à
+  `0083` et 0,33 à `0084`.
+
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
 

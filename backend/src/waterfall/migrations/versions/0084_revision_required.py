@@ -12,7 +12,13 @@ VALID``, which reads no row and refuses from then on any row written without a r
 validated, which fails if a row without one is left; the function of the guards is replaced last,
 once no row can escape the column. Failed or stopped before that, the migration leaves the guard of
 ``0081``, which judges by its node a row without a revision. The descent goes the other way: the
-guard of ``0081`` and the constraint dropped, in one transaction.
+guard of ``0081`` put back and the constraint dropped, in one transaction.
+
+A row whose structure or node does not exist finds no revision to take. The key that names it
+refused it until now; the constraint, which is judged first, would refuse it in its place, without a
+name. The function that fills a row therefore refuses it itself, as that key did (``23503``, by its
+name), which the code of before is tested on. It is replaced before the constraint is posed, and put
+back by the descent.
 
 PostgreSQL 18 takes a ``NOT NULL`` constraint ``NOT VALID`` on a partitioned table, and poses it so
 on each of its partitions: no ``CHECK`` is needed. A partition made later, by
@@ -112,6 +118,48 @@ def guard(table: str, revisions: str) -> str:
     return function.replace("<table>", table)
 
 
+# --- The revision of a row that brings none ------------------------------------------------------
+
+# Where the revision of a row is read, as in ``0081``: the structure of a task, the node of a line;
+# and the key that refuses the row when it is not there.
+REVISION_OF = {
+    "task": (
+        "FROM public.cost_structure AS bearer "
+        "WHERE bearer.project_id = NEW.project_id AND bearer.id = NEW.structure_id"
+    ),
+    "estimate_line": (
+        "FROM public.node AS bearer "
+        "WHERE bearer.project_id = NEW.project_id AND bearer.id = NEW.node_id"
+    ),
+}
+KEY_TO_NODE = {
+    "task": "fk_task_node_id_node",
+    "estimate_line": "fk_estimate_line_project_id_node",
+}
+FILL = """
+CREATE OR REPLACE FUNCTION <table>_fill_revision() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+    SELECT bearer.revision_id INTO NEW.revision_id
+    <revision>;<unknown>
+    RETURN NEW;
+END
+$$;
+"""
+UNKNOWN = """
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'a row of <table> names a structure or a node that does not exist'
+            USING ERRCODE = 'foreign_key_violation', SCHEMA = TG_TABLE_SCHEMA,
+            TABLE = TG_TABLE_NAME, CONSTRAINT = '<key>';
+    END IF;"""
+
+
+def filling(table: str, unknown: str) -> str:
+    """Give the function that gives a row its revision, and what it does when it finds none."""
+    function = FILL.replace("<unknown>", unknown).replace("<revision>", REVISION_OF[table])
+    return function.replace("<table>", table).replace("<key>", KEY_TO_NODE[table])
+
+
 # --- The constraint ------------------------------------------------------------------------------
 
 POSED = "SELECT count(*) FROM pg_constraint WHERE conrelid = to_regclass(:table) AND conname = :own"
@@ -149,6 +197,7 @@ def _release() -> None:
     """Judge again by its node a row without a revision, then let one be written."""
     for table in TABLES:
         op.execute(guard(table, BY_COLUMN_THEN_NODE))
+        op.execute(filling(table, ""))
         op.execute(f"ALTER TABLE public.{table} DROP CONSTRAINT {_name(table)}")
 
 
@@ -188,6 +237,7 @@ def upgrade() -> None:
     """Require the revision of every row, validated, then judge a row by it alone."""
     context = op.get_context()
     for table in TABLES:
+        op.execute(filling(table, UNKNOWN))
         posed = {"table": f"public.{table}", "own": _name(table)}
         if not op.get_bind().scalar(sa.text(POSED), posed):
             _locking_briefly(partial(_pose, table), (table,), "require the revision")
@@ -199,5 +249,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Put back the guard of ``0081`` and drop the constraint; no data is lost."""
+    """Put back the functions of ``0081`` and drop the constraint; no data is lost."""
     _locking_briefly(_release, TABLES, "release the revision")
