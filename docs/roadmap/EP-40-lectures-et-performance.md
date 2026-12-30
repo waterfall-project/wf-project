@@ -120,7 +120,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
 - #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
   « Annuler » défait alors la duplication — limite connue, « Rétablir » la rend —, et #7763, les
   totaux d'une vue filtrée en retard quand le filtre change pendant l'écriture d'une cellule, non
-  reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
+  reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7767, `listSubprojects` qui lit les nœuds de toutes les révisions sur une partition jamais
+  analysée, sous le plan générique forcé seulement, sans durée mesurée : reporté à un EPIC que
+  l'auteur désignera (décision de l'auteur du 2026-12-30).
 
 ## Exigences réalisées
 
@@ -1814,7 +1817,9 @@ tableur.
 - propre à l'US (#7760 et #7761, décision de l'auteur du 2026-12-30) : un geste de la file
   n'enregistre pas une valeur en cours de frappe — une duplication écrite ne déplace pas la
   cellule active tant qu'une saisie est ouverte, et la file n'ouvre pas de dialogue tant que la
-  description du volet de détail a le focus ; un test DOM tient chacun des deux cas.
+  description du volet de détail a le focus ; un test DOM tient chacun des deux cas. Au reste à
+  engager, qui n'a pas de file, la copie d'une duplication ne prend pas non plus la cellule active
+  tant qu'une saisie est ouverte, et un test DOM le tient (#7769).
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
