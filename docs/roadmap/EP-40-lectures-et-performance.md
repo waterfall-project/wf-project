@@ -1160,7 +1160,7 @@ portefeuille.
 
 ## US-5400 — Aucune lecture d'une révision ne sort de la partition de son projet
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — WF-DAT-0050, close par US-2970 (EP-13) ; le reste de #4484 et de #4485,
   #5747
 - **opérations** : `listRevisions`, `listNodes`
@@ -1204,6 +1204,51 @@ pas reprendre.
 L'investigation du 2026-12-27 chiffre la liste des révisions : 110 instructions pour 24
 révisions, 170 à 290 ms dans le noyau, à chaque lecture de la page du planning — c'est la lecture
 la plus lourde de la page, et ce critère passe dans le deuxième temps avec US-5750.
+
+US-5400/L2 (2026-12-30). *Les réglages du planificateur.* Le projet nommé, `planned_with` ne garde
+d'objet pour aucune des deux requêtes, et `BY_THE_ELEMENTS` disparaît. `work_breakdown_item_cited` :
+un élément n'est porté que d'une tâche au plus par structure, la moyenne attendue est de l'ordre du
+nombre de structures qui le portent ; mêmes plans et mêmes pages (19) avec et sans réglage, sur une
+partition de 180 000 nœuds.
+`_has_tasks` : le piège subsiste dans la seule partition du projet, et `BY_THE_INDEX` l'y aggrave.
+Sur 60 000 nœuds d'une seule structure, analysés sans `VACUUM`, l'`EXISTS` lit 1 091 pages, et 60 429
+sous le réglage, qui prend un index ouvert par `project_id` ; PostgreSQL retient de lui-même ce plan
+générique après cinq exécutions. La question demande donc une tâche dans l'ordre de l'index des
+structures, sans réglage : 3 pages pour une structure sans tâche, avec ou sans `VACUUM`
+(`docs/dev/sql.md`). L'index est parcouru à rebours, les racines, au parent nul, d'abord : à
+l'endroit, une structure plate de 200 tâches racines et 20 000 lignes en lisait 673 avant la
+première, 4 à rebours. `marked_revision_has_lines` pose de même sa question à toutes les révisions
+marquées à la fois : la première ligne dans l'ordre de l'index des révisions des nœuds, là où un
+`EXISTS` par révision lisait la partition de `node` en séquence.
+`test_plans_by_the_index.py` tient ces plans, `test_partitions.py` la partition.
+
+*Avant et après.* Lignes lues par les plans (`EXPLAIN ANALYZE`) et rendues au service, base d'essai,
+poste partagé, un projet de 151 révisions de 2 000 lignes et deux petits, réponses égales :
+
+| Lecture | Instructions | Lignes lues | Lignes rendues |
+|---|---|---|---|
+| la garde, un calendrier du gros projet | 14 → 12 | 616 084 → 15 786 | 8 018 → 8 015 |
+| la garde, un calendrier sans rôle | 2 → 5 | 302 957 → 5 774 | 4 → 8 |
+| `roles_employed` | 5 → 3 | 907 064 → 4 462 | 906 455 → 3 |
+| `marked_revision_has_lines` | 4 → 2 | 907 061 → 504 | 906 603 → 151 |
+
+La ligne de `marked_revision_has_lines` est remesurée après la revue sur une base de même taille, de
+200 tâches par révision : 353 lignes lues pour la question, 151 pour la liste des révisions marquées.
+
+Pour un calendrier sans rôle, la garde envoie une instruction par projet qui a une révision en
+cours, de plus qu'avant ; avec des projets concernés elle en envoie moins (14 → 12), et avec un rôle
+nommé autant.
+
+Le cas défavorable de `marked_revision_has_lines` est celui où aucune révision marquée n'a de
+ligne : la question parcourt alors tous les nœuds des révisions marquées, quand la forme d'avant le
+lot ne lisait que les lignes du projet et leurs nœuds. Avec 150 révisions marquées de 2 000 tâches et
+une révision en cours de 2 000 lignes, elle lit 300 151 lignes et 9 859 pages (40 à 50 ms), contre
+6 151 lignes et 172 pages (1 ms) ; avec 3 révisions marquées, 6 004 lignes et 179 pages contre 6 004
+et 166.
+
+Sur un projet de peu de révisions, PostgreSQL préfère lire sa partition entière : à 20 projets de 41
+révisions, un calendrier sans rôle passe de 238 622 lignes lues à 398 021 (18 à 43 ms), nœuds
+compris.
 
 **Hors périmètre.** `reference_rates`, une requête par catégorie, et les `IN` longs d'`indicating`
 et de `keeping` (BCH-12), secondaires et non mesurés.

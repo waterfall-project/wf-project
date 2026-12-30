@@ -33,7 +33,8 @@ if TYPE_CHECKING:
 class Attachments:
     """What a module tells of its rows attached to an element of the work breakdown.
 
-    ``cited(session, item_id)`` says whether a row of a marked revision bears the element;
+    ``cited(session, project_id, item_id)`` says whether a row of a marked revision of the project
+    bears the element;
     ``detach(session, project_id, item_id, at)`` withdraws it from the rows of the current revision,
     under the locks ``hold`` took, in a write made at ``at``; ``hold(session, project_id,
     item_ids)`` locks what those rows are written under, before the elements are locked;
@@ -41,7 +42,7 @@ class Attachments:
     is locked.
     """
 
-    cited: Callable[[Session, UUID], bool]
+    cited: Callable[[Session, UUID, UUID], bool]
     detach: Callable[[Session, UUID, UUID, datetime], None]
     hold: Callable[[Session, UUID, Collection[UUID]], None]
     share: Callable[[Session, UUID], None]
@@ -56,9 +57,14 @@ def register_attachments(attachments: Attachments) -> Callable[[], None]:
     return _ATTACHMENTS.register(attachments)
 
 
-def item_cited(session: Session, item_id: UUID) -> bool:
-    """Tell whether a row of a marked revision bears an element of the work breakdown, by each."""
-    return any(attachments.cited(session, item_id) for attachments in _ATTACHMENTS.entries())
+def item_cited(session: Session, project_id: UUID, item_id: UUID) -> bool:
+    """Tell whether a row of a marked revision bears an element of the work breakdown, by each.
+
+    ``project_id`` is the project of the element: its rows are read in its partition alone.
+    """
+    return any(
+        attachments.cited(session, project_id, item_id) for attachments in _ATTACHMENTS.entries()
+    )
 
 
 def detach_item(session: Session, project_id: UUID, item_id: UUID, at: datetime) -> None:
