@@ -506,6 +506,12 @@ describe("what is half typed keeps the focus [US-5740]", () => {
     await pause();
     expect(routes(client)).toEqual([PREVIEW, APPLY]);
     expect(screen.getByDisplayValue("Dos")).toHaveFocus();
+    // Abandoned, not put off: the entry closed, the rows read anew do not take the focus there.
+    fireEvent.keyDown(screen.getByDisplayValue("Dos"), { key: "Escape" });
+    await pause();
+    view.rerender(grid({ ...planning, items: [...planning.items, copy] }));
+    await pause();
+    expect(cellOf(FILE)).toHaveFocus();
   });
 
   it("opens no dialog while the description is typed, and saves nothing of it before [US-5740]", async () => {
@@ -540,6 +546,43 @@ describe("what is half typed keeps the focus [US-5740]", () => {
     });
     expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
     expect(routes(client)).toEqual([MOVE, TASK]);
+  });
+
+  it("keeps the queue held while the focus of the editor only seems to leave [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await userEvent.click(screen.getByRole("button", { name: "Détails" }));
+    const text = await screen.findByRole("textbox", { name: "Description de la tâche" });
+    await userEvent.click(text);
+    await settle();
+    await pause();
+    // The window left: no element is named next, and the focus of the document has not moved.
+    fireEvent.focusOut(text);
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The label of the address, pressed, then the form closed by its button of the toolbar.
+    await userEvent.click(screen.getByRole("button", { name: "Lien" }));
+    const address = screen.getByRole("textbox", { name: "Adresse du lien" });
+    await userEvent.click(screen.getByText("Adresse du lien"));
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(address).toHaveFocus();
+    // A button of the form takes no focus, as in Safari; a field is pressed as ever.
+    const form = screen.getByRole("group", { name: "Adresse du lien" });
+    expect(fireEvent.mouseDown(within(form).getByRole("button", { name: "Annuler" }))).toBe(false);
+    expect(fireEvent.mouseDown(address)).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Lien" }));
+    await waitFor(() => {
+      expect(text).toHaveFocus();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Left for the body: the dialog opens.
+    act(() => {
+      text.blur();
+    });
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([MOVE]);
   });
 
   it("holds nothing any more once the row described is gone, its field never left [US-5740]", async () => {

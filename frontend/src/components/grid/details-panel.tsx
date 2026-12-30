@@ -17,7 +17,9 @@
  *
  * While the focus is in the editor — its text, its toolbar, the form of a link —, the queue of the
  * gestures is held as for an entry open in a cell (`gesture-queue.tsx`): no dialog opens over it,
- * which would have what is half typed saved (US-5740).
+ * which would have what is half typed saved (US-5740). The window left, the editor keeps the focus
+ * of its document and the queue stays held; a press on what takes no typing in the editor does not
+ * move the focus.
  *
  * What the saves answered — the version, the queue, the last state, the last refusal with the text
  * it refused — is kept by the ledger (`DescriptionLedger`), above the pane and the task shown: a
@@ -330,8 +332,19 @@ function EnteringWhileFocused({
         release.current ??= queue?.enter();
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
+        // The window left, no element is named next, and the focus of the document has not moved.
+        if (
+          !event.currentTarget.contains(event.relatedTarget) &&
+          !event.currentTarget.contains(document.activeElement)
+        ) {
           leave();
+        }
+      }}
+      onMouseDown={(event) => {
+        // The label of a field would send the focus to the body until its click; a button of Safari
+        // does not take it at all. The text and the fields keep their caret and their selection.
+        if ((event.target as Element).closest('input, [contenteditable="true"]') === null) {
+          event.preventDefault();
         }
       }}
     >
