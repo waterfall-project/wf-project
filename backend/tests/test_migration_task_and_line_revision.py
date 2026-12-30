@@ -3,7 +3,8 @@
 """[US-5760] A task and a line bear the revision of their node: 0081, 0082 and 0083 (#7581).
 
 The base gives its revision to a row inserted without one, in the table as in a partition, made
-before the migration as after it. The rows written before are filled, those of a marked revision
+before the migration as after it, and to a line moved to another node by its node alone, which the
+guard judges by the revision it leaves and the one it enters. The rows written before are filled, those of a marked revision
 too, whose guard no other session ever sees off; the migration checks what it filled, and fails on
 a fault. Two keys refuse a revision that is not the node's. The descent takes it all back.
 """
@@ -191,7 +192,8 @@ FUNCTIONS = text(
 FILLING = text(
     "SELECT held.relname, pg_get_triggerdef(own.oid) FROM pg_trigger AS own "
     "JOIN pg_class AS held ON held.oid = own.tgrelid "
-    "WHERE own.tgname LIKE '%\\_fill\\_revision' ORDER BY held.relname"
+    "JOIN pg_proc AS filling ON filling.oid = own.tgfoid "
+    "WHERE filling.proname LIKE '%\\_fill\\_revision' ORDER BY held.relname, own.tgname"
 )
 
 
@@ -202,6 +204,8 @@ def test_every_partition_bears_the_trigger_that_reads_nothing_when_the_row_has_i
     # create_project_partitions change » ; « quand le code la fournit, il ne lit rien » : by the
     # condition of the trigger, on the table, on a partition of a project and of the reserve made
     # before it, and on one made after it. The two functions that make partitions are the same.
+    # « quand le nœud change et que l'instruction ne donne pas d'autre révision » (« Décisions »,
+    # 2026-12-30): the lines alone bear the second, which an update of another column never meets.
     upgrade(empty_engine, BEFORE)
     before, reserved, after = uuid4(), uuid4(), uuid4()
     with empty_engine.begin() as connection:
@@ -213,18 +217,31 @@ def test_every_partition_bears_the_trigger_that_reads_nothing_when_the_row_has_i
     with empty_engine.begin() as connection:
         connection.execute(insert_project(id=after))
         connection.execute(select(func.create_project_partitions(after)))
-        found = {row[0]: row[1] for row in connection.execute(FILLING)}
+        found = [(row[0], row[1]) for row in connection.execute(FILLING)]
         kept = {row[0]: row[1] for row in connection.execute(FUNCTIONS)}
     suffixes = ("", *(f"_p_{each.hex}" for each in (before, reserved, after)))
-    assert found == {
-        f"{table}{suffix}": (
+    inserted = [
+        (
+            f"{table}{suffix}",
             f"CREATE TRIGGER {table}_fill_revision BEFORE INSERT ON public.{table}{suffix} "
             "FOR EACH ROW WHEN ((new.revision_id IS NULL)) "
-            f"EXECUTE FUNCTION {table}_fill_revision()"
+            f"EXECUTE FUNCTION {table}_fill_revision()",
         )
         for table in TABLES
         for suffix in suffixes
-    }
+    ]
+    moved = [
+        (
+            f"estimate_line{suffix}",
+            "CREATE TRIGGER estimate_line_follow_node "
+            f"BEFORE UPDATE OF node_id ON public.estimate_line{suffix} "
+            "FOR EACH ROW WHEN (((new.node_id IS DISTINCT FROM old.node_id) "
+            "AND (NOT (new.revision_id IS DISTINCT FROM old.revision_id)))) "
+            "EXECUTE FUNCTION estimate_line_fill_revision()",
+        )
+        for suffix in suffixes
+    ]
+    assert sorted(found) == sorted(inserted + moved)
     for name in ("create_project_partitions", "reserve_project_partitions"):
         assert kept[name] == functions[name]
 
@@ -252,7 +269,8 @@ def test_a_row_that_names_another_revision_than_that_of_its_node_is_refused_by_t
 ) -> None:
     # [US-5760] « une clé étrangère garantit que la révision d'une tâche ou d'une ligne est celle
     # de son nœud ; un test tient qu'une ligne qui en nomme une autre est refusée » : inserted so,
-    # or changed so; the owner its writer, the table or the partition named.
+    # changed so, or moved to another node with it, which the base leaves as it is given; the owner
+    # its writer, the table or the partition named.
     _, branch = two
     named = _named(table, through, branch.project)
     other = uuid4()
@@ -263,37 +281,15 @@ def test_a_row_that_names_another_revision_than_that_of_its_node_is_refused_by_t
     statements: tuple[Executable, ...] = (
         insert(named).values(**branch.row(table, revision_id=other)),
         update(named).where(named.c.node_id == branch.nodes[table]).values(revision_id=other),
+        update(named)
+        .where(named.c.node_id == branch.nodes[table])
+        .values(node_id=branch.bare[table], revision_id=other),
     )
     for statement in statements:
         with pytest.raises(IntegrityError) as raised, owner.begin() as connection:
             connection.execute(statement)
         cause = _cause(raised)
         assert (cause.sqlstate, cause.diag.constraint_name) == (FOREIGN_KEY_VIOLATION, KEYS[table])
-
-
-@pytest.mark.parametrize("through", ["table", "partition"])
-@pytest.mark.parametrize("way", ["out of the marked", "into the marked"])
-def test_a_line_given_a_node_of_another_revision_without_that_revision_is_refused_by_the_key(
-    owner: Engine, two: tuple[Branch, Branch], way: str, through: str
-) -> None:
-    # [US-5760] « elle refuse toujours l'écriture d'une révision marquée, par toute voie » : a line
-    # that leaves or enters a marked revision by its node alone, its own revision left as it was,
-    # is refused before the guard judges it. With the revision too, the guard refuses it
-    # (``test_guards_by_statement.py``).
-    marked, current = two
-    source, target = (marked, current) if way == "out of the marked" else (current, marked)
-    named = _named("estimate_line", through, source.project)
-    moved = (
-        update(named)
-        .where(named.c.node_id == source.nodes["estimate_line"])
-        .values(node_id=target.bare["estimate_line"])
-    )
-    with pytest.raises(IntegrityError) as raised, owner.begin() as connection:
-        connection.execute(moved)
-    assert _cause(raised).diag.constraint_name == KEYS["estimate_line"]
-    with owner.connect() as connection:
-        held = _revision_of(connection, "estimate_line", source.nodes["estimate_line"])
-    assert held == source.revision
 
 
 # --- The code that does not give the column yet -------------------------------------------------
@@ -575,6 +571,121 @@ def test_the_filling_run_again_after_a_fault_ends_and_the_rows_already_filled_ar
     upgrade(empty_engine)
     assert again == []
     with empty_engine.connect() as connection:
+        assert connection.scalar(UNFILLED) == 0
+
+
+# --- A line moved by its node alone -------------------------------------------------------------
+
+
+@pytest.fixture
+def three(empty_engine: Engine) -> dict[str, Branch]:
+    """Write, before the migrations, a marked revision and two current ones of one project.
+
+    A project has one current revision at most: its index is dropped, for a line to have a node of
+    another one to go to that no guard keeps.
+    """
+    upgrade(empty_engine, BEFORE)
+    with empty_engine.begin() as connection:
+        reference = write_reference(connection)
+        project = uuid4()
+        connection.execute(insert_project(id=project))
+        connection.execute(select(func.create_project_partitions(project)))
+        connection.execute(text("DROP INDEX uq_revision_draft"))
+        names = ("marked", "current", "other")
+        branches = {name: _branch(connection, project, reference) for name in names}
+        _mark(connection, branches["marked"])
+    return branches
+
+
+def _moved(through: str, source: Branch, target: Branch) -> Executable:
+    """Give the change that moves the line of a revision to a node of another by its node alone."""
+    named = _named("estimate_line", through, source.project)
+    return (
+        update(named)
+        .where(named.c.node_id == source.nodes["estimate_line"])
+        .values(node_id=target.bare["estimate_line"])
+    )
+
+
+# The schema a line is moved under, and whether it bears its revision there already.
+STATES = {
+    "0081, not filled": (COLUMN, False),
+    "0081, filled": (COLUMN, True),
+    "0082": (FILLED, True),
+    "0083": (KEYED, True),
+}
+FILL_LINES = text(
+    "UPDATE estimate_line SET revision_id = node.revision_id FROM node "
+    "WHERE node.project_id = estimate_line.project_id AND node.id = estimate_line.node_id"
+)
+
+
+@pytest.mark.parametrize("through", ["table", "partition"])
+@pytest.mark.parametrize("state", STATES)
+def test_a_line_moved_by_its_node_alone_takes_its_revision_and_never_leaves_or_enters_a_marked_one(
+    empty_engine: Engine, three: dict[str, Branch], state: str, through: str
+) -> None:
+    # [US-5760] « elle refuse toujours l'écriture d'une révision marquée, par toute voie » : from
+    # the column to the keys, no moment lets a line leave or enter a marked revision by its node
+    # alone (« Décisions », 2026-12-30). Between two current ones, it follows its node, and the keys
+    # are validated on it.
+    marked, current, other = three["marked"], three["current"], three["other"]
+    schema, filled = STATES[state]
+    upgrade(empty_engine, schema)
+    if filled and schema == COLUMN:
+        with empty_engine.begin() as connection:
+            unguarded(connection)
+            connection.execute(FILL_LINES)
+    with empty_engine.connect() as connection:
+        for branch in three.values():
+            held = _revision_of(connection, "estimate_line", branch.nodes["estimate_line"])
+            assert held == (branch.revision if filled else None)
+    _refused(empty_engine, _moved(through, marked, current))
+    _refused(empty_engine, _moved(through, current, marked))
+    with empty_engine.begin() as connection:
+        connection.execute(_moved(through, current, other))
+    upgrade(empty_engine, KEYED)
+    with empty_engine.connect() as connection:
+        moved = _revision_of(connection, "estimate_line", other.bare["estimate_line"])
+        assert moved == other.revision
+        assert connection.scalar(UNFILLED) == 0
+
+
+@pytest.mark.parametrize("through", ["table", "partition"])
+def test_a_line_moved_while_its_revision_is_filled_keeps_that_of_its_new_node(
+    empty_engine: Engine, three: dict[str, Branch], through: str
+) -> None:
+    # [US-5760] « chaque révision celle du nœud » : the batch has written the line, not committed;
+    # the line is moved then by its node alone. The move waits for the batch, reads the line again
+    # and gives it the revision of its new node, which the migration checks and the keys admit.
+    current, other = three["current"], three["other"]
+    upgrade(empty_engine, COLUMN)
+    writes = ThreadPoolExecutor(1)
+    moves: list[Future[None]] = []
+
+    def move() -> None:
+        with empty_engine.begin() as connection:
+            connection.execute(_moved(through, current, other))
+
+    @event.listens_for(empty_engine, "after_cursor_execute")
+    def meanwhile(
+        _connection: object, _cursor: object, statement: str, asked: Any, *_: object
+    ) -> None:
+        batch = f"UPDATE public.estimate_line_p_{current.project.hex} AS filled" in statement
+        if not batch or moves or asked["revision"] != current.revision:
+            return
+        moves.append(writes.submit(move))
+        _until(empty_engine, lambda watching: watching.scalar(WAITING) == 1, "the move waiting")
+        assert not moves[0].done()
+
+    with writes:
+        upgrade(empty_engine, FILLED)
+        assert len(moves) == 1
+        moves[0].result(timeout=30)
+    upgrade(empty_engine, KEYED)
+    with empty_engine.connect() as connection:
+        moved = _revision_of(connection, "estimate_line", other.bare["estimate_line"])
+        assert moved == other.revision
         assert connection.scalar(UNFILLED) == 0
 
 

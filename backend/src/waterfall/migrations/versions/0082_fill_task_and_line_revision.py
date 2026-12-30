@@ -16,6 +16,11 @@ the partition or the table: no other session writes the partition while its guar
 sees it off. A write of a marked revision waits for the batch, then meets its guard. The guard of
 the table, and those of the other partitions, stay on.
 
+A line moved to another node meanwhile keeps the revision of its new node, which ``0081`` gives it.
+Moved before the batch holds the partition, it bears it already, and the batch, whose write reads
+the rows once the lock is held, passes it. Moved after, its write waits for the batch, then reads
+the line again, filled, and gives it that of its new node.
+
 That lock is awaited ``LOCK_WAIT`` at most, the batch rolled back when it is refused and tried again
 after ``LOCK_RETRY_SECONDS`` (rule 6). The rows filled call the autovacuum to the partition being
 filled, whose lock refuses that of a batch: PostgreSQL cancels it for who has waited
@@ -74,7 +79,7 @@ ORDER BY partition.relname
 """
 # The revisions of a partition that hold a row to fill; then, of one of them, the last node of the
 # next batch, after the last of the batch before. Read before the lock is asked: a row inserted
-# since is filled by the trigger of ``0081``.
+# since, or a line moved, is filled by the triggers of ``0081``.
 REVISIONS_TO_FILL = """
 SELECT DISTINCT node.revision_id FROM public.<partition> AS filled
 JOIN public.<nodes> AS node ON node.project_id = filled.project_id AND node.id = filled.node_id

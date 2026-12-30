@@ -19,6 +19,14 @@ attached later: ``create_project_partitions`` (``0076``) is left as it is, and a
 names a partition fills its rows too. It runs before the row is written, and the guards after the
 statement: they judge the row filled.
 
+A line follows its node (author's decision of 2026-12-30, #7582): moved to another node by a
+statement that gives it no other revision, it receives that of its new node, from the same function,
+by a second trigger, ``estimate_line_follow_node`` — the condition of an insertion cannot read
+``OLD``. The guard then sees the revision the line leaves and the one it enters, and refuses a
+marked one, whether ``0082`` has filled the line or not; the key of ``0083`` finds the two agree. An
+update that does not name ``node_id`` pays nothing. A task has no such trigger: its node changed
+alone is refused by its key to it, which bears its structure.
+
 The guards keep their name, their triggers and their refusal; their function alone is replaced. It
 has two branches until every row is filled: the rows that bear their revision are judged by it,
 those ``0082`` has not reached yet through their node, as before. A row of a marked revision is
@@ -142,6 +150,14 @@ $$;
 CREATE TRIGGER <table>_fill_revision BEFORE INSERT ON <table>
 FOR EACH ROW WHEN (NEW.revision_id IS NULL) EXECUTE FUNCTION <table>_fill_revision();
 """
+# A line moved to another node by a statement that gives it no other revision: that of the node.
+FOLLOW = """
+CREATE TRIGGER estimate_line_follow_node BEFORE UPDATE OF node_id ON estimate_line
+FOR EACH ROW WHEN (
+    NEW.node_id IS DISTINCT FROM OLD.node_id
+    AND NEW.revision_id IS NOT DISTINCT FROM OLD.revision_id
+) EXECUTE FUNCTION estimate_line_fill_revision();
+"""
 
 
 def filling(table: str) -> str:
@@ -157,9 +173,11 @@ def _add() -> None:
         op.add_column(table, sa.Column("revision_id", sa.Uuid(), nullable=True))
         op.execute(filling(table))
         op.execute(guard(table, BY_COLUMN_THEN_NODE))
+    op.execute(FOLLOW)
 
 
 def _remove() -> None:
+    op.execute("DROP TRIGGER estimate_line_follow_node ON estimate_line")
     for table in TABLES:
         op.execute(guard(table, BY_NODE))
         op.execute(f"DROP TRIGGER {table}_fill_revision ON {table}")
@@ -200,7 +218,7 @@ def _locking_briefly(step: Callable[[], None], name: str) -> None:
 
 
 def upgrade() -> None:
-    """Add the column, have the base fill it at each insertion, and judge a row by it."""
+    """Add the column, have the base fill it, a line follow its node, and judge a row by it."""
     _locking_briefly(_add, "add the revision")
 
 
