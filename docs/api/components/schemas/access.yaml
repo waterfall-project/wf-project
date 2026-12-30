@@ -162,21 +162,21 @@ UserCommand:
     `createPasswordSetupLink`, and resending it the email that carries the link, through
     `resendInvitation` (WF-ADM-0140). These last two are listed only for a non-anonymised local
     account: an account from the directory or from an external provider, or a technical account,
-    never carries them, nor does an anonymised account, removed from the identity provider (WF-ADM-0060) — a final state
-    removes the command, as on a closed project; they are available for an active account, and
-    unavailable for a deactivated account, `is_active_account` missing (author's decision
-    of 2026-11-01, #1737). An account carries only the one that changes its state:
-    `deactivate` if it is active, `reactivate` if it is deactivated — unavailable for an
+    never carries them, nor does an anonymised account, removed from the identity provider
+    (WF-ADM-0060) — a final state removes the command, as on a closed project; they are available
+    for an active account, and unavailable for a deactivated account, `is_active_account` missing
+    (author's decision of 2026-11-01, #1737). An account carries only the one that changes its
+    state: `deactivate` if it is active, `reactivate` if it is deactivated — unavailable for an
     anonymised account, `is_not_anonymized` missing, anonymisation being irreversible; it carries
-    `anonymize` if it is deactivated, like `reactivate` which it follows — available as long as
-    it is not anonymised, unavailable afterwards, `is_not_anonymized` missing —, except a
-    technical account, which designates no one and never carries it (WF-ADM-0210); and always
-    `set_access_roles`. All of them fall under the permission to modify accounts
-    (`users.write`, WF-ADM-0100); `set_access_roles` additionally requires the permission to
-    modify access roles (`access_roles.write`): assigning a role falls under their management
-    (FBS-1.2, WF-ADM-0090). `create_password_link` and `resend_invitation` are listed
-    unavailable for an account that holds a permission the caller does not hold — the caller's
-    own account excepted —, `holds_account_permissions` missing, first of their missing
+    `anonymize` if it is deactivated, like `reactivate` which it follows — available as long as it
+    is not anonymised, unavailable afterwards, `is_not_anonymized` missing —, except a technical
+    account, which designates no one and never carries it (WF-ADM-0210); and always
+    `set_access_roles`. All of them fall under the permission to modify accounts (`users.write`,
+    WF-ADM-0100); `set_access_roles` additionally requires the permission to modify access roles
+    (`access_roles.write`): assigning a role falls under their management (FBS-1.2, WF-ADM-0090).
+    `create_password_link` and `resend_invitation` are listed unavailable for an account that holds
+    a permission the caller does not hold — the caller's own account excepted —,
+    `holds_account_permissions` missing, first of their missing
     conditions: obtaining the link of such an account, or having it sent, would take the account
     and its permissions, which `createPasswordSetupLink` and `resendInvitation` refuse with 403
     `PERMISSION_MISSING`, a permission that is missing from the caller (WF-ADM-0090,

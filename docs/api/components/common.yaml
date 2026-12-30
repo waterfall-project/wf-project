@@ -173,8 +173,9 @@ ActorRef:
       anyOf: [{ type: string }, { type: 'null' }]
       description: >-
         Display name of the account, kept after its deactivation (WF-ADM-0060) — for a technical
-        account, its label (`UserAccount.label`, WF-ADM-0210) —; null for an anonymised account, which the front presents under the neutral label of its catalogue, the
-        API returning no sentence (WF-ADM-0060, WF-ARC-0110). Absent for the platform.
+        account, its label (`UserAccount.label`, WF-ADM-0210) —; null for an anonymised account,
+        which the front presents under the neutral label of its catalogue, the API returning no
+        sentence (WF-ADM-0060, WF-ARC-0110). Absent for the platform.
     has_avatar:
       type: boolean
       description: >-

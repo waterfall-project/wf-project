@@ -19,12 +19,13 @@ Unauthorized:
     if the identity provider missed the closing, receives `SESSION_REVOKED`; if it closed the
     session, the refresh itself is refused; token issued to a client of the contract before the
     person withdrew their agreement from it (`SESSION_REVOKED`, `revokeMyClientGrant`,
-    WF-SEC-0020), which only that client's tokens receive; deactivated account (`ACCOUNT_DEACTIVATED`,
-    WF-ADM-0060); or account that Waterfall does not admit (`ACCOUNT_NOT_ADMITTED`) — a local
-    account of the provider that Waterfall did not create, without last name, without first name
-    or without email address, or whose address is already taken; or a technical account declared
-    at the provider that no one has attached (`attachTechnicalAccount`, WF-ADM-0210). The front tells the last two
-    apart so as not to send back to a login that would loop.
+    WF-SEC-0020), which only that client's tokens receive; deactivated account
+    (`ACCOUNT_DEACTIVATED`, WF-ADM-0060); or account that Waterfall does not admit
+    (`ACCOUNT_NOT_ADMITTED`) — a local account of the provider that Waterfall did not create,
+    without last name, without first name or without email address, or whose address is already
+    taken; or a technical account declared at the provider that no one has attached
+    (`attachTechnicalAccount`, WF-ADM-0210). The front tells the last two apart so as not to send
+    back to a login that would loop.
   headers: { X-Correlation-ID: { $ref: headers.yaml#/CorrelationId } }
   content:
     application/problem+json:

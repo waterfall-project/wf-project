@@ -584,7 +584,8 @@ def test_a_journal_without_any_inscription_has_no_facet(
     api: ContractClient, reader: dict[str, str]
 ) -> None:
     response = api.get(FACETS, headers=reader)
-    assert (response.status_code, response.json()) == (200, {"actors": [], "clients": [], "projects": []})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"actors": [], "clients": [], "projects": []}
 
 
 @pytest.mark.parametrize(

@@ -31,7 +31,9 @@ def _operations() -> dict[str, Entry]:
     for path in sorted((API / "paths").glob("*.yaml")):
         for item in cast("dict[str, Entry]", yaml.safe_load(path.read_text("utf-8"))).values():
             for operation in item.values():
-                found[operation["operationId"]] = operation
+                # A path also declares the parameters of its operations, which are none.
+                if isinstance(operation, dict):
+                    found[operation["operationId"]] = operation
     return found
 
 

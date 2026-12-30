@@ -77,10 +77,14 @@ def test_an_actor_ref_requires_the_avatar_of_an_account_and_says_the_platform_ha
 @pytest.mark.story("US-5490")
 def test_every_author_of_the_examples_has_the_avatar_its_account_has() -> None:
     # An author has the avatar of its account in the same example, if it reads the account
-    # (``me_with_avatar``), otherwise the one of the list of the accounts.
+    # (``me_with_avatar``), otherwise the one of the list of the accounts; the technical account of
+    # the variant of EP-47 is read apart (``user_technical``).
     of_the_witness = {
         user["user_id"]: tuple(user[name] for name in AVATAR)
-        for user in mockwitness.fixture("users")["items"]
+        for user in (
+            *mockwitness.fixture("users")["items"],
+            mockwitness.fixture("user_technical"),
+        )
     }
     kinds: dict[str, int] = {"user": 0, "platform": 0, "anonymised": 0, "with_avatar": 0}
     for path in sorted(FIXTURES.rglob("*.json")):

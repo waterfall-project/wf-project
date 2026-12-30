@@ -467,6 +467,7 @@ def _inscription(
             if actor is None
             else {"kind": "user", "user_id": user or universe(300 + number), "display_name": actor}
         ),
+        "client": None if actor is None else mockaudit.FRONT,
         "object": {"label": label},
         "project": (
             None
@@ -612,7 +613,9 @@ def test_the_facets_order_authors_by_name_then_identifier_and_projects_by_code()
         {"project_id": universe(2), "code": "PRJ-003", "label": "Projet PRJ-003"},
         {"project_id": universe(1), "code": "PRJ-020", "label": "Projet PRJ-020"},
     ]
-    assert mockaudit.facets([]) == {"actors": [], "projects": []}
+    # The platform acts through no client: the front once, whatever the authors it serves.
+    assert found["clients"] == [mockaudit.FRONT]
+    assert mockaudit.facets([]) == {"actors": [], "clients": [], "projects": []}
 
 
 def test_the_facets_name_each_author_and_project_of_the_journal_once(

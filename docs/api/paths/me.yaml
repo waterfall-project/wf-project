@@ -216,8 +216,9 @@
       '503':
         description: >-
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
-          `params.component` naming it (WF-EXP-0040): the identity provider, without which no agreement is read, never an empty list; or any other, as
-          for every operation (`ServiceUnavailable`).
+          `params.component` naming it (WF-EXP-0040): the identity provider, without which no
+          agreement is read, never an empty list; or any other, as for every operation
+          (`ServiceUnavailable`).
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
@@ -265,8 +266,9 @@
       '503':
         description: >-
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
-          `params.component` naming it (WF-EXP-0040): the identity provider, which does not withdraw the agreement, nothing being written; or any other, as
-          for every operation (`ServiceUnavailable`).
+          `params.component` naming it (WF-EXP-0040): the identity provider, which does not withdraw
+          the agreement, nothing being written; or any other, as for every operation
+          (`ServiceUnavailable`).
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:

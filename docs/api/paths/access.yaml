@@ -481,12 +481,12 @@
         description: >-
           A technical account, active or deactivated, refused before any other condition, its
           `anonymize` command never being listed (WF-ADM-0210): `STATE_FORBIDS_OPERATION`,
-          `params.missing_condition` at `is_person_account`. An active account, refused: only a deactivated account can be anonymised (WF-ADM-0060),
-          and the `anonymize` command is listed only for it: `STATE_FORBIDS_OPERATION`,
-          `params.missing_condition` at `is_deactivated_account`. An already anonymised account,
-          refused, which its `anonymize` command says in advance: `STATE_FORBIDS_OPERATION`,
-          `params.missing_condition` at `is_not_anonymized`. Nothing is written, and the identity
-          provider is not called upon.
+          `params.missing_condition` at `is_person_account`. An active account, refused: only a
+          deactivated account can be anonymised (WF-ADM-0060), and the `anonymize` command is listed
+          only for it: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+          `is_deactivated_account`. An already anonymised account, refused, which its `anonymize`
+          command says in advance: `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+          `is_not_anonymized`. Nothing is written, and the identity provider is not called upon.
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
@@ -876,8 +876,9 @@
       '503':
         description: >-
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
-          `params.component` naming it (WF-EXP-0040): the identity provider, which does not say whether the account is declared, nothing being written; or any other, as
-          for every operation (`ServiceUnavailable`).
+          `params.component` naming it (WF-EXP-0040): the identity provider, which does not say
+          whether the account is declared, nothing being written; or any other, as for every
+          operation (`ServiceUnavailable`).
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:
@@ -920,8 +921,9 @@
       '503':
         description: >-
           An unavailable component prevents the operation, `COMPONENT_UNAVAILABLE`,
-          `params.component` naming it (WF-EXP-0040): the identity provider, without which no declaration is read, never an empty list; or any other, as
-          for every operation (`ServiceUnavailable`).
+          `params.component` naming it (WF-EXP-0040): the identity provider, without which no
+          declaration is read, never an empty list; or any other, as for every operation
+          (`ServiceUnavailable`).
         headers: { X-Correlation-ID: { $ref: ../components/headers.yaml#/CorrelationId } }
         content:
           application/problem+json:

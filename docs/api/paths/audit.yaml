@@ -187,19 +187,18 @@
     summary: Authors, clients and projects of the audit log
     description: >-
       The accounts, clients of the contract and projects that the whole audit log names, each
-      once, to choose the author, the client and the project in the filters of the log (WF-SEC-0030, WF-ADM-0190,
-      WF-IHM-0130): the accounts that authored at least one entry, deactivated included
-      (WF-ADM-0060), the clients through which they acted, still declared or not, and the
-      projects of at least one entry, whether or not the caller can
-      view them. The whole log, whatever the filters of `listAuditEvents`, which the operation
-      does not take: a list of choices does not empty itself as the other filters change.
-      Readable under the sole permission to view the log (`audit_log.read`), without a
-      contributor condition or an open project: a read-only function has only the permission
-      to view (WF-ADM-0100, WF-ADM-0190), and an auditor who reads neither the accounts nor
-      all the projects thus filters the log by author and by project. Without pagination:
-      there are at most as many authors as accounts and as many projects as the installation
-      keeps, that is at most 500 accounts and 600 projects kept over twenty years at the
-      volumes of §4.6.2 — a response of the order of a hundred kilobytes, when a page of 50
+      once, to choose the author, the client and the project in the filters of the log (WF-SEC-0030,
+      WF-ADM-0190, WF-IHM-0130): the accounts that authored at least one entry, deactivated included
+      (WF-ADM-0060), the clients through which they acted, still declared or not, and the projects
+      of at least one entry, whether or not the caller can view them. The whole log, whatever the
+      filters of `listAuditEvents`, which the operation does not take: a list of choices does not
+      empty itself as the other filters change. Readable under the sole permission to view the log
+      (`audit_log.read`), without a contributor condition or an open project: a read-only function
+      has only the permission to view (WF-ADM-0100, WF-ADM-0190), and an auditor who reads neither
+      the accounts nor all the projects thus filters the log by author and by project. Without
+      pagination: there are at most as many authors as accounts and as many projects as the
+      installation keeps, that is at most 500 accounts and 600 projects kept over twenty years at
+      the volumes of §4.6.2 — a response of the order of a hundred kilobytes, when a page of 50
       entries weighs about twenty.
     responses:
       '200':

@@ -149,8 +149,10 @@ def test_each_account_read_by_getme_is_one_the_accounts_list_with_the_roles_it_h
     roles = {role["access_role_id"]: role for role in fixture("access_roles")}
     contributors = {each["user_id"] for each in fixture("contributors")["items"]}
     names = examples_of_getme()
-    # Each example of the contract is tried: none passes for want of being found.
-    assert len(names) == 15
+    # Each example of the contract is tried: none passes for want of being found. The technical
+    # account alone is of a variant, no account of the universe (``mocktechnical``, US-5320).
+    assert len(names) == 16
+    names.remove("me_technical")
     for name in names:
         user = cast("Node", fixture(name))
         listed = users[user["user_id"]]
