@@ -3046,14 +3046,16 @@ La page se relit encore entière pour les raisons d'une liste fermée, déclaré
 dit la lecture périmée (`stale`), comme un geste perdu une fois parti (`useReadAnew`) ; la lecture
 des nœuds refusée ou perdue (`lost`) ; le retour par l'historique (`returned`) ; la grille qui se
 vide ou reçoit sa première ligne (`emptied`) ; la structure mise à jour avant de s'écrire
-(`updatedFirst`, le devis propre en retard, `updatedFirstReading`) ; un écran qui ne porte pas la lecture de ses nœuds
-(`otherScreen`). Hors de cette liste, la page se relit entière aussi, et l'action serveur
+(`updatedFirst`, le devis propre en retard, `updatedFirstReading`) ; un écran qui ne porte pas la
+lecture de ses nœuds (`otherScreen`) ; les sous-menus « Chronologies » et « Sous-projet »
+(`submenu`) ; l'annulation de la date de début ou du libellé d'une structure (`undoneStructure`),
+d'une saisie de risque (`undoneRisk`), ou d'un changement sur des nœuds que la grille n'a pas
+montrés (`undoneUnshown`) ; l'avenant en retard, mis à jour avant de s'écrire
+(`amendmentInArrears`). Hors de cette liste, la page se relit entière aussi, et l'action serveur
 `noteUnlistedReading` (`src/api/actions/readings.ts`) l'écrit au journal du serveur du front par
-`console.warn`, avec sa raison et le chemin de l'écran ; l'utilisateur n'en voit rien. Ce sont un
-geste qui ne déclare rien (`undeclared`), les sous-menus « Chronologies » et « Sous-projet »
-(`submenu`), l'avenant en retard, mis à jour avant de s'écrire (`amendmentInArrears`), et les trois
-cas de l'annulation (`undoneStructure`, `undoneRisk`, `undoneUnshown`).
-Une raison ne s'ajoute à la liste que par une décision de conception.
+`console.warn`, avec sa raison et le chemin de l'écran ; l'utilisateur n'en voit rien. C'est le
+cas d'un geste qui ne déclare rien (`undeclared`). Une raison ne s'ajoute à la liste que par une
+décision de conception.
 
 Au devis, les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la
 grille servie, comme après une saisie (`useAskCards`) ; sur la grille d'un avenant, au planning

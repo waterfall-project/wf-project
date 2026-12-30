@@ -325,7 +325,6 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
   it.each([
     [
       "the start date or the label of the structure, which the page shows out of the grid",
-      "undoneStructure",
       (answer: UndoResult): UndoResult => ({
         ...answer,
         undone: { ...answer.undone, kind: "structure_update", node_ids: [] },
@@ -333,12 +332,11 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
     ],
     [
       "an entry of a risk, whose answer gives no version of the structure",
-      "undoneRisk",
       (answer: UndoResult): UndoResult => ({ ...answer, written: null }),
     ],
   ])(
-    "reads the page whole, and notes it in the log of the server, when the undo is of %s [US-5740]",
-    async (_, why, change) => {
+    "reads the page whole, as the closed list says, when the undo is of %s [US-5740]",
+    async (_, change) => {
       const client = serve({ [UNDO]: "undo_task_renamed" });
       reshaped(client, UNDO, change);
       render(planningScreen(nested));
@@ -347,7 +345,7 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
         expect(router.refresh).toHaveBeenCalledTimes(1);
       });
       expect(routes(client)).toEqual([UNDO]);
-      expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith(why, "/");
+      expect(noteUnlistedReading).not.toHaveBeenCalled();
     },
   );
 
@@ -426,9 +424,9 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
   });
 
   it.each([
-    ["an amendment in arrears, which the list does not name", "amendment", "amendmentInArrears"],
-    ["an own estimate in arrears, which it does", "risk", undefined],
-  ] as const)("reads the page whole after an undo on %s [US-5740]", async (_, kind, noted) => {
+    ["an amendment in arrears", "amendment"],
+    ["an own estimate in arrears", "risk"],
+  ] as const)("reads the page whole after an undo on %s [US-5740]", async (_, kind) => {
     const late = listedStructure({ ...AMENDMENT, kind, is_up_to_date: false });
     const client = serve({ [UNDO]: "undo_task_renamed" });
     const updatedFirst = updatedFirstReading(
@@ -442,14 +440,10 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
     expect(routes(client)).toEqual([UNDO]);
-    if (noted === undefined) {
-      expect(noteUnlistedReading).not.toHaveBeenCalled();
-    } else {
-      expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith(noted, "/");
-    }
+    expect(noteUnlistedReading).not.toHaveBeenCalled();
   });
 
-  it("reads the page whole, and notes it in the log of the server, when the change undone is of nodes the grid has not shown — another structure of the revision, or a row hidden [US-5740]", async () => {
+  it("reads the page whole, as the closed list says, when the change undone is of nodes the grid has not shown — another structure of the revision, or a row hidden [US-5740]", async () => {
     const client = serve({ [UNDO]: "undo_task_renamed" });
     render(planningScreen(planning));
     await press("Annuler");
@@ -457,7 +451,7 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
     expect(routes(client)).toEqual([UNDO]);
-    expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith("undoneUnshown", "/");
+    expect(noteUnlistedReading).not.toHaveBeenCalled();
   });
 });
 

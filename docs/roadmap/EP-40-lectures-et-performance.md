@@ -1889,7 +1889,9 @@ son nœud, et part de la version alors atteinte ; le nœud disparu, il est aband
 et la file continue. Restent hors de la file : la saisie des cellules et de la ligne vide, qui ont
 leur propre ordre, et les sous-menus « Chronologies » et « Sous-projet ». Le reste à engager, la
 décomposition et l'organigramme gardent le refus. `e2e/grid-queue-service.spec.ts` enchaîne huit
-gestes sans attendre et compare la grille à ce que le service porte.
+gestes sans attendre et compare la grille à ce que le service porte. Les cinq relectures entières de
+#7727 sont des raisons de la liste (`ListedReading`) et ne s'écrivent plus au journal, qui ne reçoit
+que le geste qui ne déclare rien.
 
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.

@@ -3024,14 +3024,16 @@ The page is still reloaded whole for the reasons of a closed list, declared in `
 (`stale`), like a gesture lost once sent (`useReadAnew`); the loading of the nodes refused or lost
 (`lost`); the return by the history (`returned`); the grid that empties or receives its first row
 (`emptied`); the own estimate in arrears, updated before it is written (`updatedFirst`,
-`updatedFirstReading`); a screen
-that does not carry the loading of its nodes (`otherScreen`). Out of that list, the page is reloaded
-whole too, and the server action `noteUnlistedReading` (`src/api/actions/readings.ts`) writes it in
-the log of the server of the front by `console.warn`, with its reason and the path of the screen;
-the user sees nothing of it. These are a gesture that declares nothing (`undeclared`), the submenus
-« Timelines » and « Subproject » (`submenu`), the amendment in arrears, updated before it is written
-(`amendmentInArrears`), and the three cases of the undo (`undoneStructure`, `undoneRisk`,
-`undoneUnshown`). A reason joins the list by a decision of the design alone.
+`updatedFirstReading`); a screen that
+does not carry the loading of its nodes (`otherScreen`); the submenus « Timelines » and
+« Subproject » (`submenu`); the undo of the start date or of the label of a structure
+(`undoneStructure`), of an entry of a risk (`undoneRisk`), or of a change on nodes the grid has not
+shown (`undoneUnshown`); the amendment in arrears, updated before it is written
+(`amendmentInArrears`). Out of that list, the page is reloaded whole too, and the server action
+`noteUnlistedReading` (`src/api/actions/readings.ts`) writes it in the log of the server of the
+front by `console.warn`, with its reason and the path of the screen; the user sees nothing of it.
+Such is a gesture that declares nothing (`undeclared`). A reason joins the list by a decision of the
+design alone.
 
 In the estimate, the cards of the indicators, which the page no longer brings, are asked again once
 the grid is served, as after an entry (`useAskCards`); on the grid of an amendment, in the planning
