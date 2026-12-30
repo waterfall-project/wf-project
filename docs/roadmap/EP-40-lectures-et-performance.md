@@ -1735,7 +1735,7 @@ deux requêtes.
 
 ## US-5760 — Une durée saisie redate ses tâches en une écriture, sans dépendre du nombre de projets
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `updateTaskFacet`
 - **issue** : #7581
@@ -1801,6 +1801,51 @@ suivante impose, pour que le code en place continue d'écrire. Par décision de 
 quand le code ne la fournit pas : le code de la 0.4.0 insère encore, pendant la mise à jour comme
 après un retour arrière. Le déclencheur qui la remplit reste ; il peut être retiré quand plus
 aucun code antérieur à la 0.4.1 ne peut tourner, et aucune issue n'est ouverte pour cela.
+
+**Les migrations `0081` à `0083` (US-5760/L1).** Prouvé sur PostgreSQL 18
+(`backend/tests/test_migration_task_and_line_revision.py`) : le déclencheur de remplissage est
+cloné sur chaque partition, d'avant comme d'après lui ; la garde, qui juge après l'instruction,
+voit la ligne remplie, et la clé l'admet ; la levée d'une garde fait attendre l'écriture d'une
+autre session, qui la retrouve posée ; une clé se pose `NOT VALID` sur une table partitionnée et se
+valide partition par partition.
+
+Mesuré le 2026-12-30 au tour exclusif du poste (`slots.py run --exclusive`), deux passages, sur la
+base de l'archive du jeu de référence — application 0.3.0, schéma `0080` : 361 projets, 364 jeux de
+partitions, 1 188 révisions marquées, 730 005 tâches, 3 616 421 lignes de devis —, restaurée seule
+par `pg_restore` dans un PostgreSQL 18 réglé comme celui de la plateforme de service :
+
+| Migration | Durée (deux passages) | Verrou qui refuse les écritures, plus longue tenue |
+| --- | --- | --- |
+| `0081`, la colonne, le déclencheur, la garde | 0,4 s ; 0,4 s | 0,12 s, exclusif, sur les deux tables et leurs partitions |
+| `0082`, le remplissage | 88,9 s ; 84,5 s | 1,04 s, sur une partition de `task` ; 0,57 s sur une de `estimate_line` |
+| `0083`, les clés | 28,0 s ; 19,5 s | 0,22 s, à la pose d'une clé |
+
+Soit moins de deux minutes en tout, et 1,04 s au plus contre les dix secondes de l'API. La taille
+de lot retenue est de 5 000 lignes : 1 445 lots pour `task`, 1 985 pour `estimate_line`, un lot ne
+dépassant pas une révision. La validation des clés tient jusqu'à 3,7 s, sur la plus grande
+partition, un verrou qui laisse lire et écrire.
+
+Précisions et écarts à la conception :
+
+- le déclencheur porte sa condition (`WHEN`). Trois insertions de 19 998 lignes de devis dont la
+  révision est donnée, poste partagé : 2,0 à 2,8 s avec elle, 2,3 à 2,7 s sans déclencheur, 2,2 à
+  2,7 s avec le test en tête de la fonction, soit rien que la mesure distingue. Quand il remplit :
+  3,3 à 3,6 s ;
+- l'attente d'un verrou est de 1,5 s dans `0082` et `0083`, au-delà de `deadlock_timeout` (une
+  seconde) : les lignes remplies appellent l'autovacuum sur la partition, et PostgreSQL ne l'annule
+  que pour qui a attendu ce délai. À 500 ms et sous un autovacuum pressé à dessein, le remplissage
+  n'avait pas fini en 580 s ; à 1,5 s et sous le même autovacuum, il a fait 142 s ;
+- entre `0081` et `0083`, la garde juge une ligne remplie par sa colonne : la ligne dont une
+  écriture changerait le seul nœud n'est pas vue d'elle. La validation de la clé la refuse, et la
+  migration échoue ; après `0083`, la clé refuse l'écriture elle-même. Le test d'une ligne déplacée
+  (`test_guards_by_statement.py`) donne donc la révision avec le nœud ; ce qu'il demande ne change
+  pas ;
+- jusqu'à ce que le code donne la colonne (US-5760/L2), la copie d'une structure et la
+  restauration d'une tâche la laissent au déclencheur (`null()` dans les deux `copying.py`), et
+  l'historique d'une ligne ne la garde pas : la 0.4.0, après un retour arrière, ne saurait pas la
+  relire ;
+- la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
+  suppression d'une structure le paie, qu'US-5760/L2 mesure.
 
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
