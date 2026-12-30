@@ -4,9 +4,10 @@
 
 The base gives its revision to a row inserted without one, in the table as in a partition, made
 before the migration as after it, and to a line moved to another node by its node alone, which the
-guard judges by the revision it leaves and the one it enters. The rows written before are filled, those of a marked revision
-too, whose guard no other session ever sees off; the migration checks what it filled, and fails on
-a fault. Two keys refuse a revision that is not the node's. The descent takes it all back.
+guard judges by the revision it leaves and the one it enters. The rows written before are filled,
+those of a marked revision too, whose guard no other session ever sees off; the migration checks
+what it filled, and fails on a fault. Two keys refuse a revision that is not the node's. The descent
+takes it all back.
 """
 
 import time
@@ -223,9 +224,11 @@ def test_every_partition_bears_the_trigger_that_reads_nothing_when_the_row_has_i
     inserted = [
         (
             f"{table}{suffix}",
-            f"CREATE TRIGGER {table}_fill_revision BEFORE INSERT ON public.{table}{suffix} "
-            "FOR EACH ROW WHEN ((new.revision_id IS NULL)) "
-            f"EXECUTE FUNCTION {table}_fill_revision()",
+            (
+                f"CREATE TRIGGER {table}_fill_revision BEFORE INSERT ON public.{table}{suffix} "
+                "FOR EACH ROW WHEN ((new.revision_id IS NULL)) "
+                f"EXECUTE FUNCTION {table}_fill_revision()"
+            ),
         )
         for table in TABLES
         for suffix in suffixes
@@ -233,11 +236,13 @@ def test_every_partition_bears_the_trigger_that_reads_nothing_when_the_row_has_i
     moved = [
         (
             f"estimate_line{suffix}",
-            "CREATE TRIGGER estimate_line_follow_node "
-            f"BEFORE UPDATE OF node_id ON public.estimate_line{suffix} "
-            "FOR EACH ROW WHEN (((new.node_id IS DISTINCT FROM old.node_id) "
-            "AND (NOT (new.revision_id IS DISTINCT FROM old.revision_id)))) "
-            "EXECUTE FUNCTION estimate_line_fill_revision()",
+            (
+                "CREATE TRIGGER estimate_line_follow_node "
+                f"BEFORE UPDATE OF node_id ON public.estimate_line{suffix} "
+                "FOR EACH ROW WHEN (((new.node_id IS DISTINCT FROM old.node_id) "
+                "AND (NOT (new.revision_id IS DISTINCT FROM old.revision_id)))) "
+                "EXECUTE FUNCTION estimate_line_fill_revision()"
+            ),
         )
         for suffix in suffixes
     ]
