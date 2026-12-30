@@ -53,9 +53,9 @@ import { ClipboardMenuItems } from "./copy-menu";
 import type { RowEntry } from "./entry-row";
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
-import type { Duplicate } from "./gesture-engine";
+import { GivenUpNotice } from "./gesture-parts";
+import type { GestureQueue, RowsLent, RowsNow } from "./gesture-queue";
 import type { MenuPaste } from "./paste";
-import type { RowsApplied } from "./row-choices";
 import type { RowDrag } from "./row-selection";
 
 /** The two commands. */
@@ -77,8 +77,13 @@ export interface UndoneCommand {
  * busy, and the refusal it last told.
  */
 export interface UndoControl {
-  /** Ask the server to undo, or to redo, the last change; nothing while a write waits. */
+  /**
+   * Ask the server to undo, or to redo, the last change; while a write is under way, once those
+   * asked before are done (`queues`), or nothing.
+   */
   readonly press: (command: UndoCommand) => void;
+  /** Whether a command given while the grid is busy waits its turn (US-5740), or does nothing. */
+  readonly queues?: boolean | undefined;
   /** Whether a write of the structure, an undo included, is under way. */
   readonly busy: boolean;
   /**
@@ -90,6 +95,13 @@ export interface UndoControl {
   readonly outcome: Outcome<unknown> | undefined;
   /** The last command the server did, to announce; none before any, or once forgotten. */
   readonly done: UndoneCommand | undefined;
+  /**
+   * The commands that waited, given up: what was asked before them wrote nothing, or may have
+   * (US-5740); a new value each time, none before any or once forgotten.
+   */
+  readonly givenUp?: object | undefined;
+  /** Forget that they were given up. */
+  readonly clearGivenUp?: (() => void) | undefined;
   /** Forget the outcome told. */
   readonly clear: () => void;
 }
@@ -152,7 +164,10 @@ export function useUndoShortcut(offered: boolean | undefined, control?: UndoCont
     }
     event.preventDefault();
     if (control !== undefined) {
-      control.press(command);
+      // A key held down is one command: what it repeats while the grid is busy does not pile up.
+      if (!event.repeat || !control.busy) {
+        control.press(command);
+      }
       return;
     }
     setTold((before) => ({ command, count: (before?.count ?? 0) + 1 }));
@@ -161,9 +176,9 @@ export function useUndoShortcut(offered: boolean | undefined, control?: UndoCont
 }
 
 /**
- * Render what a grid that offers the commands says of them: wired, the refusal of the server, told
- * above the grid and dismissed by the user; unwired, the region that tells the shortcut pressed
- * unavailable, present before it is. None for a grid that offers none.
+ * Render what a grid that offers the commands says of them: wired, the refusal of the server and
+ * the commands given up, told above the grid and dismissed by the user; unwired, the region that
+ * tells the shortcut pressed unavailable, present before it is. None for a grid that offers none.
  */
 export function UndoAnnouncer({
   offered,
@@ -192,6 +207,16 @@ export function UndoAnnouncer({
           onDismissed={onDismissed}
           dismissible
         />
+        {control.givenUp === undefined ? null : (
+          <GivenUpNotice
+            given={control.givenUp}
+            sentence={t("givenUp")}
+            onClear={() => {
+              control.clearGivenUp?.();
+            }}
+            onDismissed={onDismissed}
+          />
+        )}
         <div role="status" aria-live="polite" className="sr-only">
           {done === undefined ? null : (
             <p key={done.count}>{t(`done.${done.command}`, { count: done.remaining })}</p>
@@ -206,6 +231,11 @@ export function UndoAnnouncer({
       {told === undefined ? null : <p key={told.count}>{t(`told.${told.command}`)}</p>}
     </div>
   );
+}
+
+/** Whether undo and redo do nothing now: a write under way, and no queue for them to wait in. */
+function refuses(control: UndoControl | undefined): boolean {
+  return control?.busy === true && control.queues !== true;
 }
 
 /**
@@ -232,12 +262,12 @@ export function UndoCommands({ control }: { readonly control?: UndoControl | und
             size="icon"
             aria-label={t(command)}
             className="size-7"
-            // A write under way: the button is marked inactive, as the inline confirmations are,
-            // and pressed does nothing (`useUndoRedo`); `buttonVariants` draws `aria-disabled`
-            // itself.
-            {...(control?.busy === true ? { "aria-disabled": true } : {})}
+            // A write under way, and no queue: the button is marked inactive, as the inline
+            // confirmations are, and pressed does nothing (`useUndoRedo`); `buttonVariants` draws
+            // `aria-disabled` itself.
+            {...(refuses(control) ? { "aria-disabled": true } : {})}
             onClick={
-              control === undefined || control.busy
+              control === undefined || refuses(control)
                 ? undefined
                 : () => {
                     control.press(command);
@@ -355,29 +385,27 @@ export type RowCommands<Row> = RowCommandsOf<Row> & RowDragging<Row>;
 
 /** The commands of a screen on the rows of a grid, but for dragging them (`RowDragging`). */
 interface RowCommandsOf<Row> {
-  readonly bar: (row: Row | undefined) => ReactNode;
+  /** `now`: what the grid lends its commands, which one that waits its turn reads then. */
+  readonly bar: (row: Row | undefined, now?: RowsNow<Row>) => ReactNode;
   readonly menu: (
     row: Row | undefined,
-    opened: Omit<MenuOpened, "at"> & {
-      readonly rows: readonly Row[];
-      /** Show the rows a write answered in place of the rows read, as a cell written does. */
-      readonly applied: (written: RowsApplied<Row>) => void;
-      /** Duplicate rows by the paste of the grid (US-4000); none for a grid that does not paste. */
-      readonly duplicate?: Duplicate<Row> | undefined;
-    },
+    opened: Omit<MenuOpened, "at"> & { readonly rows: readonly Row[] } & Pick<
+        RowsNow<Row>,
+        "applied"
+      > &
+      RowsLent<Row>,
   ) => ReactNode;
   /**
    * The keys of the commands, on the row of the active cell: whether the key pressed is one of
-   * them, in which case the grid takes it; the rows a write answered are shown by `applied`, if
-   * given, as from the menu. None, and the screen has no key.
+   * them, in which case the grid takes it; the rows a write answered are shown by what the grid
+   * lends, if given, as from the menu. None, and the screen has no key.
    */
   readonly keys?:
     | ((
         row: Row | undefined,
         event: KeyboardEvent<HTMLElement>,
         rows: readonly Row[],
-        applied?: (written: RowsApplied<Row>) => void,
-        duplicate?: Duplicate<Row>,
+        now?: RowsNow<Row>,
       ) => boolean)
     | undefined;
   /** What the commands put around the grid: the dialogs they open, what they answered. */
@@ -403,6 +431,19 @@ interface RowCommandsOf<Row> {
    * screen gives the grid where it ends with that row (`DenseGrid.entry`); none, no such creation.
    */
   readonly entry?: RowEntry<Row> | undefined;
+  /** How the paste of the grid takes its turn among the gestures; none, and it waits for none. */
+  readonly turns?: PasteTurns<Row> | undefined;
+}
+
+/** How the paste of a grid takes its turn among the gestures of its screen (US-5740). */
+export interface PasteTurns<Row> {
+  /** The queue they wait in, which a paste holds until it is over; none, and none waits. */
+  readonly queue: GestureQueue | undefined;
+  /**
+   * Do a paste asked on a row: at once, or at its turn while the grid is busy. It says whether the
+   * row is still shown: gone, the paste is given up, and the grid tells it.
+   */
+  readonly land: (row: Row, paste: () => boolean) => void;
 }
 
 /**
@@ -410,11 +451,20 @@ interface RowCommandsOf<Row> {
  * handles make — none, and the grid selects nothing —, and whether a command waits for its write or
  * for the reading anew that follows, which makes the grid busy. A screen that drags says whether it
  * is busy: the grid drops nothing until it is not, a move from the neighbours before the reading
- * going with a version already moved on.
+ * going with a version already moved on — unless the drop waits its turn (`queues`).
  */
 export type RowDragging<Row> =
-  | { readonly drag: RowDrag<Row>; readonly busy: boolean }
-  | { readonly drag?: undefined; readonly busy?: boolean | undefined };
+  | {
+      readonly drag: RowDrag<Row>;
+      readonly busy: boolean;
+      /** Whether rows dropped while it is busy wait their turn (US-5740), or are not dropped. */
+      readonly queues?: boolean | undefined;
+    }
+  | {
+      readonly drag?: undefined;
+      readonly busy?: boolean | undefined;
+      readonly queues?: undefined;
+    };
 
 /** The row a command moved, as `RowCommands.moved` tells it. */
 export interface RowMoved<Row> {
@@ -426,15 +476,15 @@ export interface RowMoved<Row> {
 /**
  * The commands of a screen on the rows of a grid, each found by its index among those shown — in
  * the bar, that of the active cell; in the menu, that of the cell it opened on —, with the rows it
- * acts on from there (`acted`), and how the rows a write answered take the place of those read
- * (`applied`); nothing when the screen gives none.
+ * acts on from there (`acted`), and what the grid lends them (`now`): how the rows a write answered
+ * take the place of those read, the duplication, the rows as they are at the turn of a gesture;
+ * nothing when the screen gives none.
  */
 export function onRows<Row>(
   commands: RowCommands<Row> | undefined,
   rowAt: (index: number) => Row | undefined,
   acted: (index: number) => readonly Row[],
-  applied: (written: RowsApplied<Row>) => void,
-  duplicate?: Duplicate<Row>,
+  now: RowsNow<Row>,
 ): {
   readonly bar: (index: number) => ReactNode;
   readonly menu: MenuCommands | undefined;
@@ -447,16 +497,14 @@ export function onRows<Row>(
   }
   return {
     busy: commands.busy === true,
-    bar: (index) => commands.bar(rowAt(index)),
+    bar: (index) => commands.bar(rowAt(index), now),
     menu: ({ at, ...opened }) =>
       commands.menu(at === undefined ? undefined : rowAt(at.row), {
         ...opened,
         rows: at === undefined ? [] : acted(at.row),
-        applied,
-        duplicate,
+        ...now,
       }),
-    keys: (index, event) =>
-      commands.keys?.(rowAt(index), event, acted(index), applied, duplicate) ?? false,
+    keys: (index, event) => commands.keys?.(rowAt(index), event, acted(index), now) ?? false,
   };
 }
 
@@ -469,6 +517,13 @@ export function writingOf<Row>(
   commands: RowCommands<Row> | undefined,
 ): ((write: Promise<unknown>) => void) | undefined {
   return commands?.writing;
+}
+
+/** How the paste of a grid takes its turn among the gestures of its screen, if they wait any. */
+export function pasteTurnsOf<Row>(
+  commands: RowCommands<Row> | undefined,
+): PasteTurns<Row> | undefined {
+  return commands?.turns?.queue === undefined ? undefined : commands.turns;
 }
 
 /**

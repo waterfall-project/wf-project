@@ -51,7 +51,6 @@ from waterfall.api.nodes import Placed, Writing
 from waterfall.api.projects import viewer_of
 from waterfall.api.revisions import CONSULT, REVISION, amounts_of, structure_body
 from waterfall.api.wire import money_of
-from waterfall.core.access_roles.interface import require_project
 from waterfall.core.planning.interface import Place, rebase_differential, recompose_own_estimate
 from waterfall.core.revisions.interface import is_own_estimate, read_cost_structure, rebase_report
 from waterfall.core.risks.interface import own_estimate_rebase_report
@@ -76,8 +75,9 @@ class RequiresByNature(RequiresProject):
 
     ``permissions`` those of a differential, and of any structure that is not an own estimate;
     ``own_estimate`` those of the own estimate of a risk. The kind of a structure never changes:
-    it is read in the transaction of the guard, before the parameters are validated, as the project
-    is. A path whose identifiers cannot name a structure is judged as a differential's.
+    it is read before the parameters are validated, in a transaction of its own; the project and
+    the caller's quality on it are read with the account (``Standings``). A path whose identifiers
+    cannot name a structure is judged as a differential's.
     """
 
     __slots__ = ("own_estimate",)
@@ -93,17 +93,17 @@ class RequiresByNature(RequiresProject):
             project_id = IDENTIFIER.validate_python(named.get("project_id"))
         except ValidationError:
             raise NotFoundError(NOT_FOUND) from None
-        with services.database.transaction() as session:
-            asked = self.permissions
-            try:
-                revision_id = IDENTIFIER.validate_python(named.get("revision_id"))
-                structure_id = IDENTIFIER.validate_python(named.get("structure_id"))
-            except ValidationError:
-                pass
-            else:
+        asked = self.permissions
+        try:
+            revision_id = IDENTIFIER.validate_python(named.get("revision_id"))
+            structure_id = IDENTIFIER.validate_python(named.get("structure_id"))
+        except ValidationError:
+            pass
+        else:
+            with services.database.transaction() as session:
                 if is_own_estimate(session, project_id, revision_id, structure_id):
                     asked = self.own_estimate
-            require_project(session, actor, project_id, *asked)
+        self.judge(request, actor, services, project_id, asked)
 
 
 @router.get(

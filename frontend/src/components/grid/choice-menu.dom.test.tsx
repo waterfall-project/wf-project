@@ -105,7 +105,7 @@ describe("the submenu « Chronologies » of a task", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("reads the page whole, never the nodes alone, and notes it in the log of the server, on a screen that carries its reading [US-5740]", async () => {
+  it("reads the page whole, never the nodes alone, as the closed list says, on a screen that carries its reading [US-5740]", async () => {
     // The nodes are served: read alone, they would not fall back on the page.
     const client = serve({ [TRACKING]: "node_tracked", [`GET ${NODES}`]: "nodes_planning" });
     render(
@@ -131,7 +131,8 @@ describe("the submenu « Chronologies » of a task", () => {
     await waitFor(() => {
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
-    expect(noteUnlistedReading).toHaveBeenLastCalledWith("submenu", "/");
+    // A reading the closed list holds: nothing for the log of the server (#7727).
+    expect(noteUnlistedReading).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).toEqual([TRACKING]);
   });
 

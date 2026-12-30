@@ -137,6 +137,7 @@ import {
   type GridAround,
   useShownDifference,
   keepingUndo,
+  keepingWrites,
   menuRowsOf,
   PasteNotices,
   runEnds,
@@ -153,6 +154,7 @@ import { endPinnedWidth, pinnedWidth, pinningOf, useFrameRoom } from "./pinning"
 import { useRootFontSize, useRowWindow } from "./row-window";
 import { restOf, stretchedColumn, tableWidth } from "./table-width";
 import { type GridQuery, type GridSort, searchHref, sortHref } from "./query";
+import { useHold, useRowsNow } from "./gesture-queue";
 import { useReadOnReturn } from "./return-reading";
 import type { RowsApplied } from "./row-choices";
 import { SelectionNotes, useRowSelection } from "./row-selection";
@@ -179,6 +181,7 @@ import {
   CellMenu,
   hasCellMenu,
   onRows,
+  pasteTurnsOf,
   type RowCommands,
   UndoAnnouncer,
   type UndoControl,
@@ -481,13 +484,16 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   const address = `${pathname}?${useSearchParams().toString()}`;
   // Each write a cell or a paste sends is one the commands of the screen wait for (#1224).
   const writing = writingOf(commands);
+  const turns = pasteTurnsOf(commands);
+  const queue = turns?.queue;
   const reread = useComparedReread(config.comparing);
   // Found again by « Précédent », the grid reads its screen anew (US-3920).
   useReadOnReturn();
   const writes = useCellWrites<Row, Totals>(
     { address, rows, totals },
-    { rowKey: config.rowKey, retotal: config.retotal, fresher: config.fresher, reread },
+    { ...config, reread },
     writing,
+    queue,
   );
   // A write of a cell lost once sent: the grid is read anew, and takes no entry until it is back
   // (US-2240). The settings written are read anew too, which no entry waits for.
@@ -509,17 +515,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // A row the grid writes — typed, pasted — stays shown while the rows without difference are
   // folded away, even once read back unchanged (WF-IHM-0170): the focus and the active cell stay on
   // it. An undo is no write of the grid: it keeps the row of the active cell (`keptUndo`).
-  const keptWrites: typeof writes = {
-    ...writes,
-    write: (write) => {
-      fold.keepShown([config.rowKey(write.row)]);
-      writes.write(write);
-    },
-    applied: (written) => {
-      fold.keepShown(written.rows.map(config.rowKey));
-      writes.applied(written);
-    },
-  };
+  const keptWrites = keepingWrites(writes, config.rowKey, fold.keepShown);
   // The rows shown and the runs of rows without difference folded away between them (US-2360).
   const runSlots = useRunSlots(fold);
   const { slots, slotOf } = runSlots;
@@ -613,6 +609,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     writing,
     // The confirmation waits for any other write of the screen, as its gestures do (#1224).
     busy: busyOf(commands, readingCells),
+    turns,
     locale,
     moveTo: keyboard.moveTo,
     entry: entry !== undefined,
@@ -663,6 +660,14 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   const commandApplied = (written: RowsApplied<Row>) => {
     keptWrites.applied({ ...written, totals: undefined });
   };
+  // A cell lost once sent: the gestures that wait do not leave from the rows of before (US-5740).
+  useHold(queue, readingCells);
+  const now = useRowsNow({
+    rows: writes.rows,
+    rowKey: config.rowKey,
+    applied: commandApplied,
+    duplicate: paste.duplicate,
+  });
   const selection = useRowSelection({
     rows: shownRows,
     keyOf: config.rowKey,
@@ -672,7 +677,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     scroller,
     pick,
     copies: config.copied !== undefined,
-    applied: commandApplied,
+    now,
   });
   // Ctrl+C and « Copier » copy the rows selected, or the value of the active cell (US-3980).
   const copy = useGridCopy({
@@ -688,13 +693,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // The bar of the selection lies over the bar of the grid, in its place: nothing moves under it.
   const barOpen = isBarOpen(selecting, selection.rows);
   const barFocus = useBarFocus(barOpen, keyboard.refocus);
-  const screenCommands = onRows(
-    commands,
-    (index) => model[index]?.original,
-    selection.acted,
-    commandApplied,
-    paste.duplicate,
-  );
+  const screenCommands = onRows(commands, (index) => model[index]?.original, selection.acted, now);
   const cells: CellStates<Row, Sort, Totals> = {
     cursor: cursor.active,
     draft: keyboard.draft,
@@ -724,6 +723,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           typed={draft.typed}
           invalid={draft.problem === undefined ? undefined : invalid}
           asking={draft.asking === true}
+          queue={queue}
           onValidate={keyboard.validate}
           onAbandon={keyboard.abandon}
         />

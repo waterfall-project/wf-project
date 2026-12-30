@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     from waterfall.platform.database import Database
 
-WORKERS = (1, 2, 4, 6)
+WORKERS = (1, 2, 4, 6, 8)
 """The numbers of threads, and of processes, a wave of reads is played by."""
 
 _TOP = 25
@@ -141,15 +141,18 @@ class Statements:
     """What the statements sent to PostgreSQL cost: their number, and the time of their execution.
 
     The time runs from the statement sent to the cursor returned; the rows are fetched after it.
+    ``transactions`` are those that sent one at least: a transaction opened that reads nothing
+    takes no connection.
     """
 
     count: int = 0
+    transactions: int = 0
     seconds: float = 0.0
 
 
 @contextmanager
 def counting_statements(database: Database) -> Generator[Statements]:
-    """Count the statements the engine sends inside the block, and the time of their execution."""
+    """Count the statements and the transactions of the engine inside the block, and their time."""
     statements = Statements()
 
     def before(connection: Connection, *_: object) -> None:
@@ -159,12 +162,17 @@ def counting_statements(database: Database) -> Generator[Statements]:
         statements.count += 1
         statements.seconds += perf_counter() - connection.info.pop(_STARTED)
 
+    def begun(_connection: Connection) -> None:
+        statements.transactions += 1
+
     engine = database.engine
+    event.listen(engine, "begin", begun)
     event.listen(engine, "before_cursor_execute", before)
     event.listen(engine, "after_cursor_execute", after)
     try:
         yield statements
     finally:
+        event.remove(engine, "begin", begun)
         event.remove(engine, "before_cursor_execute", before)
         event.remove(engine, "after_cursor_execute", after)
 

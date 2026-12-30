@@ -50,6 +50,7 @@ from waterfall.core.access_roles.evaluation import (
     require,
     require_not_outranked,
     require_project,
+    standing_on,
 )
 from waterfall.core.access_roles.predefined import PredefinedRole, predefined_roles
 from waterfall.core.access_roles.roles import (
@@ -127,5 +128,6 @@ __all__ = [
     "roles_held_by",
     "set_access_roles",
     "sole_administrator",
+    "standing_on",
     "update_role",
 ]

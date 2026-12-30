@@ -18,10 +18,18 @@
  */
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
+import type { GestureQueue } from "./gesture-queue";
 import { useTellVersion } from "./reached-version";
+import type { StepKind } from "./undo-aims";
 
 /** A count by structure, by its identifier. */
 type ByStructure = Readonly<Record<string, number>>;
+
+/**
+ * What is counted under way: a write — a change of the structure, an undo, a redo —, or a reading
+ * anew the grid waits for as for a write.
+ */
+export type Counted = StepKind | "reading";
 
 /** The account of the writes of the structure a grid shows. */
 export interface StructureAccount {
@@ -35,14 +43,21 @@ export interface StructureAccount {
    * Tell the version a write answered, for the structure it was sent in, whatever is shown since.
    */
   readonly reach: (version: number) => void;
-  /** Count a write under way in the structure, until it settles, whatever its outcome. */
-  readonly writing: (write: Promise<unknown>) => void;
+  /**
+   * Count a write under way in the structure, until it settles, whatever its outcome: a change,
+   * unless `counted` says otherwise.
+   */
+  readonly writing: (write: Promise<unknown>, counted?: Counted) => void;
   /** Whether a write of the structure shown is under way. */
   readonly busy: boolean;
   /**
    * Whether the grid still shows a structure — the one a write was sent in: read once it answered.
    */
   readonly shows: (structure: string) => boolean;
+  /**
+   * Where a gesture asked while the grid is busy waits its turn (US-5740); none, and it is refused.
+   */
+  readonly queue?: GestureQueue | undefined;
 }
 
 /** A count with one structure moved by a step, never below zero. */

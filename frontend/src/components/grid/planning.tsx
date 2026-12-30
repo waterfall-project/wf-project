@@ -388,6 +388,8 @@ export interface PlanningWrites {
     node: PlanningNode,
     change: TaskChange,
   ) => Promise<Outcome<RowsWritten<PlanningNode, NodeTotals>>>;
+  /** Read anew the totals of the reading, narrowed or not (`GridConfig.totalsAnew`). */
+  readonly totalsAnew?: (() => Promise<Outcome<NodeTotals>>) | undefined;
   /** The modes a task is set to, each named in the language. */
   readonly modes: (mode: SchedulingMode) => string;
   /** The suffix of a unit of a duration in the language (`enums.DurationUnit`). */
@@ -669,6 +671,7 @@ export function planningGrid(
   return {
     ...PLANNING_GRID,
     paste: writes?.paste,
+    totalsAnew: writes?.totalsAnew,
     columns: PLANNING_GRID.columns.map((plain) => {
       const text = textOf(plain.key, texts);
       const column = text === undefined ? plain : { ...plain, text };
