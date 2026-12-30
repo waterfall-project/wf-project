@@ -8,6 +8,8 @@ passes meanwhile, a row without its revision stops the migration, and a session 
 guard on a small project reads none of its nodes once it grew (#7631).
 """
 
+import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
@@ -219,16 +221,57 @@ def test_a_row_without_its_revision_stops_the_migration_which_leaves_it_guarded_
         assert [row[2] for row in connection.execute(NOT_NULL)] == [True] * 6
 
 
+@pytest.mark.parametrize("table", TABLES)
+def test_behind_a_long_read_the_requirement_lets_a_project_be_created(
+    empty_engine: Engine,
+    written: tuple[Branch, Branch],
+    caplog: pytest.LogCaptureFixture,
+    table: str,
+) -> None:
+    # [US-5760] « sans tenir un verrou au-delà du délai de verrou de l'API » : behind a transaction
+    # that reads the table and stays open, the pose is refused and keeps nothing for its next try,
+    # neither on the table nor on a function: a project is created meanwhile, its partitions
+    # cloning the triggers.
+    del written
+    upgrade(empty_engine, KEYED)
+    caplog.set_level("WARNING")
+    with ThreadPoolExecutor(1) as pool:
+        with empty_engine.connect() as reading, reading.begin():
+            reading.execute(select(func.count()).select_from(Base.metadata.tables[table]))
+            migrating = pool.submit(upgrade, empty_engine, REQUIRED)
+            deadline = time.monotonic() + 30
+            while not any("lock refused" in each and table in each for each in caplog.messages):
+                assert time.monotonic() < deadline, "no refused lock written to the log"
+                time.sleep(0.01)
+            project = uuid4()
+            with empty_engine.begin() as meanwhile:
+                meanwhile.execute(text("SET LOCAL lock_timeout = '10s'"))
+                meanwhile.execute(insert_project(id=project))
+                meanwhile.execute(select(func.create_project_partitions(project)))
+            assert not migrating.done()
+        migrating.result(timeout=60)
+    with empty_engine.connect() as connection:
+        assert connection.scalar(APPLIED) == REQUIRED
+
+
 def test_the_descent_of_the_requirement_puts_back_the_guard_by_the_node_and_frees_the_column(
     empty_engine: Engine, written: tuple[Branch, Branch]
 ) -> None:
     # [US-5760] « Sa descente remet la fonction à deux branches et retire la contrainte » : a row
-    # that could then lose its revision is judged by its node; the migration goes up again.
+    # that could then lose its revision is judged by its node; the migration goes up again. A
+    # project created once the column is required loses the constraint of its partitions too.
     marked, _ = written
     upgrade(empty_engine, KEYED)
     with empty_engine.connect() as connection:
         functions = connection.execute(FUNCTIONS).all()
     upgrade(empty_engine)
+    created = uuid4()
+    with empty_engine.begin() as connection:
+        connection.execute(insert_project(id=created))
+        connection.execute(select(func.create_project_partitions(created)))
+        held = {row[0] for row in connection.execute(NOT_NULL)}
+    of_it = {f"{table}_p_{created.hex}" for table in TABLES}
+    assert of_it <= held
     downgrade(empty_engine, KEYED)
     with empty_engine.connect() as connection:
         assert connection.execute(FUNCTIONS).all() == functions
@@ -244,6 +287,9 @@ def test_the_descent_of_the_requirement_puts_back_the_guard_by_the_node_and_free
             connection.execute(text(FILL_ROWS.replace("<table>", table)))
     upgrade(empty_engine)
     refuses_a_write_of(empty_engine, marked)
+    with empty_engine.connect() as connection:
+        validated = {row[0] for row in connection.execute(NOT_NULL) if row[2]}
+    assert of_it <= validated
 
 
 @pytest.mark.parametrize("way", ["up", "down"])
@@ -283,8 +329,8 @@ def test_after_each_step_of_the_requirement_a_write_of_a_marked_revision_is_refu
         upgrade(empty_engine)
     else:
         downgrade(empty_engine, KEYED)
-    # Up: for each table, the function that fills it, the pose, a validation by partition and that
-    # of the table; then the guards. Down: for each table, its two functions and the constraint.
+    # Up: for each table, the pose, the function that fills it, a validation by partition and that
+    # of the table; then the guards. Down: for each table, the constraint and its two functions.
     assert len(steps) == (2 * (1 + 1 + 2 + 1) + 2 if way == "up" else 2 * 3)
     assert set(answers) == {RESTRICT_VIOLATION, LOCK_NOT_AVAILABLE}
 

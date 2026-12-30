@@ -2247,13 +2247,18 @@ Précisions et écarts à la conception :
   trouve pas où lire la révision. Écartés : donner une révision nulle de convention
   (`00000000-…`), que la clé refuse aussi à l'essai, mais qu'une base aux clés levées garderait ;
   inscrire le test dans `tools/migrations-known.toml`, dont il ne remplit pas la condition. La
-  descente remet la fonction de `0081`.
+  descente remet la fonction de `0081` ;
+- *les verrous des fonctions* : la fonction de remplissage est remplacée après la pose, dans la même
+  étape reprise, qu'un refus annule en entier. Son verrou gardé pendant une reprise interbloquait la
+  création d'un projet, dont les partitions clonent le déclencheur qui l'appelle. La descente, d'une
+  seule transaction, retire les deux contraintes avant de remplacer une fonction.
 
 Mesuré le 2026-12-30 au tour exclusif du poste, sur la base et dans le PostgreSQL 18 décrits plus
 haut, passée par `0081` à `0083`. Premier passage à la suite de `0083`, second sur une base préparée
 avant. La fonction de remplissage n'y était pas encore remplacée ; un passage de la migration
 définitive, le même jour et de même au tour exclusif, sur la base qui venait de servir à la mesure des
-écritures, fait 3,6 s et tient le verrou 0,07 s :
+écritures, fait 3,6 s et tient le verrou 0,07 s. Ces durées datent d'avant que le remplacement de la
+fonction de remplissage ne passe, après la pose, dans l'étape reprise, et n'ont pas été remesurées :
 
 | `0084` | Premier passage | Second passage |
 | --- | --- | --- |
@@ -2278,9 +2283,11 @@ médiane et étendue des cent écritures, en millisecondes, projet analysé quan
 - la cause de #7631 se reproduit à `0080` : le plan gardé lit la partition de `node` en séquence
   (`Seq Scan`, 40 012 lignes écartées, 1,2 à 1,5 ms dans la garde aux cinq passages), quand une
   connexion neuve passe par l'index (0,03 ms). Le surcoût, 1,4 ms par ligne, croît avec la partition ;
-- `0083` la lève déjà, pour une ligne remplie : la branche par `node` ne reçoit aucune ligne et ne lit
-  aucune partition. `0084` n'y ajoute que de ne plus préparer ces partitions, 0,3 à 0,4 ms par
-  écriture sur 364 jeux ;
+- `0083` la lève déjà, pour une ligne remplie : la branche par `node` ne reçoit aucune ligne et lit
+  au plus une ligne de `node` par écriture — une quand le plan, fait sur un petit projet analysé,
+  parcourt la partition en séquence, aucune sinon, et jamais davantage quand le projet a grandi.
+  `0084` n'en lit plus aucune et ne prépare plus ces partitions, 0,3 à 0,4 ms par écriture sur 364
+  jeux ;
 - elle a trois conditions : le projet analysé quand il était petit — jamais analysé, son plan prend
   l'index, et rien ne se reproduit — ; une ligne écrite loin du début de la partition — la première
   ligne du projet s'y trouve aussitôt (0,70 ms à `0080`) — ; et aucune analyse depuis la croissance,

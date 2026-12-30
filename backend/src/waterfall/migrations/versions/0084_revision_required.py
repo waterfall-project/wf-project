@@ -17,21 +17,25 @@ guard of ``0081`` put back and the constraint dropped, in one transaction.
 A row whose structure or node does not exist finds no revision to take. The key that names it
 refused it until now; the constraint, which is judged first, would refuse it in its place, without a
 name. The function that fills a row therefore refuses it itself, as that key did (``23503``, by its
-name), which the code of before is tested on. It is replaced before the constraint is posed, and put
-back by the descent.
+name), which the code of before is tested on. It is replaced in the transaction that poses the
+constraint, both seen at once, and put back by the descent.
 
 PostgreSQL 18 takes a ``NOT NULL`` constraint ``NOT VALID`` on a partitioned table, and poses it so
 on each of its partitions: no ``CHECK`` is needed. A partition made later, by
 ``create_project_partitions`` as it is, copies it validated (``LIKE``). The constraint bears the
 name PostgreSQL gives that of a column declared ``NOT NULL``.
 
-Each constraint is posed in a transaction of its own, whose exclusive locks — the table and its
-partitions — are awaited ``LOCK_WAIT`` at most at a time, given back when one is refused, and asked
-again after ``LOCK_RETRY_SECONDS``, as in ``0083``: beyond ``deadlock_timeout``, so that an
-autovacuum gives way, the step then taken as refused when it is the victim of a deadlock. The
-validation, out of any transaction, goes partition by partition, then marks that of the table: each
-reads under a lock that lets the writes go. Stopped, the migration is run again: a constraint
-already posed is kept, a partition already validated is passed.
+Each constraint is posed in a transaction of its own, whose exclusive locks — the table, its
+partitions, then the function that fills its rows — are awaited ``LOCK_WAIT`` at most at a time,
+given back when one is refused, and asked again after ``LOCK_RETRY_SECONDS``, as in ``0083``: beyond
+``deadlock_timeout``, so that an autovacuum gives way, the step then taken as refused when it is the
+victim of a deadlock. The function comes after the table, both in the step tried again, so that a
+refusal gives back both: held through a retry, the lock of the function would deadlock the creation
+of a project, whose partitions clone the trigger that calls it. The descent drops both constraints
+before it replaces any function, for the same reason. The validation, out of any transaction, goes
+partition by partition, then marks that of the table: each reads under a lock that lets the writes
+go. Stopped, the migration is run again: a constraint already posed is kept, a partition already
+validated is passed.
 """
 
 import logging
@@ -185,6 +189,12 @@ def _pose(table: str) -> None:
     )
 
 
+def _require(table: str) -> None:
+    """Pose the constraint of a table, then let the function that fills its rows refuse for it."""
+    _pose(table)
+    op.execute(filling(table, UNKNOWN))
+
+
 def _validate(table: str) -> None:
     """Validate the constraint on each partition of a table, then on the table."""
     named = {"table": f"public.{table}"}
@@ -194,11 +204,16 @@ def _validate(table: str) -> None:
 
 
 def _release() -> None:
-    """Judge again by its node a row without a revision, then let one be written."""
+    """Let a row without a revision be written, and judge it again by its node.
+
+    One transaction: no other session sees the constraints gone before the functions are back, and
+    the tables, held from their ``DROP`` on, take no write until both are.
+    """
+    for table in TABLES:
+        op.execute(f"ALTER TABLE public.{table} DROP CONSTRAINT {_name(table)}")
     for table in TABLES:
         op.execute(guard(table, BY_COLUMN_THEN_NODE))
         op.execute(filling(table, ""))
-        op.execute(f"ALTER TABLE public.{table} DROP CONSTRAINT {_name(table)}")
 
 
 def _locking_briefly(step: Callable[[], None], tables: Sequence[str], name: str) -> None:
@@ -237,10 +252,9 @@ def upgrade() -> None:
     """Require the revision of every row, validated, then judge a row by it alone."""
     context = op.get_context()
     for table in TABLES:
-        op.execute(filling(table, UNKNOWN))
         posed = {"table": f"public.{table}", "own": _name(table)}
         if not op.get_bind().scalar(sa.text(POSED), posed):
-            _locking_briefly(partial(_pose, table), (table,), "require the revision")
+            _locking_briefly(partial(_require, table), (table,), "require the revision")
         # Leaving the transaction commits the constraint, and gives back its locks.
         with context.autocommit_block():
             _validate(table)
