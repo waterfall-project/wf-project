@@ -1757,6 +1757,9 @@ la mesure a restaurée :
 | auteurs de la réponse | 1 | 1 |
 | total | 46 | 41 |
 
+Sont hors du noyau la première ligne et celle des auteurs, six instructions : avant, le noyau en
+envoie donc 40, et l'écart de deux avec les 42 de l'investigation n'a pas été retrouvé.
+
 Le filtre `states` est dans la requête qui lit les risques (`found_in`) : les risques d'un autre
 état ne sont plus lus, et les lectures propres aux identifiés ne partent plus ; les parts de la
 référence ne se lisent que pour les survenus et les écartés. Sur un projet sans risque survenu, la
