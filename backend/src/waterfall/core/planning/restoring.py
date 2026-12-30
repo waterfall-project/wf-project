@@ -66,7 +66,7 @@ if TYPE_CHECKING:
 # The columns a restoring leaves to the node that bears them, and to its facet.
 NODE_KEPT = frozenset({"project_id", "id", "revision_id", "structure_id", "lineage_id", "kind"})
 NODE_STAMPED = frozenset({"lock_version", "created_at", "created_by", "updated_at", "updated_by"})
-TASK_KEPT = frozenset({"project_id", "node_id", "structure_id", "kind"})
+TASK_KEPT = frozenset({"project_id", "node_id", "revision_id", "structure_id", "kind"})
 # The entries that write the links of a task, and its inscriptions.
 LINK = "link"
 TRACKING = "tracking"

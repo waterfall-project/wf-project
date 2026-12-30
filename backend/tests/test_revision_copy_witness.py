@@ -55,13 +55,14 @@ SAME_YEAR = datetime(2026, 6, 3, 14, 5, tzinfo=UTC)
 NEXT_YEAR = datetime(2027, 1, 11, 9, 0, tzinfo=UTC)
 CENT = Decimal("0.01")
 # What a copy does not take as it is, whatever the year. Of a task, its keys: the node and the
-# structure are the copy's own.
-TASK_OWN = ("node_id", "structure_id")
-# Of a line, its node; its stamps (``created_*``, ``updated_*``), not compared; and what the
-# opening sets by its own rule, proved apart below: the lock version, the budgeted amount, the
-# previous figures.
+# structure are the copy's own, and the revision they are of (US-5760).
+TASK_OWN = ("node_id", "structure_id", "revision_id")
+# Of a line, its node and its revision; its stamps (``created_*``, ``updated_*``), not compared; and
+# what the opening sets by its own rule, proved apart below: the lock version, the budgeted amount,
+# the previous figures.
 LINE_OWN = (
     "node_id",
+    "revision_id",
     "lock_version",
     "created_at",
     "created_by",
