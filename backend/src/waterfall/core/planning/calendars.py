@@ -13,6 +13,10 @@ from typing import TYPE_CHECKING
 
 from waterfall.core.planning.scheduling import Calendar, applicable_calendar
 from waterfall.core.resource_settings.interface import (
+    CalendarFilters,
+    CalendarSort,
+    CalendarWindow,
+    list_calendars,
     read_calendar,
     read_default_calendar,
 )
@@ -50,14 +54,27 @@ def week_of(hours: WeeklyHours) -> Calendar:
 
 
 def default_calendar(session: Session) -> Applicable:
-    """Read the default calendar, in one statement (``read_default_calendar``)."""
+    """Read the default calendar: the first in the order of ``is_default``, for it is single."""
     return named_default_calendar(session)[0]
 
 
 def named_default_calendar(session: Session) -> tuple[Applicable, str]:
     """Read the default calendar and its label, as the report of an import names it (US-2000)."""
-    view = read_default_calendar(session)
+    page = list_calendars(
+        session, CalendarFilters(), CalendarSort("is_default"), CalendarWindow(1, 0)
+    )
+    view = page.calendars[0]
     return Applicable(view.calendar_id, week_of(view.weekly_hours)), view.label
+
+
+def lone_default_calendar(session: Session) -> Applicable:
+    """Read the default calendar in one statement, for the short path of a write (US-5770).
+
+    What ``default_calendar`` gives, without the count of the calendars nor whether an active role
+    works to it, which the list reads with it.
+    """
+    view = read_default_calendar(session)
+    return Applicable(view.calendar_id, week_of(view.weekly_hours))
 
 
 def applicable_of(session: Session, named: Collection[UUID], default: Applicable) -> Applicable:
@@ -89,13 +106,14 @@ def applicable_among(
 
 
 def applicable_calendars(
-    session: Session, named: Mapping[UUID, Collection[UUID]]
+    session: Session, named: Mapping[UUID, Collection[UUID]], default: Applicable | None = None
 ) -> dict[UUID, Applicable]:
     """Give the calendar applicable to each task, from the calendars its facets name (``named``).
 
-    The default and the hours of the calendars named read once; computed once for each set.
+    The default, unless its caller gives it, and the hours of the calendars named read once;
+    computed once for each set.
     """
-    default = default_calendar(session)
+    default = default or default_calendar(session)
     weeks = weeks_of(session, [each for held in named.values() for each in held])
     computed: dict[frozenset[UUID], Applicable] = {}
     found: dict[UUID, Applicable] = {}

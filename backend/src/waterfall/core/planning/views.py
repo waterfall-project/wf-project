@@ -942,48 +942,6 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
         return max((tree.level[each] for each in tree.tasks if tree.is_summary(each)), default=0)
 
 
-class CountedReading[N: NodeColumns, T: TaskColumns](Reading[N, T]):
-    """What the short path of a write derives of the structure it leaves (``Write.count``, US-5770).
-
-    The same views as any write gives, of the nodes written and of their ancestors alone, and
-    nothing read again of what the write holds under the lock of its structure. The links in
-    conflict are those it read there: it writes no link, moves no date, and whatever writes a
-    conflict holds that lock. The inscriptions and the element of the work breakdown are read of
-    the tasks it gives, which are those whose calendar it is handed. The budgeted amounts the
-    physical progress weighs are summed from the figures of the lines, read for the totals, and
-    from the provisions the tree tells, as ``Tally.earnable`` counts them.
-    """
-
-    def __init__(
-        self,
-        session: Session,
-        structure: tuple[Place, datetime, bool],
-        read: tuple[Tree[N, T], Sequence[LinkColumns], frozenset[Conflict]],
-        calendars: dict[UUID, Applicable],
-    ) -> None:
-        """Derive the states and the sums of the tasks, on the conflicts the write read."""
-        tree, links, conflicts = read
-        self._held_conflicts = conflicts
-        super().__init__(session, structure, tree, links, calendars)
-
-    def _told(self) -> Collection[UUID]:
-        """Give the tasks it gives back: those whose calendar the write read."""
-        return self.calendars
-
-    def _stored_conflicts(self) -> frozenset[Conflict]:
-        """Give the links in conflict the write read under the lock of its structure."""
-        return self._held_conflicts
-
-    def earnable(self) -> Mapping[UUID, Decimal]:
-        """Sum the budgeted amounts of the lines each task bears, the provisions left out."""
-        found: dict[UUID, Decimal] = {}
-        for task_id in self.tree.tasks:
-            own = self.tree.own_lines(task_id)
-            if own:
-                found[task_id] = self.totals(own).budgeted
-        return found
-
-
 class RowsReading(Reading[NodeRow, TaskRow]):
     """What a reading that writes nothing derives of a structure read as rows (US-2220).
 

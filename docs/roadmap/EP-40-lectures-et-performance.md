@@ -1885,8 +1885,10 @@ Ce qui est retiré, et ce qui tient la garantie sans lui :
 - *la branche, 1.* L'écriture sait par son verrou que la structure est la principale, qui n'est
   jamais une branche (`NodesWritten.of_main`). Une branche se relit comme avant ;
 - *le calendrier par défaut, 2.* Une instruction au lieu de trois (`read_default_calendar`) : ni le
-  compte des calendriers ni leurs rôles actifs ne servaient. La fonction est partagée : toute
-  lecture du calendrier par défaut par le planning y gagne deux instructions, à valeur égale.
+  compte des calendriers ni leurs rôles actifs ne servaient. Le chemin court seul la prend : les
+  autres écritures et les lectures du planning gardent `default_calendar`, ses trois instructions
+  étant comptées par le test exact de la liste des risques (US-5750). Elles y gagneraient deux
+  instructions à valeur égale, ce qui reste à trancher.
 
 Les inscriptions ne se lisent plus que pour les tâches rendues, et les éléments de l'OTP que si l'une
 d'elles en porte un.
@@ -1912,13 +1914,16 @@ d'US-5380/L2.
   avant le lot (117 ms) ; les 0,26 à 0,62 s de l'investigation n'ont pas été retrouvées. La réponse
   réduite d'une saisie inerte n'a donc pas à être cadrée sur ce chiffre ; US-5380 le confirme ou non.
 - L'écart est petit et reste sous la dispersion des passages, dans le noyau (62 et 64 ms) comme
-  pour l'utilisateur (32 et 65 ms) : seul le compte d'instructions est un gain établi. Le noyau
-  n'avait pas été mesuré le même jour que la mesure de départ, qui donnait 45 ms.
+  pour l'utilisateur (32 et 65 ms) : seul le compte d'instructions est un gain établi. La
+  mesure de départ, prise un autre jour, donnait 45 ms dans le noyau.
 - La p95 à vingt-cinq utilisateurs n'a pas été remesurée (430 ms au départ, pour un double de 500).
 - Une durée, dont le chemin ne change pas, fait 206 puis 240 ms dans le noyau et 250 puis 296 ms
   pour l'utilisateur, sous la dispersion (130 et 99 ms, 224 et 301 ms). Les deux codes alternés sur
   un poste chargé, elle est tantôt plus lente, tantôt plus rapide (quatre paires : 292/336, 422/456,
-  461/432, 429/361 ms), avec 66 instructions au lieu de 70 : aucun ralentissement n'est établi.
+  461/432, 429/361 ms) : aucun ralentissement n'est établi.
+- Ces mesures portent sur `ef89e857c`. La suite du lot n'a rien changé aux instructions d'une saisie
+  inerte ; elle a rendu à la durée les quatre instructions que ce commit lui retirait par le
+  calendrier par défaut (70, comme avant le lot).
 
 **Hors périmètre.** Une saisie qui change une date ou un montant (US-5760). La saisie d'une
 cellule du devis, qui relit quatre à cinq lectures après son écriture : non mesurée par

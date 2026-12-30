@@ -208,6 +208,9 @@ from waterfall.core.planning.interface.nodes import (
     judge_creation as judge_creation,
 )
 from waterfall.core.planning.interface.nodes import (
+    judge_inert_cell as judge_inert_cell,
+)
+from waterfall.core.planning.interface.nodes import (
     list_nodes as list_nodes,
 )
 from waterfall.core.planning.interface.nodes import (
@@ -435,6 +438,7 @@ __all__ = [
     "facets",
     "judge_cell",
     "judge_creation",
+    "judge_inert_cell",
     "label_key",
     "last_task",
     "lines_of_structures",

@@ -43,6 +43,8 @@ from typing import TYPE_CHECKING
 
 from waterfall.core.history import interface as history
 from waterfall.core.history.interface import RecordedChange, Recording, UndoStack
+from waterfall.core.planning.calendars import lone_default_calendar
+from waterfall.core.planning.counted import CountedReading
 from waterfall.core.planning.interface.facets import (
     calendars_of,
     facets,
@@ -57,7 +59,7 @@ from waterfall.core.planning.tree import (
     read_links,
     read_tree,
 )
-from waterfall.core.planning.views import CountedReading, NodeView, Reading, ScheduleView
+from waterfall.core.planning.views import NodeView, Reading, ScheduleView
 from waterfall.core.projects.interface import (
     NO_BACKGROUND_TASK_RUNNING,
     PROJECT_NOT_TERMINAL,
@@ -374,7 +376,9 @@ class Write:
         """Give the structure a write counted leaves, read from the tree it holds."""
         session, place = self.session, self.place
         shown = {each for node_id in self.touched for each in (node_id, *tree.ancestors(node_id))}
-        calendars = calendars_of(session, place.project_id, shown & tree.tasks.keys())
+        given = shown & tree.tasks.keys()
+        default = lone_default_calendar(session)
+        calendars = calendars_of(session, place.project_id, given, default=default)
         structure = (place, self.facts.scheduled_at, self.facts.is_main)
         read = (tree, self.links, self.conflicts)
         reading = CountedReading(session, structure, read, calendars)

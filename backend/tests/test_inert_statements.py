@@ -27,13 +27,13 @@ from test_inert_writes import COLUMNS, listened, read_of, stacked
 from test_witness_projects import PRJ_001
 
 from waterfall.api.nodes import written_in
+from waterfall.core.planning.counted import CountedReading
 from waterfall.core.planning.entries import INERT_TASK_FIELDS
 from waterfall.core.planning.interface import Place, TaskEntry, Writer, update_task_facet
 from waterfall.core.planning.interface.nodes import Ground, judge_cell, judge_inert_cell
 from waterfall.core.planning.snapshotting import taken
 from waterfall.core.planning.tallying import tallies_of
 from waterfall.core.planning.tree import read_conflicts, read_inert, read_link_rows, read_rows
-from waterfall.core.planning.views import CountedReading
 from waterfall.core.resource_settings.interface import (
     CalendarFilters,
     CalendarSort,
