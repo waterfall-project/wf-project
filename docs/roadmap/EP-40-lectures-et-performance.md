@@ -111,7 +111,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   corrigé — l'application vise un écran Full HD au minimum, et `WF-CMP-0010-A` est à réviser
   (#7695) ; la mesure du profil standard reste à 1366 x 900 (décision de l'auteur du 2026-12-29) ;
 - #7693, trois mineurs de la mesure qu'aucune mesure n'a rencontrés : reportés à un EPIC que
-  l'auteur désignera (décision de l'auteur du 2026-12-29).
+  l'auteur désignera (décision de l'auteur du 2026-12-29) ;
+- #7711, la garde des calendriers qui lit les rôles de chaque projet, #7712 et #7713, des lectures
+  de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
+  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
 
 ## Exigences réalisées
 
@@ -1186,6 +1189,11 @@ projet, **afin que** sa durée ne dépende pas du nombre de projets de la platef
   un test le porte.
 - propre à l'US : `_lines_of` et `_line_criteria` (`core/planning/interface/lines.py`) n'écrivent
   qu'une fois les critères des lignes d'une révision (#5747).
+- propre à l'US (#7710, décision de l'auteur du 2026-12-30) : le plan générique de
+  `revision_bears` est lu sur une révision vide ; s'il lit la partition en séquence, la lecture
+  passe par un index, et un test du plan le tient.
+- propre à l'US (#7714, décision de l'auteur du 2026-12-30) : `docs/dev/sql.md` décrit la forme
+  qui tient l'index par l'écriture de la requête, quand l'employer et sa preuve.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
 
 **Notes de réalisation.** Corrigés depuis le constat, à ne pas reprendre : `revision_bears`,
@@ -1660,8 +1668,11 @@ plus vite.
   les seules requêtes de la page, comptées par la mesure de départ d'US-5720, et aucune pour un
   lien que l'utilisateur n'a pas suivi.
 - propre à l'US : il en va de même après un geste de structure, tant qu'il relit la page.
-- propre à l'US : la navigation d'une fonction à l'autre ne s'allonge pas — du planning au devis,
-  0,9 à 1,5 s avec le préchargement, 0,8 à 1,4 s sans, à l'essai.
+- propre à l'US : la navigation d'une fonction à l'autre reste dans la plage de l'essai — du
+  planning au devis, 0,9 à 1,5 s avec le préchargement, 0,8 à 1,4 s sans. À un utilisateur, la
+  mesure après relève 651 ms contre 457 avant, l'écran quitté restant en place jusqu'à la
+  réponse : allongement accepté, que US-5380/L2 relève à un et à vingt-cinq utilisateurs (décision
+  de l'auteur du 2026-12-30).
 - propre à l'US : un test du front porte la règle sur les liens de la coquille, et la mesure
   d'US-5720 le compte des requêtes.
 
@@ -1696,7 +1707,10 @@ tableur.
 - propre à l'US : les cas où la page se relit encore entière sont une liste fermée, que la
   conception arrête ; un geste hors de cette liste que la grille ne sait pas relire seule garde la
   relecture entière et s'écrit au journal du front — l'utilisateur n'en voit rien.
-- propre à l'US : l'indentation reste appliquée sans relecture, comme aujourd'hui.
+- propre à l'US (#7704, décision de l'auteur du 2026-12-30) : l'indentation suit la règle des
+  autres gestes de structure — l'écriture et, au plus, la lecture des nœuds —, l'affichage immédiat
+  des lignes que la réponse rend étant gardé ; la mesure de départ la montre suivie, aujourd'hui,
+  de la relecture de la page entière.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
