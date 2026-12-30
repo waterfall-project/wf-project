@@ -2238,10 +2238,10 @@ Précisions et écarts à la conception :
   session qui modifie ou supprime une ligne d'une révision marquée est refusée (`23001`) ou attend le
   verrou. Une écriture qui ôterait sa révision à une ligne est refusée par la contrainte (`23502`),
   jugée avant la garde ;
-- *un écart à la conception, à confirmer* : la fonction de remplissage change aussi. Une ligne sans
-  révision qui nomme une structure ou un nœud inexistants était refusée par la clé vers `node`
-  (`23503`) ; la contrainte, jugée avant les clés, l'aurait refusée à sa place, sans nom (`23502`), et
-  un test de la 0.4.0 lit ce nom
+- *un écart à la conception* (décision de l'auteur du 2026-12-30, option 1, #7614) : la fonction de
+  remplissage change aussi. Une ligne sans révision qui nomme une structure ou un nœud inexistants
+  était refusée par la clé vers `node` (`23503`) ; la contrainte, jugée avant les clés, l'aurait
+  refusée à sa place, sans nom (`23502`), et un test de la 0.4.0 lit ce nom
   (`test_the_database_refuses_a_row_of_the_planning_that_breaks_a_rule[--fk_task_node_id_node]`).
   La fonction refuse donc elle-même la ligne, avec le code et le nom de cette clé, quand elle ne
   trouve pas où lire la révision. Écartés : donner une révision nulle de convention
@@ -2251,7 +2251,11 @@ Précisions et écarts à la conception :
 - *les verrous des fonctions* : la fonction de remplissage est remplacée après la pose, dans la même
   étape reprise, qu'un refus annule en entier. Son verrou gardé pendant une reprise interbloquait la
   création d'un projet, dont les partitions clonent le déclencheur qui l'appelle. La descente, d'une
-  seule transaction, retire les deux contraintes avant de remplacer une fonction.
+  seule transaction, retire les deux contraintes avant de remplacer une fonction. Les deux gardes
+  sont remplacées, à la fin de la montée, dans une étape reprise qui prend d'abord les deux tables en
+  `SHARE UPDATE EXCLUSIVE`, qui laisse lire et écrire : une création de projet, qui prend ses tables
+  avant toute fonction, attend alors la fin de la migration au lieu de s'interbloquer avec elle
+  (#7768).
 
 Mesuré le 2026-12-30 au tour exclusif du poste, sur la base et dans le PostgreSQL 18 décrits plus
 haut, passée par `0081` à `0083`. Premier passage à la suite de `0083`, second sur une base préparée

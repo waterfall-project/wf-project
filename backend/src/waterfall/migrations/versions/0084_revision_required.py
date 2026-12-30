@@ -32,10 +32,13 @@ given back when one is refused, and asked again after ``LOCK_RETRY_SECONDS``, as
 victim of a deadlock. The function comes after the table, both in the step tried again, so that a
 refusal gives back both: held through a retry, the lock of the function would deadlock the creation
 of a project, whose partitions clone the trigger that calls it. The descent drops both constraints
-before it replaces any function, for the same reason. The validation, out of any transaction, goes
-partition by partition, then marks that of the table: each reads under a lock that lets the writes
-go. Stopped, the migration is run again: a constraint already posed is kept, a partition already
-validated is passed.
+before it replaces any function, for the same reason. The guards are replaced in such a step too,
+which first takes both tables ``SHARE UPDATE EXCLUSIVE``, reads and writes let go: a creation of a
+project takes its tables before any function (``0076``), so it is held back while the step holds
+them, and the step waits for one that has them while holding no function. The validation, out of any
+transaction, goes partition by partition, then marks that of the table: each reads under a lock that
+lets the writes go. Stopped, the migration is run again: a constraint already posed is kept, a
+partition already validated is passed.
 """
 
 import logging
@@ -203,6 +206,13 @@ def _validate(table: str) -> None:
     op.execute(f"ALTER TABLE public.{table} VALIDATE CONSTRAINT {_name(table)}")
 
 
+def _judge_by_column() -> None:
+    """Replace the guards, once no creation of a project can come between their functions."""
+    op.execute("LOCK TABLE ONLY public.estimate_line, public.task IN SHARE UPDATE EXCLUSIVE MODE")
+    for table in TABLES:
+        op.execute(guard(table, BY_COLUMN))
+
+
 def _release() -> None:
     """Let a row without a revision be written, and judge it again by its node.
 
@@ -258,8 +268,7 @@ def upgrade() -> None:
         # Leaving the transaction commits the constraint, and gives back its locks.
         with context.autocommit_block():
             _validate(table)
-    for table in TABLES:
-        op.execute(guard(table, BY_COLUMN))
+    _locking_briefly(_judge_by_column, TABLES, "judge by the column")
 
 
 def downgrade() -> None:

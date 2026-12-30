@@ -47,6 +47,7 @@ from waterfall.platform.database import Base
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from concurrent.futures import Future
 
     from sqlalchemy import Engine
     from sqlalchemy.sql import Executable
@@ -252,6 +253,80 @@ def test_behind_a_long_read_the_requirement_lets_a_project_be_created(
         migrating.result(timeout=60)
     with empty_engine.connect() as connection:
         assert connection.scalar(APPLIED) == REQUIRED
+
+
+# The sessions of the database of the test a lock holds back: they wait for it, or sleep between two
+# tries, as ``create_project_partitions`` does for its tables.
+HELD_BACK = text(
+    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
+    "AND (wait_event_type = 'Lock' OR wait_event = 'PgSleep')"
+)
+
+
+def test_a_project_created_while_the_guards_are_replaced_and_the_migration_both_end(
+    empty_engine: Engine, written: tuple[Branch, Branch]
+) -> None:
+    # [US-5760] « sans tenir un verrou au-delà du délai de verrou de l'API » (#7768) : a creation of
+    # a project begun once the first guard is replaced is held back while the migration replaces the
+    # other one; both end, neither the victim of a deadlock.
+    del written
+    upgrade(empty_engine, KEYED)
+    created: list[Future[None]] = []
+
+    def create() -> None:
+        project = uuid4()
+        with empty_engine.begin() as connection:
+            connection.execute(text("SET LOCAL lock_timeout = '10s'"))
+            connection.execute(insert_project(id=project))
+            connection.execute(select(func.create_project_partitions(project)))
+
+    with ThreadPoolExecutor(1) as pool:
+
+        @event.listens_for(empty_engine, "after_cursor_execute")
+        def meanwhile(_connection: object, _cursor: object, statement: str, *_: object) -> None:
+            replaced = statement.lstrip().startswith("CREATE OR REPLACE FUNCTION task_refuse")
+            if not replaced or created:
+                return
+            created.append(pool.submit(create))
+            deadline = time.monotonic() + 10
+            with empty_engine.connect() as watching:
+                while not watching.scalar(HELD_BACK):
+                    assert time.monotonic() < deadline, "the creation was never held back"
+                    watching.rollback()
+                    time.sleep(0.01)
+
+        upgrade(empty_engine)
+        created[0].result(timeout=60)
+    with empty_engine.connect() as connection:
+        assert connection.scalar(APPLIED) == REQUIRED
+
+
+# The tables of the revision a session holds against every other, reads included.
+HELD_ALONE = text(
+    "SELECT relation::regclass::text FROM pg_locks WHERE granted AND mode = 'AccessExclusiveLock' "
+    "AND database = (SELECT oid FROM pg_database WHERE datname = current_database()) "
+    "AND relation IN ('public.task'::regclass, 'public.estimate_line'::regclass) ORDER BY 1"
+)
+
+
+def test_the_descent_holds_both_tables_before_it_replaces_a_function(
+    empty_engine: Engine, written: tuple[Branch, Branch]
+) -> None:
+    # [US-5760] « Sa descente remet la fonction à deux branches et retire la contrainte » (#7768) :
+    # both constraints are dropped first, so that the lock of a function, which a creation of a
+    # project asks for, is never held while that of a table is awaited.
+    del written
+    upgrade(empty_engine)
+    held: list[list[str]] = []
+
+    @event.listens_for(empty_engine, "before_cursor_execute")
+    def meanwhile(_connection: object, _cursor: object, statement: str, *_: object) -> None:
+        if statement.lstrip().startswith("CREATE OR REPLACE FUNCTION") and not held:
+            with empty_engine.connect() as watching:
+                held.append(list(watching.scalars(HELD_ALONE)))
+
+    downgrade(empty_engine, KEYED)
+    assert held == [["estimate_line", "task"]]
 
 
 def test_the_descent_of_the_requirement_puts_back_the_guard_by_the_node_and_frees_the_column(
