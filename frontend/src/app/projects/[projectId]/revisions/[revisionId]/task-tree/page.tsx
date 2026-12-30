@@ -15,7 +15,6 @@
  * the lineage of each task, which the tree reads too.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { ContextBanner } from "@/components/context/context-banner";
@@ -31,6 +30,7 @@ import {
 } from "@/components/tree/summaries";
 import { TaskTree } from "@/components/tree/task-tree";
 import { TaskTreeExport, type TaskTreeExportProps } from "@/components/tree/task-tree-export";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { type PageSearchParams, searchQuery } from "@/navigation/context";
 import { readAtOf, requestSession } from "@/session/request";
@@ -73,7 +73,7 @@ function Depths({
   return (
     <nav aria-label={t("depths")} className="flex flex-wrap items-center gap-1 text-sm">
       {Array.from({ length: levels }, (_, at) => at + 1).map((level) => (
-        <Link
+        <AppLink
           key={level}
           href={href(level)}
           aria-current={level === depth ? "true" : undefined}
@@ -83,7 +83,7 @@ function Depths({
           })}
         >
           {t("depth", { level })}
-        </Link>
+        </AppLink>
       ))}
     </nav>
   );

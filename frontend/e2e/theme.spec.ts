@@ -207,15 +207,18 @@ test.describe("the two families of screens, in a window of 2560 points", () => {
   });
 
   // A screen of settings reached by a click shows the skeleton of its segment first, held here by
-  // its payload: the skeleton takes the template of the screen — the airy column, not the dense
-  // width of the home it leaves —, and the screen replaces it without a jump (#3269).
+  // its payload — the skeleton prefetched by the test, as no link of the front does (US-5730), so
+  // that it stays on show while the payload is held —: the skeleton takes the template of the
+  // screen — the airy column, not the dense width of the home it leaves —, and the screen replaces
+  // it without a jump (#3269).
   test("lays the skeleton of a screen of settings where the screen comes", async ({ page }) => {
     await page.goto("/");
     await untilHydrated(page);
     const nav = page.getByRole("navigation", { name: "Fonctions" });
-    // The skeleton shows at the click only once the router has prefetched it, with the link. The
-    // router asks first for the tree of the routes (`next-router-segment-prefetch: /_tree`), which
-    // answers well before the segment that holds the skeleton: that one is the prefetch awaited.
+    // The skeleton shows at the click, before the payload, only once the router has prefetched it:
+    // the server would otherwise stream it with the payload, held whole here. The router asks
+    // first for the tree of the routes (`next-router-segment-prefetch: /_tree`), which answers
+    // well before the segment that holds the skeleton: that one is the prefetch awaited.
     const prefetched = page.waitForResponse((response) => {
       const headers = response.request().headers();
       return (
@@ -228,6 +231,13 @@ test.describe("the two families of screens, in a window of 2560 points", () => {
       nav.getByRole("button", { name: "Paramètres applicatifs", exact: true }),
       true,
     );
+    // `window.next.router` is an internal interface of Next, which an upgrade may change.
+    await page.evaluate(() => {
+      const { next } = window as unknown as {
+        readonly next: { readonly router: { readonly prefetch: (address: string) => void } };
+      };
+      next.router.prefetch("/reference/costs");
+    });
     await prefetched;
     await page.waitForLoadState("networkidle");
     const held = await holdRoute(page, "**/reference/costs?**", async (route, released) => {

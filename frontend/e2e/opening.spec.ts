@@ -41,8 +41,8 @@ import { withinBox } from "./scroll";
 // The front is built for production, and compiles nothing on demand (`playwright.config.ts`).
 // Before each series of five openings, one opening is not measured: the server's first load of
 // its modules does not count, and the cache of the browser is warm, as for a user who has opened
-// the application. Each opening starts once the one before is wholly served, its prefetches
-// included — the page has had no request under way for half a second —, which is waited for
+// the application. Each opening starts once the one before is wholly served — the page has had no
+// request under way for half a second —, which is waited for
 // outside the measure; the log writes how many requests were under way as each measured opening
 // started, which must be none. Every opening is set against the second; the log of the run
 // writes the median and the worst, drawn and hydrated, and where the time went by the address,

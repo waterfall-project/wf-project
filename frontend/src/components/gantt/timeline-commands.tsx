@@ -26,7 +26,6 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -52,6 +51,7 @@ import { useSaid } from "@/components/notices/said";
 import { useListReading } from "@/components/reference/list-reading";
 import { Reactivations, useListReport } from "@/components/reference/reactivation";
 import { ReferenceForm, required } from "@/components/reference/reference-form";
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -325,14 +325,14 @@ function Choice({ project, offer, timelines, shown, hrefs }: TimelineChoiceProps
       {listed.length === 0 ? null : (
         <Tabs aria-label={t("choice")}>
           {listed.map((timeline) => (
-            <Link
+            <AppLink
               key={timeline.timeline_id}
               href={hrefs[timeline.timeline_id] ?? ""}
               aria-current={timeline === current ? "true" : undefined}
               className={tabVariants()}
             >
               {timeline.label}
-            </Link>
+            </AppLink>
           ))}
         </Tabs>
       )}

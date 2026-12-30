@@ -28,7 +28,6 @@
 "use client";
 
 import { CircleAlert, CircleCheck, ExternalLink, X } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type MouseEvent, useId, useRef, useState } from "react";
 
@@ -36,6 +35,7 @@ import type { Outcome } from "@/api/problem";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { useScreenName } from "@/components/notices/message-list";
+import { AppLink } from "@/components/ui/app-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 import { DownloadResult } from "./result-download";
@@ -124,7 +124,7 @@ function Follow({
   }
   return (
     <CommandTooltip label={t("tasks.cards.open")} help={t("commands.openEnd.help")}>
-      <Link
+      <AppLink
         href={from.href}
         aria-label={t("tasks.cards.openLabel", { task: name, screen: screenName(from) })}
         className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -136,7 +136,7 @@ function Follow({
       >
         <ExternalLink aria-hidden="true" />
         {t("tasks.cards.open")}
-      </Link>
+      </AppLink>
     </CommandTooltip>
   );
 }

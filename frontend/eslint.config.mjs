@@ -76,9 +76,25 @@ const REDIS_MODULES = ["@redis/client", "redis", "ioredis"];
 const modulePattern = (modules) => `^(${modules.join("|")})(/.*)?$`;
 const SESSION_MODULE = modulePattern([...IDENTITY_MODULES, ...REDIS_MODULES]);
 
+// A link of the front is AppLink (src/components/ui/app-link.tsx), which prefetches nothing:
+// next/link, by any of its paths, is imported there and nowhere else (US-5730). Restrictions of
+// imports replace one another from a block to the next, so every block that sets them builds them
+// with `restrictedImports`, which keeps this one.
+const APP_LINK =
+  "Link with AppLink, src/components/ui/app-link.tsx: next/link prefetches every link in view.";
+const NEXT_LINK = {
+  regex: "^next/(dist/client/(app-dir/)?)?link(\\.js)?$",
+  message: APP_LINK,
+};
+const restrictedImports = (...patterns) => ["error", { patterns: [NEXT_LINK, ...patterns] }];
+
 // A pattern written into an esquery selector: its slashes escaped.
 const inSelector = (pattern) => `/${pattern.replaceAll("/", "\\/")}/`;
 const NETWORK_MODULE = `^(${NETWORK_MODULES.join("|")})(/.*)?$`;
+const NETWORK_IMPORTS = [
+  { regex: NETWORK_MODULE, message: NETWORK },
+  { regex: SESSION_MODULE, message: SESSION_NETWORK },
+];
 
 // no-restricted-imports reads static imports and re-exports only: a dynamic import() of
 // the same modules, by a string or by a template without expressions, is refused by
@@ -300,15 +316,7 @@ export default defineConfig([
         "error",
         ...NETWORK_MEMBERS.map((property) => ({ property, message: NETWORK })),
       ],
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            { regex: NETWORK_MODULE, message: NETWORK },
-            { regex: SESSION_MODULE, message: SESSION_NETWORK },
-          ],
-        },
-      ],
+      "no-restricted-imports": restrictedImports(...NETWORK_IMPORTS),
       "no-restricted-syntax": [
         "error",
         ...NETWORK_SYNTAX,
@@ -347,7 +355,7 @@ export default defineConfig([
     rules: {
       "no-restricted-globals": "off",
       "no-restricted-properties": "off",
-      "no-restricted-imports": "off",
+      "no-restricted-imports": restrictedImports(),
       "no-restricted-syntax": "off",
     },
   },
@@ -357,15 +365,10 @@ export default defineConfig([
     // signs tokens as the realm does.
     files: ["src/session/provider.ts", "src/test/identity-provider.ts"],
     rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            { regex: NETWORK_MODULE, message: NETWORK },
-            { regex: modulePattern(REDIS_MODULES), message: SESSION_NETWORK },
-          ],
-        },
-      ],
+      "no-restricted-imports": restrictedImports(
+        { regex: NETWORK_MODULE, message: NETWORK },
+        { regex: modulePattern(REDIS_MODULES), message: SESSION_NETWORK },
+      ),
     },
   },
   {
@@ -374,15 +377,10 @@ export default defineConfig([
     // the sign-in route, read what it wrote in Redis.
     files: ["src/session/store.ts", "src/session/store.test.ts", "src/app/login/route.test.ts"],
     rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            { regex: NETWORK_MODULE, message: NETWORK },
-            { regex: modulePattern(IDENTITY_MODULES), message: SESSION_NETWORK },
-          ],
-        },
-      ],
+      "no-restricted-imports": restrictedImports(
+        { regex: NETWORK_MODULE, message: NETWORK },
+        { regex: modulePattern(IDENTITY_MODULES), message: SESSION_NETWORK },
+      ),
     },
   },
   {
@@ -435,6 +433,12 @@ export default defineConfig([
     },
   },
   {
+    // The link of the project is where next/link is imported (NEXT_LINK): the one module let
+    // import it, under the network guard as the rest of the front.
+    files: ["src/components/ui/app-link.tsx"],
+    rules: { "no-restricted-imports": ["error", { patterns: NETWORK_IMPORTS }] },
+  },
+  {
     // Tests are named for what they check; a docstring would repeat the name. The text a
     // test renders is its own data — a page in a layout, a label to find —, never shown to
     // a user, and so are the colours it traps: the rules against text and colours written
@@ -457,20 +461,15 @@ export default defineConfig([
     // interface, and the other rules of the guard stay as they are.
     files: ["bench/contract-proxy.ts", "bench/contract-proxy.test.ts"],
     rules: {
-      "no-restricted-imports": [
-        "error",
+      "no-restricted-imports": restrictedImports(
         {
-          patterns: [
-            {
-              regex: modulePattern(
-                NETWORK_MODULES.filter((m) => m !== "node:http" && m !== "node:https"),
-              ),
-              message: NETWORK,
-            },
-            { regex: SESSION_MODULE, message: SESSION_NETWORK },
-          ],
+          regex: modulePattern(
+            NETWORK_MODULES.filter((m) => m !== "node:http" && m !== "node:https"),
+          ),
+          message: NETWORK,
         },
-      ],
+        { regex: SESSION_MODULE, message: SESSION_NETWORK },
+      ),
     },
   },
   {
@@ -489,18 +488,13 @@ export default defineConfig([
     // client of npm, nor the libraries of the session.
     files: ["src/metrics/serve.ts", "src/metrics/serve.test.ts"],
     rules: {
-      "no-restricted-imports": [
-        "error",
+      "no-restricted-imports": restrictedImports(
         {
-          patterns: [
-            {
-              regex: modulePattern(NETWORK_MODULES.filter((m) => m !== "node:http")),
-              message: NETWORK,
-            },
-            { regex: SESSION_MODULE, message: SESSION_NETWORK },
-          ],
+          regex: modulePattern(NETWORK_MODULES.filter((m) => m !== "node:http")),
+          message: NETWORK,
         },
-      ],
+        { regex: SESSION_MODULE, message: SESSION_NETWORK },
+      ),
     },
   },
   {

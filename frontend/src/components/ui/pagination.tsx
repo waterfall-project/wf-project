@@ -3,13 +3,13 @@
 /**
  * The pagination of shadcn/ui, copied into the repository for the list of projects: a
  * navigation, named by its caller from the catalogue, whose links lead to other pages of a list.
- * The links are those of Next, and the words of the previous and next pages are the caller's —
+ * The links are those of the front, and the words of the previous and next pages are the caller's —
  * shadcn writes them in English. What no screen employs, the ellipsis, is not copied.
  */
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import type { ComponentProps } from "react";
 
+import { AppLink } from "./app-link";
 import { buttonVariants } from "./button";
 import { cn } from "./utils";
 
@@ -34,10 +34,10 @@ export function PaginationItem(props: ComponentProps<"li">) {
   return <li data-slot="pagination-item" {...props} />;
 }
 
-/** A link of a pagination: the link of Next, drawn as a button of the charter. */
-export function PaginationLink({ className, ...props }: ComponentProps<typeof Link>) {
+/** A link of a pagination: the link of the front, drawn as a button of the charter. */
+export function PaginationLink({ className, ...props }: ComponentProps<typeof AppLink>) {
   return (
-    <Link
+    <AppLink
       data-slot="pagination-link"
       className={cn(buttonVariants({ variant: "outline", size: "sm" }), className)}
       {...props}
@@ -46,7 +46,7 @@ export function PaginationLink({ className, ...props }: ComponentProps<typeof Li
 }
 
 /** The link to the previous page, its words given by the caller. */
-export function PaginationPrevious({ children, ...props }: ComponentProps<typeof Link>) {
+export function PaginationPrevious({ children, ...props }: ComponentProps<typeof AppLink>) {
   return (
     <PaginationLink {...props}>
       <ChevronLeft aria-hidden="true" />
@@ -56,7 +56,7 @@ export function PaginationPrevious({ children, ...props }: ComponentProps<typeof
 }
 
 /** The link to the next page, its words given by the caller. */
-export function PaginationNext({ children, ...props }: ComponentProps<typeof Link>) {
+export function PaginationNext({ children, ...props }: ComponentProps<typeof AppLink>) {
   return (
     <PaginationLink {...props}>
       {children}

@@ -15,7 +15,6 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, ShieldAlert, X } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -23,6 +22,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { usePendingAddress } from "@/components/grid/pending-address";
+import { AppLink } from "@/components/ui/app-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -81,7 +81,7 @@ function Step({
   }
   return (
     <CommandTooltip label={label} help={to.label}>
-      <Link
+      <AppLink
         href={href}
         onClick={onClick}
         scroll={false}
@@ -89,7 +89,7 @@ function Step({
         className={buttonVariants({ variant: "ghost", size: "icon" })}
       >
         {children}
-      </Link>
+      </AppLink>
     </CommandTooltip>
   );
 }

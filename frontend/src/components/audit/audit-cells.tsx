@@ -16,7 +16,6 @@
 "use client";
 
 import { History } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
@@ -27,6 +26,7 @@ import { AnonymizedName } from "@/components/account/anonymized-name";
 import { ActorAccount } from "@/components/account/avatar-name";
 import { usePendingLink } from "@/components/grid/pending-address";
 import { LocalTime, useLocalTimestamp } from "@/components/local-time";
+import { AppLink } from "@/components/ui/app-link";
 import { formatConjunction } from "@/i18n/format";
 
 import { type AuditObjectKind, correlationHref, historyHref } from "./audit-address";
@@ -316,9 +316,9 @@ export function ObjectCell({
   return href === undefined ? (
     label
   ) : (
-    <Link href={href} tabIndex={-1} className={LINK}>
+    <AppLink href={href} tabIndex={-1} className={LINK}>
       {label}
-    </Link>
+    </AppLink>
   );
 }
 
@@ -344,9 +344,9 @@ export function ProjectCell({
   return href === undefined ? (
     name
   ) : (
-    <Link href={href} tabIndex={-1} className={LINK}>
+    <AppLink href={href} tabIndex={-1} className={LINK}>
       {name}
-    </Link>
+    </AppLink>
   );
 }
 
@@ -361,7 +361,7 @@ export function HistoryCell({ object }: { readonly object: AuditEvent["object"] 
   const { href, onClick } = usePendingLink((query) => historyHref(pathname, query, object));
   const name = useObjectName()(object);
   return (
-    <Link
+    <AppLink
       href={href}
       onClick={onClick}
       scroll={false}
@@ -370,7 +370,7 @@ export function HistoryCell({ object }: { readonly object: AuditEvent["object"] 
       className="flex items-center justify-center text-muted-foreground hover:text-foreground"
     >
       <History aria-hidden="true" className="size-4" />
-    </Link>
+    </AppLink>
   );
 }
 
@@ -385,7 +385,7 @@ export function CorrelationCell({ correlation }: { readonly correlation: string 
     correlationHref(pathname, query, correlation),
   );
   return (
-    <Link
+    <AppLink
       href={href}
       onClick={onClick}
       scroll={false}
@@ -394,6 +394,6 @@ export function CorrelationCell({ correlation }: { readonly correlation: string 
       className={LINK}
     >
       {correlation}
-    </Link>
+    </AppLink>
   );
 }
