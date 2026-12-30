@@ -54,7 +54,8 @@ def marked_revision_has_lines(session: Session, project_id: UUID) -> bool:
     The condition ``revision_has_tasks_and_lines`` of the designation, which the next state names
     as long as no revision marked bears one: a line hangs from a task, so a line is enough. Asked
     of all the marked revisions in one statement, their bases left out: the first line in the
-    order of the index of the revisions of the nodes, under no setting of the planner. An
+    order of the index of the revisions of the nodes, under no setting of the planner, though on a
+    partition never analysed it may sort the lines rather than follow that index. An
     ``EXISTS`` was looked for by reading the partition whole, the plan a connection keeps of the
     statement expecting to meet a line at once. The limit is written in the statement: as a
     parameter, that plan would not know it.

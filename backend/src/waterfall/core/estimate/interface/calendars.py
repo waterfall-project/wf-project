@@ -52,6 +52,13 @@ def _replayed(session: Session) -> dict[UUID, list[UUID]]:
     return found
 
 
+def _touched(change: CalendarChange, calendars: Mapping[UUID, UUID]) -> set[UUID]:
+    """Give the roles the change gives new hours: the one named, or those of ``calendars`` on it."""
+    if change.resource_role_id is not None:
+        return {change.resource_role_id}
+    return {role for role, calendar in calendars.items() if calendar == change.calendar_id}
+
+
 def _roles_changed(
     session: Session, change: CalendarChange, replayed: Mapping[UUID, Collection[UUID]]
 ) -> dict[UUID, frozenset[UUID]]:
@@ -62,7 +69,7 @@ def _roles_changed(
     an own estimate left to its update are read (US-5400). A project that employs none is left out.
     """
     if change.resource_role_id is not None:
-        return dict.fromkeys(replayed, frozenset({change.resource_role_id}))
+        return dict.fromkeys(replayed, frozenset(_touched(change, {})))
     employed: dict[UUID, set[UUID]] = {}
     for project_id, structures in replayed.items():
         held = structure_line_nodes(project_id, structures)
@@ -76,7 +83,7 @@ def _roles_changed(
         )
         employed[project_id] = {role for role in roles if role is not None}
     calendars = role_calendars(session, {role for roles in employed.values() for role in roles})
-    changed = {role for role, calendar in calendars.items() if calendar == change.calendar_id}
+    changed = _touched(change, calendars)
     return {
         project_id: frozenset(roles & changed)
         for project_id, roles in employed.items()
@@ -135,11 +142,7 @@ def _idle_roles(
     calendars = role_calendars(session, {role for role in roles.values() if role is not None})
     weeks = calendar_hours(session, set(calendars.values()))
     given = tuple(change.weekly_hours[day] for day in DAYS)
-    changed = (
-        {change.resource_role_id}
-        if change.resource_role_id is not None
-        else {role for role, calendar in calendars.items() if calendar == change.calendar_id}
-    )
+    changed = _touched(change, calendars)
     idle: set[UUID] = set()
     for task_lines in tasks.values():
         named = {role for line in task_lines if (role := roles.get(line)) is not None}

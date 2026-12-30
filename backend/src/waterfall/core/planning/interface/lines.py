@@ -377,8 +377,9 @@ def line_nodes_of_revisions(project_id: UUID, revision_ids: Collection[UUID]) ->
 
     Its columns ``node_id`` and ``revision_id``: ``revision_line_nodes`` of several revisions at
     once, which a question put to any of them joins to the lines of the estimate. Ordered by
-    ``revision_id`` then ``node_id``, they are read by the index of the revisions of the nodes,
-    which alone gives that order. A base holds nodes of its own revision: those of the whole
+    ``revision_id`` then ``node_id``, they may be read by the index of the revisions of the nodes,
+    which alone gives that order; on a partition never analysed, the planner may sort them
+    instead. A base holds nodes of its own revision: those of the whole
     project are left out.
     """
     return (
