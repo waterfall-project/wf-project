@@ -413,7 +413,13 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   ou perdue (`useReadAnew`, US-2240) ; le retour par l'historique (`return-reading.ts`) ; une
   grille qui se vide ou qui reçoit sa première ligne — l'offre de l'ébauche tient aux commandes de
   la révision — ; un devis propre en retard ; le volet de détail et les autres écrans, hors de
-  l'US. Un geste qui ne déclare rien prend la relecture entière, et une action serveur l'écrit au
+  l'US. S'y ajoutent cinq cas relevés par US-5740/L2 (#7727, décision de l'auteur du 2026-12-30) :
+  les sous-menus « Chronologies » et « Sous-projet » d'une cellule — le premier peut créer une
+  chronologie, que la page liste — ; annuler ou rétablir la date de début ou le libellé d'une
+  structure, que la page montre hors de la grille ; annuler ou rétablir une saisie de risque, dont
+  la réponse ne donne pas la version de la structure ; annuler ou rétablir un changement sur des
+  nœuds que la grille n'a pas montrés, `UndoResult` ne nommant pas la structure écrite ; la
+  structure d'un avenant mise à jour avant de s'écrire. Un geste qui ne déclare rien prend la relecture entière, et une action serveur l'écrit au
   journal du serveur du front (`console.warn`, comme `api/client.ts`) ; l'utilisateur n'en voit
   rien.
 - *La file des gestes.* Un geste demandé pendant qu'une écriture ou une relecture court n'est plus
@@ -1858,7 +1864,8 @@ La liste fermée est déclarée dans `whole-readings.ts` : grille comparée ; le
 perdu ; lecture des nœuds refusée ou perdue ; retour par l'historique ; grille qui se vide ou reçoit
 sa première ligne ; devis propre en retard, mis à jour avant de s'écrire ; autres écrans. Hors de la
 liste, la page se relit entière et l'action serveur `noteUnlistedReading` l'écrit au journal du
-serveur du front. Le code garde là cinq cas que la conception ne nomme pas, à trancher dans #7727 :
+serveur du front. Le code gardait là cinq cas que la conception ne nommait pas, entrés depuis dans la liste (#7727,
+décision de l'auteur du 2026-12-30 ; US-5740/L3 les retire du journal) :
 les sous-menus « Chronologies » et « Sous-projet » ; l'annulation de la date de début ou du libellé
 d'une structure ; celle d'une saisie de risque, dont la réponse ne donne pas de version de
 structure ; celle de nœuds que la grille n'a pas montrés (une ligne masquée par un filtre, ou d'une
