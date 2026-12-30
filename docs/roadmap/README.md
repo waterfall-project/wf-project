@@ -195,7 +195,7 @@ closes. Four rules, which each slice follows:
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | livré | EP-42, EP-43 |
 | [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | livré | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | prêt | EP-44, EP-45 |
-| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | prêt | EP-39 |
+| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | prêt | EP-39, EP-40 |
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections found while writing the user manual | livré | EP-45 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
@@ -465,7 +465,10 @@ EP-27 are delivered, as the rule says (decision of 2026-11-17, at the framing of
 gives it the migration of the risks and the declared interface of `core/risks` (decision of
 2026-11-17, at the framing of EP-11). Sixth: `epic/EP-37` created from `epic/EP-13` without waiting
 for its delivery, everything they share being merged there and its remaining lots writing no file of
-EP-37 (decision of 2026-11-29).
+EP-37 (decision of 2026-11-29). Seventh: `epic/EP-47` created from `epic/EP-40` as soon as
+US-5760/L4 (#7614) is merged, which lays migration `0084` after the authentication reworked by
+US-5750/L2, no remaining lot of EP-40 writing in the accounts, the audit log, the realm or the chart
+(decision of 2026-12-30).
 
 The chain runs on every pull request, towards an epic's branch as towards `main`, and
 none is merged if it fails.

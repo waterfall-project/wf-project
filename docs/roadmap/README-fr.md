@@ -193,7 +193,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Lisibilité des écrans et des graphiques, d'après les essais manuels de mi-décembre | livré | EP-42, EP-43 |
 | [EP-45](EP-45-gestion-des-branches.md) | Gestion des branches : avenants et devis propres des risques | livré | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | Une seule page des coûts : le devis et le reste à engager réunis | prêt | EP-44, EP-45 |
-| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients du contrat et compte technique | prêt | EP-39 |
+| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients du contrat et compte technique | prêt | EP-39, EP-40 |
 | [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections relevées à la rédaction du manuel utilisateur | livré | EP-45 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
@@ -461,7 +461,10 @@ la règle (décision du 2026-11-17, au cadrage d'EP-08). Cinquième : `epic/EP-1
 dès la fusion de son socle, US-2550/L1 (#3822), qui lui donne la migration des risques et l'interface
 déclarée de `core/risks` (décision du 2026-11-17, au cadrage d'EP-11). Sixième : `epic/EP-37` tirée
 d'`epic/EP-13` sans attendre sa livraison, tout ce qu'ils partagent y étant fusionné et ses lots
-restants n'écrivant aucun fichier d'EP-37 (décision du 2026-11-29).
+restants n'écrivant aucun fichier d'EP-37 (décision du 2026-11-29). Septième : `epic/EP-47` tirée
+d'`epic/EP-40` dès la fusion d'US-5760/L4 (#7614), qui pose la migration `0084` après
+l'authentification refondue par US-5750/L2, aucun lot restant d'EP-40 n'écrivant dans les comptes, le
+journal, le royaume ou le chart (décision du 2026-12-30).
 
 La chaîne s'exécute sur toute pull request, vers une branche d'EPIC comme vers `main`, et
 aucune n'est fusionnée si elle échoue.
