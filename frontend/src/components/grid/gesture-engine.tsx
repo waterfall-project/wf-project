@@ -65,6 +65,7 @@ import {
 import { byField } from "./cell-writes";
 import type { RowEntry } from "./entry-row";
 import { refocus } from "./gesture-dialog";
+import type { NodesReading } from "./grid-reading";
 import type { RowsApplied } from "./row-choices";
 import type { DropPlace } from "./row-selection";
 import type { StructureAccount } from "./structure-version";
@@ -165,6 +166,12 @@ export interface GestureWrite<Row, Answer, After = Row> {
    * shows them.
    */
   readonly applies?: (answer: Answer) => RowsApplied<Row>;
+  /**
+   * What is read anew once the write is done (US-5740): `nodes`, the nodes of the grid alone, by
+   * the reading its adapter lends (`GestureAdapter.nodes`), for a write that changes nothing else
+   * its screen shows; none, and the page is read whole.
+   */
+  readonly rereads?: "nodes";
 }
 
 /** What the engine lends an adapter to write and to open its own dialogs. */
@@ -244,6 +251,12 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
    * refusal and a row followed belong to it.
    */
   readonly target: string;
+  /**
+   * How the grid reads its nodes alone, for the writes that ask it (`GestureWrite.rereads`); none —
+   * a work breakdown, an organisation, a grid whose screen does not carry its reading —, and every
+   * write reads the page anew.
+   */
+  readonly nodes?: NodesReading | undefined;
   /**
    * The row the grid follows for what a chain of creations wrote — a node an answer wrote, found by
    * its key alone in the rows read anew — once its dialog closes.
@@ -353,6 +366,11 @@ function followed<Row>(
   return moved?.target === target
     ? { row: moved.row, count: moved.count, settled: !reading }
     : undefined;
+}
+
+/** Whether the grid of an adapter is reading its nodes alone. */
+function readsNodes(adapter: { readonly nodes?: NodesReading | undefined } | undefined): boolean {
+  return adapter?.nodes?.reading === true;
 }
 
 /** Whether a key was pressed in a field being entered, whose keys are its own. */
@@ -486,7 +504,9 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   const t = useTranslations("grid.structure");
   const router = useRouter();
   const held = useHeldCommand();
-  const [reading, refresh] = useTransition();
+  const [refreshing, refresh] = useTransition();
+  // The reading anew that follows a write: the page whole, or the nodes of the grid alone.
+  const reading = refreshing || readsNodes(adapter);
   const [said, say] = useSaid();
   const noticeId = useId();
   const [opened, setOpened] = useState<Opened<Row, G, After, Payload>>();
@@ -495,6 +515,8 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   // A gesture lost once sent: the gestures wait until the screen has been read anew (US-2240).
   const lostReading = useReadAnew(told?.refusal.outcome);
   const [moved, setMoved] = useState<Moved<Row>>();
+  // What the last row of the chain of the dialog open is read anew by, as the dialog closes on it.
+  const [chainRereads, setChainRereads] = useState<"nodes">();
   const openings = useRef(0);
   // The cell that had the focus when a row was written with no dialog: once the grid is read anew
   // without it, the focus goes back to the active cell, not to the page. It is forgotten as soon as
@@ -528,15 +550,25 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   const shown = told?.target === target ? told : undefined;
   /**
    * Read the grid anew, unless it shows another target since: the reading would be that one's, and
-   * the cell to give the focus back to went with the target it was in.
+   * the cell to give the focus back to went with the target it was in. The page whole, unless the
+   * write asks the nodes alone and the grid reads them; `version`, the one the write reached.
    */
-  const readAnewFor = (cell: HTMLElement | undefined) => {
-    if (account.shows(target)) {
-      lost.current = cell;
-      refresh(() => {
-        router.refresh();
-      });
+  const readAnewFor = (
+    cell: HTMLElement | undefined,
+    rereads: "nodes" | undefined,
+    version?: number,
+  ) => {
+    if (!account.shows(target)) {
+      return;
     }
+    lost.current = cell;
+    if (rereads === "nodes" && adapter.nodes !== undefined) {
+      adapter.nodes.read(version);
+      return;
+    }
+    refresh(() => {
+      router.refresh();
+    });
   };
   /** Have the active cell follow a row the reading anew brings, as for the row of a move. */
   const follow = (row: Row) => {
@@ -561,6 +593,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
       setOpened((now) =>
         now !== undefined && now.opening === opening ? { ...now, after: stays } : now,
       );
+      setChainRereads(write.rereads);
     } else if (mine) {
       setOpened(undefined);
       adapter.dismiss?.();
@@ -609,9 +642,11 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
       const mine = opening === undefined || opening === openings.current;
       const chained = settle(outcome, write, opening, mine);
       let anew = false;
+      let version: number | undefined;
       if (outcome.kind === "done") {
         if (write.reached !== undefined) {
-          account.reach(write.reached(outcome.data));
+          version = write.reached(outcome.data);
+          account.reach(version);
         }
         setTold(undefined);
         // The rows the answer wrote take the place of the rows read in the grid that asked it, as
@@ -630,7 +665,8 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         anew = tellRefusal(outcome, write, typed);
       }
       if (outcome.kind === "done" || anew || chained) {
-        readAnewFor(cell);
+        // A refusal that reads anew says the reading stale, or the structure updated: the page.
+        readAnewFor(cell, anew ? undefined : write.rereads, version);
       }
       return outcome.kind === "done";
     });
@@ -643,7 +679,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     // been read anew with it.
     if (opened?.after !== undefined) {
       follow(adapter.rowOf(opened.after));
-      readAnewFor(undefined);
+      readAnewFor(undefined, chainRereads);
     }
     setOpened(undefined);
   };

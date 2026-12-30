@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { EstimateGrid } from "@/components/grid/estimate-grid";
+import { GridReading } from "@/components/grid/grid-reading";
 import { RemainingGrid } from "@/components/grid/remaining-grid";
 import { forgetMessages } from "@/components/notices/message-history";
 import { expectAccessible } from "@/test/axe";
@@ -21,6 +22,7 @@ import {
   intl,
   LINE,
   NO_QUERY,
+  NODES,
   openMenu,
   openSubmenu,
   remainingGrid,
@@ -146,6 +148,42 @@ describe("the submenu « Sous-projet » of a line", () => {
       await screen.findByText("Sous-projet de « Câblage sur site » mis à jour."),
     ).toBeInTheDocument();
     expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the page whole, never the nodes alone, on a screen that carries its reading [US-5740]", async () => {
+    // The nodes are served: read alone, they would not fall back on the page.
+    const client = serve({
+      [LINE]: "estimate_line_subproject_changed",
+      [`GET ${NODES}`]: "nodes_installation",
+    });
+    render(
+      intl(
+        <GridReading>
+          <EstimateGrid
+            page="page-1"
+            nodes={installation}
+            structure={STRUCTURE}
+            structureVersion={1}
+            reference={estimateReference()}
+            editable
+            tasksEditable
+            query={NO_QUERY}
+            filters={{}}
+            preferences={SHOWN}
+          />
+        </GridReading>,
+      ),
+    );
+    const menu = await openSubmenu(WIRING, "Sous-projet");
+    await userEvent.click(
+      within(menu).getByRole("menuitemradio", {
+        name: "PRJ-001/SP-ESS — Essais et mise en service",
+      }),
+    );
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(client.calls.map((call) => call.route)).toEqual([LINE]);
   });
 
   it("takes a line out of its sub-project by « Aucun sous-projet » [WF-PRJ-0050-A]", async () => {

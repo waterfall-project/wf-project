@@ -3002,6 +3002,30 @@ ligne en cause, dont l'étiquette est marquée et décrite par lui ; celui d'une
 (la première tâche d'une grille vide) nomme la tâche tentée. Le succès se dit par `useSaid` et le
 refus par `OutcomeNotice`, tous deux notés dans l'historique des messages.
 
+Ce qui se relit après l'écriture est une stratégie que l'adaptateur déclare (US-5740). Par défaut,
+`router.refresh()` relit la page entière : la décomposition du projet, l'arbre de l'organisation et
+le reste à engager gardent ce défaut. Au planning et au devis, une insertion, un déplacement — par
+les touches, le menu ou la poignée — et une suppression ne relisent que les nœuds : l'écriture le dit
+(`GestureWrite.rereads`), la grille prête sa lecture à l'adaptateur (`GestureAdapter.nodes`), et une
+action serveur (`readPlanningNodes`, `readEstimateNodes`) refait la requête de la page, champs,
+genres, tri, recherche et filtres, écrite une seule fois (`askStructureNodes`, `structure-nodes.ts`).
+Le porteur de lecture (`grid-reading.tsx`) entoure l'en-tête et la grille : la grille montre la
+dernière lecture, et le sous-titre en compte les tâches et les lignes (`StructureSummary`). Chaque
+lecture de la page a une identité (`GridScreen.id`), à laquelle une lecture des nœuds se rattache :
+une page relue remplace les nœuds lus avant elle, et des nœuds arrivés après la page qui a remplacé
+la leur ne se montrent nulle part (défaut n° 1). Une page lue avant l'écriture et montrée après elle
+se reconnaît à la version de sa structure : ses nœuds sont relus aussitôt, une fois. La page se relit
+encore entière quand la grille est comparée à une base, quand la structure est mise à jour avant de
+s'écrire (`isUpdatedFirst`), quand la grille se vide ou reçoit sa première ligne, quand la lecture
+des nœuds est refusée ou perdue, quand le refus d'un geste dit la lecture périmée, quand un geste est
+perdu une fois parti (`useReadAnew`), et par les sous-menus « Chronologies » et « Sous-projet ».
+Restent en relecture entière jusqu'à US-5740/L2 annuler, rétablir et le collage qui crée. Au devis,
+les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la grille servie,
+comme après une saisie (`useAskCards`) ; sur la grille d'un avenant, au planning comme au devis, son
+montant est relu à chaque écriture acceptée (`readAmendmentAmount`). Une commande de l'écran qui
+envoie la version de la structure la prend par `useReadVersion` : celle de la page est en retard d'un
+geste.
+
 Le menu contextuel des cellules offre deux sous-menus de plus (`choice-menu.tsx`, règles pures dans
 `row-choices.ts`, US-0480). « Chronologies » : une case par chronologie du projet (`listTimelines`),
 cochée quand la tâche y est inscrite, et « Suivi temps/temps » pour un jalon ; la tâche l'offre

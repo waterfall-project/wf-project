@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CommandOffer } from "@/components/commands/offer";
+import { GridReading } from "@/components/grid/grid-reading";
 import { PlanningGrid } from "@/components/grid/planning-grid";
 import { forgetMessages } from "@/components/notices/message-history";
 
@@ -14,6 +15,7 @@ import {
   cellAt,
   intl,
   NO_QUERY,
+  NODES,
   STRUCTURE,
   CUSTOMER,
   DETAIL,
@@ -98,6 +100,35 @@ describe("the submenu « Chronologies » of a task", () => {
       await screen.findByText("Chronologies de « Revue de conception » mises à jour."),
     ).toBeInTheDocument();
     expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the page whole, never the nodes alone, on a screen that carries its reading [US-5740]", async () => {
+    // The nodes are served: read alone, they would not fall back on the page.
+    const client = serve({ [TRACKING]: "node_tracked", [`GET ${NODES}`]: "nodes_planning" });
+    render(
+      intl(
+        <GridReading>
+          <PlanningGrid
+            page="page-1"
+            nodes={planning}
+            structure={STRUCTURE}
+            structureVersion={1}
+            filters={{ kinds: ["task"] }}
+            query={NO_QUERY}
+            preferences={undefined}
+            undoable
+            editable
+            timelines={timelines}
+          />
+        </GridReading>,
+      ),
+    );
+    const menu = await openSubmenu(REVIEW, "Chronologies");
+    await userEvent.click(within(menu).getByRole("menuitemcheckbox", { name: "Revue client" }));
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(client.calls.map((call) => call.route)).toEqual([TRACKING]);
   });
 
   it("unchecks a timeline: sends the inscriptions the task keeps, and none when it keeps none [WF-PLA-0060-A]", async () => {

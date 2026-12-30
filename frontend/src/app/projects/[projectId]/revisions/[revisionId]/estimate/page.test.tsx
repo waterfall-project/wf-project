@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { plain, streamUntil, textOfMarkup } from "@/test/page-stream";
 import { estimateGrid } from "@/components/grid/estimate";
+import { readEstimateNodes } from "@/api/actions/nodes";
 import type { EstimateGridProps } from "@/components/grid/estimate-grid";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -472,6 +473,40 @@ describe("the estimate served by the service", () => {
     const page = await estimatePage("me");
     expect(page).not.toContain('role="note"');
     expect(page).not.toContain("Filters, search, sort and pages are ignored");
+  });
+});
+
+describe("the nodes a gesture of the estimate reads alone", () => {
+  it("are not what the grid of an own estimate in arrears reads, told it is updated before it is written, and no other is [US-5740]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures":
+        "structures_own_estimate_late",
+    };
+    await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000206" });
+    expect(grids.estimate.at(-1)?.updatedFirst).toBe(true);
+    await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000204" });
+    expect(grids.estimate.at(-1)?.updatedFirst).toBe(false);
+  });
+
+  it("are asked by the very request of the page, its search, its sort and its filters included [US-5740]", async () => {
+    await estimatePage("me", { search: "Borniers", sort_by: "base_amount", sort_order: "desc" });
+    const given = grids.estimate.at(-1);
+    if (given === undefined) {
+      throw new Error("the page handed no grid");
+    }
+    const anew = await readEstimateNodes(given.structure, {
+      sort: given.query.sort,
+      filters: given.filters,
+    });
+    const [page, alone, ...others] = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route.endsWith("/nodes"));
+    expect(others).toEqual([]);
+    expect(page?.query.get("search")).toBe("Borniers");
+    expect(page?.query.get("sort_by")).toBe("base_amount");
+    expect(alone?.query.toString()).toBe(page?.query.toString());
+    expect(anew).toMatchObject({ kind: "done", data: { nodes: given.nodes } });
   });
 });
 
