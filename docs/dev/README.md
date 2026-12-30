@@ -2997,10 +2997,14 @@ arrive after the page that replaced theirs are shown nowhere (defect no. 1). A p
 write and shown after it is recognised by the version of its structure: its nodes are reloaded at
 once, one time. The page is still reloaded whole when the grid is compared to a base, when the
 structure is updated before it is written (`isUpdatedFirst`), when the grid empties or receives its
-first row, and when the loading of the nodes is refused or lost. In the estimate, the cards of the
-indicators, which the page no longer brings, are asked again once the grid is served, as after an
-entry (`useAskCards`). A command of the screen that sends the version of the structure takes it by
-`useReadVersion`: that of the page is one gesture behind.
+first row, when the loading of the nodes is refused or lost, when the refusal of a gesture says the
+loading stale, when a gesture is lost once sent (`useReadAnew`), and by the submenus « Timelines »
+and « Subproject ». Undo, redo and a paste that creates remain whole reloads until US-5740/L2. In the
+estimate, the cards of the indicators, which the page no longer brings, are asked again once the grid
+is served, as after an entry (`useAskCards`); on the grid of an amendment, in the planning as in the
+estimate, its amount is loaded anew at each write accepted (`readAmendmentAmount`). A command of the
+screen that sends the version of the structure takes it by `useReadVersion`: that of the page is one
+gesture behind.
 
 The context menu of the cells offers two more submenus (`choice-menu.tsx`, pure rules in
 `row-choices.ts`, US-0480). « Timelines »: a box per timeline of the project (`listTimelines`),

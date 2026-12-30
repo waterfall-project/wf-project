@@ -3016,11 +3016,15 @@ une page relue remplace les nœuds lus avant elle, et des nœuds arrivés après
 la leur ne se montrent nulle part (défaut n° 1). Une page lue avant l'écriture et montrée après elle
 se reconnaît à la version de sa structure : ses nœuds sont relus aussitôt, une fois. La page se relit
 encore entière quand la grille est comparée à une base, quand la structure est mise à jour avant de
-s'écrire (`isUpdatedFirst`), quand la grille se vide ou reçoit sa première ligne, et quand la lecture
-des nœuds est refusée ou perdue. Au devis, les cartes des indicateurs, que la page n'apporte plus,
-sont redemandées une fois la grille servie, comme après une saisie (`useAskCards`). Une commande de
-l'écran qui envoie la version de la structure la prend par `useReadVersion` : celle de la page est en
-retard d'un geste.
+s'écrire (`isUpdatedFirst`), quand la grille se vide ou reçoit sa première ligne, quand la lecture
+des nœuds est refusée ou perdue, quand le refus d'un geste dit la lecture périmée, quand un geste est
+perdu une fois parti (`useReadAnew`), et par les sous-menus « Chronologies » et « Sous-projet ».
+Restent en relecture entière jusqu'à US-5740/L2 annuler, rétablir et le collage qui crée. Au devis,
+les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la grille servie,
+comme après une saisie (`useAskCards`) ; sur la grille d'un avenant, au planning comme au devis, son
+montant est relu à chaque écriture acceptée (`readAmendmentAmount`). Une commande de l'écran qui
+envoie la version de la structure la prend par `useReadVersion` : celle de la page est en retard d'un
+geste.
 
 Le menu contextuel des cellules offre deux sous-menus de plus (`choice-menu.tsx`, règles pures dans
 `row-choices.ts`, US-0480). « Chronologies » : une case par chronologie du projet (`listTimelines`),

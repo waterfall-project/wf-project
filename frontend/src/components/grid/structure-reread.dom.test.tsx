@@ -3,11 +3,18 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
+import type { components } from "@/api/generated/schema";
+import { findOffer } from "@/components/commands/offer";
+import { listedStructure } from "@/components/context/structure";
+import type { CardsSource } from "@/components/indicator-cards";
 import { forgetMessages } from "@/components/notices/message-history";
+import { OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
+import { StructureCommands } from "@/components/revisions/structure-commands";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import {
   example,
@@ -20,6 +27,7 @@ import {
 import { menuItemIn } from "@/test/menu";
 import { estimateReference } from "@/test/reference";
 
+import { CardsReading, ReadCardsAnew } from "./cards-reading";
 import { EstimateGrid } from "./estimate-grid";
 import { GridReading, StructureSummary } from "./grid-reading";
 import type { NodeFilters, NodeList, NodeSortColumn } from "./nodes";
@@ -197,7 +205,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("what a gesture of structure reads anew on the planning", () => {
+describe("what a gesture of structure reads anew on the planning of a main structure", () => {
   it.each([
     [
       "an insertion",
@@ -340,7 +348,7 @@ describe("what a gesture of structure reads anew on the estimate", () => {
       () => remove("Raccordement des borniers"),
     ],
   ])(
-    "asks the API the write of %s and the nodes, and counts the tasks and the lines read [US-5740]",
+    "in a grid mounted without the cards of its screen, asks the write of %s and the nodes, and counts the tasks and the lines read [US-5740]",
     async (_, write, answers, gesture) => {
       const client = serve({ ...answers, [NODES]: "nodes_core" });
       render(estimateScreen());
@@ -382,5 +390,173 @@ describe("what a gesture of structure reads anew on the estimate", () => {
     const moved = labelled("Transport exceptionnel");
     expect(moved.dataset.row).not.toBe(before);
     expect(moved).toHaveFocus();
+  });
+});
+
+type CostStructure = components["schemas"]["CostStructure"];
+
+/** The amendment not merged of the example of the structures of a revision. */
+function listedAmendment(): CostStructure {
+  const found = (example("structures") as CostStructure[]).find(
+    (structure) => structure.kind === "amendment" && !structure.is_merged,
+  );
+  if (found === undefined) {
+    throw new Error("structures lists no amendment not merged");
+  }
+  return found;
+}
+
+const AMENDMENT = listedAmendment();
+const AMENDMENT_PATH = { ...STRUCTURE, structure_id: AMENDMENT.structure_id };
+
+const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
+/** What the cards of the estimate are read from: its indicators, the rates lacking, the account. */
+const CARDS = [
+  "GET /projects/{project_id}/estimate-indicators",
+  "GET /projects/{project_id}/estimate-indicators/missing-rates",
+  "GET /me",
+  "GET /reference/settings",
+] as const;
+const CARDS_ANSWERS: FakeAnswers = {
+  [CARDS[0]]: "estimate_indicators",
+  [CARDS[1]]: "missing_rates_none",
+  [CARDS[2]]: "me",
+  [CARDS[3]]: "reference_settings",
+};
+
+/** The grid under what the page of an amendment puts around it: its commands, and its amount. */
+function amendmentScope(grid: ReactNode) {
+  const commands = new Set(
+    AMENDMENT.available_commands.filter((each) => each.is_available).map((each) => each.command),
+  );
+  const revision = {
+    projectId: STRUCTURE.project_id,
+    revisionId: STRUCTURE.revision_id,
+  };
+  return (
+    <TaskTracker>
+      <OwnEstimateScope
+        structure={listedStructure(AMENDMENT)}
+        commands={commands}
+        gated={new Set()}
+        revision={revision}
+        version={AMENDMENT.lock_version}
+        head={
+          <StructureCommands
+            structure={listedStructure(AMENDMENT)}
+            version={AMENDMENT.lock_version}
+            commands={commands}
+            mergeOffer={findOffer([], "merge_structure")}
+            revision={revision}
+          />
+        }
+      >
+        {grid}
+      </OwnEstimateScope>
+    </TaskTracker>
+  );
+}
+
+/** The screen of the estimate with its cards, as the page lays it out. */
+function estimateScreenWithCards(amendment: boolean) {
+  const structure = amendment ? AMENDMENT_PATH : STRUCTURE;
+  const source: CardsSource = {
+    kind: "estimate",
+    projectId: structure.project_id,
+    revisionId: structure.revision_id,
+    scope: null,
+  };
+  const content = Promise.resolve<ReactNode>(<p>cards of the page</p>);
+  const grid = (
+    <EstimateGrid
+      page="page-1"
+      nodes={estimate}
+      structure={structure}
+      structureVersion={1}
+      reference={estimateReference()}
+      editable
+      tasksEditable
+      query={NO_QUERY}
+      filters={{}}
+      preferences={undefined}
+      differential={amendment}
+    />
+  );
+  return (
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <GridReading>
+        <CardsReading>
+          <Suspense fallback={null}>
+            <ReadCardsAnew content={content} source={source} />
+          </Suspense>
+          {amendment ? amendmentScope(grid) : grid}
+        </CardsReading>
+      </GridReading>
+    </NextIntlClientProvider>
+  );
+}
+
+describe("all that a gesture of structure asks the API, on the screen as the page mounts it", () => {
+  it.each([
+    ["the estimate", false, [NODES, ...CARDS]],
+    ["the estimate of an amendment, its amount too", true, [NODES, ...CARDS, STRUCTURES]],
+  ])(
+    "asks, on %s, the write, the nodes and what the cards are read from [US-5740]",
+    async (_, amendment, reads) => {
+      const client = serve({
+        ...CARDS_ANSWERS,
+        [DELETE]: "node_deleted",
+        [NODES]: "nodes_core",
+        [STRUCTURES]: "structures",
+      });
+      await act(async () => {
+        render(estimateScreenWithCards(amendment));
+        await Promise.resolve();
+      });
+      expect(client.calls).toEqual([]);
+      await remove("Raccordement des borniers");
+      await waitFor(() => {
+        expect(routes(client)).toHaveLength(reads.length + 1);
+      });
+      const [write, ...others] = routes(client);
+      expect(write).toBe(DELETE);
+      expect(others.toSorted()).toEqual(reads.toSorted());
+      expect(router.refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it("asks, on the planning of an amendment, the write, the nodes and its amount [US-5740]", async () => {
+    const client = serve({
+      [DELETE]: "node_deleted",
+      [NODES]: "nodes_planning",
+      [STRUCTURES]: "structures",
+    });
+    render(
+      shown(
+        null,
+        amendmentScope(
+          <PlanningGrid
+            page="page-1"
+            nodes={planning}
+            structure={AMENDMENT_PATH}
+            structureVersion={1}
+            filters={{ kinds: ["task"] }}
+            query={NO_QUERY}
+            preferences={undefined}
+            differential
+            undoable
+            editable
+          />,
+        ),
+      ),
+    );
+    await remove("Revue de conception");
+    await waitFor(() => {
+      expect(routes(client)).toHaveLength(3);
+    });
+    const [write, ...others] = routes(client);
+    expect(write).toBe(DELETE);
+    expect(others.toSorted()).toEqual([NODES, STRUCTURES].toSorted());
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 });

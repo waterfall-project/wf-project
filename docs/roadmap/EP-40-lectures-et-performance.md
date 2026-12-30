@@ -1814,8 +1814,13 @@ et « Sous-projet ». La liste fermée et le journal d'un geste hors liste sont 
 
 Au devis, un geste redemande en plus les cartes des indicateurs, une fois les lignes montrées, comme
 après une saisie (US-3920) : elles changent avec lui et la page ne les apporte plus. Leur lecture
-porte les indicateurs, les taux manquants et le compte, au-delà de la lettre du premier critère. La
-mesure ne joue ces gestes qu'au planning : au devis, ni requêtes ni durée ne sont mesurées.
+porte les indicateurs, les taux manquants, le compte et les réglages du référentiel (la devise). Sur
+la grille d'un avenant, au devis comme au planning, chaque écriture acceptée fait aussi relire son
+montant par la liste des structures (`readAmendmentAmount`, US-4940), pendant que les nœuds se
+lisent ; cette lecture partait déjà avant le lot, à côté de la relecture de la page. Ces lectures
+vont au-delà de la lettre du premier critère, qui n'est pas modifié. La mesure ne joue ces gestes
+qu'au planning de la structure principale : au devis et sur un avenant, ni requêtes ni durée ne sont
+mesurées.
 
 Mesure (`make measure MEASURE_SET=standard MEASURE_USERS=1`, DA.2511-c01, un utilisateur, cinq
 passes, 2026-12-30), avant au commit `1301a9ab4`, après au commit `05fda9696` ; durées en ms, la
