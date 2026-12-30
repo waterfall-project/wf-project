@@ -488,23 +488,28 @@ def revisions_bearing(
 
     A base is none of those structures (US-3050). One statement for them all, which probes each
     revision for one node and stops there: what it reads of a revision that bears the kind does not
-    grow with its content, while one that does not is read whole, no index naming a kind. The
-    revision comes from an ``unnest``, of which the planner knows no value: ordered by node, the
-    probe is answered by the index of the revisions, where reading the partition in sequence would
-    ask a sort of all it retains; no setting, so no statement besides. The bases left out are those
-    of the project, not those of each row's revision, which would correlate the exclusion and run it
-    for every node.
+    grow with its content, while one that does not is read whole, no index naming a kind. Each probe
+    must be answered by the index of the revisions, whatever the statistics of the partition know,
+    with no setting, so no statement besides (planned_with adds three for each setting). Hence the
+    revision bounded on both sides rather than equalled, and the order by revision then node, which
+    that index alone gives: equalled, the revision is a constant, the order comes down to the node,
+    which other keys of the table give too, and they read the nodes of the whole project. Hence also
+    the kind compared through an expression: left bare, a partition never analysed is read by the
+    key of ``(project_id, id, kind)``, every node of the kind, then sorted. The bases left out are
+    those of the project, not those of each row's revision, which would correlate the exclusion and
+    run it for every node.
     """
     asked = unnested("asked", {"revision_id": list(revision_ids)})
     probe = (
         select(true().label("held"))
         .where(
             Node.project_id == project_id,
-            Node.revision_id == asked.c.revision_id,
-            Node.kind == kind,
+            Node.revision_id.between(asked.c.revision_id, asked.c.revision_id),
+            # No index answers an expression.
+            Node.kind.concat("") == kind,
             not_a_base(Node.structure_id, project_id),
         )
-        .order_by(Node.id)
+        .order_by(Node.revision_id, Node.id)
         .limit(1)
         .lateral()
     )

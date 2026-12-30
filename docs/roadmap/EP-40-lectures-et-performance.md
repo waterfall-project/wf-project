@@ -1216,24 +1216,37 @@ que soit le nombre des révisions. `test_revisions_list_statements.py` tient le 
 révisions de mêmes contenus ; le code d'avant y envoyait 44 et 82 instructions.
 
 Quelles révisions portent un genre de nœud, et quelles structures principales une tâche, se
-demandent par un sondage d'un nœud par ligne demandée (`unnest`, `JOIN LATERAL … ORDER BY … LIMIT
-1`). La première forme du lot, un `SELECT DISTINCT`, lisait tous les nœuds du genre. L'ordre
-demandé suit l'index, et le lui fait prendre sans réglage : la même requête sous `planned_with`
-ajoutait neuf instructions par sondage, et le Kanban passait de 40 à 67. Plans lus par
-`EXPLAIN (ANALYZE, BUFFERS)` sur un projet fabriqué pour cela, 24 révisions et 230 000 nœuds, dont
-une révision vide et deux sans ligne de devis :
+demandent par un sondage d'un nœud par ligne demandée (`unnest`, `JOIN LATERAL … LIMIT 1`). La
+première forme du lot, un `SELECT DISTINCT`, lisait tous les nœuds du genre. Chaque sondage tient à
+son index par la façon dont il est écrit, sans réglage : la même requête sous `planned_with`
+ajoutait neuf instructions par sondage, et le Kanban passait de 40 à 67. Celui des structures
+demande l'ordre de l'index des structures. Celui des révisions borne la révision des deux côtés au
+lieu de l'égaler, ordonne par révision puis nœud, et compare le genre par une expression. Égalée, la
+révision est une constante, l'ordre se réduit au nœud, et une partition analysée à une seule
+révision, ou jamais, se lit par la clé `(project_id, id, kind)`, les nœuds de tout le projet. Le
+genre laissé nu, une partition jamais analysée se lit par cette même clé même avec la révision
+bornée. L'ordre ne change aucun des plans relevés : il garde qu'une lecture en séquence aurait à
+trier tout ce qu'elle retient.
 
-| « Quelles révisions portent… » | des tâches | des lignes |
-|---|---|---|
-| `SELECT DISTINCT` (parcours séquentiel parallèle) | 20,1 ms | 16,8 ms |
-| sondage sans ordre (parcours séquentiel par révision) | 214 ms | 225 ms |
-| sondage ordonné (index des révisions) | 0,2 ms | 2,8 ms |
+Plans lus par `EXPLAIN (ANALYZE, BUFFERS)` sur un projet fabriqué pour cela, 24 révisions et
+230 000 nœuds, dont une révision vide et deux sans ligne de devis, la partition dans trois états :
+jamais analysée, analysée quand elle ne portait qu'une révision, analysée avec les 24. Chaque case
+donne la durée pour les tâches puis pour les lignes :
 
-Les structures qui ont une tâche se lisent sur le même projet en 0,2 ms et 95 pages, par l'index des
-structures. L'ancien `EXISTS` d'une révision qui porte le genre lisait 3 pages en moins de 0,03 ms.
-Le sondage lit en entier une révision qui ne porte pas le genre demandé, faute d'index qui le
-nomme : c'est le temps des lignes. `test_revision_facts_plans.py` tient l'index emprunté et les
-lignes lues, et échoue quand l'`ORDER BY` est retiré.
+| « Quelles révisions portent… » | jamais | à une révision | à 24 |
+|---|---|---|---|
+| `SELECT DISTINCT` | 33 et 27 ms | 15 et 16 ms | 16 et 14 ms |
+| sondage sans ordre, révision égalée | 136 et 134 ms | 135 et 153 ms | 140 et 170 ms |
+| sondage ordonné par nœud, révision égalée | 146 et 148 ms | 137 et 136 ms | 0,2 et 1,5 ms |
+| sondage retenu (index des révisions) | 0,1 et 1,8 ms | 0,1 et 2,0 ms | 0,1 et 1,7 ms |
+
+Le sondage retenu lit 97 pages pour les tâches et 625 pour les lignes dans les trois états. Les
+structures qui ont une tâche se lisent sur le même projet en 0,1 ms et 95 pages, par l'index des
+structures, dans les trois états. L'ancien `EXISTS` d'une révision qui porte le genre lisait 4 à
+6 pages en moins de 0,03 ms. Le sondage lit en entier une révision qui ne porte pas le genre
+demandé, faute d'index qui le nomme : c'est le temps des lignes. `test_revision_facts_plans.py`
+tient, dans les trois états, l'index emprunté et les lignes lues ; il échoue quand la révision est
+égalée ou le genre laissé nu.
 
 Mesure avant et après, `make measure-core MEASURE_SET=standard ONLY=page`, le 2026-12-30, sur le
 jeu du profil standard restauré à chaque fois : la requête entière dans le processus, sur les 24
