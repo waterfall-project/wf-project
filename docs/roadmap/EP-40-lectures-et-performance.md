@@ -116,7 +116,11 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
   reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
 - ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
-  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
+  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- #7762, une cellule validée pendant que le plan d'une duplication se lit part avant elle, et
+  « Annuler » défait alors la duplication — limite connue, « Rétablir » la rend —, et #7763, les
+  totaux d'une vue filtrée en retard quand le filtre change pendant l'écriture d'une cellule, non
+  reproduit : reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
 
 ## Exigences réalisées
 
@@ -426,7 +430,9 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   refusé (`busy`) : il entre dans une file, dans l'ordre. À son tour, il se résout sur les
   lignes alors montrées, par l'identifiant du nœud où il a été demandé ; si ce nœud n'y est plus,
   il est abandonné avec le message d'un geste perdu, et la file continue. Un geste à dialogue
-  ouvre le sien à son tour. Chaque geste est relu avant le suivant.
+  ouvre le sien à son tour. Chaque geste est relu avant le suivant. Un annuler ou un rétablir en
+  attente est abandonné, avec un avis, quand l'écriture qu'il vise n'a rien écrit ou que son sort
+  est inconnu ; un geste frappé deux fois est fait deux fois (décision de l'auteur du 2026-12-30).
 - *Fichiers* : `components/grid/gesture-engine.tsx`, `structure-gestures.tsx`, `undo-run.ts`,
   `planning-grid.tsx`, `estimate-grid.tsx`, `grid-reading.tsx` (neuf),
   `frontend/src/api/actions/nodes.ts`, `app/projects/[projectId]/revisions/[revisionId]/`
@@ -1805,6 +1811,10 @@ tableur.
 - propre à l'US (#7719, décision de l'auteur du 2026-12-30) : « Abandonner l'avenant » envoie la
   version que la grille a atteinte après une saisie, un collage ou une description, et un test
   saisit une cellule puis abandonne sans 412.
+- propre à l'US (#7760 et #7761, décision de l'auteur du 2026-12-30) : un geste de la file
+  n'enregistre pas une valeur en cours de frappe — une duplication écrite ne déplace pas la
+  cellule active tant qu'une saisie est ouverte, et la file n'ouvre pas de dialogue tant que la
+  description du volet de détail a le focus ; un test DOM tient chacun des deux cas.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
@@ -2122,7 +2132,9 @@ sans attendre chaque saisie.
   de son nœud ; un test tient qu'une ligne qui en nomme une autre est refusée.
 - propre à l'US : la copie et la suppression d'une structure sont mesurées avant et après les
   clés et le déclencheur ; si l'une s'allonge de plus de 15 %, le lot s'arrête et pose la
-  question.
+  question. La suppression s'allonge de 17,9 % à l'abandon d'un avenant et de 19,3 % à celui d'une
+  révision, sur le témoin : l'écart est accepté (#7583, décision de l'auteur du 2026-12-30), le
+  geste étant rare et la clé portant le critère qui précède.
 - propre à l'US : sur le projet des cibles, la saisie d'une durée qui redate le plan fait 350 ms
   au plus dans le noyau à la médiane, contre 500 à 600 ms, et 600 ms pour l'utilisateur, contre
   0,5 à 1,1 s.
