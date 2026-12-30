@@ -5,10 +5,10 @@
 ``listRevisions`` asks of all its revisions at once which bear a kind of node, and which main
 structures have a task. Each statement probes each row for one node: what it reads does not grow
 with the content of the revisions. The rows come from an ``unnest``, of which the planner knows no
-value, so the statements are held to their indexes (``planned_with``; sql.md, « Une égalité
-paramétrée sur toutes les partitions »). The partition is analysed before the revision asked is
-written, so that its sample misses it; the statement the service sends is played again under
-``EXPLAIN (ANALYZE)``, on its connection and under its settings, and the rows it read are counted.
+value (sql.md, « Une égalité paramétrée sur toutes les partitions »): the order each probe asks is
+what gives it to its index. The partition is analysed before the revision asked is written, so that
+its sample misses it; the statement the service sends is played again under ``EXPLAIN (ANALYZE)``,
+on its connection, and the rows it read are counted.
 """
 
 import json

@@ -37,7 +37,7 @@ from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.tree import LINE, TASK
 from waterfall.core.planning.writing import Writer, writing
 from waterfall.core.revisions.interface import provision_written
-from waterfall.platform.database import BY_THE_INDEX, planned_with, unnested
+from waterfall.platform.database import unnested
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
@@ -83,8 +83,8 @@ def structures_with_task(
 
     What the declaration of a risk asks of the main structure of a revision (WF-RIS-0010,
     ``createRisk``): as ``first_task`` judges it, in one statement for them all, whichever tasks
-    the other structures of the revision bear. Each structure is probed for one task, held to the
-    index of the structures (``BY_THE_INDEX``), however many tasks it bears.
+    the other structures of the revision bear. Each structure is probed for one task, however many
+    it bears: ordered as the index of the structures, the probe is answered by it, with no setting.
     """
     asked = unnested("asked", {"structure_id": list(structure_ids)})
     probe = (
@@ -95,14 +95,13 @@ def structures_with_task(
             Node.kind == TASK,
             Node.parent_id.is_(None),
         )
+        .order_by(Node.structure_id, Node.parent_id, Node.kind, Node.rank)
         .limit(1)
         .lateral()
     )
-    with planned_with(session, BY_THE_INDEX):
-        with_one = session.scalars(
-            select(asked.c.structure_id).select_from(asked).join(probe, true())
-        )
-        return frozenset(with_one)
+    return frozenset(
+        session.scalars(select(asked.c.structure_id).select_from(asked).join(probe, true()))
+    )
 
 
 def task_of(

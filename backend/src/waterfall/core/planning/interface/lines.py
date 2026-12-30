@@ -72,7 +72,7 @@ from waterfall.core.planning.tallying import provision_lines
 from waterfall.core.planning.tree import LINE, TASK, read_tree
 from waterfall.core.planning.writing import writing
 from waterfall.core.revisions.interface import holds_its_lineages, in_no_base, not_a_base
-from waterfall.platform.database import BY_THE_INDEX, among, planned_with, unnested
+from waterfall.platform.database import among, unnested
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -488,9 +488,10 @@ def revisions_bearing(
 
     A base is none of those structures (US-3050). One statement for them all, which probes each
     revision for one node and stops there: what it reads of a revision that bears the kind does not
-    grow with its content, while one that does not is read whole, no index naming a kind. Held to
-    the index of the revisions (``BY_THE_INDEX``): the revision comes from an ``unnest``, of which
-    the planner knows no value. The bases left out are those of the project, not those of each
+    grow with its content, while one that does not is read whole, no index naming a kind. The
+    revision comes from an ``unnest``, of which the planner knows no value: ordered by node, the
+    probe is answered by the index of the revisions, where reading the partition in sequence would
+    ask a sort of all it retains; no setting, so no statement besides. The bases left out are those of the project, not those of each
     row's revision, which would correlate the exclusion and run it for every node.
     """
     asked = unnested("asked", {"revision_id": list(revision_ids)})
@@ -502,14 +503,13 @@ def revisions_bearing(
             Node.kind == kind,
             not_a_base(Node.structure_id, project_id),
         )
+        .order_by(Node.id)
         .limit(1)
         .lateral()
     )
-    with planned_with(session, BY_THE_INDEX):
-        bearing_one = session.scalars(
-            select(asked.c.revision_id).select_from(asked).join(probe, true())
-        )
-        return frozenset(bearing_one)
+    return frozenset(
+        session.scalars(select(asked.c.revision_id).select_from(asked).join(probe, true()))
+    )
 
 
 def revisions_with_tasks(
