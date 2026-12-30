@@ -24,9 +24,9 @@ corrigent avant de se lancer dans l'optimisation et dans la recette. Il ne dépe
 ce qu'il touche est dans `main`.
 
 Livré dans `main` le 2026-12-27 par #7621 (`02005793a`) : cinquante-quatre lots, dont cinquante-trois
-fusionnés et un clos sans code, et vingt-trois US sur vingt-quatre finies. US-5600 reste « en
-cours » jusqu'à la vérification de la machine de démonstration, qui ne se fait qu'après la
-publication. La version reste 0.4.0 : la v0.4.1 porte EP-40, EP-41, EP-47 et cet EPIC.
+fusionnés et un clos sans code, et les vingt-quatre US finies. US-5600 est passée « fini » le
+2026-12-30 sur décision de l'auteur : la machine de démonstration n'est pas redéployée avant la
+v0.4.1, et sa vérification se fera à ce déploiement. La version reste 0.4.0 : la v0.4.1 porte EP-40, EP-41, EP-47 et cet EPIC.
 
 ## Ce qui en fait partie
 
@@ -1010,7 +1010,7 @@ au même essai : les deux US touchent `tools/src/wftools/chartupgrade.py` et ses
 
 ## US-5600 — Un visiteur qui arrive en IPv6 est vu sous son adresse
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — #7414, #7448
 - **opérations** : aucune
 - **issue** : #7431
