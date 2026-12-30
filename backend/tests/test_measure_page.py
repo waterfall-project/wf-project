@@ -25,6 +25,7 @@ from waterfall.core.access_roles.interface import (
     effective_permissions,
     predefined_roles,
 )
+from waterfall.core.users.interface import read_account
 from waterfall.platform.audit import Act
 from waterfall.platform.cache import IndicatorsCache
 from waterfall.platform.correlation import correlation_id_from
@@ -88,6 +89,7 @@ def test_each_read_of_the_planning_and_of_the_estimate_says_its_statements(
     manager = locate(witness).manager_id
     with witness.transaction() as session:
         held = effective_permissions(session, manager)
+        assert read_account(session, manager).first_signed_in_at is None
 
     measured = _measured(witness, cache, 2)
 
@@ -96,6 +98,13 @@ def test_each_read_of_the_planning_and_of_the_estimate_says_its_statements(
     with witness.transaction() as session:
         assert effective_permissions(session, manager) == ()
     assert any("held no role" in note for note in measured.notes)
+    # Never signed in before the passage: its sign-in is noted before the walk, so that the first
+    # reading writes nothing and opens no transaction for it (US-5750).
+    with witness.transaction() as session:
+        assert read_account(session, manager).first_signed_in_at is not None
+    first = next(row for row in measured.rows if row["read"] == "getMe")
+    assert first["first_statements"] == first["statements"]
+    assert first["transactions"] == 3
     assert _reads(measured, "shell") == [
         "getMe",
         "getReferenceSettings",

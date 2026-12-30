@@ -75,8 +75,9 @@ class RequiresByNature(RequiresProject):
 
     ``permissions`` those of a differential, and of any structure that is not an own estimate;
     ``own_estimate`` those of the own estimate of a risk. The kind of a structure never changes:
-    it is read in the transaction of the guard, before the parameters are validated, as the project
-    is. A path whose identifiers cannot name a structure is judged as a differential's.
+    it is read before the parameters are validated, in a transaction of its own; the project and
+    the caller's quality on it are read with the account (``Standings``). A path whose identifiers
+    cannot name a structure is judged as a differential's.
     """
 
     __slots__ = ("own_estimate",)

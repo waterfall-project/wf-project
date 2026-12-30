@@ -15,12 +15,14 @@ The account is the manager of the project measured. One that holds no role, as t
 witness, is given for the passage the two roles ``make measure`` gives its users — project manager
 and manager —, withdrawn after. Its token is not validated — there is no
 Keycloak here (``_Tokens``) —, but its account, its permissions and its quality on the project are
-read by the guards of the service themselves, and so is the maintenance, at each request.
+read by the guards of the service themselves, and so is the maintenance, at each request. Its first
+sign-in is noted before the walk, so that no reading carries that write.
 
 A first pass plays each distinct request once, in the order of the pages (``first_ms``,
 ``first_statements``), then ``runs`` passes play them all again (``ms``, ``statements``): a first
 reading is never mixed with a warm one. A request both pages make is played once, and its figures
-are those of both rows. Every route asked is a reading: nothing is written but what a reading keeps.
+are those of both rows. Every route asked is a reading: beyond that sign-in and the roles given and
+withdrawn, nothing is written but what a reading keeps.
 
 After the pages, a route of the measure alone (``GUARDS``) is played as they are: what a reading
 of a project declares — its caller, its permissions, its quality on the project, its transaction —,
@@ -55,7 +57,7 @@ from waterfall.core.access_roles.interface import (
     predefined_roles,
     set_access_roles,
 )
-from waterfall.core.users.interface import read_account
+from waterfall.core.users.interface import note_first_sign_in, read_account
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 from waterfall.platform.keycloak import Bearer
@@ -105,7 +107,7 @@ GUARDS = "/projects/{project_id}/measured-guards"
 _FIRST_NOTE = (
     "first_ms and first_statements are the first reading of the request in this process, the "
     "shell then the planning then the estimate; ms (median) and statements (most) are those of "
-    "the warm ones, as many as the runs"
+    "the warm ones, as many as the runs; transactions are those of the first reading"
 )
 _SHARED_NOTE = (
     "a request both pages make is played once, its figures repeated; the current revision is not "
@@ -539,6 +541,8 @@ def measure_page(
     """Measure each read of the planning and estimate pages of the project: time, statements."""
     with database.transaction() as session:
         subject = read_account(session, target.manager_id).subject
+        # Else the first reading of an account never signed in carries the write of its sign-in.
+        note_first_sign_in(session, target.manager_id, utc_now())
     queue = TaskQueue.connect(_NO_QUEUE, timeout=1)
     app = create_app(_application(database, _Tokens(subject), queue, cache))
     _guarded(app)

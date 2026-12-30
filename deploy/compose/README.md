@@ -989,8 +989,9 @@ Quatre n'est donc pas un plafond : à vingt-cinq utilisateurs, huit divisent par
 devis. À un seul utilisateur, huit ne changent rien que la
 dispersion des passes ne contienne. Un hôte qui a huit cœurs pour l'API et la mémoire peut monter à
 huit ; il relève alors la limite de mémoire de l'API, calculée pour quatre, à 16 Gio (« La mémoire
-de l'API et du worker »), et PostgreSQL passe à 320 connexions. Au-delà de huit, et à huit sur un
-hôte de moins de 32 cœurs, rien n'a été mesuré : on monte d'un cran à la fois, en rejouant la mesure.
+de l'API et du worker »), et PostgreSQL passe à 320 connexions. La mesure est prise sur 32 cœurs :
+sur un hôte qui en a moins, huit cœurs compris, c'est une extrapolation non mesurée, à rejouer sur
+l'hôte. Au-delà de huit, rien n'a été mesuré : on monte d'un cran à la fois, en rejouant la mesure.
 
 Une requête ne tient pas sa connexion sans borne (US-5080) : chaque session des requêtes de l'API
 attend un verrou dix secondes au plus (`WATERFALL_DATABASE_LOCK_TIMEOUT`), exécute une instruction

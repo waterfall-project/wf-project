@@ -184,11 +184,12 @@ def test_a_request_without_a_token_reads_the_maintenance_alone(
 def test_the_maintenance_refuses_before_anything_is_read_of_the_caller(
     served: ContractClient, stage: Scene
 ) -> None:
+    # A token that is valid, of an account that may read: the maintenance comes before both.
     queue, _ = nowhere()
     maintenance = Maintenance.of(Database(stage.owner), queue)
     maintenance.hold(Restoring(uuid4(), {}, None, "maintenance", 1))
     try:
-        refusal, read = _refused(served, stage, {}, post=False)
+        refusal, read = _refused(served, stage, stage.manager.headers, post=False)
     finally:
         maintenance.lift()
     assert refusal == (503, "COMPONENT_UNAVAILABLE", {"component": "database"})
@@ -291,6 +292,11 @@ def test_a_person_admitted_by_the_request_is_judged_as_any_other(
     monkeypatch.setattr(KeycloakAdmin, "read_account", read_account)
     path = f"{PROJECTS}/{stage.project['project_id']}/subprojects"
     headers = bearer(realm.token(subject, KEY))
-    for _ in range(2):
+    with transactions(stage.database.engine) as opened:
         answer = served.get(path, headers=headers)
-        assert (answer.status_code, answer.json()["code"]) == (404, "NOT_FOUND")
+    assert (answer.status_code, answer.json()["code"]) == (404, "NOT_FOUND")
+    # The guards read themselves, each in its transaction: her permissions, then her quality.
+    read = [set[str]().union(*(tables_of(each) for each in sent)) for sent in opened]
+    assert read[-2:] == [PERMISSIONS, QUALITY]
+    answer = served.get(path, headers=headers)
+    assert (answer.status_code, answer.json()["code"]) == (404, "NOT_FOUND")
