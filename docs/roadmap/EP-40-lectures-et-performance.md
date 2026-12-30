@@ -2220,8 +2220,8 @@ Précisions et écarts à la conception :
 
   Le second déclencheur ne coûte donc rien à une insertion, ni la condition du premier ; le
   remplissage ajoute 0,43 s, soit 39 %, à celle des lignes. L'ouverture entière de la révision par
-  le code (`create_revision`, qui laisse aujourd'hui la colonne au déclencheur, pour les tâches comme
-  pour les lignes) fait 4,90 s à la médiane, de 4,67 à 5,09 s, dont 1,83 s pour l'insertion des
+  le code (`create_revision`, qui, au moment de cette mesure, avant US-5760/L2, laissait la colonne
+  au déclencheur, pour les tâches comme pour les lignes) fait 4,90 s à la médiane, de 4,67 à 5,09 s, dont 1,83 s pour l'insertion des
   lignes, lectures comprises. Ces durées ne se comparent pas aux premières, prises poste partagé ;
   ni l'avant de l'US ni la suppression d'une structure ne sont mesurés ici (US-5760/L2) ;
 - l'attente d'un verrou est de 1,5 s dans `0082` et `0083`, au-delà de `deadlock_timeout` (une
@@ -2268,7 +2268,7 @@ l'US. La copie reste sous le seuil à la médiane. Mesuré le 2026-12-30 sur le 
 | Opération sur PRJ-001 | Avant : médiane (étendue) | Après : médiane (étendue) | Écart |
 | --- | --- | --- | --- |
 | copie d'une structure, à l'ouverture d'un avenant | 0,517 (0,507 à 0,573) | 0,592 (0,585 à 0,602) | +14,6 % |
-| ouverture d'une révision, la copie de toutes ses structures | 2,700 (2,646 à 2,969) | 3,005 (2,927 à 3,225) | +11,3 % |
+| ouverture d'une révision, la copie de toutes ses structures | 2,700 (2,646 à 2,969) | 3,005 (2,927 à 3,226) | +11,3 % |
 | suppression d'une structure, à l'abandon d'un avenant | 0,953 (0,820 à 0,966) | 1,123 (0,995 à 1,159) | **+17,9 %** |
 | suppression de toutes les structures, à l'abandon d'une révision | 5,400 (5,343 à 5,477) | 6,440 (6,381 à 6,513) | **+19,3 %** |
 
