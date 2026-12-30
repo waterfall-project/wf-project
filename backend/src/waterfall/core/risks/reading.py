@@ -222,7 +222,7 @@ def _shares(
     session: Session, project_id: UUID, reference_id: UUID | None, risk_ids: Collection[UUID]
 ) -> dict[UUID, Decimal]:
     """Give the provision each risk held in the reference revision (H-03), in one statement."""
-    if reference_id is None:
+    if reference_id is None or not risk_ids:
         return {}
     rows = session.execute(
         select(RiskReferenceShare.risk_id, RiskReferenceShare.provision_amount).where(
@@ -317,14 +317,19 @@ def _earlier(
 
     The product of the evaluation of the preceding marked revision where the risk was identified;
     none where it held none or was not identified there. A revision read that no marked revision
-    precedes is absent: its risks have no trend. One statement for each revision read.
+    precedes is absent: its risks have no trend. Only an identified risk has a trend
+    (``trend_of``): the others are not read, nor is a revision read that holds none identified
+    (US-5750). One statement for each revision read that does.
     """
     earlier: dict[UUID, dict[UUID, Decimal | None]] = {}
-    for revision_id in {each.evaluation.revision_id for each in founds}:
+    identified = [each for each in founds if each.evaluation.state == IDENTIFIED]
+    for revision_id in {each.evaluation.revision_id for each in identified}:
         before = preceding_marked(marked, revision_id)
         if before is None:
             continue
-        risk_ids = {each.risk.id for each in founds if each.evaluation.revision_id == revision_id}
+        risk_ids = {
+            each.risk.id for each in identified if each.evaluation.revision_id == revision_id
+        }
         rows = session.scalars(
             select(RiskEvaluation).where(
                 RiskEvaluation.project_id == project_id,
@@ -419,6 +424,10 @@ def read_context(
 ) -> ReadContext:
     """Read once what the description of the risks given shares, a fixed number of statements.
 
+    What only the risks of a state have, the shares of those that left the identified state, the
+    own estimates and the trend of the identified, is read for those alone, and not at all when the
+    risks given hold none (US-5750).
+
     The quality of ``viewer`` on the project is part of it: the occurrence is reserved to the
     project managers (WF-ADM-0100). ``trended`` also reads the products of the marked revision
     before each revision read, which only the trend of the register and of the detail uses: the
@@ -427,6 +436,7 @@ def read_context(
     facts = project_facts(session, project_id)
     marked = marked_revisions_at(session, project_id)
     risk_ids = [each.risk.id for each in founds]
+    left = [each.risk.id for each in founds if each.evaluation.state != IDENTIFIED]
     evaluations = [each.evaluation for each in founds]
     revisions = {each.revision_id for each in evaluations}
     categories = {each.provision_cost_category_id for each in evaluations}
@@ -455,7 +465,7 @@ def read_context(
         # share of an identified risk is not read here, its provision is its severity weighted. A
         # correction holds as well: the reference it replaces carried that value from the one
         # before it, which is the one ``write_shares`` carries it from again.
-        shares=_shares(session, project_id, facts.reference_revision_id, risk_ids),
+        shares=_shares(session, project_id, facts.reference_revision_id, left),
         categories=category_labels(session, categories),
         subprojects=subproject_labels(session, project_id, subprojects),
         tasks=bearing_of(session, project_id, lines),
