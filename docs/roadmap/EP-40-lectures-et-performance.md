@@ -2075,25 +2075,31 @@ marquée cite (31,3) et quels la révision en cours porte (43,3). Leurs cinq ins
 41 792 lignes ; la base en prenait de l'ordre de 11 ms, le reste était leur rapatriement, le renvoi
 de leurs identifiants et leur tri en Python.
 
-La base ne rend plus que les sous-projets portés, une existence par sous-projet, une instruction
-pour chacune des deux questions :
+La base ne rend plus que les sous-projets portés, une instruction pour chacune des deux questions :
 
-- *Cité* : la révision se juge sur la ligne (`estimate_line.revision_id`, US-5760/L1, remplie sur
-  les 9 848 lignes du projet), bases comprises. L'index des sous-projets y mène ; au pire se lisent
-  les lignes de la révision en cours qui portent le sous-projet, et une de plus.
-- *Estimé* : les lignes de la révision en cours, hors bases, s'atteignent par ses nœuds. Par l'index
-  des sous-projets, un sous-projet que seules les révisions marquées portent aurait fait lire ses
-  lignes de toutes les révisions. Un sous-projet que rien ne porte est écarté d'abord, par l'index ;
-  un sous-projet cité et non estimé fait parcourir la révision en cours entière (392 lignes, 0,5 ms
-  d'exécution sur ce projet).
-- *Le plan* tient à l'index sans réglage, le sous-projet étant à la fois égalé et borné. Borné et
-  ordonné, la forme de `revisions_bearing`, une partition jamais analysée se lisait par toutes les
-  lignes du sous-projet : le test l'a montré.
+- *Cité* : une existence par sous-projet. La révision se juge sur la ligne
+  (`estimate_line.revision_id`, US-5760/L1, remplie sur les 9 848 lignes du projet), bases
+  comprises. L'index des sous-projets y mène ; des lignes du sous-projet se lisent au pire celles de
+  la révision en cours, et une de plus.
+- *Estimé* : les lignes de la révision en cours, hors bases, s'atteignent par ses nœuds, **en un seul
+  parcours pour tous les sous-projets**. Par l'index des sous-projets, un sous-projet que seules les
+  révisions marquées portent aurait fait lire ses lignes de toutes les révisions ; un parcours par
+  sous-projet lisait la révision en cours autant de fois qu'il y a de sous-projets cités et non
+  estimés (8 000 nœuds pour 40 sur 200 lignes, constat de la revue). Quand aucune ligne ne porte
+  aucun des sous-projets demandés, rien n'est parcouru : la condition, qui ne nomme aucune ligne du
+  parcours, est jugée une fois.
+- *Le plan* tient à l'index sans réglage, le sous-projet étant à la fois égalé et borné. Égalé seul,
+  une partition analysée se lit en séquence ; borné seul, une partition jamais analysée fait lister
+  en plus toute la clé primaire. La révision d'un nœud est bornée elle aussi.
 
-`test_subproject_guard_plans.py` compte les lignes lues à 12 et à 24 révisions marquées, la
-partition jamais analysée, analysée à une révision, ou avant la révision en cours : même compte.
-L'ancien code y lit 5 200 lignes de devis, puis 10 000. Les lignes que nomme un refus se lisent
-comme avant (`subproject_estimate_lines`), à la seule suppression.
+`test_subproject_guard_plans.py` compte les lignes et les nœuds lus, la partition jamais analysée,
+analysée à une révision, avant ou après la révision en cours, chaque instruction planifiée avec ses
+valeurs puis par son plan générique : autant de lignes à 24 révisions marquées qu'à 12, et un seul
+parcours de la révision en cours pour 40 sous-projets cités et non estimés. **Un état n'est pas
+tenu** : par le plan générique, une partition jamais analysée lit les nœuds de toutes les révisions,
+une fois. `line_nodes_of_revisions` (`core/planning`, que ce lot ne touche pas) nomme les révisions
+par un tableau, dont ce plan attend plusieurs, et il prend l'index des natures. Les lignes que nomme
+un refus se lisent comme avant (`subproject_estimate_lines`), à la seule suppression.
 
 `make measure-core MEASURE_SET=standard ONLY=page RUNS=20`, le jeu restauré à chaque fois, poste en
 exclusif, un passage de chaque côté le 2026-12-30 ; avant `2650f75f6`, après `6702389ac` :

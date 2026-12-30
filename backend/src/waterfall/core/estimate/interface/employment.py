@@ -42,7 +42,7 @@ from waterfall.core.planning.interface import (
 )
 from waterfall.core.projects.interface import EstimatedLine, project_facts
 from waterfall.core.revisions.interface import structure_facts
-from waterfall.platform.database import BY_THE_INDEX, planned_with, unnested
+from waterfall.platform.database import BY_THE_INDEX, among, planned_with, unnested
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -102,12 +102,11 @@ def _borne(project_id: UUID, asked: TableValuedAlias, *judged: ColumnElement[boo
     To join to the subprojects asked: the database looks for one line of each, and gives none of
     them. The index of the subprojects must answer, whatever the statistics of the partition know,
     with no setting (``planned_with`` would add statements). The subproject is therefore equalled
-    and bounded on both sides, which says the same twice: the planner counts each condition as if
-    it kept fewer lines, and takes the index that finds them. Equalled alone, it may expect to meet
-    a line at once in the whole partition, read to its end for a subproject no line bears (sql.md);
-    bounded alone, it reads and sorts every line of the subproject in a partition never analysed.
-    The limit is written in the statement: as a parameter, the plan a connection keeps would not
-    know it.
+    and bounded on both sides, and each condition is needed in a state of the partition. Equalled
+    alone, once analysed, the planner reads it in sequence, to its end for a subproject no line
+    bears (sql.md). Bounded alone, never analysed, it lists the whole primary key besides, one
+    entry for each line of every revision. The limit is written in the statement: as a parameter,
+    the plan a connection keeps would not know it.
     """
     return (
         select(true().label("held"))
@@ -130,8 +129,9 @@ def subproject_is_cited(
     Every revision of the project but its current one is marked: an abandoned one keeps no line.
     The base a merged differential keeps in the revision its merge marked counts with it: a row of
     a marked revision is never written, and its line holds the key of the subproject (US-3050).
-    A line bears its revision, which the statement judges: it reads at most, of a subproject, its
-    lines of the current revision and one more, however many revisions are marked (US-5750, #7724).
+    A line bears its revision, which the statement judges: of the lines of a subproject it reads at
+    most those of the current revision and one more, however many revisions are marked (US-5750,
+    #7724). A plan by a bitmap of the index lists all the entries of the subproject first.
     """
     current = project_facts(session, project_id).current_revision_id
     asked = unnested("asked", {"subproject_id": list(subproject_ids)})
@@ -147,17 +147,25 @@ def subproject_is_estimated(
     """Give, of the subprojects of a project given, those a line of its current revision bears.
 
     Those of the bases of its differentials left out, as ``subproject_estimate_lines`` leaves them.
-    Without the lines, which stay in the database: a subproject no line bears is answered by the
-    index, and the lines of the current revision are walked for any other, up to the first that
-    bears it. They are reached by the nodes of that revision, not by the subproject: its lines
-    would be those of every revision, read whole for a subproject the marked ones alone bear
-    (US-5750, #7724). The line of each node is read behind a limit, which keeps the planner from
-    turning the walk round.
+    Without the lines, which stay in the database. One walk of the lines of the current revision
+    answers for all the subprojects at once: what it reads does not grow with their number. They are
+    reached by the nodes of that revision, not by the subproject: its lines would be those of every
+    revision, read whole for a subproject the marked ones alone bear (US-5750, #7724). The line of
+    each node is read behind a limit, which keeps the planner from turning the walk round. Where no
+    line at all bears any subproject asked, nothing is walked: that condition names no row of the
+    walk, so the database judges it once, before reading any.
+
+    The revision of a node is bounded on both sides besides being named. One state is not held: the
+    generic plan of a partition never analysed reads the nodes of every revision, once, by their
+    kind. ``line_nodes_of_revisions`` names the revisions as an array, of which that plan expects
+    several, and no condition added here turns it to the index of the revisions.
     """
     current = project_facts(session, project_id).current_revision_id
     if current is None:
         return frozenset()
-    asked = unnested("asked", {"subproject_id": list(subproject_ids)})
+    named = list(subproject_ids)
+    asked = unnested("asked", {"subproject_id": named})
+    carried = select(true()).select_from(asked).join(_borne(project_id, asked), true())
     held = line_nodes_of_revisions(project_id, [current])
     line = (
         select(EstimateLine.subproject_id)
@@ -165,22 +173,18 @@ def subproject_is_estimated(
         .limit(literal_column("1"))
         .lateral()
     )
-    estimated = (
-        select(true().label("held"))
+    found = session.scalars(
+        select(line.c.subproject_id)
+        .distinct()
         .select_from(held)
-        .join(line, line.c.subproject_id == asked.c.subproject_id)
-        .order_by(held.c.revision_id, held.c.node_id)
-        .limit(literal_column("1"))
-        .lateral()
-    )
-    return frozenset(
-        session.scalars(
-            select(asked.c.subproject_id)
-            .select_from(asked)
-            .join(_borne(project_id, asked), true())
-            .join(estimated, true())
+        .join(line, true())
+        .where(
+            carried.exists(),
+            held.c.revision_id.between(current, current),
+            among(line.c.subproject_id, named),
         )
     )
+    return frozenset(each for each in found if each is not None)
 
 
 def _current_bearing(
