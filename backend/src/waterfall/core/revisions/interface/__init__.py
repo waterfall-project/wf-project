@@ -14,8 +14,9 @@ importing theirs: ``register_copy`` the copy of a revision opened from a marked 
 tasks and their links, EP-07 the lines and the rates, EP-08 the structures it adds),
 ``register_copy_end`` what acts on the copy whole, after them (the redating of the copy, US-4060),
 ``register_tasks_and_lines`` the questions the designation asks, the tasks (EP-06) and the lines
-(EP-07), ``register_marking`` what a module keeps of a revision being marked (EP-07, the images
-and the rates), ``register_indicators`` the indicators kept at the marking (EP-10),
+(EP-07), of several revisions at once (US-5400),
+``register_marking`` what a module keeps of a revision being marked (EP-07, the images and the
+rates), ``register_indicators`` the indicators kept at the marking (EP-10),
 ``register_designation`` what follows the designation of a reference (EP-07, the budgeted amounts),
 ``register_merge`` the part of the planning and of the estimate in the merge of an amendment
 (EP-08), and ``register_merge_end`` what is judged once all the parts are given (US-2560/L1),
@@ -247,6 +248,8 @@ from waterfall.core.revisions.interface.reference import (
     register_main_task_question,
     register_tasks_and_lines,
     revision_has_tasks_and_lines,
+    revisions_with_main_task,
+    revisions_with_tasks_and_lines,
 )
 
 # ``revisions`` (US-0960; the partitions, US-0910/L1): the revisions of a project.
@@ -518,6 +521,8 @@ __all__ = [
     "revision_structures",
     "revision_version_names",
     "revisions_present",
+    "revisions_with_main_task",
+    "revisions_with_tasks_and_lines",
     "run_marking",
     "run_merge",
     "run_opening",

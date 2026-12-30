@@ -6,7 +6,7 @@
 answer checked against the contract. A revision is marked by the transaction of the worker
 (``mark_revision``); that it bears tasks and lines, which EP-06 and EP-07 answer, is put by a task
 and a line under it written around the service before its marking, which the planning and the
-estimate answer (``revision_has_tasks``, ``revision_has_lines``, US-1490/L3).
+estimate answer (``revisions_with_tasks``, ``revisions_with_lines``, US-1490/L3).
 """
 
 from concurrent.futures import ThreadPoolExecutor

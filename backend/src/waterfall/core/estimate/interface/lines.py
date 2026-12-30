@@ -6,8 +6,8 @@
 planning — its revision judged, its entry of the history, the lock of its structure (409
 ``task_not_completed`` on the main structure under a completed task, #1767) — and prices it again
 in its transaction (``updateEstimateLine``, US-1490/L3); EP-09 extends it for the remaining to
-commit (``setLineRemaining``). ``revision_has_lines`` answers the designation of a reference,
-whether a revision bears a line (``register_tasks_and_lines``, ``lines``, WF-CYC-0030);
+commit (``setLineRemaining``). ``revisions_with_lines`` answers the designation of a reference,
+which revisions bear a line (``register_tasks_and_lines``, ``lines``, WF-CYC-0030);
 ``load_lines`` writes the lines of a revision of the witness at the identifiers and the instant it
 imposes (US-1570); ``create_declared_line`` the line a risk is declared with, under a task of its
 own estimate, as a line of the grid is created and outside the history (US-4990).
@@ -22,11 +22,12 @@ from waterfall.core.planning.interface import (
     NodeCreation,
     Writer,
     create_line_node,
-    revision_bears,
+    revisions_bearing,
     write_facet,
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -78,9 +79,11 @@ def create_declared_line(
     return create_line_node(session, place, creation, unrecorded).nodes[0].node_id
 
 
-def revision_has_lines(session: Session, project_id: UUID, revision_id: UUID) -> bool:
-    """Tell whether a revision bears a line of estimate (WF-CYC-0030)."""
-    return revision_bears(session, project_id, revision_id, LINE)
+def revisions_with_lines(
+    session: Session, project_id: UUID, revision_ids: Collection[UUID]
+) -> frozenset[UUID]:
+    """Give, of revisions of a project, those that bear a line of estimate (WF-CYC-0030)."""
+    return revisions_bearing(session, project_id, revision_ids, LINE)
 
 
 def load_lines(

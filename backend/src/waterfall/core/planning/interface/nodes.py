@@ -3,7 +3,7 @@
 """The nodes of a structure: the tree read and written, what the revisions ask of it.
 
 The planning registers, at the import of its interface, the question the designation of the
-reference asks of its tasks (``revision_has_tasks``, WF-CYC-0030); the copy of the nodes of a
+reference asks of its tasks (``revisions_with_tasks``, WF-CYC-0030); the copy of the nodes of a
 revision opened from a marked one is ``copying``'s (US-2240/L2). The reading and the writes of
 the tree — ``listNodes``, ``createNode``, ``updateTaskFacet``, ``getComputedValueDependencies``,
 ``resolveRowNumber`` — are US-1380/L2's, the deletion, the move and the attachment to the work
@@ -46,7 +46,7 @@ from waterfall.core.planning.entries import (
     judged_creation,
 )
 from waterfall.core.planning.interface.facets import calendar_of, facets
-from waterfall.core.planning.interface.lines import create_line_node, revision_bears
+from waterfall.core.planning.interface.lines import create_line_node
 from waterfall.core.planning.reading import retained_reading, structure_totals
 from waterfall.core.planning.scheduling import Move, WorkInstant
 from waterfall.core.planning.shaping import (
@@ -204,14 +204,6 @@ class Dependencies:
     field: str
     depends_on: tuple[str, ...]
     rows: tuple[DependencyRow, ...]
-
-
-def revision_has_tasks(session: Session, project_id: UUID, revision_id: UUID) -> bool:
-    """Tell whether a revision bears a task: the planning's part of a designation (WF-CYC-0030).
-
-    A task of the base of a differential is not one the revision bears (US-3050).
-    """
-    return revision_bears(session, project_id, revision_id, TASK)
 
 
 def _columns(row: Node | Task | TaskLink) -> dict[str, object]:

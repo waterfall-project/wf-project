@@ -134,8 +134,8 @@ REGISTERED = {
         f"{PLANNING}.copying.copy_nodes",
     ],
     "revisions.copy_end": [f"{PLANNING}.reference.redate_copy"],
-    "revisions.main_task": [f"{PLANNING}.borne_lines.structures_have_task"],
-    "revisions.tasks_and_lines": [f"tasks:{PLANNING}.nodes.revision_has_tasks"],
+    "revisions.main_task": [f"{PLANNING}.borne_lines.structures_with_task"],
+    "revisions.tasks_and_lines": [f"tasks:{PLANNING}.lines.revisions_with_tasks"],
     "resource_settings.idle_task_guard": [f"{PLANNING}.reference.tasks_left_idle"],
     "resource_settings.recalculation": [f"{PLANNING}.reference.reschedule_current_structures"],
     "projects.attachments": [
@@ -215,7 +215,7 @@ FACTS = (
 # US-1490/L4, the marking, the designation and the rates written with US-1500/L2.
 REGISTERED_BY_EP07 = {
     "planning.facets": [f"estimate_line:FacetHooks({', '.join(LINE_HOOKS)})"],
-    "revisions.tasks_and_lines": [f"lines:{ESTIMATE}.lines.revision_has_lines"],
+    "revisions.tasks_and_lines": [f"lines:{ESTIMATE}.lines.revisions_with_lines"],
     "revisions.rate_update": [f"{CORE}.keeping.rate_update_offered"],
     CLOSING: [f"content:{CORE}.keeping.close_rates"],
     "resource_settings.idle_task_guard": [f"{ESTIMATE}.calendars.idle_tasks_for_role_calendar"],

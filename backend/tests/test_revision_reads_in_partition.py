@@ -63,7 +63,7 @@ from waterfall.core.estimate.interface import (
     kept_reference,
     marked_revision_has_lines,
     rate_update_proposal,
-    revision_has_lines,
+    revisions_with_lines,
     roles_employed,
 )
 from waterfall.core.planning.interface import (
@@ -76,9 +76,9 @@ from waterfall.core.planning.interface import (
     node_revisions,
     node_rows,
     opening_main_with_tasks,
-    revision_bears,
-    revision_has_tasks,
     revision_lines,
+    revisions_bearing,
+    revisions_with_tasks,
 )
 from waterfall.core.planning.reading import list_records, read_structure
 from waterfall.core.planning.tables import Node
@@ -480,9 +480,9 @@ def test_the_plans_of_the_real_readings_of_a_revision_read_the_partition_of_thei
         "the lines of a revision": lambda each: (
             lines_of_revision(each, project_id, offer),
             revision_lines(each, project_id, offer, bases=True),
-            revision_bears(each, project_id, offer, "task"),
-            revision_has_tasks(each, project_id, offer),
-            revision_has_lines(each, project_id, offer),
+            revisions_bearing(each, project_id, [offer, amendment], "task"),
+            revisions_with_tasks(each, project_id, [offer, amendment]),
+            revisions_with_lines(each, project_id, [offer, amendment]),
         ),
         "the nodes of a revision": lambda each: (
             node_rows(each, project_id, [design, milestone]),
