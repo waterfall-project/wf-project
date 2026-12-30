@@ -611,7 +611,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     busy: busyOf(commands, readingCells),
     turns,
     locale,
-    moveTo: keyboard.moveTo,
+    keyboard,
     entry: entry !== undefined,
   });
   const runs = useRunCommands({

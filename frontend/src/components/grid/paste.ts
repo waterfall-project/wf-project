@@ -443,8 +443,14 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
   readonly turns?: PasteTurns<Row> | undefined;
   /** The language of the user, which the rows duplicated are told in (`copiedBlock`). */
   readonly locale: Locale;
-  /** Make a cell the active one and focus it: the copy a duplication wrote, once shown. */
-  readonly moveTo: (at: CellPosition) => void;
+  /**
+   * The keyboard of the grid: the cell entered, if any; and how a cell is made the active one and
+   * focused, the copy a duplication wrote once shown.
+   */
+  readonly keyboard: {
+    readonly draft: object | undefined;
+    readonly moveTo: (at: CellPosition) => void;
+  };
   /**
    * Whether the grid ends with its empty row (US-4450): a block pasted from it is pasted in
    * inserting under the last row shown, whatever it comes from.
@@ -461,14 +467,20 @@ export interface CopyAt {
 }
 
 /**
+ * Whether an entry is open, which nothing a paste opens or focuses may take (US-5740): the cell
+ * entered is the grid's own, the only one a grid with no queue has; the empty row and the
+ * description hold the queue.
+ */
+function entryOpen(draft: object | undefined, queue: GestureQueue | undefined): boolean {
+  return draft !== undefined || queue?.entering === true;
+}
+
+/**
  * The paste whose preview shows: none for a duplication, confirmed with no preview; one refused in
  * part, its preview waits for the entry opened meanwhile, whose focus it would take (US-5740).
  */
-function previewed(
-  pasting: Pasting | undefined,
-  queue: GestureQueue | undefined,
-): Pasting | undefined {
-  return pasting?.duplicating === true || queue?.entering === true ? undefined : pasting;
+function previewed(pasting: Pasting | undefined, entering: boolean): Pasting | undefined {
+  return pasting?.duplicating === true || entering ? undefined : pasting;
 }
 
 /** Paste a block into a grid: read it, show its plan, apply it once confirmed, or abandon it. */
@@ -486,7 +498,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   busy = false,
   turns,
   locale,
-  moveTo,
+  keyboard: { draft, moveTo },
   entry = false,
 }: GridPasteOptions<Row, Sort, Totals>) {
   const [pasting, setPasting] = useState<Pasting>();
@@ -494,6 +506,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   // A paste lost once sent: the grid is read anew, and takes no other until it is back (US-2240).
   const reading = useReadAnew(outcome);
   const queue = turns?.queue;
+  const entering = entryOpen(draft, queue);
   // The rows the grid has, those folded away among them.
   const all = answered ?? rows;
   useHold(queue, pasting !== undefined || reading);
@@ -527,7 +540,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const page = rows.map(config.rowKey).join();
     if (row >= 0) {
       copied.current = undefined;
-      if (queue?.entering !== true) {
+      if (!entering) {
         moveTo({ row, column: copy.column });
       }
     } else if (copy.shown === undefined) {
@@ -844,7 +857,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       paste === undefined
         ? undefined
         : ({ unavailable: refused || !clipboardReadable(), paste: fromMenu } satisfies MenuPaste),
-    pasting: previewed(pasting, queue),
+    pasting: previewed(pasting, entering),
     /** Whether the paste shown waits for another write of the grid before it may be applied. */
     waiting: (busy || reading) && pasting?.applying !== true,
     outcome,

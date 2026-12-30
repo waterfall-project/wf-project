@@ -1926,7 +1926,10 @@ ce que le service porte. Les cinq relectures entières de #7727 sont des raisons
 qu'une saisie est ouverte, et ne la déplace pas ensuite (#7760). La description du volet de détail
 tient la file comme une cellule, tant que le focus est dans son éditeur — texte, barre d'outils,
 formulaire de lien — (#7761). Dans les deux cas, ce qui est à moitié tapé n'est plus enregistré par
-la prise de focus. Le reste à engager, sans file, n'est pas couvert par la correction de #7760.
+la prise de focus. Au reste à engager, qui n'a pas de file, la grille dit elle-même qu'une cellule
+est en cours de saisie (#7769), et la file le dit en plus de la ligne vide et de la description :
+une seule règle pour les trois grilles. Elle retient aussi, jusqu'à la fin de la saisie, l'aperçu
+d'une duplication refusée en partie, qui prendrait de même le focus.
 
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.
