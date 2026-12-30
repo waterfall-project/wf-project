@@ -1960,8 +1960,8 @@ versionnés dans `docs/measures/processes.json` (`standard_profile`). À vingt-c
 quatre à huit : ouvrir le planning, médiane de 2 732 à 2 018 ms et 95ᵉ centile de 3 085 à 2 186 ;
 ouvrir le devis, 3 382 à 1 715 et 5 235 à 2 639 ; insérer, 1 239 à 623 et 2 418 à 1 041 ; `getMe`,
 médiane de 95 à 26 ms. Les trois ouvertures et la désindentation dépassent encore leur borne à huit.
-Dépassent aussi, au 95ᵉ centile à huit, les 2 000 ms d'une ouverture de grille : le devis comparé (2
-291 ms) et le reste à engager comparé (3 049), qui n'ont pas de cible propre au tableau des cibles,
+Dépassent aussi, au 95ᵉ centile à huit, les 2 000 ms d'une ouverture de grille : le devis comparé
+(2 291 ms) et le reste à engager comparé (3 049), qui n'ont pas de cible propre au tableau des cibles,
 et de peu le filtre (2 042) et le tri (2 034) du devis, qui rejouent cette ouverture. Dans le noyau
 seul (`measure_processes`, à `f1ade766a`), quatre lectures entières à la fois font 43,9 lectures par
 seconde, huit 96,2 ; avant ce lot, 65,5 et 84,2, et la première mesure d'après, chevauchée, 55,7 et
