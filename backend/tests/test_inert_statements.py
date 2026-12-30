@@ -20,19 +20,12 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 import pytest
+from inert_support import COLUMNS, order_item_chosen, read_of, summary_package, work_package
 from nodes_support import Tree, mark, opened
 from projects_support import Scene
 from projects_support import scene as make_scene
 from sqlalchemy.orm import Session
-from test_inert_writes import (
-    COLUMNS,
-    listened,
-    order_item_chosen,
-    read_of,
-    stacked,
-    summary_package,
-    work_package,
-)
+from test_inert_writes import listened, stacked
 from test_witness_projects import PRJ_001
 
 from waterfall.api.nodes import written_in
@@ -58,10 +51,10 @@ from waterfall.platform.database import utc_now
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from inert_support import Read, Writing
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
-    from test_inert_writes import Read, Writing
 
     from waterfall.core.planning.interface import NodesWritten
     from waterfall.platform.database import Database

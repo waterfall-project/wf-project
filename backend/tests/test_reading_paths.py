@@ -50,6 +50,7 @@ from waterfall.core.planning.reading import (
     retained_reading,
     tallies_of,
 )
+from waterfall.core.planning.records import record_of
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tree import read_links, read_rows, read_tree
 from waterfall.core.planning.views import (
@@ -59,7 +60,6 @@ from waterfall.core.planning.views import (
     Reading,
     TaskRecord,
     TasksReading,
-    record_of,
 )
 from waterfall.core.planning.writing import Place, facts_of
 
