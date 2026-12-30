@@ -2147,9 +2147,11 @@ Précisions et écarts à la conception :
 - la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
   suppression d'une structure le paie, qu'US-5760/L2 mesure.
 
-**La copie et la suppression d'une structure, avant et après (US-5760/L2).** **Le seuil de 15 % est
-dépassé sur la suppression : le lot s'arrête et pose la question.** Mesuré le 2026-12-30 sur le
-témoin, « avant » au code et au schéma d'avant l'US (162e5fe78, `0080`), « après » au code du lot
+**La copie et la suppression d'une structure, avant et après (US-5760/L2).** **La suppression d'une
+structure dépasse le seuil de 15 %, et l'écart est accepté** (décision de l'auteur du 2026-12-30,
+#7583) : +17,9 % à l'abandon d'un avenant (0,17 s de plus) et +19,3 % à celui d'une révision
+(1,04 s de plus). L'abandon est un geste rare, et la clé qui cause l'écart porte un critère de
+l'US. La copie reste sous le seuil à la médiane. Mesuré le 2026-12-30 sur le témoin, « avant » au code et au schéma d'avant l'US (162e5fe78, `0080`), « après » au code du lot
 (`0083`), en secondes, six passages par état :
 
 | Opération sur PRJ-001 | Avant : médiane (étendue) | Après : médiane (étendue) | Écart |
@@ -2187,8 +2189,10 @@ Passage par passage, dans l'ordre avant puis après :
   avec celui déjà ouvert) ; `run_opening`, la révision en cours abandonnée avant, hors chronomètre ;
   `abandon_differential` de l'avenant validé ; `abandon_revision`. Les deux états alternent, leur
   ordre tournant à chaque passage, sous `slots.py run --exclusive`.
-- **Limites** : le témoin seul, non le jeu de référence ; `make measure-core` n'a pas été joué, ses
-  parties ne mesurant aucune suppression et le lot s'étant arrêté là.
+- **Limites** : le témoin seul, non le jeu de référence ; le PostgreSQL des tests, aux données en
+  mémoire ; `make measure-core` n'a pas été joué, aucune de ses parties ne mesurant une
+  suppression ; la copie reste de peu sous le seuil (+14,6 % à la médiane), et deux de ses six
+  passages, comparés un à un, le dépassent (+15,6 % au premier, +16,6 % au sixième).
 
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
