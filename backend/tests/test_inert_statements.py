@@ -6,9 +6,10 @@ The criteria of US-5770, its own. They extend those of US-2250, which hold how m
 path reads (``test_inert_writes.py``, ``test_inert_reading.py``), to every statement it sends:
 
 - the statements of the write of each inert field of a task (``INERT_TASK_FIELDS``) and of a line
-  (``LINE_INERT``) are counted, one by one, from the first lock to the body of the answer, with the
-  entry of the history: a statement that comes back fails the test. The reads of the account and of
-  its rights, before the route, are not the write's and are not counted;
+  (``LINE_INERT``) are counted, one by one, from the start of the write to the body of the answer,
+  with the entry of the history: a statement that comes back fails the test. What the test reads to
+  choose what to enter is read before it listens; the reads of the account and of its rights,
+  before the route, are not the write's: neither is counted;
 - the count is the same whatever the number of tasks and that of the revisions;
 - what the short path no longer reads is what it held already: the time of the task as it stands,
   the rows the history keeps, the budgeted amounts the physical progress weighs, the default
@@ -23,7 +24,15 @@ from nodes_support import Tree, mark, opened
 from projects_support import Scene
 from projects_support import scene as make_scene
 from sqlalchemy.orm import Session
-from test_inert_writes import COLUMNS, listened, read_of, stacked
+from test_inert_writes import (
+    COLUMNS,
+    listened,
+    order_item_chosen,
+    read_of,
+    stacked,
+    summary_package,
+    work_package,
+)
 from test_witness_projects import PRJ_001
 
 from waterfall.api.nodes import written_in
@@ -52,6 +61,7 @@ if TYPE_CHECKING:
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
+    from test_inert_writes import Read, Writing
 
     from waterfall.core.planning.interface import NodesWritten
     from waterfall.platform.database import Database
@@ -87,20 +97,55 @@ def sent_by(
                 written_in(session, place, write(session))
         finally:
             session.rollback()
-    texts = [each.text for each in sent]
-    # From the first lock of the write: what the test reads to choose what to enter is not its own.
-    return texts[next(at for at, text in enumerate(texts) if "pg_advisory_xact_lock" in text) :]
+    return [each.text for each in sent]
+
+
+def counted_on_the_witness(
+    witness: Database,
+    choose: Callable[[Session, Read], Writing],
+    first: Writing | None = None,
+) -> list[str]:
+    """Give the statements of a write on the witness, its value chosen before.
+
+    ``first`` is a write committed before, the counted one stands on.
+    """
+    read = read_of(witness)
+    writer = stacked(witness, read)
+    if first is not None:
+        with witness.transaction() as session:
+            first(session, read, writer)
+    # A session of its own: what it holds would spare the write a reading.
+    with witness.transaction() as session:
+        write = choose(session, read)
+    return sent_by(witness, read.place, lambda session: write(session, read, writer))
+
+
+def known(write: Writing) -> Callable[[Session, Read], Writing]:
+    """Choose a write whose value nothing has to be read from the base for."""
+
+    def choose(_session: Session, _read: Read) -> Writing:
+        return write
+
+    return choose
 
 
 @pytest.mark.parametrize("field", sorted(STATEMENTS))
 def test_an_inert_entry_sends_the_statements_it_serves_and_no_other(
     witness: Database, field: str
 ) -> None:
-    read = read_of(witness)
-    writer = stacked(witness, read)
+    # An order item is read from the base to be chosen; the other values are in what was read.
     write, _ = COLUMNS[field]
-    sent = sent_by(witness, read.place, lambda session: write(session, read, writer))
+    choose = order_item_chosen if field == "task.order_item_id" else known(write)
+    sent = counted_on_the_witness(witness, choose)
     assert len(sent) == STATEMENTS[field], "\n".join(sent)
+
+
+def test_a_work_package_posed_on_a_summary_sends_the_statements_it_serves(
+    witness: Database,
+) -> None:
+    # ``task.work_package_id`` above withdraws a work package: posing one judges and reads it.
+    sent = counted_on_the_witness(witness, known(summary_package), first=work_package)
+    assert len(sent) == 34, "\n".join(sent)
 
 
 @pytest.fixture

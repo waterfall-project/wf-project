@@ -1939,7 +1939,7 @@ lecture, éléments marqués supprimés compris, au lieu de les relire (deux ins
 que le jugement partage (`FOR SHARE`). Un élément non partagé renommé entre le jugement et la réponse
 se rend sous le libellé lu au jugement ; la seconde lecture ne le verrouillait pas non plus.
 
-**Les autres champs inertes**, sur le témoin, du premier verrou au corps de la réponse, historique
+**Les autres champs inertes**, sur le témoin, de l'écriture entière au corps de la réponse, historique
 compris, les instructions relevées à leur émission. Les lectures communes avec le libellé sont celles
 du premier tableau ; ne figure ici que l'écart.
 
@@ -1951,8 +1951,8 @@ du premier tableau ; ne figure ici que l'écart.
 | des inscriptions retirées | 34 | +5, le remplacement des inscriptions : point de sauvegarde ouvert et libéré (2), verrou du lignage, inscriptions tenues relues sous lui, suppression ; −1 : pas d'écriture de la tâche (`UPDATE task`) ; −1 : aucune lecture des rôles de lignes |
 
 Le poste était compté 41 au premier rendu du lot : deux de ces instructions étaient la lecture que le
-test fait pour choisir le poste à saisir, et deux la relecture retirée. Le test compte désormais à
-partir du premier verrou de l'écriture.
+test fait pour choisir le poste à saisir, et deux la relecture retirée. Le test lit désormais la valeur
+saisie avant d'écouter, et compte l'écriture entière.
 
 `updateEstimateLine` sur un champ inerte d'une ligne (libellé, délai de paiement, sous-projet) suit
 le même chemin court modifié : sa réponse est comparée à celle du chemin entier et son entrée
@@ -1963,8 +1963,9 @@ par `test_inert_statements.py`.
 
 Le compte est tenu par `test_inert_statements.py` : exact pour chacun des cinq champs d'une tâche et des trois d'une ligne sur le témoin
 (31 pour un libellé, historique et mise en forme compris, sa feuille ne portant ni rôle ni élément
-de l'OTP), et le même de 2 à 38 tâches et d'une à quatre révisions. Il suit en revanche le nombre
-de calendriers distincts que nomment les lignes de la tâche et de ses ancêtres, lus un à un
+de l'OTP ; 34 pour un lot posé sur une récapitulative, l'unique lot
+du témoin d'abord retiré de la sienne), et le même de 2 à 38 tâches et d'une à quatre révisions. Il
+suit en revanche le nombre de calendriers distincts que nomment les lignes de la tâche et de ses ancêtres, lus un à un
 (`weeks_of`). La réponse d'un libellé saisi sur chacune des 352 tâches de DA.2511-c01 est identique
 avant et après.
 

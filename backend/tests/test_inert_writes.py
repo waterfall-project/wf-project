@@ -173,8 +173,11 @@ def _package(read: Read) -> NodeView:
     return read.first(lambda each: each.task is not None and each.task.work_package_id is not None)
 
 
-def order_item(session: Session, read: Read, writer: Writer) -> NodesWritten:
-    # An order item of the work package a summary bears, given to a leaf under that summary.
+def order_item_chosen(session: Session, read: Read) -> Writing:
+    """Choose an order item and the leaf to give it to, and give the write that attaches it.
+
+    An order item of the work package a summary bears, given to a leaf under that summary.
+    """
     package = _package(read)
     assert package.task is not None
     items = work_breakdown_items(session, read.place.project_id).values()
@@ -199,12 +202,37 @@ def order_item(session: Session, read: Read, writer: Writer) -> NodesWritten:
             and under(each.node_id)
         )
     )
-    return _task(session, read, leaf, writer, order_item_id=item)
+
+    def entered(session: Session, read: Read, writer: Writer) -> NodesWritten:
+        return _task(session, read, leaf, writer, order_item_id=item)
+
+    return entered
+
+
+def order_item(session: Session, read: Read, writer: Writer) -> NodesWritten:
+    return order_item_chosen(session, read)(session, read, writer)
 
 
 def work_package(session: Session, read: Read, writer: Writer) -> NodesWritten:
     # The work package taken from the summary that bears it.
     return _task(session, read, _package(read), writer, work_package_id=None)
+
+
+def summary_package(session: Session, read: Read, writer: Writer) -> NodesWritten:
+    # The one work package of the witness posed on another summary, once ``work_package`` took it
+    # from the one that bears it.
+    bearer = _package(read)
+    assert bearer.task is not None
+    summary = read.first(
+        lambda each: (
+            each.task is not None
+            and each.task.is_summary
+            and each.node_id != bearer.node_id
+            and "task.work_package_id" in each.editable_fields
+        )
+    )
+    package = bearer.task.work_package_id
+    return _task(session, read, summary, writer, work_package_id=package)
 
 
 def tracking(session: Session, read: Read, writer: Writer) -> NodesWritten:
