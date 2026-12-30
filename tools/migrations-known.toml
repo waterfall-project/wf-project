@@ -53,3 +53,16 @@
 # Les issues de chaque test restent dans `.waterfall/migrations-tests.jsonl` et
 # `.waterfall/migrations-backup.jsonl` (la chaîne les garde en artefact d'un job en échec) : une
 # entrée s'écrit à partir d'elles.
+
+# La clé de la révision d'une tâche et celle de la révision d'une ligne de devis (0083) suppriment en
+# cascade, comme celles de leur nœud ; ce test lit au catalogue chaque clé étrangère du schéma, et la
+# liste des cascades de la 0.4.0 ne les connaît pas.
+[[known]]
+version = "v0.4.0"
+part = "tests"
+category = "frozen schema"
+tests = [
+  "tests/test_database_constraints_planning.py::test_every_foreign_key_of_the_schema_refuses_by_default",
+]
+message = "Extra items in the left set:"
+cause = "établie : 0083 ajoute les clés fk_task_project_id_cost_structure et fk_estimate_line_revision_id_node, en cascade, absentes de la liste du test"

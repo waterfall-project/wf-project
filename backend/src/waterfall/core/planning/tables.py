@@ -193,11 +193,13 @@ class Task(Base):
 
     The dates are kept as the engine computed them at the last write of the structure, the instant
     of which is the structure's (``cost_structure.scheduled_at``): a marked revision keeps its own.
-    A manual task carries no float.
+    A manual task carries no float. It bears the revision of its structure, which the guard of a
+    marked revision reads on it; the base gives it to a row inserted without one (migration 0081).
     """
 
     __tablename__ = "task"
     __table_args__ = (
+        _in_revision(),
         ForeignKeyConstraint(
             ["project_id", "node_id", "kind"],
             ["node.project_id", "node.id", "node.kind"],
@@ -250,6 +252,7 @@ class Task(Base):
 
     project_id: Mapped[UUID] = mapped_column(primary_key=True)
     node_id: Mapped[UUID] = mapped_column(primary_key=True)
+    revision_id: Mapped[UUID | None]
     structure_id: Mapped[UUID]
     kind: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))

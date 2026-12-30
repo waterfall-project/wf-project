@@ -267,6 +267,8 @@ REFUSALS: list[Refusal] = [
     *stamped(Node),
     (Task, {"node_id": LINE}, "fk_task_project_id_node"),
     (Task, {"structure_id": uuid4()}, "fk_task_node_id_node"),
+    # [US-5760] the revision of a task is that of its structure.
+    (Task, {"revision_id": uuid4()}, "fk_task_project_id_cost_structure"),
     (Task, {"kind": "estimate_line"}, "ck_task_kind_task"),
     *bounds(Task, "label", 300),
     (Task, {"scheduling_mode": "fixed"}, "ck_task_scheduling_mode_known"),
@@ -457,6 +459,9 @@ CASCADES = {
     "fk_task_link_conflict_node_id_node",
     # The facet estimate line with its node (EP-07, "Tables et migrations").
     "fk_estimate_line_project_id_node",
+    # The same facets by the revision they bear, beside their node (EP-40, US-5760).
+    "fk_task_project_id_cost_structure",
+    "fk_estimate_line_revision_id_node",
     # The reading kept of a structure with its structure (EP-26, "Tables et migrations").
     "fk_structure_reading_project_id_cost_structure",
     # The report of a reading of the accounts with its task, which the purge deletes (EP-13,
