@@ -22,6 +22,7 @@ from projects_support import PROJECTS, Scene, create, designate
 from projects_support import scene as make_scene
 from risks_support import MOST_STATEMENTS_OF_REGISTER, Costed, Risks, costed, share_row
 from sqlalchemy import delete, event, insert, select, update
+from statements_support import heard, tables_of, touching
 
 from waterfall.core.cost_settings.interface import read_reference_settings
 from waterfall.core.estimate.tables import EstimateLine
@@ -678,6 +679,96 @@ def test_the_register_costs_the_same_statements_whatever_the_number_of_its_risks
     # The count is the reading's own, exact: a statement more is a read more.
     assert len(few) == MOST_STATEMENTS_OF_REGISTER[scenario]
     assert len(many) == len(few)
+
+
+# --- The states, filtered in the database ---------------------------------------------------------
+
+
+def _statements(api: ContractClient, project: Costed, query: str) -> tuple[list[str], Any]:
+    """Read the register, hearing the statements it sends; give them and its body."""
+    path = f"{PROJECTS}/{project.project_id}/risks{query}"
+    with heard(project.stage.database.engine) as sent:
+        answer = api.get(path, headers=project.stage.manager.headers)
+    assert answer.status_code == 200, answer.text
+    return sent, answer.json()
+
+
+@pytest.mark.story("US-5750")
+@pytest.mark.parametrize("state", ["identified", "occurred", "dismissed"])
+def test_the_states_kept_give_the_risks_and_the_totals_the_whole_register_gives_of_them(
+    register: Registered, state: str
+) -> None:
+    # [US-5750] Filtered in the statement, not after the reading: each risk reads the same, and the
+    # totals are those of the risks retained.
+    whole = register.page()
+    kept = register.page(f"?states={state}")
+    expected = [item for item in whole["items"] if item["state"] == state]
+    assert expected
+    assert kept["items"] == expected
+    assert kept["meta"]["total"] == len(expected)
+    assert kept["totals"][state] == whole["totals"][state]
+    assert kept["totals"]["total"] == whole["totals"][state]
+    assert kept["totals"]["reserve"] == whole["totals"]["reserve"]
+
+
+@pytest.mark.story("US-5750")
+def test_a_state_no_risk_holds_is_asked_of_the_database_and_reads_nothing_of_the_risks(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-5750] The states are in the statement that reads the risks: none kept, nothing the
+    # description of a risk needs is read.
+    risks = Risks(api, project)
+    risks.costed_at(risks.declared(), project.revision_id, "100.00")
+    sent, body = _statements(api, project, "?states=occurred")
+    assert body["items"] == []
+    (read,) = [each for each in sent if "risk" in tables_of(each)]
+    assert "risk_evaluation.state IN" in read
+    assert touching(sent, ["reference_setting", "estimate_line", "cost_category", "node"]) == []
+
+
+def _mixed(project: Costed, risks: Risks, revision_id: object, numbers: range) -> None:
+    """Declare three risks by number, one of each state, the identified and occurred costed."""
+    for number in numbers:
+        for state in ("identified", "occurred", "dismissed"):
+            risk = risks.declared("0.30", f"Risque {number:02d} {state}")
+            risks.costed_at(risk, revision_id, "100.00")
+            if state == "occurred":
+                _occur(project, risk, Decimal("50.00"), None)
+            elif state == "dismissed":
+                with project.stage.owner.begin() as connection:
+                    connection.execute(
+                        update(RiskEvaluation)
+                        .where(RiskEvaluation.risk_id == UUID(risk["risk_id"]))
+                        .values(state="dismissed", provision_node_id=None)
+                    )
+
+
+@pytest.mark.story("US-5750")
+def test_the_register_sends_as_many_statements_for_twice_the_risks_of_each_state(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-5750] With the filter the page of a grid sends and without one, on a revision preceded by
+    # a marked one that is the reference: N risks of each state, then 2N.
+    risks = Risks(api, project)
+    _mixed(project, risks, project.revision_id, range(2))
+    revision = f"{PROJECTS}/{project.project_id}/revisions/{project.revision_id}"
+    mark(project.stage, {"revision_id": str(project.revision_id)})
+    designate(api, project.stage, api.get(revision, headers=risks.headers).json())
+    current = risks.revision()["revision_id"]
+
+    def read(query: str, retained: int) -> int:
+        sent, body = _statements(api, project, query)
+        assert body["meta"]["total"] == retained
+        return len(sent)
+
+    few = read("", 6), read("?states=occurred", 2)
+    _mixed(project, risks, current, range(2, 4))
+    many = read("", 12), read("?states=occurred", 4)
+    assert many == few
+    # The occurred alone read neither the own estimates (two statements), nor the trend (one), nor
+    # the tasks bearing a provision line (two), which the identified alone have.
+    whole, occurred = few
+    assert occurred == whole - 5
 
 
 # --- The revision read ----------------------------------------------------------------------------

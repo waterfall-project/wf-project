@@ -1682,7 +1682,7 @@ le navigateur. Les rendus de la grille.
 
 ## US-5750 — Une page de grille ne lit que ce qu'elle montre, chaque lecture en un nombre fixe de requêtes
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `listRevisions`, `listRisks`, `listCostStructures`, `listSubprojects`,
   `listTimelines`, `getWorkBreakdown`, `getProject`, `getMe`
@@ -1726,6 +1726,48 @@ l'origine, dont elle ne lit que l'identifiant et le libellé ; le noyau lit tous
 révision, puis filtre en Python (`_kept`, `core/risks/registering.py`). À l'essai sur le banc,
 huit processus au lieu de quatre aident dans le noyau (libellé 341 ms, durée 891 ms au profil
 standard, corrections comprises).
+
+**US-5750/L1, la liste des risques.** `listRisks`, sur DA.2511-c01 (19 risques : 4
+identifiés, 2 survenus, 13 écartés), `make measure-core MEASURE_SET=standard ONLY=page`, la requête
+entière dans le processus de l'API, le 2026-12-30, avant au commit `33753a6dc`, après au commit
+`b929653e2`. La page demande `states=occurred`. Ces chiffres ne se comparent pas tels quels aux
+quarante-deux instructions de l'investigation, comptées dans le noyau.
+
+| `listRisks`, `states=occurred` | avant | après |
+|---|---|---|
+| instructions de la requête entière | 46 | 41 |
+| temps, médiane de cinq lectures | 58,8 ms | 47,1 ms |
+| instructions de `listRisks` sans filtre (hors mesure, même base) | 46 | 46 |
+
+La ventilation relève les instructions une à une, avec la fonction qui les envoie, sur la base que
+la mesure a restaurée :
+
+| Lecture | avant | après |
+|---|---|---|
+| maintenance, compte et son nœud d'organisation, permissions, qualité sur le projet | 5 | 5 |
+| révision lue : la révision, la précédente marquée, le projet | 3 | 3 |
+| les risques et leur évaluation | 1 | 1 |
+| contexte commun : projet, révisions marquées, citations, structure du survenu, réglages de référence, parts de la référence, catégories, sous-projets, revues, qualité du lecteur | 10 | 10 |
+| base de la gravité : la structure de la référence et ses lignes | 5 | 5 |
+| montant réestimé des survenus : tâches, lignes et calendriers de la révision | 15 | 15 |
+| tâches porteuses d'une ligne de provision (identifiés seuls) | 2 | 0 |
+| devis propres (identifiés seuls) | 2 | 0 |
+| tendance (identifiés seuls) | 1 | 0 |
+| réserve des totaux | 1 | 1 |
+| auteurs de la réponse | 1 | 1 |
+| total | 46 | 41 |
+
+Sont hors du noyau la première ligne et celle des auteurs, six instructions : avant, le noyau en
+envoie donc 40, et l'écart de deux avec les 42 de l'investigation n'a pas été retrouvé.
+
+Le filtre `states` est dans la requête qui lit les risques (`found_in`) : les risques d'un autre
+état ne sont plus lus, et les lectures propres aux identifiés ne partent plus ; les parts de la
+référence ne se lisent que pour les survenus et les écartés. Sur un projet sans risque survenu, la
+page ne lit plus rien du contexte (non mesuré). Restent, pour la page : quinze instructions pour le
+montant réestimé des survenus et cinq pour la base de la gravité, que la réponse rend ; le filtre de
+l'origine n'en lit que l'identifiant et le libellé, mais le contrat ne sert pas de réponse réduite.
+Le compte ne dépend pas du nombre de risques : un test le tient à N et 2N risques de chaque état,
+avec et sans le filtre.
 
 **Hors périmètre.** La lecture des nœuds elle-même — 27 instructions, 100 à 170 ms, dont 60 % de
 calcul Python —, non touchée tant qu'une cible ne le demande pas. Le cache d'une lecture entre

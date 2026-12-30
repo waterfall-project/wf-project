@@ -81,9 +81,10 @@ COSTED = ((STUDY, "Plans", "600.00"), (MAKING, "Fabrication", "400.00"))
 # register's are the exact counts, without a margin, of the two scenarios its test names: one risk
 # in five occurred and no reference, 36 (the epic's 37 less the read of the main structure that the
 # base of the severity and the lines of an occurrence share, #5872); a reference designated and no
-# risk occurred, 29, where the base reads the structure of the reference once. A statement more is
-# a read more: it is found, not allowed.
-MOST_STATEMENTS_OF_REGISTER = {"occurred": 36, "referenced": 29}
+# risk occurred, 28, where the base reads the structure of the reference once and the shares, which
+# no identified risk reads, are not read (US-5750). A statement more is a read more: it is found,
+# not allowed.
+MOST_STATEMENTS_OF_REGISTER = {"occurred": 36, "referenced": 28}
 MOST_STATEMENTS_OF_MATRIX = 25
 MOST_STATEMENTS_OF_DETAIL = 26
 
