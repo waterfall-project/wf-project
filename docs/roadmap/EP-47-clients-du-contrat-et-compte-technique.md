@@ -26,14 +26,16 @@ premières US et une première conception disaient qui a le droit d'employer le 
 un client joint le service, que seule l'installation atteint ; une analyse de sécurité du même jour
 ([`docs/reviews/2026-12-19-clients-du-contrat-securite.md`](../reviews/2026-12-19-clients-du-contrat-securite.md))
 a réuni les solutions et leurs risques, et l'auteur a tranché : un client du contrat est déployé
-dans l'installation, et le service reste hors de l'entrée publique. Ses sept US et sa conception
+dans l'installation, et le service reste hors de l'entrée publique. Ses sept premières US et sa conception
 sont validées, son plan de lots reste à établir ; la spécification 1.0.16 a écrit ses exigences. Il
 vient après EP-39, livré, qui modifie le même module des comptes.
 
 Il est repris le 2026-12-30, contre la spécification 1.0.17 et le code d'`epic/EP-40` (« Reprise du
 2026-12-30 », dans la conception) : la console du fournisseur d'identité ne s'ouvre sous aucun
 déploiement (#7499), et ce qui s'y déclarait se déclare par ses outils d'administration ; EP-40 a
-refondu l'authentification d'une requête ; et sa branche se tire de celle d'EP-40.
+refondu l'authentification d'une requête ; et sa branche se tire de celle d'EP-40. Une huitième
+US, US-5850, y prépare la version 0.4.1 : EP-47 entre dans `main` après EP-40, et sa fusion est la
+publication (décision de l'auteur du 2026-12-30).
 
 ## Ce qui en fait partie
 
@@ -43,6 +45,8 @@ refondu l'authentification d'une requête ; et sa branche se tire de celle d'EP-
 - la session d'un client du contrat et celle d'un compte technique (#6017) : les délais d'une
   personne, la déconnexion et le retrait de l'accord, depuis « Mon compte », qui closent les
   sessions ouvertes par un client, aucun jeton de rafraîchissement pour un compte technique ;
+- la version 0.4.1, préparée sur la branche de l'EPIC en dernier : son numéro, le rapport de ses
+  mesures rejoué, sa note (US-5850) ;
 - le compte technique (#6014) : déclaré chez le fournisseur d'identité, par ses outils d'administration, rattaché dans
   Waterfall par un gestionnaire de comptes, qui le choisit parmi les comptes déclarés, avec son
   libellé puis ses rôles ; refusé tant qu'il n'est pas rattaché ; hors du décompte du dernier
@@ -58,6 +62,8 @@ refondu l'authentification d'une requête ; et sa branche se tire de celle d'EP-
 ## Ce qui n'en fait pas partie
 
 - tout programme qui emploie le contrat : cet EPIC livre la porte et sa preuve, aucun client ;
+- le tag, la release et le déploiement de la v0.4.1, et les jeux de données que l'auteur fusionne
+  dans `main` en parallèle : US-5850 prépare la version, l'auteur la publie ;
 - la création d'un client ou d'un secret depuis un écran de Waterfall — écartée par l'auteur le
   2026-12-19 : elle se fait chez le fournisseur d'identité, par ses outils d'administration ;
 - une opération du contrat réservée à un client, ou un droit tiré du client — contre #6015 ;
@@ -161,7 +167,9 @@ Validée par l'auteur le 2026-12-19, avec les US :
 - le service d'API ne répond pas par l'entrée publique, et, sur une installation par le chart, un
   pod que l'exploitant n'a pas désigné ne joint ni le service, ni la base, ni Redis ;
 - `make check` passe sur `epic/EP-47`, et `make requirements` cite chaque phrase des Vérif que la
-  révision de la spécification aura écrits.
+  révision de la spécification aura écrits ;
+- ajouté le 2026-12-30 : la branche porte la version 0.4.1, le rapport de ses mesures et sa note,
+  et les contrôles de publication de la chaîne y passent (US-5850).
 
 ## Constats reçus
 
@@ -418,6 +426,8 @@ d'autre d'ici là. Rien n'est retiré ni renommé :
 7. Le cloisonnement réseau (US-5330), que rien d'autre n'attend, à tout moment après le contrat.
 8. Le parcours de preuve et les deux guides (US-5320), en dernier : ils éprouvent tout ce qui
    précède, joués depuis un client déployé dans l'installation.
+9. La version 0.4.1 (US-5850), après tout le reste : EP-40 livré dans `main`, `main` reprise, la
+   mesure rejouée sur le poste de référence.
 
 ### Décisions
 
@@ -493,6 +503,15 @@ son option écartée :
   requête ce qu'EP-40 a retiré.
 - **La version du contrat ne s'écrit plus d'avance** : elle se prend au lot du contrat. Écartée :
   1.13.0 écrite ici, qu'une modification conditionnelle d'EP-40 rendrait fausse.
+- **EP-47 porte la montée de version 0.4.1** (auteur, 2026-12-30) : il entre dans `main` après
+  EP-40, et sa pull request vers `main` est la publication, comme celle d'EP-48 pour la 0.4.0.
+  Écarté : la monter dans EP-40, qui publierait une version sans la porte des intégrations.
+- **Le rapport de mesures de la 0.4.1 est rejoué par le lot de version**, sur `epic/EP-47`, EP-40
+  repris, et remplace celui d'US-5480 (auteur, 2026-12-30) : la version publiée est celle qui est
+  mesurée, comme pour la 0.4.0. Il se prend sur le poste de référence, celui du rapport 0.4.0, et
+  non sur le poste où EP-47 se livre. Écartés : garder le rapport d'EP-40, qui ne mesure pas la
+  lecture qu'EP-47 ajoute à chaque requête ; le rejouer sur l'autre poste, dont les durées ne se
+  comparent pas à celles de la 0.4.0.
 
 ### Ce que le premier lot du royaume doit éprouver
 
@@ -705,3 +724,27 @@ d'aller plus loin :
 **Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité, le test de restauration et les exportateurs de métriques, ouverts à la seule collecte (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`, `_prometheus.tpl`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
 
 **Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation.
+
+---
+
+## US-5850 — La version 0.4.1 se prépare sur la branche de l'EPIC, et sa fusion dans `main` est la publication
+
+- **statut** : à faire
+- **exigences** : aucune — décision de l'auteur du 2026-12-30 ; la mesure de WF-QUA-0060, que clôt US-2300 (EP-26)
+- **opérations** : celles du parcours de `make measure-version`
+- **issue** :
+
+**En tant qu'** exploitant, **je veux** une version 0.4.1 qui porte les lectures corrigées d'EP-40 et la porte des clients du contrat, mesurée telle qu'elle est publiée, **afin de** la déployer et d'y raccorder des agents et d'autres applications.
+
+**Critères d'acceptation.**
+
+- propre à l'US (décision du 2026-12-30) : la version passe à 0.4.1 pour le back et pour le front (`backend/pyproject.toml` et son verrou, `frontend/package.json`) ; l'écran d'état du système l'affiche pour les trois processus.
+- propre à l'US (décision du 2026-12-30) : le rapport des mesures de la version, `docs/measures/0.4.1.json`, est rejoué par `make measure-version` sur `epic/EP-47`, EP-40 livré et `main` reprise, sur le poste de référence, poste seul, jeu de référence restauré ; il remplace celui d'US-5480 (EP-40), et la note de l'US dit le commit mesuré.
+- propre à l'US : le contrôle des mesures de la publication passe — le rapport existe, il est le dernier, et il tient ses objectifs ; un objectif encore dépassé y est chiffré, avec sa note et son issue.
+- propre à l'US : `make requirements-release` passe sur la branche.
+- propre à l'US : la note de la version (`docs/releases/0.4.1.md`) reçoit le brouillon de ce que la version apporte — les EPIC entrés dans `main` depuis la 0.4.0 — et ce que la montée depuis la 0.4.0 demande à un exploitant du fait de cet EPIC : le royaume réappliqué, avec son périmètre et sa politique de client ; les règles de réseau du chart, qui ferment le service à un pod que l'exploitant n'a pas étiqueté ; les réseaux du Compose de production ; l'identifiant de corrélation d'un appelant, qui n'est plus repris. `docs/exploitation/mise-a-jour.md` le dit de même.
+- propre à l'US : le lot se livre en dernier, tous les autres fusionnés ; la pull request d'`epic/EP-47` vers `main` devient alors la publication, que l'auteur fusionne.
+
+**Notes de réalisation.** La 0.4.0 s'est préparée ainsi sur `epic/EP-48` (`b4632d1a7`) : la version, la mesure, la note. La chaîne refuse de publier une version sans le rapport de ses mesures, ou dont le rapport n'est pas le dernier (`tools/src/wftools/release.py`). L'auteur fusionne en parallèle des jeux de données dans `main` : la branche reprend `main` avant la mesure.
+
+**Hors périmètre.** Le tag, la release GitHub et le déploiement, par l'auteur. Le contenu des jeux de données.
