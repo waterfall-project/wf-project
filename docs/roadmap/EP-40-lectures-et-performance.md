@@ -2127,12 +2127,13 @@ Précisions et écarts à la conception :
   2026-12-30), avec les mêmes effets, prouvés par les mêmes tests dans les mêmes états. Sans ce
   déclencheur, une tâche remplie entrait dans une révision marquée à `0081` et à `0082`, et la clé
   la refusait à la place de la garde à `0083` ;
-- jusqu'à ce que le code donne la colonne (US-5760/L2), la copie d'une structure la laisse au
-  déclencheur (`null()` dans les deux `copying.py`). La restauration d'une tâche présente ne la
-  réécrit pas (`TASK_KEPT`) ; celle d'une tâche supprimée l'insère avec la `revision_id` que
-  l'historique a gardée, et le déclencheur ne la remplit que si l'historique n'en garde aucune.
-  L'historique d'une ligne de devis ne la garde pas : la 0.4.0, après un retour arrière, ne saurait
-  pas la relire ;
+- depuis US-5760/L2, le code donne la colonne partout où il insère une tâche ou une ligne de
+  devis, et le déclencheur n'est plus qu'un filet pour le code de la 0.4.0. La restauration d'une
+  tâche présente ne la réécrit pas (`TASK_KEPT`) ; celle d'une tâche supprimée ou d'une ligne
+  supprimée prend la révision de la structure restaurée — l'historique d'une ligne de devis ne la
+  garde pas, parce que la 0.4.0, après un retour arrière, ne saurait pas la relire, et celui d'une
+  tâche écrit par la 0.4.0 ne la porte pas. Le point d'extension `restore` des facettes reçoit donc
+  la révision avec le projet ;
 - jusqu'aux clés de `0083`, la garde juge une ligne par la révision qu'elle porte : une tâche ou une
   ligne de devis écrite sur un nœud d'une révision marquée avec une autre `revision_id` donnée
   explicitement passe. Aucun code ne le fait ; `0082` échoue alors sur elle, et les clés la
@@ -2145,6 +2146,49 @@ Précisions et écarts à la conception :
   joué ;
 - la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
   suppression d'une structure le paie, qu'US-5760/L2 mesure.
+
+**La copie et la suppression d'une structure, avant et après (US-5760/L2).** **Le seuil de 15 % est
+dépassé sur la suppression : le lot s'arrête et pose la question.** Mesuré le 2026-12-30 sur le
+témoin, « avant » au code et au schéma d'avant l'US (162e5fe78, `0080`), « après » au code du lot
+(`0083`), en secondes, six passages par état :
+
+| Opération sur PRJ-001 | Avant : médiane (étendue) | Après : médiane (étendue) | Écart |
+| --- | --- | --- | --- |
+| copie d'une structure, à l'ouverture d'un avenant | 0,517 (0,507 à 0,573) | 0,592 (0,585 à 0,602) | +14,6 % |
+| ouverture d'une révision, la copie de toutes ses structures | 2,700 (2,646 à 2,969) | 3,005 (2,927 à 3,225) | +11,3 % |
+| suppression d'une structure, à l'abandon d'un avenant | 0,953 (0,820 à 0,966) | 1,123 (0,995 à 1,159) | **+17,9 %** |
+| suppression de toutes les structures, à l'abandon d'une révision | 5,400 (5,343 à 5,477) | 6,440 (6,381 à 6,513) | **+19,3 %** |
+
+Passage par passage, dans l'ordre avant puis après :
+
+| Passage | Copie | Ouverture | Avenant abandonné | Révision abandonnée |
+| --- | --- | --- | --- | --- |
+| 1 | 0,513 ; 0,593 | 2,732 ; 3,069 | 0,825 ; 1,159 | 5,477 ; 6,513 |
+| 2 | 0,540 ; 0,602 | 2,801 ; 3,039 | 0,960 ; 1,125 | 5,433 ; 6,434 |
+| 3 | 0,520 ; 0,596 | 2,969 ; 3,226 | 0,966 ; 1,136 | 5,364 ; 6,381 |
+| 4 | 0,573 ; 0,585 | 2,652 ; 2,927 | 0,961 ; 1,111 | 5,343 ; 6,455 |
+| 5 | 0,510 ; 0,585 | 2,646 ; 2,933 | 0,946 ; 0,995 | 5,421 ; 6,394 |
+| 6 | 0,507 ; 0,591 | 2,669 ; 2,971 | 0,820 ; 1,121 | 5,379 ; 6,445 |
+
+- **La cause de la suppression** est la clé d'une ligne de devis vers `node`
+  (`fk_estimate_line_revision_id_node`, `0083`), en cascade : un second déclencheur de PostgreSQL
+  par nœud supprimé. Lue par `EXPLAIN ANALYZE` de l'`DELETE` des nœuds, hors mesure : 0,19 s des
+  1,05 s pour les 5 999 nœuds d'un avenant, 1,18 s des 6,28 s pour les 36 001 nœuds de la
+  révision ; les autres clés en cascade coûtent autant qu'avant. L'absence d'index sous la clé de
+  `task` vers `cost_structure` ne se voit pas : l'`DELETE` des structures fait 14 ms avant, 19 ms
+  après. Aucun code du lot n'intervient dans la suppression.
+- **Protocole.** Deux bases du PostgreSQL 18 des tests (données en mémoire), chacune migrée et
+  chargée du témoin par son propre code (`witness_template.load`, celui d'avant tiré par
+  `git archive 162e5fe78`), un avenant ouvert et validé sur la révision en cours de PRJ-001, puis
+  `VACUUM ANALYZE` : 42 structures, 66 107 nœuds, 11 055 tâches, 55 052 lignes de devis de part et
+  d'autre. Chaque mesure est un processus neuf, sous le rôle du service : `VACUUM ANALYZE`, un appel
+  de chauffe non compté, `VACUUM ANALYZE`, un appel compté jusqu'à son `flush`, chacun dans une
+  transaction annulée. Les quatre appels : `open_differential` (l'avenant seul, sa base partagée
+  avec celui déjà ouvert) ; `run_opening`, la révision en cours abandonnée avant, hors chronomètre ;
+  `abandon_differential` de l'avenant validé ; `abandon_revision`. Les deux états alternent, leur
+  ordre tournant à chaque passage, sous `slots.py run --exclusive`.
+- **Limites** : le témoin seul, non le jeu de référence ; `make measure-core` n'a pas été joué, ses
+  parties ne mesurant aucune suppression et le lot s'étant arrêté là.
 
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
