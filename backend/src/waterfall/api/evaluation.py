@@ -11,17 +11,23 @@ declares besides the quality on it it asks for (``RequiresProject``), evaluated 
 """
 
 from collections.abc import Mapping
-from typing import Annotated, cast
+from typing import cast
 from uuid import UUID
 
-from fastapi import Depends, Request
+from fastapi import Request
 from pydantic import TypeAdapter, ValidationError
 
-from waterfall.api.authentication import Caller, ServicesOf
+from waterfall.api.authentication import (
+    IDENTIFIER,
+    Acting,
+    Services,
+    ServicesOf,
+    standings_of,
+)
 from waterfall.core.access_roles.interface import (
     PERMISSION_MISSING,
     Actor,
-    actor_of,
+    judge_project,
     require,
     require_project,
 )
@@ -29,21 +35,6 @@ from waterfall.platform.errors import NOT_FOUND, ForbiddenError, NotFoundError
 
 # How a parameter of the query is read as a boolean, as the validation of the route reads it.
 BOOLEAN = TypeAdapter(bool)
-# How the identifier of a project is read from the path, as the validation of the route reads it.
-IDENTIFIER = TypeAdapter(UUID)
-
-
-def acting(account: Caller, services: ServicesOf) -> Actor:
-    """Give the caller as an action is evaluated: its account and its effective permissions.
-
-    They are read in a transaction of their own, as the caller is: a route that calls Keycloak
-    holds no connection meanwhile (#669).
-    """
-    with services.database.transaction() as session:
-        return actor_of(session, account.user_id)
-
-
-Acting = Annotated[Actor, Depends(acting)]
 
 
 class Requires:
@@ -81,14 +72,14 @@ class RequiresProject:
     The project is the one the path names (``project_id``), read before the validation of the
     parameters, as ``Requires`` is: an identifier that cannot name a project is a project that does
     not exist (404), refused as one the caller may not consult. The project's existence and the
-    caller's quality are read in a transaction of their own, as the caller is; a route that writes
-    decides on the state of the project under its own lock. ``manager`` reserves the operation to
-    the project managers of the project (WF-PRJ-0060). ``one_of`` asks, after ``permissions``, for
-    one at least of its own, a write of the tree that the three grids make alike
-    (``StructureCommand``, #2601), or a reading of the revisions that the three grids make besides
-    the function of the revisions (US-2320), or the opening of a project, which any of the nine
-    consultations of its functions makes (``getProject``, US-3520): the first the caller holds is
-    judged, the first of all named when it holds none.
+    caller's quality are read with the caller, in its transaction (``Standings``); a route that
+    writes decides on the state of the project under its own lock. ``manager`` reserves the
+    operation to the project managers of the project (WF-PRJ-0060). ``one_of`` asks, after
+    ``permissions``, for one at least of its own, a write of the tree that the three grids make
+    alike (``StructureCommand``, #2601), or a reading of the revisions that the three grids make
+    besides the function of the revisions (US-2320), or the opening of a project, which any of the
+    nine consultations of its functions makes (``getProject``, US-3520): the first the caller holds
+    is judged, the first of all named when it holds none.
     """
 
     __slots__ = ("manager", "one_of", "permissions")
@@ -110,6 +101,24 @@ class RequiresProject:
         if self.one_of:
             held = (each for each in self.one_of if each in actor.permissions)
             asked = (*asked, next(held, self.one_of[0]))
+        self.judge(request, actor, services, project_id, asked)
+
+    def judge(
+        self,
+        request: Request,
+        actor: Actor,
+        services: Services,
+        project_id: UUID,
+        asked: tuple[str, ...],
+    ) -> None:
+        """Refuse what the actor may not do on the project, by the quality read with its account.
+
+        Read here, in a transaction of its own, for an account the request itself admitted.
+        """
+        read = standings_of(request)
+        if read is not None and read.standing is not None and read.project_id == project_id:
+            judge_project(actor, read.standing, asked, manager=self.manager)
+            return
         with services.database.transaction() as session:
             require_project(session, actor, project_id, *asked, manager=self.manager)
 
