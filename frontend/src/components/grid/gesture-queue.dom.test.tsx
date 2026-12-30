@@ -1,224 +1,69 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import type { ApiClient } from "@/api/client";
-import { forgetMessages } from "@/components/notices/message-history";
-import { CATALOGUES } from "@/i18n/catalogues";
+import { example, reached, type Problem } from "@/test/fixtures";
 import {
-  example,
-  type FakeAnswers,
-  type FakeClient,
-  fakeClient,
-  held,
-  type Problem,
-  reached,
-} from "@/test/fixtures";
-import { holdReading, Reading, releaseReading } from "@/test/held-reading";
-import { menuItemIn } from "@/test/menu";
-
-import type { NodeList, NodeSortColumn } from "./nodes";
-import { PLANNING_GRID } from "./planning";
-import { PlanningGrid } from "./planning-grid";
-import type { GridQuery } from "./query";
+  AMENDMENT,
+  ANSWERS,
+  bodyAt,
+  cellOf,
+  choose,
+  CREATE,
+  DELETE,
+  DESKS,
+  DETAIL,
+  DOWN,
+  FILE,
+  grid,
+  handleOf,
+  id,
+  labelOf,
+  labels,
+  MILESTONE,
+  MOVE,
+  pause,
+  planning,
+  press,
+  PREVIEW,
+  queuePage,
+  read,
+  readAnew,
+  REFUSED_MOVE,
+  REMOVE,
+  REVIEW,
+  routes,
+  sent,
+  show,
+  STUDIES,
+  TASK,
+  type,
+  typeNew,
+  UP,
+  UP_KEY,
+} from "@/test/gesture-queue-kit";
+import { router } from "@/test/gesture-queue-state";
 
 // The gestures asked while the write of another, or the reading anew it asks, is under way: they
-// wait their turn (US-5740). The reading is held as Next holds it, and let go with the rows the
-// service would answer: what a gesture does at its turn is read in what it sends.
-const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
-const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
-
-vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
-vi.mock("next/navigation", async (original) => ({
-  ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => router,
-  usePathname: () => "/projects/p/revisions/r/planning",
-  useSearchParams: () => new URLSearchParams(),
-}));
-
-const NODES = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes";
-const MOVE = `POST ${NODES}/move` as const;
-const CREATE = `POST ${NODES}` as const;
-const DELETE = `DELETE ${NODES}/{node_id}` as const;
-const TASK = `PATCH ${NODES}/{node_id}/task` as const;
-const UNDO = "POST /projects/{project_id}/revisions/{revision_id}/undo" as const;
-const PREVIEW = `POST ${NODES}/paste-preview` as const;
-const STRUCTURE = {
-  project_id: "01926f3a-7c00-7000-8000-000000000001",
-  revision_id: "01926f3a-7c00-7000-8000-000000000102",
-  structure_id: "01926f3a-7c00-7000-8000-000000000201",
-};
-const AMENDMENT = { ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000203" };
-const NO_QUERY: GridQuery<NodeSortColumn> = { sort: undefined, search: undefined, size: undefined };
-const PREFERENCES = {
-  hidden_columns: PLANNING_GRID.columns
-    .map((column) => column.key)
-    .filter((key) => key !== "label"),
-  known_columns: PLANNING_GRID.columns.map((column) => column.key),
-};
-
-// « Études », then its five sub-tasks.
-const planning = example("nodes_planning") as NodeList;
-const [STUDIES, DETAIL, DESKS, REVIEW, MILESTONE, FILE] = [0, 1, 2, 3, 4, 5];
-const id = (index: number) => planning.items[index]?.node_id;
-const labelOf = (index: number) => planning.items[index]?.task?.label ?? "";
-
-const UP = "{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}";
-const DOWN = "{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}";
-const REMOVE = "{Control>}{Delete}{/Control}";
-const UP_KEY = { key: "ArrowUp", altKey: true, shiftKey: true };
-
-const ANSWERS = {
-  [MOVE]: "nodes_moved",
-  [CREATE]: { example: "node_created", status: 201 },
-  [DELETE]: "node_deleted",
-  [TASK]: "task_attached",
-  [UNDO]: "undo_task_renamed_one_left",
-  [PREVIEW]: "paste_plan",
-} as const;
-/** The refusal of a move, as the service gives it. */
-const REFUSED_MOVE = {
-  problem: example("nodes_move_completed_refused") as Problem & { status: 409 },
-};
-/** What the grid says of an undo given up behind a gesture that wrote nothing. */
-const GIVEN_UP = CATALOGUES.fr.grid.undo.givenUp;
-
-/** The sub-tasks of « Études » read anew, by their index, in the order given. */
-function readAnew(order: readonly number[]): NodeList {
-  const children = order.map((index, rank) => ({ ...planning.items[index], position: rank + 1 }));
-  return { ...planning, items: [planning.items[STUDIES], ...children] } as NodeList;
-}
-
-/** The grid of the planning, entered, over the nodes and the version its page read. */
-function grid(nodes = planning, version = 1, structure = STRUCTURE) {
-  return (
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      <PlanningGrid
-        nodes={nodes}
-        structure={structure}
-        structureVersion={version}
-        filters={{ kinds: ["task"] }}
-        query={NO_QUERY}
-        preferences={PREFERENCES}
-        undoable
-        editable
-      />
-    </NextIntlClientProvider>
-  );
-}
-
-/** Let a write held be answered. */
-async function release(write: ReturnType<typeof held>) {
-  await act(async () => {
-    write.release();
-    await write.until;
-  });
-}
-
-/**
- * Show the grid, its first write held until `answer`, the reading anew until `read` — or over at
- * once, with the rows it had, where the test says nothing of it (`settle` answers then).
- */
-function show(answers: FakeAnswers = ANSWERS, reads = true) {
-  const first = held();
-  let calls = 0;
-  const client = fakeClient(answers, {
-    hold: () => {
-      calls += 1;
-      return calls === 1 ? first.until : undefined;
-    },
-  });
-  server.client = client;
-  if (reads) {
-    holdReading(router.refresh);
-  }
-  const view = render(grid(), { wrapper: Reading });
+// wait their turn (US-5740). What is typed meanwhile, and the undos given up, are in
+// `gesture-queue-typed.dom.test.tsx`.
+vi.mock("@/api/server", async () => {
+  const { server } = await import("@/test/gesture-queue-state");
+  return { serverClient: () => server.client };
+});
+vi.mock("next/navigation", async (original) => {
+  const { address, router } = await import("@/test/gesture-queue-state");
   return {
-    client,
-    view,
-    /** Answer the first write, and wait for the reading anew it asks. */
-    answer: async () => {
-      await release(first);
-      await waitFor(() => {
-        expect(router.refresh).toHaveBeenCalledTimes(1);
-      });
-    },
-    /** Answer it where no reading follows: a refusal, an answer for what is no longer shown. */
-    settle: () => release(first),
+    ...(await original<typeof import("next/navigation")>()),
+    useRouter: () => router,
+    usePathname: () => "/projects/p/revisions/r/planning",
+    useSearchParams: () => new URLSearchParams(address.query),
   };
-}
-
-/** Let the reading under way go, with the rows it reads. */
-async function read(order: readonly number[], version?: number) {
-  await act(async () => {
-    releaseReading(grid(readAnew(order), version));
-    await Promise.resolve();
-  });
-}
-
-/** The cell of the label of a task, wherever its row is. */
-function cellOf(index: number): HTMLElement {
-  const found = [
-    ...screen
-      .getByRole("treegrid", { hidden: true })
-      .querySelectorAll<HTMLElement>('td[data-column="label"]'),
-  ].find((each) => each.textContent.includes(labelOf(index)));
-  if (found === undefined) {
-    throw new Error(`no row « ${labelOf(index)} »`);
-  }
-  return found;
-}
-
-/** The number of the row of a task, by which it is selected. */
-function handleOf(index: number): HTMLElement {
-  const found = cellOf(index)
-    .closest("tr")
-    ?.querySelector<HTMLElement>('td[data-column="row_number"]');
-  if (found === null || found === undefined) {
-    throw new Error(`no number for « ${labelOf(index)} »`);
-  }
-  return found;
-}
-
-/** Ask a gesture by its key on a task: its cell given the focus, as a click does. */
-async function press(index: number, keys: string) {
-  await act(async () => {
-    cellOf(index).focus();
-    await userEvent.keyboard(keys);
-  });
-}
-
-/** Choose a gesture in the menu of a task. */
-async function choose(index: number, name: string) {
-  fireEvent.contextMenu(cellOf(index), { clientX: 300, clientY: 200 });
-  const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
-  await userEvent.click(await menuItemIn(menu, name));
-}
-
-const routes = (client: FakeClient) => client.calls.map((call) => call.route);
-const bodyAt = (client: FakeClient, index: number) => client.calls[index]?.body;
-/** Wait until so many calls were sent. */
-async function sent(client: FakeClient, count: number) {
-  await waitFor(() => {
-    expect(client.calls).toHaveLength(count);
-  });
-}
-
-beforeEach(() => {
-  window.sessionStorage.clear();
-  forgetMessages();
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1600);
-  router.refresh.mockReset();
 });
 
-afterEach(() => {
-  releaseReading();
-  vi.restoreAllMocks();
-});
+queuePage();
 
 describe("the gestures asked while another is written, or read anew [US-5740]", () => {
   it("are each sent in the order asked, once the one before is read anew, from its version and the rows it left [US-5740]", async () => {
@@ -458,54 +303,6 @@ describe("the gestures asked while another is written, or read anew [US-5740]", 
   });
 });
 
-/** Type in the cell of the label of a task, which opens its entry. */
-async function type(index: number, keys: string) {
-  await act(async () => {
-    cellOf(index).focus();
-    await Promise.resolve();
-  });
-  await userEvent.keyboard(keys);
-}
-
-/** The label of the empty row at the end of the grid. */
-function emptyRow(): HTMLElement {
-  const found = screen
-    .getByRole("row", { name: "Nouvelle tâche", hidden: true })
-    .querySelector<HTMLElement>('td[data-column="label"]');
-  if (found === null) {
-    throw new Error("no empty row");
-  }
-  return found;
-}
-
-/** Type in the empty row. */
-async function typeNew(keys: string) {
-  await act(async () => {
-    emptyRow().focus();
-    await Promise.resolve();
-  });
-  await userEvent.keyboard(keys);
-}
-
-/** Press « Annuler » in the bar. */
-const undo = () => userEvent.click(screen.getByRole("button", { name: "Annuler" }));
-
-/** Let what would be sent by mistake be sent. */
-async function pause() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  });
-}
-
-/** The labels written by the cells, or created from the empty row, in the order sent. */
-const labels = (client: FakeClient, route: string) =>
-  client.calls
-    .filter((call) => call.route === route)
-    .map(({ body }) => {
-      const { label, task } = body as { label?: string; task?: { label: string } };
-      return label ?? task?.label;
-    });
-
 describe("an entry open while gestures wait [US-5740]", () => {
   it.each([
     ["an insertion", "Insérer au-dessous", () => choose(DESKS, "Insérer au-dessous")],
@@ -537,8 +334,14 @@ describe("an entry open while gestures wait [US-5740]", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(routes(client)).toEqual([MOVE]);
       await userEvent.keyboard("sier{Enter}");
-      expect(await screen.findByRole("dialog", { name })).toBeVisible();
-      expect(labels(client, TASK)).toEqual(["Dossier"]);
+      const dialog = await screen.findByRole("dialog", { name });
+      // The cell validated keeps its place, behind the gesture whose dialog this is.
+      expect(labels(client, TASK)).toEqual([]);
+      expect(dialog).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(labels(client, TASK)).toEqual(["Dossier"]);
+      });
     },
   );
 
@@ -600,203 +403,6 @@ describe("an entry open while gestures wait [US-5740]", () => {
     await userEvent.keyboard("{Escape}");
     expect(await screen.findByRole("dialog", { name: "Coller depuis un tableur" })).toBeVisible();
     expect(routes(client)).toEqual([PREVIEW]);
-  });
-});
-
-describe("what is typed and the undos that wait [US-5740]", () => {
-  it("has the cells validated after an undo leave after it, one by one, and be shown meanwhile [US-5740]", async () => {
-    const { client, settle } = show(ANSWERS, false);
-    await press(REVIEW, UP);
-    await undo();
-    await type(FILE, "Dossier{Enter}");
-    expect(screen.getByText("Dossier")).toBeVisible();
-    await type(MILESTONE, "Recette{Enter}");
-    await pause();
-    expect(routes(client)).toEqual([MOVE]);
-    await settle();
-    await sent(client, 4);
-    expect(routes(client)).toEqual([MOVE, UNDO, TASK, TASK]);
-    expect(labels(client, TASK)).toEqual(["Dossier", "Recette"]);
-  });
-
-  it("has a cell leave at once where no undo waits, a gesture waiting or not [US-5740]", async () => {
-    const { client, settle } = show(ANSWERS, false);
-    await press(REVIEW, UP);
-    await press(MILESTONE, UP);
-    await type(FILE, "Dossier{Enter}");
-    await sent(client, 2);
-    expect(routes(client)).toEqual([MOVE, TASK]);
-    await settle();
-    await sent(client, 3);
-  });
-
-  it("sends the cell that waited though the grid shows another structure, the undo forgotten [US-5740]", async () => {
-    const { client, view, settle } = show(ANSWERS, false);
-    await press(REVIEW, UP);
-    await undo();
-    await type(FILE, "Dossier{Enter}");
-    view.rerender(grid(planning, 1, AMENDMENT));
-    await settle();
-    await sent(client, 2);
-    await pause();
-    expect(routes(client)).toEqual([MOVE, TASK]);
-    expect(client.calls[1]?.path).toContain(STRUCTURE.structure_id);
-  });
-
-  it("creates a label typed after a gesture that waits after it, and undoes it by the undo asked next [US-5740]", async () => {
-    const { client, settle } = show(ANSWERS, false);
-    await press(REVIEW, UP);
-    await press(MILESTONE, UP);
-    await typeNew("Nouvelle{Enter}");
-    await undo();
-    await settle();
-    await sent(client, 4);
-    expect(routes(client)).toEqual([MOVE, MOVE, CREATE, UNDO]);
-  });
-
-  it("undoes each label typed by the undo asked after it [US-5740]", async () => {
-    const { client, settle } = show(ANSWERS, false);
-    await typeNew("Premiere{Enter}");
-    await sent(client, 1);
-    await undo();
-    await typeNew("Seconde{Enter}");
-    await undo();
-    await settle();
-    await sent(client, 4);
-    expect(routes(client)).toEqual([CREATE, UNDO, CREATE, UNDO]);
-    expect(labels(client, CREATE)).toEqual(["Premiere", "Seconde"]);
-  });
-
-  it("keeps a label refused, and those behind it, without holding the other gestures [US-5740]", async () => {
-    const refusal = {
-      problem: example("node_create_after_not_sibling") as Problem & { status: 422 },
-    };
-    const { client, settle } = show(
-      { ...ANSWERS, [CREATE]: [refusal, { example: "node_created", status: 201 }] },
-      false,
-    );
-    await typeNew("Premiere{Enter}");
-    await sent(client, 1);
-    await typeNew("Seconde{Enter}");
-    await press(REVIEW, UP);
-    await settle();
-    await sent(client, 2);
-    expect(routes(client)).toEqual([CREATE, MOVE]);
-    expect(emptyRow()).toHaveTextContent("Premiere");
-    expect(emptyRow()).toHaveTextContent("1 libellé attend la ressaisie de celui-ci.");
-    await typeNew("{Enter}{Enter}");
-    await sent(client, 4);
-    expect(labels(client, CREATE)).toEqual(["Premiere", "Premiere", "Seconde"]);
-  });
-});
-
-describe("an undo behind a gesture that writes nothing [US-5740]", () => {
-  it("is given up when that gesture is refused, which is said, the others going on [US-5740]", async () => {
-    const { client, settle } = show({ ...ANSWERS, [MOVE]: [REFUSED_MOVE, "nodes_moved"] }, false);
-    await press(REVIEW, UP);
-    await undo();
-    await press(MILESTONE, UP);
-    await settle();
-    await screen.findByText(`« ${labelOf(MILESTONE)} » montée d’un rang.`);
-    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
-    await pause();
-    expect(routes(client)).toEqual([MOVE, MOVE]);
-    // Asked again, nothing waiting, it is done at once, and what was said goes.
-    await undo();
-    await sent(client, 3);
-    expect(client.calls[2]?.route).toBe(UNDO);
-    expect(screen.queryByText(GIVEN_UP)).toBeNull();
-  });
-
-  it("is given up when the cell entered before it is refused, the cell validated after it leaving [US-5740]", async () => {
-    const refusal = {
-      problem: example("node_create_after_not_sibling") as Problem & { status: 422 },
-    };
-    const { client, settle } = show({ ...ANSWERS, [TASK]: [refusal, "task_attached"] }, false);
-    await type(FILE, "Dossier{Enter}");
-    await sent(client, 1);
-    await undo();
-    await type(MILESTONE, "Recette{Enter}");
-    await settle();
-    await sent(client, 2);
-    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
-    await pause();
-    expect(routes(client)).toEqual([TASK, TASK]);
-  });
-
-  it("is given up when that gesture finds its row gone [US-5740]", async () => {
-    const { client, answer } = show();
-    await press(FILE, REMOVE);
-    await press(FILE, UP);
-    await undo();
-    await answer();
-    await read([DETAIL, DESKS, REVIEW, MILESTONE]);
-    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
-    // The gesture given up before it stays told beside it.
-    expect(screen.getByText(/« Monter » n’a pas été fait/)).toBeVisible();
-    expect(routes(client)).toEqual([DELETE]);
-  });
-
-  it("is given up when that gesture is no longer offered [US-5740]", async () => {
-    const { client, answer } = show();
-    await press(DESKS, UP);
-    await press(DESKS, UP);
-    await undo();
-    await answer();
-    await read([DESKS, DETAIL, REVIEW, MILESTONE, FILE]);
-    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
-    expect(routes(client)).toEqual([MOVE]);
-  });
-
-  it("is given up when the dialog of that gesture is closed, not validated [US-5740]", async () => {
-    const { client, settle } = show(ANSWERS, false);
-    await press(REVIEW, UP);
-    await choose(DESKS, "Insérer au-dessous");
-    await undo();
-    await settle();
-    const dialog = await screen.findByRole("dialog", { name: "Insérer au-dessous" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
-    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
-    expect(routes(client)).toEqual([MOVE]);
-  });
-
-  it("is given up when the paste before it is abandoned [US-5740]", async () => {
-    const { client, settle } = show(ANSWERS, false);
-    await press(REVIEW, UP);
-    await act(async () => {
-      cellOf(DESKS).focus();
-      await userEvent.paste("Dossier de recette\n");
-    });
-    await undo();
-    await settle();
-    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    await userEvent.keyboard("{Escape}");
-    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
-    expect(routes(client)).toEqual([MOVE, PREVIEW]);
-  });
-
-  it("is done when it was aimed at a gesture asked since, which wrote, the one behind it given up [US-5740]", async () => {
-    const { client, settle } = show({ ...ANSWERS, [MOVE]: [REFUSED_MOVE, "nodes_moved"] }, false);
-    await press(REVIEW, UP);
-    await press(MILESTONE, UP);
-    await undo();
-    await undo();
-    await settle();
-    await sent(client, 3);
-    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
-    await pause();
-    expect(routes(client)).toEqual([MOVE, MOVE, UNDO]);
-  });
-
-  it("is done behind gestures that wrote, and nothing is said given up [US-5740]", async () => {
-    const { client, settle } = show(ANSWERS, false);
-    await press(REVIEW, UP);
-    await press(MILESTONE, UP);
-    await undo();
-    await settle();
-    await sent(client, 3);
-    expect(routes(client)).toEqual([MOVE, MOVE, UNDO]);
-    expect(screen.queryByText(GIVEN_UP)).toBeNull();
   });
 });
 

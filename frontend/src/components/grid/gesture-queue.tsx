@@ -19,10 +19,12 @@
  * half typed written.
  *
  * What is typed keeps the order asked too. A label typed in the empty row takes its turn like a
- * gesture (`entry-row.tsx`). A cell leaves at once, unless an undo or a redo waits, which would
- * otherwise undo it: it then waits behind (`afterUndo`, `cell-writes.ts`). An undo or a redo that
- * waits is given up when what it was aimed at — what was asked just before it — writes nothing, or
- * may have been written (`wroteNothing`, `aimless`): it would undo a change nobody aimed at.
+ * gesture (`entry-row.tsx`). A cell validated leaves at once, though a write is under way, unless
+ * anything waits (`pending`, `cell-writes.ts`): it then waits behind, or the next undo would undo
+ * a gesture written after it. An undo or a redo that waits is given up when what it was aimed at —
+ * the last asked before it — writes nothing, or may have been written: it would undo a change
+ * nobody aimed at. The queue keeps the writes sent beside what waits, in the order asked (`sent`),
+ * so that it is judged by that one alone, not by an earlier one refused (`undo-aims.ts`).
  *
  * What waits belongs to the structure it was asked in (défaut n° 1 of `typescript.md`): the grid
  * showing another, or gone, forgets it — but a cell validated, which then leaves at once: an entry
@@ -46,11 +48,12 @@ import { useHeldWrites } from "@/components/commands/held";
 
 import type { Duplicate } from "./gesture-engine";
 import type { RowsApplied } from "./row-choices";
-import { type StructureAccount, useStructureVersion } from "./structure-version";
+import { type Counted, type StructureAccount, useStructureVersion } from "./structure-version";
+import { aimless, type Step, type StepKind } from "./undo-aims";
 
 /**
  * What waits: a gesture — a label typed among them —; an undo or a redo, told when it is given up;
- * a cell validated behind one of these.
+ * a cell validated behind any of these.
  */
 type Asking =
   | { readonly kind: "gesture" }
@@ -74,32 +77,14 @@ interface Queued {
 const GESTURE: Asking = { kind: "gesture" };
 const NOTHING: Queued = { asked: [], holds: 0, entries: 0 };
 
-/**
- * The undos and the redos that wait and have nothing to undo or redo, what was asked before all
- * that waits having written nothing: each is aimed at the last change asked before it and not
- * undone yet — or, a redo, at the last undo — among those that wait, or else at that one.
- */
-function aimless(asked: readonly Waiting[]): ReadonlySet<Waiting> {
-  const lost = new Set<Waiting>();
-  let changes = 0;
-  let undone = 0;
-  for (const each of asked) {
-    const { kind } = each.asking;
-    if (kind === "undo" && changes > 0) {
-      changes -= 1;
-      undone += 1;
-    } else if (kind === "redo" && undone > 0) {
-      changes += 1;
-      undone -= 1;
-    } else if (kind === "undo" || kind === "redo") {
-      lost.add(each);
-    } else {
-      changes += 1;
-      undone = 0;
-    }
-  }
-  return lost;
+/** A write sent, in the order asked; `done` once it answered that it wrote. */
+interface Sent {
+  readonly kind: StepKind;
+  readonly done: boolean;
 }
+
+/** What a write that wrote nothing settles with for the account, as one refused does. */
+export const WROTE_NOTHING = { kind: "nothing" } as const;
 
 /** The queue of the gestures of a grid; its functions are the same for the life of the grid. */
 export interface GestureQueue {
@@ -112,16 +97,20 @@ export interface GestureQueue {
   /** Hold it as long as an entry is open, until the function given back is called. */
   readonly enter: () => () => void;
   /**
-   * Say that what was asked before all that waits wrote nothing, or may have: the undos and the
-   * redos aimed at it are given up, the others go on.
+   * Say that a gesture ended with nothing sent — given up, its dialog closed, its preview refused
+   * or abandoned —: the undos and the redos aimed at it are given up, the others go on. It was
+   * asked before any write not settled yet, for it took its turn with none under way.
    */
   readonly wroteNothing: () => void;
   /**
-   * Whether a cell validated now waits: an undo or a redo does, or a cell behind one. Read in a
-   * callback alone, as `pending` is.
+   * Count a write as it is sent, a change by default; to be called once it answered, with whether
+   * it wrote: the undos and the redos aimed at one that did not are given up.
    */
-  readonly afterUndo: () => boolean;
-  /** Whether a gesture waits now: read by an answer, which may come after the last render. */
+  readonly sent: (kind?: StepKind) => (wrote: boolean) => void;
+  /**
+   * Whether anything waits now, which a cell validated then waits behind: read in a callback, which
+   * may come after the last render.
+   */
   readonly pending: () => boolean;
   /** Whether a gesture waits. */
   readonly waiting: boolean;
@@ -131,10 +120,17 @@ export interface GestureQueue {
   readonly entering: boolean;
 }
 
+/** What something that waits is for the history: a gesture or a cell is a change. */
+function stepOf({ kind }: Asking): StepKind {
+  return kind === "undo" || kind === "redo" ? kind : "change";
+}
+
 /** The queue of the gestures of the grid of a structure; none for a grid that offers none. */
 function useGestureQueue(structure: string, offered: boolean): GestureQueue | undefined {
   // The queue itself, which a turn taken leaves at once; the state is a copy for the render.
   const live = useRef(NOTHING);
+  // The writes sent, in the order asked, from the first that has not answered.
+  const log = useRef<readonly Sent[]>([]);
   const [shown, setShown] = useState(NOTHING);
   const holdPage = useHeldWrites();
   const change = useCallback((next: Partial<Queued>) => {
@@ -151,6 +147,8 @@ function useGestureQueue(structure: string, offered: boolean): GestureQueue | un
         }
         left();
       }
+      // Those of the cells just sent among them: nothing that waits is aimed at them any more.
+      log.current = [];
     },
     [structure, change],
   );
@@ -179,12 +177,22 @@ function useGestureQueue(structure: string, offered: boolean): GestureQueue | un
     // Its write, sent in its turn, holds the page by itself from here on.
     first.left();
   }, [change]);
+  // The writes done before any other are the history an undo finds anyway. All are kept while a
+  // paste holds the queue, which was asked before them: it may still write nothing.
+  const prune = useCallback(() => {
+    const { holds, entries } = live.current;
+    if (holds === entries) {
+      const first = log.current.findIndex(({ done }) => !done);
+      log.current = first < 0 ? [] : log.current.slice(first);
+    }
+  }, []);
   const hold = useCallback(() => {
     change({ holds: live.current.holds + 1 });
     return () => {
       change({ holds: live.current.holds - 1 });
+      prune();
     };
-  }, [change]);
+  }, [change, prune]);
   const enter = useCallback(() => {
     const release = hold();
     change({ entries: live.current.entries + 1 });
@@ -193,23 +201,50 @@ function useGestureQueue(structure: string, offered: boolean): GestureQueue | un
       release();
     };
   }, [change, hold]);
-  const wroteNothing = useCallback(() => {
-    const { asked } = live.current;
-    const lost = aimless(asked);
-    if (lost.size === 0) {
-      return;
-    }
-    change({ asked: asked.filter((each) => !lost.has(each)) });
-    for (const { asking, left } of lost) {
-      if ("givenUp" in asking) {
-        asking.givenUp();
+  /** Give up what waits and is aimed at a step that failed, among those asked before. */
+  const giveUp = useCallback(
+    (before: readonly Step[]) => {
+      const { asked } = live.current;
+      const steps = asked.map((waits) => ({ kind: stepOf(waits.asking), waits }));
+      const aims = aimless<Step>([...before, ...steps]);
+      const lost = new Set(steps.filter((step) => aims.has(step)).map(({ waits }) => waits));
+      if (lost.size === 0) {
+        return;
       }
-      left();
-    }
-  }, [change]);
-  const afterUndo = useCallback(
-    () => live.current.asked.some(({ asking }) => asking.kind !== "gesture"),
-    [],
+      change({ asked: asked.filter((each) => !lost.has(each)) });
+      for (const { asking, left } of lost) {
+        if ("givenUp" in asking) {
+          asking.givenUp();
+        }
+        left();
+      }
+    },
+    [change],
+  );
+  const wroteNothing = useCallback(() => {
+    giveUp([{ kind: "change", failed: true }, ...log.current]);
+  }, [giveUp]);
+  const sent = useCallback(
+    (kind: StepKind = "change") => {
+      let own: Sent = { kind, done: false };
+      log.current = [...log.current, own];
+      return (wrote: boolean) => {
+        // Forgotten with the structure it was sent in.
+        if (!log.current.includes(own)) {
+          return;
+        }
+        if (wrote) {
+          const before = own;
+          own = { kind, done: true };
+          log.current = log.current.map((each) => (each === before ? own : each));
+        } else {
+          giveUp(log.current.map((each) => (each === own ? { kind, failed: true } : each)));
+          log.current = log.current.filter((each) => each !== own);
+        }
+        prune();
+      };
+    },
+    [giveUp, prune],
   );
   const pending = useCallback(() => live.current.asked.length > 0, []);
   return useMemo(
@@ -221,18 +256,18 @@ function useGestureQueue(structure: string, offered: boolean): GestureQueue | un
             hold,
             enter,
             wroteNothing,
-            afterUndo,
+            sent,
             pending,
             waiting: shown.asked.length > 0,
             held: shown.holds > 0,
             entering: shown.entries > 0,
           }
         : undefined,
-    [offered, ask, next, hold, enter, wroteNothing, afterUndo, pending, shown],
+    [offered, ask, next, hold, enter, wroteNothing, sent, pending, shown],
   );
 }
 
-/** Whether a write answered that it was refused, or lost once sent: it may have written nothing. */
+/** Whether a write answered that it was refused, wrote nothing, or was lost once sent. */
 function isRefused(answer: unknown): boolean {
   return (
     typeof answer === "object" && answer !== null && "kind" in answer && answer.kind !== "done"
@@ -242,7 +277,7 @@ function isRefused(answer: unknown): boolean {
 /**
  * The account of the writes of the structure a grid shows, read with the page at version `read`,
  * and the queue its gestures wait in where the grid offers them. Any write counted that is refused
- * gives up the undos that wait and were aimed at it.
+ * gives up the undos that wait and were aimed at it; a reading counted is no write.
  */
 export function useQueuedAccount(
   structure: string,
@@ -251,19 +286,19 @@ export function useQueuedAccount(
 ): StructureAccount {
   const queue = useGestureQueue(structure, offered);
   const account = useStructureVersion(structure, read);
-  const { writing: count, shows } = account;
-  const wroteNothing = queue?.wroteNothing;
+  const { writing: count } = account;
+  const sent = queue?.sent;
   const writing = useCallback(
-    (write: Promise<unknown>) => {
+    (write: Promise<unknown>, counted: Counted = "change") => {
+      const settled = counted === "reading" ? undefined : sent?.(counted);
       count(
-        write.then((answer) => {
-          if (isRefused(answer) && shows(structure)) {
-            wroteNothing?.();
-          }
-        }),
+        write.then(
+          (answer) => settled?.(!isRefused(answer)),
+          () => settled?.(false),
+        ),
       );
     },
-    [count, shows, structure, wroteNothing],
+    [count, sent],
   );
   return { ...account, writing, queue };
 }

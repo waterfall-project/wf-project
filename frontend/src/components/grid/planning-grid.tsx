@@ -519,7 +519,7 @@ export function PlanningGrid({
           // before them. Only while the grid still shows the structure pasted in: the reading would
           // be another's.
           if (plan.created > 0 && shows(structure.structure_id)) {
-            writing(readNodes(outcome.data.structure_lock_version));
+            writing(readNodes(outcome.data.structure_lock_version), "reading");
           }
           return {
             kind: "done",

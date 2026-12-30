@@ -190,3 +190,51 @@ test("does what is typed after an undo that waits after it, the cell on the row 
     SEEDED[6],
   ]);
 });
+
+test("has a cell validated while a move waits leave after it, and be what the undo asked next undoes @shared [US-5740]", async ({
+  page,
+  browser,
+  request,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const seeded = await seedPlanning(page, browser, request, manager, "File et cellule");
+  await openHydrated(page, seeded.planning);
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  const at = await columnsOf(grid, { label: "Libellé" });
+  const cell = (label: string) =>
+    grid
+      .getByRole("row", { name: new RegExp(label) })
+      .getByRole("gridcell")
+      .nth(at.label);
+  const writes = await holdWrites(page);
+
+  // Under « Études »: 2, 3, 4. Up with 3, 3 2 4; up with 4, which waits, 3 4 2.
+  await cell(SEEDED[3]).click();
+  await page.keyboard.press("Alt+Shift+ArrowUp");
+  await expect.poll(writes.count).toBe(1);
+  await cell(SEEDED[4]).click();
+  await page.keyboard.press("Alt+Shift+ArrowUp");
+  await cell(SEEDED[6]).click();
+  await page.keyboard.type("Reprise");
+  await page.keyboard.press("Enter");
+  await expect(cell("Reprise")).toBeVisible();
+  await page.keyboard.press("Control+z");
+  expect(writes.count()).toBe(1);
+  writes.release();
+  await expect(page.getByText(/^Modification annulée\./).first()).toBeAttached({
+    timeout: WORKING,
+  });
+  await idle(grid);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  // Both moves stay, and the cell alone is undone.
+  expect(await heldLabels(request, seeded)).toEqual([
+    SEEDED[1],
+    SEEDED[3],
+    SEEDED[4],
+    SEEDED[2],
+    SEEDED[5],
+    SEEDED[6],
+  ]);
+});

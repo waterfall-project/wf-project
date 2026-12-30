@@ -134,6 +134,7 @@ export function useUndoRedo(
         }
         return nodes.read(version);
       }),
+      command,
     );
     void sent.then((outcome) => {
       if (outcome.kind === "done") {

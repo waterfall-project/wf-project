@@ -91,7 +91,7 @@ import {
 } from "./answers";
 import { useAskCards } from "./cards-reading";
 import type { CellEntry, GridConfig, RowsWritten } from "./columns";
-import type { GestureQueue } from "./gesture-queue";
+import { type GestureQueue, WROTE_NOTHING } from "./gesture-queue";
 import { useNodesUnderWay } from "./grid-reading";
 
 /**
@@ -158,6 +158,11 @@ interface Pending {
   readonly shown: string;
   readonly last: UnderWay;
   readonly count: number;
+}
+
+/** A cell validated that waits its turn behind a gesture, whatever address the grid is read at. */
+interface WaitingCell extends Omit<Pending, "count"> {
+  readonly cell: string;
 }
 
 /** What the writes answered at an address, which the callbacks change: one per address. */
@@ -304,11 +309,11 @@ function changed<V>(map: ReadonlyMap<string, V>, key: string, value: V | undefin
 function sent(
   pending: ReadonlyMap<string, Pending>,
   cell: string,
-  value: string | null,
+  last: UnderWay,
   shown: string,
 ): ReadonlyMap<string, Pending> {
   const count = (pending.get(cell)?.count ?? 0) + 1;
-  return changed(pending, cell, { shown, last: { value }, count });
+  return changed(pending, cell, { shown, last, count });
 }
 
 /**
@@ -373,8 +378,9 @@ export interface CellWrites<Row, Totals> {
  * apart by `rowKey`, the totals of a reading the writes do not answer read anew by `retotal`, an
  * answer judged against a row read anew by `fresher`. It needs the `NextIntlClientProvider` above
  * it: a refusal kept quiet is noted in the history of the messages, in the sentence a notice would
- * tell it in (`useNoteRefusal`). A cell validated behind an undo that waits in the `queue` of the
- * gestures waits its turn behind it, pending meanwhile (US-5740).
+ * tell it in (`useNoteRefusal`). A cell validated while anything waits in the `queue` of the
+ * gestures waits its turn behind it, shown as pending meanwhile (US-5740): it leaves then from the
+ * row as the grid has it, whatever the address it is read at, and never goes without being sent.
  */
 export function useCellWrites<Row, Totals>(
   reading: CellReading<Row, Totals>,
@@ -418,6 +424,13 @@ export function useCellWrites<Row, Totals>(
   useLayoutEffect(() => {
     latest.current = written;
   });
+  // The cells that wait their turn, in the order validated.
+  const [waiting, setWaiting] = useState<readonly WaitingCell[]>([]);
+  /** The last write of a cell not answered yet: one that waits is later than any sent. */
+  const lastOf = (row: string, column: string): Omit<Pending, "count"> | undefined => {
+    const cell = cellKey(row, column);
+    return waiting.findLast((each) => each.cell === cell) ?? pending.get(cell);
+  };
   // The write of each row under way, which the next waits for.
   const queues = useRef(new Map<string, Promise<unknown>>());
   // How many pastes wrote each row: a refusal of a write the paste of its row overtook says
@@ -586,35 +599,49 @@ export function useCellWrites<Row, Totals>(
   const write = ({ row, column, entry, value, shown: meanwhile }: CellWrite<Row, Totals>) => {
     const key = rowKey(row);
     const cell = cellKey(key, column);
-    let born = pasted.current.get(key) ?? 0;
-    const at = kept();
+    const last: UnderWay = { value };
+    const asked = kept();
+    // The reading it leaves from, and how many pastes had written its row: those of its turn.
+    let at = asked;
+    let born = 0;
     const screen = shownScreen(project());
     underWay.current += 1;
     retotals.current += 1;
-    current(at.epoch, (before) => ({
-      ...before,
-      pending: sent(before.pending, cell, value, meanwhile),
-    }));
+    const depart = () => {
+      at = kept();
+      born = pasted.current.get(key) ?? 0;
+      current(at.epoch, (before) => ({
+        ...before,
+        pending: sent(before.pending, cell, last, meanwhile),
+      }));
+    };
     let leaves: Promise<unknown> = queues.current.get(key) ?? Promise.resolve();
-    // Behind an undo that waits, it leaves at its turn, and is counted from then on alone: the undo
-    // waits for the writes counted.
-    const behind = queue?.afterUndo() === true ? queue : undefined;
+    // Behind anything that waits, it leaves at its turn, and is counted from then on alone: counted
+    // at once, it would have those before it wait for it, and never leave.
+    const behind = queue?.pending() === true ? queue : undefined;
     let open: (() => void) | undefined;
-    if (behind !== undefined) {
+    if (behind === undefined) {
+      depart();
+    } else {
       const turn = new Promise<void>((resolve) => {
         open = resolve;
       });
       leaves = leaves.then(() => turn);
     }
+    // Whether an undo asked after it has something to undo.
+    let wrote = true;
     const queued = leaves.then(async () => {
       const memory = at.answers;
-      const from = shownRow(memory, rowKey, key) ?? row;
+      // A row the grid no longer shows — filtered away, or deleted — is written as last known: the
+      // server alone tells the two apart, and its refusal is told.
+      const from = shownRow(memory, rowKey, key) ?? shownRow(asked.answers, rowKey, key) ?? row;
       const first = readRow(memory, rowKey, key);
       // A value the row the server last answered already holds — the same entry validated twice
       // before the first answered, or a cell refused typed anew as the row holds it — writes
       // nothing: its write would carry the version alone (#819.8). The refusal of this cell, and
       // the notice that tells it, are lifted: the cell holds a value the server accepted.
       if ((entry.value(from) ?? null) === value) {
+        wrote = behind === undefined;
         underWay.current -= 1;
         current(at.epoch, (before) => ({
           ...before,
@@ -625,7 +652,8 @@ export function useCellWrites<Row, Totals>(
         return true;
       }
       const answer = answering(key, byField(await entry.write(from, value).catch(rejectedWrite())));
-      if (answer.kind === "done") {
+      wrote = answer.kind === "done";
+      if (wrote) {
         cardsDone.current = true;
       }
       const stale = answer.kind !== "done" && born !== (pasted.current.get(key) ?? 0);
@@ -661,15 +689,19 @@ export function useCellWrites<Row, Totals>(
     });
     queues.current.set(key, queued);
     hold(queued);
+    const counted = queued.then((answer) => (wrote ? answer : WROTE_NOTHING));
     if (behind === undefined) {
-      writing?.(queued);
+      writing?.(counted);
       return;
     }
+    const waits: WaitingCell = { cell, shown: meanwhile, last };
+    setWaiting((before) => [...before, waits]);
     behind.ask(
       () => {
-        born = pasted.current.get(key) ?? 0;
+        setWaiting((before) => before.filter((each) => each !== waits));
+        depart();
         open?.();
-        writing?.(queued);
+        writing?.(counted);
       },
       { kind: "cell" },
     );
@@ -689,9 +721,9 @@ export function useCellWrites<Row, Totals>(
   return {
     rows,
     totals,
-    pending: (row, column) => pending.get(cellKey(row, column))?.shown,
+    pending: (row, column) => lastOf(row, column)?.shown,
     // The same object as long as the last write of the cell stays under way (#5535).
-    latest: (row, column) => pending.get(cellKey(row, column))?.last,
+    latest: (row, column) => lastOf(row, column)?.last,
     outcome,
     refused: (row, column) => refused === cellKey(row, column),
     clear: () => {

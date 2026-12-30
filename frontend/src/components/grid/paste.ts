@@ -71,7 +71,7 @@ import {
   type PasteShown,
   type PasteSource,
 } from "./columns";
-import { type GestureQueue, useHold } from "./gesture-queue";
+import { type GestureQueue, useHold, WROTE_NOTHING } from "./gesture-queue";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 import type { PasteTurns } from "./undo-commands";
 
@@ -550,13 +550,17 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     }
     setPasting({ ...under, applying: true });
     const applying = paste.apply(plan);
-    writing?.(applying);
+    // A plan none of whose rows was written changed nothing: an undo asked after it is given up.
+    writing?.(
+      applying.then((answer) =>
+        answer.kind === "done" && rowsWritten(plan, answer.data.rejected) === 0
+          ? WROTE_NOTHING
+          : answer,
+      ),
+    );
     void held(applying).then((answer) => {
       if (answer.kind === "done") {
         const { written, rejected: refused } = answer.data;
-        if (rowsWritten(plan, refused) === 0) {
-          queue?.wroteNothing();
-        }
         writes.applied(written);
         if (under.focusCopy) {
           // The copy, once the grid shows it: the first row the answer wrote that was not shown.

@@ -378,7 +378,7 @@ export function EstimateGrid({
       // Busy until they are shown, so that no gesture, no undo starts from those before.
       readAnew: (reached) => {
         if (shows(structure.structure_id)) {
-          writing(readNodes(reached));
+          writing(readNodes(reached), "reading");
         }
       },
     };
