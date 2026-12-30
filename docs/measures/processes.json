@@ -671,7 +671,7 @@
       "Taken on the set of the standard profile (standard-0.4.0), one passage of five passes at each number of processes, on one commit: one user, then twenty-five, each on a clone of DA.2511 of its own; the front built for production; the workstation taken for the measure alone, the light work of the other deliverers going on (load average 3 to 13 on 32 cores). Two passages alone, one each: a gap of a few hundred milliseconds is read within the dispersion of the passes.",
       "At one user, four processes or eight change nothing that the dispersion does not hold. At twenty-five, eight halve the opening of the estimate and of the remaining work and shorten every other step, the entries of a label and of a duration hardly at the median; the openings still pass twice their target at the 95th percentile.",
       "The memory is read once the run ended, as above: each user reads a project of 350 tasks, not the thousand of PRJ-001, hence processes lighter than those of the runs above.",
-      "reads_by_processes: the core alone, without the API — waves of as many whole readings of DA.2511-c01 at once as there are processes (make measure-core MEASURE_SET=standard ONLY=parallel), one wave each, on the same commit.",
+      "reads_by_processes: the core alone, without the API — waves of as many whole readings of DA.2511-c01 at once as there are processes (make measure-core MEASURE_SET=standard ONLY=parallel), one wave each, at commit f1ade766a (the measure of the pages fixed, the service unchanged). This is the second run: the first, at the commit of the journeys, was overlapped for about 35 s at its start by the tests of another lot, and gave 11.7, 30.3, 55.7, 85.0 and 101.1 reads per second at 1, 2, 4, 6 and 8. One wave each: the spread is not known, and at four processes three runs of the same reading gave 65.5, 55.7 and 43.9.",
       "Nothing is measured above eight, nor eight on a host of fewer than 32 cores."
     ],
     "runs": [
@@ -1373,38 +1373,38 @@
     "reads_by_processes": [
       {
         "processes": 1,
-        "each_median_ms": 86,
-        "each_worst_ms": 86,
-        "all_done_ms": 86,
-        "reads_per_second": 11.66
+        "each_median_ms": 93,
+        "each_worst_ms": 93,
+        "all_done_ms": 93,
+        "reads_per_second": 10.7
       },
       {
         "processes": 2,
-        "each_median_ms": 66,
-        "each_worst_ms": 66,
-        "all_done_ms": 66,
-        "reads_per_second": 30.32
+        "each_median_ms": 55,
+        "each_worst_ms": 55,
+        "all_done_ms": 55,
+        "reads_per_second": 36.13
       },
       {
         "processes": 4,
-        "each_median_ms": 71,
-        "each_worst_ms": 72,
-        "all_done_ms": 72,
-        "reads_per_second": 55.67
+        "each_median_ms": 83,
+        "each_worst_ms": 91,
+        "all_done_ms": 91,
+        "reads_per_second": 43.86
       },
       {
         "processes": 6,
-        "each_median_ms": 66,
-        "each_worst_ms": 70,
-        "all_done_ms": 71,
-        "reads_per_second": 85.04
+        "each_median_ms": 76,
+        "each_worst_ms": 79,
+        "all_done_ms": 79,
+        "reads_per_second": 76.11
       },
       {
         "processes": 8,
-        "each_median_ms": 73,
-        "each_worst_ms": 79,
-        "all_done_ms": 79,
-        "reads_per_second": 101.06
+        "each_median_ms": 77,
+        "each_worst_ms": 83,
+        "all_done_ms": 83,
+        "reads_per_second": 96.19
       }
     ]
   }
