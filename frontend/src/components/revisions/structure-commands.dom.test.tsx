@@ -12,8 +12,8 @@ import type { components } from "@/api/generated/schema";
 import { findOffer } from "@/components/commands/offer";
 import { listedStructure } from "@/components/context/structure";
 import type { Revision } from "@/components/context/read-only";
-import { GridReading, useGridReading } from "@/components/grid/grid-reading";
-import type { GridNode, NodeList } from "@/components/grid/nodes";
+import { GridReading } from "@/components/grid/grid-reading";
+import { useStructureVersion } from "@/components/grid/structure-version";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
@@ -139,24 +139,18 @@ function commands(
   );
 }
 
-/** A grid whose gesture reaches a version of the structure, its nodes alone read anew after it. */
-function GestureOf({ structure, version }: { structure: CostStructure; version: number }) {
-  const { items, totals } = example("nodes_amendment") as NodeList;
-  const { rereads } = useGridReading<GridNode>(
-    {
-      id: "page",
-      structure: {
-        project_id: PROJECT,
-        revision_id: REVISION,
-        structure_id: structure.structure_id,
-      },
-      version: structure.lock_version,
-      nodes: { items, totals },
-      whole: false,
-    },
-    () => Promise.resolve({ kind: "done", data: { nodes: { items, totals }, scheduledAt: "" } }),
+/** A grid one of whose writes moves the structure on to a version, the page left as it is. */
+function WriteOf({ structure, version }: { structure: CostStructure; version: number }) {
+  const { reach } = useStructureVersion(structure.structure_id, structure.lock_version);
+  return (
+    <button
+      onClick={() => {
+        reach(version);
+      }}
+    >
+      saisie
+    </button>
   );
-  return <button onClick={() => rereads?.read(version)}>geste</button>;
 }
 
 beforeEach(() => {
@@ -221,7 +215,7 @@ describe("the abandon of an amendment", () => {
     });
   });
 
-  it("sends the counter a gesture of the grid reached, whose nodes alone were read anew, not the one of the page [US-5740]", async () => {
+  it("sends the counter a write of the grid reached, whichever it is, not the one of the page [US-5740]", async () => {
     const client = serve({ [DELETE]: { status: 204 } });
     const structure = amendment("structures");
     const version = structure.lock_version + 1;
@@ -230,9 +224,9 @@ describe("the abandon of an amendment", () => {
       ["delete"],
       true,
       false,
-      <GestureOf structure={structure} version={version} />,
+      <WriteOf structure={structure} version={version} />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "geste" }));
+    await userEvent.click(screen.getByRole("button", { name: "saisie" }));
     await userEvent.click(screen.getByRole("button", { name: "Abandonner l’avenant" }));
     await userEvent.click(screen.getByRole("button", { name: /Confirmer l’abandon/ }));
     expect(client.calls.find((one) => one.route === DELETE)?.query.get("lock_version")).toBe(

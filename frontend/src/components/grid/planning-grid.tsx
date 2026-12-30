@@ -31,7 +31,6 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   type ReactNode,
@@ -41,7 +40,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useTransition,
 } from "react";
 
 import {
@@ -74,7 +72,7 @@ import { DenseGrid } from "./dense-grid";
 import { DetailsPanel, useDescriptionLedger } from "./details-panel";
 import type { RowEntry } from "./entry-row";
 import type { DetailsView } from "./details-pane";
-import { isReadWhole, useGridReading } from "./grid-reading";
+import { useGridReading, wholeReading } from "./grid-reading";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
@@ -105,9 +103,10 @@ import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
 import { useStructureGestures } from "./structure-gestures";
 import { TASKS_FIRST } from "./structure-rules";
-import { useStructureVersion, waiting } from "./structure-version";
+import { useStructureVersion } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
 import type { RowCommands } from "./undo-commands";
+import type { UpdatedFirstReading } from "./whole-readings";
 
 /** What the grid of the planning shows. */
 export interface PlanningGridProps {
@@ -117,10 +116,10 @@ export interface PlanningGridProps {
    */
   readonly page?: string | undefined;
   /**
-   * Whether the structure is updated before it is written (`isUpdatedFirst`): a gesture then reads
+   * Why the structure is updated before it is written (`updatedFirstReading`): a gesture then reads
    * the page whole, whose commands and note the update changes.
    */
-  readonly updatedFirst?: boolean | undefined;
+  readonly updatedFirst?: UpdatedFirstReading | undefined;
   /** The rows of the answer of `listNodes`, as the grid reads them, and its totals. */
   readonly nodes: NodeRows<PlanningNode>;
   /** The structure the rows belong to. */
@@ -412,19 +411,13 @@ export function PlanningGrid({
   const lagUnits = useTranslations("enums.LagUnit");
   // The skeleton generated, for the structure it was generated on: a grid of another structure — a
   // revision left while it was generated — never shows it.
-  const router = useRouter();
   const [generated, setGenerated] = useState<Generated>();
   const ours = generated?.structure === structure.structure_id ? generated : undefined;
   // One account of the writes of the structure: the version they moved it on to, whichever write
   // moved it, and those under way, which the gestures wait for.
-  const counted = useStructureVersion(structure.structure_id, structureVersion);
-  // The reading anew that follows a paste which created tasks: the grid is busy until it arrives,
-  // so that no gesture, no undo starts from the neighbours of before it.
-  const [reading, refresh] = useTransition();
-  const account = waiting(counted, reading);
-  const { version, reach, shows } = account;
-  // Undo and redo ask the server's history, where the planning may be entered.
-  const undo = useUndoRedo(structure, account, undoable);
+  const account = useStructureVersion(structure.structure_id, structureVersion);
+  const { version, reach, shows, writing } = account;
+  const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   // The nodes last read: with the page, or alone once a gesture was written.
   const { nodes, scheduledAt, rereads } = useGridReading<PlanningNode>(
     {
@@ -432,11 +425,14 @@ export function PlanningGrid({
       structure,
       version: structureVersion,
       nodes: pageNodes,
-      whole: isReadWhole(comparing, updatedFirst),
+      generated: filled,
+      whole: wholeReading(comparing, updatedFirst),
     },
     () => readPlanningNodes(structure, { sort: query.sort, filters }),
   );
-  const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
+  const { read: readNodes } = rereads;
+  // Undo and redo ask the server's history, where the planning may be entered.
+  const undo = useUndoRedo(structure, account, undoable, rereads);
   const shown = filled ?? nodes;
   const names = useRowNames(shown.items, structure, version);
   // A reader for each reading: an answer names rows a new reading may have renumbered.
@@ -517,13 +513,12 @@ export function PlanningGrid({
           }
           reach(outcome.data.structure_lock_version);
           // The tasks the paste created are in the answer, but the rows they take their place
-          // among are the server's: the grid reads its page anew, as after any creation (#2559).
-          // Only while the grid still shows the structure pasted in: the reading would be
-          // another's.
+          // among are the server's: the grid reads its nodes anew, as after any creation (#2559),
+          // busy until they are shown, so that no gesture, no undo starts from the neighbours of
+          // before them. Only while the grid still shows the structure pasted in: the reading would
+          // be another's.
           if (plan.created > 0 && shows(structure.structure_id)) {
-            refresh(() => {
-              router.refresh();
-            });
+            writing(readNodes(outcome.data.structure_lock_version));
           }
           return {
             kind: "done",
@@ -589,8 +584,8 @@ export function PlanningGrid({
     whole,
     reach,
     shows,
-    refresh,
-    router,
+    writing,
+    readNodes,
     timelines,
     names,
     locale,

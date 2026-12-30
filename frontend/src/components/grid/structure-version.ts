@@ -13,9 +13,12 @@
  * Each is kept for the structure it was written in (défaut n° 1 de `typescript.md`): a grid that
  * shows another structure since — a structure chosen in the address, a revision left — neither
  * takes the version an answer of the first moved on to, nor waits for its writes, nor reads anew
- * for it.
+ * for it. The version reached is told the screen too, whose commands send it
+ * (`reached-version.tsx`, #7719).
  */
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+
+import { useTellVersion } from "./reached-version";
 
 /** A count by structure, by its identifier. */
 type ByStructure = Readonly<Record<string, number>>;
@@ -51,6 +54,7 @@ function stepped(counts: ByStructure, structure: string, step: 1 | -1): ByStruct
 export function useStructureVersion(structure: string, read: number): StructureAccount {
   const [reached, setReached] = useState<ByStructure>({});
   const [underWay, setUnderWay] = useState<ByStructure>({});
+  const tell = useTellVersion();
   // The structure the grid shows, as committed: no callback runs between a commit and its layout
   // effects, so an answer never finds the structure of a render not shown yet; none once the grid
   // is gone.
@@ -67,8 +71,9 @@ export function useStructureVersion(structure: string, read: number): StructureA
         ...before,
         [structure]: Math.max(before[structure] ?? 0, version),
       }));
+      tell?.(structure, version);
     },
-    [structure],
+    [structure, tell],
   );
   const writing = useCallback(
     (write: Promise<unknown>) => {

@@ -59,7 +59,7 @@ import { hoursOfDay } from "@/components/gantt/scale";
 import { PlanningGrid, type PlanningGridProps } from "@/components/grid/planning-grid";
 import { targetTask } from "@/components/grid/planning-target";
 import type { ChoiceOption } from "@/components/grid/row-choices";
-import { isUpdatedFirst, OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
+import { OwnEstimateScope, updatedFirstReading } from "@/components/revisions/own-estimate-scope";
 import { StructureCommands } from "@/components/revisions/structure-commands";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import type { HeaderViews } from "@/components/shell/header-views";
@@ -251,7 +251,7 @@ export default async function PlanningPage({
                 hoursPerDay={units?.hours_per_day}
                 grid={{
                   page: screen.id,
-                  updatedFirst: isUpdatedFirst(screen.read, screen.commands, screen.gated),
+                  updatedFirst: updatedFirstReading(screen.read, screen.commands, screen.gated),
                   nodes: screen.nodes,
                   structure: screen.structure,
                   structureVersion: screen.structureVersion,

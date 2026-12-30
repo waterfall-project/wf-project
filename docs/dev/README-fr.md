@@ -2798,8 +2798,8 @@ du nœud visé, dans l'ordre du bloc, son libellé requis (la ligne sans libell�
 `VALIDATION_FAILED` sur la colonne `label`). Le front ne compare donc plus le bloc à la hauteur de la grille : le service juge, d'après ce que la grille lui dit montrer. L'aperçu dit combien de tâches seront créées (`PastePlan.created`, comptées aussi parmi les
 lignes écrites, en une phrase de plus de la même région annoncée, `grid.paste.created`) ; la
 confirmation rend les tâches créées dans `nodes` (`PasteApplied`, `NodesWritten`), et la grille du
-planning, qui ne sait pas où ces lignes se rangent, lit sa page à nouveau quand le plan en créait
-(`router.refresh`, comme après la création d'une tâche) ; les lignes écrites prennent la place des
+planning, qui ne sait pas où ces lignes se rangent, relit ses nœuds quand le plan en créait
+(US-5740, comme après la création d'une tâche) ; les lignes écrites prennent la place des
 lignes lues, comme à l'ordinaire. Un bloc dont la cible est une ligne de devis voit ses lignes
 au-delà du dernier nœud créées comme des lignes de devis, sœurs de ce nœud, sous la tâche qui le
 porte (le libellé requis, les autres cellules jugées comme celles d'une ligne écrite) ; sans tâche
@@ -2832,13 +2832,18 @@ le menu et les touches sont alors disponibles — ni `aria-disabled`, ni raison 
 est une écriture de la structure comme les autres : elle se compte dans le compte de la structure
 (`useStructureVersion`), les gestes et la confirmation d'un collage l'attendent et elle les attend,
 la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. La grille
-lit la page à nouveau une fois le serveur répondu (`router.refresh()` dans une transition) — les
-lignes rendues, créées ou supprimées, sont celles du serveur —, et l'annulation reste comptée
-jusqu'à ce que l'arbre relu soit montré, non jusqu'à la réponse de l'action : un geste lancé entre
-les deux partirait des voisines d'avant (US-3910). Un état posé dans la transition de la relecture,
-que React engage avec l'arbre relu, lève le compte, que la relecture change quelque chose ou non ;
-et la version que la structure a atteinte (`written.structure_lock_version`) est dite au compte
-pour l'écriture suivante ; `remaining_depth` est dit avec le succès, dans une région annoncée
+relit ses nœuds une fois le serveur répondu (US-5740) — les lignes rendues, créées ou supprimées,
+sont celles du serveur —, et l'annulation reste comptée jusqu'à ce que les nœuds relus soient
+montrés, non jusqu'à la réponse de l'action : un geste lancé entre les deux partirait des voisines
+d'avant (US-3910). La version que la structure a atteinte (`written.structure_lock_version`) est
+dite au compte pour l'écriture suivante. La page se relit entière dans trois cas, que les nœuds ne
+diraient pas (`rereadsOf`) : la date de début ou le libellé d'une structure ; une saisie de risque,
+dont la réponse ne donne pas de version de structure ; un changement de nœuds que la grille n'a
+pas montrés — une ligne masquée par un filtre, par exemple ; l'historique est celui de la révision,
+et la réponse ne nomme pas la structure écrite, qui peut aussi être une autre. Une ligne qu'un
+différentiel retire ne compte pas parmi les nœuds montrés : elle porte l'identifiant du nœud de la
+structure principale. Là, la page dit la version, non la réponse. `remaining_depth` est
+dit avec le succès, dans une région annoncée
 (`grid.undo.done.undo` et `grid.undo.done.redo` : « Modification annulée. 3 modifications restent à
 annuler. »). Un refus se dit comme tout refus, par `OutcomeNotice` au-dessus de la grille,
 sa phrase tirée du catalogue d'après son code et ses paramètres : `UNDO_CONFLICT` nomme l'objet repris
@@ -3002,29 +3007,43 @@ ligne en cause, dont l'étiquette est marquée et décrite par lui ; celui d'une
 (la première tâche d'une grille vide) nomme la tâche tentée. Le succès se dit par `useSaid` et le
 refus par `OutcomeNotice`, tous deux notés dans l'historique des messages.
 
-Ce qui se relit après l'écriture est une stratégie que l'adaptateur déclare (US-5740). Par défaut,
-`router.refresh()` relit la page entière : la décomposition du projet, l'arbre de l'organisation et
-le reste à engager gardent ce défaut. Au planning et au devis, une insertion, un déplacement — par
-les touches, le menu ou la poignée — et une suppression ne relisent que les nœuds : l'écriture le dit
-(`GestureWrite.rereads`), la grille prête sa lecture à l'adaptateur (`GestureAdapter.nodes`), et une
-action serveur (`readPlanningNodes`, `readEstimateNodes`) refait la requête de la page, champs,
-genres, tri, recherche et filtres, écrite une seule fois (`askStructureNodes`, `structure-nodes.ts`).
-Le porteur de lecture (`grid-reading.tsx`) entoure l'en-tête et la grille : la grille montre la
-dernière lecture, et le sous-titre en compte les tâches et les lignes (`StructureSummary`). Chaque
-lecture de la page a une identité (`GridScreen.id`), à laquelle une lecture des nœuds se rattache :
-une page relue remplace les nœuds lus avant elle, et des nœuds arrivés après la page qui a remplacé
-la leur ne se montrent nulle part (défaut n° 1). Une page lue avant l'écriture et montrée après elle
-se reconnaît à la version de sa structure : ses nœuds sont relus aussitôt, une fois. La page se relit
-encore entière quand la grille est comparée à une base, quand la structure est mise à jour avant de
-s'écrire (`isUpdatedFirst`), quand la grille se vide ou reçoit sa première ligne, quand la lecture
-des nœuds est refusée ou perdue, quand le refus d'un geste dit la lecture périmée, quand un geste est
-perdu une fois parti (`useReadAnew`), et par les sous-menus « Chronologies » et « Sous-projet ».
-Restent en relecture entière jusqu'à US-5740/L2 annuler, rétablir et le collage qui crée. Au devis,
-les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la grille servie,
-comme après une saisie (`useAskCards`) ; sur la grille d'un avenant, au planning comme au devis, son
-montant est relu à chaque écriture acceptée (`readAmendmentAmount`). Une commande de l'écran qui
-envoie la version de la structure la prend par `useReadVersion` : celle de la page est en retard d'un
-geste.
+Ce qui se relit après l'écriture est une stratégie que l'écriture ou son adaptateur déclare
+(`rereads`, US-5740). La décomposition du projet, l'arbre de l'organisation et le reste à engager
+déclarent la page entière (`otherScreen`). Au planning et au devis, une insertion, un déplacement —
+par les touches, le menu ou la poignée —, une suppression, un collage qui crée, une annulation et un
+rétablissement ne relisent que les nœuds : le geste le dit (`GestureWrite.rereads`), la grille prête
+sa lecture à l'adaptateur (`GestureAdapter.nodes`), et une action serveur (`readPlanningNodes`,
+`readEstimateNodes`) refait la requête de la page, champs, genres, tri, recherche et filtres, écrite
+une seule fois (`askStructureNodes`, `structure-nodes.ts`). Le porteur de lecture
+(`grid-reading.tsx`) entoure l'en-tête et la grille : la grille montre la dernière lecture, et le
+sous-titre en compte les tâches et les lignes (`StructureSummary`). Chaque lecture de la page a une
+identité (`GridScreen.id`), à laquelle une lecture des nœuds se rattache : une page relue remplace
+les nœuds lus avant elle, et des nœuds arrivés après la page qui a remplacé la leur ne se montrent
+nulle part (défaut n° 1). Une page lue avant l'écriture et montrée après elle se reconnaît à la
+version de sa structure : ses nœuds sont relus aussitôt, une fois.
+
+La page se relit encore entière pour les raisons d'une liste fermée, déclarée dans
+`whole-readings.ts` (`ListedReading`) : la grille comparée à une base (`compared`) ; un refus qui
+dit la lecture périmée (`stale`), comme un geste perdu une fois parti (`useReadAnew`) ; la lecture
+des nœuds refusée ou perdue (`lost`) ; le retour par l'historique (`returned`) ; la grille qui se
+vide ou reçoit sa première ligne (`emptied`) ; la structure mise à jour avant de s'écrire
+(`updatedFirst`, le devis propre en retard, `updatedFirstReading`) ; un écran qui ne porte pas la lecture de ses nœuds
+(`otherScreen`). Hors de cette liste, la page se relit entière aussi, et l'action serveur
+`noteUnlistedReading` (`src/api/actions/readings.ts`) l'écrit au journal du serveur du front par
+`console.warn`, avec sa raison et le chemin de l'écran ; l'utilisateur n'en voit rien. Ce sont un
+geste qui ne déclare rien (`undeclared`), les sous-menus « Chronologies » et « Sous-projet »
+(`submenu`), l'avenant en retard, mis à jour avant de s'écrire (`amendmentInArrears`), et les trois
+cas de l'annulation (`undoneStructure`, `undoneRisk`, `undoneUnshown`).
+Une raison ne s'ajoute à la liste que par une décision de conception.
+
+Au devis, les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la
+grille servie, comme après une saisie (`useAskCards`) ; sur la grille d'un avenant, au planning
+comme au devis, son montant est relu à chaque écriture acceptée (`readAmendmentAmount`). Une
+commande de l'écran qui envoie la version de la structure la prend par `useReadVersion`
+(`reached-version.tsx`) : la page ne suit pas les écritures de la grille, et le compte de la
+structure (`useStructureVersion`) dit à l'écran la version que chacune atteint — cellule, collage,
+description, geste, annulation. « Abandonner l'avenant » l'envoie ; celle de la page était refusée
+en 412 (#7719).
 
 Le menu contextuel des cellules offre deux sous-menus de plus (`choice-menu.tsx`, règles pures dans
 `row-choices.ts`, US-0480). « Chronologies » : une case par chronologie du projet (`listTimelines`),

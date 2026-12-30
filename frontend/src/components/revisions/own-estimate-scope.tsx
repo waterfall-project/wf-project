@@ -18,6 +18,7 @@
 import type { ReactNode } from "react";
 
 import type { ListedStructure } from "@/components/context/structure";
+import type { UpdatedFirstReading } from "@/components/grid/whole-readings";
 
 import { OwnEstimateEntry } from "./own-estimate-entry";
 import { isStructureLate } from "./structure-late-note";
@@ -40,16 +41,20 @@ function isAmendmentUpdated(structure: ListedStructure, commands: Commands): boo
 }
 
 /**
- * Whether the structure read is updated before it is written — an own estimate in arrears, before
- * its first entry, an amendment in arrears, at its opening —: the update changes what the screen
- * says of the structure, which a gesture of the grid then reads anew with the page (US-5740).
+ * Why a gesture of the grid reads the page anew, if the structure read is updated before it is
+ * written — an own estimate in arrears, before its first entry, an amendment in arrears, at its
+ * opening —: the update changes what the screen says of the structure (US-5740). An amendment is
+ * told apart from an own estimate (`whole-readings.ts`).
  */
-export function isUpdatedFirst(
+export function updatedFirstReading(
   structure: ListedStructure,
   commands: Commands,
   gated: Commands,
-): boolean {
-  return gated.size > 0 || isAmendmentUpdated(structure, commands);
+): UpdatedFirstReading | undefined {
+  if (gated.size === 0 && !isAmendmentUpdated(structure, commands)) {
+    return undefined;
+  }
+  return structure.kind === "amendment" ? "amendmentInArrears" : "updatedFirst";
 }
 
 /**

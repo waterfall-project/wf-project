@@ -265,6 +265,7 @@ function breakdownAdapter(
   };
   return {
     target: project,
+    rereads: "otherScreen",
     rowOf: (row) => row,
     look: (gesture) => ({
       name: names[gesture],

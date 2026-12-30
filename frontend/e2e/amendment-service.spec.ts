@@ -5,9 +5,11 @@ import { expect, type Page } from "@playwright/test";
 import { contractualise, prepare } from "./amendment-flow";
 import { banner, structureButton, structureTab } from "./banner";
 import { WORKING } from "./bounds";
+import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 import { seedPlanning } from "./planning-seed";
+import { rowAt } from "./scroll";
 import { API } from "./service/realm";
 
 // What the fake back cannot replay: it keeps nothing, so the amendment « Préparer un avenant »
@@ -53,6 +55,41 @@ test("opens the amendment « Préparer un avenant » creates, names it in the ba
     ).toHaveAttribute("aria-expanded", "false");
     await expect(named(page, "Avenant service")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Abandonner l’avenant" })).toHaveCount(0);
+  } finally {
+    await calls.dispose();
+  }
+});
+
+// #7719: the counter of the amendment moves on with each entry of its grid, which the page does not
+// read anew. Sent with the counter the page read, the abandon was refused as stale (412).
+test("abandons an amendment right after a cell of its grid is entered, from the version the entry reached, not refused as stale @shared [US-5740]", async ({
+  page,
+  browser,
+  playwright,
+  manager,
+}) => {
+  test.skip(!inService, SERVICE_ONLY);
+  test.slow();
+  const calls = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  try {
+    const seeded = await seedPlanning(page, browser, calls, manager, "Avenant saisi");
+    await prepare(page, seeded.own.path, seeded.ids.revision, "Avenant saisi");
+    const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+    await expect(grid).toBeVisible({ timeout: WORKING });
+    const at = await columnsOf(grid, { label: "Libellé" });
+    await rowAt(grid, 5).getByRole("gridcell").nth(at.label).click();
+    await page.keyboard.press("F2");
+    await grid.getByRole("textbox", { name: "Libellé" }).fill("Installation et essais");
+    await page.keyboard.press("Enter");
+    await expect(rowAt(grid, 5)).toContainText("Installation et essais", { timeout: WORKING });
+    await expect(grid).not.toHaveAttribute("aria-busy", "true", { timeout: WORKING });
+    await page.getByRole("button", { name: "Abandonner l’avenant" }).click();
+    const form = page.getByRole("form", { name: "Abandonner l’avenant" });
+    await form.getByRole("button", { name: /Confirmer l’abandon/ }).click();
+    // The address left says the amendment gone: refused, the screen stays on it.
+    await expect(page).not.toHaveURL(/structure=/, { timeout: WORKING });
+    await expect(named(page, "Avenant saisi")).toHaveCount(0, { timeout: WORKING });
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   } finally {
     await calls.dispose();
   }

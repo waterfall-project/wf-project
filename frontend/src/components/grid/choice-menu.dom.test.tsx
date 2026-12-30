@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { noteUnlistedReading } from "@/api/actions/readings";
 import type { CommandOffer } from "@/components/commands/offer";
 import { GridReading } from "@/components/grid/grid-reading";
 import { PlanningGrid } from "@/components/grid/planning-grid";
@@ -46,6 +47,8 @@ import { example, held, type Problem } from "@/test/fixtures";
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+// The note of a page read whole out of the closed list, which goes to the log of the server.
+vi.mock("@/api/actions/readings", () => ({ noteUnlistedReading: vi.fn(() => Promise.resolve()) }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => router,
@@ -102,7 +105,7 @@ describe("the submenu « Chronologies » of a task", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("reads the page whole, never the nodes alone, on a screen that carries its reading [US-5740]", async () => {
+  it("reads the page whole, never the nodes alone, and notes it in the log of the server, on a screen that carries its reading [US-5740]", async () => {
     // The nodes are served: read alone, they would not fall back on the page.
     const client = serve({ [TRACKING]: "node_tracked", [`GET ${NODES}`]: "nodes_planning" });
     render(
@@ -128,6 +131,7 @@ describe("the submenu « Chronologies » of a task", () => {
     await waitFor(() => {
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
+    expect(noteUnlistedReading).toHaveBeenLastCalledWith("submenu", "/");
     expect(client.calls.map((call) => call.route)).toEqual([TRACKING]);
   });
 

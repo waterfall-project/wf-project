@@ -9,7 +9,7 @@ import type { Outcome } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example } from "@/test/fixtures";
 
-import { GridReading, StructureSummary, useGridReading, useReadVersion } from "./grid-reading";
+import { GridReading, StructureSummary, useGridReading } from "./grid-reading";
 import type { GridNode, NodeList, NodesRead } from "./nodes";
 
 // The carrier of the reading of a grid (US-5740): which of the page and of the nodes read alone is
@@ -40,14 +40,14 @@ function read(tasks: number, list: NodeList = LIST): NodesRead<GridNode> {
 /** The readings asked, each answered when the test says so. */
 let asked: { answer: (outcome: Answered) => void; reject: (error: unknown) => void }[] = [];
 /** How the grid reads anew, as last rendered. */
-let reread: ((version: number | undefined) => void) | undefined;
+let reread: ((version: number | undefined) => Promise<void>) | undefined;
 
 interface Page {
   readonly id: string;
   readonly tasks: number;
   readonly version?: number;
   readonly structure?: string;
-  readonly whole?: boolean;
+  readonly whole?: "compared" | "updatedFirst";
   readonly list?: NodeList;
 }
 
@@ -59,7 +59,7 @@ function Grid({ page }: { readonly page: Page }) {
       structure: { project_id: "p", revision_id: "r", structure_id: page.structure ?? "s" },
       version: page.version ?? 1,
       nodes: read(page.tasks, page.list).nodes,
-      whole: page.whole ?? false,
+      whole: page.whole,
     },
     () =>
       new Promise((answer, reject) => {
@@ -67,15 +67,12 @@ function Grid({ page }: { readonly page: Page }) {
       }),
   );
   useEffect(() => {
-    reread = rereads?.read;
+    reread = rereads.read;
   });
   return (
     <>
       <output aria-label="grid">
-        {`${nodes.totals.task_count.toString()} ${scheduledAt ?? "page"} ${rereads?.reading === true ? "busy" : "idle"}`}
-      </output>
-      <output aria-label="version">
-        {useReadVersion(page.structure ?? "s", page.version ?? 1)}
+        {`${nodes.totals.task_count.toString()} ${scheduledAt ?? "page"} ${rereads.reading ? "busy" : "idle"}`}
       </output>
     </>
   );
@@ -106,7 +103,7 @@ const summary = () => screen.getByTestId("summary").textContent;
 /** Read the nodes alone, as a gesture that reached a version does. */
 function gesture(version: number) {
   act(() => {
-    reread?.(version);
+    void reread?.(version);
   });
 }
 
@@ -167,13 +164,12 @@ describe("the reading a grid shows once a gesture is written", () => {
     expect(summary()).toBe("Devis · 3 tâches");
   });
 
-  it("shows nowhere the nodes of a structure left since, nor its version [US-5740]", async () => {
+  it("shows nowhere the nodes of a structure left since [US-5740]", async () => {
     const { rerender } = render(view({ id: "a", tasks: 6, structure: "s" }));
     gesture(9);
     rerender(view({ id: "b", tasks: 4, structure: "other" }));
     await answer(0, done(7));
     expect(grid()).toBe("4 page idle");
-    expect(screen.getByLabelText("version")).toHaveTextContent(/^1$/);
     expect(asked).toHaveLength(1);
   });
 
@@ -199,11 +195,18 @@ describe("the reading a grid shows once a gesture is written", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it("gives the version the gesture reached to the commands of the screen, which the page does not say [US-5740]", () => {
-    render(view({ id: "a", tasks: 6, version: 4 }));
-    expect(screen.getByLabelText("version")).toHaveTextContent(/^4$/);
-    gesture(5);
-    expect(screen.getByLabelText("version")).toHaveTextContent(/^5$/);
+  it("tells its reading over once the nodes are shown, not before: what waits for it, an undo or a paste, holds the grid [US-5740]", async () => {
+    render(view({ id: "a", tasks: 6 }));
+    let over = false;
+    act(() => {
+      void reread?.(2).then(() => {
+        over = true;
+      });
+    });
+    await act(() => Promise.resolve());
+    expect(over).toBe(false);
+    await answer(0, done(7));
+    expect(over).toBe(true);
   });
 });
 
@@ -231,7 +234,8 @@ describe("the page read whole in the place of the nodes", () => {
 
   it.each([
     ["shows no row yet", { list: EMPTY }],
-    ["is compared, or its structure updated first", { whole: true }],
+    ["is compared to a base", { whole: "compared" as const }],
+    ["shows a structure updated before it is written", { whole: "updatedFirst" as const }],
   ])("reads it at once when the grid %s [US-5740]", (_, page) => {
     render(view({ id: "a", tasks: 0, ...page }));
     gesture(2);

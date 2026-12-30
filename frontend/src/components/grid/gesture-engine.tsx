@@ -29,7 +29,6 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
@@ -39,7 +38,6 @@ import {
   useId,
   useRef,
   useState,
-  useTransition,
 } from "react";
 
 import type { Outcome } from "@/api/problem";
@@ -66,10 +64,12 @@ import { byField } from "./cell-writes";
 import type { RowEntry } from "./entry-row";
 import { refocus } from "./gesture-dialog";
 import type { NodesReading } from "./grid-reading";
+import { usePageRead } from "./page-reading";
 import type { RowsApplied } from "./row-choices";
 import type { DropPlace } from "./row-selection";
 import type { StructureAccount } from "./structure-version";
 import type { RowCommands, RowMoved } from "./undo-commands";
+import type { Rereads } from "./whole-readings";
 
 /** How a gesture shows: its name, its help, its icon, and the keys that ask it. */
 export interface GestureLook {
@@ -169,9 +169,9 @@ export interface GestureWrite<Row, Answer, After = Row> {
   /**
    * What is read anew once the write is done (US-5740): `nodes`, the nodes of the grid alone, by
    * the reading its adapter lends (`GestureAdapter.nodes`), for a write that changes nothing else
-   * its screen shows; none, and the page is read whole.
+   * its screen shows, or the page whole, and why; none, and what its adapter says of its writes.
    */
-  readonly rereads?: "nodes";
+  readonly rereads?: Rereads;
 }
 
 /** What the engine lends an adapter to write and to open its own dialogs. */
@@ -252,9 +252,13 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
    */
   readonly target: string;
   /**
-   * How the grid reads its nodes alone, for the writes that ask it (`GestureWrite.rereads`); none —
-   * a work breakdown, an organisation, a grid whose screen does not carry its reading —, and every
-   * write reads the page anew.
+   * What the writes that do not say it have read anew (`GestureWrite.rereads`); none, and such a
+   * write reads the page whole, noted in the log of the server as undeclared (`whole-readings.ts`).
+   */
+  readonly rereads?: Rereads;
+  /**
+   * How the grid reads its nodes alone, for the writes that ask it; none — a work breakdown, an
+   * organisation, the remaining to commit —, and every write reads the page anew.
    */
   readonly nodes?: NodesReading | undefined;
   /**
@@ -502,11 +506,10 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   account: StructureAccount,
 ): RowCommands<Row> | undefined {
   const t = useTranslations("grid.structure");
-  const router = useRouter();
   const held = useHeldCommand();
-  const [refreshing, refresh] = useTransition();
+  const page = usePageRead();
   // The reading anew that follows a write: the page whole, or the nodes of the grid alone.
-  const reading = refreshing || readsNodes(adapter);
+  const reading = page.reading || readsNodes(adapter);
   const [said, say] = useSaid();
   const noticeId = useId();
   const [opened, setOpened] = useState<Opened<Row, G, After, Payload>>();
@@ -516,7 +519,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   const lostReading = useReadAnew(told?.refusal.outcome);
   const [moved, setMoved] = useState<Moved<Row>>();
   // What the last row of the chain of the dialog open is read anew by, as the dialog closes on it.
-  const [chainRereads, setChainRereads] = useState<"nodes">();
+  const [chainRereads, setChainRereads] = useState<Rereads>();
   const openings = useRef(0);
   // The cell that had the focus when a row was written with no dialog: once the grid is read anew
   // without it, the focus goes back to the active cell, not to the page. It is forgotten as soon as
@@ -550,25 +553,26 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   const shown = told?.target === target ? told : undefined;
   /**
    * Read the grid anew, unless it shows another target since: the reading would be that one's, and
-   * the cell to give the focus back to went with the target it was in. The page whole, unless the
-   * write asks the nodes alone and the grid reads them; `version`, the one the write reached.
+   * the cell to give the focus back to went with the target it was in. What the write says, or its
+   * adapter; the page whole where neither does; `version`, the one the write reached.
    */
   const readAnewFor = (
     cell: HTMLElement | undefined,
-    rereads: "nodes" | undefined,
+    declared: Rereads | undefined,
     version?: number,
   ) => {
     if (!account.shows(target)) {
       return;
     }
     lost.current = cell;
+    const rereads = declared ?? adapter.rereads ?? "undeclared";
     if (rereads === "nodes" && adapter.nodes !== undefined) {
-      adapter.nodes.read(version);
+      void adapter.nodes.read(version);
       return;
     }
-    refresh(() => {
-      router.refresh();
-    });
+    // A screen that carries no reading of its nodes reads its page whole whatever the write says.
+    const others = adapter.nodes === undefined && rereads !== "undeclared";
+    void page.read(rereads === "nodes" || others ? "otherScreen" : rereads);
   };
   /** Have the active cell follow a row the reading anew brings, as for the row of a move. */
   const follow = (row: Row) => {
@@ -622,6 +626,26 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     return adapter.stale?.(outcome) === true;
   };
   /**
+   * Show the rows the answer of a write done wrote in place of the rows read in the grid that
+   * asked it, as the answer of a submenu does, until the reading anew brings their place. Called
+   * once that reading is asked: these rows ask the cards of the screen read anew, which a reading
+   * of the nodes under way asks itself, once over — they are read once (US-5740).
+   */
+  const showApplied = <Answer,>(
+    outcome: Outcome<Answer>,
+    write: GestureWrite<Row, Answer, After>,
+    applied: ((written: RowsApplied<Row>) => void) | undefined,
+  ) => {
+    if (
+      outcome.kind === "done" &&
+      write.applies !== undefined &&
+      applied !== undefined &&
+      account.shows(target)
+    ) {
+      applied(write.applies(outcome.data));
+    }
+  };
+  /**
    * Send a write, and take its answer: the grid read anew when done, the refusal told otherwise —
    * marking the empty row of the grid, for a write typed there. Whether it was done.
    */
@@ -649,11 +673,6 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
           account.reach(version);
         }
         setTold(undefined);
-        // The rows the answer wrote take the place of the rows read in the grid that asked it, as
-        // the answer of a submenu does, until the reading anew brings their place.
-        if (write.applies !== undefined && applied !== undefined && account.shows(target)) {
-          applied(write.applies(outcome.data));
-        }
         say(write.done, write.label === undefined ? undefined : { object: write.label });
         // The row followed is one of what is shown: an answer for a target left since would keep
         // its row, which the grid would follow anew on coming back to it.
@@ -666,8 +685,9 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
       }
       if (outcome.kind === "done" || anew || chained) {
         // A refusal that reads anew says the reading stale, or the structure updated: the page.
-        readAnewFor(cell, anew ? undefined : write.rereads, version);
+        readAnewFor(cell, anew ? "stale" : write.rereads, version);
       }
+      showApplied(outcome, write, applied);
       return outcome.kind === "done";
     });
   };

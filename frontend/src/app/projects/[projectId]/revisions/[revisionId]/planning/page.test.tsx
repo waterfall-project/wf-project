@@ -820,9 +820,9 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
         "structures_own_estimate_late",
     };
     await planning({ structure: LATE });
-    expect(grid.given.at(-1)?.updatedFirst).toBe(true);
+    expect(grid.given.at(-1)?.updatedFirst).toBe("updatedFirst");
     await planning({ structure: UP_TO_DATE });
-    expect(grid.given.at(-1)?.updatedFirst).toBe(false);
+    expect(grid.given.at(-1)?.updatedFirst).toBeUndefined();
   });
 
   it("opens an own estimate up to date to entry without a word of delay [US-3140]", async () => {
