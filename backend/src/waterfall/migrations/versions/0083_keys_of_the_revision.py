@@ -13,10 +13,11 @@ a key ``NOT VALID`` on a partitioned table. From the first step on, a row writte
 
 Each key is posed in a transaction of its own, whose locks — ``SHARE ROW EXCLUSIVE`` on the two
 tables and their partitions — are awaited ``LOCK_WAIT`` at most at a time, given back when one is
-refused, and asked again after ``LOCK_RETRY_SECONDS``, as in ``0081``. The validation, out of any
-transaction, goes partition by partition, then marks the key of the table, whose partitions are then
-all validated: each reads its partition under a lock that lets the writes go, and none holds the
-table itself long, which the creation of a project asks for ten seconds at most
+refused, and asked again after ``LOCK_RETRY_SECONDS``, as in ``0082``, whose rows filled the
+autovacuum may be cleaning: ``LOCK_WAIT`` is long enough for it to give way. The validation, out of
+any transaction, goes partition by partition, then marks the key of the table, whose partitions are
+then all validated: each reads its partition under a lock that lets the writes go, and none holds
+the table itself long, which the creation of a project asks for ten seconds at most
 (``create_project_partitions``).
 
 Stopped, the migration is run again: a key already posed is kept, a partition already validated is
@@ -43,9 +44,10 @@ down_revision: str | None = "0082"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# How long a step waits for its locks, and the pause before it tries again; a WARNING at the first
-# refusal, then one every ``LOG_EVERY_SECONDS`` at most. A migration stays on its own.
-LOCK_WAIT = "500ms"
+# How long a step waits for a lock — beyond ``deadlock_timeout``, so that an autovacuum gives way —,
+# and the pause before it tries again; a WARNING at the first refusal, then one every
+# ``LOG_EVERY_SECONDS`` at most. A migration stays on its own.
+LOCK_WAIT = "1500ms"
 LOCK_RETRY_SECONDS = 1.0
 LOG_EVERY_SECONDS = 10.0
 

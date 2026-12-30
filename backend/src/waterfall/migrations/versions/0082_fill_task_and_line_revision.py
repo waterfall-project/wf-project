@@ -17,9 +17,12 @@ sees it off. A write of a marked revision waits for the batch, then meets its gu
 the table, and those of the other partitions, stay on.
 
 That lock is awaited ``LOCK_WAIT`` at most, the batch rolled back when it is refused and tried again
-after ``LOCK_RETRY_SECONDS`` (rule 6). ``BATCH_ROWS`` keeps it far below the ten seconds a request
-of the API waits for a lock: its longest hold on the reference set is in the notes of US-5760
-(``docs/roadmap/EP-40-lectures-et-performance.md``).
+after ``LOCK_RETRY_SECONDS`` (rule 6). The rows filled call the autovacuum to the partition being
+filled, whose lock refuses that of a batch: PostgreSQL cancels it for who has waited
+``deadlock_timeout``, a second by default, which ``LOCK_WAIT`` therefore exceeds. Under half a
+second, the filling of the reference set stopped behind each autovacuum, for minutes. ``BATCH_ROWS``
+keeps the hold far below the ten seconds a request of the API waits for a lock: the longest on the
+reference set is in the notes of US-5760 (``docs/roadmap/EP-40-lectures-et-performance.md``).
 
 Before it gives back the hand, the migration checks what it did, and fails otherwise: no row without
 a revision, none with another than that of its node, no guard of the two tables or of a partition
@@ -52,9 +55,10 @@ depends_on: str | Sequence[str] | None = None
 
 # The rows a batch fills at most, its guard off and its partition closed to the other writes.
 BATCH_ROWS = 5_000
-# How long a batch waits for its lock, and the pause before it tries again; a WARNING at the first
-# refusal, then one every ``LOG_EVERY_SECONDS`` at most. A migration stays on its own.
-LOCK_WAIT = "500ms"
+# How long a batch waits for its lock — beyond ``deadlock_timeout``, so that an autovacuum gives
+# way —, and the pause before it tries again; a WARNING at the first refusal, then one every
+# ``LOG_EVERY_SECONDS`` at most. A migration stays on its own.
+LOCK_WAIT = "1500ms"
 LOCK_RETRY_SECONDS = 1.0
 LOG_EVERY_SECONDS = 10.0
 
