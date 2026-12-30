@@ -2146,7 +2146,8 @@ Précisions et écarts à la conception :
 - la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
   suppression d'une structure le paie, qu'US-5760/L2 mesure.
 
-**La migration `0084` (US-5760/L4).** Prouvé sur PostgreSQL 18, par les mêmes tests :
+**La migration `0084` (US-5760/L4).** Prouvé sur PostgreSQL 18
+(`backend/tests/test_migration_revision_required.py`) :
 
 - *la contrainte* : une table partitionnée admet un `NOT NULL` posé `NOT VALID`, qui se pose de même
   sur chacune de ses partitions et refuse dès lors toute ligne écrite sans révision ; il se valide
