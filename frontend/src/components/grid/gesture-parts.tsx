@@ -214,3 +214,25 @@ export function Drawn<Row, After>({
 }) {
   return draw(tools);
 }
+
+/** What was told, if it was for the target shown. */
+export function ofTarget<Telling extends { readonly target: string }>(
+  told: Telling | undefined,
+  target: string,
+): Telling | undefined {
+  return told?.target === target ? told : undefined;
+}
+
+/** What was told after a gesture was asked, which it does not clear; none otherwise. */
+export function unseen(seen: number) {
+  return <Telling extends { readonly at: number }>(told: Telling | undefined) =>
+    told !== undefined && told.at > seen ? told : undefined;
+}
+
+/** Whether a key was pressed in a field being entered, whose keys are its own. */
+export function entering(target: EventTarget): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+  );
+}

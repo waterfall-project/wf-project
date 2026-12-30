@@ -52,7 +52,16 @@ import {
 
 import { byField } from "./cell-writes";
 import { refocus } from "./gesture-dialog";
-import { Drawn, GestureButton, GestureNotice, type GivenUp, rowEntryOf } from "./gesture-parts";
+import {
+  Drawn,
+  GestureButton,
+  GestureNotice,
+  type GivenUp,
+  rowEntryOf,
+  entering,
+  ofTarget,
+  unseen,
+} from "./gesture-parts";
 import { type RowsLent, standingOf, TakeTurns } from "./gesture-queue";
 import type { NodesReading } from "./grid-reading";
 import { usePageRead } from "./page-reading";
@@ -393,20 +402,6 @@ function followed<Row>(
     : undefined;
 }
 
-/** What was told, if it was for the target shown. */
-function ofTarget<Telling extends { readonly target: string }>(
-  told: Telling | undefined,
-  target: string,
-): Telling | undefined {
-  return told?.target === target ? told : undefined;
-}
-
-/** What was told after a gesture was asked, which it does not clear; none otherwise. */
-function unseen(seen: number) {
-  return <Telling extends { readonly at: number }>(told: Telling | undefined) =>
-    told !== undefined && told.at > seen ? told : undefined;
-}
-
 /** Whether a dialog of the gestures is open: the engine's, or one of the adapter's own. */
 function isAsking(opened: unknown, adapter: { readonly asking?: boolean }): boolean {
   return opened !== undefined || adapter.asking === true;
@@ -415,14 +410,6 @@ function isAsking(opened: unknown, adapter: { readonly asking?: boolean }): bool
 /** Whether the grid of an adapter is reading its nodes alone. */
 function readsNodes(adapter: { readonly nodes?: NodesReading | undefined } | undefined): boolean {
   return adapter?.nodes?.reading === true;
-}
-
-/** Whether a key was pressed in a field being entered, whose keys are its own. */
-function entering(target: EventTarget): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
 }
 
 /**
@@ -454,6 +441,8 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   // The last gesture given up at its turn, its row gone.
   const [given, setGiven] = useState<GivenUp>();
   const openings = useRef(0);
+  // The place of the last refusal told as the gesture of the dialog open was asked.
+  const openedAt = useRef(0);
   // How many refusals were told, or gestures given up: what a gesture done clears came before it.
   const tellings = useRef(0);
   const { queue } = account;
@@ -617,7 +606,11 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     write: GestureWrite<Row, Answer, After>,
     opening: number | undefined,
     cell: HTMLElement | undefined,
-    { applied, typed = false, seen = tellings.current }: Sending<Row> = {},
+    {
+      applied,
+      typed = false,
+      seen = opening ? openedAt.current : tellings.current,
+    }: Sending<Row> = {},
   ): Promise<boolean> => {
     setWriting(true);
     // A refusal by field is told by the reason of its field, the envelope saying only that the
@@ -675,6 +668,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     close,
     opening: () => {
       openings.current += 1;
+      openedAt.current = tellings.current;
       return openings.current;
     },
   };
@@ -709,6 +703,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     gesture: G | undefined,
     row: Row | undefined,
     trigger: HTMLElement | undefined,
+    seen: number = tellings.current,
   ): boolean => {
     if (asked === undefined || asked === "sent") {
       return false;
@@ -724,6 +719,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
       opening: tools.opening(),
       payload: asked.dialog,
     });
+    openedAt.current = seen;
     return true;
   };
   const { drag } = adapter;
@@ -776,7 +772,13 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     if (target === undefined || first === undefined) {
       giveUp(t("drop"), target === undefined ? over : (kept.acted[0] ?? over));
     } else if (drag?.accepts(acted, target, place) === true) {
-      open(drag.drop(acted, target, place, trigger, lend(now, seen)), undefined, target, trigger);
+      open(
+        drag.drop(acted, target, place, trigger, lend(now, seen)),
+        undefined,
+        target,
+        trigger,
+        seen,
+      );
     } else {
       sayUnavailable(t("drop"), first);
     }
@@ -798,7 +800,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     if (asked !== undefined && row === undefined) {
       giveUp(name, asked);
     } else if (offers(gesture, row, acted, now.duplicate !== undefined)) {
-      open(adapter.act(gesture, row, acted, trigger, lend(now, seen)), gesture, row, trigger);
+      open(adapter.act(gesture, row, acted, trigger, lend(now, seen)), gesture, row, trigger, seen);
     } else if (row !== undefined) {
       sayUnavailable(name, row);
     }

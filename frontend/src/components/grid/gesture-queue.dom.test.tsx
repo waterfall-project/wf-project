@@ -298,6 +298,27 @@ describe("the gestures asked while another is written, or read anew [US-5740]", 
     });
   });
 
+  it("leave told what was given up before their dialog opened, once it writes [US-5740]", async () => {
+    const { client, answer } = show();
+    await press(FILE, REMOVE);
+    await press(FILE, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await answer();
+    await read([DETAIL, DESKS, REVIEW, MILESTONE]);
+    const dialog = await screen.findByRole("dialog", { name: "Insérer au-dessous" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Libellé" }), {
+      target: { value: "Essais" },
+    });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+    await screen.findByText("« Essais » créée.");
+    expect(routes(client)).toEqual([DELETE, CREATE]);
+    expect(
+      screen.getByText(
+        `« Monter » n’a pas été fait : la ligne « ${labelOf(FILE)} » n’est plus dans la grille.`,
+      ),
+    ).toBeVisible();
+  });
+
   it("open their dialog at their turn, and hold the next until what it writes is read anew [US-5740]", async () => {
     const { client, answer } = show();
     await press(REVIEW, UP);

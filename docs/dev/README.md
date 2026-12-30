@@ -2755,7 +2755,8 @@ plan that writes no row only offers abandoning. The confirmation waits for any o
 grid under way — an entered cell, a gesture — and the reload that follows a gesture: it would carry
 the version of the structure that their answer is going to advance, and would be refused (412);
 « Apply the paste » stays offered, inactive, busy and described by the wait, until their answer
-(`busy` of `useGridPaste`, #1224). What the confirmation returns takes the place of what was loaded
+(`busy` of `useGridPaste`, #1224). A paste asked during a write asks its preview only at its turn:
+the plan is judged on the version of the structure (US-5740). What the confirmation returns takes the place of what was loaded
 (`CellWrites.applied`), like the rows a choice of a cell's menu writes; a cell write that left
 before them and answered after is taken like any answer, the counter of the structure deciding
 which of the two a row shows (`answers.ts`, #202, #421), and only its refusal stays silent when
@@ -2819,7 +2820,8 @@ account and by sign-in session, never a stack in the browser. The buttons, the m
 then available — neither `aria-disabled`, nor a reason to read. An undo is a write of the structure
 like any other: it is counted in the account of the structure (`useStructureVersion`), the gestures
 and the confirmation of a paste wait for it and it waits for them, the grid says it is busy, and a
-command given during a write has no effect. The grid reloads its nodes once the server has
+command given during a write waits its turn behind the gestures asked before it
+(`gesture-queue.tsx`, below). The grid reloads its nodes once the server has
 answered (US-5740) — the rows returned, created or deleted are the server's —, and the undo stays
 counted until the nodes reloaded are shown, not until the action answered: a gesture started in
 between would go from the neighbours of before (US-3910). The version the structure reached
@@ -2939,6 +2941,22 @@ advanced. The grid says its own writes to the commands of its screen (`RowComman
 count them with their own (`useStructureVersion`), each for the structure where it left: an answer
 arrived when the grid shows another does not advance its version and does not reload it.
 
+In the planning and in the estimate, a gesture asked meanwhile waits its turn instead of being
+refused (`gesture-queue.tsx`, US-5740): gestures of structure, drop by the handle, duplication,
+paste, undo and redo share a single queue per grid, carried by the account of the structure
+(`StructureAccount.queue`), in the order they are asked. A gesture leaves when the write before it
+has answered and the grid is reloaded (`TakeTurns`), on the rows then shown, found again by the
+identifier of the node, with the version then reached; its row gone, it is given up, the notice of
+the grid says so and the queue goes on; a gesture no longer offered there does nothing and says so.
+A gesture with a dialog opens its own at its turn, and those that follow wait until it is closed,
+the preview of a paste too (`useHold`). A refusal does not stop the queue; that of a stale version
+has the whole page reloaded before the next gesture. A key held down does not pile up. What waits is
+forgotten when the grid shows another structure or goes away. Out of the queue: the entries of
+cells, which are never refused and have their own order per row; the labels typed in the empty row,
+which have theirs and make the gestures that follow them wait; the submenus « Timelines » and «
+Subproject », inactive meanwhile. The remaining to commit, the work breakdown and the organisation
+chart have no queue: their gestures are refused there during a write.
+
 The handle drags the selection — or its single row, which does not belong to one — beside another
 row: before it or after it, at its level, by the top or bottom quarter of the row, or under it, in
 last place of its kind, by its middle; between two rows, it is before the lower one, and at the
@@ -2952,8 +2970,8 @@ or the head (`after_node_id` null) at rank 1: the planning, which reads no line,
 no drop before the first sub-task of a task that carries lines, its sibling of rank minus one being
 a line it does not render; dragging it under the task puts it in last place. The indicator — a
 stroke between the rows, or the greyed row — only appears where the drop is accepted (`dropOf`):
-never among the dragged rows nor under them, nor beside a row of another kind, nor as long as the
-grid is busy (`RowCommands.busy`, which `drag` requires). The drag only carries its type
+never among the dragged rows nor under them, nor beside a row of another kind, nor, where the grid
+has no queue, as long as it is busy (`RowCommands.busy`, which `drag` requires). The drag only carries its type
 (`application/x-waterfall-rows`): a drop come from elsewhere, a text for instance, moves nothing.
 The drag has its keyboard equivalent, Alt+Shift and the arrows on the selection; but a distant
 place, or a selection that is not made of siblings, require several gestures there, where a single

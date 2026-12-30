@@ -2768,7 +2768,8 @@ n'écrit aucune ligne n'offre que l'abandon. La confirmation attend toute autre 
 en cours — une cellule saisie, un geste — et la relecture qui suit un geste : elle porterait la
 version de la structure que leur réponse va avancer, et serait refusée (412) ; « Appliquer le
 collage » reste offert, inactif, occupé et décrit par l'attente, jusqu'à leur réponse (`busy` de
-`useGridPaste`, #1224). Ce que la confirmation rend prend la place de ce qui était lu
+`useGridPaste`, #1224). Un collage demandé pendant une écriture ne demande son aperçu qu'à son tour :
+le plan est jugé sur la version de la structure (US-5740). Ce que la confirmation rend prend la place de ce qui était lu
 (`CellWrites.applied`), comme les lignes qu'écrit un choix du menu d'une cellule ; une écriture de
 cellule partie avant elles et répondue après se prend comme toute réponse, le compteur de la
 structure décidant laquelle des deux une ligne montre (`answers.ts`, #202, #421), et seul son refus
@@ -2831,7 +2832,8 @@ révision, par compte et par session de connexion, jamais une pile dans le navig
 le menu et les touches sont alors disponibles — ni `aria-disabled`, ni raison à lire. Une annulation
 est une écriture de la structure comme les autres : elle se compte dans le compte de la structure
 (`useStructureVersion`), les gestes et la confirmation d'un collage l'attendent et elle les attend,
-la grille se dit occupée, et une commande donnée pendant une écriture est sans effet. La grille
+la grille se dit occupée, et une commande donnée pendant une écriture attend son tour derrière les
+gestes demandés avant elle (`gesture-queue.tsx`, ci-dessous). La grille
 relit ses nœuds une fois le serveur répondu (US-5740) — les lignes rendues, créées ou supprimées,
 sont celles du serveur —, et l'annulation reste comptée jusqu'à ce que les nœuds relus soient
 montrés, non jusqu'à la réponse de l'action : un geste lancé entre les deux partirait des voisines
@@ -2958,6 +2960,23 @@ commandes de son écran (`RowCommands.writing`), qui les comptent avec les leurs
 (`useStructureVersion`), chacune pour la structure où elle est partie : une réponse arrivée quand la
 grille en montre une autre n'en avance pas la version et ne la relit pas.
 
+Au planning et au devis, un geste demandé pendant ce temps attend son tour au lieu d'être refusé
+(`gesture-queue.tsx`, US-5740) : gestes de structure, dépôt à la poignée, duplication, collage,
+annuler et rétablir partagent une seule file par grille, portée par le compte de la structure
+(`StructureAccount.queue`), dans l'ordre où ils sont demandés. Un geste part quand l'écriture
+d'avant a répondu et que la grille est relue (`TakeTurns`), sur les lignes alors montrées,
+retrouvées par l'identifiant du nœud, avec la version alors atteinte ; sa ligne disparue, il est
+abandonné, l'avis de la grille le dit et la file continue ; un geste qui n'est plus offert là ne
+fait rien et le dit. Un geste à dialogue ouvre le sien à son tour, et ceux qui le suivent attendent
+qu'il soit fermé, l'aperçu d'un collage aussi (`useHold`). Un refus n'arrête pas la file ; celui
+d'une version périmée fait relire la page entière avant le geste suivant. Une touche maintenue ne
+s'empile pas. Ce qui attend est oublié quand la grille montre une autre structure ou disparaît.
+N'entrent pas dans la file : les saisies de cellules, qui ne sont jamais refusées et ont leur propre
+ordre par ligne ; les libellés tapés dans la ligne vide, qui ont le leur et font attendre les gestes
+qui les suivent ; les sous-menus « Chronologies » et « Sous-projet », inactifs pendant ce temps. Le
+reste à engager, la décomposition et l'organigramme n'ont pas de file : leurs gestes y sont refusés
+pendant une écriture.
+
 La poignée glisse la sélection — ou sa seule ligne, qui n'en est pas — à côté d'une autre ligne :
 avant elle ou après elle, à son niveau, par le quart haut ou bas de la ligne, ou sous elle, en
 dernière place de son genre, par son milieu ; entre deux lignes, c'est avant celle du bas, et au
@@ -2972,8 +2991,8 @@ rang 1 : le planning, qui ne lit aucune ligne, n'offre donc pas de dépôt avant
 sous-tâche d'une tâche qui porte des lignes, sa sœur de rang moins un étant une ligne qu'il ne rend
 pas ; la glisser sous la tâche la met en dernière place. L'indicateur — un trait entre les lignes,
 ou la ligne grisée — ne paraît qu'où le dépôt est accepté (`dropOf`) : jamais parmi les lignes
-glissées ni sous elles, ni à côté d'une ligne d'un autre genre, ni tant que la grille est occupée
-(`RowCommands.busy`, qu'exige `drag`). Le glisser ne porte que son type
+glissées ni sous elles, ni à côté d'une ligne d'un autre genre, ni, là où la grille n'a pas de file,
+tant qu'elle est occupée (`RowCommands.busy`, qu'exige `drag`). Le glisser ne porte que son type
 (`application/x-waterfall-rows`) : un dépôt venu d'ailleurs, un texte par exemple, ne déplace rien.
 Le glisser a son équivalent au clavier, Alt+Maj et les flèches sur la sélection ; mais une place
 éloignée, ou une sélection qui n'est pas faite de frères, y demandent plusieurs gestes, là où un
