@@ -1252,17 +1252,17 @@ Mesure avant et après, `make measure-core MEASURE_SET=standard ONLY=page`, le 2
 jeu du profil standard restauré à chaque fois : la requête entière dans le processus, sur les 24
 révisions de DA.2511-c01 (20 040 nœuds). La médiane porte sur cinq lectures à chaud. Les durées
 sont indicatives : un passage de chaque côté, en mode exclusif, à des heures différentes, sur un
-poste où d'autres lots travaillaient (charge 2,5 à la fin du passage « après », non relevée pour
+poste où d'autres lots travaillaient (charge 5,4 à la fin du passage « après », non relevée pour
 « avant »). Les instructions, elles, ne dépendent pas du poste.
 
 | Lecture | Instructions, avant | après | Médiane, avant | après | Première lecture, avant | après |
 |---|---|---|---|---|---|---|
-| `listRevisions` | 115 | 24 | 77,0 ms | 30,3 ms | 135,3 ms | 35,0 ms |
-| `getRevision` | 22 | 23 | 17,6 ms | 16,9 ms | 37,6 ms | 33,2 ms |
-| `listCostStructures` | 20 | 21 | 25,2 ms | 19,2 ms | 30,0 ms | 16,8 ms |
+| `listRevisions` | 115 | 24 | 77,0 ms | 37,5 ms | 135,3 ms | 36,4 ms |
+| `getRevision` | 22 | 23 | 17,6 ms | 16,1 ms | 37,6 ms | 30,0 ms |
+| `listCostStructures` | 20 | 21 | 25,2 ms | 23,0 ms | 30,0 ms | 21,4 ms |
 
 L'instruction de plus des deux dernières lit la structure principale, que la question de sa tâche
-prenait auparavant en sous-requête. Avant : `33753a6dc` ; après : `2124fe875`.
+prenait auparavant en sous-requête. Avant : `33753a6dc` ; après : `30e3d5426`.
 
 **Hors périmètre.** `reference_rates`, une requête par catégorie, et les `IN` longs d'`indicating`
 et de `keeping` (BCH-12), secondaires et non mesurés.
