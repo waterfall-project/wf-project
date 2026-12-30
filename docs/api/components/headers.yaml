@@ -8,7 +8,6 @@ CorrelationId:
     identifier a caller sends under this name is never taken up, a caller having no say in what
     links the entries of an action. The reference a client gives its own call is
     `X-Client-Reference` (#6815).
-  required: true
   schema:
     type: string
     pattern: '^[A-Za-z0-9._-]{1,64}$'
