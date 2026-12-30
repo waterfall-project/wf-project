@@ -1888,7 +1888,7 @@ le navigateur. Les rendus de la grille.
 
 ## US-5750 — Une page de grille ne lit que ce qu'elle montre, chaque lecture en un nombre fixe de requêtes
 
-- **statut** : fini
+- **statut** : en cours
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `listRevisions`, `listRisks`, `listCostStructures`, `listSubprojects`,
   `listTimelines`, `getWorkBreakdown`, `getProject`, `getMe`
@@ -2036,7 +2036,7 @@ sur un seul passage de chaque.
 dire si un sous-projet peut être supprimé, `_bearing` (`core/estimate/interface/employment.py`)
 ramène deux fois les lignes de devis de toutes les révisions du projet, 8 470 sur DA.2511-c01, puis
 cherche la révision de chacune. Les 8 ms de l'investigation n'ont pas été retrouvées. Hors du
-périmètre de ce lot, non corrigé.
+périmètre de ce lot, non corrigé : US-5750/L3 (#7725) le porte.
 
 **US-5750/L2, les processus de l'API.** Au commit `82725f820`, un passage à quatre et un à huit,
 versionnés dans `docs/measures/processes.json` (`standard_profile`). À vingt-cinq utilisateurs, de
