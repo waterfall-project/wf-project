@@ -1904,9 +1904,10 @@ RUNS=20`, DA.2511-c01 : avant, code de `88ca9d57b`, outil d'`e544f76ab` ; après
 `f1ade766a`, qui ne change du code mesuré que l'outil. La première mesure d'après, à `82725f820`,
 a été chevauchée environ 35 s à son début par les tests d'un autre lot ; elle donnait aux gardes
 7,1 ms et à `listSubprojects` 93,6 ms, mêmes instructions et transactions, et elle est remplacée.
-Pendant la seconde, le Keycloak des plateformes de service du poste démarrait encore (charge de 8).
-Les autres livreurs gardaient leurs travaux légers : charge de 4 à 10 sur 32 cœurs pendant le
-parcours d'après, non relevée pendant celui d'avant.
+Pendant la seconde, le Keycloak des plateformes de service du poste démarrait encore (charge de 8),
+et un `next build` d'un autre lot a tourné dans sa première minute puis peu avant sa fin. Les autres
+livreurs gardaient leurs travaux légers : charge de 4 à 10 sur 32 cœurs pendant le parcours d'après,
+non relevée pendant celui d'avant.
 
 | Requête entière, dans le processus | avant | après |
 |---|---|---|
@@ -1967,7 +1968,9 @@ seul (`measure_processes`, à `f1ade766a`), quatre lectures entières à la fois
 seconde, huit 96,2 ; avant ce lot, 65,5 et 84,2, et la première mesure d'après, chevauchée, 55,7 et
 101,1. Une seule vague à chaque nombre : la dispersion n'est pas connue, et ces trois passages d'une
 même lecture, que le lot ne change pas, vont de 43,9 à 65,5 à quatre et de 84,2 à 101,1 à huit. Huit
-y font plus que quatre à chaque passage, sans que le rapport soit établi. Mémoire des processus à la
+y font plus que quatre à chaque passage, sans que le rapport soit établi. À un processus, la vague
+donne 18,0 lectures par seconde avant, 11,7 à la mesure chevauchée et 10,7 après : une vague
+chacune, code de lecture inchangé par le lot, cause non établie. Mémoire des processus à la
 fin : 1,9 et 3,4 Go. « Quatre est un plafond mesuré » ne tient donc plus ; les deux textes le
 disent, l'exemple reste à quatre, pour lequel la limite de mémoire du Compose est calculée, et le
 défaut à un.
