@@ -234,6 +234,8 @@ def test_the_category_a_risk_keeps_is_accepted_deactivated_and_another_deactivat
     assert kept["provision_cost_category_id"] == risk["provision_cost_category_id"]
 
 
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
 @pytest.mark.requirement("WF-RIS-0010-A")
 def test_a_risk_declared_on_a_subproject_bears_its_provision_in_its_remaining_to_commit(
     risks: Risks,

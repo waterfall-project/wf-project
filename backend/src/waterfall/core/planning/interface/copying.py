@@ -84,8 +84,7 @@ def _copy_tasks(copy: RevisionCopy, node: TableValuedAlias, *, attached: bool) -
         TASK,
         {
             "node_id": node.c.copy,
-            # Not the source's: the base gives a task that of its structure (migration 0081).
-            "revision_id": null(),
+            "revision_id": literal(copy.target, Uuid()),
             "structure_id": node.c.structure,
             **kept,
         },

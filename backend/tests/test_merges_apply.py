@@ -142,6 +142,8 @@ def written(
 # --- What the merge writes ------------------------------------------------------------------------
 
 
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
 @pytest.mark.requirement("WF-REV-0050-A")
 def test_the_merge_writes_what_the_report_presented_and_marks_the_revision(
     api: ContractClient, project: Costed, worker: Worker

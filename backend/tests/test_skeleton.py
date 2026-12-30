@@ -233,6 +233,8 @@ def test_two_work_packages_and_three_order_items_give_their_summaries_leaves_and
     assert [each["task"]["label"] for each in tree.items()] == labels(written)
 
 
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
 @pytest.mark.requirement("WF-PRJ-0030-A")
 def test_the_default_work_breakdown_gives_what_the_contract_example_says(
     tree: Tree, monkeypatch: pytest.MonkeyPatch

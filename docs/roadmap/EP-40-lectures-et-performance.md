@@ -1922,6 +1922,15 @@ le refus. `e2e/grid-queue-service.spec.ts` enchaîne huit gestes sans attendre e
 ce que le service porte. Les cinq relectures entières de #7727 sont des raisons de la liste
 (`ListedReading`) et ne s'écrivent plus au journal, qui ne reçoit que le geste qui ne déclare rien.
 
+**US-5740/L5, la saisie en cours.** Une duplication écrite ne déplace pas la cellule active tant
+qu'une saisie est ouverte, et ne la déplace pas ensuite (#7760). La description du volet de détail
+tient la file comme une cellule, tant que le focus est dans son éditeur — texte, barre d'outils,
+formulaire de lien — (#7761). Dans les deux cas, ce qui est à moitié tapé n'est plus enregistré par
+la prise de focus. Au reste à engager, qui n'a pas de file, la grille dit elle-même qu'une cellule
+est en cours de saisie (#7769), et la file le dit en plus de la ligne vide et de la description :
+une seule règle pour les trois grilles. Elle retient aussi, jusqu'à la fin de la saisie, l'aperçu
+d'une duplication refusée en partie, qui prendrait de même le focus.
+
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.
 
@@ -1929,7 +1938,7 @@ le navigateur. Les rendus de la grille.
 
 ## US-5750 — Une page de grille ne lit que ce qu'elle montre, chaque lecture en un nombre fixe de requêtes
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `listRevisions`, `listRisks`, `listCostStructures`, `listSubprojects`,
   `listTimelines`, `getWorkBreakdown`, `getProject`, `getMe`
@@ -2098,6 +2107,54 @@ fin : 1,9 et 3,4 Go. « Quatre est un plafond mesuré » ne tient donc plus ; le
 disent, l'exemple reste à quatre, pour lequel la limite de mémoire du Compose est calculée, et le
 défaut à un.
 
+**US-5750/L3, la garde de suppression des sous-projets (#7724).** La cause supposée par L2 est
+confirmée par le profil, avant tout code. Au commit `2650f75f6`, sur DA.2511-c01 (24 révisions,
+9 848 lignes de devis, dont 8 470 portent l'un de ses 8 sous-projets), la même requête rejouée dans
+le processus, médianes de 20 lectures : 74,6 ms sur 87,7 vont à dire quels sous-projets une révision
+marquée cite (31,3) et quels la révision en cours porte (43,3). Leurs cinq instructions rendaient
+41 792 lignes ; la base en prenait de l'ordre de 11 ms, le reste était leur rapatriement, le renvoi
+de leurs identifiants et leur tri en Python.
+
+La base ne rend plus que les sous-projets portés, une instruction pour chacune des deux questions :
+
+- *Cité* : une existence par sous-projet. La révision se juge sur la ligne
+  (`estimate_line.revision_id`, US-5760/L1, remplie sur les 9 848 lignes du projet), bases
+  comprises. L'index des sous-projets y mène ; des lignes du sous-projet se lisent au pire celles de
+  la révision en cours, et une de plus.
+- *Estimé* : les lignes de la révision en cours, hors bases, s'atteignent par ses nœuds, **en un seul
+  parcours pour tous les sous-projets**. Par l'index des sous-projets, un sous-projet que seules les
+  révisions marquées portent aurait fait lire ses lignes de toutes les révisions ; un parcours par
+  sous-projet lisait la révision en cours autant de fois qu'il y a de sous-projets cités et non
+  estimés (8 000 nœuds pour 40 sur 200 lignes, constat de la revue). Quand aucune ligne ne porte
+  aucun des sous-projets demandés, rien n'est parcouru : la condition, qui ne nomme aucune ligne du
+  parcours, est jugée une fois.
+- *Le plan* tient à l'index sans réglage, le sous-projet étant à la fois égalé et borné. Égalé seul,
+  une partition analysée se lit en séquence ; borné seul, une partition jamais analysée fait lister
+  en plus toute la clé primaire. La révision d'un nœud est bornée elle aussi.
+
+`test_subproject_guard_plans.py` compte les lignes et les nœuds lus, la partition jamais analysée,
+analysée à une révision, avant ou après la révision en cours, chaque instruction planifiée avec ses
+valeurs puis par son plan générique : autant de lignes à 24 révisions marquées qu'à 12, et un seul
+parcours de la révision en cours pour 40 sous-projets cités et non estimés. **Un état n'est pas
+tenu** : par le plan générique, une partition jamais analysée lit les nœuds de toutes les révisions,
+une fois. `line_nodes_of_revisions` (`core/planning`, que ce lot ne touche pas) nomme les révisions
+par un tableau, dont ce plan attend plusieurs, et il prend l'index des natures. Les lignes que nomme
+un refus se lisent comme avant (`subproject_estimate_lines`), à la seule suppression.
+
+`make measure-core MEASURE_SET=standard ONLY=page RUNS=20`, le jeu restauré à chaque fois, poste en
+exclusif, un passage de chaque côté le 2026-12-30 ; avant `2650f75f6`, après `a24d0393a` :
+
+| Requête entière, dans le processus | avant | après |
+|---|---|---|
+| `listSubprojects` : temps, médiane | 91,2 ms | 11,1 ms |
+| sa première lecture | 86,3 ms | 13,5 ms |
+| ses instructions | 15 | 12 |
+| les gardes d'une requête, que le lot ne change pas : temps, médiane | 7,6 ms | 4,9 ms |
+
+*Ce que la mesure ne dit pas.* Un seul utilisateur, sans Keycloak ni réseau : l'effet sur les
+1 853 ms à vingt-cinq utilisateurs et sur l'ouverture du devis n'est pas mesuré, la remesure
+d'US-5380/L2 le dira. Aucun projet plus gros que DA.2511 n'a été mesuré.
+
 **Hors périmètre.** La lecture des nœuds elle-même — 27 instructions, 100 à 170 ms, dont 60 % de
 calcul Python —, non touchée tant qu'une cible ne le demande pas. Le cache d'une lecture entre
 deux requêtes.
@@ -2220,8 +2277,8 @@ Précisions et écarts à la conception :
 
   Le second déclencheur ne coûte donc rien à une insertion, ni la condition du premier ; le
   remplissage ajoute 0,43 s, soit 39 %, à celle des lignes. L'ouverture entière de la révision par
-  le code (`create_revision`, qui laisse aujourd'hui la colonne au déclencheur, pour les tâches comme
-  pour les lignes) fait 4,90 s à la médiane, de 4,67 à 5,09 s, dont 1,83 s pour l'insertion des
+  le code (`create_revision`, qui, au moment de cette mesure, avant US-5760/L2, laissait la colonne
+  au déclencheur, pour les tâches comme pour les lignes) fait 4,90 s à la médiane, de 4,67 à 5,09 s, dont 1,83 s pour l'insertion des
   lignes, lectures comprises. Ces durées ne se comparent pas aux premières, prises poste partagé ;
   ni l'avant de l'US ni la suppression d'une structure ne sont mesurés ici (US-5760/L2) ;
 - l'attente d'un verrou est de 1,5 s dans `0082` et `0083`, au-delà de `deadlock_timeout` (une
@@ -2238,12 +2295,13 @@ Précisions et écarts à la conception :
   2026-12-30), avec les mêmes effets, prouvés par les mêmes tests dans les mêmes états. Sans ce
   déclencheur, une tâche remplie entrait dans une révision marquée à `0081` et à `0082`, et la clé
   la refusait à la place de la garde à `0083` ;
-- jusqu'à ce que le code donne la colonne (US-5760/L2), la copie d'une structure la laisse au
-  déclencheur (`null()` dans les deux `copying.py`). La restauration d'une tâche présente ne la
-  réécrit pas (`TASK_KEPT`) ; celle d'une tâche supprimée l'insère avec la `revision_id` que
-  l'historique a gardée, et le déclencheur ne la remplit que si l'historique n'en garde aucune.
-  L'historique d'une ligne de devis ne la garde pas : la 0.4.0, après un retour arrière, ne saurait
-  pas la relire ;
+- depuis US-5760/L2, le code donne la colonne partout où il insère une tâche ou une ligne de
+  devis, et le déclencheur n'est plus qu'un filet pour le code de la 0.4.0. La restauration d'une
+  tâche présente ne la réécrit pas (`TASK_KEPT`) ; celle d'une tâche supprimée ou d'une ligne
+  supprimée prend la révision de la structure restaurée — l'historique d'une ligne de devis ne la
+  garde pas, parce que la 0.4.0, après un retour arrière, ne saurait pas la relire, et celui d'une
+  tâche écrit par la 0.4.0 ne la porte pas. Le point d'extension `restore` des facettes reçoit donc
+  la révision avec le projet ;
 - jusqu'aux clés de `0083`, la garde juge une ligne par la révision qu'elle porte : une tâche ou une
   ligne de devis écrite sur un nœud d'une révision marquée avec une autre `revision_id` donnée
   explicitement passe. Aucun code ne le fait ; `0082` échoue alors sur elle, et les clés la
@@ -2332,6 +2390,53 @@ médiane et étendue des cent écritures, en millisecondes, projet analysé quan
   mesuré ;
 - sur une base de quelques projets, au lieu de 361, même résultat : 1,76 ms à `0080` contre 0,38 à
   `0083` et 0,33 à `0084`.
+
+**La copie et la suppression d'une structure, avant et après (US-5760/L2).** **La suppression d'une
+structure dépasse le seuil de 15 %, et l'écart est accepté** (décision de l'auteur du 2026-12-30,
+#7583) : +17,9 % à l'abandon d'un avenant (0,17 s de plus) et +19,3 % à celui d'une révision
+(1,04 s de plus). L'abandon est un geste rare, et la clé qui cause l'écart porte un critère de
+l'US. La copie reste sous le seuil à la médiane. Mesuré le 2026-12-30 sur le témoin, « avant » au code et au schéma d'avant l'US (162e5fe78, `0080`), « après » au code du lot
+(`0083`), en secondes, six passages par état :
+
+| Opération sur PRJ-001 | Avant : médiane (étendue) | Après : médiane (étendue) | Écart |
+| --- | --- | --- | --- |
+| copie d'une structure, à l'ouverture d'un avenant | 0,517 (0,507 à 0,573) | 0,592 (0,585 à 0,602) | +14,6 % |
+| ouverture d'une révision, la copie de toutes ses structures | 2,700 (2,646 à 2,969) | 3,005 (2,927 à 3,226) | +11,3 % |
+| suppression d'une structure, à l'abandon d'un avenant | 0,953 (0,820 à 0,966) | 1,123 (0,995 à 1,159) | **+17,9 %** |
+| suppression de toutes les structures, à l'abandon d'une révision | 5,400 (5,343 à 5,477) | 6,440 (6,381 à 6,513) | **+19,3 %** |
+
+Passage par passage, dans l'ordre avant puis après :
+
+| Passage | Copie | Ouverture | Avenant abandonné | Révision abandonnée |
+| --- | --- | --- | --- | --- |
+| 1 | 0,513 ; 0,593 | 2,732 ; 3,069 | 0,825 ; 1,159 | 5,477 ; 6,513 |
+| 2 | 0,540 ; 0,602 | 2,801 ; 3,039 | 0,960 ; 1,125 | 5,433 ; 6,434 |
+| 3 | 0,520 ; 0,596 | 2,969 ; 3,226 | 0,966 ; 1,136 | 5,364 ; 6,381 |
+| 4 | 0,573 ; 0,585 | 2,652 ; 2,927 | 0,961 ; 1,111 | 5,343 ; 6,455 |
+| 5 | 0,510 ; 0,585 | 2,646 ; 2,933 | 0,946 ; 0,995 | 5,421 ; 6,394 |
+| 6 | 0,507 ; 0,591 | 2,669 ; 2,971 | 0,820 ; 1,121 | 5,379 ; 6,445 |
+
+- **La cause de la suppression** est la clé d'une ligne de devis vers `node`
+  (`fk_estimate_line_revision_id_node`, `0083`), en cascade : un second déclencheur de PostgreSQL
+  par nœud supprimé. Lue par `EXPLAIN ANALYZE` de l'`DELETE` des nœuds, hors mesure : 0,19 s des
+  1,05 s pour les 5 999 nœuds d'un avenant, 1,18 s des 6,28 s pour les 36 001 nœuds de la
+  révision ; les autres clés en cascade coûtent autant qu'avant. L'absence d'index sous la clé de
+  `task` vers `cost_structure` ne se voit pas : l'`DELETE` des structures fait 14 ms avant, 19 ms
+  après. Aucun code du lot n'intervient dans la suppression.
+- **Protocole.** Deux bases du PostgreSQL 18 des tests (données en mémoire), chacune migrée et
+  chargée du témoin par son propre code (`witness_template.load`, celui d'avant tiré par
+  `git archive 162e5fe78`), un avenant ouvert et validé sur la révision en cours de PRJ-001, puis
+  `VACUUM ANALYZE` : 42 structures, 66 107 nœuds, 11 055 tâches, 55 052 lignes de devis de part et
+  d'autre. Chaque mesure est un processus neuf, sous le rôle du service : `VACUUM ANALYZE`, un appel
+  de chauffe non compté, `VACUUM ANALYZE`, un appel compté jusqu'à son `flush`, chacun dans une
+  transaction annulée. Les quatre appels : `open_differential` (l'avenant seul, sa base partagée
+  avec celui déjà ouvert) ; `run_opening`, la révision en cours abandonnée avant, hors chronomètre ;
+  `abandon_differential` de l'avenant validé ; `abandon_revision`. Les deux états alternent, leur
+  ordre tournant à chaque passage, sous `slots.py run --exclusive`.
+- **Limites** : le témoin seul, non le jeu de référence ; le PostgreSQL des tests, aux données en
+  mémoire ; `make measure-core` n'a pas été joué, aucune de ses parties ne mesurant une
+  suppression ; la copie reste de peu sous le seuil (+14,6 % à la médiane), et deux de ses six
+  passages, comparés un à un, le dépassent (+15,6 % au premier, +16,6 % au sixième).
 
 **Hors périmètre.** Le calcul du moteur (72 ms) et la reconstruction de la réponse (72 ms). Les
 clés étrangères vers les tables partitionnées (US-5780).
