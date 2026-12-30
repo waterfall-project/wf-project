@@ -16,10 +16,11 @@ the partition or the table: no other session writes the partition while its guar
 sees it off. A write of a marked revision waits for the batch, then meets its guard. The guard of
 the table, and those of the other partitions, stay on.
 
-A line moved to another node meanwhile keeps the revision of its new node, which ``0081`` gives it.
-Moved before the batch holds the partition, it bears it already, and the batch, whose write reads
-the rows once the lock is held, passes it. Moved after, its write waits for the batch, then reads
-the line again, filled, and gives it that of its new node.
+A line moved to another node meanwhile, or a task moved to another structure, takes the revision
+of that node or of that structure, which ``0081`` gives it (``estimate_line_follow_node``,
+``task_follow_structure``). Moved before the batch holds the partition, it bears it already, and the
+batch, whose write reads the rows once the lock is held, passes it. Moved after, its write waits for
+the batch, then reads the row again, filled, and gives it that of its new node or structure.
 
 That lock is awaited ``LOCK_WAIT`` at most, the batch rolled back when it is refused and tried again
 after ``LOCK_RETRY_SECONDS`` (rule 6). So is a batch that PostgreSQL chooses as the victim of a

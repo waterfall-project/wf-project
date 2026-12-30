@@ -17,8 +17,10 @@ refused, and asked again after ``LOCK_RETRY_SECONDS``, as in ``0082``, whose row
 autovacuum may be cleaning: ``LOCK_WAIT`` is long enough for it to give way. It is therefore beyond
 ``deadlock_timeout`` too: a write that holds the table a key names, then asks that of the key,
 makes a deadlock whose victim the step may be. It gives its locks back to its savepoint and is tried
-again, as a refused one. The validation, out of
-any transaction, goes partition by partition, then marks the key of the table, whose partitions are
+again, as a refused one. The victim may also be the write, which then fails (``40P01``), in a brief
+window: at the pose of the key of ``estimate_line``, a request that has inserted a node waits for the
+migration on ``estimate_line`` while the migration waits for ``node``. Seen by reading, not played.
+The validation, out of any transaction, goes partition by partition, then marks the key of the table, whose partitions are
 then all validated: each reads its partition under a lock that lets the writes go, and none holds
 the table itself long, which the creation of a project asks for ten seconds at most
 (``create_project_partitions``).

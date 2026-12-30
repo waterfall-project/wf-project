@@ -2049,7 +2049,7 @@ Précisions et écarts à la conception :
 - le déclencheur porte sa condition (`WHEN`). Trois insertions de 19 998 lignes de devis dont la
   révision est donnée, poste partagé : 2,0 à 2,8 s avec elle, 2,3 à 2,7 s sans déclencheur, 2,2 à
   2,7 s avec le test en tête de la fonction, soit rien que la mesure distingue. Quand il remplit :
-  3,3 à 3,6 s . Mesure reprise le 2026-12-30 avec le second déclencheur de chaque table, au tour
+  3,3 à 3,6 s. Mesure reprise le 2026-12-30 avec le second déclencheur de chaque table, au tour
   exclusif du poste, dans le PostgreSQL 18 des tests (données en mémoire), schéma `0083`, sur le
   témoin (12 projets) : les 19 998 lignes sont celles que l'ouverture d'une révision de PRJ-001
   copie, réinsérées par un `INSERT … SELECT` depuis une table à part, puis annulées ; six passages
@@ -2094,7 +2094,10 @@ Précisions et écarts à la conception :
   refusent ;
 - `0082` et `0083` attendant au-delà de `deadlock_timeout`, PostgreSQL peut les choisir comme victime
   d'un interblocage avec une écriture : elles le traitent comme un verrou refusé, rendent les leurs
-  et réessaient ;
+  et réessaient. La victime peut aussi être l'écriture concurrente, qui échoue alors (`40P01`), la
+  fenêtre étant brève : à la pose de la clé d'`estimate_line`, une requête qui a inséré un nœud
+  attend la migration sur `estimate_line` pendant que celle-ci attend `node`. Vu à la lecture, non
+  joué ;
 - la clé d'une tâche vers `cost_structure` n'a pas d'index à elle, comme la conception le veut : la
   suppression d'une structure le paie, qu'US-5760/L2 mesure.
 
