@@ -2012,7 +2012,25 @@ Précisions et écarts à la conception :
 - le déclencheur porte sa condition (`WHEN`). Trois insertions de 19 998 lignes de devis dont la
   révision est donnée, poste partagé : 2,0 à 2,8 s avec elle, 2,3 à 2,7 s sans déclencheur, 2,2 à
   2,7 s avec le test en tête de la fonction, soit rien que la mesure distingue. Quand il remplit :
-  3,3 à 3,6 s ;
+  3,3 à 3,6 s . Mesure reprise le 2026-12-30 avec le second déclencheur de chaque table, au tour
+  exclusif du poste, dans le PostgreSQL 18 des tests (données en mémoire), schéma `0083`, sur le
+  témoin (12 projets) : les 19 998 lignes sont celles que l'ouverture d'une révision de PRJ-001
+  copie, réinsérées par un `INSERT … SELECT` depuis une table à part, puis annulées ; six passages
+  par cas, après un passage non compté, `VACUUM ANALYZE` entre deux, l'ordre des cas tournant :
+
+  | Insertion seule de 19 998 lignes | Médiane | Étendue |
+  | --- | --- | --- |
+  | révision donnée | 1,10 s | 1,10 à 1,21 s |
+  | révision donnée, sans aucun déclencheur de la révision | 1,10 s | 1,09 à 1,12 s |
+  | révision remplie par le déclencheur | 1,53 s | 1,52 à 1,56 s |
+  | la même, sans les seconds déclencheurs | 1,53 s | 1,53 à 1,57 s |
+
+  Le second déclencheur ne coûte donc rien à une insertion, ni la condition du premier ; le
+  remplissage ajoute 0,43 s, soit 39 %, à celle des lignes. L'ouverture entière de la révision par
+  le code (`create_revision`, qui laisse aujourd'hui la colonne au déclencheur, pour les tâches comme
+  pour les lignes) fait 4,90 s à la médiane, de 4,67 à 5,09 s, dont 1,83 s pour l'insertion des
+  lignes, lectures comprises. Ces durées ne se comparent pas aux premières, prises poste partagé ;
+  ni l'avant de l'US ni la suppression d'une structure ne sont mesurés ici (US-5760/L2) ;
 - l'attente d'un verrou est de 1,5 s dans `0082` et `0083`, au-delà de `deadlock_timeout` (une
   seconde) : les lignes remplies appellent l'autovacuum sur la partition, et PostgreSQL ne l'annule
   que pour qui a attendu ce délai. À 500 ms et sous un autovacuum pressé à dessein, le remplissage
