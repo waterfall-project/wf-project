@@ -1840,6 +1840,29 @@ La lecture passe de 106 à 108 ms à 44 à 49 ms, les octets reçus de 108 à 35
 change pas (129 à 152 ms avant, 137 à 158 après). Les 700 ms sont tenues à la médiane, et l'étaient
 avant le lot : le gain de durée, 20 à 84 ms, est petit devant l'écart entre les passes.
 
+**US-5740/L2, le collage, l'annulation et la liste fermée.** Un collage qui crée, une annulation et
+un rétablissement envoient l'écriture puis la lecture des nœuds, au planning et au devis ; la grille
+reste occupée jusqu'à ce que les nœuds soient montrés. Au devis et sur un avenant, les cartes et le
+montant se relisent comme après les gestes de L1 (#7721, à trancher).
+
+La liste fermée est déclarée dans `whole-readings.ts` : grille comparée ; lecture périmée ou geste
+perdu ; lecture des nœuds refusée ou perdue ; retour par l'historique ; grille qui se vide ou reçoit
+sa première ligne ; structure mise à jour avant de s'écrire (devis propre, et avenant en retard, que
+la conception ne nomme pas) ; autres écrans. Hors de la liste, la page se relit entière et l'action
+serveur `noteUnlistedReading` l'écrit au journal du serveur du front. Le code garde là quatre cas
+que la conception ne nomme pas, à trancher : les sous-menus « Chronologies » et « Sous-projet » ;
+l'annulation de la date de début ou du libellé d'une structure ; celle d'une saisie de risque, dont
+la réponse ne donne pas de version de structure ; celle de nœuds que la grille n'a jamais montrés,
+l'historique étant celui de la révision et la réponse (`UndoResult`) ne nommant pas la structure
+écrite.
+
+#7719 est reproduit contre le service, sur le code d'avant le lot : une cellule du planning d'un
+avenant saisie, puis « Abandonner l'avenant », et le service refuse en 412 (`STALE_LOCK_VERSION`).
+L'écran tient désormais la version que chaque écriture de la grille atteint (`reached-version.tsx`),
+et l'abandon l'envoie ; le même parcours passe (`e2e/amendment-service.spec.ts`). Le décompte du
+sous-titre, le jalon, le Gantt, annuler et rétablir sont tenus juste après les gestes par
+`e2e/grid-reread-service.spec.ts`.
+
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.
 

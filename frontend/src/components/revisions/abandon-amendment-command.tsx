@@ -5,14 +5,13 @@
  * command opens a confirmation in the page, which says the differential and what it holds are
  * deleted, the main structure untouched, and that nothing undoes it (WF-IHM-0110); confirmed, the
  * server action deletes the structure (`deleteCostStructure`) from the counter the screen read —
- * with the page, or by a gesture of its grid whose nodes alone were read anew (`useReadVersion`)
- * —, and
- * the screen leaves the address of the differential, which is no more, for the same screen on the
- * main structure. It is offered where the structure lists its `delete` command available — a
- * differential not merged of the revision in progress — and nowhere else. A counter that moved
- * since it was read (412) offers, as every command does that carries nothing it read, to reload the
- * screen (`Reload`, `router.refresh`), which reads the structure anew: there is no report to read
- * again, so no `reread` is given.
+ * with the page, or reached since by any write of its grid, which the page is not read anew for
+ * (`useReadVersion`, #7719) —, and the screen leaves the address of the differential, which is no
+ * more, for the same screen on the main structure. It is offered where the structure lists its
+ * `delete` command available — a differential not merged of the revision in progress — and nowhere
+ * else. A counter that moved since it was read (412) offers, as every command does that carries
+ * nothing it read, to reload the screen (`Reload`, `router.refresh`), which reads the structure
+ * anew: there is no report to read again, so no `reread` is given.
  */
 "use client";
 
@@ -26,7 +25,7 @@ import { commandIcon, STRUCTURE_COMMAND_ICONS } from "@/components/commands/icon
 import type { CommandOffer } from "@/components/commands/offer";
 import type { ObjectNames } from "@/components/commands/outcome-notice";
 import { structureHref } from "@/components/context/structure";
-import { useReadVersion } from "@/components/grid/grid-reading";
+import { useReadVersion } from "@/components/grid/reached-version";
 
 /** The amendment to abandon, where it is, and the counter the screen read of it. */
 export interface AbandonedAmendment {

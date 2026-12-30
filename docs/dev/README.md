@@ -2785,8 +2785,8 @@ is refused, `VALIDATION_FAILED` on the `label` column). The front therefore no l
 preview says how many tasks will be created (`PastePlan.created`, also counted among the rows
 written, in one more sentence of the same announced region, `grid.paste.created`); the confirmation
 returns the tasks created in `nodes` (`PasteApplied`, `NodesWritten`), and the planning grid, which
-does not know where those rows are placed, reads its page anew when the plan created some
-(`router.refresh`, as after the creation of a task); the rows written take the place of the rows
+does not know where those rows are placed, reloads its nodes when the plan created some
+(US-5740, as after the creation of a task); the rows written take the place of the rows
 read, as usual. A block whose target is an estimate line has its rows beyond the last node created
 as estimate lines, siblings of that node, under the task that bears it (the label required, the
 other cells judged as those of a line written); with no task to bear them — the last node being a
@@ -2819,13 +2819,16 @@ account and by sign-in session, never a stack in the browser. The buttons, the m
 then available — neither `aria-disabled`, nor a reason to read. An undo is a write of the structure
 like any other: it is counted in the account of the structure (`useStructureVersion`), the gestures
 and the confirmation of a paste wait for it and it waits for them, the grid says it is busy, and a
-command given during a write has no effect. The grid reads the page anew once the server has
-answered (`router.refresh()` in a transition) — the rows returned, created or deleted are the
-server's —, and the undo stays counted until the tree read anew is shown, not until the action
-answered: a gesture started in between would go from the neighbours of before (US-3910). A state
-set in the transition of the reading, which React commits with the tree read anew, lifts the count,
-whether the reading changes anything or not; and the version the structure reached
-(`written.structure_lock_version`) is told to the account for the next write; `remaining_depth` is
+command given during a write has no effect. The grid reloads its nodes once the server has
+answered (US-5740) — the rows returned, created or deleted are the server's —, and the undo stays
+counted until the nodes reloaded are shown, not until the action answered: a gesture started in
+between would go from the neighbours of before (US-3910). The version the structure reached
+(`written.structure_lock_version`) is told to the account for the next write. The page is reloaded
+whole in three cases, which the nodes would not tell (`rereadsOf`): the start date or the label of a
+structure; an entry of a risk, whose answer gives no version of a structure; a change of nodes the
+grid never showed — the history is that of the revision, and the answer does not name the structure
+written, which may be another. There, the page tells the version, not the answer. `remaining_depth`
+is
 said with the success, in an announced region (`grid.undo.done.undo` and `grid.undo.done.redo`: «
 Change undone. 3 changes left to undo. »). A refusal is said like any refusal, by `OutcomeNotice`
 above the grid, its sentence taken from the catalogue by its code and its parameters:
@@ -2982,29 +2985,41 @@ issue, whose label is marked and described by it; that of a creation without a r
 of an empty grid) names the attempted task. Success is said by `useSaid` and refusal by
 `OutcomeNotice`, both noted in the message history.
 
-What is reloaded after the write is a strategy the adapter declares (US-5740). By default,
-`router.refresh()` reloads the whole page: the work breakdown of the project, the tree of the
-organisation and the remaining to commit keep that default. In the planning and the estimate, an
-insertion, a move — by the keys, the menu or the handle — and a deletion reload the nodes alone: the
-write says so (`GestureWrite.rereads`), the grid lends its loading to the adapter
-(`GestureAdapter.nodes`), and a server action (`readPlanningNodes`, `readEstimateNodes`) makes the
-request of the page again, fields, kinds, sort, search and filters, written once
-(`askStructureNodes`, `structure-nodes.ts`). The carrier of the loading (`grid-reading.tsx`) surrounds
-the header and the grid: the grid shows the last loading, and the subtitle counts its tasks and its
-lines (`StructureSummary`). Each loading of the page has an identity (`GridScreen.id`), to which a
-loading of the nodes belongs: a page reloaded replaces the nodes loaded before it, and nodes that
-arrive after the page that replaced theirs are shown nowhere (defect no. 1). A page loaded before the
-write and shown after it is recognised by the version of its structure: its nodes are reloaded at
-once, one time. The page is still reloaded whole when the grid is compared to a base, when the
-structure is updated before it is written (`isUpdatedFirst`), when the grid empties or receives its
-first row, when the loading of the nodes is refused or lost, when the refusal of a gesture says the
-loading stale, when a gesture is lost once sent (`useReadAnew`), and by the submenus « Timelines »
-and « Subproject ». Undo, redo and a paste that creates remain whole reloads until US-5740/L2. In the
-estimate, the cards of the indicators, which the page no longer brings, are asked again once the grid
-is served, as after an entry (`useAskCards`); on the grid of an amendment, in the planning as in the
-estimate, its amount is loaded anew at each write accepted (`readAmendmentAmount`). A command of the
-screen that sends the version of the structure takes it by `useReadVersion`: that of the page is one
-gesture behind.
+What is reloaded after the write is a strategy the write or its adapter declares (`rereads`,
+US-5740). The work breakdown of the project, the tree of the organisation and the remaining to
+commit declare the whole page (`otherScreen`). In the planning and the estimate, an insertion, a
+move — by the keys, the menu or the handle —, a deletion, a paste that creates, an undo and a redo
+reload the nodes alone: the gesture says so (`GestureWrite.rereads`), the grid lends its loading to
+the adapter (`GestureAdapter.nodes`), and a server action (`readPlanningNodes`, `readEstimateNodes`)
+makes the request of the page again, fields, kinds, sort, search and filters, written once
+(`askStructureNodes`, `structure-nodes.ts`). The carrier of the loading (`grid-reading.tsx`)
+surrounds the header and the grid: the grid shows the last loading, and the subtitle counts its
+tasks and its lines (`StructureSummary`). Each loading of the page has an identity
+(`GridScreen.id`), to which a loading of the nodes belongs: a page reloaded replaces the nodes
+loaded before it, and nodes that arrive after the page that replaced theirs are shown nowhere
+(defect no. 1). A page loaded before the write and shown after it is recognised by the version of
+its structure: its nodes are reloaded at once, one time.
+
+The page is still reloaded whole for the reasons of a closed list, declared in `whole-readings.ts`
+(`ListedReading`): the grid compared to a base (`compared`); a refusal that says the loading stale
+(`stale`), like a gesture lost once sent (`useReadAnew`); the loading of the nodes refused or lost
+(`lost`); the return by the history (`returned`); the grid that empties or receives its first row
+(`emptied`); the structure updated before it is written (`updatedFirst`, `isUpdatedFirst`); a screen
+that does not carry the loading of its nodes (`otherScreen`). Out of that list, the page is reloaded
+whole too, and the server action `noteUnlistedReading` (`src/api/actions/readings.ts`) writes it in
+the log of the server of the front by `console.warn`, with its reason and the path of the screen;
+the user sees nothing of it. These are a gesture that declares nothing (`undeclared`), the submenus
+« Timelines » and « Subproject » (`submenu`) and the three cases of the undo (`undoneStructure`,
+`undoneRisk`, `undoneElsewhere`). A reason joins the list by a decision of the design alone.
+
+In the estimate, the cards of the indicators, which the page no longer brings, are asked again once
+the grid is served, as after an entry (`useAskCards`); on the grid of an amendment, in the planning
+as in the estimate, its amount is loaded anew at each write accepted (`readAmendmentAmount`). A
+command of the screen that sends the version of the structure takes it by `useReadVersion`
+(`reached-version.tsx`): the page does not follow the writes of the grid, and the account of the
+structure (`useStructureVersion`) tells the screen the version each one reaches — cell, paste,
+description, gesture, undo. « Abandon the amendment » sends it; that of the page was refused with a
+412 (#7719).
 
 The context menu of the cells offers two more submenus (`choice-menu.tsx`, pure rules in
 `row-choices.ts`, US-0480). « Timelines »: a box per timeline of the project (`listTimelines`),

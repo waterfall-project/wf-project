@@ -4,18 +4,17 @@
  * Undo and redo of a grid wired on the server (WF-IHM-0110, US-1450): the buttons, the menu and the
  * keys of `undo-commands.tsx` ask `undoLastChange` and `redoLastUndo`, the history being the
  * server's — kept by revision, by account and by session of sign-in — and never a stack of the
- * browser (WF-ARC-0070). The grid reads the page anew once the server answered: the rows it
- * returned to their state, created or deleted, are the server's again, and the version the
+ * browser (WF-ARC-0070). The grid reads its nodes anew once the server answered (US-5740): the rows
+ * it returned to their state, created or deleted, are the server's again, and the version the
  * structure moved on to (`NodesWritten.structure_lock_version`) is told the account, so that the
- * next write carries it.
+ * next write carries it. It reads its page whole for the few changes the nodes would not say
+ * (`rereadsOf`), whose version comes with the page.
  *
  * A change undone is one write of the structure, counted in its account like the others: the
  * gestures and the confirmation of a paste wait for it, and it waits for them (#1224). It is
- * counted until the page read anew has arrived, not until the action answered (US-3910): Next
- * resolves an action before it shows the tree read anew, and a move asked in between would start
- * from the neighbours of before the undo. The reading is `router.refresh()` in a transition, and
- * the count is let go by a state set within that transition, which React commits with the tree
- * read anew, whether it changed anything or not. A refusal is told as every screen tells one
+ * counted until what is read anew is shown, not until the action answered (US-3910): a move asked
+ * in between would start from the neighbours of before the undo (`grid-reading.tsx`,
+ * `page-reading.ts`). A refusal is told as every screen tells one
  * (`OutcomeNotice`), by the sentence of the catalogue its code and its parameters name — the
  * object a later change took up, the condition the history lacks, a session of sign-in that
  * carries no identifier — and stays told until it is dismissed or the next command is given. A
@@ -24,17 +23,23 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useState } from "react";
 
 import { redoLastUndo, undoLastChange } from "@/api/actions/history";
+import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { useHeldCommand } from "@/components/commands/held";
 import { useReadAnew } from "@/components/commands/outcome-notice";
 import { useCountWrite } from "@/components/revisions/structure-writes";
 
+import type { NodesReading } from "./grid-reading";
+import { usePageRead } from "./page-reading";
 import type { StructureAccount } from "./structure-version";
 import type { UndoCommand, UndoControl, UndoneCommand } from "./undo-commands";
+import type { Rereads } from "./whole-readings";
+
+/** What the server answers an undo or a redo with. */
+type UndoResult = components["schemas"]["UndoResult"];
 
 /** The structure a grid shows: its project, its revision, the structure itself. */
 interface UndoScope {
@@ -55,57 +60,36 @@ interface Done extends UndoneCommand {
 }
 
 /**
- * Read the page anew, and tell when the tree read anew is shown: the promise a reading gives
- * settles once the transition that asked it is committed — a state set within it, committed with
- * the tree the router read —, or once the grid is gone.
+ * What an undo, or a redo, has read anew: the nodes of the grid alone, for a change of nodes the
+ * grid has shown. The page whole otherwise: a start date or a label of a structure, which the page
+ * shows out of the grid; an entry of a risk, whose answer says no version of the structure; and a
+ * change of nodes the grid never showed, which may be of another structure of the revision — the
+ * history is that of all of them, and the answer does not name the one it wrote in.
  */
-function useReadingAnew(): () => Promise<void> {
-  const router = useRouter();
-  const [, startReading] = useTransition();
-  // The last reading shown, and the readings asked, by their number, waiting for it.
-  const [shown, setShown] = useState(0);
-  const asked = useRef(0);
-  const waiting = useRef(new Map<number, () => void>());
-  useLayoutEffect(() => {
-    for (const [number, settle] of waiting.current) {
-      if (number <= shown) {
-        waiting.current.delete(number);
-        settle();
-      }
-    }
-  }, [shown]);
-  useLayoutEffect(() => {
-    const left = waiting.current;
-    return () => {
-      for (const settle of left.values()) {
-        settle();
-      }
-      left.clear();
-    };
-  }, []);
-  return () =>
-    new Promise<void>((settle) => {
-      asked.current += 1;
-      const number = asked.current;
-      waiting.current.set(number, settle);
-      startReading(() => {
-        setShown(number);
-        router.refresh();
-      });
-    });
+function rereadsOf({ undone, written }: UndoResult, knows: NodesReading["knows"]): Rereads {
+  if (undone.kind === "structure_update") {
+    return "undoneStructure";
+  }
+  if (written === null) {
+    return "undoneRisk";
+  }
+  const bore = [...written.nodes, ...written.ancestors].map(({ node_id }) => node_id);
+  return knows([...undone.node_ids, ...bore]) ? "nodes" : "undoneElsewhere";
 }
 
 /**
- * Wire undo and redo on the history of the revision of a structure, whose writes `account` counts;
+ * Wire undo and redo on the history of the revision of a structure, whose writes `account` counts
+ * and whose nodes `nodes` reads anew;
  * none for a grid that does not offer them (`offered`).
  */
 export function useUndoRedo(
   scope: UndoScope,
   account: StructureAccount,
   offered: boolean | undefined,
+  nodes: NodesReading,
 ): UndoControl | undefined {
   const held = useHeldCommand();
-  const readAnew = useReadingAnew();
+  const page = usePageRead();
   const countWrite = useCountWrite();
   const [told, setTold] = useState<Told>();
   const [done, setDone] = useState<Done>();
@@ -124,12 +108,26 @@ export function useUndoRedo(
     setTold(undefined);
     setDone(undefined);
     const sent = held(ask(scope.project_id, scope.revision_id));
-    // Counted until the page read anew is shown, in the structure the command was given in: one
+    // Counted until what is read anew is shown, in the structure the command was given in: one
     // the grid left since is not read anew for it.
     account.writing(
-      sent.then((outcome) =>
-        outcome.kind === "done" && account.shows(structure) ? readAnew() : undefined,
-      ),
+      sent.then((outcome) => {
+        if (outcome.kind !== "done" || !account.shows(structure)) {
+          return undefined;
+        }
+        const rereads = rereadsOf(outcome.data, nodes.knows);
+        if (rereads !== "nodes") {
+          return page.read(rereads);
+        }
+        // The version the structure moved on to, told only for a change known to be of this
+        // structure: that of another would have the next write refused. The page read whole brings
+        // its own.
+        const version = outcome.data.written?.structure_lock_version;
+        if (version !== undefined) {
+          account.reach(version);
+        }
+        return nodes.read(version);
+      }),
     );
     void sent.then((outcome) => {
       if (outcome.kind === "done") {
@@ -143,11 +141,6 @@ export function useUndoRedo(
         // (US-4940, #6898), unless the grid left the structure the command was given in.
         if (account.shows(structure)) {
           countWrite();
-        }
-        // The version the structure moved on to; a write of the structure itself (its start date,
-        // its label) moves no node, and the page read anew tells its counter.
-        if (outcome.data.written !== null) {
-          account.reach(outcome.data.written.structure_lock_version);
         }
       } else {
         setTold({ structure, outcome });

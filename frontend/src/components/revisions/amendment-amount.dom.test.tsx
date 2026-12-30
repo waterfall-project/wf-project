@@ -143,7 +143,9 @@ function Cell() {
     revision_id: REVISION,
     structure_id: shown.structure ?? amendment("structures").structure_id,
   };
-  const undo = useUndoRedo(scope, useStructureVersion(scope.structure_id, 1), true);
+  // The grid shows the nodes of the change undone, and its reading of them is not this test's.
+  const nodes = { read: () => Promise.resolve(), reading: false, knows: () => true };
+  const undo = useUndoRedo(scope, useStructureVersion(scope.structure_id, 1), true, nodes);
   return (
     <>
       <button

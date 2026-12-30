@@ -489,6 +489,7 @@ function nodesAdapter<Row extends GridNode>(
           label,
           others: others.length,
         }),
+        rereads: "submenu",
       },
       timeline?.opening,
     );

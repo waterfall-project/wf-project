@@ -40,6 +40,8 @@ vi.mock("@/api/actions/history", async (original) => {
   const actual = await original<typeof import("@/api/actions/history")>();
   return { ...actual, undoLastChange: vi.fn(actual.undoLastChange) };
 });
+// The note of a page read whole out of the closed list, which goes to the log of the server.
+vi.mock("@/api/actions/readings", () => ({ noteUnlistedReading: vi.fn(() => Promise.resolve()) }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => router,
