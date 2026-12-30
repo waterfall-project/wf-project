@@ -19,6 +19,12 @@ one is refused as an account Waterfall does not admit (#664) — not as a deacti
 which it never was, nor as a missing session, to which the front would answer with a sign-in that
 brings back the same token, in a loop.
 
+What the guards of the route will judge — the permissions of the caller, its quality on the project
+the path names — is read in the transaction that reads the account (``Standings``, US-5750): one
+transaction by request before the route takes its own, instead of three. It is read ahead, never
+judged ahead: each guard refuses in its turn, as if it had read it itself. It lives in the state of
+the request, and no other request sees it.
+
 No call to Keycloak is made inside a transaction (#669): the account is read, then admitted, each
 in a short transaction of its own, the origin being read between the two; a route that reads or
 writes the base takes its own transaction, ``Transaction``. A connection held while Keycloak is
@@ -30,12 +36,22 @@ from contextlib import contextmanager
 from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Annotated, cast
+from uuid import UUID
 
 from fastapi import Depends, Request
+from fastapi.routing import APIRoute
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 from structlog.contextvars import bind_contextvars
 
-from waterfall.core.access_roles.interface import PERMISSION_MISSING, bound_administration_waits
+from waterfall.core.access_roles.interface import (
+    PERMISSION_MISSING,
+    Actor,
+    Standing,
+    actor_of,
+    bound_administration_waits,
+    standing_on,
+)
 from waterfall.core.users.interface import (
     Account,
     Admission,
@@ -59,6 +75,8 @@ ACCOUNT_DEACTIVATED = "ACCOUNT_DEACTIVATED"
 ACCOUNT_NOT_ADMITTED = "ACCOUNT_NOT_ADMITTED"
 SESSION_REVOKED = "SESSION_REVOKED"
 SCHEME = "bearer"
+# How the identifier of a project is read from the path, as the validation of the route reads it.
+IDENTIFIER = TypeAdapter(UUID)
 # The record of the log that says what the admission of an account did; none for one found as it is.
 ADMISSIONS: dict[Admission, str] = {"created": "account.created", "updated": "account.attached"}
 
@@ -137,6 +155,49 @@ def bounded_transaction(services: Services) -> Generator[Session]:
 Transaction = Annotated[Session, Depends(transaction, scope="function")]
 
 
+@dataclass(frozen=True, slots=True)
+class Standings:
+    """What the guards of a request judge, read with its account: the actor, and its quality.
+
+    ``project_id`` is the project the path names, and ``standing`` what the actor is on it; none
+    for a path that names no project, or by an identifier that cannot name one.
+    """
+
+    actor: Actor
+    project_id: UUID | None
+    standing: Standing | None
+
+
+def standings_of(request: Request) -> Standings | None:
+    """Give what was read with the account of this request, ``None`` if nothing was."""
+    return cast("Standings | None", getattr(request.state, "standings", None))
+
+
+def evaluates(request: Request) -> bool:
+    """Tell whether the route the request reached evaluates the permissions of its caller.
+
+    By what it declares (``acting``), at any depth: a route that asks for none is read none.
+    """
+    route: object = request.scope.get("route")
+    pending = [route.dependant] if isinstance(route, APIRoute) else []
+    while pending:
+        dependant = pending.pop()
+        if dependant.call is acting:
+            return True
+        pending += dependant.dependencies
+    return False
+
+
+def read_standings(session: Session, request: Request, user_id: UUID) -> Standings:
+    """Read what the guards of a request will judge, in the transaction of its account."""
+    actor = actor_of(session, user_id)
+    try:
+        project_id = IDENTIFIER.validate_python(request.path_params.get("project_id"))
+    except ValidationError:
+        return Standings(actor, None, None)
+    return Standings(actor, project_id, standing_on(session, project_id, user_id))
+
+
 def bearer_token(request: Request) -> str:
     """Read the access token of the ``Authorization`` header, or refuse the request (401)."""
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
@@ -157,23 +218,36 @@ def identify(request: Request, services: ServicesOf) -> CallingAccount:
 
     The first request an account makes once admitted notes the moment of its sign-in, in a short
     transaction of its own, once: an administrator is counted from then on (WF-ADM-0120, US-3550).
+
+    What the guards of the route judge next is read in the transaction of the account, for an
+    account that is not refused (``Standings``); one admitted here has it read by its guards.
     """
     bearer = services.keycloak.validate(bearer_token(request))
     subject = bearer.subject
     with services.database.transaction() as session:
         account = read_account_of_subject(session, subject)
+        if account is not None and refusal_of(account, bearer) is None and evaluates(request):
+            request.state.standings = read_standings(session, request, account.user_id)
     if account is None:
         provider = services.keycloak_admin.read_account(subject)
         with services.database.transaction() as session:
             account = admit(session, subject, provider)
-    if not account.is_active:
-        raise UnauthenticatedError(ACCOUNT_DEACTIVATED)
-    if signed_in_before_sessions_closed(bearer, account.sessions_closed_at):
-        raise UnauthenticatedError(SESSION_REVOKED)
+    refusal = refusal_of(account, bearer)
+    if refusal is not None:
+        raise UnauthenticatedError(refusal)
     if account.first_signed_in_at is None:
         with services.database.transaction() as session:
             note_first_sign_in(session, account.user_id, bearer.signed_in_at)
     return calling(account, bearer)
+
+
+def refusal_of(account: Account, bearer: Bearer) -> str | None:
+    """Give the code that refuses an account with this token (401), ``None`` if it is let in."""
+    if not account.is_active:
+        return ACCOUNT_DEACTIVATED
+    if signed_in_before_sessions_closed(bearer, account.sessions_closed_at):
+        return SESSION_REVOKED
+    return None
 
 
 def signed_in_before_sessions_closed(bearer: Bearer, sessions_closed_at: datetime | None) -> bool:
@@ -223,6 +297,22 @@ async def caller(account: Annotated[CallingAccount, Depends(identify)]) -> Calli
 
 
 Caller = Annotated[CallingAccount, Depends(caller)]
+
+
+def acting(request: Request, account: Caller, services: ServicesOf) -> Actor:
+    """Give the caller as an action is evaluated: its account and its effective permissions.
+
+    Read with the account (``Standings``), or, for an account this request admitted, in a
+    transaction of their own: a route that calls Keycloak holds no connection meanwhile (#669).
+    """
+    read = standings_of(request)
+    if read is not None:
+        return read.actor
+    with services.database.transaction() as session:
+        return actor_of(session, account.user_id)
+
+
+Acting = Annotated[Actor, Depends(acting)]
 
 
 def is_public_account(account: Account, public_account: str | None) -> bool:
