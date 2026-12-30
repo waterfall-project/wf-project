@@ -1124,6 +1124,13 @@ tâches démarrées sans attendre un fichier.
   calcul ne présente aucune charge sur les mois écoulés ; sa charge est la même avant et après son
   démarrage. » : constaté par EP-07 ; ici, la même tâche démarrée par `setTaskProgress` présente la
   même charge ;
+- écart : `WF-DEV-0070-A` — « Ouvert depuis une révision marquée, le plan de charge présente sans
+  autre action la charge réestimée de cette révision ; ouvert depuis la révision en cours, celle de
+  la révision en cours. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
+- écart : `WF-DEV-0070-A` — « Sur un projet sans révision en cours, la base de la révision en cours
+  n'est pas proposée. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
 - propre à l'US : `setLineRemaining` écrit les grandeurs de `reestimated_amount_basis` sur la ligne,
   seul ce qui est envoyé, au compteur lu (412), par la même fonction que la saisie d'EP-07, sous le
   verrou de la structure et dans l'encadrement `history.recording` d'EP-06 ; le réestimé est
@@ -1214,6 +1221,13 @@ déclarer ce qui a commencé et clore mes phases depuis la vue qui les répartit
 - écart : `WF-RAE-0030-A` — « Sur un projet qui n’est pas En cours, le Kanban ne propose aucun
   geste. » : ajouté par la spécification 1.0.7 (#3372) ; le contrat ferme déjà tout geste du Kanban
   hors En cours ;
+- écart : `WF-RAE-0030-A` — « Sur une révision marquée d'un projet qui était En cours à son
+  marquage, le Kanban présente les tâches dans l'état qu'elles avaient à ce marquage et ne propose
+  aucun geste ; une tâche démarrée depuis y figure non démarrée. » : ajouté par la spécification
+  1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement de son cadrage ;
+- écart : `WF-RAE-0030-A` — « Sur un projet Terminé, le Kanban de sa dernière révision marquée se
+  lit de même. » : ajouté par la spécification 1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage ;
 - `WF-PLA-0040-A` — « Après déplacement d’une récapitulative portant deux niveaux de subordonnées,
   les tâches et les lignes déplacées sont inchangées, et le devis totalise le même montant. »
 - `WF-PLA-0040-A` — « Les dates et l’état d’une récapitulative ne sont pas saisissables. »
@@ -1832,6 +1846,13 @@ leurs gestes —, **afin de** mener ma revue sans faux back.
 - écart : `WF-RAE-0030-A` — « Sur un projet qui n’est pas En cours, le Kanban ne propose aucun
   geste. » : ajouté par la spécification 1.0.7 (#3372) ; le contrat ferme déjà tout geste du Kanban
   hors En cours ;
+- écart : `WF-RAE-0030-A` — « Sur une révision marquée d'un projet qui était En cours à son
+  marquage, le Kanban présente les tâches dans l'état qu'elles avaient à ce marquage et ne propose
+  aucun geste ; une tâche démarrée depuis y figure non démarrée. » : ajouté par la spécification
+  1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement de son cadrage ;
+- écart : `WF-RAE-0030-A` — « Sur un projet Terminé, le Kanban de sa dernière révision marquée se
+  lit de même. » : ajouté par la spécification 1.0.17 (#7510) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage ;
 - `WF-REF-0010-A` — « Aucun écran ne propose de supprimer un objet du référentiel. »
 - `WF-REF-0010-A` — « Un objet désactivé n’apparaît plus dans les listes de choix, mais reste
   affiché sur les éléments qui l’emploient. »

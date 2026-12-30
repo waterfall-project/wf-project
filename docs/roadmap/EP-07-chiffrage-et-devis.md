@@ -1167,6 +1167,8 @@ sans construire un second arbre.
 - écart : `WF-DAT-0080-A` — « Une tâche de fond terminée depuis plus que la rétention de son
   résultat n’est plus dans la base ; un compte rendu d’import et un plan de collage expirés non
   plus. » : ajouté par la spécification 1.0.7 (#3388) ; la purge est à EP-13 (#921) ;
+- écart : `WF-DAT-0080-A` — « Après le retrait du taux horaire propre d'une activité, sa ligne n'est
+  plus dans la base. » : ajouté par la spécification 1.0.17 (#6078) ; EP-43 l'a réalisé (US-4160) ;
 - `WF-REF-0040-A` — « La création d’une catégorie sans nature est refusée. »
 - `WF-REF-0040-A` — « La création d’une catégorie dont le code comptable existe déjà est refusée. »
 - `WF-REF-0040-A` — « La création d’une catégorie sans libellé est refusée. » : les trois,
@@ -1534,6 +1536,13 @@ s'étale sur la référence au prorata des heures travaillées.
   calcul ne présente aucune charge sur les mois écoulés ; sa charge est la même avant et après son
   démarrage. » : la charge portée aux mois restants, et au mois de la date de calcul quand la fin
   est dépassée ;
+- écart : `WF-DEV-0070-A` — « Ouvert depuis une révision marquée, le plan de charge présente sans
+  autre action la charge réestimée de cette révision ; ouvert depuis la révision en cours, celle de
+  la révision en cours. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
+- écart : `WF-DEV-0070-A` — « Sur un projet sans révision en cours, la base de la révision en cours
+  n'est pas proposée. » : ajouté par la spécification 1.0.17 (#7511) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
 - `WF-DEV-0080-A` — « Sur un projet dont le budget de référence est de 1 000, la valeur planifiée
   vaut 1 000 à la date de fin de la dernière tâche de la référence, et 0 avant le début de la
   première. »

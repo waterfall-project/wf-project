@@ -1272,9 +1272,9 @@ opportunité, **afin que** la provision dise ce que le risque pèserait vraiment
   fois la révision ouverte. » : ajouté par la spécification 1.0.16 (#7054) ; EP-40 le réalisera, à
   son cadrage ;
 - `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec une
-  provision nulle, et figure dans la matrice au plus bas niveau de gravité. » : `matrix_cell` et
-  `getProjectRiskMatrix` la classent au premier niveau de gravité, sa part de l'assiette étant sous
-  la première borne (WF-REF-0160), et la comptent dans sa case ;
+  provision nulle, et compte dans la matrice au plus bas niveau de gravité ; le nuage la place à
+  part. » : `matrix_cell` et `getProjectRiskMatrix` la classent au premier niveau de gravité, sa
+  part de l'assiette étant sous la première borne (WF-REF-0160), et la comptent dans sa case ;
 - écart : `WF-RIS-0040-A` — « Un risque identifié dont le produit de la gravité par la probabilité
   est passé de 60 à 75 depuis la révision marquée précédente est présenté en hausse ; passé de 60 à
   45, en baisse ; resté à 60, stable. » : la tendance est d'US-3160 ;
@@ -1492,6 +1492,11 @@ sans toucher au budget de référence.
 - `WF-RIS-0060-A` — « Une tâche ajoutée à la structure principale après la préparation du devis
   propre, que celui-ci ne désigne pas, figure toujours dans la structure principale après la
   survenance. » ;
+- écart : `WF-RIS-0060-A` — « Sur un projet dont toutes les révisions sont marquées, le réexamen, la
+  modification, la suppression et la déclaration de survenance d'un risque sont refusés et nomment
+  la condition manquante, sans créer de révision ; chacun aboutit une fois la révision ouverte, la
+  suppression portant alors sur un risque déclaré dans cette révision. » : ajouté par la
+  spécification 1.0.17 (#7611) ; EP-40 le réalise (US-5440) ;
 - propre à l'US : `getRiskOccurrenceReport` est une lecture qui n'écrit rien, dans la forme du
   compte rendu d'une fusion : les tâches, les liaisons et les lignes ajoutées, celles que la
   survenance modifie avec leurs champs, la ligne de provision retirée et son montant, les tâches
@@ -1587,6 +1592,18 @@ charges ou abandonné des tâches.
   d'une opportunité de −50 porte le coût des survenus à 200 et l'écart de couverture de −190 à −140.
   » : le coût à la survenance est signé, et la couverture le compte tel quel (décision de l'auteur
   du 2026-11-21) ;
+- écart : `WF-RIS-0050-A` — « Sur un projet de budget de référence 1 000 et de réserve 60, dont les
+  provisions restantes sont de 40, la réserve est présentée à 6 % du budget de référence et les
+  provisions restantes à 4 % ; après la survenance du dernier risque identifié, les provisions
+  restantes sont présentées à 0 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le
+  réalisera, à l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet sans révision de référence, ces parts sont présentées
+  non calculables. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à
+  l'ajustement de son cadrage ;
+- écart : `WF-RIS-0050-A` — « Sur un projet dont deux révisions marquées portent des provisions
+  restantes de 150 puis de 100 pour un budget de référence de 1 000, la première présente 15 % et la
+  seconde 10 %. » : ajouté par la spécification 1.0.17 (#7512) ; EP-46 le réalisera, à l'ajustement
+  de son cadrage ;
 - propre à l'US : `occurrence_cost` est la gravité enregistrée au moment de la survenance, figée :
   ni une réestimation, ni la terminaison des tâches, ni un avenant ne la changent ; l'abandon de la
   révision où le risque est survenu l'efface (WF-RIS-0020) ;
@@ -1816,8 +1833,8 @@ bulles, d'abord repris ici, passe à US-3810 d'EP-37 (décision de l'auteur du 2
   filtre — en hausse, en baisse, stable, nouveau — et un tri, les risques sans tendance à la place
   que le contrat donne aux valeurs nulles ; les totaux sont ceux des risques retenus (H-01, #1786) ;
 - écart : `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec
-  une provision nulle, et figure dans la matrice au plus bas niveau de gravité. » : l'opportunité au
-  registre et dans la matrice est d'US-3080 ;
+  une provision nulle, et compte dans la matrice au plus bas niveau de gravité ; le nuage la place à
+  part. » : l'opportunité au registre et dans la matrice est d'US-3080 ;
 - propre à l'US : une opportunité suit la même règle sur son produit signé : passée de −30 à −45,
   elle est en baisse ; sa provision, plafonnée à zéro, n'y entre pas ;
 - propre à l'US : la tendance d'une révision marquée est celle qu'elle avait contre la révision
