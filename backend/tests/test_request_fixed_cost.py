@@ -121,7 +121,9 @@ def test_a_light_request_opens_the_transactions_and_sends_the_statements_counted
             ["contributor"],
         ],
     ]
-    assert len(route) == 8
+    # The project has no current revision: which subprojects it bears is not asked (US-5750/L3).
+    assert stage.project["current_revision_id"] is None
+    assert len(route) == 7, route
     # As many for four subprojects as for two.
     assert [len(sent) for sent in few] == [len(sent) for sent in many]
 

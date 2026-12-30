@@ -1929,7 +1929,7 @@ le navigateur. Les rendus de la grille.
 
 ## US-5750 — Une page de grille ne lit que ce qu'elle montre, chaque lecture en un nombre fixe de requêtes
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `listRevisions`, `listRisks`, `listCostStructures`, `listSubprojects`,
   `listTimelines`, `getWorkBreakdown`, `getProject`, `getMe`
@@ -2097,6 +2097,54 @@ chacune, code de lecture inchangé par le lot, cause non établie. Mémoire des 
 fin : 1,9 et 3,4 Go. « Quatre est un plafond mesuré » ne tient donc plus ; les deux textes le
 disent, l'exemple reste à quatre, pour lequel la limite de mémoire du Compose est calculée, et le
 défaut à un.
+
+**US-5750/L3, la garde de suppression des sous-projets (#7724).** La cause supposée par L2 est
+confirmée par le profil, avant tout code. Au commit `2650f75f6`, sur DA.2511-c01 (24 révisions,
+9 848 lignes de devis, dont 8 470 portent l'un de ses 8 sous-projets), la même requête rejouée dans
+le processus, médianes de 20 lectures : 74,6 ms sur 87,7 vont à dire quels sous-projets une révision
+marquée cite (31,3) et quels la révision en cours porte (43,3). Leurs cinq instructions rendaient
+41 792 lignes ; la base en prenait de l'ordre de 11 ms, le reste était leur rapatriement, le renvoi
+de leurs identifiants et leur tri en Python.
+
+La base ne rend plus que les sous-projets portés, une instruction pour chacune des deux questions :
+
+- *Cité* : une existence par sous-projet. La révision se juge sur la ligne
+  (`estimate_line.revision_id`, US-5760/L1, remplie sur les 9 848 lignes du projet), bases
+  comprises. L'index des sous-projets y mène ; des lignes du sous-projet se lisent au pire celles de
+  la révision en cours, et une de plus.
+- *Estimé* : les lignes de la révision en cours, hors bases, s'atteignent par ses nœuds, **en un seul
+  parcours pour tous les sous-projets**. Par l'index des sous-projets, un sous-projet que seules les
+  révisions marquées portent aurait fait lire ses lignes de toutes les révisions ; un parcours par
+  sous-projet lisait la révision en cours autant de fois qu'il y a de sous-projets cités et non
+  estimés (8 000 nœuds pour 40 sur 200 lignes, constat de la revue). Quand aucune ligne ne porte
+  aucun des sous-projets demandés, rien n'est parcouru : la condition, qui ne nomme aucune ligne du
+  parcours, est jugée une fois.
+- *Le plan* tient à l'index sans réglage, le sous-projet étant à la fois égalé et borné. Égalé seul,
+  une partition analysée se lit en séquence ; borné seul, une partition jamais analysée fait lister
+  en plus toute la clé primaire. La révision d'un nœud est bornée elle aussi.
+
+`test_subproject_guard_plans.py` compte les lignes et les nœuds lus, la partition jamais analysée,
+analysée à une révision, avant ou après la révision en cours, chaque instruction planifiée avec ses
+valeurs puis par son plan générique : autant de lignes à 24 révisions marquées qu'à 12, et un seul
+parcours de la révision en cours pour 40 sous-projets cités et non estimés. **Un état n'est pas
+tenu** : par le plan générique, une partition jamais analysée lit les nœuds de toutes les révisions,
+une fois. `line_nodes_of_revisions` (`core/planning`, que ce lot ne touche pas) nomme les révisions
+par un tableau, dont ce plan attend plusieurs, et il prend l'index des natures. Les lignes que nomme
+un refus se lisent comme avant (`subproject_estimate_lines`), à la seule suppression.
+
+`make measure-core MEASURE_SET=standard ONLY=page RUNS=20`, le jeu restauré à chaque fois, poste en
+exclusif, un passage de chaque côté le 2026-12-30 ; avant `2650f75f6`, après `a24d0393a` :
+
+| Requête entière, dans le processus | avant | après |
+|---|---|---|
+| `listSubprojects` : temps, médiane | 91,2 ms | 11,1 ms |
+| sa première lecture | 86,3 ms | 13,5 ms |
+| ses instructions | 15 | 12 |
+| les gardes d'une requête, que le lot ne change pas : temps, médiane | 7,6 ms | 4,9 ms |
+
+*Ce que la mesure ne dit pas.* Un seul utilisateur, sans Keycloak ni réseau : l'effet sur les
+1 853 ms à vingt-cinq utilisateurs et sur l'ouverture du devis n'est pas mesuré, la remesure
+d'US-5380/L2 le dira. Aucun projet plus gros que DA.2511 n'a été mesuré.
 
 **Hors périmètre.** La lecture des nœuds elle-même — 27 instructions, 100 à 170 ms, dont 60 % de
 calcul Python —, non touchée tant qu'une cible ne le demande pas. Le cache d'une lecture entre
