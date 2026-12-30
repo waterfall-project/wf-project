@@ -818,7 +818,8 @@ def _row_of(table: str, branch: Branch) -> Executable:
 
 
 # What the write holds before the migration comes, which the migration then waits for while it holds
-# the table the write asks next: the row for a batch of ``0082``, the table a key names for ``0083``.
+# the table the write asks next: the row for a batch of ``0082``, a table a key names for ``0083``,
+# for each key.
 HELD: dict[str, tuple[str, str, Callable[[Branch], Executable]]] = {
     "0082, a task": (FILLED, "task", lambda branch: _row_of("task", branch)),
     "0082, a line": (FILLED, "estimate_line", lambda branch: _row_of("estimate_line", branch)),

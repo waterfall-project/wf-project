@@ -24,12 +24,13 @@ the line again, filled, and gives it that of its new node.
 That lock is awaited ``LOCK_WAIT`` at most, the batch rolled back when it is refused and tried again
 after ``LOCK_RETRY_SECONDS`` (rule 6). So is a batch that PostgreSQL chooses as the victim of a
 deadlock, with a write that holds a row of the batch, then asks the partition the batch holds: it
-waits beyond ``deadlock_timeout``, so it may be the one that finds the cycle. The rows filled call the autovacuum to the partition being
-filled, whose lock refuses that of a batch: PostgreSQL cancels it for who has waited
-``deadlock_timeout``, a second by default, which ``LOCK_WAIT`` therefore exceeds. Under half a
-second, the filling of the reference set stopped behind each autovacuum, for minutes. ``BATCH_ROWS``
-keeps the hold far below the ten seconds a request of the API waits for a lock: the longest on the
-reference set is in the notes of US-5760 (``docs/roadmap/EP-40-lectures-et-performance.md``).
+waits beyond ``deadlock_timeout``, so it may be the one that finds the cycle. The rows filled call
+the autovacuum to the partition being filled, whose lock refuses that of a batch: PostgreSQL cancels
+it for who has waited ``deadlock_timeout``, a second by default, which ``LOCK_WAIT`` therefore
+exceeds. Under half a second, the filling of the reference set stopped behind each autovacuum, for
+minutes. ``BATCH_ROWS`` keeps the hold far below the ten seconds a request of the API waits for a
+lock: the longest on the reference set is in the notes of US-5760
+(``docs/roadmap/EP-40-lectures-et-performance.md``).
 
 Before it gives back the hand, the migration checks what it did, and fails otherwise: no row without
 a revision, none with another than that of its node, no guard of the two tables or of a partition
