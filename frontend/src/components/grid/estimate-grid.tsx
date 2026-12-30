@@ -74,6 +74,7 @@ import { useStructureGestures } from "./structure-gestures";
 import { LINES_FIRST } from "./structure-rules";
 import { useStructureVersion } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
+import type { UpdatedFirstReading } from "./whole-readings";
 
 /** What the grid of the estimate shows. */
 export interface EstimateGridProps {
@@ -83,10 +84,10 @@ export interface EstimateGridProps {
    */
   readonly page?: string | undefined;
   /**
-   * Whether the structure is updated before it is written (`isUpdatedFirst`): a gesture then reads
+   * Why the structure is updated before it is written (`updatedFirstReading`): a gesture then reads
    * the page whole, whose commands and note the update changes.
    */
-  readonly updatedFirst?: boolean | undefined;
+  readonly updatedFirst?: UpdatedFirstReading | undefined;
   /** The rows of the answer of `listNodes`, as the grid reads them, and its totals. */
   readonly nodes: NodeRows<EstimateNode>;
   /** The structure the rows belong to. */

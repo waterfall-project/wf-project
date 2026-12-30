@@ -2839,8 +2839,10 @@ d'avant (US-3910). La version que la structure a atteinte (`written.structure_lo
 dite au compte pour l'écriture suivante. La page se relit entière dans trois cas, que les nœuds ne
 diraient pas (`rereadsOf`) : la date de début ou le libellé d'une structure ; une saisie de risque,
 dont la réponse ne donne pas de version de structure ; un changement de nœuds que la grille n'a
-jamais montrés — l'historique est celui de la révision, et la réponse ne nomme pas la structure
-écrite, qui peut être une autre. Là, la page dit la version, non la réponse. `remaining_depth` est
+pas montrés — une ligne masquée par un filtre, par exemple ; l'historique est celui de la révision,
+et la réponse ne nomme pas la structure écrite, qui peut aussi être une autre. Une ligne qu'un
+différentiel retire ne compte pas parmi les nœuds montrés : elle porte l'identifiant du nœud de la
+structure principale. Là, la page dit la version, non la réponse. `remaining_depth` est
 dit avec le succès, dans une région annoncée
 (`grid.undo.done.undo` et `grid.undo.done.redo` : « Modification annulée. 3 modifications restent à
 annuler. »). Un refus se dit comme tout refus, par `OutcomeNotice` au-dessus de la grille,
@@ -3025,12 +3027,13 @@ La page se relit encore entière pour les raisons d'une liste fermée, déclaré
 dit la lecture périmée (`stale`), comme un geste perdu une fois parti (`useReadAnew`) ; la lecture
 des nœuds refusée ou perdue (`lost`) ; le retour par l'historique (`returned`) ; la grille qui se
 vide ou reçoit sa première ligne (`emptied`) ; la structure mise à jour avant de s'écrire
-(`updatedFirst`, `isUpdatedFirst`) ; un écran qui ne porte pas la lecture de ses nœuds
+(`updatedFirst`, le devis propre en retard, `updatedFirstReading`) ; un écran qui ne porte pas la lecture de ses nœuds
 (`otherScreen`). Hors de cette liste, la page se relit entière aussi, et l'action serveur
 `noteUnlistedReading` (`src/api/actions/readings.ts`) l'écrit au journal du serveur du front par
 `console.warn`, avec sa raison et le chemin de l'écran ; l'utilisateur n'en voit rien. Ce sont un
 geste qui ne déclare rien (`undeclared`), les sous-menus « Chronologies » et « Sous-projet »
-(`submenu`) et les trois cas de l'annulation (`undoneStructure`, `undoneRisk`, `undoneElsewhere`).
+(`submenu`), l'avenant en retard, mis à jour avant de s'écrire (`amendmentInArrears`), et les trois
+cas de l'annulation (`undoneStructure`, `undoneRisk`, `undoneUnshown`).
 Une raison ne s'ajoute à la liste que par une décision de conception.
 
 Au devis, les cartes des indicateurs, que la page n'apporte plus, sont redemandées une fois la

@@ -7,7 +7,7 @@ import { columnsOf } from "./columns";
 import { idle } from "./estimate-seed";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
-import { SEEDED, seedPlanning } from "./planning-seed";
+import { EARLY, SEEDED, seedPlanning } from "./planning-seed";
 import { rowAt } from "./scroll";
 
 // What the page shows out of the rows of its grid once a gesture reads the nodes alone (US-5740):
@@ -15,8 +15,9 @@ import { rowAt } from "./scroll";
 // fake back keeps nothing of what is written: the path plays against the service.
 const SERVICE_ONLY = "the service keeps what is written, which the fake back does not";
 const NEW = "Note de calcul";
+const PASTED = "Dossier de recette";
 
-test("keeps the count of the header, the milestone, the Gantt, Undo and Redo right after a deletion, its undo, its redo and an insertion, the page not read anew @shared [US-5740]", async ({
+test("keeps the count of the header, the milestone, the Gantt, Undo and Redo right after a deletion, its undo, its redo, an insertion and a paste that creates, the page not read anew @shared [US-5740]", async ({
   page,
   browser,
   request,
@@ -89,6 +90,26 @@ test("keeps the count of the header, the milestone, the Gantt, Undo and Redo rig
   await dialog.getByRole("button", { name: "Créer" }).click();
   await expect(header).toContainText("· 8 tâches", { timeout: WORKING });
   await expect(bar(NEW)).toHaveAccessibleName(/^Du /);
+  await idle(grid);
+
+  // A block of two lines on the last task: the first writes it as it is, the second is past the
+  // last node, and the paste creates it (#2559).
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), `${EARLY}\n${PASTED}\n`);
+  await row(EARLY).getByRole("gridcell").nth(at.label).click();
+  await page.keyboard.press("Control+v");
+  await page
+    .getByRole("dialog", { name: "Coller depuis un tableur" })
+    .getByRole("button", { name: "Appliquer le collage" })
+    .click();
+  await expect(header).toContainText("· 9 tâches", { timeout: WORKING });
+  await expect(bar(PASTED)).toHaveAccessibleName(/^Du /);
+  await idle(grid);
+  await expect(undo).not.toHaveAttribute("aria-disabled");
+  await undo.click();
+  await expect(header).toContainText("· 8 tâches", { timeout: WORKING });
+  await expect(row(PASTED)).toHaveCount(0);
+  await expect(redo).not.toHaveAttribute("aria-disabled");
   await idle(grid);
 
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);

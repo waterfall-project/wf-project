@@ -106,6 +106,7 @@ import { TASKS_FIRST } from "./structure-rules";
 import { useStructureVersion } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
 import type { RowCommands } from "./undo-commands";
+import type { UpdatedFirstReading } from "./whole-readings";
 
 /** What the grid of the planning shows. */
 export interface PlanningGridProps {
@@ -115,10 +116,10 @@ export interface PlanningGridProps {
    */
   readonly page?: string | undefined;
   /**
-   * Whether the structure is updated before it is written (`isUpdatedFirst`): a gesture then reads
+   * Why the structure is updated before it is written (`updatedFirstReading`): a gesture then reads
    * the page whole, whose commands and note the update changes.
    */
-  readonly updatedFirst?: boolean | undefined;
+  readonly updatedFirst?: UpdatedFirstReading | undefined;
   /** The rows of the answer of `listNodes`, as the grid reads them, and its totals. */
   readonly nodes: NodeRows<PlanningNode>;
   /** The structure the rows belong to. */
@@ -416,6 +417,7 @@ export function PlanningGrid({
   // moved it, and those under way, which the gestures wait for.
   const account = useStructureVersion(structure.structure_id, structureVersion);
   const { version, reach, shows, writing } = account;
+  const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   // The nodes last read: with the page, or alone once a gesture was written.
   const { nodes, scheduledAt, rereads } = useGridReading<PlanningNode>(
     {
@@ -423,6 +425,7 @@ export function PlanningGrid({
       structure,
       version: structureVersion,
       nodes: pageNodes,
+      generated: filled,
       whole: wholeReading(comparing, updatedFirst),
     },
     () => readPlanningNodes(structure, { sort: query.sort, filters }),
@@ -430,7 +433,6 @@ export function PlanningGrid({
   const { read: readNodes } = rereads;
   // Undo and redo ask the server's history, where the planning may be entered.
   const undo = useUndoRedo(structure, account, undoable, rereads);
-  const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   const shown = filled ?? nodes;
   const names = useRowNames(shown.items, structure, version);
   // A reader for each reading: an answer names rows a new reading may have renumbered.

@@ -23,8 +23,8 @@
  *   kept from before its writes.
  * - `emptied`: the grid empties, or takes its first row: the offer of the skeleton is a command of
  *   the revision, which the page reads.
- * - `updatedFirst`: the structure is updated before it is written — an own estimate in arrears, an
- *   amendment in arrears (`isUpdatedFirst`) —, and its commands and its note change with it.
+ * - `updatedFirst`: the own estimate of a risk in arrears, updated before it is written
+ *   (`updatedFirstReading`): its commands and its note change with it.
  * - `otherScreen`: the screen does not carry the reading of its nodes: the remaining to commit, the
  *   work breakdown, the organisation, out of US-5740 as the pane « Détails » is.
  */
@@ -35,23 +35,31 @@ export type ListedReading =
  * The gestures known to have the page read whole out of the list, by what they are:
  *
  * - `undeclared`: the write says nothing of what it has read anew.
+ * - `amendmentInArrears`: an amendment in arrears, updated before it is written
+ *   (`updatedFirstReading`): its commands and its note change with it, but the conception names the
+ *   own estimate alone.
  * - `submenu`: a choice of the submenus « Chronologies » and « Sous-projet » of a cell, the first
  *   of which may create a timeline, which the page lists.
  * - `undoneStructure`: the start date or the label of a structure undone or redone, which the page
  *   shows out of the grid.
  * - `undoneRisk`: an entry of a risk undone or redone: the answer gives no version of the structure
  *   its provision moved on, which the page reads.
- * - `undoneElsewhere`: a change undone or redone on nodes the grid never showed: the history is
- *   that of the revision, and the change may be of another structure, whose version is another.
+ * - `undoneUnshown`: a change undone or redone on nodes the grid has not shown — a row a filter
+ *   hides, the last row deleted before the grid was mounted anew —: the history is that of the
+ *   revision, so the change may be of another structure too, whose version is another.
  */
 export const UNLISTED_READINGS = [
   "undeclared",
+  "amendmentInArrears",
   "submenu",
   "undoneStructure",
   "undoneRisk",
-  "undoneElsewhere",
+  "undoneUnshown",
 ] as const;
 export type UnlistedReading = (typeof UNLISTED_READINGS)[number];
+
+/** Why a structure updated before it is written has its page read whole, by its nature. */
+export type UpdatedFirstReading = "updatedFirst" | "amendmentInArrears";
 
 /** Why the page is read whole. */
 export type WholeReading = ListedReading | UnlistedReading;

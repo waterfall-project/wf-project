@@ -56,7 +56,7 @@ import { EstimateGrid } from "@/components/grid/estimate-grid";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import type { HeaderViews } from "@/components/shell/header-views";
-import { isUpdatedFirst, OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
+import { OwnEstimateScope, updatedFirstReading } from "@/components/revisions/own-estimate-scope";
 import { StructureCommands } from "@/components/revisions/structure-commands";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import type { PageSearchParams } from "@/navigation/context";
@@ -345,7 +345,7 @@ export default async function EstimatePage({
                 <EstimateGrid
                   key={screen.structure.structure_id}
                   page={screen.id}
-                  updatedFirst={isUpdatedFirst(screen.read, screen.commands, screen.gated)}
+                  updatedFirst={updatedFirstReading(screen.read, screen.commands, screen.gated)}
                   nodes={subprojectsEntered ? screen.nodes : withoutSubprojectIds(screen.nodes)}
                   structure={screen.structure}
                   structureVersion={screen.structureVersion}

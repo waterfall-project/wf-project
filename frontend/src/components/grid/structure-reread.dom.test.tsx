@@ -33,6 +33,7 @@ import { GridReading, StructureSummary } from "./grid-reading";
 import type { NodeFilters, NodeList, NodeSortColumn } from "./nodes";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
+import type { UpdatedFirstReading } from "./whole-readings";
 
 // What the grids of the planning and of the estimate read once a gesture of structure is written
 // (US-5740): the nodes alone, by the request of the page, the page left as it is. The gestures
@@ -94,14 +95,14 @@ function planningScreen({
   filters = { kinds: ["task"] },
   query = NO_QUERY,
   comparing = false,
-  updatedFirst = false,
+  updatedFirst,
 }: {
   page?: string;
   nodes?: NodeList;
   filters?: NodeFilters;
   query?: GridQuery<NodeSortColumn>;
   comparing?: boolean;
-  updatedFirst?: boolean;
+  updatedFirst?: UpdatedFirstReading | undefined;
 } = {}) {
   return shown(
     <StructureSummary page={page} grid="planning" label="Devis initial" totals={nodes.totals} />,
@@ -297,7 +298,7 @@ describe("what a gesture of structure reads anew on the planning of a main struc
 
   it.each([
     ["compared to a base", { comparing: true }],
-    ["whose structure is updated before it is written", { updatedFirst: true }],
+    ["whose structure is updated before it is written", { updatedFirst: "updatedFirst" as const }],
   ])("reads the page whole on a grid %s [US-5740]", async (_, props) => {
     const client = serve({ [DELETE]: "node_deleted" });
     render(planningScreen(props));
@@ -497,6 +498,24 @@ function estimateScreenWithCards(amendment: boolean) {
 }
 
 describe("all that a gesture of structure asks the API, on the screen as the page mounts it", () => {
+  it("reads the cards once on the indentation of the estimate, asked after the nodes, though the rows answered are shown before them [US-5740]", async () => {
+    const client = serve({ ...CARDS_ANSWERS, [MOVE]: "nodes_indented", [NODES]: "nodes_core" });
+    await act(async () => {
+      render(estimateScreenWithCards(false));
+      await Promise.resolve();
+    });
+    await choose("Transport exceptionnel", "Indenter");
+    await waitFor(() => {
+      expect(screen.getByRole("treegrid")).not.toHaveAttribute("aria-busy", "true");
+      expect(routes(client).length).toBeGreaterThanOrEqual(CARDS.length + 2);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(routes(client).slice(0, 2)).toEqual([MOVE, NODES]);
+    expect(routes(client).slice(2).toSorted()).toEqual(CARDS.toSorted());
+  });
+
   it.each([
     ["the estimate", false, [NODES, ...CARDS]],
     ["the estimate of an amendment, its amount too", true, [NODES, ...CARDS, STRUCTURES]],

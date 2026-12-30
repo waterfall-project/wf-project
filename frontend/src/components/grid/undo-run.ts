@@ -63,7 +63,7 @@ interface Done extends UndoneCommand {
  * What an undo, or a redo, has read anew: the nodes of the grid alone, for a change of nodes the
  * grid has shown. The page whole otherwise: a start date or a label of a structure, which the page
  * shows out of the grid; an entry of a risk, whose answer says no version of the structure; and a
- * change of nodes the grid never showed, which may be of another structure of the revision — the
+ * change of nodes the grid has not shown, which may be of another structure of the revision — the
  * history is that of all of them, and the answer does not name the one it wrote in.
  */
 function rereadsOf({ undone, written }: UndoResult, knows: NodesReading["knows"]): Rereads {
@@ -74,7 +74,7 @@ function rereadsOf({ undone, written }: UndoResult, knows: NodesReading["knows"]
     return "undoneRisk";
   }
   const bore = [...written.nodes, ...written.ancestors].map(({ node_id }) => node_id);
-  return knows([...undone.node_ids, ...bore]) ? "nodes" : "undoneElsewhere";
+  return knows([...undone.node_ids, ...bore]) ? "nodes" : "undoneUnshown";
 }
 
 /**

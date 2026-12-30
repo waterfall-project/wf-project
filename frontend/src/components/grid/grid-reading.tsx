@@ -20,9 +20,9 @@
  *
  * The page is still read whole, by `router.refresh()`, where the nodes would not say all that
  * changes, for the reasons of a closed list (`whole-readings.ts`): of them, this module holds a
- * grid compared to a base and a structure updated before it is written (`whole`), a grid that
- * empties or takes its first row, and a reading of the nodes refused or lost, which would leave the
- * rows of before the gesture.
+ * grid compared to a base and an own estimate updated before it is written (`whole`, which also
+ * carries the amendment in arrears, out of the list), a grid that empties or takes its first row,
+ * and a reading of the nodes refused or lost, which would leave the rows of before the gesture.
  *
  * What is read is held in a store of the screen, whose identity never changes: a context whose
  * value changed would render anew the boundary of the cards the page may still be streaming
@@ -48,10 +48,17 @@ import type { Outcome } from "@/api/problem";
 import { rejectedRead } from "@/components/commands/rejection";
 
 import { useAskCards } from "./cards-reading";
-import type { GridNode, NodeRows, NodesRead, NodeTotals, StructurePath } from "./nodes";
+import {
+  type GridNode,
+  isRemoved,
+  type NodeRows,
+  type NodesRead,
+  type NodeTotals,
+  type StructurePath,
+} from "./nodes";
 import { usePageRead } from "./page-reading";
 import { ReachedVersion } from "./reached-version";
-import type { ListedReading } from "./whole-readings";
+import type { UpdatedFirstReading, WholeReading } from "./whole-readings";
 
 /** What was read of the nodes since the page, and what is being read. */
 interface Carried {
@@ -161,8 +168,13 @@ export interface PageReading<Row> {
   /** The version of the structure, read ahead of its nodes. */
   readonly version: number;
   readonly nodes: NodeRows<Row>;
+  /**
+   * Rows the grid shows in place of those nodes, which it was answered by a write of its own — the
+   * skeleton generated, until the page is read anew —; none otherwise.
+   */
+  readonly generated?: NodeRows<Row> | undefined;
   /** Why the nodes alone would not say what a gesture changes, if so (`wholeReading`). */
-  readonly whole: ListedReading | undefined;
+  readonly whole: WholeReading | undefined;
 }
 
 /** How a grid reads its nodes alone once a gesture is written. */
@@ -176,8 +188,10 @@ export interface NodesReading {
   /** Whether they are being read, or the page in their place. */
   readonly reading: boolean;
   /**
-   * Whether the grid has shown one of these nodes, in this reading or one before it: a node lives
-   * in one structure, and a write on it is then one of the structure shown.
+   * Whether the grid has shown one of these nodes, in this reading or one before it, as a node of
+   * the structure it reads: a write on it is then one of that structure. A row a differential
+   * removes is no such node: it is read in its place, under the identifier of the node of the main
+   * structure.
    */
   readonly knows: (nodes: readonly string[]) => boolean;
 }
@@ -192,13 +206,13 @@ export interface ShownReading<Row> {
 
 /**
  * Why a grid reads its page whole after a gesture, if it does: compared to a base, or on a
- * structure updated before it is written.
+ * structure updated before it is written (`updatedFirstReading`).
  */
 export function wholeReading(
   comparing: boolean | undefined,
-  updatedFirst: boolean | undefined,
-): ListedReading | undefined {
-  return comparing === true ? "compared" : updatedFirst === true ? "updatedFirst" : undefined;
+  updatedFirst: UpdatedFirstReading | undefined,
+): WholeReading | undefined {
+  return comparing === true ? "compared" : updatedFirst;
 }
 
 /** The nodes read alone over the page shown, if any were. */
@@ -236,20 +250,25 @@ interface Known {
   readonly nodes: Set<string>;
 }
 
+const NO_ROWS: readonly GridNode[] = [];
+
 /** Whether a grid has shown a node of the structure it reads: asked in a callback alone. */
 function useKnownNodes(
   structure: string,
   rows: readonly GridNode[],
+  generated: readonly GridNode[],
 ): (nodes: readonly string[]) => boolean {
   const known = useRef<Known>(undefined);
   useLayoutEffect(() => {
     if (known.current?.structure !== structure) {
       known.current = { structure, nodes: new Set() };
     }
-    for (const { node_id } of rows) {
-      known.current.nodes.add(node_id);
+    for (const node of [...rows, ...generated]) {
+      if (!isRemoved(node)) {
+        known.current.nodes.add(node.node_id);
+      }
     }
-  }, [structure, rows]);
+  }, [structure, rows, generated]);
   return useCallback((nodes) => nodes.some((id) => known.current?.nodes.has(id) === true), []);
 }
 
@@ -269,7 +288,11 @@ export function useGridReading<Row extends GridNode>(
   const own = readOver(carried, page);
   // One grid alone reads in a screen, and what it shows is what its own `read` brought.
   const nodes = (own?.nodes as NodeRows<Row> | undefined) ?? page.nodes;
-  const knows = useKnownNodes(page.structure.structure_id, nodes.items);
+  const knows = useKnownNodes(
+    page.structure.structure_id,
+    nodes.items,
+    page.generated?.items ?? NO_ROWS,
+  );
   // What the screen shows, as committed: read by an answer, which may come once another page is
   // there; none once the grid is gone.
   const current = useRef<{
@@ -299,7 +322,7 @@ export function useGridReading<Row extends GridNode>(
         return;
       }
       /** Read the page whole: it brings all there is, and nothing is left to catch up with. */
-      const readPage = (why: ListedReading) => {
+      const readPage = (why: WholeReading) => {
         store.change({ asked: undefined, written: undefined });
         return readWhole(why);
       };

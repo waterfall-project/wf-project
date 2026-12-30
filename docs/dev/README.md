@@ -2826,9 +2826,10 @@ between would go from the neighbours of before (US-3910). The version the struct
 (`written.structure_lock_version`) is told to the account for the next write. The page is reloaded
 whole in three cases, which the nodes would not tell (`rereadsOf`): the start date or the label of a
 structure; an entry of a risk, whose answer gives no version of a structure; a change of nodes the
-grid never showed — the history is that of the revision, and the answer does not name the structure
-written, which may be another. There, the page tells the version, not the answer. `remaining_depth`
-is
+grid has not shown — a row hidden by a filter, for instance; the history is that of the revision,
+and the answer does not name the structure written, which may also be another one. A row a
+differential removes does not count among the nodes shown: it bears the identifier of the node of
+the main structure. There, the page tells the version, not the answer. `remaining_depth` is
 said with the success, in an announced region (`grid.undo.done.undo` and `grid.undo.done.redo`: «
 Change undone. 3 changes left to undo. »). A refusal is said like any refusal, by `OutcomeNotice`
 above the grid, its sentence taken from the catalogue by its code and its parameters:
@@ -3004,13 +3005,15 @@ The page is still reloaded whole for the reasons of a closed list, declared in `
 (`ListedReading`): the grid compared to a base (`compared`); a refusal that says the loading stale
 (`stale`), like a gesture lost once sent (`useReadAnew`); the loading of the nodes refused or lost
 (`lost`); the return by the history (`returned`); the grid that empties or receives its first row
-(`emptied`); the structure updated before it is written (`updatedFirst`, `isUpdatedFirst`); a screen
+(`emptied`); the own estimate in arrears, updated before it is written (`updatedFirst`,
+`updatedFirstReading`); a screen
 that does not carry the loading of its nodes (`otherScreen`). Out of that list, the page is reloaded
 whole too, and the server action `noteUnlistedReading` (`src/api/actions/readings.ts`) writes it in
 the log of the server of the front by `console.warn`, with its reason and the path of the screen;
 the user sees nothing of it. These are a gesture that declares nothing (`undeclared`), the submenus
-« Timelines » and « Subproject » (`submenu`) and the three cases of the undo (`undoneStructure`,
-`undoneRisk`, `undoneElsewhere`). A reason joins the list by a decision of the design alone.
+« Timelines » and « Subproject » (`submenu`), the amendment in arrears, updated before it is written
+(`amendmentInArrears`), and the three cases of the undo (`undoneStructure`, `undoneRisk`,
+`undoneUnshown`). A reason joins the list by a decision of the design alone.
 
 In the estimate, the cards of the indicators, which the page no longer brings, are asked again once
 the grid is served, as after an entry (`useAskCards`); on the grid of an amendment, in the planning

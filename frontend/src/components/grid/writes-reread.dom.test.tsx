@@ -5,7 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { Selection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { NextIntlClientProvider } from "next-intl";
-import { type ReactNode, Suspense } from "react";
+import { type ComponentProps, type ReactNode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { noteUnlistedReading } from "@/api/actions/readings";
@@ -14,6 +14,7 @@ import type { components } from "@/api/generated/schema";
 import { findOffer } from "@/components/commands/offer";
 import { listedStructure } from "@/components/context/structure";
 import { forgetMessages } from "@/components/notices/message-history";
+import { OwnEstimateScope, updatedFirstReading } from "@/components/revisions/own-estimate-scope";
 import { StructureCommands } from "@/components/revisions/structure-commands";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -62,6 +63,8 @@ const APPLY = `POST ${STRUCTURE_PATH}/nodes/paste` as const;
 const FACET = `PATCH ${STRUCTURE_PATH}/nodes/{node_id}/task` as const;
 const MOVE = `POST ${STRUCTURE_PATH}/nodes/move` as const;
 const ABANDON = `DELETE ${STRUCTURE_PATH}` as const;
+const STRUCTURES = `GET ${REVISION_PATH}/structures` as const;
+const SKELETON = `POST ${REVISION_PATH}/skeleton` as const;
 const UNDO = `POST ${REVISION_PATH}/undo` as const;
 const REDO = `POST ${REVISION_PATH}/redo` as const;
 /** What the cards of the estimate are read from: its indicators, the rates, the account. */
@@ -104,7 +107,12 @@ function shown(summary: ReactNode, content: ReactNode) {
 }
 
 /** The screen of a planning, under the commands of the structure when they are given. */
-function planningScreen(nodes: NodeList, structure = STRUCTURE, head: ReactNode = null) {
+function planningScreen(
+  nodes: NodeList,
+  structure = STRUCTURE,
+  head: ReactNode = null,
+  props: Partial<ComponentProps<typeof PlanningGrid>> = {},
+) {
   return shown(
     <StructureSummary page="page-1" grid="planning" label="Devis" totals={nodes.totals} />,
     <>
@@ -119,6 +127,7 @@ function planningScreen(nodes: NodeList, structure = STRUCTURE, head: ReactNode 
         preferences={undefined}
         undoable
         editable
+        {...props}
       />
     </>,
   );
@@ -340,7 +349,105 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
     },
   );
 
-  it("reads the page whole, and notes it in the log of the server, when the change undone is of nodes the grid never showed — another structure of the revision [US-5740]", async () => {
+  it("reads the page whole when the change undone names only a row the amendment removes, which bears the node of the main structure, and keeps its version [US-5740]", async () => {
+    const amendment = example("nodes_amendment") as NodeList;
+    const removed = amendment.items.find((node) => node.difference === "removed");
+    if (removed === undefined) {
+      throw new Error("nodes_amendment removes no line");
+    }
+    const client = serve({ [UNDO]: "undo_task_renamed", [MOVE]: "nodes_reordered" });
+    reshaped(client, UNDO, (answer) => ({
+      ...answer,
+      undone: { ...answer.undone, node_ids: [removed.node_id] },
+      written:
+        answer.written === null
+          ? null
+          : {
+              ...answer.written,
+              nodes: answer.written.nodes
+                .slice(0, 1)
+                .map((node) => ({ ...node, node_id: removed.node_id })),
+              ancestors: [],
+            },
+    }));
+    render(planningScreen(amendment));
+    await press("Annuler");
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(grid()).not.toHaveAttribute("aria-busy", "true");
+    });
+    expect(routes(client)).toEqual([UNDO]);
+    const moved = screen.getByText("Essais sur site").closest<HTMLElement>("td");
+    await act(async () => {
+      moved?.focus();
+      await Promise.resolve();
+    });
+    await userEvent.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
+    await waitFor(() => {
+      expect(client.calls.find((call) => call.route === MOVE)?.body).toMatchObject({
+        lock_version: 1,
+      });
+    });
+  });
+
+  it("knows the rows of the skeleton just generated: their change undone is not noted, the page being read whole for the grid that took its first rows [US-5740]", async () => {
+    const skeleton = example("skeleton_generated") as { nodes: NodeList["items"] };
+    const [first] = skeleton.nodes;
+    const client = serve({
+      [SKELETON]: { example: "skeleton_generated", status: 201 },
+      [UNDO]: "undo_task_renamed",
+    });
+    reshaped(client, UNDO, (answer) => ({
+      ...answer,
+      undone: { ...answer.undone, node_ids: [first?.node_id ?? ""] },
+    }));
+    const offer = findOffer(
+      (example("revision_without_tasks") as components["schemas"]["Revision"]).available_commands,
+      "generate_skeleton",
+    );
+    render(
+      planningScreen(example("nodes_empty") as NodeList, STRUCTURE, null, { skeleton: offer }),
+    );
+    await press("Engendrer le squelette de planning");
+    await screen.findByText(/^Squelette de planning engendré/);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Annuler" })).not.toHaveAttribute("aria-disabled");
+    });
+    await press("Annuler");
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(routes(client)).toEqual([SKELETON, UNDO]);
+    expect(noteUnlistedReading).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an amendment in arrears, which the list does not name", "amendment", "amendmentInArrears"],
+    ["an own estimate in arrears, which it does", "risk", undefined],
+  ] as const)("reads the page whole after an undo on %s [US-5740]", async (_, kind, noted) => {
+    const late = listedStructure({ ...AMENDMENT, kind, is_up_to_date: false });
+    const client = serve({ [UNDO]: "undo_task_renamed" });
+    const updatedFirst = updatedFirstReading(
+      late,
+      new Set(["rebase"]),
+      new Set(kind === "risk" ? ["edit_planning"] : []),
+    );
+    render(planningScreen(nested, STRUCTURE, null, { updatedFirst }));
+    await press("Annuler");
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(routes(client)).toEqual([UNDO]);
+    if (noted === undefined) {
+      expect(noteUnlistedReading).not.toHaveBeenCalled();
+    } else {
+      expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith(noted, "/");
+    }
+  });
+
+  it("reads the page whole, and notes it in the log of the server, when the change undone is of nodes the grid has not shown — another structure of the revision, or a row hidden [US-5740]", async () => {
     const client = serve({ [UNDO]: "undo_task_renamed" });
     render(planningScreen(planning));
     await press("Annuler");
@@ -348,7 +455,7 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
       expect(router.refresh).toHaveBeenCalledTimes(1);
     });
     expect(routes(client)).toEqual([UNDO]);
-    expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith("undoneElsewhere", "/");
+    expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith("undoneUnshown", "/");
   });
 });
 
@@ -364,6 +471,80 @@ function listedAmendment(): CostStructure {
 }
 const AMENDMENT = listedAmendment();
 const DESCRIBED = "Description de la tâche";
+
+/**
+ * The screen of the planning of an amendment as the page mounts it, its amount at its head, which
+ * each write accepted has read anew.
+ */
+function amendmentPage(nodes: NodeList) {
+  const commands = new Set(["delete"] as const);
+  const revision = { projectId: STRUCTURE.project_id, revisionId: STRUCTURE.revision_id };
+  const structure = { ...STRUCTURE, structure_id: AMENDMENT.structure_id };
+  return (
+    <TaskTracker>
+      {shown(
+        null,
+        <OwnEstimateScope
+          structure={listedStructure(AMENDMENT)}
+          commands={commands}
+          gated={new Set()}
+          revision={revision}
+          version={AMENDMENT.lock_version}
+          head={
+            <StructureCommands
+              structure={listedStructure(AMENDMENT)}
+              version={AMENDMENT.lock_version}
+              commands={commands}
+              mergeOffer={findOffer([], "merge_structure")}
+              revision={revision}
+            />
+          }
+        >
+          <PlanningGrid
+            page="page-1"
+            nodes={nodes}
+            structure={structure}
+            structureVersion={1}
+            filters={{ kinds: ["task"] }}
+            query={NO_QUERY}
+            preferences={undefined}
+            differential
+            undoable
+            editable
+          />
+        </OwnEstimateScope>,
+      )}
+    </TaskTracker>
+  );
+}
+
+describe("what a paste that creates and an undo read anew on an amendment", () => {
+  it.each([
+    ["a paste that creates tasks", CREATING, paste, [PREVIEW, APPLY]],
+    ["an undo", { [UNDO]: "undo_task_renamed" } as const, () => press("Annuler"), [UNDO]],
+  ])(
+    "asks the API the write of %s, the nodes and the amount of the amendment, and nothing else [US-5740]",
+    async (_, answers, write, sent) => {
+      const client = serve({
+        ...answers,
+        [NODES]: "nodes_planning",
+        [STRUCTURES]: "structures",
+      });
+      render(amendmentPage(nested));
+      await write();
+      await waitFor(() => {
+        expect(routes(client)).toHaveLength(sent.length + 2);
+      });
+      await waitFor(() => {
+        expect(grid()).not.toHaveAttribute("aria-busy", "true");
+      });
+      expect(routes(client).slice(0, sent.length)).toEqual(sent);
+      expect(routes(client).slice(sent.length).toSorted()).toEqual([NODES, STRUCTURES].toSorted());
+      expect(router.refresh).not.toHaveBeenCalled();
+      expect(noteUnlistedReading).not.toHaveBeenCalled();
+    },
+  );
+});
 
 /** The screen of the planning of an amendment, its commands over its grid. */
 function amendmentScreen(nodes: NodeList) {

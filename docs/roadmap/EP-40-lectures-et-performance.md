@@ -1850,18 +1850,22 @@ avant le lot : le gain de durée, 20 à 84 ms, est petit devant l'écart entre l
 **US-5740/L2, le collage, l'annulation et la liste fermée.** Un collage qui crée, une annulation et
 un rétablissement envoient l'écriture puis la lecture des nœuds, au planning et au devis ; la grille
 reste occupée jusqu'à ce que les nœuds soient montrés. Au devis et sur un avenant, les cartes et le
-montant se relisent comme après les gestes de L1 (#7721, à trancher).
+montant se relisent comme après les gestes de L1 (#7721, décision de l'auteur du 2026-12-30). Les
+cartes d'un devis se lisent une fois : les lignes qu'une réponse rend sont montrées après que la
+lecture des nœuds est demandée, qui les demande à sa fin.
 
 La liste fermée est déclarée dans `whole-readings.ts` : grille comparée ; lecture périmée ou geste
 perdu ; lecture des nœuds refusée ou perdue ; retour par l'historique ; grille qui se vide ou reçoit
-sa première ligne ; structure mise à jour avant de s'écrire (devis propre, et avenant en retard, que
-la conception ne nomme pas) ; autres écrans. Hors de la liste, la page se relit entière et l'action
-serveur `noteUnlistedReading` l'écrit au journal du serveur du front. Le code garde là quatre cas
-que la conception ne nomme pas, à trancher : les sous-menus « Chronologies » et « Sous-projet » ;
-l'annulation de la date de début ou du libellé d'une structure ; celle d'une saisie de risque, dont
-la réponse ne donne pas de version de structure ; celle de nœuds que la grille n'a jamais montrés,
-l'historique étant celui de la révision et la réponse (`UndoResult`) ne nommant pas la structure
-écrite.
+sa première ligne ; devis propre en retard, mis à jour avant de s'écrire ; autres écrans. Hors de la
+liste, la page se relit entière et l'action serveur `noteUnlistedReading` l'écrit au journal du
+serveur du front. Le code garde là cinq cas que la conception ne nomme pas, à trancher dans #7727 :
+les sous-menus « Chronologies » et « Sous-projet » ; l'annulation de la date de début ou du libellé
+d'une structure ; celle d'une saisie de risque, dont la réponse ne donne pas de version de
+structure ; celle de nœuds que la grille n'a pas montrés (une ligne masquée par un filtre, ou d'une
+autre structure), l'historique étant celui de la révision et la réponse (`UndoResult`) ne nommant
+pas la structure écrite ; et l'avenant en retard, mis à jour avant de s'écrire. La ligne qu'un
+différentiel retire, lue sous l'identifiant du nœud de la structure principale, n'est pas un nœud
+montré de l'avenant.
 
 #7719 est reproduit contre le service, sur le code d'avant le lot : une cellule du planning d'un
 avenant saisie, puis « Abandonner l'avenant », et le service refuse en 412 (`STALE_LOCK_VERSION`).

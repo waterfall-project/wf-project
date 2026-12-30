@@ -626,6 +626,26 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     return adapter.stale?.(outcome) === true;
   };
   /**
+   * Show the rows the answer of a write done wrote in place of the rows read in the grid that
+   * asked it, as the answer of a submenu does, until the reading anew brings their place. Called
+   * once that reading is asked: these rows ask the cards of the screen read anew, which a reading
+   * of the nodes under way asks itself, once over — they are read once (US-5740).
+   */
+  const showApplied = <Answer,>(
+    outcome: Outcome<Answer>,
+    write: GestureWrite<Row, Answer, After>,
+    applied: ((written: RowsApplied<Row>) => void) | undefined,
+  ) => {
+    if (
+      outcome.kind === "done" &&
+      write.applies !== undefined &&
+      applied !== undefined &&
+      account.shows(target)
+    ) {
+      applied(write.applies(outcome.data));
+    }
+  };
+  /**
    * Send a write, and take its answer: the grid read anew when done, the refusal told otherwise —
    * marking the empty row of the grid, for a write typed there. Whether it was done.
    */
@@ -653,11 +673,6 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
           account.reach(version);
         }
         setTold(undefined);
-        // The rows the answer wrote take the place of the rows read in the grid that asked it, as
-        // the answer of a submenu does, until the reading anew brings their place.
-        if (write.applies !== undefined && applied !== undefined && account.shows(target)) {
-          applied(write.applies(outcome.data));
-        }
         say(write.done, write.label === undefined ? undefined : { object: write.label });
         // The row followed is one of what is shown: an answer for a target left since would keep
         // its row, which the grid would follow anew on coming back to it.
@@ -672,6 +687,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         // A refusal that reads anew says the reading stale, or the structure updated: the page.
         readAnewFor(cell, anew ? "stale" : write.rereads, version);
       }
+      showApplied(outcome, write, applied);
       return outcome.kind === "done";
     });
   };
