@@ -114,7 +114,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   l'auteur désignera (décision de l'auteur du 2026-12-29) ;
 - #7711, la garde des calendriers qui lit les rôles de chaque projet, #7712 et #7713, des lectures
   de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
-  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
+  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
+  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
 
 ## Exigences réalisées
 
@@ -1772,12 +1774,16 @@ tableur.
 - propre à l'US : après une insertion, une désindentation, un déplacement, une suppression, un
   collage, une annulation ou un rétablissement, le front n'adresse à l'API que l'écriture et, au
   plus, la lecture des nœuds de la structure — ni les révisions, ni les risques, ni le projet, ni
-  le compte.
+  le compte. Là où l'écran les montre, il relit aussi ce que le geste change hors de la grille : au
+  devis, les cartes — indicateurs, taux manquants, et avec eux le compte et la devise — ; sur la
+  grille d'un avenant, son montant (#7721, décision de l'auteur du 2026-12-30). Ces gestes ne sont
+  mesurés qu'au planning de la structure principale.
 - propre à l'US : les cas où la page se relit encore entière sont une liste fermée, que la
   conception arrête ; un geste hors de cette liste que la grille ne sait pas relire seule garde la
   relecture entière et s'écrit au journal du front — l'utilisateur n'en voit rien.
 - propre à l'US (#7704, décision de l'auteur du 2026-12-30) : l'indentation suit la règle des
-  autres gestes de structure — l'écriture et, au plus, la lecture des nœuds —, l'affichage immédiat
+  autres gestes de structure — l'écriture et, au plus, la lecture des nœuds, les cartes du devis et
+  le montant d'un avenant relus comme pour eux (#7721) —, l'affichage immédiat
   des lignes que la réponse rend étant gardé ; la mesure de départ la montre suivie, aujourd'hui,
   de la relecture de la page entière.
 - propre à l'US (#7719, décision de l'auteur du 2026-12-30) : « Abandonner l'avenant » envoie la
@@ -1819,9 +1825,10 @@ Au devis, un geste redemande en plus les cartes des indicateurs, une fois les li
 après une saisie (US-3920) : elles changent avec lui et la page ne les apporte plus. Leur lecture
 porte les indicateurs, les taux manquants, le compte et les réglages du référentiel (la devise). Sur
 la grille d'un avenant, au devis comme au planning, chaque écriture acceptée fait aussi relire son
-montant par la liste des structures (`readAmendmentAmount`, US-4940), pendant que les nœuds se
-lisent ; cette lecture partait déjà avant le lot, à côté de la relecture de la page. Ces lectures
-vont au-delà de la lettre du premier critère, qui n'est pas modifié. La mesure ne joue ces gestes
+montant par la liste des structures (`readAmendmentAmount`, US-4940), demandé pendant que les
+nœuds se lisent et servi après eux (#7722) ; cette lecture partait déjà avant le lot, à côté de la relecture de la page. Ces lectures
+allaient au-delà de la lettre du premier critère, réécrit depuis pour les admettre (#7721, décision
+de l'auteur du 2026-12-30). La mesure ne joue ces gestes
 qu'au planning de la structure principale : au devis et sur un avenant, ni requêtes ni durée ne sont
 mesurées.
 
@@ -1876,6 +1883,10 @@ mois comme au premier.
   Compose de production, choix d'US-2230 (EP-26), ne change pas.
 - propre à l'US : sur le projet des cibles, l'ouverture du planning et celle du devis tiennent
   une seconde à la médiane, contre 0,9 à 1,6 s.
+- propre à l'US (#7724, décision de l'auteur du 2026-12-30) : le temps de `listSubprojects` — 91 ms
+  dans l'API à un utilisateur, 1 853 ms à vingt-cinq — est profilé ; si la garde de suppression en
+  est la cause, la base ne rend que les sous-projets portés, sans ramener les lignes de devis de
+  toutes les révisions, et un test tient le compte de lignes lues quand les révisions doublent.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
 
 **Notes de réalisation.** Dans une lecture de page, treize à quatorze requêtes partent ensemble
