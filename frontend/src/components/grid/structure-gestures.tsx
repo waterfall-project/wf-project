@@ -91,6 +91,7 @@ import {
 import type { RowChange, RowChoices, RowsApplied } from "./row-choices";
 import { ChoiceMenuItems, targetsOf, TimelineForm, writeChange } from "./choice-menu";
 import { type LineChain, stepOf, type Written } from "./structure-chain";
+import type { NodesReading } from "./grid-reading";
 import { rememberEntry } from "./structure-entry";
 import {
   bodyOf,
@@ -251,6 +252,8 @@ interface NodesContext<Row extends GridNode> {
    * What a write goes through: the own estimate of a risk in arrears is updated first (US-3140).
    */
   readonly guard: EntryGuard;
+  /** How the grid reads its nodes alone; none, and its gestures read the page anew (US-5740). */
+  readonly nodes: NodesReading | undefined;
 }
 
 /**
@@ -307,6 +310,7 @@ function nodesAdapter<Row extends GridNode>(
         label,
         done: t("deleted", { label }),
         reached,
+        rereads: "nodes",
       },
       opening,
       cell,
@@ -354,6 +358,7 @@ function nodesAdapter<Row extends GridNode>(
         done: t(`moved.${done}`, { label, others: tops.length - 1 }),
         moves: from ?? first,
         reached,
+        rereads: "nodes",
         // The nodes moved, the siblings shifted and the ancestors, at the versions the answer moved
         // them on to, until the reading anew brings their order and the former ancestors.
         applies: rowsOf,
@@ -397,6 +402,7 @@ function nodesAdapter<Row extends GridNode>(
       label: named,
       done: unnamed ? t("createdUnnamed") : t("created", { label: entered.label }),
       reached,
+      rereads: "nodes",
       // The session remembers the line written, never one refused: only a line the answer holds.
       ...(line === undefined
         ? {}
@@ -489,6 +495,7 @@ function nodesAdapter<Row extends GridNode>(
   };
   return {
     target: scope.structure.structure_id,
+    nodes: at.nodes,
     // The rows are the nodes of the structure, and the node the chain wrote is found among them by
     // its key.
     rowOf: (written) => written as GridNode as Row,
@@ -652,6 +659,7 @@ function nodesAdapter<Row extends GridNode>(
                 label,
                 done: t("created", { label }),
                 reached,
+                rereads: "nodes",
               },
               undefined,
               cell,
@@ -697,13 +705,16 @@ function nodesAdapter<Row extends GridNode>(
  * the grid itself, a cell entered or a block pasted (`RowCommands.writing`) —, the gestures waiting
  * for all of them (#1224). `choices` gives the menu of the cells the submenus of the timelines of a
  * task and of the sub-project of a line (US-0480): the same writes, the same reading anew, the same
- * refusals told at the row.
+ * refusals told at the row. `nodes` reads the nodes of the grid alone (`useGridReading`): what a
+ * creation, a move and a deletion are followed by where the grid gives it, the submenus reading the
+ * page whole all the same — a timeline created is one the page lists.
  */
 export function useStructureGestures<Row extends GridNode>(
   scope: StructureGestures | undefined,
   account: StructureAccount,
   written: (written: NodesWritten) => RowsApplied<Row>,
   choices?: RowChoices<Row>,
+  nodes?: NodesReading,
 ): RowCommands<Row> | undefined {
   const t = useTranslations("grid.structure");
   const helps = useTranslations("commands");
@@ -713,6 +724,17 @@ export function useStructureGestures<Row extends GridNode>(
   const adapter =
     scope === undefined
       ? undefined
-      : nodesAdapter({ scope, account, written, choices, t, helps, naming, setNaming, guard });
+      : nodesAdapter({
+          scope,
+          account,
+          written,
+          choices,
+          t,
+          helps,
+          naming,
+          setNaming,
+          guard,
+          nodes,
+        });
   return useGestureEngine(adapter, account);
 }

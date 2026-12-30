@@ -1768,7 +1768,7 @@ vingt-cinq utilisateurs.
 
 ## US-5740 — Un geste dans une grille ne relit que la grille
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `createNode`, `deleteNode`, `moveNodes`, `listNodes`
 - **issue** : #7576
@@ -1790,6 +1790,9 @@ tableur.
   autres gestes de structure — l'écriture et, au plus, la lecture des nœuds —, l'affichage immédiat
   des lignes que la réponse rend étant gardé ; la mesure de départ la montre suivie, aujourd'hui,
   de la relecture de la page entière.
+- propre à l'US (#7719, décision de l'auteur du 2026-12-30) : « Abandonner l'avenant » envoie la
+  version que la grille a atteinte après une saisie, un collage ou une description, et un test
+  saisit une cellule puis abandonne sans 412.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
@@ -1812,6 +1815,40 @@ reprise qui suit US-5380 (recommandation retenue par délégation de l'auteur, 2
 Tri, filtre et recherche font 0,6 à 1,2 s sur le témoin, en douze à treize requêtes : sous les
 2 s que le tableau 15 donne à une grille comparée, d'où le critère conditionnel (recommandation
 retenue par délégation de l'auteur, 2026-12-27).
+
+**US-5740/L1, les gestes de structure.** L'insertion, l'indentation, la désindentation, le
+déplacement et la suppression, au planning et au devis, envoient l'écriture puis la lecture des
+nœuds, par la requête même de la page (`readPlanningNodes`, `readEstimateNodes`) ; le porteur de
+lecture (`grid-reading.tsx`) en donne les lignes à la grille et les totaux au sous-titre. La page se
+relit encore entière : grille comparée ; structure mise à jour avant de s'écrire (devis propre ou
+avenant en retard) ; grille qui se vide ou reçoit sa première ligne ; lecture des nœuds refusée ou
+perdue ; refus qui dit la lecture périmée ; geste perdu une fois parti ; sous-menus « Chronologies »
+et « Sous-projet ». La liste fermée et le journal d'un geste hors liste sont à L2.
+
+Au devis, un geste redemande en plus les cartes des indicateurs, une fois les lignes montrées, comme
+après une saisie (US-3920) : elles changent avec lui et la page ne les apporte plus. Leur lecture
+porte les indicateurs, les taux manquants, le compte et les réglages du référentiel (la devise). Sur
+la grille d'un avenant, au devis comme au planning, chaque écriture acceptée fait aussi relire son
+montant par la liste des structures (`readAmendmentAmount`, US-4940), pendant que les nœuds se
+lisent ; cette lecture partait déjà avant le lot, à côté de la relecture de la page. Ces lectures
+vont au-delà de la lettre du premier critère, qui n'est pas modifié. La mesure ne joue ces gestes
+qu'au planning de la structure principale : au devis et sur un avenant, ni requêtes ni durée ne sont
+mesurées.
+
+Mesure (`make measure MEASURE_SET=standard MEASURE_USERS=1`, DA.2511-c01, un utilisateur, cinq
+passes, 2026-12-30), avant au commit `1301a9ab4`, après au commit `05fda9696` ; durées en ms, la
+médiane puis la pire passe :
+
+| Geste | Requêtes avant | Requêtes après | Durée avant | Durée après |
+|---|---|---|---|---|
+| insertion | 13 | 2 | 331 (781) | 310 (525) |
+| indentation | 13 | 2 | 377 (600) | 292 (511) |
+| désindentation | 13 | 2 | 337 (495) | 271 (487) |
+| suppression | 13 | 2 | 334 (819) | 268 (458) |
+
+La lecture passe de 106 à 108 ms à 44 à 49 ms, les octets reçus de 108 à 35 ko ; l'écriture ne
+change pas (129 à 152 ms avant, 137 à 158 après). Les 700 ms sont tenues à la médiane, et l'étaient
+avant le lot : le gain de durée, 20 à 84 ms, est petit devant l'écart entre les passes.
 
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.

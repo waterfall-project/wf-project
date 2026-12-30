@@ -554,10 +554,10 @@ export function OwnEstimateEntry({
         // Written from the counters of the grid — those the page read last. After a replay it
         // supposes that the grid was read anew meanwhile, which nothing here writes: in production
         // `rebaseStructure` refreshes the page (`refresh()`, `src/api/actions/revisions.ts`) and
-        // each gesture does the same once answered (`router.refresh()`, `structure-gestures.tsx`),
-        // while a test that has no router leaves the grid as it was. Without that refresh the
-        // gesture leaves with a stale counter: the service answers a conflict, and nothing wrong
-        // is written (#4879).
+        // each gesture reads the page or its nodes alone once answered (`grid-reading.tsx`), while
+        // a test that has no router leaves the grid as it was. Without that reading the gesture
+        // leaves with a stale counter: the service answers a conflict, and nothing wrong is
+        // written (#4879).
         const outcome = await send();
         if (refusedAsLate(outcome)) {
           // The service says it late: the next entry reads the report anew.

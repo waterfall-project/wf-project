@@ -28,7 +28,7 @@
  */
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { readEveryPageUnlessRefused } from "@/api/every-page";
 import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
@@ -43,6 +43,7 @@ import { exchangesView, exportMenuView } from "@/components/exchanges/exchanges-
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
+import { GridReading, StructureSummary } from "@/components/grid/grid-reading";
 import { originNames } from "@/components/grid/origin-filter";
 import {
   ESTIMATE_FIELDS,
@@ -52,11 +53,10 @@ import {
   withoutSubprojectIds,
 } from "@/components/grid/estimate";
 import { EstimateGrid } from "@/components/grid/estimate-grid";
-import type { NodeTotals } from "@/components/grid/nodes";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import type { HeaderViews } from "@/components/shell/header-views";
-import { OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
+import { isUpdatedFirst, OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
 import { StructureCommands } from "@/components/revisions/structure-commands";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import type { PageSearchParams } from "@/navigation/context";
@@ -185,17 +185,16 @@ const EXCHANGES = leafOf("FBS-4.3.4");
 const SPENDING = leafOf("FBS-4.4.5");
 
 /**
- * The title of the grid, and what it holds: the structure, its tasks and lines retained; and the
- * views it leads to (US-4320): the workload and the spending projection of the project and, when
- * the project lists the import of an estimate, the imports and exports (#521), in the same context.
+ * The title of the grid, and what it holds: the structure, its tasks and lines retained, counted
+ * anew with the nodes a gesture reads alone (`StructureSummary`); and the views it leads to
+ * (US-4320): the workload and the spending projection of the project and, when the project lists
+ * the import of an estimate, the imports and exports (#521), in the same context.
  */
 function EstimateHeader({
-  label,
-  totals,
+  summary,
   views,
 }: {
-  readonly label: string;
-  readonly totals: NodeTotals;
+  readonly summary: ReactNode;
   readonly views: HeaderViews;
 }) {
   const t = useTranslations();
@@ -203,11 +202,7 @@ function EstimateHeader({
     <PageHeader
       title={t("functions.estimate")}
       icon={FUNCTION_ICONS.estimate}
-      subtitle={t("estimateGrid.summary", {
-        structure: label,
-        tasks: totals.task_count,
-        lines: totals.estimate_line_count,
-      })}
+      subtitle={summary}
       views={views}
     />
   );
@@ -275,101 +270,111 @@ export default async function EstimatePage({
   // filter of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
   return (
     <PendingAddress>
-      <CardsReading>
-        <ContextBanner
-          reading={screen.reading}
-          restricts={RESTRICTS}
-          structure={screen.structures}
-          base={screen.base}
-          breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
-          difference={screen.difference}
-        />
-        <Screen density={FUNCTION_DENSITY.estimate} fill>
-          <EstimateHeader
-            label={screen.label}
-            totals={screen.nodes.totals}
-            views={{
-              workload: onBasis(
-                functionHref(WORKLOAD, at.context),
-                estimateBasis(screen.reading.project),
-              ),
-              spending: onBasis(
-                functionHref(SPENDING, at.context),
-                estimateBasis(screen.reading.project),
-              ),
-              exchanges: exchangesView(
-                screen.reading.project,
-                screen.reading.revision,
-                "estimate",
-                at.context,
-                EXCHANGES,
-              ),
-              exportMenu: exportMenuView(
-                screen.reading.revision,
-                "estimate",
-                screen.read.structure_id,
-                screen.read.kind,
-              ),
-            }}
+      <GridReading>
+        <CardsReading>
+          <ContextBanner
+            reading={screen.reading}
+            restricts={RESTRICTS}
+            structure={screen.structures}
+            base={screen.base}
+            breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
+            difference={screen.difference}
           />
-          {/* The indicators take the sub-project the address filters: another one is a new
-              boundary, which says them loading rather than keeping the figures of the other. */}
-          <Suspense
-            key={at.context.parameters.get("subproject_id") ?? ""}
-            fallback={<EstimateSummaryLoading />}
-          >
-            <ReadCardsAnew content={summary} source={cards} />
-          </Suspense>
-          <OwnEstimateScope
-            structure={screen.read}
-            commands={screen.commands}
-            gated={screen.gated}
-            revision={revision}
-            version={screen.structureVersion}
-            head={
-              <StructureCommands
-                structure={screen.structures?.read}
-                version={screen.structureVersion}
-                commands={screen.commands}
-                mergeOffer={findOffer(
-                  screen.reading.revision?.available_commands ?? [],
-                  "merge_structure",
-                )}
-                revision={revision}
-              />
-            }
-          >
-            <GridCard fill>
-              <EstimateGrid
-                key={screen.structure.structure_id}
-                nodes={subprojectsEntered ? screen.nodes : withoutSubprojectIds(screen.nodes)}
-                structure={screen.structure}
-                structureVersion={screen.structureVersion}
-                filters={screen.filters}
-                reference={reference}
-                editable={editable}
-                tasksEditable={
-                  screen.commands.has("edit_planning") || screen.gated.has("edit_planning")
-                }
-                query={screen.query}
-                preferences={screen.preferences}
-                differential={screen.differential}
-                comparing={screen.base?.chosen !== undefined}
-                origins={originNames(screen.origin)}
-                treeFilters={
-                  <TreeFilters
-                    breakdown={screen.breakdown}
-                    difference={screen.difference}
-                    differential={screen.differential}
-                    origin={screen.origin}
-                  />
-                }
-                inflation={inflationOf(screen.reading)}
-              />
-            </GridCard>
-          </OwnEstimateScope>
-        </Screen>
-      </CardsReading>
+          <Screen density={FUNCTION_DENSITY.estimate} fill>
+            <EstimateHeader
+              summary={
+                <StructureSummary
+                  page={screen.id}
+                  grid="estimate"
+                  label={screen.label}
+                  totals={screen.nodes.totals}
+                />
+              }
+              views={{
+                workload: onBasis(
+                  functionHref(WORKLOAD, at.context),
+                  estimateBasis(screen.reading.project),
+                ),
+                spending: onBasis(
+                  functionHref(SPENDING, at.context),
+                  estimateBasis(screen.reading.project),
+                ),
+                exchanges: exchangesView(
+                  screen.reading.project,
+                  screen.reading.revision,
+                  "estimate",
+                  at.context,
+                  EXCHANGES,
+                ),
+                exportMenu: exportMenuView(
+                  screen.reading.revision,
+                  "estimate",
+                  screen.read.structure_id,
+                  screen.read.kind,
+                ),
+              }}
+            />
+            {/* The indicators take the sub-project the address filters: another one is a new
+                boundary, which says them loading rather than keeping the figures of the other. */}
+            <Suspense
+              key={at.context.parameters.get("subproject_id") ?? ""}
+              fallback={<EstimateSummaryLoading />}
+            >
+              <ReadCardsAnew content={summary} source={cards} />
+            </Suspense>
+            <OwnEstimateScope
+              structure={screen.read}
+              commands={screen.commands}
+              gated={screen.gated}
+              revision={revision}
+              version={screen.structureVersion}
+              head={
+                <StructureCommands
+                  structure={screen.structures?.read}
+                  version={screen.structureVersion}
+                  commands={screen.commands}
+                  mergeOffer={findOffer(
+                    screen.reading.revision?.available_commands ?? [],
+                    "merge_structure",
+                  )}
+                  revision={revision}
+                />
+              }
+            >
+              <GridCard fill>
+                <EstimateGrid
+                  key={screen.structure.structure_id}
+                  page={screen.id}
+                  updatedFirst={isUpdatedFirst(screen.read, screen.commands, screen.gated)}
+                  nodes={subprojectsEntered ? screen.nodes : withoutSubprojectIds(screen.nodes)}
+                  structure={screen.structure}
+                  structureVersion={screen.structureVersion}
+                  filters={screen.filters}
+                  reference={reference}
+                  editable={editable}
+                  tasksEditable={
+                    screen.commands.has("edit_planning") || screen.gated.has("edit_planning")
+                  }
+                  query={screen.query}
+                  preferences={screen.preferences}
+                  differential={screen.differential}
+                  comparing={screen.base?.chosen !== undefined}
+                  origins={originNames(screen.origin)}
+                  treeFilters={
+                    <TreeFilters
+                      breakdown={screen.breakdown}
+                      difference={screen.difference}
+                      differential={screen.differential}
+                      origin={screen.origin}
+                    />
+                  }
+                  inflation={inflationOf(screen.reading)}
+                />
+              </GridCard>
+            </OwnEstimateScope>
+          </Screen>
+        </CardsReading>
+      </GridReading>
     </PendingAddress>
   );
 }

@@ -4,7 +4,9 @@
  * The abandon of an amendment (US-2640, WF-REV-0100), from the grid of its differential: the
  * command opens a confirmation in the page, which says the differential and what it holds are
  * deleted, the main structure untouched, and that nothing undoes it (WF-IHM-0110); confirmed, the
- * server action deletes the structure (`deleteCostStructure`) from the counter the screen read, and
+ * server action deletes the structure (`deleteCostStructure`) from the counter the screen read —
+ * with the page, or by a gesture of its grid whose nodes alone were read anew (`useReadVersion`)
+ * —, and
  * the screen leaves the address of the differential, which is no more, for the same screen on the
  * main structure. It is offered where the structure lists its `delete` command available — a
  * differential not merged of the revision in progress — and nowhere else. A counter that moved
@@ -24,6 +26,7 @@ import { commandIcon, STRUCTURE_COMMAND_ICONS } from "@/components/commands/icon
 import type { CommandOffer } from "@/components/commands/offer";
 import type { ObjectNames } from "@/components/commands/outcome-notice";
 import { structureHref } from "@/components/context/structure";
+import { useReadVersion } from "@/components/grid/grid-reading";
 
 /** The amendment to abandon, where it is, and the counter the screen read of it. */
 export interface AbandonedAmendment {
@@ -50,6 +53,7 @@ export function AbandonAmendmentCommand({
   const pathname = usePathname();
   const search = useSearchParams();
   const [left, setLeft] = useState(false);
+  const lockVersion = useReadVersion(amendment.structureId, amendment.lockVersion);
   // After the status is told, in the same commit: the screen leaves the structure that is no more.
   useEffect(() => {
     if (left) {
@@ -73,7 +77,7 @@ export function AbandonAmendmentCommand({
           amendment.projectId,
           amendment.revisionId,
           amendment.structureId,
-          amendment.lockVersion,
+          lockVersion,
         )
       }
       done={() => t("done", { label: amendment.label })}
