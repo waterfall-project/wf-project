@@ -2102,20 +2102,18 @@ par un tableau, dont ce plan attend plusieurs, et il prend l'index des natures. 
 un refus se lisent comme avant (`subproject_estimate_lines`), à la seule suppression.
 
 `make measure-core MEASURE_SET=standard ONLY=page RUNS=20`, le jeu restauré à chaque fois, poste en
-exclusif, un passage de chaque côté le 2026-12-30 ; avant `2650f75f6`, après `6702389ac` :
+exclusif, un passage de chaque côté le 2026-12-30 ; avant `2650f75f6`, après `a24d0393a` :
 
 | Requête entière, dans le processus | avant | après |
 |---|---|---|
-| `listSubprojects` : temps, médiane | 91,2 ms | 11,0 ms |
-| sa première lecture | 86,3 ms | 17,2 ms |
+| `listSubprojects` : temps, médiane | 91,2 ms | 11,1 ms |
+| sa première lecture | 86,3 ms | 13,5 ms |
 | ses instructions | 15 | 12 |
-| les gardes d'une requête, que le lot ne change pas : temps, médiane | 7,6 ms | 5,3 ms |
+| les gardes d'une requête, que le lot ne change pas : temps, médiane | 7,6 ms | 4,9 ms |
 
 *Ce que la mesure ne dit pas.* Un seul utilisateur, sans Keycloak ni réseau : l'effet sur les
 1 853 ms à vingt-cinq utilisateurs et sur l'ouverture du devis n'est pas mesuré, la remesure
-d'US-5380/L2 le dira. Une connexion paie une fois, à l'une de ses premières lectures, le plan
-générique de chaque instruction (11 et 28 ms relevés hors mesure). Aucun projet plus gros que
-DA.2511 n'a été mesuré.
+d'US-5380/L2 le dira. Aucun projet plus gros que DA.2511 n'a été mesuré.
 
 **Hors périmètre.** La lecture des nœuds elle-même — 27 instructions, 100 à 170 ms, dont 60 % de
 calcul Python —, non touchée tant qu'une cible ne le demande pas. Le cache d'une lecture entre
