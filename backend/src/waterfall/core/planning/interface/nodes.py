@@ -664,7 +664,7 @@ def _cell[N: NodeColumns, T: TaskColumns](
     apply_cell(task, entry, judged)
     stamp(node, write.writer.act)
     redated = (
-        write.count()
+        write.count(judged[1].items)
         if write.inert is not None
         else write.redate((node_id, task.label), entered=dating_pointers(entry))
     )

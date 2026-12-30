@@ -1933,9 +1933,35 @@ Ce qui est retiré, et ce qui tient la garantie sans lui :
   instructions à valeur égale, ce qui reste à trancher.
 
 Les inscriptions ne se lisent plus que pour les tâches rendues, et les éléments de l'OTP que si l'une
-d'elles en porte un.
+d'elles en porte un. Quand l'écriture a jugé un rattachement, la réponse prend leurs libellés à cette
+lecture, éléments marqués supprimés compris, au lieu de les relire (deux instructions) : tout
+élément qu'une tâche porte alors était validé avant le verrou de la structure, ou fait partie de ceux
+que le jugement partage (`FOR SHARE`). Un élément non partagé renommé entre le jugement et la réponse
+se rend sous le libellé lu au jugement ; la seconde lecture ne le verrouillait pas non plus.
 
-Le compte est tenu par `test_inert_statements.py` : exact pour chacun des cinq champs sur le témoin
+**Les autres champs inertes**, sur le témoin, du premier verrou au corps de la réponse, historique
+compris, les instructions relevées à leur émission. Les lectures communes avec le libellé sont celles
+du premier tableau ; ne figure ici que l'écart.
+
+| Écriture | Compte | L'écart au libellé (31), et ce qu'il sert |
+|---|---|---|
+| un poste posé sur une feuille | 37 | +2 : les éléments nommés partagés (`FOR SHARE` des lots, des postes), le refus d'un retrait concurrent ; +2 : les éléments de l'OTP lus (lots, postes), le jugement du rattachement puis les libellés de la réponse ; +2 : le rôle et son calendrier, que porte une ligne de cette feuille-là (le calendrier rendu de la tâche, sans lien avec le rattachement) |
+| un lot posé sur une récapitulative | 34 | +2 partage et +2 lecture, comme le poste ; −1 : aucune lecture des rôles de lignes pour cette tâche |
+| un lot retiré (`task.work_package_id` au test) | 30 | un retrait ne juge ni ne lit aucun élément ; −1 : la même lecture des rôles de lignes |
+| des inscriptions retirées | 34 | +5, le remplacement des inscriptions : point de sauvegarde ouvert et libéré (2), verrou du lignage, inscriptions tenues relues sous lui, suppression ; −1 : pas d'écriture de la tâche (`UPDATE task`) ; −1 : aucune lecture des rôles de lignes |
+
+Le poste était compté 41 au premier rendu du lot : deux de ces instructions étaient la lecture que le
+test fait pour choisir le poste à saisir, et deux la relecture retirée. Le test compte désormais à
+partir du premier verrou de l'écriture.
+
+`updateEstimateLine` sur un champ inerte d'une ligne (libellé, délai de paiement, sous-projet) suit
+le même chemin court modifié : sa réponse est comparée à celle du chemin entier et son entrée
+d'historique annulée par `test_inert_writes.py`
+(`test_the_short_path_gives_back_what_the_whole_path_does` et
+`test_a_write_on_the_short_path_is_undone_as_any`), et ses instructions sont tenues à 61, 61 et 57
+par `test_inert_statements.py`.
+
+Le compte est tenu par `test_inert_statements.py` : exact pour chacun des cinq champs d'une tâche et des trois d'une ligne sur le témoin
 (31 pour un libellé, historique et mise en forme compris, sa feuille ne portant ni rôle ni élément
 de l'OTP), et le même de 2 à 38 tâches et d'une à quatre révisions. Il suit en revanche le nombre
 de calendriers distincts que nomment les lignes de la tâche et de ses ancêtres, lus un à un

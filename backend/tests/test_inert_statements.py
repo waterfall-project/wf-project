@@ -5,10 +5,10 @@
 The criteria of US-5770, its own. They extend those of US-2250, which hold how many trees the short
 path reads (``test_inert_writes.py``, ``test_inert_reading.py``), to every statement it sends:
 
-- the statements of the write of each inert field of a task (``INERT_TASK_FIELDS``) are counted, one
-  by one, from the first lock to the body of the answer, with the entry of the history: a statement
-  that comes back fails the test. The reads of the account and of its rights, before the route,
-  are not the write's and are not counted;
+- the statements of the write of each inert field of a task (``INERT_TASK_FIELDS``) and of a line
+  (``LINE_INERT``) are counted, one by one, from the first lock to the body of the answer, with the
+  entry of the history: a statement that comes back fails the test. The reads of the account and of
+  its rights, before the route, are not the write's and are not counted;
 - the count is the same whatever the number of tasks and that of the revisions;
 - what the short path no longer reads is what it held already: the time of the task as it stands,
   the rows the history keeps, the budgeted amounts the physical progress weighs, the default
@@ -27,6 +27,7 @@ from test_inert_writes import COLUMNS, listened, read_of, stacked
 from test_witness_projects import PRJ_001
 
 from waterfall.api.nodes import written_in
+from waterfall.core.estimate.interface.facet import LINE_INERT
 from waterfall.core.planning.counted import CountedReading
 from waterfall.core.planning.entries import INERT_TASK_FIELDS
 from waterfall.core.planning.interface import Place, TaskEntry, Writer, update_task_facet
@@ -61,11 +62,16 @@ pytestmark = pytest.mark.story("US-5770")
 STATEMENTS = {
     "task.label": 31,
     "task.description": 31,
-    # The elements of the work breakdown are read to judge the attachment, locked, then to label it.
-    "task.order_item_id": 41,
+    # The elements of the work breakdown are locked and read once, to judge the attachment and to
+    # label it; the leaf attached bears a line with a role, whose calendar is read.
+    "task.order_item_id": 37,
     "task.work_package_id": 30,
     # The inscriptions are judged and replaced under their own lock.
     "task.tracking": 34,
+    # A line (``updateEstimateLine``) takes the short path too.
+    "estimate_line.label": 61,
+    "estimate_line.payment_delay_days": 61,
+    "estimate_line.subproject_id": 57,
 }
 
 
@@ -81,10 +87,12 @@ def sent_by(
                 written_in(session, place, write(session))
         finally:
             session.rollback()
-    return [each.text for each in sent]
+    texts = [each.text for each in sent]
+    # From the first lock of the write: what the test reads to choose what to enter is not its own.
+    return texts[next(at for at, text in enumerate(texts) if "pg_advisory_xact_lock" in text) :]
 
 
-@pytest.mark.parametrize("field", sorted(INERT_TASK_FIELDS))
+@pytest.mark.parametrize("field", sorted(STATEMENTS))
 def test_an_inert_entry_sends_the_statements_it_serves_and_no_other(
     witness: Database, field: str
 ) -> None:
@@ -99,6 +107,10 @@ def test_an_inert_entry_sends_the_statements_it_serves_and_no_other(
 def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRealm) -> Scene:
     """Give a platform, its sessions, and the project its manager made."""
     return make_scene(api, owner, database, realm)
+
+
+def test_the_fields_counted_are_the_inert_ones() -> None:
+    assert set(STATEMENTS) == INERT_TASK_FIELDS | set(LINE_INERT)
 
 
 def test_the_statements_of_an_inert_entry_grow_neither_with_the_tasks_nor_with_the_revisions(

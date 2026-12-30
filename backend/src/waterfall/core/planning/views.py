@@ -57,6 +57,7 @@ if TYPE_CHECKING:
         Tree,
     )
     from waterfall.core.planning.writing import Place
+    from waterfall.core.projects.interface import WorkBreakdownItem
 
 MANUAL = "manual"
 NOT_STARTED = "not_started"
@@ -526,7 +527,7 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
             tree.tasks[node_id].work_package_id or tree.tasks[node_id].order_item_id
             for node_id in told
         )
-        self.items = work_breakdown_items(session, project_id) if borne else {}
+        self.items: Mapping[UUID, WorkBreakdownItem] = self._work_breakdown() if borne else {}
         # The figures of each node of another kind, read once by the hooks of its facet; the
         # facets as read, asked for the nodes a reading returns (``prefetch``).
         self.figures: dict[UUID, Amounts] = {}
@@ -575,6 +576,10 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
     def _told(self) -> Collection[UUID]:
         """Give the tasks whose inscriptions and element of the work breakdown it reads: all."""
         return self.tree.tasks
+
+    def _work_breakdown(self) -> Mapping[UUID, WorkBreakdownItem]:
+        """Read the work packages and the order items of the project."""
+        return work_breakdown_items(self._session, self._project_id)
 
     def _stored_conflicts(self) -> frozenset[Conflict]:
         """Read the links in conflict of the structure."""

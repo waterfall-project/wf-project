@@ -100,6 +100,7 @@ if TYPE_CHECKING:
         TaskColumns,
         Tree,
     )
+    from waterfall.core.projects.interface import WorkBreakdownItem
     from waterfall.core.revisions.interface import StructureFacts
     from waterfall.platform.audit import Act
 
@@ -352,7 +353,9 @@ class Write:
         self._tree = redated.reading.tree
         return redated
 
-    def count(self) -> Redated[NodeColumns, TaskColumns] | Redated:
+    def count(
+        self, items: Mapping[UUID, WorkBreakdownItem] | None = None
+    ) -> Redated[NodeColumns, TaskColumns] | Redated:
         """Count a write that can move no date nor change an amount; give the structure it leaves.
 
         The short path (US-2250): the engine is not replayed and the tree not read again; the
@@ -360,6 +363,7 @@ class Write:
         nodes it touched (``before``) and their ancestors are read from the tree it holds — as rows
         but the nodes it wrote, for a write that named them inert (``inert``) —, on the calendars of
         their tasks alone, as the whole path reads them: no task moved, no node priced again.
+        ``items`` the work breakdown the write read to judge an attachment, not read again.
         """
         session, place = self.session, self.place
         session.flush()
@@ -367,11 +371,14 @@ class Write:
             session, place.project_id, place.structure_id, self.writer.act.at
         )
         if self.inert is None:
-            return self._counted(self.tree, counter)
-        return self._counted(self.inert.tree, counter)
+            return self._counted(self.tree, counter, items)
+        return self._counted(self.inert.tree, counter, items)
 
     def _counted[N: NodeColumns, T: TaskColumns](
-        self, tree: Tree[N, T], counter: int
+        self,
+        tree: Tree[N, T],
+        counter: int,
+        items: Mapping[UUID, WorkBreakdownItem] | None,
     ) -> Redated[N, T]:
         """Give the structure a write counted leaves, read from the tree it holds."""
         session, place = self.session, self.place
@@ -381,7 +388,7 @@ class Write:
         calendars = calendars_of(session, place.project_id, given, default=default)
         structure = (place, self.facts.scheduled_at, self.facts.is_main)
         read = (tree, self.links, self.conflicts)
-        reading = CountedReading(session, structure, read, calendars)
+        reading = CountedReading(session, structure, read, calendars, items)
         return Redated(reading, frozenset(), counter)
 
     def after(self, node_ids: Collection[UUID]) -> None:

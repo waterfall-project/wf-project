@@ -598,7 +598,7 @@ def test_the_short_path_gives_back_what_the_whole_path_does(
     write, _ = COLUMNS[field]
     _, short = write_counted(witness, monkeypatch, write)
 
-    def whole(self: Write) -> writing.Redated:
+    def whole(self: Write, *_: object) -> writing.Redated:
         return self.redate(None)
 
     monkeypatch.setattr(Write, "count", whole)
