@@ -18,25 +18,29 @@ structure.
 from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
+from uuid import UUID, uuid4
 
 import pytest
 from amendments_support import deleted, on, opened_amendment
-from estimate_support import Costing, Lines, add_role, costing
+from estimate_support import Costing, Lines, add_role, costing, give_a_line
 from nodes_support import opened
+from planning_support import insert_task
+from project_rows import insert_revision, insert_structure
 from projects_support import Scene, create
 from projects_support import scene as make_scene
 from risks_support import Costed, Risks, costed
 from sqlalchemy import select, update
+from sqlalchemy.orm import Session
 from statements_support import heard, touching
 from test_amendments_base_counted import labour
 
+from waterfall.core.estimate.interface import calendars as guard
 from waterfall.core.estimate.interface import (
     category_is_employed,
     lines_stamp,
     marked_revision_has_lines,
     roles_employed,
 )
-from waterfall.core.estimate.interface.calendars import idle_tasks_for_role_calendar
 from waterfall.core.estimate.keeping import labour_categories
 from waterfall.core.planning.interface import (
     line_lineages,
@@ -46,14 +50,16 @@ from waterfall.core.planning.interface import (
 )
 from waterfall.core.planning.tables import Node
 from waterfall.core.resource_settings.interface import CalendarChange, IdleProject, role_calendars
+from waterfall.core.resource_settings.tables import ResourceRole
 from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
-    from uuid import UUID
+    from collections.abc import Collection
 
     from realm import TestRealm
     from sqlalchemy import Engine
+    from sqlalchemy.engine import Connection
     from support import ContractClient
 
     from waterfall.platform.database import Database
@@ -209,6 +215,90 @@ def test_the_roles_a_project_employs_and_the_lines_of_its_marked_revision_leave_
     assert not marked_with_lines()
 
 
+def marked_revision(
+    connection: Connection, project_id: UUID, revision_id: UUID, *, line: bool
+) -> None:
+    """Write a marked revision of one task, which bears a line or not, around the service."""
+    structure_id = uuid4()
+    connection.execute(insert_revision(project_id, id=revision_id))
+    connection.execute(insert_structure(project_id, revision_id, id=structure_id))
+    task = insert_task(connection, project_id, revision_id, structure_id)
+    if line:
+        give_a_line(connection, task)
+    connection.execute(
+        update(Revision)
+        .where(Revision.id == revision_id)
+        .values(status="marked", marked_at=utc_now(), version_name=revision_id.hex)
+    )
+
+
+@pytest.mark.story("US-5400")
+@pytest.mark.parametrize("bearing", [0, 1], ids=["the first bears", "the second bears"])
+def test_one_marked_revision_that_bears_a_line_is_enough_wherever_it_stands(
+    stage: Scene, bearing: int
+) -> None:
+    # Two marked revisions, one alone with a line, first or second in the order they are read in.
+    project_id = UUID(stage.project["project_id"])
+    with stage.owner.begin() as connection:
+        for place, revision_id in enumerate(sorted((uuid4(), uuid4()))):
+            marked_revision(connection, project_id, revision_id, line=place == bearing)
+    with stage.database.transaction() as session:
+        assert marked_revision_has_lines(session, project_id)
+
+
+@pytest.mark.story("US-5400")
+def test_whether_a_marked_revision_bears_a_line_is_asked_of_them_all_at_once(stage: Scene) -> None:
+    # The marked revisions, then one question for them all, however many bear no line.
+    project_id = UUID(stage.project["project_id"])
+
+    def asked(revisions: int) -> int:
+        with stage.owner.begin() as connection:
+            for _ in range(revisions):
+                marked_revision(connection, project_id, uuid4(), line=False)
+        with stage.database.transaction() as session, heard(stage.database.engine) as sent:
+            assert not marked_revision_has_lines(session, project_id)
+        return len(sent)
+
+    assert (asked(1), asked(5)) == (2, 2)
+
+
+@pytest.mark.story("US-5400")
+def test_a_role_added_to_the_calendar_while_the_guard_reads_is_judged_on_the_new_hours(
+    project: Costed, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The calendar moves to the week-end. A role of that calendar, given to the task once the lines
+    # of the calendar are found, shares the week-end with the other one, not its old days.
+    stage = project.stage
+    welding = add_role(stage.database, "SOUD", (8, 8, 8, 8, 8, 0, 0))
+    painting = add_role(stage.database, "PEIN", (8, 8, 8, 8, 8, 0, 0))
+    with stage.owner.begin() as connection:
+        calendar = role_calendars(Session(connection), {welding})[welding]
+        connection.execute(
+            update(ResourceRole).where(ResourceRole.id == painting).values(calendar_id=calendar)
+        )
+    task = project.tree.made("Soudage")
+    Lines(project.tree).made(
+        task, label="Soudure", quantity="1", resource_role_id=str(welding), hours="4"
+    )
+    read = guard.lines_of
+
+    def added_first(
+        session: Session, project_id: UUID, tasks: Collection[UUID]
+    ) -> dict[UUID, tuple[UUID, ...]]:
+        Lines(project.tree).made(
+            task, label="Peinture", quantity="1", resource_role_id=str(painting), hours="4"
+        )
+        return read(session, project_id, tasks)
+
+    monkeypatch.setattr(guard, "lines_of", added_first)
+    days = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    weekend = CalendarChange(
+        calendar, dict(zip(days, map(Decimal, (0, 0, 0, 0, 0, 8, 8)), strict=True)), default=False
+    )
+    with stage.database.transaction() as session:
+        assert guard.idle_tasks_for_role_calendar(session, weekend) == ()
+
+
 @pytest.mark.story("US-5400")
 def test_the_guard_of_the_calendars_reads_the_roles_of_the_structures_replayed_project_by_project(
     api: ContractClient, project: Costed
@@ -234,7 +324,7 @@ def test_the_guard_of_the_calendars_reads_the_roles_of_the_structures_replayed_p
 
     def judged(change: CalendarChange) -> tuple[tuple[IdleProject, ...], int]:
         with stage.database.transaction() as session, heard(stage.database.engine) as sent:
-            idle = idle_tasks_for_role_calendar(session, change)
+            idle = guard.idle_tasks_for_role_calendar(session, change)
         asked = touching(sent, ["estimate_line"])
         assert all("estimate_line.project_id = " in each for each in asked), asked
         return idle, len(asked)

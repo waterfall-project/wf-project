@@ -283,12 +283,14 @@ regarde donc toujours.
 partition, quand celle-ci tient peu de valeurs, et `BY_THE_INDEX` l'aggrave : plusieurs index
 s'ouvrent par `project_id`, et le plan générique en parcourt un en entier. Sur une partition de
 60 000 nœuds d'une seule structure, la question « cette autre structure a-t-elle une tâche ? » lit
-1 091 pages par un `EXISTS`, 60 429 sous `BY_THE_INDEX`, 3 par la forme retenue (`_has_tasks`,
-US-5400) : la première ligne, `ORDER BY` dans l'ordre de l'index voulu et `LIMIT 1`, que cet index
-seul sert sans tri. La limite s'écrit dans le texte (`literal_column("1")`) : en paramètre, le plan
-générique ne la connaît pas. Une question dont la moyenne est faible par construction — un élément
-du découpage n'est porté que d'une tâche au plus par structure, `work_breakdown_item_cited` — ne
-demande que son projet.
+1 091 pages par un `EXISTS`, 60 429 sous `BY_THE_INDEX`, et 3 par la forme retenue (`_has_tasks`,
+US-5400), pour une structure sans tâche : la première ligne, `ORDER BY` dans l'ordre de l'index voulu
+et `LIMIT 1`, que cet index seul sert sans tri. Le sens du parcours compte : un parent nul se range
+après les autres, et les tâches racines se lisent d'abord à rebours (`DESC`). La limite s'écrit dans
+le texte (`literal_column("1")`) : en paramètre, le plan générique ne la connaît pas. Une question
+dont la moyenne reste de l'ordre du nombre de structures qui portent la valeur — un élément du
+découpage n'est porté que d'une tâche au plus par structure, `work_breakdown_item_cited` — ne demande
+que son projet.
 
 Le bloc ne contient que la requête : les réglages sont locaux à la transaction et rendus à sa
 sortie, mais tout ce qui s'exécute dedans les subit. Et une connexion garde le plan d'une requête

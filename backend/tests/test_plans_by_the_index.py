@@ -10,9 +10,10 @@ value was written, so that its sample misses it: the generic plan of the stateme
 sends, explained on the connection and under the settings it is sent with, reads the partition by
 an index, on the value, and the answer is the right one.
 
-The two questions of the planning name their project since US-5400, and are held to no setting of
-the planner (``planned_with``): the plan is read here without any. ``category_is_employed``, which
-names none, is held to its index by settings, and tried in ``test_category_employment`` (#7341).
+The questions of the planning, and whether a marked revision bears a line (US-5400), name their
+project and are held to no setting of the planner (``planned_with``): the plan is read here without
+any. ``category_is_employed``, which names none, is held to its index by settings, and tried in
+``test_category_employment`` (#7341).
 """
 
 import json
@@ -22,18 +23,21 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
+from estimate_support import give_a_line
 from nodes_support import mark, opened
 from planning_support import insert_task, main_structure, node_row, task_row
-from project_rows import STAMP, amendment_rows
+from project_rows import STAMP, amendment_rows, insert_revision, insert_structure
 from projects_support import scene as make_scene
-from sqlalchemy import event, func, insert, select, text, true
+from sqlalchemy import event, func, insert, select, text, true, update
 from statements_support import heard
+from test_revision_reads_in_partition import statements_of
 
+from waterfall.core.estimate.interface import marked_revision_has_lines
 from waterfall.core.planning.interface import generate_skeleton, work_breakdown_item_cited
 from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.writing import Place, Writer
 from waterfall.core.projects.tables import OrderItem, WorkPackage
-from waterfall.core.revisions.tables import CostStructure
+from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 from waterfall.platform.database import BY_THE_INDEX, planned_with, utc_now
 from waterfall.platform.errors import ConflictError
@@ -57,6 +61,10 @@ SETTINGS = ("jit", "enable_seqscan", "enable_bitmapscan", "enable_hashjoin", "en
 # The tasks of the partition analysed: enough for its statistics to count its values, and for its
 # index to be worth more than its few pages read whole, which a smaller one is, rightly.
 SAMPLED = 3000
+# A flat structure: its root tasks and the lines of each, and the pages the first task takes.
+ROOTS, LINES_A_TASK, FEW_PAGES = 200, 100, 20
+# The tasks of the partition analysed that bear a line, in the base of an amendment.
+LINED = 1000
 
 
 @pytest.fixture
@@ -136,6 +144,20 @@ def fill(connection: Connection, place: Place, items: list[UUID | None]) -> None
     connection.execute(insert(Task), tasks)
 
 
+def place_of(place: Place) -> tuple[UUID, UUID, UUID]:
+    """Give the project, the revision and the structure of a place."""
+    return place.project_id, place.revision_id, place.structure_id
+
+
+def mark_around(connection: Connection, revision_id: UUID, version: str) -> None:
+    """Mark a revision around the service."""
+    connection.execute(
+        update(Revision)
+        .where(Revision.id == revision_id)
+        .values(status="marked", marked_at=utc_now(), version_name=version)
+    )
+
+
 @pytest.mark.story("US-5400")
 def test_the_skeleton_asks_whether_a_structure_has_a_task_by_the_index_of_the_structures(
     api: ContractClient, stage: Scene
@@ -160,7 +182,7 @@ def test_the_skeleton_asks_whether_a_structure_has_a_task_by_the_index_of_the_st
     with stage.database.transaction() as session:
         set_on(session)
         with (
-            generic_plans(stage.database.engine, "ORDER BY node.parent_id") as plans,
+            generic_plans(stage.database.engine, "FROM node") as plans,
             heard(stage.database.engine) as sent,
             pytest.raises(ConflictError) as refused,
         ):
@@ -172,6 +194,92 @@ def test_the_skeleton_asks_whether_a_structure_has_a_task_by_the_index_of_the_st
     assert read, plans
     assert all(kind in {"Index Scan", "Index Only Scan"} for kind, _ in read), read
     assert all("structure_id = $" in condition for _, condition in read), read
+
+
+@pytest.mark.story("US-5400")
+def test_the_skeleton_reaches_the_first_root_task_of_a_flat_structure_without_walking_its_lines(
+    api: ContractClient, stage: Scene
+) -> None:
+    # The roots have no parent, which the index of the structures sorts after every parent: read
+    # forwards, it went through every line of the structure before the first root task.
+    revision_id = UUID(opened(api, stage)["revision_id"])
+    with stage.owner.begin() as connection:
+        project_id, main = main_structure(connection, revision_id)
+        place = Place(project_id, revision_id, main)
+        fill(connection, place, [None] * ROOTS)
+        tasks = connection.scalars(select(Node.id).where(Node.project_id == project_id)).all()
+        connection.execute(
+            insert(Node),
+            [
+                node_row(*place_of(place), kind="estimate_line", parent_id=task, rank=rank)
+                for task in tasks
+                for rank in range(1, LINES_A_TASK + 1)
+            ],
+        )
+        partition = f"node_p_{project_id.hex}"
+        analyse(connection, partition)
+    writer = Writer(Act(stage.manager.user_id, utc_now()), None)
+    with (
+        stage.database.transaction() as session,
+        generic_plans(stage.database.engine, "FROM node") as plans,
+        statements_of(stage.database.engine) as sent,
+        pytest.raises(ConflictError),
+    ):
+        generate_skeleton(session, place, writer)
+    (read,) = plans
+    assert [kind for kind, _ in reads(read, partition)] in (["Index Scan"], ["Index Only Scan"])
+    ((statement, parameters),) = [each for each in sent if "FROM node" in each[0]]
+    with stage.owner.connect() as connection:
+        explained = connection.exec_driver_sql(
+            f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {statement}", parameters
+        )
+        plan = explained.scalar_one()[0]["Plan"]
+    assert plan["Shared Hit Blocks"] + plan["Shared Read Blocks"] < FEW_PAGES, plan
+
+
+@pytest.mark.story("US-5400")
+def test_whether_a_marked_revision_bears_a_line_is_asked_by_the_index_of_the_revisions(
+    api: ContractClient, stage: Scene
+) -> None:
+    # The lines of the partition analysed are those of the base of an amendment, which no revision
+    # marked bears: the plan expects of any revision to meet a line at once, and an ``EXISTS`` read
+    # the partition whole. The second marked revision, of tasks alone, is written after.
+    revision_id = UUID(opened(api, stage)["revision_id"])
+    later = uuid4()
+    with stage.owner.begin() as connection:
+        project_id, main = main_structure(connection, revision_id)
+        base, amendment = amendment_rows(project_id, revision_id, "Avenant")
+        connection.execute(insert(CostStructure).values(**base))
+        connection.execute(insert(CostStructure).values(**amendment))
+        held = base["id"]
+        assert isinstance(held, UUID)
+        for _ in range(LINED):
+            task = insert_task(connection, project_id, revision_id, held, rank=_ + 1)
+            give_a_line(connection, task)
+        insert_task(connection, project_id, revision_id, main)
+        nodes, lines = f"node_p_{project_id.hex}", f"estimate_line_p_{project_id.hex}"
+        analyse(connection, nodes, lines, f"cost_structure_p_{project_id.hex}")
+        mark_around(connection, revision_id, "V1")
+        structure_id = uuid4()
+        connection.execute(insert_revision(project_id, id=later))
+        connection.execute(insert_structure(project_id, later, id=structure_id))
+        insert_task(connection, project_id, later, structure_id)
+        mark_around(connection, later, "V2")
+    with stage.database.transaction() as session:
+        set_on(session)
+        with (
+            generic_plans(stage.database.engine, "FROM node") as plans,
+            heard(stage.database.engine) as sent,
+        ):
+            assert not marked_revision_has_lines(session, project_id)
+    assert not [each for each in sent if "set_config" in each]
+    (read,) = plans
+    of_nodes, of_lines = reads(read, nodes), reads(read, lines)
+    assert of_nodes, read
+    assert of_lines, read
+    assert all(kind in {"Index Scan", "Index Only Scan"} for kind, _ in of_nodes), of_nodes
+    assert all("revision_id = ANY" in condition for _, condition in of_nodes), of_nodes
+    assert all(kind in {"Index Scan", "Index Only Scan"} for kind, _ in of_lines), of_lines
 
 
 def new_items(connection: Connection, project_id: UUID, number: int) -> list[UUID]:

@@ -14,10 +14,10 @@ line of the base of a differential employs nothing, and is not one a marked revi
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import exists, select
+from sqlalchemy import literal_column, select
 
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.interface import revision_line_nodes
+from waterfall.core.planning.interface import line_nodes_of_revisions, revision_line_nodes
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import last_marked_revision, marked_revisions
 
@@ -53,18 +53,23 @@ def marked_revision_has_lines(session: Session, project_id: UUID) -> bool:
 
     The condition ``revision_has_tasks_and_lines`` of the designation, which the next state names
     as long as no revision marked bears one: a line hangs from a task, so a line is enough. Asked
-    of one revision after the other, up to the first that bears one.
+    of all the marked revisions in one statement, their bases left out: the first line in the
+    order of the index of the revisions of the nodes, under no setting of the planner. An
+    ``EXISTS`` was looked for by reading the partition whole, the plan a connection keeps of the
+    statement expecting to meet a line at once. The limit is written in the statement: as a
+    parameter, that plan would not know it.
     """
-    return any(
-        _bears_a_line(session, project_id, revision_id)
-        for revision_id in marked_revisions(session, project_id)
+    marked = marked_revisions(session, project_id)
+    if not marked:
+        return False
+    held = line_nodes_of_revisions(project_id, marked)
+    first = (
+        select(held.c.node_id)
+        .join(
+            EstimateLine,
+            (EstimateLine.project_id == project_id) & (EstimateLine.node_id == held.c.node_id),
+        )
+        .order_by(held.c.revision_id, held.c.node_id)
+        .limit(literal_column("1"))
     )
-
-
-def _bears_a_line(session: Session, project_id: UUID, revision_id: UUID) -> bool:
-    """Tell whether a revision bears a line of estimate, its bases left out, without its lines."""
-    held = revision_line_nodes(project_id, revision_id)
-    asked = exists().where(
-        EstimateLine.project_id == project_id, EstimateLine.node_id == held.c.node_id
-    )
-    return bool(session.scalar(select(asked)))
+    return session.scalar(first) is not None

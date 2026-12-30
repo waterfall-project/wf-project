@@ -155,7 +155,7 @@ def test_the_questions_of_the_tasks_of_a_structure_and_of_an_element_read_their_
                 for project_id, _, _, item in (first, second)
             ]
         assert answers == [False, True]
-        asked = [each for each in skeleton if "ORDER BY node.parent_id" in each[0]]
+        asked = [each for each in skeleton if "FROM node" in each[0]]
         borne = [each for each in cited if "JOIN task" in each[0]]
         assert (len(asked), len(borne)) == (1, 2)
         with owner.connect() as connection:

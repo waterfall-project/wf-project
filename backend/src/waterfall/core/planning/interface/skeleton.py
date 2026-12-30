@@ -156,10 +156,12 @@ def _has_tasks(session: Session, place: Place) -> bool:
 
     A structure without one is what the skeleton is for. Asked by an ``EXISTS``, it was looked for
     by reading that partition whole: the plan a connection keeps of the statement expects, of any
-    structure, the average over those of the partition, and to meet a task at once. The first task
+    structure, the average over those of the partition, and to meet a task at once. The last task
     in the order of the siblings is asked instead: the index of the structures alone gives that
-    order, so that the planner takes it whatever it expects, under no setting (US-5400). The limit
-    is written in the statement: as a parameter, that plan would not know it.
+    order, so that the planner takes it whatever it expects, under no setting (US-5400). Read
+    backwards, it gives the roots first, their parent being null: the lines, which all have one,
+    are not walked to reach them. The limit is written in the statement: as a parameter, that plan
+    would not know it.
     """
     first = (
         select(Node.id)
@@ -168,7 +170,7 @@ def _has_tasks(session: Session, place: Place) -> bool:
             Node.structure_id == place.structure_id,
             Node.kind == TASK,
         )
-        .order_by(Node.parent_id, Node.rank)
+        .order_by(Node.parent_id.desc(), Node.rank.desc())
         .limit(literal_column("1"))
     )
     return session.scalar(first) is not None

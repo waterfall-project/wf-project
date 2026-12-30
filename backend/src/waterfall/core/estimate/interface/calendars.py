@@ -113,15 +113,13 @@ def _lines_of_roles(
 
 
 def _idle_roles(
-    session: Session,
-    held: tuple[UUID, Collection[UUID]],
-    change: CalendarChange,
-    changed: Collection[UUID],
+    session: Session, held: tuple[UUID, Collection[UUID]], change: CalendarChange
 ) -> set[UUID]:
     """Give the roles of the tasks of the lines named that the change leaves without a common hour.
 
     ``held`` is the project and the lines. Each task bearing one of the lines is judged on the
-    roles of all its labour lines, those ``changed`` in the project on the hours the change gives.
+    roles of all its labour lines, those the change touches on the hours it gives them: the role
+    named, or those on the calendar, as read here, one added since the lines were found included.
     """
     project_id, lines = held
     tasks = lines_of(session, project_id, set(bearers_of(session, project_id, lines).values()))
@@ -137,6 +135,11 @@ def _idle_roles(
     calendars = role_calendars(session, {role for role in roles.values() if role is not None})
     weeks = calendar_hours(session, set(calendars.values()))
     given = tuple(change.weekly_hours[day] for day in DAYS)
+    changed = (
+        {change.resource_role_id}
+        if change.resource_role_id is not None
+        else {role for role, calendar in calendars.items() if calendar == change.calendar_id}
+    )
     idle: set[UUID] = set()
     for task_lines in tasks.values():
         named = {role for line in task_lines if (role := roles.get(line)) is not None}
@@ -160,7 +163,7 @@ def idle_tasks_for_role_calendar(
         return ()
     idle: dict[UUID, set[UUID]] = {}
     for project_id, lines in _lines_of_roles(session, changed, replayed).items():
-        found = _idle_roles(session, (project_id, lines), change, changed[project_id])
+        found = _idle_roles(session, (project_id, lines), change)
         if found:
             idle[project_id] = found
     named = projects_named(session, idle)
