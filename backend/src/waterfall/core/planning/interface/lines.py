@@ -491,8 +491,9 @@ def revisions_bearing(
     grow with its content, while one that does not is read whole, no index naming a kind. The
     revision comes from an ``unnest``, of which the planner knows no value: ordered by node, the
     probe is answered by the index of the revisions, where reading the partition in sequence would
-    ask a sort of all it retains; no setting, so no statement besides. The bases left out are those of the project, not those of each
-    row's revision, which would correlate the exclusion and run it for every node.
+    ask a sort of all it retains; no setting, so no statement besides. The bases left out are those
+    of the project, not those of each row's revision, which would correlate the exclusion and run it
+    for every node.
     """
     asked = unnested("asked", {"revision_id": list(revision_ids)})
     probe = (
