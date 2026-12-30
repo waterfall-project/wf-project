@@ -238,9 +238,11 @@ function structureWrites(
   language: Locale,
   guard: EntryGuard,
 ): EstimateWrites {
+  const totalsAnew = () => readNodeTotals(structure, filters);
   return {
     paste: structurePaste(structure, version, moved, language, guard),
-    totals: moved.whole ? undefined : () => readNodeTotals(structure, filters),
+    totals: moved.whole ? undefined : totalsAnew,
+    totalsAnew,
     line: async (node, change) =>
       asWritten(
         await guard({

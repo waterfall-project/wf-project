@@ -46,6 +46,7 @@ import {
   applyPaste,
   generatePlanningSkeleton,
   previewPaste,
+  readNodeTotals,
   readPlanningNodes,
   resolveRowNumber,
   setPredecessors,
@@ -530,6 +531,7 @@ export function PlanningGrid({
           };
         },
       },
+      totalsAnew: () => readNodeTotals(structure, filters),
       // The field entered and the version of the node read, nothing else (#178).
       task: async (node, change) =>
         answered(
@@ -582,6 +584,7 @@ export function PlanningGrid({
     t,
     structure,
     version,
+    filters,
     whole,
     reach,
     shows,

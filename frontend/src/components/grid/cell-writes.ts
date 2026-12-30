@@ -119,7 +119,7 @@ export interface CellReading<Row, Totals> {
  */
 export type CellRules<Row, Totals> = Pick<
   GridConfig<Row, string, Totals>,
-  "rowKey" | "retotal" | "fresher"
+  "rowKey" | "retotal" | "totalsAnew" | "fresher"
 > & { readonly reread?: (() => void) | undefined };
 
 /**
@@ -381,10 +381,13 @@ export interface CellWrites<Row, Totals> {
  * tell it in (`useNoteRefusal`). A cell validated while anything waits in the `queue` of the
  * gestures waits its turn behind it, shown as pending meanwhile (US-5740): it leaves then from the
  * row as the grid has it, whatever the address it is read at, and never goes without being sent.
+ * The totals are those of the view shown: read by the rules of the render that shows it, and, for
+ * a cell that left at another address than the one it was validated at, never those its write
+ * answered, but read anew by `totalsAnew`.
  */
 export function useCellWrites<Row, Totals>(
   reading: CellReading<Row, Totals>,
-  { rowKey, retotal, fresher, reread: readAnew }: CellRules<Row, Totals>,
+  { rowKey, retotal, totalsAnew, fresher, reread: readAnew }: CellRules<Row, Totals>,
   writing?: (write: Promise<unknown>) => void,
   queue?: GestureQueue,
 ): CellWrites<Row, Totals> {
@@ -424,6 +427,14 @@ export function useCellWrites<Row, Totals>(
   useLayoutEffect(() => {
     latest.current = written;
   });
+  // How the totals and the screen are read anew, as the grid shown reads them: a write answered,
+  // or one that waited its turn, may come from a render of another view.
+  const shownReads = useRef({ retotal, totalsAnew, readAnew });
+  useLayoutEffect(() => {
+    shownReads.current = { retotal, totalsAnew, readAnew };
+  });
+  // Whether a cell that waited left at another view since the totals were last read anew.
+  const viewLeft = useRef(false);
   // The cells that wait their turn, in the order validated.
   const [waiting, setWaiting] = useState<readonly WaitingCell[]>([]);
   /** The last write of a cell not answered yet: one that waits is later than any sent. */
@@ -544,14 +555,21 @@ export function useCellWrites<Row, Totals>(
    * whose own answer reads them again; a refusal is told unless another is. A grid that reads its
    * screen anew reads its totals with it. While the nodes are read alone, that reading brings them,
    * and takes the place of the answers so far (US-5740, #7728): the page whole, if it fails.
+   * The reading is that of the view shown, whichever view the write was validated in.
    */
   const settle = (at: Book<Row, Totals>, screen: MessageScreen) => {
-    if (readAnew !== undefined) {
-      rereadScreen(at, readAnew);
+    const now = shownReads.current;
+    if (now.readAnew !== undefined) {
+      rereadScreen(at, now.readAnew);
       return;
     }
     rereadCards();
-    if (retotal === undefined || underWay.current > 0 || !done.current) {
+    if (underWay.current > 0) {
+      return;
+    }
+    const read = now.retotal ?? (viewLeft.current ? now.totalsAnew : undefined);
+    viewLeft.current = false;
+    if (read === undefined || !done.current) {
       return;
     }
     done.current = false;
@@ -562,7 +580,7 @@ export function useCellWrites<Row, Totals>(
       return;
     }
     const asked = retotals.current;
-    void retotal()
+    void read()
       .catch(rejectedRead)
       .then((answer) => {
         if (asked !== retotals.current) {
@@ -604,12 +622,19 @@ export function useCellWrites<Row, Totals>(
     // The reading it leaves from, and how many pastes had written its row: those of its turn.
     let at = asked;
     let born = 0;
+    // Whether the totals it answers are those of another view than the one it left at.
+    let elsewhere = false;
     const screen = shownScreen(project());
     underWay.current += 1;
     retotals.current += 1;
     const depart = () => {
       at = kept();
       born = pasted.current.get(key) ?? 0;
+      // The totals a write answers are those of the view its closure was rendered in.
+      elsewhere =
+        shownReads.current.totalsAnew !== undefined &&
+        (at.epoch !== asked.epoch || latest.current.address !== reading.address);
+      viewLeft.current ||= elsewhere;
       current(at.epoch, (before) => ({
         ...before,
         pending: sent(before.pending, cell, last, meanwhile),
@@ -662,7 +687,7 @@ export function useCellWrites<Row, Totals>(
           ? answer.data
           : undefined;
       if (data !== undefined) {
-        take(memory, data, rowKey);
+        take(memory, elsewhere ? { ...data, totals: undefined } : data, rowKey);
         done.current = true;
       }
       underWay.current -= 1;

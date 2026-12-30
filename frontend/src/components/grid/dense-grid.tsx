@@ -491,7 +491,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   useReadOnReturn();
   const writes = useCellWrites<Row, Totals>(
     { address, rows, totals },
-    { rowKey: config.rowKey, retotal: config.retotal, fresher: config.fresher, reread },
+    { ...config, reread },
     writing,
     queue,
   );
