@@ -211,6 +211,9 @@ from waterfall.core.planning.interface.nodes import (
     judge_creation as judge_creation,
 )
 from waterfall.core.planning.interface.nodes import (
+    judge_inert_cell as judge_inert_cell,
+)
+from waterfall.core.planning.interface.nodes import (
     list_nodes as list_nodes,
 )
 from waterfall.core.planning.interface.nodes import (
@@ -284,7 +287,7 @@ from waterfall.core.planning.provisioning import (
 
 # Beside the interface (US-1530; US-2220/L2): a structure read whole, and what a reading's filters
 # retain of it; a reading of a structure, its nodes as flat records, which the API writes the body
-# of ``listNodes`` from, and a node as it is read made a record (``record_of``, with the views).
+# of ``listNodes`` from, and a node as it is read made a record (``record_of``, ``records.py``).
 from waterfall.core.planning.reading import (
     NodeRecords as NodeRecords,
 )
@@ -293,6 +296,9 @@ from waterfall.core.planning.reading import (
 )
 from waterfall.core.planning.reading import (
     read_structure as read_structure,
+)
+from waterfall.core.planning.records import (
+    record_of as record_of,
 )
 
 # Beside the interface: what a write of the tree hands the replay of the engine (#2492).
@@ -351,9 +357,6 @@ from waterfall.core.planning.views import (
 )
 from waterfall.core.planning.views import (
     TrackingView as TrackingView,
-)
-from waterfall.core.planning.views import (
-    record_of as record_of,
 )
 from waterfall.core.planning.writing import (
     InflationView as InflationView,
@@ -438,6 +441,7 @@ __all__ = [
     "facets",
     "judge_cell",
     "judge_creation",
+    "judge_inert_cell",
     "label_key",
     "last_task",
     "line_nodes_of_revisions",

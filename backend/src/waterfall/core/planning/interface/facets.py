@@ -437,11 +437,16 @@ def calendar_of(
 
 
 def calendars_of(
-    session: Session, project_id: UUID, task_ids: Collection[UUID]
+    session: Session,
+    project_id: UUID,
+    task_ids: Collection[UUID],
+    *,
+    default: Applicable | None = None,
 ) -> dict[UUID, Applicable]:
     """Give the calendar applicable to each task named, the default and the facets read once.
 
-    Computed once for each set of calendars named: the tasks of a structure name few of them, and
-    an intersection costs the building of a calendar (#3048).
+    The default is read here unless ``default`` gives it. Computed once for each set of calendars
+    named: the tasks of a structure name few of them, and an intersection costs the building of a
+    calendar (#3048).
     """
-    return applicable_calendars(session, named_calendars(session, project_id, task_ids))
+    return applicable_calendars(session, named_calendars(session, project_id, task_ids), default)
