@@ -413,7 +413,7 @@ def test_the_compose_readme_and_the_example_say_the_measure_at_the_standard_prof
     runs = {run["processes"]: run for run in found["standard_profile"]["runs"]}
     assert set(runs) == {4, 8}
     assert len({run["commit"] for run in runs.values()}) == 1
-    many = {}
+    many: dict[int, dict[str, dict[str, float]]] = {}
     for processes, run in runs.items():
         assert [level["users"] for level in run["levels"]] == [1, 25]
         assert run["max_connections"] == 15 * processes + 200
