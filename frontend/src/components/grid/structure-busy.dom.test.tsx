@@ -1,14 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  act,
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -703,8 +695,8 @@ describe("a grid busy after an undo until the tree read anew (FGR-05, #4433)", (
       await indent(MOUNTING);
     });
     expect(moves(client)).toEqual([]);
-    // The tree read anew arrives, without « Réception usine »: the move that waited goes from it, on
-    // its task one row up, with the version the undo moved the structure on to.
+    // The tree read anew arrives, without « Réception usine »: the move that waited goes from it,
+    // on its task one row up, with the version the undo moved the structure on to.
     act(() => {
       releaseReading(grid(STRUCTURE, { nodes: withoutReception }));
     });
