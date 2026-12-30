@@ -48,6 +48,7 @@ import {
   applyPaste,
   generatePlanningSkeleton,
   previewPaste,
+  readPlanningNodes,
   resolveRowNumber,
   setPredecessors,
   updateTaskFacet,
@@ -73,6 +74,7 @@ import { DenseGrid } from "./dense-grid";
 import { DetailsPanel, useDescriptionLedger } from "./details-panel";
 import type { RowEntry } from "./entry-row";
 import type { DetailsView } from "./details-pane";
+import { isReadWhole, useGridReading } from "./grid-reading";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
@@ -109,6 +111,16 @@ import type { RowCommands } from "./undo-commands";
 
 /** What the grid of the planning shows. */
 export interface PlanningGridProps {
+  /**
+   * The reading of the page the nodes come of (`GridScreen.id`), under `GridReading`: a gesture of
+   * structure then reads the nodes alone (US-5740); none, and it reads the page anew.
+   */
+  readonly page?: string | undefined;
+  /**
+   * Whether the structure is updated before it is written (`isUpdatedFirst`): a gesture then reads
+   * the page whole, whose commands and note the update changes.
+   */
+  readonly updatedFirst?: boolean | undefined;
   /** The rows of the answer of `listNodes`, as the grid reads them, and its totals. */
   readonly nodes: NodeRows<PlanningNode>;
   /** The structure the rows belong to. */
@@ -221,6 +233,16 @@ function entryWhere(
   comparing: boolean | undefined,
 ): RowEntry<PlanningNode> | undefined {
   return whole && comparing !== true ? gestures?.entry : undefined;
+}
+
+/** Where the Gantt comes from, its dates calculated at the instant the nodes read last say. */
+function exportedAt(
+  gantt: PlanningGantt | undefined,
+  scheduledAt: string | undefined,
+): GanttExported | undefined {
+  return gantt === undefined || scheduledAt === undefined
+    ? gantt?.exported
+    : { ...gantt.exported, scheduledAt };
 }
 
 /** The skeleton generated on a structure: its tasks as the grid reads them, and its version. */
@@ -356,7 +378,9 @@ function useRowNames(
 
 /** Render the grid of the planning, its totals counting the tasks the answer retained. */
 export function PlanningGrid({
-  nodes,
+  page,
+  updatedFirst,
+  nodes: pageNodes,
   structure,
   structureVersion,
   filters,
@@ -401,6 +425,17 @@ export function PlanningGrid({
   const { version, reach, shows } = account;
   // Undo and redo ask the server's history, where the planning may be entered.
   const undo = useUndoRedo(structure, account, undoable);
+  // The nodes last read: with the page, or alone once a gesture was written.
+  const { nodes, scheduledAt, rereads } = useGridReading<PlanningNode>(
+    {
+      id: page,
+      structure,
+      version: structureVersion,
+      nodes: pageNodes,
+      whole: isReadWhole(comparing, updatedFirst),
+    },
+    () => readPlanningNodes(structure, { sort: query.sort, filters }),
+  );
   const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   const shown = filled ?? nodes;
   const names = useRowNames(shown.items, structure, version);
@@ -623,7 +658,10 @@ export function PlanningGrid({
     account,
     (written) => nodesWritten(written, PLANNING_FIELDS, whole),
     choices,
+    rereads,
   );
+  // The exported image names the last calculation of the dates, which a gesture moves on.
+  const exported = exportedAt(gantt, scheduledAt);
   // The zoom of the Gantt in the menu of a cell too, after the gestures, as its buttons in the
   // header of the Gantt (`GanttZoom`).
   const zoomed: RowCommands<PlanningNode> =
@@ -730,7 +768,7 @@ export function PlanningGrid({
                 active={active}
                 scope={`${config.key}:${structure.revision_id}`}
                 hoursPerDay={gantt?.hoursPerDay}
-                exported={gantt?.exported}
+                exported={exported}
                 start={planningStart?.on}
                 difference={difference}
               >

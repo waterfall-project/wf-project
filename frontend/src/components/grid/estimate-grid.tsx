@@ -26,6 +26,7 @@ import { type ReactNode, useMemo, useTransition } from "react";
 import {
   applyPaste,
   previewPaste,
+  readEstimateNodes,
   readNodeTotals,
   updateEstimateLine,
   updateTaskFacet,
@@ -51,7 +52,9 @@ import {
   type EstimateReference,
   type EstimateWrites,
   type EstimateWritten,
+  withoutSubprojectIds,
 } from "./estimate";
+import { isReadWhole, useGridReading } from "./grid-reading";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
 import {
@@ -75,6 +78,16 @@ import { useUndoRedo } from "./undo-run";
 
 /** What the grid of the estimate shows. */
 export interface EstimateGridProps {
+  /**
+   * The reading of the page the nodes come of (`GridScreen.id`), under `GridReading`: a gesture of
+   * structure then reads the nodes alone (US-5740); none, and it reads the page anew.
+   */
+  readonly page?: string | undefined;
+  /**
+   * Whether the structure is updated before it is written (`isUpdatedFirst`): a gesture then reads
+   * the page whole, whose commands and note the update changes.
+   */
+  readonly updatedFirst?: boolean | undefined;
   /** The rows of the answer of `listNodes`, as the grid reads them, and its totals. */
   readonly nodes: NodeRows<EstimateNode>;
   /** The structure the rows belong to. */
@@ -263,7 +276,9 @@ function structureWrites(
 
 /** Render the grid of the estimate, its totals counting the tasks and the lines retained. */
 export function EstimateGrid({
-  nodes,
+  page,
+  updatedFirst,
+  nodes: pageNodes,
   structure,
   structureVersion,
   filters,
@@ -293,6 +308,29 @@ export function EstimateGrid({
   const counted = useStructureVersion(structure.structure_id, structureVersion);
   const account = waiting(counted, reading);
   const { version, reach, shows } = account;
+  // The sub-project of a line is chosen from the menu of its cell, among those of the project,
+  // where the estimate may be entered and the project lists its sub-projects.
+  const { subprojects } = reference;
+  // The nodes last read: with the page, or alone once a gesture was written — then without the
+  // identifiers of the sub-projects the page leaves out, where none is entered.
+  const { nodes, rereads } = useGridReading<EstimateNode>(
+    {
+      id: page,
+      structure,
+      version: structureVersion,
+      nodes: pageNodes,
+      whole: isReadWhole(comparing, updatedFirst),
+    },
+    async () => {
+      const outcome = await readEstimateNodes(structure, { sort: query.sort, filters });
+      return outcome.kind !== "done" || subprojects !== undefined
+        ? outcome
+        : {
+            kind: "done",
+            data: { ...outcome.data, nodes: withoutSubprojectIds(outcome.data.nodes) },
+          };
+    },
+  );
   // Undo and redo ask the server's history, where the estimate may be entered.
   const undo = useUndoRedo(structure, account, editable);
   // A reader for each reading: an answer names rows a new reading may have renumbered.
@@ -300,9 +338,6 @@ export function EstimateGrid({
     () => nodeDependencies(structure, nodes.items),
     [structure, nodes.items],
   );
-  // The sub-project of a line is chosen from the menu of its cell, among those of the project,
-  // where the estimate may be entered and the project lists its sub-projects.
-  const { subprojects } = reference;
   // A reading that asks nothing but its fields and its sort is the whole structure.
   const whole = Object.keys(filters).length === 0;
   const choices = useMemo<RowChoices<EstimateNode> | undefined>(
@@ -337,6 +372,7 @@ export function EstimateGrid({
     account,
     (written) => nodesWritten(written, ESTIMATE_FIELDS, whole),
     choices,
+    rereads,
   );
   const read = useMemo(() => {
     const told: Moved = {

@@ -253,6 +253,15 @@ export interface NodeRows<Row> {
   readonly comparison?: NodesComparison;
 }
 
+/**
+ * A reading of the nodes alone, as a grid shows it: its rows and their totals, and the instant of
+ * the last calculation of the dates of the structure (`meta.scheduled_at`).
+ */
+export interface NodesRead<Row> {
+  readonly nodes: NodeRows<Row>;
+  readonly scheduledAt: string;
+}
+
 /** The answer of `listNodes`, or the comparison that has its shape and says more of the base. */
 type NodesAnswer = NodeList &
   Partial<

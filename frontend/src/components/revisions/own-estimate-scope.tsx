@@ -32,6 +32,27 @@ export interface OwnEstimateAddress {
 }
 
 /**
+ * Whether an amendment in arrears is updated at its opening, and before its contractualisation: it
+ * lists its update available.
+ */
+function isAmendmentUpdated(structure: ListedStructure, commands: Commands): boolean {
+  return structure.kind === "amendment" && isStructureLate(structure) && commands.has("rebase");
+}
+
+/**
+ * Whether the structure read is updated before it is written — an own estimate in arrears, before
+ * its first entry, an amendment in arrears, at its opening —: the update changes what the screen
+ * says of the structure, which a gesture of the grid then reads anew with the page (US-5740).
+ */
+export function isUpdatedFirst(
+  structure: ListedStructure,
+  commands: Commands,
+  gated: Commands,
+): boolean {
+  return gated.size > 0 || isAmendmentUpdated(structure, commands);
+}
+
+/**
  * Wrap a grid in what the own estimate of a risk or the amendment it reads asks; the grid alone
  * otherwise.
  */
@@ -77,7 +98,7 @@ export function OwnEstimateScope({
       }}
       late={gated.size > 0}
       recompose={commands.has("recompose")}
-      update={amendment && isStructureLate(structure) && commands.has("rebase")}
+      update={isAmendmentUpdated(structure, commands)}
       version={version}
       head={head}
     >

@@ -2982,6 +2982,26 @@ issue, whose label is marked and described by it; that of a creation without a r
 of an empty grid) names the attempted task. Success is said by `useSaid` and refusal by
 `OutcomeNotice`, both noted in the message history.
 
+What is reloaded after the write is a strategy the adapter declares (US-5740). By default,
+`router.refresh()` reloads the whole page: the work breakdown of the project, the tree of the
+organisation and the remaining to commit keep that default. In the planning and the estimate, an
+insertion, a move — by the keys, the menu or the handle — and a deletion reload the nodes alone: the
+write says so (`GestureWrite.rereads`), the grid lends its loading to the adapter
+(`GestureAdapter.nodes`), and a server action (`readPlanningNodes`, `readEstimateNodes`) makes the
+request of the page again, fields, kinds, sort, search and filters, written once
+(`askStructureNodes`, `structure-nodes.ts`). The carrier of the loading (`grid-reading.tsx`) surrounds
+the header and the grid: the grid shows the last loading, and the subtitle counts its tasks and its
+lines (`StructureSummary`). Each loading of the page has an identity (`GridScreen.id`), to which a
+loading of the nodes belongs: a page reloaded replaces the nodes loaded before it, and nodes that
+arrive after the page that replaced theirs are shown nowhere (defect no. 1). A page loaded before the
+write and shown after it is recognised by the version of its structure: its nodes are reloaded at
+once, one time. The page is still reloaded whole when the grid is compared to a base, when the
+structure is updated before it is written (`isUpdatedFirst`), when the grid empties or receives its
+first row, and when the loading of the nodes is refused or lost. In the estimate, the cards of the
+indicators, which the page no longer brings, are asked again once the grid is served, as after an
+entry (`useAskCards`). A command of the screen that sends the version of the structure takes it by
+`useReadVersion`: that of the page is one gesture behind.
+
 The context menu of the cells offers two more submenus (`choice-menu.tsx`, pure rules in
 `row-choices.ts`, US-0480). « Timelines »: a box per timeline of the project (`listTimelines`),
 ticked when the task is entered in it, and « Time/time tracking » for a milestone; the task offers

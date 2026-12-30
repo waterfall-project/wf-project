@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type ApiClient } from "@/api/client";
@@ -11,6 +12,8 @@ import type { components } from "@/api/generated/schema";
 import { findOffer } from "@/components/commands/offer";
 import { listedStructure } from "@/components/context/structure";
 import type { Revision } from "@/components/context/read-only";
+import { GridReading, useGridReading } from "@/components/grid/grid-reading";
+import type { GridNode, NodeList } from "@/components/grid/nodes";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
@@ -84,13 +87,15 @@ function listedAvailable(structure: CostStructure): Command[] {
 
 /**
  * The commands of the amendment, as the screen of its grid offers them; under the screen that
- * updates it (`own-estimate-entry.tsx`), as the page of the planning mounts them, when `screened`.
+ * updates it (`own-estimate-entry.tsx`), as the page of the planning mounts them, when `screened`;
+ * `beside` them, what stands for the grid of the page.
  */
 function commands(
   structure: CostStructure,
   available: readonly Command[],
   merge = true,
   screened = false,
+  beside: ReactNode = null,
 ) {
   const revision = example("revision") as Revision;
   const head = (
@@ -105,30 +110,53 @@ function commands(
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
-        <main>
-          {screened ? (
-            <OwnEstimateEntry
-              estimate={{
-                projectId: PROJECT,
-                revisionId: REVISION,
-                structureId: structure.structure_id,
-                label: structure.label,
-                nature: "amendment",
-              }}
-              late={false}
-              recompose={false}
-              version={structure.lock_version}
-              head={head}
-            >
-              {null}
-            </OwnEstimateEntry>
-          ) : (
-            head
-          )}
-        </main>
+        <GridReading>
+          <main>
+            {beside}
+            {screened ? (
+              <OwnEstimateEntry
+                estimate={{
+                  projectId: PROJECT,
+                  revisionId: REVISION,
+                  structureId: structure.structure_id,
+                  label: structure.label,
+                  nature: "amendment",
+                }}
+                late={false}
+                recompose={false}
+                version={structure.lock_version}
+                head={head}
+              >
+                {null}
+              </OwnEstimateEntry>
+            ) : (
+              head
+            )}
+          </main>
+        </GridReading>
       </TaskTracker>
     </NextIntlClientProvider>,
   );
+}
+
+/** A grid whose gesture reaches a version of the structure, its nodes alone read anew after it. */
+function GestureOf({ structure, version }: { structure: CostStructure; version: number }) {
+  const { items, totals } = example("nodes_amendment") as NodeList;
+  const { rereads } = useGridReading<GridNode>(
+    {
+      id: "page",
+      structure: {
+        project_id: PROJECT,
+        revision_id: REVISION,
+        structure_id: structure.structure_id,
+      },
+      version: structure.lock_version,
+      nodes: { items, totals },
+      whole: false,
+    },
+    () => Promise.resolve({ kind: "done", data: { nodes: { items, totals }, scheduledAt: "" } }),
+  );
+  return <button onClick={() => rereads?.read(version)}>geste</button>;
 }
 
 beforeEach(() => {
@@ -191,6 +219,25 @@ describe("the abandon of an amendment", () => {
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith(PATHNAME);
     });
+  });
+
+  it("sends the counter a gesture of the grid reached, whose nodes alone were read anew, not the one of the page [US-5740]", async () => {
+    const client = serve({ [DELETE]: { status: 204 } });
+    const structure = amendment("structures");
+    const version = structure.lock_version + 1;
+    commands(
+      structure,
+      ["delete"],
+      true,
+      false,
+      <GestureOf structure={structure} version={version} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "geste" }));
+    await userEvent.click(screen.getByRole("button", { name: "Abandonner l’avenant" }));
+    await userEvent.click(screen.getByRole("button", { name: /Confirmer l’abandon/ }));
+    expect(client.calls.find((one) => one.route === DELETE)?.query.get("lock_version")).toBe(
+      version.toString(),
+    );
   });
 
   it("tells a counter gone stale (412) and leads nowhere, the screen to be read anew [US-2640] [WF-IHM-0110-A]", async () => {
