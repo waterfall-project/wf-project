@@ -1907,6 +1907,12 @@ le refus. `e2e/grid-queue-service.spec.ts` enchaîne huit gestes sans attendre e
 ce que le service porte. Les cinq relectures entières de #7727 sont des raisons de la liste
 (`ListedReading`) et ne s'écrivent plus au journal, qui ne reçoit que le geste qui ne déclare rien.
 
+**US-5740/L5, la saisie en cours.** Une duplication écrite ne déplace pas la cellule active tant
+qu'une saisie est ouverte, et ne la déplace pas ensuite (#7760). La description du volet de détail
+tient la file comme une cellule, tant que le focus est dans son éditeur — texte, barre d'outils,
+formulaire de lien — (#7761). Dans les deux cas, ce qui est à moitié tapé n'est plus enregistré par
+la prise de focus. Le reste à engager, sans file, n'est pas couvert par la correction de #7760.
+
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.
 

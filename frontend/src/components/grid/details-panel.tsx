@@ -15,6 +15,10 @@
  * stays in the editor: only the offer replaces it, by what the server holds. A description emptied
  * is written as none. A task with none shows the invite to write one.
  *
+ * While the focus is in the editor — its text, its toolbar, the form of a link —, the queue of the
+ * gestures is held as for an entry open in a cell (`gesture-queue.tsx`): no dialog opens over it,
+ * which would have what is half typed saved (US-5740).
+ *
  * What the saves answered — the version, the queue, the last state, the last refusal with the text
  * it refused — is kept by the ledger (`DescriptionLedger`), above the pane and the task shown: a
  * save left by the change of row or the closing of the pane is answered after the task has gone,
@@ -26,7 +30,15 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 
 import type { Outcome } from "@/api/problem";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
@@ -34,6 +46,7 @@ import { rejectedWrite } from "@/components/commands/rejection";
 import { LazyMarkdownEditor } from "@/components/markdown/lazy-markdown-editor";
 import { MarkdownView } from "@/components/markdown/markdown-view";
 
+import type { GestureQueue } from "./gesture-queue";
 import type { PlanningNode } from "./planning";
 
 /**
@@ -232,10 +245,12 @@ export interface DetailsPanelProps {
   readonly save: SaveDescription;
   /** What the saves answered, kept above the pane. */
   readonly ledger: DescriptionLedger;
+  /** The queue of the gestures of the grid, held while the description is written. */
+  readonly queue: GestureQueue | undefined;
 }
 
 /** The pane of the planning, on the task of the active row. */
-export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps) {
+export function DetailsPanel({ node, editable, save, ledger, queue }: DetailsPanelProps) {
   const t = useTranslations("grid.details");
   useSyncExternalStore(ledger.subscribe, ledger.snapshot, ledger.snapshot);
   const refusal = ledger.refusalFor(node?.node_id);
@@ -280,7 +295,47 @@ export function DetailsPanel({ node, editable, save, ledger }: DetailsPanelProps
         editable={accepted}
         save={save}
         ledger={ledger}
+        queue={queue}
       />
+    </div>
+  );
+}
+
+/**
+ * Hold a queue as for an entry as long as the focus is within, and until it goes — the row
+ * changed, the pane closed —, where no blur is told.
+ */
+function EnteringWhileFocused({
+  queue,
+  children,
+}: {
+  readonly queue: GestureQueue | undefined;
+  readonly children: ReactNode;
+}) {
+  const release = useRef<() => void>(undefined);
+  const leave = () => {
+    release.current?.();
+    release.current = undefined;
+  };
+  useLayoutEffect(
+    () => () => {
+      release.current?.();
+    },
+    [],
+  );
+  return (
+    <div
+      className="space-y-2"
+      onFocus={() => {
+        release.current ??= queue?.enter();
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          leave();
+        }
+      }}
+    >
+      {children}
     </div>
   );
 }
@@ -299,11 +354,13 @@ function TaskDetails({
   editable,
   save,
   ledger,
+  queue,
 }: {
   readonly node: PlanningNode;
   readonly editable: boolean;
   readonly save: SaveDescription;
   readonly ledger: DescriptionLedger;
+  readonly queue: GestureQueue | undefined;
 }) {
   const t = useTranslations("grid.details");
   useSyncExternalStore(ledger.subscribe, ledger.snapshot, ledger.snapshot);
@@ -350,7 +407,7 @@ function TaskDetails({
         </p>
       </div>
       {editable ? (
-        <>
+        <EnteringWhileFocused queue={queue}>
           {blank ? <p className="text-sm text-muted-foreground">{t("invite")}</p> : null}
           <LazyMarkdownEditor
             markdown={description}
@@ -362,7 +419,7 @@ function TaskDetails({
             }}
             onBlur={run}
           />
-        </>
+        </EnteringWhileFocused>
       ) : (node.task?.description ?? "").trim() === "" ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (

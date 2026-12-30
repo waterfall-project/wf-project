@@ -516,7 +516,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   });
   // The copy a duplication wrote is the active cell, once the rows shown hold it. A copy the grid
   // does not show — a task folded, a filter — is dropped at the first page read anew that lacks it,
-  // so that it does not take the focus later.
+  // so that it does not take the focus later. So is one shown while an entry is open: the focus
+  // moved, what is half typed would be written (US-5740).
   useEffect(() => {
     const copy = copied.current;
     if (copy === undefined) {
@@ -526,7 +527,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     const page = rows.map(config.rowKey).join();
     if (row >= 0) {
       copied.current = undefined;
-      moveTo({ row, column: copy.column });
+      if (queue?.entering !== true) {
+        moveTo({ row, column: copy.column });
+      }
     } else if (copy.shown === undefined) {
       copy.shown = page;
     } else if (copy.shown !== page && !busy && !reading) {

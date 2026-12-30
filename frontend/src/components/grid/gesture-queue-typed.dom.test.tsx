@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type render, act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import type { NodeList } from "@/components/grid/nodes";
 import { example, type Problem, reshaped } from "@/test/fixtures";
 import {
   AMENDMENT,
@@ -475,5 +478,82 @@ describe("an undo behind a gesture that writes nothing [US-5740]", () => {
     await sent(client, 3);
     expect(routes(client)).toEqual([MOVE, MOVE, UNDO]);
     expect(screen.queryByText(GIVEN_UP)).toBeNull();
+  });
+});
+
+describe("what is half typed keeps the focus [US-5740]", () => {
+  it("leaves the field of an entry open while a duplication applies, and writes nothing of it [US-5740]", async () => {
+    const copy = {
+      ...planning.items[REVIEW],
+      node_id: "01926f3a-7c00-7000-8000-000000009999",
+    } as NodeList["items"][number];
+    const { client, view, settle } = show(
+      {
+        ...ANSWERS,
+        [PREVIEW]: "paste_plan_inserting_reordered",
+        [APPLY]: "paste_applied",
+      },
+      false,
+    );
+    reshaped(client, APPLY, (answer) => ({ ...answer, nodes: [copy] }));
+    fireEvent.keyDown(cellOf(REVIEW), { key: "d", ctrlKey: true });
+    await sent(client, 1);
+    await type(FILE, "Dos");
+    await settle();
+    await sent(client, 2);
+    await pause();
+    view.rerender(grid({ ...planning, items: [...planning.items, copy] }));
+    await pause();
+    expect(routes(client)).toEqual([PREVIEW, APPLY]);
+    expect(screen.getByDisplayValue("Dos")).toHaveFocus();
+  });
+
+  it("opens no dialog while the description is typed, and saves nothing of it before [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await userEvent.click(screen.getByRole("button", { name: "Détails" }));
+    const text = await screen.findByRole("textbox", { name: "Description de la tâche" });
+    await userEvent.click(text);
+    const { editor } = text as unknown as { editor: Editor };
+    act(() => {
+      editor.view.dispatch(
+        editor.state.tr.insertText("Dos", Selection.atEnd(editor.state.doc).from),
+      );
+    });
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(routes(client)).toEqual([MOVE]);
+    expect(text).toHaveFocus();
+    // The link form is part of the editor: the address typed there is not interrupted either,
+    // though leaving the text has saved it.
+    await userEvent.click(screen.getByRole("button", { name: "Lien" }));
+    await sent(client, 2);
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Adresse du lien" })).toHaveFocus();
+    // Left for the grid: the dialog of the insertion opens.
+    await act(async () => {
+      cellOf(FILE).focus();
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([MOVE, TASK]);
+  });
+
+  it("holds nothing any more once the row described is gone, its field never left [US-5740]", async () => {
+    const { client, view, settle } = show(ANSWERS, false);
+    await press(FILE, REMOVE);
+    await choose(DESKS, "Insérer au-dessous");
+    await userEvent.click(cellOf(FILE));
+    await userEvent.click(screen.getByRole("button", { name: "Détails" }));
+    await userEvent.click(await screen.findByRole("textbox", { name: "Description de la tâche" }));
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    view.rerender(grid(readAnew([DETAIL, DESKS, REVIEW, MILESTONE])));
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([DELETE]);
   });
 });

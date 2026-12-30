@@ -14,9 +14,11 @@
  * again at its turn, by their keys, among those then shown (`RowsNow`): neither the neighbours, nor
  * the counter of a row, nor the version of the structure are those of when it was asked. What needs
  * the person or the server meanwhile holds the queue (`useHold`): the preview of a paste, a
- * duplication asked, a page read anew after a write lost, and an entry open in a cell or in the
- * empty row (`useHoldEntering`) — a dialog opened over it would take its focus, and have what is
- * half typed written.
+ * duplication asked, a page read anew after a write lost, an entry open in a cell or in the empty
+ * row (`useHoldEntering`), and the focus in the editor of the description of a task
+ * (`details-panel.tsx`) — a dialog opened over one would take its focus, and have what is half
+ * typed written. For the same reason a duplication written leaves the focus where an entry is open
+ * (`paste.ts`).
  *
  * What is typed keeps the order asked too. A label typed in the empty row takes its turn like a
  * gesture (`entry-row.tsx`). A cell validated leaves at once, though a write is under way, unless
