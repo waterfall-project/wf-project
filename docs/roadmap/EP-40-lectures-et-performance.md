@@ -1780,6 +1780,9 @@ tableur.
   autres gestes de structure — l'écriture et, au plus, la lecture des nœuds —, l'affichage immédiat
   des lignes que la réponse rend étant gardé ; la mesure de départ la montre suivie, aujourd'hui,
   de la relecture de la page entière.
+- propre à l'US (#7719, décision de l'auteur du 2026-12-30) : « Abandonner l'avenant » envoie la
+  version que la grille a atteinte après une saisie, un collage ou une description, et un test
+  saisit une cellule puis abandonne sans 412.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
