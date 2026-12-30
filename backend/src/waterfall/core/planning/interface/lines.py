@@ -274,14 +274,20 @@ def _line_criteria(
 ) -> list[ColumnElement[bool]]:
     """Give the criteria of the lines of a revision that ``held`` says, written once.
 
-    What ``lines_of_revision`` and ``line_lineages`` both filter ``Node`` by.
+    What ``lines_of_revision`` and ``line_lineages`` both filter ``Node`` by, and what ``_lines_of``
+    starts from.
     """
-    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    criteria = _lines_where(project_id, Node.revision_id == revision_id)
     if held == "main":
         criteria.append(holds_its_lineages(Node.structure_id, project_id, revision_id))
     elif held == "bases":
         criteria.append(~not_a_base(Node.structure_id, project_id, revision_id))
     return criteria
+
+
+def _lines_where(project_id: UUID, of_revisions: ColumnElement[bool]) -> list[ColumnElement[bool]]:
+    """Give the criteria of the lines of a project that ``of_revisions`` keeps, of one or more."""
+    return [Node.project_id == project_id, of_revisions, Node.kind == LINE]
 
 
 def line_lineages(project_id: UUID, revision_id: UUID, held: LinesHeld) -> Subquery:
@@ -342,8 +348,12 @@ def structure_line_nodes(project_id: UUID, structure_ids: Collection[UUID]) -> S
 
 
 def _lines_of(project_id: UUID, revision_id: UUID, *, bases: bool) -> list[ColumnElement[bool]]:
-    """Give the criteria that keep the lines of a revision of a project, those of bases or not."""
-    criteria = [Node.project_id == project_id, Node.revision_id == revision_id, Node.kind == LINE]
+    """Give the criteria that keep the lines of a revision of a project, those of bases or not.
+
+    Without the bases, those of the differentials and of the own estimates of the risks stay:
+    ``main`` of ``_line_criteria`` would leave them out.
+    """
+    criteria = _line_criteria(project_id, revision_id, "every")
     if not bases:
         criteria.append(not_a_base(Node.structure_id, project_id, revision_id))
     return criteria
@@ -362,6 +372,26 @@ def revision_line_nodes(project_id: UUID, revision_id: UUID) -> Subquery:
     return (
         select(Node.id.label("node_id"))
         .where(*_lines_of(project_id, revision_id, bases=False))
+        .subquery()
+    )
+
+
+def line_nodes_of_revisions(project_id: UUID, revision_ids: Collection[UUID]) -> Subquery:
+    """Give the lines of revisions named, those of bases left out, as a subquery.
+
+    Its columns ``node_id`` and ``revision_id``: ``revision_line_nodes`` of several revisions at
+    once, which a question put to any of them joins to the lines of the estimate. Ordered by
+    ``revision_id`` then ``node_id``, they may be read by the index of the revisions of the nodes,
+    which alone gives that order; on a partition never analysed, the planner may sort them
+    instead. A base holds nodes of its own revision: those of the whole
+    project are left out.
+    """
+    return (
+        select(Node.id.label("node_id"), Node.revision_id.label("revision_id"))
+        .where(
+            *_lines_where(project_id, among(Node.revision_id, revision_ids)),
+            not_a_base(Node.structure_id, project_id),
+        )
         .subquery()
     )
 

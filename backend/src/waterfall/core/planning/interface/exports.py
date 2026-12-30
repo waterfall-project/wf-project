@@ -118,6 +118,9 @@ from waterfall.core.planning.interface.facets import (
 # ``lines`` (US-1380/L1; US-1490/L3, L4; US-1550/L3): the lines of a task, their place, their
 # writes, where they stand, their counters, the write of an import, for EP-07.
 from waterfall.core.planning.interface.lines import (
+    line_nodes_of_revisions as line_nodes_of_revisions,
+)
+from waterfall.core.planning.interface.lines import (
     lines_of_structures as lines_of_structures,
 )
 from waterfall.core.planning.interface.lines import (
@@ -437,6 +440,7 @@ __all__ = [
     "judge_creation",
     "label_key",
     "last_task",
+    "line_nodes_of_revisions",
     "lines_of_structures",
     "list_nodes",
     "list_records",

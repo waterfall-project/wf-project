@@ -1,36 +1,43 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""A question put to every partition is answered by its indexes, whatever was sampled (US-5520).
+"""A question put by an equality is answered by its index, whatever was sampled (US-5520, US-5400).
 
-A statement that names no project puts its equality to the partition of each, and the planner
-estimates the rows of a value it does not know by the average over the values the analysis sampled:
-it may read whole a partition that holds none (#7344; sql.md, « Une égalité paramétrée sur toutes
-les partitions »). Each question held to its indexes (``planned_with``) is asked here of a partition
-analysed before the value was written, so that its sample misses it: the generic plan of the
-statement the service sends, explained on the connection and under the settings it is sent with,
-reads the partition by an index, on the value; the settings are given back after it, and the answer
-is the right one. The third such question, ``category_is_employed``, is tried the same way in
+The planner estimates the rows of a value it does not know by the average over the values the
+analysis sampled: it may read whole a partition that holds none (#7344; sql.md, « Une égalité
+paramétrée sur toutes les partitions »), the partition of every project when the statement names
+none, that of its project otherwise. Each question is asked here of a partition analysed before the
+value was written, so that its sample misses it: the generic plan of the statement the service
+sends, explained on the connection and under the settings it is sent with, reads the partition by
+an index, on the value, and the answer is the right one.
+
+The questions of the planning, and whether a marked revision bears a line (US-5400), name their
+project and are held to no setting of the planner (``planned_with``): the plan is read here without
+any. ``category_is_employed``, which names none, is held to its index by settings, and tried in
 ``test_category_employment`` (#7341).
 """
 
 import json
 import re
 from contextlib import contextmanager
-from itertools import count
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
+from estimate_support import give_a_line
 from nodes_support import mark, opened
-from planning_support import insert_task, main_structure
-from project_rows import STAMP, amendment_rows
+from planning_support import insert_task, main_structure, node_row, task_row
+from project_rows import STAMP, amendment_rows, insert_revision, insert_structure
 from projects_support import scene as make_scene
-from sqlalchemy import event, func, insert, select, text, true
+from sqlalchemy import event, func, insert, select, text, true, update
+from statements_support import heard
+from test_revision_reads_in_partition import statements_of
 
+from waterfall.core.estimate.interface import marked_revision_has_lines
 from waterfall.core.planning.interface import generate_skeleton, work_breakdown_item_cited
+from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.writing import Place, Writer
 from waterfall.core.projects.tables import OrderItem, WorkPackage
-from waterfall.core.revisions.tables import CostStructure
+from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.platform.audit import Act
 from waterfall.platform.database import BY_THE_INDEX, planned_with, utc_now
 from waterfall.platform.errors import ConflictError
@@ -49,10 +56,15 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.story("US-5520")
 
-# The settings of the planner a question held to its indexes changes, whichever it is.
+# The settings of the planner a question held to its indexes by them changes, whichever it is.
 SETTINGS = ("jit", "enable_seqscan", "enable_bitmapscan", "enable_hashjoin", "enable_mergejoin")
-# The tasks of the partition analysed: enough for its statistics to count its values.
-SAMPLED = 40
+# The tasks of the partition analysed: enough for its statistics to count its values, and for its
+# index to be worth more than its few pages read whole, which a smaller one is, rightly.
+SAMPLED = 3000
+# A flat structure: its root tasks and the lines of each, and the pages the first task takes.
+ROOTS, LINES_A_TASK, FEW_PAGES = 200, 100, 20
+# The tasks of the partition analysed that bear a line, in the base of an amendment.
+LINED = 1000
 
 
 @pytest.fixture
@@ -102,11 +114,6 @@ def set_on(session: Session) -> None:
         session.execute(select(func.set_config(name, "on", true())))
 
 
-def settings_of(session: Session) -> set[str | None]:
-    """Give the values of the settings of ``SETTINGS`` in the transaction of the session."""
-    return {session.scalar(select(func.current_setting(name))) for name in SETTINGS}
-
-
 def reads(plan: list[dict[str, Any]], partition: str) -> list[tuple[str, str]]:
     """Give how a plan reads a partition: the kind of each scan, and the condition of its index."""
     return [
@@ -122,11 +129,43 @@ def analyse(connection: Connection, *partitions: str) -> None:
         connection.execute(text(f"ANALYZE {partition}"))
 
 
+def fill(connection: Connection, place: Place, items: list[UUID | None]) -> None:
+    """Write as many root tasks in a structure, each bearing its order item, if any."""
+    held = [(uuid4(), rank, item) for rank, item in enumerate(items, 1)]
+    project_id, revision_id, structure_id = place.project_id, place.revision_id, place.structure_id
+    nodes = [
+        node_row(project_id, revision_id, structure_id, id=node_id, rank=rank)
+        for node_id, rank, _ in held
+    ]
+    tasks = [
+        task_row(project_id, node_id, structure_id, order_item_id=item) for node_id, _, item in held
+    ]
+    connection.execute(insert(Node), nodes)
+    connection.execute(insert(Task), tasks)
+
+
+def place_of(place: Place) -> tuple[UUID, UUID, UUID]:
+    """Give the project, the revision and the structure of a place."""
+    return place.project_id, place.revision_id, place.structure_id
+
+
+def mark_around(connection: Connection, revision_id: UUID, version: str) -> None:
+    """Mark a revision around the service."""
+    connection.execute(
+        update(Revision)
+        .where(Revision.id == revision_id)
+        .values(status="marked", marked_at=utc_now(), version_name=version)
+    )
+
+
+@pytest.mark.story("US-5400")
 def test_the_skeleton_asks_whether_a_structure_has_a_task_by_the_index_of_the_structures(
     api: ContractClient, stage: Scene
 ) -> None:
-    # A criterion of US-5520 (#7344): the main structure, whose task is written after the analysis,
-    # is a value the sample of the partition misses.
+    # #7344: the main structure, whose task is written after the analysis, is a value the sample of
+    # the partition misses, which holds one structure alone: the plan expects of any other as many
+    # tasks, and an ``EXISTS`` would read them all, by the scan of the partition or by an index of
+    # the project.
     revision_id = UUID(opened(api, stage)["revision_id"])
     with stage.owner.begin() as connection:
         project_id, main = main_structure(connection, revision_id)
@@ -135,8 +174,7 @@ def test_the_skeleton_asks_whether_a_structure_has_a_task_by_the_index_of_the_st
         connection.execute(insert(CostStructure).values(**amendment))
         sampled = amendment["id"]
         assert isinstance(sampled, UUID)
-        for rank in range(1, SAMPLED + 1):
-            insert_task(connection, project_id, revision_id, sampled, rank=rank)
+        fill(connection, Place(project_id, revision_id, sampled), [None] * SAMPLED)
         partition = f"node_p_{project_id.hex}"
         analyse(connection, partition)
         insert_task(connection, project_id, revision_id, main)
@@ -144,17 +182,104 @@ def test_the_skeleton_asks_whether_a_structure_has_a_task_by_the_index_of_the_st
     with stage.database.transaction() as session:
         set_on(session)
         with (
-            generic_plans(stage.database.engine, "SELECT EXISTS (SELECT * \nFROM node") as plans,
+            generic_plans(stage.database.engine, "FROM node") as plans,
+            heard(stage.database.engine) as sent,
             pytest.raises(ConflictError) as refused,
         ):
             generate_skeleton(session, Place(project_id, revision_id, main), writer)
-        assert settings_of(session) == {"on"}
     assert refused.value.params == {"missing_condition": "main_structure_without_tasks"}
+    assert not [each for each in sent if "set_config" in each]
     assert len(plans) == 1
     read = reads(plans[0], partition)
     assert read, plans
     assert all(kind in {"Index Scan", "Index Only Scan"} for kind, _ in read), read
-    assert all("structure_id = $1" in condition for _, condition in read), read
+    assert all("structure_id = $" in condition for _, condition in read), read
+
+
+@pytest.mark.story("US-5400")
+def test_the_skeleton_reaches_the_first_root_task_of_a_flat_structure_without_walking_its_lines(
+    api: ContractClient, stage: Scene
+) -> None:
+    # The roots have no parent, which the index of the structures sorts after every parent: read
+    # forwards, it went through every line of the structure before the first root task.
+    revision_id = UUID(opened(api, stage)["revision_id"])
+    with stage.owner.begin() as connection:
+        project_id, main = main_structure(connection, revision_id)
+        place = Place(project_id, revision_id, main)
+        fill(connection, place, [None] * ROOTS)
+        tasks = connection.scalars(select(Node.id).where(Node.project_id == project_id)).all()
+        connection.execute(
+            insert(Node),
+            [
+                node_row(*place_of(place), kind="estimate_line", parent_id=task, rank=rank)
+                for task in tasks
+                for rank in range(1, LINES_A_TASK + 1)
+            ],
+        )
+        partition = f"node_p_{project_id.hex}"
+        analyse(connection, partition)
+    writer = Writer(Act(stage.manager.user_id, utc_now()), None)
+    with (
+        stage.database.transaction() as session,
+        generic_plans(stage.database.engine, "FROM node") as plans,
+        statements_of(stage.database.engine) as sent,
+        pytest.raises(ConflictError),
+    ):
+        generate_skeleton(session, place, writer)
+    (read,) = plans
+    assert [kind for kind, _ in reads(read, partition)] in (["Index Scan"], ["Index Only Scan"])
+    ((statement, parameters),) = [each for each in sent if "FROM node" in each[0]]
+    with stage.owner.connect() as connection:
+        explained = connection.exec_driver_sql(
+            f"EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {statement}", parameters
+        )
+        plan = explained.scalar_one()[0]["Plan"]
+    assert plan["Shared Hit Blocks"] + plan["Shared Read Blocks"] < FEW_PAGES, plan
+
+
+@pytest.mark.story("US-5400")
+def test_whether_a_marked_revision_bears_a_line_is_asked_by_the_index_of_the_revisions(
+    api: ContractClient, stage: Scene
+) -> None:
+    # The lines of the partition analysed are those of the base of an amendment, which no revision
+    # marked bears: the plan expects of any revision to meet a line at once, and an ``EXISTS`` read
+    # the partition whole. The second marked revision, of tasks alone, is written after.
+    revision_id = UUID(opened(api, stage)["revision_id"])
+    later = uuid4()
+    with stage.owner.begin() as connection:
+        project_id, main = main_structure(connection, revision_id)
+        base, amendment = amendment_rows(project_id, revision_id, "Avenant")
+        connection.execute(insert(CostStructure).values(**base))
+        connection.execute(insert(CostStructure).values(**amendment))
+        held = base["id"]
+        assert isinstance(held, UUID)
+        for _ in range(LINED):
+            task = insert_task(connection, project_id, revision_id, held, rank=_ + 1)
+            give_a_line(connection, task)
+        insert_task(connection, project_id, revision_id, main)
+        nodes, lines = f"node_p_{project_id.hex}", f"estimate_line_p_{project_id.hex}"
+        analyse(connection, nodes, lines, f"cost_structure_p_{project_id.hex}")
+        mark_around(connection, revision_id, "V1")
+        structure_id = uuid4()
+        connection.execute(insert_revision(project_id, id=later))
+        connection.execute(insert_structure(project_id, later, id=structure_id))
+        insert_task(connection, project_id, later, structure_id)
+        mark_around(connection, later, "V2")
+    with stage.database.transaction() as session:
+        set_on(session)
+        with (
+            generic_plans(stage.database.engine, "FROM node") as plans,
+            heard(stage.database.engine) as sent,
+        ):
+            assert not marked_revision_has_lines(session, project_id)
+    assert not [each for each in sent if "set_config" in each]
+    (read,) = plans
+    of_nodes, of_lines = reads(read, nodes), reads(read, lines)
+    assert of_nodes, read
+    assert of_lines, read
+    assert all(kind in {"Index Scan", "Index Only Scan"} for kind, _ in of_nodes), of_nodes
+    assert all("revision_id = ANY" in condition for _, condition in of_nodes), of_nodes
+    assert all(kind in {"Index Scan", "Index Only Scan"} for kind, _ in of_lines), of_lines
 
 
 def new_items(connection: Connection, project_id: UUID, number: int) -> list[UUID]:
@@ -175,51 +300,38 @@ def new_items(connection: Connection, project_id: UUID, number: int) -> list[UUI
     return items
 
 
-def test_the_tasks_that_bear_an_element_are_asked_by_its_index_and_their_nodes_by_their_key(
+@pytest.mark.story("US-5400")
+def test_the_tasks_that_bear_an_element_are_read_by_its_index_under_no_setting(
     api: ContractClient, stage: Scene
 ) -> None:
-    # A criterion of US-5520 (#7344): the order item ``missed`` is borne by a task written after
-    # the analysis; the nodes, joined to the tasks found, are reached one by one, never read whole.
-    ranks = count(1)
+    # The project named, one partition is asked, and an element has one task of a structure at most:
+    # the average the planner expects of an element it does not know is a few tasks, never the
+    # partition. The order item ``missed`` is borne by a task written after the analysis; the tasks
+    # are read by the index of the order items, their nodes by their key, the settings of the
+    # planner as the session has them.
     revision = opened(api, stage)
     revision_id = UUID(revision["revision_id"])
     with stage.owner.begin() as connection:
         project_id, main = main_structure(connection, revision_id)
         *held, missed, free = new_items(connection, project_id, 5)
-
-        def bear(item: UUID | None) -> None:
-            rank = next(ranks)
-            insert_task(connection, project_id, revision_id, main, rank=rank, order_item_id=item)
-
-        for item in [*held, *[None] * SAMPLED]:
-            bear(item)
+        fill(connection, Place(project_id, revision_id, main), [*held, *[None] * SAMPLED])
         tasks, nodes = f"task_p_{project_id.hex}", f"node_p_{project_id.hex}"
         analyse(connection, tasks, nodes)
-        bear(missed)
+        rank = len(held) + SAMPLED + 1
+        insert_task(connection, project_id, revision_id, main, rank=rank, order_item_id=missed)
     mark(stage, revision)
-    # The settings the question is sent under, each held by name: the plan of a partition as small
-    # as this one does not change when the hash or the merge join is left to the planner.
-    names = ("jit", "enable_seqscan", "enable_hashjoin", "enable_mergejoin")
-    sent_under: list[tuple[str, ...]] = []
-
-    def hear(_connection: Any, cursor: Any, statement: str, *_: Any) -> None:
-        if "JOIN task ON" in statement:
-            shown = (cursor.connection.execute(f"SHOW {name}").fetchone()[0] for name in names)
-            sent_under.append(tuple(shown))
-
     with stage.database.transaction() as session:
         set_on(session)
-        event.listen(stage.database.engine, "before_cursor_execute", hear)
-        try:
-            with generic_plans(stage.database.engine, "JOIN task ON") as plans:
-                cited = [
-                    work_breakdown_item_cited(session, each) for each in (held[0], missed, free)
-                ]
-        finally:
-            event.remove(stage.database.engine, "before_cursor_execute", hear)
-        assert settings_of(session) == {"on"}
+        with (
+            generic_plans(stage.database.engine, "JOIN task ON") as plans,
+            heard(stage.database.engine) as sent,
+        ):
+            cited = [
+                work_breakdown_item_cited(session, project_id, each)
+                for each in (held[0], missed, free)
+            ]
     assert cited == [True, True, False]
-    assert sent_under == [("off", "off", "off", "off")] * len(cited)
+    assert not [each for each in sent if "set_config" in each]
     assert len(plans) == len(cited)
     for plan in plans:
         of_tasks, of_nodes = reads(plan, tasks), reads(plan, nodes)

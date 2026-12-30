@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import exists, insert, select
+from sqlalchemy import insert, literal_column, select
 
 from waterfall.core.planning.scheduling import WorkInstant
 from waterfall.core.planning.tables import Node, Task, TaskLink
@@ -40,7 +40,6 @@ from waterfall.core.revisions.interface import (
     main_structures_of,
     revision_draft,
 )
-from waterfall.platform.database import BY_THE_INDEX, planned_with
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
 from waterfall.platform.identifiers import new_id
 
@@ -153,15 +152,28 @@ def _plan(session: Session, project_id: UUID) -> list[_Planned]:
 
 
 def _has_tasks(session: Session, place: Place) -> bool:
-    """Tell whether a structure has a task, each partition asked by the index of the structures.
+    """Tell whether a structure has a task, asked of the partition of its project by its index.
 
-    A structure without one is what the skeleton is for, and one the planner would look for by
-    reading the partition of its project whole: it expects, of any structure, the average over
-    those of the partition, and to meet a task at once (``BY_THE_INDEX``, US-5520).
+    A structure without one is what the skeleton is for. Asked by an ``EXISTS``, it was looked for
+    by reading that partition whole: the plan a connection keeps of the statement expects, of any
+    structure, the average over those of the partition, and to meet a task at once. The last task
+    in the order of the siblings is asked instead: the index of the structures alone gives that
+    order, so that the planner takes it whatever it expects, under no setting (US-5400). Read
+    backwards, it gives the roots first, their parent being null: the lines, which all have one,
+    are not walked to reach them. The limit is written in the statement: as a parameter, that plan
+    would not know it.
     """
-    asked = select(exists().where(Node.structure_id == place.structure_id, Node.kind == TASK))
-    with planned_with(session, BY_THE_INDEX):
-        return bool(session.scalar(asked))
+    first = (
+        select(Node.id)
+        .where(
+            Node.project_id == place.project_id,
+            Node.structure_id == place.structure_id,
+            Node.kind == TASK,
+        )
+        .order_by(Node.parent_id.desc(), Node.rank.desc())
+        .limit(literal_column("1"))
+    )
+    return session.scalar(first) is not None
 
 
 def _refuse() -> ConflictError:

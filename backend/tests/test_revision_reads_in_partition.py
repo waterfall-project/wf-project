@@ -64,6 +64,7 @@ from waterfall.core.estimate.interface import (
     marked_revision_has_lines,
     rate_update_proposal,
     revisions_with_lines,
+    roles_employed,
 )
 from waterfall.core.planning.interface import (
     NodeFilters,
@@ -472,6 +473,9 @@ def test_the_plans_of_the_real_readings_of_a_revision_read_the_partition_of_thei
         ),
         "getProjectNextState (a marked revision bears a line)": lambda each: (
             marked_revision_has_lines(each, project_id)
+        ),
+        "listContributorSuggestions (the roles employed)": lambda each: roles_employed(
+            each, project_id
         ),
         "the lines of a revision": lambda each: (
             lines_of_revision(each, project_id, offer),
