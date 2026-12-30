@@ -90,6 +90,7 @@ def provision_line(creation: FacetCreation, entry: ProvisionEntry, basis: Basis)
     return EstimateLine(
         project_id=project_id,
         node_id=creation.node_id,
+        revision_id=creation.revision_id,
         kind="estimate_line",
         label=PROVISION_LABEL.format(label=entry.risk_label),
         cost_category_id=entry.cost_category_id,

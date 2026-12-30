@@ -117,6 +117,7 @@ def _new_task(merging: StructureMerging, plan: MergePlan, task_id: UUID, node_id
     return Task(
         project_id=merging.project_id,
         node_id=node_id,
+        revision_id=merging.revision_id,
         structure_id=merging.main_structure_id,
         kind=TASK,
         label=taken.label,

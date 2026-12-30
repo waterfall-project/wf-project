@@ -260,6 +260,8 @@ def dates(task: Task) -> tuple[WorkInstant, WorkInstant]:
     )
 
 
+@pytest.mark.story("US-5760")
+@pytest.mark.usefixtures("refusing_rows_without_revision")
 @pytest.mark.requirement("WF-INTF-0040-A")
 @pytest.mark.requirement("WF-PLA-0030-A")
 @pytest.mark.requirement("WF-PLA-0020-A")
