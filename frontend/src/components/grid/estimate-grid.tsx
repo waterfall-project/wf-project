@@ -53,6 +53,7 @@ import {
   type EstimateWritten,
   withoutSubprojectIds,
 } from "./estimate";
+import { useGestureQueue } from "./gesture-queue";
 import { useGridReading, wholeReading } from "./grid-reading";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
@@ -301,7 +302,12 @@ export function EstimateGrid({
   // The version of the structure moves with each write answered: the highest one told — writes
   // of different rows leave together, and an answer may come back after a later one —, or the
   // one read with the page when a new reading is more recent.
-  const account = useStructureVersion(structure.structure_id, structureVersion);
+  // A gesture asked while one is under way waits its turn (US-5740).
+  const queue = useGestureQueue(structure.structure_id, editable);
+  const account = {
+    ...useStructureVersion(structure.structure_id, structureVersion),
+    queue,
+  };
   const { version, reach, shows, writing } = account;
   // The sub-project of a line is chosen from the menu of its cell, among those of the project,
   // where the estimate may be entered and the project lists its sub-projects.

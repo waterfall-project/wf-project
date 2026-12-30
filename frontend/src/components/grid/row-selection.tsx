@@ -70,7 +70,7 @@ import {
   positionOf,
   samePosition,
 } from "./grid-keyboard";
-import type { RowsApplied } from "./row-choices";
+import type { RowsNow } from "./gesture-queue";
 import type { RowDragging, RowMoved } from "./undo-commands";
 
 /**
@@ -83,17 +83,12 @@ const DRAGGED_ROWS = "application/x-waterfall-rows";
 export type DropPlace = "before" | "after" | "into";
 
 /**
- * What a screen does of rows dragged: whether they may go beside a row, and their move there, the
- * rows its answer wrote shown by `applied`, if given, until the grid is read anew.
+ * What a screen does of rows dragged: whether they may go beside a row, and their move there, by
+ * what the grid lends its gestures, if given.
  */
 export interface RowDrag<Row> {
   readonly accepts: (rows: readonly Row[], target: Row, place: DropPlace) => boolean;
-  readonly drop: (
-    rows: readonly Row[],
-    target: Row,
-    place: DropPlace,
-    applied?: (written: RowsApplied<Row>) => void,
-  ) => void;
+  readonly drop: (rows: readonly Row[], target: Row, place: DropPlace, now?: RowsNow<Row>) => void;
 }
 
 /** The selection, by the identity of its rows: the one it started from, and the one it ends on. */
@@ -201,12 +196,10 @@ function dropBeside(cell: Element, y: number, index: number, count: number): Dro
   return index + 1 < count ? { index: index + 1, place: "before" } : { index, place: "after" };
 }
 
-/**
- * What the screen does of rows dropped, where it says it is not busy: none before the reading anew
- * of a move, which would go from the neighbours before it.
- */
+/** What the screen does of rows dropped, where it says it is not busy, or that they wait. */
 function droppingOf<Row>(commands: RowDragging<Row> | undefined): RowDrag<Row> | undefined {
-  return commands?.drag === undefined || commands.busy ? undefined : commands.drag;
+  const refuses = commands?.busy === true && commands.queues !== true;
+  return refuses ? undefined : commands?.drag;
 }
 
 /** The commands of a screen the selection reads: the drag, whether busy, the row last moved. */
@@ -383,8 +376,8 @@ export interface RowSelectionOptions<Row> {
    * that copies, read only or not.
    */
   readonly copies?: boolean | undefined;
-  /** Show the rows a write answered in place of the rows read: those of a drop's move. */
-  readonly applied: (written: RowsApplied<Row>) => void;
+  /** What the grid lends the gestures of its rows, a drop among them. */
+  readonly now: RowsNow<Row>;
 }
 
 /** Rows read anew, the rows they replace, and the identity of a row. */
@@ -593,7 +586,7 @@ export function useRowSelection<Row>({
   scroller,
   pick = false,
   copies,
-  applied,
+  now,
 }: RowSelectionOptions<Row>) {
   const dropping = droppingOf(commands);
   const [range, setRange] = useState<Range>();
@@ -775,7 +768,7 @@ export function useRowSelection<Row>({
       const target = at === undefined ? undefined : rows[at.index];
       if (dropping !== undefined && at !== undefined && target !== undefined) {
         event.preventDefault();
-        dropping.drop(carried(), target, at.place, applied);
+        dropping.drop(carried(), target, at.place, now);
       }
       clear();
     },

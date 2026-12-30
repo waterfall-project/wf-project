@@ -48,7 +48,7 @@
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import type { Outcome } from "@/api/problem";
 import { useHeldCommand } from "@/components/commands/held";
@@ -71,7 +71,9 @@ import {
   type PasteShown,
   type PasteSource,
 } from "./columns";
+import { useHold } from "./gesture-queue";
 import { type CellPosition, positionOf } from "./grid-keyboard";
+import type { PasteTurns } from "./undo-commands";
 
 /** A cell of a spreadsheet's copy: quoted, its quotes doubled within, or as it is. */
 const CELL = /"((?:[^"]|"")*)"(?=[\t\r\n]|$)|[^\t\r\n]*/y;
@@ -412,6 +414,13 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
    * structure that write's answer is about to move on, and would be refused (412, #1224).
    */
   readonly busy?: boolean | undefined;
+  /**
+   * How a paste takes its turn among the gestures of the grid (US-5740): asked while the grid is
+   * busy, its plan is judged once those before it are done, on the row it was pasted on as it is
+   * then — judged before, it would be refused at its confirmation (412) —, and those after it wait
+   * until it is over. None, and its plan is judged at once.
+   */
+  readonly turns?: PasteTurns<Row> | undefined;
   /** The language of the user, which the rows duplicated are told in (`copiedBlock`). */
   readonly locale: Locale;
   /** Make a cell the active one and focus it: the copy a duplication wrote, once shown. */
@@ -444,6 +453,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   heading,
   writing,
   busy = false,
+  turns,
   locale,
   moveTo,
   entry = false,
@@ -452,6 +462,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // A paste lost once sent: the grid is read anew, and takes no other until it is back (US-2240).
   const reading = useReadAnew(outcome);
+  useHold(turns?.queue, pasting !== undefined || reading);
   // What the last paste applied wrote and did not write, kept until the next one.
   const [applied, setApplied] = useState<PasteReport>();
   // The menu found the clipboard refused once: it says so from then on, and names the shortcut.
@@ -615,6 +626,45 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         }
       });
   };
+  /**
+   * Ask the plan of a block on the row it landed on, among the rows shown now — on the last of
+   * them, pasted from the empty row —: whether that row is still shown.
+   */
+  const askOn = (
+    from: Landing<Row, Sort, Totals>,
+    mode: PasteMode,
+    cell: HTMLElement | undefined,
+  ): boolean => {
+    const key = config.rowKey(from.row);
+    const row =
+      from.fromEntry === true
+        ? rows.length - 1
+        : rows.findIndex((each) => config.rowKey(each) === key);
+    const landed = landedAt(config, rows, { ...from.at, row });
+    if (paste === undefined || landed === undefined) {
+      return false;
+    }
+    origin.current = cell;
+    ask(paste, { ...from, ...landed }, mode);
+    return true;
+  };
+  // As last rendered, which a paste that waited its turn is asked by.
+  const asking = useRef(askOn);
+  useLayoutEffect(() => {
+    asking.current = askOn;
+  });
+  /** Ask the plan of a block, in its turn where the grid has a queue. */
+  const land = (
+    from: Landing<Row, Sort, Totals>,
+    mode: PasteMode,
+    cell: HTMLElement | undefined,
+  ) => {
+    if (turns === undefined) {
+      askOn(from, mode, cell);
+    } else {
+      turns.land(from.row, () => asking.current(from, mode, cell));
+    }
+  };
   // The cell pasted on is the one that holds the focus in this grid; an entry under way holds
   // it in its field, which has no position, and keeps what is pasted for itself. Pasted from the
   // empty row, it lands on the last row shown, in inserting; in a grid with no row it lands
@@ -634,18 +684,17 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     }
     const block = readBlock(text);
     const copied = readSource(event.clipboardData?.getData("text/html") ?? "");
-    origin.current = focused instanceof HTMLElement ? focused : undefined;
-    ask(
-      paste,
+    land(
       { ...landed, block, copied, fromEntry: pasted.inserting },
       modeOf(pasted.inserting, copied, config.copied?.project_id),
+      focused instanceof HTMLElement ? focused : undefined,
     );
   };
 
   /** « Coller en insérant » and « Coller en remplaçant »: the clipboard read, the mode named. */
   const fromMenu = (at: CellPosition, mode: PasteMode, cell: HTMLElement | undefined) => {
     const landed = landedAt(config, rows, at);
-    if (paste === undefined || landed === undefined || reading) {
+    if (paste === undefined || landed === undefined || (reading && turns === undefined)) {
       return;
     }
     // A paste started while the clipboard is read — another preview opened, applied or closed —
@@ -656,8 +705,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         // An empty clipboard has nothing to preview: nothing opens, nothing is written, and the
         // menu, closed by the choice, says nothing (the criterion asks for no message).
         if (text !== "" && current.current === asked) {
-          origin.current = cell;
-          ask(paste, { ...landed, block: readBlock(text), copied: readSource(html) }, mode);
+          land({ ...landed, block: readBlock(text), copied: readSource(html) }, mode, cell);
         }
       },
       () => {
@@ -673,8 +721,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   // caret was left in; the handler of the render is the one that runs, through a ref.
   const handler = useRef<(event: ClipboardEvent) => void>(undefined);
   useEffect(() => {
-    // A paste lost once sent: the grid takes no other until it is read anew (US-2240).
-    handler.current = reading ? undefined : onPaste;
+    // A paste lost once sent: the grid takes no other until it is read anew (US-2240), unless that
+    // one waits its turn.
+    handler.current = reading && turns === undefined ? undefined : onPaste;
   });
   useEffect(() => {
     if (paste === undefined) {
@@ -709,8 +758,9 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
    * quantity where the grid shows it.
    */
   const duplicate: Duplicate<Row> = (acted, cell) => {
-    // Another paste, a write of the grid or a reading anew under way: the gesture is told busy.
-    if (reading || pasting !== undefined || busy) {
+    // Another paste, a write of the grid or a reading anew under way: the gesture is told busy —
+    // unless the gestures take their turn, this one having taken its own.
+    if (reading || pasting !== undefined || (busy && turns === undefined)) {
       return "busy";
     }
     const last = acted.at(-1);

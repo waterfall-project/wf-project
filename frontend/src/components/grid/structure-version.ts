@@ -18,6 +18,7 @@
  */
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
+import type { GestureQueue } from "./gesture-queue";
 import { useTellVersion } from "./reached-version";
 
 /** A count by structure, by its identifier. */
@@ -43,6 +44,10 @@ export interface StructureAccount {
    * Whether the grid still shows a structure — the one a write was sent in: read once it answered.
    */
   readonly shows: (structure: string) => boolean;
+  /**
+   * Where a gesture asked while the grid is busy waits its turn (US-5740); none, and it is refused.
+   */
+  readonly queue?: GestureQueue | undefined;
 }
 
 /** A count with one structure moved by a step, never below zero. */

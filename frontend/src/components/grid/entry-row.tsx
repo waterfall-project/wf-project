@@ -50,6 +50,7 @@ import { cn } from "@/components/ui/utils";
 import { BODY_ROW, invalidRing, ROW_HOVER } from "./cell-attributes";
 import { CellEditor, type EntryMove } from "./cell-editor";
 import { type EntryKind, type GridColumn, type GridConfig, labelColumn } from "./columns";
+import { type GestureQueue, useHold } from "./gesture-queue";
 import { type CellPosition, positionOf, samePosition, triesEntry } from "./grid-keyboard";
 import type { GridTable } from "./grid-table";
 import { type Pinning, pinningOf } from "./pinning";
@@ -71,6 +72,8 @@ export interface RowEntry<Row> {
   ) => Promise<boolean>;
   /** Whether a write of the structure, or the reading anew that follows one, is under way. */
   readonly busy: boolean;
+  /** The queue of the gestures of the grid (US-5740), if it has one. */
+  readonly queue?: GestureQueue | undefined;
   /** The identifier of the sentence that tells the refusal of the last task typed, while told. */
   readonly refused: string | undefined;
 }
@@ -268,6 +271,10 @@ function TypedRow<Row extends RowData, Sort extends string, Totals>({
   const [kept, setKept] = useState<string>();
   // A paste in a grid with no task, which the row says it waits for a first one.
   const [waits, setWaits] = useState(false);
+  // Whether the labels that wait were typed before the gestures that wait: those stay behind them
+  // (US-5740) — an undo asked after a suite of tasks undoes the last —, and else go first.
+  const [ahead, setAhead] = useState(false);
+  useHold(entry.queue, ahead && queue.length > 0 && kept === undefined);
   const sending = useRef(false);
   const cell = useRef<HTMLTableCellElement>(null);
   const told = useId();
@@ -301,6 +308,9 @@ function TypedRow<Row extends RowData, Sort extends string, Totals>({
     const typed = text.trim();
     setOpened(undefined);
     if (typed !== "") {
+      if (queue.length === 0) {
+        setAhead(entry.queue?.waiting !== true);
+      }
       // A label refused, entered again, leaves before those typed after it.
       setQueue((before) => (kept === undefined ? [...before, typed] : [typed, ...before]));
     }

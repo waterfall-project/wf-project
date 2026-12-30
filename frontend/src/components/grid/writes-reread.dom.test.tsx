@@ -267,11 +267,12 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
     ["a paste that creates tasks", CREATING, paste],
     ["an undo", { [UNDO]: "undo_task_renamed" } as const, () => press("Annuler")],
   ])(
-    "holds the grid, its Undo and its Redo after %s until the nodes are shown [US-5740]",
+    "has a command given after %s wait until the nodes are shown [US-5740]",
     async (_, answers, write) => {
       const reading = held();
-      const client = serve({ ...answers, [NODES]: "nodes_planning" }, (route) =>
-        route === NODES ? reading.until : Promise.resolve(),
+      const client = serve(
+        { ...answers, [REDO]: "redo_task_renamed", [NODES]: "nodes_planning" },
+        (route) => (route === NODES ? reading.until : Promise.resolve()),
       );
       render(planningScreen(nested));
       await write();
@@ -279,18 +280,19 @@ describe("what a paste that creates, an undo and a redo read anew", () => {
         expect(routes(client)).toContain(NODES);
       });
       expect(grid()).toHaveAttribute("aria-busy", "true");
-      expect(screen.getByRole("button", { name: "Annuler" })).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
+      const before = routes(client);
+      await press("Rétablir");
+      expect(routes(client)).toEqual(before);
       await act(async () => {
         reading.release();
         await reading.until;
       });
       await waitFor(() => {
+        expect(routes(client)).toEqual([...before, REDO, NODES]);
+      });
+      await waitFor(() => {
         expect(grid()).not.toHaveAttribute("aria-busy", "true");
       });
-      expect(screen.getByRole("button", { name: "Annuler" })).not.toHaveAttribute("aria-disabled");
     },
   );
 

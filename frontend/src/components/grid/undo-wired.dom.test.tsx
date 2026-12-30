@@ -308,18 +308,19 @@ describe("undo and redo of the grid of the planning, wired on the server's histo
 });
 
 describe("undo while its request is under way", () => {
-  it("marks Undo and Redo inactive while the request is held, and a second press, by the button or Ctrl+Z, sends nothing [WF-IHM-0110-A]", async () => {
+  it("sends what is pressed while a request is held once it is answered, one by one and in order, by the button or Ctrl+Z [WF-IHM-0110-A] [US-5740]", async () => {
     const hold = held();
-    const client = serve({ [UNDO]: refused("undo_history_empty") }, hold.timing);
+    const client = serve(
+      { [UNDO]: refused("undo_history_empty"), [REDO]: refused("undo_history_empty") },
+      hold.timing,
+    );
     render(grid());
     const undo = screen.getByRole("button", { name: "Annuler" });
     const redo = screen.getByRole("button", { name: "Rétablir" });
     await userEvent.click(undo);
     await waitFor(() => {
-      expect(undo).toHaveAttribute("aria-disabled", "true");
+      expect(sent(client, UNDO)).toHaveLength(1);
     });
-    expect(redo).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(undo);
     await userEvent.click(redo);
     await focusLabel();
     await userEvent.keyboard("{Control>}z{/Control}");
@@ -329,11 +330,11 @@ describe("undo while its request is under way", () => {
       hold.release();
       await hold.until;
     });
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
     await waitFor(() => {
-      expect(undo).not.toHaveAttribute("aria-disabled");
+      expect(client.calls.map((call) => call.route)).toEqual([UNDO, REDO, UNDO]);
     });
-    expect(redo).not.toHaveAttribute("aria-disabled");
+    // Each was refused, and none held the one behind it.
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 
   it("does not tell the refusal on another structure when the structure changed while the request was held [WF-IHM-0110-A]", async () => {
@@ -469,27 +470,27 @@ describe("a block pasted on the grid of the planning, judged by the server", () 
     });
   });
 
-  it("holds Undo and Redo, aria-disabled, until the structure has been read anew after a command whose connection was lost once sent (US-2240)", async () => {
+  it("keeps what is pressed after a command whose connection was lost once sent until the structure has been read anew (US-2240) [US-5740]", async () => {
     serve({});
     router.refresh.mockClear();
     holdReading(router.refresh);
     vi.mocked(undoLastChange).mockResolvedValueOnce({ kind: "unreachable", sent: true });
     render(grid(), { wrapper: Reading });
     const undo = screen.getByRole("button", { name: "Annuler" });
-    const redo = screen.getByRole("button", { name: "Rétablir" });
     await userEvent.click(undo);
     expect(await screen.findByRole("alert")).toHaveTextContent("a pu aboutir");
-    expect(undo).toHaveAttribute("aria-disabled", "true");
-    expect(redo).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("treegrid")).toHaveAttribute("aria-busy", "true");
-    await userEvent.click(undo);
+    await act(async () => {
+      await userEvent.click(undo);
+    });
     expect(undoLastChange).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       releaseReading();
       await Promise.resolve();
     });
-    expect(undo).not.toHaveAttribute("aria-disabled");
-    expect(redo).not.toHaveAttribute("aria-disabled");
+    await waitFor(() => {
+      expect(undoLastChange).toHaveBeenCalledTimes(2);
+    });
   });
 });

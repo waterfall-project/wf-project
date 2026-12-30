@@ -448,7 +448,11 @@
       "taskHint": "Name the task. It is created as a leaf, automatic, of one day, without predecessor.",
       "lineHint": "Choose the cost type, then the role or the category by typing a few letters, and the quantity of the line. The other fields are entered in the grid.",
       "composedLabel": "Optional: by default, the label of the task that bears the line, followed by that of its role.",
-      "busy": "Waits for the write under way to end."
+      "busy": "Waits for the write under way to end.",
+      "drop": "Move",
+      "paste": "Paste",
+      "givenUp": "“{gesture}” was not done: the row “{label}” is no longer in the grid.",
+      "noLongerOffered": "“{gesture}” is no longer possible on “{label}”: nothing was done."
     },
     "columnsMenu": {
       "open": "Columns",

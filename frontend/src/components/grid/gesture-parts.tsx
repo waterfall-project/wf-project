@@ -1,0 +1,216 @@
+// SPDX-FileCopyrightText: 2026 waterfall-project
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * What the engine of the gestures (`gesture-engine.tsx`) draws: the button of the bar, what the
+ * gestures tell above the grid — the refusal of the last one, the one given up at its turn, its row
+ * gone (US-5740), what the last one done did —, the creation typed in the empty row it lends the
+ * grid, and what an adapter puts around it.
+ */
+"use client";
+
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+
+import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { UNAVAILABLE } from "@/components/commands/offer";
+import {
+  OutcomeNotice,
+  refusalDescription,
+  SentenceNotice,
+} from "@/components/commands/outcome-notice";
+import { useNoteMessage } from "@/components/notices/message-history";
+import type { Said } from "@/components/notices/said";
+import { useShownProjectLabel } from "@/components/shell/shown-project";
+import { Button } from "@/components/ui/button";
+
+import type { RowEntry } from "./entry-row";
+import { refocus } from "./gesture-dialog";
+import type { GestureLook, GestureTools, GestureWrite, Refusal } from "./gesture-engine";
+import type { GestureQueue } from "./gesture-queue";
+
+/** A gesture given up at its turn, in the target it was asked in: the sentence that says it. */
+export interface GivenUp {
+  readonly target: string;
+  readonly sentence: string;
+  /** Its place among what was told, which a gesture asked before it leaves told (`Told.at`). */
+  readonly at: number;
+}
+
+/** Tell a gesture given up, in an alert dismissed as a refusal is, and note it in the history. */
+function GivenUpNotice({
+  given,
+  onClear,
+}: {
+  readonly given: GivenUp;
+  readonly onClear: () => void;
+}) {
+  const { sentence } = given;
+  useNoteMessage(given, { tone: "refusal", sentence }, useShownProjectLabel());
+  return (
+    <SentenceNotice
+      sentence={sentence}
+      onClear={onClear}
+      onDismissed={() => {
+        refocus(undefined);
+      }}
+    />
+  );
+}
+
+/**
+ * What the gestures put around the grid: the refusal as any outcome says it, in an alert that the
+ * adapter opens by naming the row it was asked from; what the last write did, said in a status.
+ */
+export function GestureNotice<Row>({
+  refusal,
+  given,
+  said,
+  id,
+  reading,
+  lead,
+  follow,
+  onClear,
+  onGivenUpClear,
+}: {
+  readonly refusal: Refusal<Row> | undefined;
+  /** The last gesture given up at its turn, while it is told. */
+  readonly given: GivenUp | undefined;
+  /** Whether the grid is read anew after a gesture lost once sent (US-2240). */
+  readonly reading: boolean;
+  readonly said: Said | undefined;
+  readonly id: string;
+  readonly lead: (refusal: Refusal<Row>) => string | undefined;
+  readonly follow: ((refusal: Refusal<Row>) => ReactNode) | undefined;
+  readonly onClear: () => void;
+  readonly onGivenUpClear: () => void;
+}) {
+  return (
+    <>
+      <OutcomeNotice
+        id={id}
+        follow={refusal === undefined ? undefined : follow?.(refusal)}
+        outcome={refusal?.outcome}
+        subject={refusal?.subject}
+        reading={reading}
+        lead={refusal === undefined ? undefined : lead(refusal)}
+        onClear={onClear}
+        onDismissed={() => {
+          refocus(undefined);
+        }}
+        dismissible
+      />
+      {given === undefined ? null : (
+        <GivenUpNotice key={given.at} given={given} onClear={onGivenUpClear} />
+      )}
+      <p role="status" aria-live="polite" className="text-sm empty:sr-only">
+        {said === undefined ? null : <span key={said.count}>{said.text}</span>}
+      </p>
+    </>
+  );
+}
+
+/** The button of the bar of a grid that asks a gesture, on the row of the active cell. */
+export function GestureButton({
+  look,
+  busy,
+  refused,
+  onPress,
+}: {
+  readonly look: GestureLook;
+  /** Whether a write, or the reading anew that follows a gesture, is under way. */
+  readonly busy: boolean;
+  /** Whether a gesture asked meanwhile is refused, rather than wait its turn. */
+  readonly refused: boolean;
+  readonly onPress: (button: HTMLElement) => void;
+}) {
+  const t = useTranslations("grid.structure");
+  return (
+    <CommandTooltip
+      label={look.name}
+      help={look.help}
+      keys={look.keys}
+      unavailable={refused ? t("busy") : undefined}
+    >
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={look.name}
+        aria-haspopup={look.opens === true ? "dialog" : undefined}
+        aria-busy={busy}
+        className={`size-7 shrink-0 ${UNAVAILABLE}`}
+        onClick={(event) => {
+          onPress(event.currentTarget);
+        }}
+      >
+        {look.icon}
+      </Button>
+    </CommandTooltip>
+  );
+}
+
+/**
+ * The creation of what is typed in the empty row at the end of the grid (US-4450), as the adapter
+ * writes it — sent as the engine sends a write typed, whose refusal marks that row —, whether the
+ * gestures wait, and the refusal told of the last one typed; none for an adapter that types none.
+ */
+export function rowEntryOf<Row, After>(
+  typed:
+    | ((
+        label: string,
+        shown: readonly Row[],
+        tools: GestureTools<Row, After>,
+        cell: HTMLElement | undefined,
+      ) => void)
+    | undefined,
+  lend: () => {
+    readonly tools: GestureTools<Row, After>;
+    readonly send: <Answer>(
+      write: GestureWrite<Row, Answer, After>,
+      opening: number | undefined,
+      cell: HTMLElement | undefined,
+    ) => Promise<boolean>;
+  },
+  busy: boolean,
+  told: { readonly typed: boolean; readonly refusal: Refusal<Row> } | undefined,
+  noticeId: string,
+  target: string,
+  queue: GestureQueue | undefined,
+): RowEntry<Row> | undefined {
+  if (typed === undefined) {
+    return undefined;
+  }
+  return {
+    target,
+    create: (label, shown, cell) => {
+      const { tools, send } = lend();
+      let done = Promise.resolve(false);
+      const lent: GestureTools<Row, After> = {
+        ...tools,
+        send: (write, opening, at) => {
+          done = send(write, opening, at);
+        },
+      };
+      typed(label, shown, lent, cell);
+      return done;
+    },
+    busy,
+    queue,
+    refused: told?.typed === true ? refusalDescription(told.refusal.outcome, noticeId) : undefined,
+  };
+}
+
+/**
+ * What an adapter draws around the grid with the tools the engine lends it. It is a component only
+ * because `react-hooks/refs` refuses the direct call (`draw(tools)` in the engine's render, the
+ * tools holding the count of the openings in a ref): drawn as a component, the tools are a prop.
+ */
+export function Drawn<Row, After>({
+  draw,
+  tools,
+}: {
+  readonly draw: (tools: GestureTools<Row, After>) => ReactNode;
+  readonly tools: GestureTools<Row, After>;
+}) {
+  return draw(tools);
+}

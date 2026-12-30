@@ -72,6 +72,7 @@ import { DenseGrid } from "./dense-grid";
 import { DetailsPanel, useDescriptionLedger } from "./details-panel";
 import type { RowEntry } from "./entry-row";
 import type { DetailsView } from "./details-pane";
+import { useGestureQueue } from "./gesture-queue";
 import { useGridReading, wholeReading } from "./grid-reading";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
@@ -415,7 +416,12 @@ export function PlanningGrid({
   const ours = generated?.structure === structure.structure_id ? generated : undefined;
   // One account of the writes of the structure: the version they moved it on to, whichever write
   // moved it, and those under way, which the gestures wait for.
-  const account = useStructureVersion(structure.structure_id, structureVersion);
+  // A gesture asked while one is under way waits its turn (US-5740).
+  const queue = useGestureQueue(structure.structure_id, editable === true);
+  const account = {
+    ...useStructureVersion(structure.structure_id, structureVersion),
+    queue,
+  };
   const { version, reach, shows, writing } = account;
   const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   // The nodes last read: with the page, or alone once a gesture was written.

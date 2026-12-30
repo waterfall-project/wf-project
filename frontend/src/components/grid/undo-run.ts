@@ -14,16 +14,18 @@
  * gestures and the confirmation of a paste wait for it, and it waits for them (#1224). It is
  * counted until what is read anew is shown, not until the action answered (US-3910): a move asked
  * in between would start from the neighbours of before the undo (`grid-reading.tsx`,
- * `page-reading.ts`). A refusal is told as every screen tells one
- * (`OutcomeNotice`), by the sentence of the catalogue its code and its parameters name — the
- * object a later change took up, the condition the history lacks, a session of sign-in that
- * carries no identifier — and stays told until it is dismissed or the next command is given. A
- * command done is announced with the depth left to undo or to redo (`remaining_depth`). What is
- * answered belongs to the structure it was sent in (défaut n° 1 de `typescript.md`).
+ * `page-reading.ts`). A command given while the grid is busy waits its turn in the queue of its
+ * gestures (`gesture-queue.tsx`, US-5740), behind those asked before it. A refusal is told as
+ * every screen tells one (`OutcomeNotice`), by the sentence of the catalogue its code and its
+ * parameters name — the object a later change took up, the condition the history lacks, a session
+ * of sign-in that carries no identifier — and stays told until it is dismissed or the next command
+ * is given. A command done is announced with the depth left to undo or to redo
+ * (`remaining_depth`). What is answered belongs to the structure it was sent in (défaut n° 1 de
+ * `typescript.md`).
  */
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { redoLastUndo, undoLastChange } from "@/api/actions/history";
 import type { components } from "@/api/generated/schema";
@@ -32,6 +34,7 @@ import { useHeldCommand } from "@/components/commands/held";
 import { useReadAnew } from "@/components/commands/outcome-notice";
 import { useCountWrite } from "@/components/revisions/structure-writes";
 
+import { useHold } from "./gesture-queue";
 import type { NodesReading } from "./grid-reading";
 import { usePageRead } from "./page-reading";
 import type { StructureAccount } from "./structure-version";
@@ -98,15 +101,10 @@ export function useUndoRedo(
   // A command lost once sent: the structure is read anew, and none is asked until it is back
   // (US-2240).
   const reading = useReadAnew(shown);
-  const press = (command: UndoCommand) => {
-    // One command at a time, and none while the structure is being written: the history the server
-    // undoes is the one the writes under way are about to grow.
-    if (account.busy || reading) {
-      return;
-    }
+  const { queue } = account;
+  useHold(queue, reading);
+  const run = (command: UndoCommand) => {
     const ask = command === "undo" ? undoLastChange : redoLastUndo;
-    setTold(undefined);
-    setDone(undefined);
     const sent = held(ask(scope.project_id, scope.revision_id));
     // Counted until what is read anew is shown, in the structure the command was given in: one
     // the grid left since is not read anew for it.
@@ -147,12 +145,40 @@ export function useUndoRedo(
       }
     });
   };
+  // The command as last rendered, which one that waited is done by.
+  const latest = useRef(run);
+  useLayoutEffect(() => {
+    latest.current = run;
+  });
+  const busy = account.busy || reading;
+  const press = (command: UndoCommand) => {
+    // One command at a time, and none while the structure is being written: the history the server
+    // undoes is the one the writes under way are about to grow. It waits its turn behind them where
+    // the grid has a queue (US-5740).
+    if (busy && queue === undefined) {
+      return;
+    }
+    // What was told goes as the command is given, not as it leaves: a refusal that comes between
+    // the two stays. The one that has the structure read anew stays until it is.
+    if (!reading) {
+      setTold(undefined);
+    }
+    setDone(undefined);
+    if (queue !== undefined && (busy || nodes.reading || queue.waiting || queue.held)) {
+      queue.ask(() => {
+        latest.current(command);
+      });
+    } else {
+      run(command);
+    }
+  };
   if (offered !== true) {
     return undefined;
   }
   return {
     press,
-    busy: account.busy || reading,
+    busy: busy || queue?.waiting === true,
+    queues: queue !== undefined,
     reading,
     outcome: shown,
     done: done?.structure === structure ? done : undefined,

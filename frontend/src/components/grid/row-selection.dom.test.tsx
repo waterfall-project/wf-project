@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
@@ -471,7 +471,7 @@ describe("the moves of a selection", () => {
 });
 
 describe("the moves through the reading anew they ask", () => {
-  it("holds the next move until the reading anew is over, then starts it from the neighbours read", async () => {
+  it("holds the next move until the reading anew is over, then starts it from the neighbours read [US-5740]", async () => {
     // A B C D, C up, then down before the reading: sent at once, the second would go from the
     // neighbours of before with the version already moved on, and leave A B D C.
     holdReading(router.refresh);
@@ -480,7 +480,7 @@ describe("the moves through the reading anew they ask", () => {
     await focus(cellAt(REVIEW, "label"));
     await userEvent.keyboard(UP);
     await screen.findByText("« Revue de conception » montée d’un rang.");
-    // The key is said refused (US-3700), which renders while the reading suspends: it is awaited.
+    // The move waits its turn, which renders while the reading suspends: it is awaited.
     await act(async () => {
       await userEvent.keyboard(DOWN);
     });
@@ -489,8 +489,9 @@ describe("the moves through the reading anew they ask", () => {
     expect(cellAt(REVIEW, "label")).toHaveFocus();
     expect(screen.getByRole("treegrid")).toHaveAttribute("aria-busy", "true");
     await reread(readAnew([DETAIL, REVIEW, DESKS, MILESTONE, FILE]));
-    expect(screen.getByRole("treegrid")).toHaveAttribute("aria-busy", "false");
-    await userEvent.keyboard(DOWN);
+    await waitFor(() => {
+      expect(moved(client)).toHaveLength(2);
+    });
     expect(moved(client)).toEqual([
       { node_ids: [id(DESKS)], parent_id: id(STUDIES), after_node_id: id(REVIEW), lock_version: 1 },
       {
@@ -502,7 +503,7 @@ describe("the moves through the reading anew they ask", () => {
     ]);
   });
 
-  it("holds the menu of a cell while the reading anew is under way", async () => {
+  it("offers the menu of a cell while the reading anew is under way, its gesture waiting its turn [US-5740]", async () => {
     holdReading(router.refresh);
     serve();
     render(planningGrid(), { wrapper: Reading });
@@ -515,9 +516,8 @@ describe("the moves through the reading anew they ask", () => {
       await Promise.resolve();
     });
     const menu = await screen.findByRole("menu", { name: "Menu de la cellule" });
-    expect(within(menu).getByRole("menuitem", { name: "Descendre" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitem", { name: "Descendre" })).not.toHaveAttribute(
       "aria-disabled",
-      "true",
     );
   });
 
@@ -734,7 +734,7 @@ describe("the drag of rows by their handles", () => {
     expect(rowAt(DETAIL)).not.toHaveAttribute("data-drop");
   });
 
-  it("drops nothing while the grid is busy, then drops from the rows the reading anew shows", async () => {
+  it("drops, once the reading anew shows its rows, what was dropped while the grid was busy [US-5740]", async () => {
     holdReading(router.refresh);
     const client = serve();
     render(planningGrid(), { wrapper: Reading });
@@ -743,18 +743,19 @@ describe("the drag of rows by their handles", () => {
     await screen.findByText("« Revue de conception » montée d’un rang.");
     expect(screen.getByRole("treegrid")).toHaveAttribute("aria-busy", "true");
     // The reading suspends: the drag is awaited as it is.
+    const held = await act(async () => {
+      const over = dragOver(FILE, DETAIL, 14);
+      await Promise.resolve();
+      return over;
+    });
+    expect(rowAt(DETAIL)).toHaveAttribute("data-drop", "into");
     await act(async () => {
-      const held = dragOver(FILE, DETAIL, 14);
-      expect(rowAt(DETAIL)).not.toHaveAttribute("data-drop");
       drag("drop", held.target, held.carried, 114);
       drag("dragEnd", handleAt(FILE), held.carried);
       await Promise.resolve();
     });
     expect(moved(client)).toHaveLength(1);
     await reread(readAnew([DETAIL, REVIEW, DESKS, MILESTONE, FILE]));
-    const { carried, target } = dragOver(FILE, DETAIL, 14);
-    expect(rowAt(DETAIL)).toHaveAttribute("data-drop", "into");
-    drag("drop", target, carried, 114);
     await screen.findByText("« Dossier de conception » déplacée.");
     expect(moved(client)).toEqual([
       { node_ids: [id(DESKS)], parent_id: id(STUDIES), after_node_id: id(REVIEW), lock_version: 1 },
