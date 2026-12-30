@@ -15,15 +15,15 @@ Each key is posed in a transaction of its own, whose locks — ``SHARE ROW EXCLU
 tables and their partitions — are awaited ``LOCK_WAIT`` at most at a time, given back when one is
 refused, and asked again after ``LOCK_RETRY_SECONDS``, as in ``0082``, whose rows filled the
 autovacuum may be cleaning: ``LOCK_WAIT`` is long enough for it to give way. It is therefore beyond
-``deadlock_timeout`` too: a write that holds the table a key names, then asks that of the key,
-makes a deadlock whose victim the step may be. It gives its locks back to its savepoint and is tried
+``deadlock_timeout`` too: a write that holds the table a key names, then asks that of the key, makes
+a deadlock whose victim the step may be. It gives its locks back to its savepoint and is tried
 again, as a refused one. The victim may also be the write, which then fails (``40P01``), in a brief
-window: at the pose of the key of ``estimate_line``, a request that has inserted a node waits for the
-migration on ``estimate_line`` while the migration waits for ``node``. Seen by reading, not played.
-The validation, out of any transaction, goes partition by partition, then marks the key of the table, whose partitions are
-then all validated: each reads its partition under a lock that lets the writes go, and none holds
-the table itself long, which the creation of a project asks for ten seconds at most
-(``create_project_partitions``).
+window: at the pose of the key of ``estimate_line``, a request that has inserted a node waits for
+the migration on ``estimate_line`` while the migration waits for ``node``. Seen by reading, not
+played. The validation, out of any transaction, goes partition by partition, then marks the key of
+the table, whose partitions are then all validated: each reads its partition under a lock that lets
+the writes go, and none holds the table itself long, which the creation of a project asks for ten
+seconds at most (``create_project_partitions``).
 
 Stopped, the migration is run again: a key already posed is kept, a partition already validated is
 passed. The descent drops the two keys; no data is lost.
