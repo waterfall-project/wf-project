@@ -35,6 +35,7 @@
  * conflicts — and writes it back, with no note of the mock-up.
  */
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
@@ -43,8 +44,8 @@ import { findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { TreeFilters } from "@/components/grid/tree-filters";
+import { GridReading, StructureSummary } from "@/components/grid/grid-reading";
 import { originNames } from "@/components/grid/origin-filter";
-import type { NodeTotals } from "@/components/grid/nodes";
 import { PendingAddress } from "@/components/grid/pending-address";
 import {
   PLANNING_FIELDS,
@@ -58,7 +59,7 @@ import { hoursOfDay } from "@/components/gantt/scale";
 import { PlanningGrid, type PlanningGridProps } from "@/components/grid/planning-grid";
 import { targetTask } from "@/components/grid/planning-target";
 import type { ChoiceOption } from "@/components/grid/row-choices";
-import { OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
+import { OwnEstimateScope, updatedFirstReading } from "@/components/revisions/own-estimate-scope";
 import { StructureCommands } from "@/components/revisions/structure-commands";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import type { HeaderViews } from "@/components/shell/header-views";
@@ -85,16 +86,15 @@ export async function generateMetadata({
 }
 
 /**
- * The title of the grid, and what it holds: the structure, and its tasks retained.
+ * The title of the grid, and what it holds: the structure, and its tasks retained, counted anew
+ * with the nodes a gesture reads alone (`StructureSummary`).
  */
 function PlanningHeader({
-  label,
-  totals,
+  summary,
   exchanges,
   exportMenu,
 }: {
-  readonly label: string;
-  readonly totals: NodeTotals;
+  readonly summary: ReactNode;
   readonly exchanges: HeaderViews["exchanges"];
   readonly exportMenu: HeaderViews["exportMenu"];
 }) {
@@ -103,7 +103,7 @@ function PlanningHeader({
     <PageHeader
       title={t("functions.planning")}
       icon={FUNCTION_ICONS.planning}
-      subtitle={t("planningGrid.summary", { structure: label, tasks: totals.task_count })}
+      subtitle={summary}
       views={{ exchanges, exportMenu }}
     />
   );
@@ -191,98 +191,110 @@ export default async function PlanningPage({
   // filter of the grid compose, whichever comes first (défaut n° 20 de `typescript.md`).
   return (
     <PendingAddress>
-      <ContextBanner
-        reading={screen.reading}
-        structure={screen.structures}
-        base={screen.base}
-        breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
-        difference={screen.difference}
-      />
-      <Screen density={FUNCTION_DENSITY.planning} fill>
-        <PlanningHeader
-          label={screen.label}
-          totals={screen.nodes.totals}
-          exchanges={exchangesView(
-            screen.reading.project,
-            screen.reading.revision,
-            "ms_project_schedule",
-            at.context,
-            EXCHANGES,
-          )}
-          exportMenu={exportMenuView(
-            screen.reading.revision,
-            "ms_project_schedule",
-            screen.read.structure_id,
-          )}
+      <GridReading>
+        <ContextBanner
+          reading={screen.reading}
+          structure={screen.structures}
+          base={screen.base}
+          breakdown={breakdownChip(screen.breakdownFilter, screen.breakdown?.items)}
+          difference={screen.difference}
         />
-        {/* The commands under the update of the amendment, which its contractualisation runs first
+        <Screen density={FUNCTION_DENSITY.planning} fill>
+          <PlanningHeader
+            summary={
+              <StructureSummary
+                page={screen.id}
+                grid="planning"
+                label={screen.label}
+                totals={screen.nodes.totals}
+              />
+            }
+            exchanges={exchangesView(
+              screen.reading.project,
+              screen.reading.revision,
+              "ms_project_schedule",
+              at.context,
+              EXCHANGES,
+            )}
+            exportMenu={exportMenuView(
+              screen.reading.revision,
+              "ms_project_schedule",
+              screen.read.structure_id,
+            )}
+          />
+          {/* The commands under the update of the amendment, which its contractualisation runs first
             ahead of the entries of the grid (US-4240). */}
-        <OwnEstimateScope
-          structure={screen.read}
-          commands={screen.commands}
-          gated={screen.gated}
-          revision={revision}
-          version={screen.structureVersion}
-          head={
-            <StructureCommands
-              structure={screen.structures?.read}
-              version={screen.structureVersion}
-              commands={screen.commands}
-              mergeOffer={findOffer(
-                screen.reading.revision?.available_commands ?? [],
-                "merge_structure",
-              )}
-              revision={revision}
-            />
-          }
-        >
-          <GridCard fill>
-            <PlanningWithGantt
-              key={screen.structure.structure_id}
-              reading={screen.reading}
-              scheduledAt={screen.scheduledAt}
-              hoursPerDay={units?.hours_per_day}
-              grid={{
-                nodes: screen.nodes,
-                structure: screen.structure,
-                structureVersion: screen.structureVersion,
-                // An own estimate has no start date of its own: the main structure's, copied.
-                planningStart: {
-                  on: screen.planningStart,
-                  label: screen.label,
-                  editable: editable && screen.kind !== "risk",
-                },
-                filters: screen.filters,
-                query: screen.query,
-                preferences: screen.preferences,
-                undoable: editable,
-                editable,
-                differential: screen.differential,
-                comparing: screen.base?.chosen !== undefined,
-                origins: originNames(screen.origin),
-                treeFilters: (
-                  <TreeFilters
-                    breakdown={screen.breakdown}
-                    difference={screen.difference}
-                    differential={screen.differential}
-                    origin={screen.origin}
-                  />
-                ),
-                // The attachment is chosen among the same items, where the planning may be entered.
-                breakdown: editable ? screen.breakdown?.items : undefined,
-                skeleton,
-                timelines,
-                timelineCreation: findOffer(
-                  screen.reading.project.available_commands,
-                  "manage_timelines",
-                ),
-                // The task a link leads to — from the detail of the workload —, shown and aimed at.
-                target: targetTask(at.address),
-              }}
-            />
-          </GridCard>
-        </OwnEstimateScope>
-      </Screen>
+          <OwnEstimateScope
+            structure={screen.read}
+            commands={screen.commands}
+            gated={screen.gated}
+            revision={revision}
+            version={screen.structureVersion}
+            head={
+              <StructureCommands
+                structure={screen.structures?.read}
+                version={screen.structureVersion}
+                commands={screen.commands}
+                mergeOffer={findOffer(
+                  screen.reading.revision?.available_commands ?? [],
+                  "merge_structure",
+                )}
+                revision={revision}
+              />
+            }
+          >
+            <GridCard fill>
+              <PlanningWithGantt
+                key={screen.structure.structure_id}
+                reading={screen.reading}
+                scheduledAt={screen.scheduledAt}
+                hoursPerDay={units?.hours_per_day}
+                grid={{
+                  page: screen.id,
+                  updatedFirst: updatedFirstReading(screen.read, screen.commands, screen.gated),
+                  nodes: screen.nodes,
+                  structure: screen.structure,
+                  structureVersion: screen.structureVersion,
+                  // An own estimate has no start date of its own: the main structure's, copied.
+                  planningStart: {
+                    on: screen.planningStart,
+                    label: screen.label,
+                    editable: editable && screen.kind !== "risk",
+                  },
+                  filters: screen.filters,
+                  query: screen.query,
+                  preferences: screen.preferences,
+                  undoable: editable,
+                  editable,
+                  differential: screen.differential,
+                  comparing: screen.base?.chosen !== undefined,
+                  origins: originNames(screen.origin),
+                  treeFilters: (
+                    <TreeFilters
+                      breakdown={screen.breakdown}
+                      difference={screen.difference}
+                      differential={screen.differential}
+                      origin={screen.origin}
+                    />
+                  ),
+                  // The attachment is chosen among the same items, where the planning may be
+                  // entered.
+                  breakdown: editable ? screen.breakdown?.items : undefined,
+                  skeleton,
+                  timelines,
+                  timelineCreation: findOffer(
+                    screen.reading.project.available_commands,
+                    "manage_timelines",
+                  ),
+                  // The task a link leads to — from the detail of the workload —, shown and aimed
+                  // at.
+                  target: targetTask(at.address),
+                }}
+              />
+            </GridCard>
+          </OwnEstimateScope>
+        </Screen>
+      </GridReading>
     </PendingAddress>
   );
 }

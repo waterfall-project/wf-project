@@ -19,6 +19,7 @@ import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { entryReference, estimateReference } from "@/test/reference";
 
 import { EstimateGrid } from "./estimate-grid";
+import { GridReading } from "./grid-reading";
 import { type NodeList, type NodeSortColumn, type NodesWritten, projectNodes } from "./nodes";
 import type { GridQuery } from "./query";
 import { REMAINING_FIELDS } from "./remaining";
@@ -42,6 +43,8 @@ vi.mock("next/navigation", async (original) => ({
 const NO_QUERY: GridQuery<NodeSortColumn> = { sort: undefined, search: undefined, size: undefined };
 const CREATE =
   "POST /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes" as const;
+const NODES =
+  "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes" as const;
 const STRUCTURE = {
   project_id: "01926f3a-7c00-7000-8000-000000000001",
   revision_id: "01926f3a-7c00-7000-8000-000000000102",
@@ -342,6 +345,55 @@ describe("« Insérer, puis une autre » [US-3650]", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(router.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the nodes alone, never the page, after each line of a chain and again as its dialog closes [US-5740]", async () => {
+    const client = serve({
+      [CREATE]: CREATED.map((name) => ({ example: name, status: 201 as const })),
+      [NODES]: "nodes_estimate",
+    });
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <GridReading>
+          <EstimateGrid
+            page="page-1"
+            nodes={estimate}
+            structure={STRUCTURE}
+            structureVersion={1}
+            reference={estimateReference()}
+            editable
+            tasksEditable
+            query={NO_QUERY}
+            filters={{}}
+            preferences={undefined}
+          />
+        </GridReading>
+      </NextIntlClientProvider>,
+    );
+    const readings = () => client.calls.filter((call) => call.route === NODES).length;
+    const dialog = await openDialog(TASK);
+    for (const line of [1, 2]) {
+      await pickExpense(dialog);
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Insérer, puis une autre" }),
+      );
+      await waitFor(() => {
+        expect(readings()).toBe(line);
+      });
+      await waitFor(() => {
+        expect(within(dialog).getByRole("button", { name: "Insérer" })).not.toHaveAttribute(
+          "aria-busy",
+          "true",
+        );
+      });
+    }
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(readings()).toBe(3);
+    });
+    expect(client.calls.map((call) => call.route)).toEqual([CREATE, NODES, CREATE, NODES, NODES]);
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it("closes on a refusal, told above the grid, the lines before it staying created and the focus following the last of them [US-3650]", async () => {

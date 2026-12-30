@@ -43,6 +43,8 @@ import { useEffect } from "react";
 
 import { onWritesHeld, writesHeld } from "@/navigation/held-writes";
 
+import { refreshPage } from "./page-reading";
+
 /** The entry of the history the browser is on: its key where the Navigation API gives one. */
 function currentEntry(): string {
   const { navigation } = window as Partial<Pick<Window, "navigation">>;
@@ -87,7 +89,7 @@ export function useReadOnReturn(): void {
     const readAnew = () => {
       waiting();
       waiting = onceNoneHeld(() => {
-        router.refresh();
+        refreshPage(router, "returned");
       });
     };
     const decide = () => {

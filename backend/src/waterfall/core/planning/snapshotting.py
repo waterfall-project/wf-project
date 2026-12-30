@@ -24,7 +24,7 @@ from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.tree import links_of, tracking_of
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Mapping
 
     from sqlalchemy.orm import Session
 
@@ -52,14 +52,10 @@ def _row(row: Base) -> dict[str, JsonValue]:
     }
 
 
-def taken(session: Session, project_id: UUID, node_ids: Collection[UUID]) -> Snapshot:
-    """Give the rows of the nodes named, their facets, links and inscriptions, as they are.
-
-    Each node present, in the order named; one absent is left out.
-    """
-    if not node_ids:
-        return ()
-    session.flush()
+def _stored(
+    session: Session, project_id: UUID, node_ids: Collection[UUID]
+) -> tuple[dict[UUID, Node], dict[UUID, Task]]:
+    """Read the nodes named present and their facet task, as they are stored."""
     nodes = {
         node.id: node
         for node in session.scalars(
@@ -76,6 +72,25 @@ def taken(session: Session, project_id: UUID, node_ids: Collection[UUID]) -> Sna
             .execution_options(populate_existing=True)
         )
     }
+    return nodes, tasks
+
+
+def taken(
+    session: Session,
+    project_id: UUID,
+    node_ids: Collection[UUID],
+    objects: tuple[Mapping[UUID, Node], Mapping[UUID, Task]] | None = None,
+) -> Snapshot:
+    """Give the rows of the nodes named, their facets, links and inscriptions, as they are.
+
+    Each node present, in the order named; one absent is left out. ``objects`` those of the
+    nodes named and of their facet task, which a write read under the lock of their structure and
+    has not changed since: they are not read again (US-5770).
+    """
+    if not node_ids:
+        return ()
+    session.flush()
+    nodes, tasks = _stored(session, project_id, node_ids) if objects is None else objects
     links = links_of(session, project_id, nodes)
     tracking = tracking_of(session, project_id, {node.lineage_id for node in nodes.values()})
     kept: dict[UUID, FacetState] = {}

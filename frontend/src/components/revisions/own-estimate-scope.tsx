@@ -18,6 +18,7 @@
 import type { ReactNode } from "react";
 
 import type { ListedStructure } from "@/components/context/structure";
+import type { UpdatedFirstReading } from "@/components/grid/whole-readings";
 
 import { OwnEstimateEntry } from "./own-estimate-entry";
 import { isStructureLate } from "./structure-late-note";
@@ -29,6 +30,31 @@ type Commands = ReadonlySet<string>;
 export interface OwnEstimateAddress {
   readonly projectId: string;
   readonly revisionId: string;
+}
+
+/**
+ * Whether an amendment in arrears is updated at its opening, and before its contractualisation: it
+ * lists its update available.
+ */
+function isAmendmentUpdated(structure: ListedStructure, commands: Commands): boolean {
+  return structure.kind === "amendment" && isStructureLate(structure) && commands.has("rebase");
+}
+
+/**
+ * Why a gesture of the grid reads the page anew, if the structure read is updated before it is
+ * written — an own estimate in arrears, before its first entry, an amendment in arrears, at its
+ * opening —: the update changes what the screen says of the structure (US-5740). An amendment is
+ * told apart from an own estimate (`whole-readings.ts`).
+ */
+export function updatedFirstReading(
+  structure: ListedStructure,
+  commands: Commands,
+  gated: Commands,
+): UpdatedFirstReading | undefined {
+  if (gated.size === 0 && !isAmendmentUpdated(structure, commands)) {
+    return undefined;
+  }
+  return structure.kind === "amendment" ? "amendmentInArrears" : "updatedFirst";
 }
 
 /**
@@ -77,7 +103,7 @@ export function OwnEstimateScope({
       }}
       late={gated.size > 0}
       recompose={commands.has("recompose")}
-      update={amendment && isStructureLate(structure) && commands.has("rebase")}
+      update={isAmendmentUpdated(structure, commands)}
       version={version}
       head={head}
     >

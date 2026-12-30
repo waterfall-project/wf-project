@@ -29,6 +29,8 @@
  */
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { notFound } from "next/navigation";
 
 import type { components } from "@/api/generated/schema";
@@ -62,7 +64,6 @@ import {
   type LineField,
   type NodeField,
   type NodeFields,
-  nodeFieldNames,
   type NodeFilters,
   type NodeKind,
   type NodeRow,
@@ -88,6 +89,7 @@ import {
 import { type BreakdownItem, breakdownItems } from "@/components/grid/planning-attachment";
 import { type GridQuery, readGridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
+import { askStructureNodes, nodesQuery } from "@/components/grid/structure-nodes";
 import {
   type PageSearchParams,
   pageSearch,
@@ -201,6 +203,11 @@ export interface GridReading<N extends NodeField, T extends TaskField, L extends
  * grid reads them and the totals of the answer, its settings. The answer whole stays here.
  */
 export interface GridScreen<Row> {
+  /**
+   * What tells this reading of the page from any other: the reading of the nodes alone that follows
+   * a gesture belongs to the page it was asked over, and to no other (`grid-reading.tsx`, US-5740).
+   */
+  readonly id: string;
   readonly reading: ProjectReading;
   /** The label of the structure read. */
   readonly label: string;
@@ -379,24 +386,16 @@ async function readStructureNodes<N extends NodeField, T extends TaskField, L ex
   });
   // Compared on the main structure alone, which a base is a revision of.
   const base = read.kind === "main" ? context.base : undefined;
-  const asks = (filters: NodeFilters) => ({
-    fields: nodeFieldNames(fields),
-    ...(sort === undefined ? {} : { sort_by: sort.column, sort_order: sort.order }),
-    ...filters,
-  });
   const listNodes = (filters: NodeFilters) =>
     base === undefined
-      ? client.GET(
-          "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes",
-          { params: { path: structure, query: asks(filters) } },
-        )
+      ? askStructureNodes(client, structure, fields, sort, filters)
       : client.GET("/projects/{project_id}/revisions/comparison", {
           params: {
             path: { project_id: revision.projectId },
             query: {
               from_revision_id: base,
               to_revision_id: revision.revisionId,
-              ...asks(filters),
+              ...nodesQuery(fields, sort, filters),
               ...(exposesDifferences ? { include_differences: true } : {}),
             },
           },
@@ -578,6 +577,7 @@ export async function readGridScreen<N extends NodeField, T extends TaskField, L
   const { origin: filter, ...nodes } = structure;
   const origin = grid.byOrigin === true ? { risks: risks ?? [], filter } : undefined;
   return {
+    id: randomUUID(),
     reading,
     ...nodes,
     base: baseChoices(at, nodes.kind, reading),

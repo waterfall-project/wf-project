@@ -24,6 +24,7 @@ import {
 } from "./columns";
 import { type RunEnd } from "./folded-runs";
 import { configColumn, type GridTable } from "./grid-table";
+import { refreshPage } from "./page-reading";
 import { pinningOf } from "./pinning";
 import type { ComparedTotals } from "./totals-row";
 import type { ComputedColumn } from "./computed-cell";
@@ -170,7 +171,7 @@ export function useComparedReread(comparing: boolean | undefined): (() => void) 
   const router = useRouter();
   return comparing === true
     ? () => {
-        router.refresh();
+        refreshPage(router, "compared");
       }
     : undefined;
 }

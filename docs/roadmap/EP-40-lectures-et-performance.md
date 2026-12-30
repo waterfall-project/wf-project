@@ -114,7 +114,9 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   l'auteur désignera (décision de l'auteur du 2026-12-29) ;
 - #7711, la garde des calendriers qui lit les rôles de chaque projet, #7712 et #7713, des lectures
   de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
-  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
+  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30) ;
+- ne plus relire le compte ni la devise avec les cartes du devis après un geste de structure,
+  option 2 de #7721 : reporté à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
 
 ## Exigences réalisées
 
@@ -411,7 +413,13 @@ les quarante-quatre fichiers, dont `components/grid/structure-gestures.tsx`.
   ou perdue (`useReadAnew`, US-2240) ; le retour par l'historique (`return-reading.ts`) ; une
   grille qui se vide ou qui reçoit sa première ligne — l'offre de l'ébauche tient aux commandes de
   la révision — ; un devis propre en retard ; le volet de détail et les autres écrans, hors de
-  l'US. Un geste qui ne déclare rien prend la relecture entière, et une action serveur l'écrit au
+  l'US. S'y ajoutent cinq cas relevés par US-5740/L2 (#7727, décision de l'auteur du 2026-12-30) :
+  les sous-menus « Chronologies » et « Sous-projet » d'une cellule — le premier peut créer une
+  chronologie, que la page liste — ; annuler ou rétablir la date de début ou le libellé d'une
+  structure, que la page montre hors de la grille ; annuler ou rétablir une saisie de risque, dont
+  la réponse ne donne pas la version de la structure ; annuler ou rétablir un changement sur des
+  nœuds que la grille n'a pas montrés, `UndoResult` ne nommant pas la structure écrite ; la
+  structure d'un avenant mise à jour avant de s'écrire. Un geste qui ne déclare rien prend la relecture entière, et une action serveur l'écrit au
   journal du serveur du front (`console.warn`, comme `api/client.ts`) ; l'utilisateur n'en voit
   rien.
 - *La file des gestes.* Un geste demandé pendant qu'une écriture ou une relecture court n'est plus
@@ -1758,7 +1766,7 @@ vingt-cinq utilisateurs.
 
 ## US-5740 — Un geste dans une grille ne relit que la grille
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `createNode`, `deleteNode`, `moveNodes`, `listNodes`
 - **issue** : #7576
@@ -1772,14 +1780,21 @@ tableur.
 - propre à l'US : après une insertion, une désindentation, un déplacement, une suppression, un
   collage, une annulation ou un rétablissement, le front n'adresse à l'API que l'écriture et, au
   plus, la lecture des nœuds de la structure — ni les révisions, ni les risques, ni le projet, ni
-  le compte.
+  le compte. Là où l'écran les montre, il relit aussi ce que le geste change hors de la grille : au
+  devis, les cartes — indicateurs, taux manquants, et avec eux le compte et la devise — ; sur la
+  grille d'un avenant, son montant (#7721, décision de l'auteur du 2026-12-30). Ces gestes ne sont
+  mesurés qu'au planning de la structure principale.
 - propre à l'US : les cas où la page se relit encore entière sont une liste fermée, que la
   conception arrête ; un geste hors de cette liste que la grille ne sait pas relire seule garde la
   relecture entière et s'écrit au journal du front — l'utilisateur n'en voit rien.
 - propre à l'US (#7704, décision de l'auteur du 2026-12-30) : l'indentation suit la règle des
-  autres gestes de structure — l'écriture et, au plus, la lecture des nœuds —, l'affichage immédiat
+  autres gestes de structure — l'écriture et, au plus, la lecture des nœuds, les cartes du devis et
+  le montant d'un avenant relus comme pour eux (#7721) —, l'affichage immédiat
   des lignes que la réponse rend étant gardé ; la mesure de départ la montre suivie, aujourd'hui,
   de la relecture de la page entière.
+- propre à l'US (#7719, décision de l'auteur du 2026-12-30) : « Abandonner l'avenant » envoie la
+  version que la grille a atteinte après une saisie, un collage ou une description, et un test
+  saisit une cellule puis abandonne sans 412.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une
@@ -1802,6 +1817,69 @@ reprise qui suit US-5380 (recommandation retenue par délégation de l'auteur, 2
 Tri, filtre et recherche font 0,6 à 1,2 s sur le témoin, en douze à treize requêtes : sous les
 2 s que le tableau 15 donne à une grille comparée, d'où le critère conditionnel (recommandation
 retenue par délégation de l'auteur, 2026-12-27).
+
+**US-5740/L1, les gestes de structure.** L'insertion, l'indentation, la désindentation, le
+déplacement et la suppression, au planning et au devis, envoient l'écriture puis la lecture des
+nœuds, par la requête même de la page (`readPlanningNodes`, `readEstimateNodes`) ; le porteur de
+lecture (`grid-reading.tsx`) en donne les lignes à la grille et les totaux au sous-titre. La page se
+relit encore entière : grille comparée ; structure mise à jour avant de s'écrire (devis propre ou
+avenant en retard) ; grille qui se vide ou reçoit sa première ligne ; lecture des nœuds refusée ou
+perdue ; refus qui dit la lecture périmée ; geste perdu une fois parti ; sous-menus « Chronologies »
+et « Sous-projet ». La liste fermée et le journal d'un geste hors liste sont à L2.
+
+Au devis, un geste redemande en plus les cartes des indicateurs, une fois les lignes montrées, comme
+après une saisie (US-3920) : elles changent avec lui et la page ne les apporte plus. Leur lecture
+porte les indicateurs, les taux manquants, le compte et les réglages du référentiel (la devise). Sur
+la grille d'un avenant, au devis comme au planning, chaque écriture acceptée fait aussi relire son
+montant par la liste des structures (`readAmendmentAmount`, US-4940), demandé pendant que les
+nœuds se lisent et servi après eux (#7722) ; cette lecture partait déjà avant le lot, à côté de la relecture de la page. Ces lectures
+allaient au-delà de la lettre du premier critère, réécrit depuis pour les admettre (#7721, décision
+de l'auteur du 2026-12-30). La mesure ne joue ces gestes
+qu'au planning de la structure principale : au devis et sur un avenant, ni requêtes ni durée ne sont
+mesurées.
+
+Mesure (`make measure MEASURE_SET=standard MEASURE_USERS=1`, DA.2511-c01, un utilisateur, cinq
+passes, 2026-12-30), avant au commit `1301a9ab4`, après au commit `05fda9696` ; durées en ms, la
+médiane puis la pire passe :
+
+| Geste | Requêtes avant | Requêtes après | Durée avant | Durée après |
+|---|---|---|---|---|
+| insertion | 13 | 2 | 331 (781) | 310 (525) |
+| indentation | 13 | 2 | 377 (600) | 292 (511) |
+| désindentation | 13 | 2 | 337 (495) | 271 (487) |
+| suppression | 13 | 2 | 334 (819) | 268 (458) |
+
+La lecture passe de 106 à 108 ms à 44 à 49 ms, les octets reçus de 108 à 35 ko ; l'écriture ne
+change pas (129 à 152 ms avant, 137 à 158 après). Les 700 ms sont tenues à la médiane, et l'étaient
+avant le lot : le gain de durée, 20 à 84 ms, est petit devant l'écart entre les passes.
+
+**US-5740/L2, le collage, l'annulation et la liste fermée.** Un collage qui crée, une annulation et
+un rétablissement envoient l'écriture puis la lecture des nœuds, au planning et au devis ; la grille
+reste occupée jusqu'à ce que les nœuds soient montrés. Au devis et sur un avenant, les cartes et le
+montant se relisent comme après les gestes de L1 (#7721, décision de l'auteur du 2026-12-30). Les
+cartes d'un devis se lisent une fois : les lignes qu'une réponse rend sont montrées après que la
+lecture des nœuds est demandée, qui les demande à sa fin.
+
+La liste fermée est déclarée dans `whole-readings.ts` : grille comparée ; lecture périmée ou geste
+perdu ; lecture des nœuds refusée ou perdue ; retour par l'historique ; grille qui se vide ou reçoit
+sa première ligne ; devis propre en retard, mis à jour avant de s'écrire ; autres écrans. Hors de la
+liste, la page se relit entière et l'action serveur `noteUnlistedReading` l'écrit au journal du
+serveur du front. Le code gardait là cinq cas que la conception ne nommait pas, entrés depuis dans la liste (#7727,
+décision de l'auteur du 2026-12-30 ; US-5740/L3 les retire du journal) :
+les sous-menus « Chronologies » et « Sous-projet » ; l'annulation de la date de début ou du libellé
+d'une structure ; celle d'une saisie de risque, dont la réponse ne donne pas de version de
+structure ; celle de nœuds que la grille n'a pas montrés (une ligne masquée par un filtre, ou d'une
+autre structure), l'historique étant celui de la révision et la réponse (`UndoResult`) ne nommant
+pas la structure écrite ; et l'avenant en retard, mis à jour avant de s'écrire. La ligne qu'un
+différentiel retire, lue sous l'identifiant du nœud de la structure principale, n'est pas un nœud
+montré de l'avenant.
+
+#7719 est reproduit contre le service, sur le code d'avant le lot : une cellule du planning d'un
+avenant saisie, puis « Abandonner l'avenant », et le service refuse en 412 (`STALE_LOCK_VERSION`).
+L'écran tient désormais la version que chaque écriture de la grille atteint (`reached-version.tsx`),
+et l'abandon l'envoie ; le même parcours passe (`e2e/amendment-service.spec.ts`). Le décompte du
+sous-titre, le jalon, le Gantt, annuler et rétablir sont tenus juste après les gestes par
+`e2e/grid-reread-service.spec.ts`.
 
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.
@@ -1839,6 +1917,10 @@ mois comme au premier.
   Compose de production, choix d'US-2230 (EP-26), ne change pas.
 - propre à l'US : sur le projet des cibles, l'ouverture du planning et celle du devis tiennent
   une seconde à la médiane, contre 0,9 à 1,6 s.
+- propre à l'US (#7724, décision de l'auteur du 2026-12-30) : le temps de `listSubprojects` — 91 ms
+  dans l'API à un utilisateur, 1 853 ms à vingt-cinq — est profilé ; si la garde de suppression en
+  est la cause, la base ne rend que les sous-projets portés, sans ramener les lignes de devis de
+  toutes les révisions, et un test tient le compte de lignes lues quand les révisions doublent.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
 
 **Notes de réalisation.** Dans une lecture de page, treize à quatorze requêtes partent ensemble
@@ -2057,7 +2139,7 @@ clés étrangères vers les tables partitionnées (US-5780).
 
 ## US-5770 — Une cellule saisie qui ne change ni date ni montant ne lit que ce que sa réponse rend
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `updateTaskFacet`
 - **issue** : #7585
@@ -2090,6 +2172,115 @@ verrou optimiste, l'entrée d'historique — fait 9 ms à l'essai, en quatre ins
 rend pas la réponse du contrat, qui demande la structure lue, et n'est donc pas la cible
 (recommandation retenue par délégation de l'auteur, 2026-12-27). Le reste des 0,26 à 0,62 s d'un
 libellé est le coût fixe d'une requête (US-5750) et l'action serveur du front (25 à 90 ms).
+
+*Réalisé le 2026-12-30.* **Le compte : 31 instructions au lieu de 47** pour un libellé ou une
+description de DA.2511-c01, dans le noyau et sans l'entrée de l'historique, comme la mesure les
+joue — les 47 du 2026-12-27, retrouvées sans écart. Avec l'historique et la mise en forme de la
+réponse, l'écriture entière passe de 52 à 35, et la requête `updateTaskFacet`, lectures
+d'habilitation comprises, de 57 à 40. Les cinq champs ne suivent pas tout à fait le même chemin :
+les quatre de `updateTaskFacet` passent par `update_task_facet`, les inscriptions par
+`setNodeTracking`, et tous par `read_inert` et `Write.count`. Écriture entière sur DA.2511-c01 :
+lot ou poste retiré, de 46 à 30 et de 46 à 32 ; inscriptions retirées, de 45 à 36.
+
+Un libellé, requête entière, avant puis après :
+
+| Ce que les instructions servent | Avant | Après |
+|---|---|---|
+| l'habilitation, avant la route : maintenance, compte (2), droits, qualité sur le projet (US-5750) | 5 | 5 |
+| les verrous et les refus : natures partagées, structure (404), révision `FOR SHARE`, tâche de fond, devis propre à jour, pile de l'historique, structure `FOR UPDATE` | 7 | 7 |
+| la structure lue sous le verrou : le nœud écrit en objets, le reste en lignes, les provisions (2), les liens, les conflits | 6 | 6 |
+| le jugement de la saisie : calendrier par défaut (3), unités de durée, calendrier de la tâche (4) | 8 | 0 |
+| l'historique : l'état avant (nœud, tâche, liens, inscriptions) | 4 | 2 |
+| l'écriture : nœud, tâche, compteur de la structure, date des structures qu'elle périme | 4 | 4 |
+| la réponse : calendriers de la tâche et de ses ancêtres | 7 | 5 |
+| la réponse : conflits relus, inscriptions, éléments de l'OTP (2), montants des lignes | 5 | 4 |
+| l'historique : l'état après (nœud, tâche, liens, inscriptions) | 4 | 4 |
+| la réponse : avancement physique des récapitulatives | 3 | 0 |
+| l'historique : l'entrée (annulées effacées, rang, insertion) | 3 | 3 |
+| la réponse : la structure relue pour savoir si elle est une branche | 1 | 0 |
+
+Ce qui est retiré, et ce qui tient la garantie sans lui :
+
+- *le jugement, 8.* Le calendrier et les unités jugent le mode, la durée et les dates envoyés ; une
+  saisie inerte n'en envoie aucun, et laisse le temps de la tâche tel quel (`judge_inert_cell`).
+  Le rattachement se juge toujours, sous ses verrous ; la durée et le collage gardent `judge_cell` ;
+- *l'état avant du nœud et de la tâche, 2.* Lus en objets sous le verrou de la structure, dans la
+  même transaction, et inchangés depuis : l'historique prend ces objets. L'état après reste relu
+  en entier : c'est la seule lecture de ce que la base a gardé. Les inscriptions restent lues avant
+  et après, car la suppression d'un axe en retire sans le verrou de la structure ;
+- *les conflits, 1.* Lus une fois sous ce même verrou, que prend tout ce qui en écrit ; le chemin
+  court n'écrit aucun lien et ne déplace aucune date ;
+- *l'avancement physique, 3.* Les montants qu'il pèse se somment des lignes déjà lues pour les
+  totaux, provisions retirées. Un test compare les deux sommes ;
+- *la branche, 1.* L'écriture sait par son verrou que la structure est la principale, qui n'est
+  jamais une branche (`NodesWritten.of_main`). Une branche se relit comme avant ;
+- *le calendrier par défaut, 2.* Une instruction au lieu de trois (`read_default_calendar`) : ni le
+  compte des calendriers ni leurs rôles actifs ne servaient. Le chemin court seul la prend : les
+  autres écritures et les lectures du planning gardent `default_calendar`, ses trois instructions
+  étant comptées par le test exact de la liste des risques (US-5750). Elles y gagneraient deux
+  instructions à valeur égale, ce qui reste à trancher.
+
+Les inscriptions ne se lisent plus que pour les tâches rendues, et les éléments de l'OTP que si l'une
+d'elles en porte un. Quand l'écriture a jugé un rattachement, la réponse prend leurs libellés à cette
+lecture, éléments marqués supprimés compris, au lieu de les relire (deux instructions) : tout
+élément qu'une tâche porte alors était validé avant le verrou de la structure, ou fait partie de ceux
+que le jugement partage (`FOR SHARE`). Un élément non partagé renommé entre le jugement et la réponse
+se rend sous le libellé lu au jugement ; la seconde lecture ne le verrouillait pas non plus.
+
+**Les autres champs inertes**, sur le témoin, de l'écriture entière au corps de la réponse, historique
+compris, les instructions relevées à leur émission. Les lectures communes avec le libellé sont celles
+du premier tableau ; ne figure ici que l'écart.
+
+| Écriture | Compte | L'écart au libellé (31), et ce qu'il sert |
+|---|---|---|
+| un poste posé sur une feuille | 37 | +2 : les éléments nommés partagés (`FOR SHARE` des lots, des postes), le refus d'un retrait concurrent ; +2 : les éléments de l'OTP lus (lots, postes), le jugement du rattachement puis les libellés de la réponse ; +2 : le rôle et son calendrier, que porte une ligne de cette feuille-là (le calendrier rendu de la tâche, sans lien avec le rattachement) |
+| un lot posé sur une récapitulative | 34 | +2 partage et +2 lecture, comme le poste ; −1 : aucune lecture des rôles de lignes pour cette tâche |
+| un lot retiré (`task.work_package_id` au test) | 30 | un retrait ne juge ni ne lit aucun élément ; −1 : la même lecture des rôles de lignes |
+| des inscriptions retirées | 34 | +5, le remplacement des inscriptions : point de sauvegarde ouvert et libéré (2), verrou du lignage, inscriptions tenues relues sous lui, suppression ; −1 : pas d'écriture de la tâche (`UPDATE task`) ; −1 : aucune lecture des rôles de lignes |
+
+Le poste était compté 41 au premier rendu du lot : deux de ces instructions étaient la lecture que le
+test fait pour choisir le poste à saisir, et deux la relecture retirée. Le test lit désormais la valeur
+saisie avant d'écouter, et compte l'écriture entière.
+
+`updateEstimateLine` sur un champ inerte d'une ligne (libellé, délai de paiement, sous-projet) suit
+le même chemin court modifié : sa réponse est comparée à celle du chemin entier et son entrée
+d'historique annulée par `test_inert_writes.py`
+(`test_the_short_path_gives_back_what_the_whole_path_does` et
+`test_a_write_on_the_short_path_is_undone_as_any`), et ses instructions sont tenues à 61, 61 et 57
+par `test_inert_statements.py`.
+
+Le compte est tenu par `test_inert_statements.py` : exact pour chacun des cinq champs d'une tâche et des trois d'une ligne sur le témoin
+(31 pour un libellé, historique et mise en forme compris, sa feuille ne portant ni rôle ni élément
+de l'OTP ; 34 pour un lot posé sur une récapitulative, l'unique lot
+du témoin d'abord retiré de la sienne), et le même de 2 à 38 tâches et d'une à quatre révisions. Il
+suit en revanche le nombre de calendriers distincts que nomment les lignes de la tâche et de ses ancêtres, lus un à un
+(`weeks_of`). La réponse d'un libellé saisi sur chacune des 352 tâches de DA.2511-c01 est identique
+avant et après.
+
+**Les mesures**, sur DA.2511-c01 du profil standard restauré (archive `standard-0.4.0`), le
+2026-12-30, poste de 32 cœurs. Rien n'est versionné : la mesure qui fait foi est la remesure
+d'US-5380/L2.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| le noyau, `make measure-core MEASURE_SET=standard ONLY=write RUNS=15`, `write a label`, poste pris seul : médiane (pire) | 31 ms (90), `33753a6dc` | 28 ms (87), `ef89e857c` |
+| le noyau, les deux codes alternés sur la même base, trois paires de quarante saisies, poste partagé : médianes | 42, 44 et 38 ms | 35, 29 et 28 ms |
+| l'utilisateur, `make measure MEASURE_SET=standard MEASURE_USERS=1`, `planning.label`, cinq saisies, poste pris seul : médiane (pire) | 117 ms (143), mesure de départ du 2026-12-29 | 107 ms (159) |
+
+- **La cible de 250 ms pour l'utilisateur est tenue à un utilisateur** : 107 ms. Elle l'était déjà
+  avant le lot (117 ms) ; les 0,26 à 0,62 s de l'investigation n'ont pas été retrouvées. La réponse
+  réduite d'une saisie inerte n'a donc pas à être cadrée sur ce chiffre ; US-5380 le confirme ou non.
+- L'écart est petit et reste sous la dispersion des passages, dans le noyau (62 et 64 ms) comme
+  pour l'utilisateur (32 et 65 ms) : seul le compte d'instructions est un gain établi. La
+  mesure de départ, prise un autre jour, donnait 45 ms dans le noyau.
+- La p95 à vingt-cinq utilisateurs n'a pas été remesurée (430 ms au départ, pour un double de 500).
+- Une durée, dont le chemin ne change pas, fait 206 puis 240 ms dans le noyau et 250 puis 296 ms
+  pour l'utilisateur, sous la dispersion (130 et 99 ms, 224 et 301 ms). Les deux codes alternés sur
+  un poste chargé, elle est tantôt plus lente, tantôt plus rapide (quatre paires : 292/336, 422/456,
+  461/432, 429/361 ms) : aucun ralentissement n'est établi.
+- Ces mesures portent sur `ef89e857c`. La suite du lot n'a rien changé aux instructions d'une saisie
+  inerte ; elle a rendu à la durée les quatre instructions que ce commit lui retirait par le
+  calendrier par défaut (70, comme avant le lot).
 
 **Hors périmètre.** Une saisie qui change une date ou un montant (US-5760). La saisie d'une
 cellule du devis, qui relit quatre à cinq lectures après son écriture : non mesurée par

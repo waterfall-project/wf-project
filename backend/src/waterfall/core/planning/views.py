@@ -20,8 +20,8 @@ writes them as the contract does.
 
 A reading that writes nothing — ``listNodes`` — gives the same values without the views: a record
 by node, flat (``TaskRecord``, ``FacetRecord``), whose body the API writes; a view is made a record
-(``record_of``) for what a write gives back, written alike (US-2220, EP-26, "La lecture d'une
-structure").
+(``record_of``, ``records.py``) for what a write gives back, written alike (US-2220, EP-26, "La
+lecture d'une structure").
 """
 
 from dataclasses import dataclass
@@ -49,8 +49,15 @@ if TYPE_CHECKING:
     from waterfall.core.planning.interface.facets import FacetColumns, FacetRead, Tally
     from waterfall.core.planning.interface.physical_progress import PhysicalShare
     from waterfall.core.planning.tables import Node, Task
-    from waterfall.core.planning.tree import LinkColumns, NodeColumns, TaskColumns, Tree
+    from waterfall.core.planning.tree import (
+        Conflict,
+        LinkColumns,
+        NodeColumns,
+        TaskColumns,
+        Tree,
+    )
     from waterfall.core.planning.writing import Place
+    from waterfall.core.projects.interface import WorkBreakdownItem
 
 MANUAL = "manual"
 NOT_STARTED = "not_started"
@@ -233,68 +240,6 @@ class FacetRecord(NamedTuple):
 
 # A node as a reading that writes nothing returns it: a task, or a node of another kind.
 type NodeRecord = TaskRecord | FacetRecord
-
-
-def record_of(view: NodeView) -> NodeRecord:
-    """Make a node as it is read, whole, a record: what a write gives back is written alike."""
-    task = view.task
-    if task is None:
-        return FacetRecord(
-            view.node_id,
-            view.lineage_id,
-            view.kind,
-            view.parent_id,
-            view.position,
-            view.row_number,
-            view.level,
-            view.origin_risk_id,
-            view.lock_version,
-            view.predecessors,
-            view.computed_fields,
-            view.editable_fields,
-            view.facet,
-        )
-    return TaskRecord(
-        node_id=view.node_id,
-        lineage_id=view.lineage_id,
-        parent_id=view.parent_id,
-        position=view.position,
-        row_number=view.row_number,
-        level=view.level,
-        origin_risk_id=view.origin_risk_id,
-        lock_version=view.lock_version,
-        predecessors=view.predecessors,
-        computed_fields=view.computed_fields,
-        editable_fields=view.editable_fields,
-        label=task.label,
-        description=task.description,
-        scheduling_mode=task.scheduling_mode,
-        duration_value=task.duration_value,
-        duration_unit=task.duration_unit,
-        start_date=task.start.day,
-        start_hours=task.start.hours,
-        finish_date=task.finish.day,
-        finish_hours=task.finish.hours,
-        progress=task.progress,
-        started_on=task.started_on,
-        completed_on=task.completed_on,
-        finish_overdue=task.finish_overdue,
-        awaiting_own_lines=task.awaiting_own_lines,
-        is_summary=task.is_summary,
-        is_milestone=task.is_milestone,
-        calendar_id=task.calendar_id,
-        calendar_hours=task.calendar_hours,
-        total_float=task.total_float,
-        is_critical=task.is_critical,
-        link_conflicts=task.link_conflicts,
-        tracking=task.tracking,
-        order_item_id=task.order_item_id,
-        work_package_id=task.work_package_id,
-        work_breakdown_label=task.work_breakdown_label,
-        external_id=task.external_id,
-        amounts=task.amounts,
-        physical_progress=task.physical_progress,
-    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -509,14 +454,18 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
         self._incoming: dict[UUID, list[LinkColumns]] = {}
         for link in links:
             self._incoming.setdefault(link.successor_id, []).append(link)
-        self._named = self._conflicts_named(session, links)
-        lineages = {tree.nodes[node_id].lineage_id for node_id in tree.tasks}
+        self._session, self._project_id = session, project_id
+        self._named = self._conflicts_named(links)
+        told = self._told()
+        lineages = {tree.nodes[node_id].lineage_id for node_id in told}
         self.tracking = tracking_of(session, project_id, lineages)
         # The label of a work package or an order item borne, one marked deleted included, which
         # a marked revision still shows (WF-PLA-0170).
-        borne = any(task.work_package_id or task.order_item_id for task in tree.tasks.values())
-        self.items = work_breakdown_items(session, project_id) if borne else {}
-        self._session, self._project_id = session, project_id
+        borne = any(
+            tree.tasks[node_id].work_package_id or tree.tasks[node_id].order_item_id
+            for node_id in told
+        )
+        self.items: Mapping[UUID, WorkBreakdownItem] = self._work_breakdown() if borne else {}
         # The figures of each node of another kind, read once by the hooks of its facet; the
         # facets as read, asked for the nodes a reading returns (``prefetch``).
         self.figures: dict[UUID, Amounts] = {}
@@ -562,8 +511,24 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
             total += self.figures.get(each, Amounts())
         return total
 
+    def _told(self) -> Collection[UUID]:
+        """Give the tasks whose inscriptions and element of the work breakdown it reads: all."""
+        return self.tree.tasks
+
+    def _work_breakdown(self) -> Mapping[UUID, WorkBreakdownItem]:
+        """Read the work packages and the order items of the project."""
+        return work_breakdown_items(self._session, self._project_id)
+
+    def _stored_conflicts(self) -> frozenset[Conflict]:
+        """Read the links in conflict of the structure."""
+        return read_conflicts(self._session, self._project_id, self.place.structure_id)
+
     def _tallies(self) -> Mapping[UUID, Tally] | None:
         """Give what the reading counted already under each task, none if it counted nothing."""
+        return None
+
+    def earnable(self) -> Mapping[UUID, Decimal] | None:
+        """Give the budgeted amounts each task bears, none for a reading that has them read."""
         return None
 
     def progress(self, node_ids: Collection[UUID]) -> None:
@@ -582,7 +547,7 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
             each: ProgressTask(tree.nodes[each].parent_id, self.states[each].progress == COMPLETED)
             for each in tree.tasks
         }
-        summaries = SummariesAsked(self.place, asked, tasks, self._tallies())
+        summaries = SummariesAsked(self.place, asked, tasks, self._tallies(), self.earnable())
         self._shares.update(physical_progress_of(self._session, summaries))
         self._asked |= asked
 
@@ -657,9 +622,7 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
             )
         )
 
-    def _conflicts_named(
-        self, session: Session, links: Sequence[LinkColumns]
-    ) -> dict[UUID, list[ConflictView]]:
+    def _conflicts_named(self, links: Sequence[LinkColumns]) -> dict[UUID, list[ConflictView]]:
         """Read the conflicts of the structure, built once by each task they name (#3984).
 
         Those of the links read, which name a task of the tree: a reading leaves out a link whose
@@ -667,8 +630,7 @@ class Reading[N: NodeColumns = Node, T: TaskColumns = Task]:
         """
         typed = {(link.predecessor_id, link.successor_id): link.link_type for link in links}
         named: dict[UUID, list[ConflictView]] = {}
-        place = self.place
-        for each in read_conflicts(session, place.project_id, place.structure_id):
+        for each in self._stored_conflicts():
             link_type = typed.get((each.predecessor_id, each.successor_id))
             if link_type is None or each.manual_node_id not in self.tree.tasks:
                 continue

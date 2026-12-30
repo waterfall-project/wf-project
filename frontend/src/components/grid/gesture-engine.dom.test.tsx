@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { type KeyboardEvent, useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { noteUnlistedReading } from "@/api/actions/readings";
 import type { Outcome } from "@/api/problem";
 import { forgetMessages } from "@/components/notices/message-history";
 import {
@@ -29,6 +30,8 @@ import type { RowCommands } from "./undo-commands";
 // tests unchanged (`structure-gestures.dom.test.tsx` and its neighbours).
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
+// The note of a page read whole out of the closed list, which goes to the log of the server.
+vi.mock("@/api/actions/readings", () => ({ noteUnlistedReading: vi.fn(() => Promise.resolve()) }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => router,
@@ -91,6 +94,8 @@ interface Options {
   readonly chained?: boolean;
   /** Told the rows a gesture was asked on. */
   readonly acted?: (rows: readonly BreakdownRow[]) => void;
+  /** The adapter says nothing of what its writes have read anew. */
+  readonly undeclared?: boolean;
   /** Told when an answer closes the dialogs of the adapter's own. */
   readonly dismissed?: () => void;
 }
@@ -116,6 +121,7 @@ function typedLevels(
   });
   return {
     target: "breakdown",
+    ...(options.undeclared === true ? {} : { rereads: "otherScreen" as const }),
     rowOf: (row) => row,
     ...(options.stale === undefined
       ? {}
@@ -289,6 +295,7 @@ const done = (): Promise<Outcome<WorkBreakdown>> => Promise.resolve({ kind: "don
 
 afterEach(() => {
   router.refresh.mockClear();
+  vi.mocked(noteUnlistedReading).mockClear();
   given.commands = undefined;
   forgetMessages();
 });
@@ -321,6 +328,27 @@ describe("the engine of the gestures", () => {
     expect(items[1]).toHaveTextContent("Descendre");
     expect(items[2]).toHaveTextContent("Supprimer");
     expect(items[0]).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("reads the page whole after a write that says nothing of what it reads anew, notes it in the log of the server, and shows the user nothing of it [US-5740]", async () => {
+    show(vi.fn(done), SECOND_ITEM, { undeclared: true });
+    const menu = await openMenu(SECOND_ITEM);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Monter" }));
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(noteUnlistedReading).toHaveBeenCalledExactlyOnceWith("undeclared", "/");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("notes nothing of a write whose adapter says its screen reads the page whole [US-5740]", async () => {
+    show(vi.fn(done));
+    const menu = await openMenu(SECOND_ITEM);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Monter" }));
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(noteUnlistedReading).not.toHaveBeenCalled();
   });
 
   it("writes a move by its adapter, says it done, carries the version answered and reads the grid anew [US-3700]", async () => {

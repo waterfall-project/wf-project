@@ -356,6 +356,7 @@ export function useOrgGestures(
     editable
       ? {
           target: TARGET,
+          rereads: "otherScreen",
           rowOf: (node) => node,
           // A refusal after a node moved: the screen is stale all the same.
           stale: () => written.current,

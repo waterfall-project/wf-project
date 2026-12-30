@@ -19,13 +19,13 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useMemo, useTransition } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import {
   applyPaste,
   previewPaste,
+  readEstimateNodes,
   readNodeTotals,
   updateEstimateLine,
   updateTaskFacet,
@@ -51,7 +51,9 @@ import {
   type EstimateReference,
   type EstimateWrites,
   type EstimateWritten,
+  withoutSubprojectIds,
 } from "./estimate";
+import { useGridReading, wholeReading } from "./grid-reading";
 import { nodeDependencies } from "./node-dependencies";
 import { OriginRisksProvider } from "./origin-mark";
 import {
@@ -70,11 +72,22 @@ import type { GridPreferences } from "./settings";
 import { employedBy } from "./structure-entry";
 import { useStructureGestures } from "./structure-gestures";
 import { LINES_FIRST } from "./structure-rules";
-import { useStructureVersion, waiting } from "./structure-version";
+import { useStructureVersion } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
+import type { UpdatedFirstReading } from "./whole-readings";
 
 /** What the grid of the estimate shows. */
 export interface EstimateGridProps {
+  /**
+   * The reading of the page the nodes come of (`GridScreen.id`), under `GridReading`: a gesture of
+   * structure then reads the nodes alone (US-5740); none, and it reads the page anew.
+   */
+  readonly page?: string | undefined;
+  /**
+   * Why the structure is updated before it is written (`updatedFirstReading`): a gesture then reads
+   * the page whole, whose commands and note the update changes.
+   */
+  readonly updatedFirst?: UpdatedFirstReading | undefined;
   /** The rows of the answer of `listNodes`, as the grid reads them, and its totals. */
   readonly nodes: NodeRows<EstimateNode>;
   /** The structure the rows belong to. */
@@ -139,10 +152,10 @@ interface Moved {
   readonly to: (version: number) => void;
   readonly whole: boolean;
   /**
-   * Read the page anew, for the rows a paste created, which take their place among the server's:
-   * only while the grid still shows the structure pasted in.
+   * Read the nodes anew, at the version a paste reached, for the rows it created, which take their
+   * place among the server's: only while the grid still shows the structure pasted in.
    */
-  readonly readAnew: () => void;
+  readonly readAnew: (reached: number) => void;
 }
 
 /**
@@ -198,9 +211,9 @@ function structurePaste(
         return outcome;
       }
       // The tasks and the lines the paste created are in the answer, but the rows they take their
-      // place among are the server's: the grid reads its page anew, as after any creation (#2559).
+      // place among are the server's: the grid reads its nodes anew, as after any creation (#2559).
       if (plan.created > 0) {
-        moved.readAnew();
+        moved.readAnew(outcome.data.structure_lock_version);
       }
       return {
         kind: "done",
@@ -263,7 +276,9 @@ function structureWrites(
 
 /** Render the grid of the estimate, its totals counting the tasks and the lines retained. */
 export function EstimateGrid({
-  nodes,
+  page,
+  updatedFirst,
+  nodes: pageNodes,
   structure,
   structureVersion,
   filters,
@@ -286,23 +301,39 @@ export function EstimateGrid({
   // The version of the structure moves with each write answered: the highest one told — writes
   // of different rows leave together, and an answer may come back after a later one —, or the
   // one read with the page when a new reading is more recent.
-  const router = useRouter();
-  // The reading anew that follows a paste which created rows: the grid is busy until it arrives, so
-  // that no gesture, no undo starts from the neighbours of before it.
-  const [reading, refresh] = useTransition();
-  const counted = useStructureVersion(structure.structure_id, structureVersion);
-  const account = waiting(counted, reading);
-  const { version, reach, shows } = account;
+  const account = useStructureVersion(structure.structure_id, structureVersion);
+  const { version, reach, shows, writing } = account;
+  // The sub-project of a line is chosen from the menu of its cell, among those of the project,
+  // where the estimate may be entered and the project lists its sub-projects.
+  const { subprojects } = reference;
+  // The nodes last read: with the page, or alone once a gesture was written — then without the
+  // identifiers of the sub-projects the page leaves out, where none is entered.
+  const { nodes, rereads } = useGridReading<EstimateNode>(
+    {
+      id: page,
+      structure,
+      version: structureVersion,
+      nodes: pageNodes,
+      whole: wholeReading(comparing, updatedFirst),
+    },
+    async () => {
+      const outcome = await readEstimateNodes(structure, { sort: query.sort, filters });
+      return outcome.kind !== "done" || subprojects !== undefined
+        ? outcome
+        : {
+            kind: "done",
+            data: { ...outcome.data, nodes: withoutSubprojectIds(outcome.data.nodes) },
+          };
+    },
+  );
   // Undo and redo ask the server's history, where the estimate may be entered.
-  const undo = useUndoRedo(structure, account, editable);
+  const undo = useUndoRedo(structure, account, editable, rereads);
+  const { read: readNodes } = rereads;
   // A reader for each reading: an answer names rows a new reading may have renumbered.
   const dependencies = useMemo(
     () => nodeDependencies(structure, nodes.items),
     [structure, nodes.items],
   );
-  // The sub-project of a line is chosen from the menu of its cell, among those of the project,
-  // where the estimate may be entered and the project lists its sub-projects.
-  const { subprojects } = reference;
   // A reading that asks nothing but its fields and its sort is the whole structure.
   const whole = Object.keys(filters).length === 0;
   const choices = useMemo<RowChoices<EstimateNode> | undefined>(
@@ -337,16 +368,16 @@ export function EstimateGrid({
     account,
     (written) => nodesWritten(written, ESTIMATE_FIELDS, whole),
     choices,
+    rereads,
   );
   const read = useMemo(() => {
     const told: Moved = {
       to: reach,
       whole,
-      readAnew: () => {
+      // Busy until they are shown, so that no gesture, no undo starts from those before.
+      readAnew: (reached) => {
         if (shows(structure.structure_id)) {
-          refresh(() => {
-            router.refresh();
-          });
+          writing(readNodes(reached));
         }
       },
     };
@@ -368,7 +399,8 @@ export function EstimateGrid({
     version,
     reach,
     shows,
-    router,
+    writing,
+    readNodes,
     filters,
     whole,
     inflation,

@@ -91,6 +91,7 @@ import {
 } from "./answers";
 import { useAskCards } from "./cards-reading";
 import type { CellEntry, GridConfig, RowsWritten } from "./columns";
+import { useNodesUnderWay } from "./grid-reading";
 
 /**
  * The server answered another row than the one written: an unexpected error of the service, told
@@ -427,6 +428,7 @@ export function useCellWrites<Row, Totals>(
   // How the cards of the screen are read anew, if it has some, and whether a write was done since
   // they were last asked — whatever the reading the answer was taken over: the service changed.
   const askCards = useAskCards();
+  const nodesUnderWay = useNodesUnderWay();
   const cardsDone = useRef(false);
   const rows = useMemo(
     () =>
@@ -508,14 +510,17 @@ export function useCellWrites<Row, Totals>(
   /**
    * Once every write answered, and one at least was done since they were last asked, ask the cards
    * of the screen to be read anew — whatever address the grid is at: the cards do not take the
-   * filters of the grid.
+   * filters of the grid —, unless the nodes are being read alone, for a paste that created rows:
+   * that reading asks them itself (US-5740).
    */
   const rereadCards = () => {
     if (askCards === undefined || underWay.current > 0 || !cardsDone.current) {
       return;
     }
     cardsDone.current = false;
-    askCards();
+    if (!nodesUnderWay()) {
+      askCards();
+    }
   };
   /**
    * Once every write answered, and one at least was done, read the totals anew — for a reading
