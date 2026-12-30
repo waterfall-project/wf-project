@@ -91,6 +91,7 @@ import {
 } from "./answers";
 import { useAskCards } from "./cards-reading";
 import type { CellEntry, GridConfig, RowsWritten } from "./columns";
+import type { GestureQueue } from "./gesture-queue";
 import { useNodesUnderWay } from "./grid-reading";
 
 /**
@@ -372,12 +373,14 @@ export interface CellWrites<Row, Totals> {
  * apart by `rowKey`, the totals of a reading the writes do not answer read anew by `retotal`, an
  * answer judged against a row read anew by `fresher`. It needs the `NextIntlClientProvider` above
  * it: a refusal kept quiet is noted in the history of the messages, in the sentence a notice would
- * tell it in (`useNoteRefusal`).
+ * tell it in (`useNoteRefusal`). A cell validated behind an undo that waits in the `queue` of the
+ * gestures waits its turn behind it, pending meanwhile (US-5740).
  */
 export function useCellWrites<Row, Totals>(
   reading: CellReading<Row, Totals>,
   { rowKey, retotal, fresher, reread: readAnew }: CellRules<Row, Totals>,
   writing?: (write: Promise<unknown>) => void,
+  queue?: GestureQueue,
 ): CellWrites<Row, Totals> {
   const [state, setState] = useState(() => fresh<Row, Totals>(reading));
   // A reading at another address starts afresh, in the very render that brings it; a reading anew
@@ -583,7 +586,7 @@ export function useCellWrites<Row, Totals>(
   const write = ({ row, column, entry, value, shown: meanwhile }: CellWrite<Row, Totals>) => {
     const key = rowKey(row);
     const cell = cellKey(key, column);
-    const born = pasted.current.get(key) ?? 0;
+    let born = pasted.current.get(key) ?? 0;
     const at = kept();
     const screen = shownScreen(project());
     underWay.current += 1;
@@ -592,7 +595,18 @@ export function useCellWrites<Row, Totals>(
       ...before,
       pending: sent(before.pending, cell, value, meanwhile),
     }));
-    const queued = (queues.current.get(key) ?? Promise.resolve()).then(async () => {
+    let leaves: Promise<unknown> = queues.current.get(key) ?? Promise.resolve();
+    // Behind an undo that waits, it leaves at its turn, and is counted from then on alone: the undo
+    // waits for the writes counted.
+    const behind = queue?.afterUndo() === true ? queue : undefined;
+    let open: (() => void) | undefined;
+    if (behind !== undefined) {
+      const turn = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      leaves = leaves.then(() => turn);
+    }
+    const queued = leaves.then(async () => {
       const memory = at.answers;
       const from = shownRow(memory, rowKey, key) ?? row;
       const first = readRow(memory, rowKey, key);
@@ -647,7 +661,18 @@ export function useCellWrites<Row, Totals>(
     });
     queues.current.set(key, queued);
     hold(queued);
-    writing?.(queued);
+    if (behind === undefined) {
+      writing?.(queued);
+      return;
+    }
+    behind.ask(
+      () => {
+        born = pasted.current.get(key) ?? 0;
+        open?.();
+        writing?.(queued);
+      },
+      { kind: "cell" },
+    );
   };
   const applied = (together: RowsWritten<Row, Totals>) => {
     for (const row of together.rows) {

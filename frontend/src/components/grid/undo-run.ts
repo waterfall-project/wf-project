@@ -15,7 +15,9 @@
  * counted until what is read anew is shown, not until the action answered (US-3910): a move asked
  * in between would start from the neighbours of before the undo (`grid-reading.tsx`,
  * `page-reading.ts`). A command given while the grid is busy waits its turn in the queue of its
- * gestures (`gesture-queue.tsx`, US-5740), behind those asked before it. A refusal is told as
+ * gestures (`gesture-queue.tsx`, US-5740), behind those asked before it; it is given up, and said
+ * so, when the one it was aimed at writes nothing or may have written, for it would undo another
+ * change. A refusal is told as
  * every screen tells one (`OutcomeNotice`), by the sentence of the catalogue its code and its
  * parameters name — the object a later change took up, the condition the history lacks, a session
  * of sign-in that carries no identifier — and stays told until it is dismissed or the next command
@@ -57,6 +59,11 @@ interface Told {
   readonly outcome: Outcome<unknown>;
 }
 
+/** Commands given up, in the structure they waited in; a new value each time. */
+interface GivenUp {
+  readonly structure: string;
+}
+
 /** A command done, and the structure it was done in; `count` tells the same command done again. */
 interface Done extends UndoneCommand {
   readonly structure: string;
@@ -96,6 +103,7 @@ export function useUndoRedo(
   const countWrite = useCountWrite();
   const [told, setTold] = useState<Told>();
   const [done, setDone] = useState<Done>();
+  const [givenUp, setGivenUp] = useState<GivenUp>();
   const structure = scope.structure_id;
   const shown = told?.structure === structure ? told.outcome : undefined;
   // A command lost once sent: the structure is read anew, and none is asked until it is back
@@ -109,9 +117,9 @@ export function useUndoRedo(
     // Counted until what is read anew is shown, in the structure the command was given in: one
     // the grid left since is not read anew for it.
     account.writing(
-      sent.then((outcome) => {
+      sent.then<unknown>((outcome) => {
         if (outcome.kind !== "done" || !account.shows(structure)) {
-          return undefined;
+          return outcome;
         }
         const rereads = rereadsOf(outcome.data, nodes.knows);
         if (rereads !== "nodes") {
@@ -164,10 +172,19 @@ export function useUndoRedo(
       setTold(undefined);
     }
     setDone(undefined);
+    setGivenUp(undefined);
     if (queue !== undefined && (busy || nodes.reading || queue.waiting || queue.held)) {
-      queue.ask(() => {
-        latest.current(command);
-      });
+      queue.ask(
+        () => {
+          latest.current(command);
+        },
+        {
+          kind: command,
+          givenUp: () => {
+            setGivenUp({ structure });
+          },
+        },
+      );
     } else {
       run(command);
     }
@@ -182,6 +199,10 @@ export function useUndoRedo(
     reading,
     outcome: shown,
     done: done?.structure === structure ? done : undefined,
+    givenUp: givenUp?.structure === structure ? givenUp : undefined,
+    clearGivenUp: () => {
+      setGivenUp(undefined);
+    },
     clear: () => {
       setTold(undefined);
       setDone(undefined);

@@ -23,8 +23,10 @@
  * account of the grid has a queue (`gesture-queue.tsx`, US-5740), and is then done as one asked at
  * that moment, on the rows shown then: the next move starts from the neighbours that reading shows
  * (défaut n° 24). Its row gone, it is given up, which the grid tells; what it finds refused or
- * given up before it stays told, whatever it does. Without a queue, the gestures are inactive
- * meanwhile and say so, and the grid drops nothing.
+ * given up before it stays told, whatever it does. Whatever ends with nothing written — a refusal,
+ * a gesture given up or no longer offered, a dialog closed — gives up the undos aimed at it
+ * (`wroteNothing`). Without a queue, the gestures are inactive meanwhile and say so, and the grid
+ * drops nothing.
  * An answer closes only the dialog it was sent from (défaut n° 24), and belongs to what it was
  * written in (défaut n° 1): nothing is read anew, nor a row followed, once the grid shows another.
  * An adapter may also create what is typed in the empty row at the end of the grid (`typed`,
@@ -56,7 +58,9 @@ import {
   Drawn,
   GestureButton,
   GestureNotice,
+  followed,
   type GivenUp,
+  type Moved,
   rowEntryOf,
   entering,
   ofTarget,
@@ -68,7 +72,7 @@ import { usePageRead } from "./page-reading";
 import type { RowsApplied } from "./row-choices";
 import type { DropPlace } from "./row-selection";
 import type { StructureAccount } from "./structure-version";
-import type { RowCommands, RowMoved } from "./undo-commands";
+import type { RowCommands } from "./undo-commands";
 import type { Rereads } from "./whole-readings";
 
 /** How a gesture shows: its name, its help, its icon, and the keys that ask it. */
@@ -381,27 +385,6 @@ interface Sending<Row> {
   readonly seen?: number;
 }
 
-/** The row the last move was asked from, the how-many-th, for what it was written in. */
-interface Moved<Row> {
-  readonly target: string;
-  readonly row: Row;
-  readonly count: number;
-}
-
-/**
- * The row the grid's active cell follows through the reading anew: the one the last move was asked
- * from, if it was asked in what is shown; whether that reading is over.
- */
-function followed<Row>(
-  moved: Moved<Row> | undefined,
-  target: string,
-  reading: boolean,
-): RowMoved<Row> | undefined {
-  return moved?.target === target
-    ? { row: moved.row, count: moved.count, settled: !reading }
-    : undefined;
-}
-
 /** Whether a dialog of the gestures is open: the engine's, or one of the adapter's own. */
 function isAsking(opened: unknown, adapter: { readonly asking?: boolean }): boolean {
   return opened !== undefined || adapter.asking === true;
@@ -577,6 +560,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
       sentence: t("givenUp", { gesture, label: adapter.labelOf?.(row) ?? "" }),
       at: tellings.current,
     });
+    queue?.wroteNothing();
   };
   /**
    * Show the rows the answer of a write done wrote in place of the rows read in the grid that
@@ -656,6 +640,9 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     if (opened?.after !== undefined) {
       follow(adapter.rowOf(opened.after));
       readAnewFor(undefined, chainRereads);
+    } else if (opened !== undefined) {
+      // Closed with nothing written: an undo asked after it was aimed at what it would have done.
+      queue?.wroteNothing();
     }
     setOpened(undefined);
   };
@@ -726,6 +713,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   /** Say that a gesture that waited is no longer offered at its turn: nothing was sent. */
   const sayUnavailable = (gesture: string, row: Row) => {
     say(t("noLongerOffered", { gesture, label: adapter.labelOf?.(row) ?? "" }), { noted: false });
+    queue?.wroteNothing();
   };
   /**
    * Keep a gesture until its turn, where the account has a queue and the grid finds its rows again;
@@ -978,7 +966,6 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         tools,
         send: (write, opening, cell) => send(write, opening, cell, { typed: true }),
       }),
-      busy,
       shown,
       noticeId,
       target,

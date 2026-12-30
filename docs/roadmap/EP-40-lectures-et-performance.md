@@ -1886,12 +1886,16 @@ attend son tour, au planning et au devis, au lieu d'être refusé : gestes de st
 poignée, duplication, collage, annuler et rétablir, dans une seule file par grille
 (`gesture-queue.tsx`). À son tour il se résout sur les lignes alors montrées, par l'identifiant de
 son nœud, et part de la version alors atteinte ; le nœud disparu, il est abandonné, un avis le dit
-et la file continue. Restent hors de la file : la saisie des cellules et de la ligne vide, qui ont
-leur propre ordre, et les sous-menus « Chronologies » et « Sous-projet ». Le reste à engager, la
-décomposition et l'organigramme gardent le refus. `e2e/grid-queue-service.spec.ts` enchaîne huit
-gestes sans attendre et compare la grille à ce que le service porte. Les cinq relectures entières de
-#7727 sont des raisons de la liste (`ListedReading`) et ne s'écrivent plus au journal, qui ne reçoit
-que le geste qui ne déclare rien.
+et la file continue. Un annuler ou un rétablir en attente dont le geste visé, le dernier demandé
+avant lui, n'écrit finalement rien, ou dont le sort est inconnu, est abandonné avec un avis qui le
+dit, et les autres gestes continuent. Un libellé tapé dans la ligne vide prend sa place dans la
+même file ; une cellule validée part aussitôt, sauf derrière un annuler ou un rétablir en attente,
+qu'elle suit ; et la file attend tant qu'une saisie est ouverte. Restent hors de la file les
+sous-menus « Chronologies » et « Sous-projet ». Le reste à engager, la décomposition et
+l'organigramme gardent le refus. `e2e/grid-queue-service.spec.ts` enchaîne huit gestes sans
+attendre et compare la grille à ce que le service porte. Les cinq relectures entières de #7727 sont
+des raisons de la liste (`ListedReading`) et ne s'écrivent plus au journal, qui ne reçoit que le
+geste qui ne déclare rien.
 
 **Hors périmètre.** La saisie dans une grille comparée (US-5430). Le tri et le filtre faits dans
 le navigateur. Les rendus de la grille.

@@ -311,7 +311,7 @@ describe("undo while its request is under way", () => {
   it("sends what is pressed while a request is held once it is answered, one by one and in order, by the button or Ctrl+Z [WF-IHM-0110-A] [US-5740]", async () => {
     const hold = held();
     const client = serve(
-      { [UNDO]: refused("undo_history_empty"), [REDO]: refused("undo_history_empty") },
+      { [UNDO]: "undo_task_renamed_one_left", [REDO]: "redo_task_renamed" },
       hold.timing,
     );
     render(grid());
@@ -333,8 +333,26 @@ describe("undo while its request is under way", () => {
     await waitFor(() => {
       expect(client.calls.map((call) => call.route)).toEqual([UNDO, REDO, UNDO]);
     });
-    // Each was refused, and none held the one behind it.
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("gives up what waits behind an undo whose connection was lost once sent, and says so [US-5740]", async () => {
+    const hold = held();
+    const client = serve({});
+    vi.mocked(undoLastChange).mockImplementationOnce(async () => {
+      await hold.until;
+      return { kind: "unreachable", sent: true };
+    });
+    render(grid());
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await userEvent.click(screen.getByRole("button", { name: "Rétablir" }));
+    await act(async () => {
+      hold.release();
+      await hold.until;
+    });
+    expect(await screen.findByText(CATALOGUES.fr.grid.undo.givenUp)).toBeVisible();
+    expect(screen.getByText(/a pu aboutir/)).toBeVisible();
+    expect(sent(client, REDO)).toEqual([]);
   });
 
   it("does not tell the refusal on another structure when the structure changed while the request was held [WF-IHM-0110-A]", async () => {

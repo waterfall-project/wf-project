@@ -72,7 +72,7 @@ import { DenseGrid } from "./dense-grid";
 import { DetailsPanel, useDescriptionLedger } from "./details-panel";
 import type { RowEntry } from "./entry-row";
 import type { DetailsView } from "./details-pane";
-import { useGestureQueue } from "./gesture-queue";
+import { useQueuedAccount } from "./gesture-queue";
 import { useGridReading, wholeReading } from "./grid-reading";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
@@ -104,7 +104,6 @@ import type { ChoiceOption, RowChoices } from "./row-choices";
 import type { GridPreferences } from "./settings";
 import { useStructureGestures } from "./structure-gestures";
 import { TASKS_FIRST } from "./structure-rules";
-import { useStructureVersion } from "./structure-version";
 import { useUndoRedo } from "./undo-run";
 import type { RowCommands } from "./undo-commands";
 import type { UpdatedFirstReading } from "./whole-readings";
@@ -417,11 +416,7 @@ export function PlanningGrid({
   // One account of the writes of the structure: the version they moved it on to, whichever write
   // moved it, and those under way, which the gestures wait for.
   // A gesture asked while one is under way waits its turn (US-5740).
-  const queue = useGestureQueue(structure.structure_id, editable === true);
-  const account = {
-    ...useStructureVersion(structure.structure_id, structureVersion),
-    queue,
-  };
+  const account = useQueuedAccount(structure.structure_id, structureVersion, editable === true);
   const { version, reach, shows, writing } = account;
   const filled = ours !== undefined && ours.version > structureVersion ? ours.rows : undefined;
   // The nodes last read: with the page, or alone once a gesture was written.

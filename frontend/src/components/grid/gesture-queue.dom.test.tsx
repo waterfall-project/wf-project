@@ -43,6 +43,8 @@ const NODES = "/projects/{project_id}/revisions/{revision_id}/structures/{struct
 const MOVE = `POST ${NODES}/move` as const;
 const CREATE = `POST ${NODES}` as const;
 const DELETE = `DELETE ${NODES}/{node_id}` as const;
+const TASK = `PATCH ${NODES}/{node_id}/task` as const;
+const UNDO = "POST /projects/{project_id}/revisions/{revision_id}/undo" as const;
 const PREVIEW = `POST ${NODES}/paste-preview` as const;
 const STRUCTURE = {
   project_id: "01926f3a-7c00-7000-8000-000000000001",
@@ -73,7 +75,16 @@ const ANSWERS = {
   [MOVE]: "nodes_moved",
   [CREATE]: { example: "node_created", status: 201 },
   [DELETE]: "node_deleted",
+  [TASK]: "task_attached",
+  [UNDO]: "undo_task_renamed_one_left",
+  [PREVIEW]: "paste_plan",
 } as const;
+/** The refusal of a move, as the service gives it. */
+const REFUSED_MOVE = {
+  problem: example("nodes_move_completed_refused") as Problem & { status: 409 },
+};
+/** What the grid says of an undo given up behind a gesture that wrote nothing. */
+const GIVEN_UP = CATALOGUES.fr.grid.undo.givenUp;
 
 /** The sub-tasks of « Études » read anew, by their index, in the order given. */
 function readAnew(order: readonly number[]): NodeList {
@@ -107,8 +118,11 @@ async function release(write: ReturnType<typeof held>) {
   });
 }
 
-/** Show the grid, its first write held until `answer`, the reading anew until `read`. */
-function show(answers: FakeAnswers = ANSWERS) {
+/**
+ * Show the grid, its first write held until `answer`, the reading anew until `read` — or over at
+ * once, with the rows it had, where the test says nothing of it (`settle` answers then).
+ */
+function show(answers: FakeAnswers = ANSWERS, reads = true) {
   const first = held();
   let calls = 0;
   const client = fakeClient(answers, {
@@ -118,7 +132,9 @@ function show(answers: FakeAnswers = ANSWERS) {
     },
   });
   server.client = client;
-  holdReading(router.refresh);
+  if (reads) {
+    holdReading(router.refresh);
+  }
   const view = render(grid(), { wrapper: Reading });
   return {
     client,
@@ -342,10 +358,7 @@ describe("the gestures asked while another is written, or read anew [US-5740]", 
   });
 
   it("go on after a refusal, which stays told [US-5740]", async () => {
-    const refusal = {
-      problem: example("nodes_move_completed_refused") as Problem & { status: 409 },
-    };
-    const { client, settle } = show({ ...ANSWERS, [MOVE]: [refusal, "nodes_moved"] });
+    const { client, settle } = show({ ...ANSWERS, [MOVE]: [REFUSED_MOVE, "nodes_moved"] });
     await press(REVIEW, UP);
     await press(MILESTONE, UP);
     expect(client.calls).toHaveLength(1);
@@ -442,5 +455,392 @@ describe("the gestures asked while another is written, or read anew [US-5740]", 
     });
     expect(client.calls).toHaveLength(1);
     expect(router.refresh).not.toHaveBeenCalled();
+  });
+});
+
+/** Type in the cell of the label of a task, which opens its entry. */
+async function type(index: number, keys: string) {
+  await act(async () => {
+    cellOf(index).focus();
+    await Promise.resolve();
+  });
+  await userEvent.keyboard(keys);
+}
+
+/** The label of the empty row at the end of the grid. */
+function emptyRow(): HTMLElement {
+  const found = screen
+    .getByRole("row", { name: "Nouvelle tâche", hidden: true })
+    .querySelector<HTMLElement>('td[data-column="label"]');
+  if (found === null) {
+    throw new Error("no empty row");
+  }
+  return found;
+}
+
+/** Type in the empty row. */
+async function typeNew(keys: string) {
+  await act(async () => {
+    emptyRow().focus();
+    await Promise.resolve();
+  });
+  await userEvent.keyboard(keys);
+}
+
+/** Press « Annuler » in the bar. */
+const undo = () => userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+
+/** Let what would be sent by mistake be sent. */
+async function pause() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
+
+/** The labels written by the cells, or created from the empty row, in the order sent. */
+const labels = (client: FakeClient, route: string) =>
+  client.calls
+    .filter((call) => call.route === route)
+    .map(({ body }) => {
+      const { label, task } = body as { label?: string; task?: { label: string } };
+      return label ?? task?.label;
+    });
+
+describe("an entry open while gestures wait [US-5740]", () => {
+  it.each([
+    ["an insertion", "Insérer au-dessous", () => choose(DESKS, "Insérer au-dessous")],
+    [
+      "the deletion of a summary",
+      `Supprimer « ${labelOf(STUDIES)} » ?`,
+      () => press(STUDIES, REMOVE),
+    ],
+    [
+      "the preview of a paste",
+      "Coller depuis un tableur",
+      async () => {
+        await act(async () => {
+          cellOf(DESKS).focus();
+          await userEvent.paste("Dossier de recette\n");
+        });
+      },
+    ],
+  ])(
+    "keeps its field: the dialog of %s opens once it is validated, and nothing half typed is written [US-5740]",
+    async (_, name, ask) => {
+      const { client, settle } = show(ANSWERS, false);
+      await press(REVIEW, UP);
+      await ask();
+      await type(FILE, "Dos");
+      await settle();
+      await screen.findByText(`« ${labelOf(REVIEW)} » montée d’un rang.`);
+      await pause();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(routes(client)).toEqual([MOVE]);
+      await userEvent.keyboard("sier{Enter}");
+      expect(await screen.findByRole("dialog", { name })).toBeVisible();
+      expect(labels(client, TASK)).toEqual(["Dossier"]);
+    },
+  );
+
+  it("lets the dialog open once it is abandoned, with nothing written [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await type(FILE, "Dos");
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([MOVE]);
+  });
+
+  it("keeps the field of the empty row too [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await typeNew("Ess");
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.keyboard("ais{Enter}");
+    // The label takes its turn behind the insertion asked before it.
+    const dialog = await screen.findByRole("dialog", { name: "Insérer au-dessous" });
+    expect(routes(client)).toEqual([MOVE]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => {
+      expect(labels(client, CREATE)).toEqual(["Essais"]);
+    });
+  });
+
+  it("holds nothing any more once its row is gone, neither validated nor abandoned [US-5740]", async () => {
+    const { client, view, settle } = show(ANSWERS, false);
+    await press(FILE, REMOVE);
+    await choose(DESKS, "Insérer au-dessous");
+    await type(FILE, "Dos");
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    view.rerender(grid(readAnew([DETAIL, DESKS, REVIEW, MILESTONE])));
+    expect(await screen.findByRole("dialog", { name: "Insérer au-dessous" })).toBeVisible();
+    expect(routes(client)).toEqual([DELETE]);
+  });
+
+  it("keeps its field while a duplication asked before it is refused, whose preview then opens [US-5740]", async () => {
+    const { client, settle } = show(
+      { ...ANSWERS, [PREVIEW]: "paste_plan_unknown_category" },
+      false,
+    );
+    fireEvent.keyDown(cellOf(REVIEW), { key: "d", ctrlKey: true });
+    await sent(client, 1);
+    await type(FILE, "Dos");
+    await settle();
+    await pause();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByRole("dialog", { name: "Coller depuis un tableur" })).toBeVisible();
+    expect(routes(client)).toEqual([PREVIEW]);
+  });
+});
+
+describe("what is typed and the undos that wait [US-5740]", () => {
+  it("has the cells validated after an undo leave after it, one by one, and be shown meanwhile [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await undo();
+    await type(FILE, "Dossier{Enter}");
+    expect(screen.getByText("Dossier")).toBeVisible();
+    await type(MILESTONE, "Recette{Enter}");
+    await pause();
+    expect(routes(client)).toEqual([MOVE]);
+    await settle();
+    await sent(client, 4);
+    expect(routes(client)).toEqual([MOVE, UNDO, TASK, TASK]);
+    expect(labels(client, TASK)).toEqual(["Dossier", "Recette"]);
+  });
+
+  it("has a cell leave at once where no undo waits, a gesture waiting or not [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await press(MILESTONE, UP);
+    await type(FILE, "Dossier{Enter}");
+    await sent(client, 2);
+    expect(routes(client)).toEqual([MOVE, TASK]);
+    await settle();
+    await sent(client, 3);
+  });
+
+  it("sends the cell that waited though the grid shows another structure, the undo forgotten [US-5740]", async () => {
+    const { client, view, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await undo();
+    await type(FILE, "Dossier{Enter}");
+    view.rerender(grid(planning, 1, AMENDMENT));
+    await settle();
+    await sent(client, 2);
+    await pause();
+    expect(routes(client)).toEqual([MOVE, TASK]);
+    expect(client.calls[1]?.path).toContain(STRUCTURE.structure_id);
+  });
+
+  it("creates a label typed after a gesture that waits after it, and undoes it by the undo asked next [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await press(MILESTONE, UP);
+    await typeNew("Nouvelle{Enter}");
+    await undo();
+    await settle();
+    await sent(client, 4);
+    expect(routes(client)).toEqual([MOVE, MOVE, CREATE, UNDO]);
+  });
+
+  it("undoes each label typed by the undo asked after it [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await typeNew("Premiere{Enter}");
+    await sent(client, 1);
+    await undo();
+    await typeNew("Seconde{Enter}");
+    await undo();
+    await settle();
+    await sent(client, 4);
+    expect(routes(client)).toEqual([CREATE, UNDO, CREATE, UNDO]);
+    expect(labels(client, CREATE)).toEqual(["Premiere", "Seconde"]);
+  });
+
+  it("keeps a label refused, and those behind it, without holding the other gestures [US-5740]", async () => {
+    const refusal = {
+      problem: example("node_create_after_not_sibling") as Problem & { status: 422 },
+    };
+    const { client, settle } = show(
+      { ...ANSWERS, [CREATE]: [refusal, { example: "node_created", status: 201 }] },
+      false,
+    );
+    await typeNew("Premiere{Enter}");
+    await sent(client, 1);
+    await typeNew("Seconde{Enter}");
+    await press(REVIEW, UP);
+    await settle();
+    await sent(client, 2);
+    expect(routes(client)).toEqual([CREATE, MOVE]);
+    expect(emptyRow()).toHaveTextContent("Premiere");
+    expect(emptyRow()).toHaveTextContent("1 libellé attend la ressaisie de celui-ci.");
+    await typeNew("{Enter}{Enter}");
+    await sent(client, 4);
+    expect(labels(client, CREATE)).toEqual(["Premiere", "Premiere", "Seconde"]);
+  });
+});
+
+describe("an undo behind a gesture that writes nothing [US-5740]", () => {
+  it("is given up when that gesture is refused, which is said, the others going on [US-5740]", async () => {
+    const { client, settle } = show({ ...ANSWERS, [MOVE]: [REFUSED_MOVE, "nodes_moved"] }, false);
+    await press(REVIEW, UP);
+    await undo();
+    await press(MILESTONE, UP);
+    await settle();
+    await screen.findByText(`« ${labelOf(MILESTONE)} » montée d’un rang.`);
+    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
+    await pause();
+    expect(routes(client)).toEqual([MOVE, MOVE]);
+    // Asked again, nothing waiting, it is done at once, and what was said goes.
+    await undo();
+    await sent(client, 3);
+    expect(client.calls[2]?.route).toBe(UNDO);
+    expect(screen.queryByText(GIVEN_UP)).toBeNull();
+  });
+
+  it("is given up when the cell entered before it is refused, the cell validated after it leaving [US-5740]", async () => {
+    const refusal = {
+      problem: example("node_create_after_not_sibling") as Problem & { status: 422 },
+    };
+    const { client, settle } = show({ ...ANSWERS, [TASK]: [refusal, "task_attached"] }, false);
+    await type(FILE, "Dossier{Enter}");
+    await sent(client, 1);
+    await undo();
+    await type(MILESTONE, "Recette{Enter}");
+    await settle();
+    await sent(client, 2);
+    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
+    await pause();
+    expect(routes(client)).toEqual([TASK, TASK]);
+  });
+
+  it("is given up when that gesture finds its row gone [US-5740]", async () => {
+    const { client, answer } = show();
+    await press(FILE, REMOVE);
+    await press(FILE, UP);
+    await undo();
+    await answer();
+    await read([DETAIL, DESKS, REVIEW, MILESTONE]);
+    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
+    // The gesture given up before it stays told beside it.
+    expect(screen.getByText(/« Monter » n’a pas été fait/)).toBeVisible();
+    expect(routes(client)).toEqual([DELETE]);
+  });
+
+  it("is given up when that gesture is no longer offered [US-5740]", async () => {
+    const { client, answer } = show();
+    await press(DESKS, UP);
+    await press(DESKS, UP);
+    await undo();
+    await answer();
+    await read([DESKS, DETAIL, REVIEW, MILESTONE, FILE]);
+    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
+    expect(routes(client)).toEqual([MOVE]);
+  });
+
+  it("is given up when the dialog of that gesture is closed, not validated [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await choose(DESKS, "Insérer au-dessous");
+    await undo();
+    await settle();
+    const dialog = await screen.findByRole("dialog", { name: "Insérer au-dessous" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
+    expect(routes(client)).toEqual([MOVE]);
+  });
+
+  it("is given up when the paste before it is abandoned [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await act(async () => {
+      cellOf(DESKS).focus();
+      await userEvent.paste("Dossier de recette\n");
+    });
+    await undo();
+    await settle();
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await userEvent.keyboard("{Escape}");
+    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
+    expect(routes(client)).toEqual([MOVE, PREVIEW]);
+  });
+
+  it("is done when it was aimed at a gesture asked since, which wrote, the one behind it given up [US-5740]", async () => {
+    const { client, settle } = show({ ...ANSWERS, [MOVE]: [REFUSED_MOVE, "nodes_moved"] }, false);
+    await press(REVIEW, UP);
+    await press(MILESTONE, UP);
+    await undo();
+    await undo();
+    await settle();
+    await sent(client, 3);
+    expect(await screen.findByText(GIVEN_UP)).toBeVisible();
+    await pause();
+    expect(routes(client)).toEqual([MOVE, MOVE, UNDO]);
+  });
+
+  it("is done behind gestures that wrote, and nothing is said given up [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await press(MILESTONE, UP);
+    await undo();
+    await settle();
+    await sent(client, 3);
+    expect(routes(client)).toEqual([MOVE, MOVE, UNDO]);
+    expect(screen.queryByText(GIVEN_UP)).toBeNull();
+  });
+});
+
+describe("a gesture that waits on a row folded away meanwhile [US-5740]", () => {
+  /** Fold « Études », its sub-tasks no longer shown. */
+  async function fold() {
+    fireEvent.keyDown(cellOf(STUDIES), {
+      key: "_",
+      code: "Minus",
+      altKey: true,
+      shiftKey: true,
+    });
+    await waitFor(() => {
+      expect(() => cellOf(DESKS)).toThrow();
+    });
+  }
+
+  it("is pasted on that row, among those the grid has [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await act(async () => {
+      cellOf(DESKS).focus();
+      await userEvent.paste("Dossier de recette\nPlan de recette\n");
+    });
+    await fold();
+    await settle();
+    await sent(client, 2);
+    expect(client.calls[1]?.route).toBe(PREVIEW);
+    expect(bodyAt(client, 1)).toMatchObject({ target_node_id: id(DESKS) });
+    expect(screen.queryByText(/« Coller » n’a pas été fait/)).toBeNull();
+  });
+
+  it("is duplicated after that row [US-5740]", async () => {
+    const { client, settle } = show(ANSWERS, false);
+    await press(REVIEW, UP);
+    await press(DESKS, "{Control>}d{/Control}");
+    await fold();
+    await settle();
+    await waitFor(() => {
+      expect(routes(client)).toContain(PREVIEW);
+    });
+    expect(bodyAt(client, 1)).toMatchObject({
+      target_node_id: id(DESKS),
+      source: { node_ids: [id(DESKS)] },
+    });
   });
 });

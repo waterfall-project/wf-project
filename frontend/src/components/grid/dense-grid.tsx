@@ -485,6 +485,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // Each write a cell or a paste sends is one the commands of the screen wait for (#1224).
   const writing = writingOf(commands);
   const turns = pasteTurnsOf(commands);
+  const queue = turns?.queue;
   const reread = useComparedReread(config.comparing);
   // Found again by « Précédent », the grid reads its screen anew (US-3920).
   useReadOnReturn();
@@ -492,6 +493,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     { address, rows, totals },
     { rowKey: config.rowKey, retotal: config.retotal, fresher: config.fresher, reread },
     writing,
+    queue,
   );
   // A write of a cell lost once sent: the grid is read anew, and takes no entry until it is back
   // (US-2240). The settings written are read anew too, which no entry waits for.
@@ -659,7 +661,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     keptWrites.applied({ ...written, totals: undefined });
   };
   // A cell lost once sent: the gestures that wait do not leave from the rows of before (US-5740).
-  useHold(turns?.queue, readingCells);
+  useHold(queue, readingCells);
   const now = useRowsNow({
     rows: writes.rows,
     rowKey: config.rowKey,
@@ -721,6 +723,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           typed={draft.typed}
           invalid={draft.problem === undefined ? undefined : invalid}
           asking={draft.asking === true}
+          queue={queue}
           onValidate={keyboard.validate}
           onAbandon={keyboard.abandon}
         />

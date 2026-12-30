@@ -53,6 +53,7 @@ import { ClipboardMenuItems } from "./copy-menu";
 import type { RowEntry } from "./entry-row";
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
+import { GivenUpNotice } from "./gesture-parts";
 import type { GestureQueue, RowsLent, RowsNow } from "./gesture-queue";
 import type { MenuPaste } from "./paste";
 import type { RowDrag } from "./row-selection";
@@ -94,6 +95,13 @@ export interface UndoControl {
   readonly outcome: Outcome<unknown> | undefined;
   /** The last command the server did, to announce; none before any, or once forgotten. */
   readonly done: UndoneCommand | undefined;
+  /**
+   * The commands that waited, given up: what was asked before them wrote nothing, or may have
+   * (US-5740); a new value each time, none before any or once forgotten.
+   */
+  readonly givenUp?: object | undefined;
+  /** Forget that they were given up. */
+  readonly clearGivenUp?: (() => void) | undefined;
   /** Forget the outcome told. */
   readonly clear: () => void;
 }
@@ -168,9 +176,9 @@ export function useUndoShortcut(offered: boolean | undefined, control?: UndoCont
 }
 
 /**
- * Render what a grid that offers the commands says of them: wired, the refusal of the server, told
- * above the grid and dismissed by the user; unwired, the region that tells the shortcut pressed
- * unavailable, present before it is. None for a grid that offers none.
+ * Render what a grid that offers the commands says of them: wired, the refusal of the server and
+ * the commands given up, told above the grid and dismissed by the user; unwired, the region that
+ * tells the shortcut pressed unavailable, present before it is. None for a grid that offers none.
  */
 export function UndoAnnouncer({
   offered,
@@ -199,6 +207,16 @@ export function UndoAnnouncer({
           onDismissed={onDismissed}
           dismissible
         />
+        {control.givenUp === undefined ? null : (
+          <GivenUpNotice
+            given={control.givenUp}
+            sentence={t("givenUp")}
+            onClear={() => {
+              control.clearGivenUp?.();
+            }}
+            onDismissed={onDismissed}
+          />
+        )}
         <div role="status" aria-live="polite" className="sr-only">
           {done === undefined ? null : (
             <p key={done.count}>{t(`done.${done.command}`, { count: done.remaining })}</p>

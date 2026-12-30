@@ -2968,14 +2968,24 @@ d'avant a répondu et que la grille est relue (`TakeTurns`), sur les lignes alor
 retrouvées par l'identifiant du nœud, avec la version alors atteinte ; sa ligne disparue, il est
 abandonné, l'avis de la grille le dit et la file continue ; un geste qui n'est plus offert là ne
 fait rien et le dit. Un geste à dialogue ouvre le sien à son tour, et ceux qui le suivent attendent
-qu'il soit fermé, l'aperçu d'un collage aussi (`useHold`). Un refus n'arrête pas la file ; celui
-d'une version périmée fait relire la page entière avant le geste suivant. Une touche maintenue ne
-s'empile pas. Ce qui attend est oublié quand la grille montre une autre structure ou disparaît.
-N'entrent pas dans la file : les saisies de cellules, qui ne sont jamais refusées et ont leur propre
-ordre par ligne ; les libellés tapés dans la ligne vide, qui ont le leur et font attendre les gestes
-qui les suivent ; les sous-menus « Chronologies » et « Sous-projet », inactifs pendant ce temps. Le
-reste à engager, la décomposition et l'organigramme n'ont pas de file : leurs gestes y sont refusés
-pendant une écriture.
+qu'il soit fermé, l'aperçu d'un collage aussi (`useHold`). La file attend aussi tant qu'une saisie
+est ouverte, dans une cellule ou dans la ligne vide (`useHoldEntering`, posé par l'éditeur lui-même
+: il disparaît, la file repart) : un dialogue ouvert par-dessus lui prendrait le focus et ferait
+écrire une valeur à moitié tapée. Un refus n'arrête pas la file ; celui d'une version périmée fait
+relire la page entière avant le geste suivant. Un annuler ou un rétablir qui attend est abandonné,
+et un avis le dit, quand le geste qu'il visait, le dernier demandé avant lui, n'écrit rien —
+refusé, abandonné, plus offert, son dialogue fermé sans valider — ou que son sort est inconnu
+(`wroteNothing`) : il déferait une modification que personne ne visait ; les autres gestes
+continuent. Une touche maintenue ne s'empile pas. Ce qui attend est oublié quand la grille montre
+une autre structure ou disparaît, sauf une cellule validée, qui part alors aussitôt.
+
+Un libellé tapé dans la ligne vide prend sa place dans la même file ; refusé, il est gardé dans la
+ligne, les libellés suivants attendent qu'il soit ressaisi, et les autres gestes continuent. Une
+cellule validée part aussitôt, dans l'ordre de sa ligne ; seule exception, un annuler ou un
+rétablir attend déjà : elle part après lui, montrée en cours d'ici là (`afterUndo`). Les sous-menus
+« Chronologies » et « Sous-projet » n'entrent pas dans la file : ils sont inactifs pendant ce
+temps. Le reste à engager, la décomposition et l'organigramme n'ont pas de file : leurs gestes y
+sont refusés pendant une écriture.
 
 La poignée glisse la sélection — ou sa seule ligne, qui n'en est pas — à côté d'une autre ligne :
 avant elle ou après elle, à son niveau, par le quart haut ou bas de la ligne, ou sous elle, en

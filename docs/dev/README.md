@@ -2949,13 +2949,24 @@ has answered and the grid is reloaded (`TakeTurns`), on the rows then shown, fou
 identifier of the node, with the version then reached; its row gone, it is given up, the notice of
 the grid says so and the queue goes on; a gesture no longer offered there does nothing and says so.
 A gesture with a dialog opens its own at its turn, and those that follow wait until it is closed,
-the preview of a paste too (`useHold`). A refusal does not stop the queue; that of a stale version
-has the whole page reloaded before the next gesture. A key held down does not pile up. What waits is
-forgotten when the grid shows another structure or goes away. Out of the queue: the entries of
-cells, which are never refused and have their own order per row; the labels typed in the empty row,
-which have theirs and make the gestures that follow them wait; the submenus « Timelines » and «
-Subproject », inactive meanwhile. The remaining to commit, the work breakdown and the organisation
-chart have no queue: their gestures are refused there during a write.
+the preview of a paste too (`useHold`). The queue also waits as long as an entry is open, in a cell
+or in the empty row (`useHoldEntering`, set by the editor itself: it goes away, the queue goes on):
+a dialog opened over it would take its focus and have a half-typed value written. A refusal does
+not stop the queue; that of a stale version has the whole page reloaded before the next gesture. An
+undo or a redo that waits is given up, and a notice says so, when the gesture it was aimed at, the
+last one asked before it, writes nothing — refused, given up, no longer offered, its dialog closed
+without validating — or when the fate of that gesture is unknown (`wroteNothing`): it would undo a
+change nobody aimed at; the other gestures go on. A key held down does not pile up. What waits is
+forgotten when the grid shows another structure or goes away, except a validated cell, which then
+leaves at once.
+
+A label typed in the empty row takes its place in the same queue; refused, it is kept in the row,
+the labels after it wait until it is entered again, and the other gestures go on. A validated cell
+leaves at once, in the order of its row; the only exception, an undo or a redo already waits: it
+leaves after it, shown under way until then (`afterUndo`). The submenus « Timelines » and «
+Subproject » do not enter the queue: they are inactive meanwhile. The remaining to commit, the work
+breakdown and the organisation chart have no queue: their gestures are refused there during a
+write.
 
 The handle drags the selection — or its single row, which does not belong to one — beside another
 row: before it or after it, at its level, by the top or bottom quarter of the row, or under it, in

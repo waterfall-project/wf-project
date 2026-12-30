@@ -27,6 +27,7 @@ import type { RowEntry } from "./entry-row";
 import { refocus } from "./gesture-dialog";
 import type { GestureLook, GestureTools, GestureWrite, Refusal } from "./gesture-engine";
 import type { GestureQueue } from "./gesture-queue";
+import type { RowMoved } from "./undo-commands";
 
 /** A gesture given up at its turn, in the target it was asked in: the sentence that says it. */
 export interface GivenUp {
@@ -36,25 +37,42 @@ export interface GivenUp {
   readonly at: number;
 }
 
+/** The row the last move was asked from, the how-many-th, for what it was written in. */
+export interface Moved<Row> {
+  readonly target: string;
+  readonly row: Row;
+  readonly count: number;
+}
+
+/**
+ * The row the grid's active cell follows through the reading anew: the one the last move was asked
+ * from, if it was asked in what is shown; whether that reading is over.
+ */
+export function followed<Row>(
+  moved: Moved<Row> | undefined,
+  target: string,
+  reading: boolean,
+): RowMoved<Row> | undefined {
+  return moved?.target === target
+    ? { row: moved.row, count: moved.count, settled: !reading }
+    : undefined;
+}
+
 /** Tell a gesture given up, in an alert dismissed as a refusal is, and note it in the history. */
-function GivenUpNotice({
+export function GivenUpNotice({
   given,
+  sentence,
   onClear,
+  onDismissed,
 }: {
-  readonly given: GivenUp;
+  /** What was given up, noted once. */
+  readonly given: object;
+  readonly sentence: string;
   readonly onClear: () => void;
+  readonly onDismissed: () => void;
 }) {
-  const { sentence } = given;
   useNoteMessage(given, { tone: "refusal", sentence }, useShownProjectLabel());
-  return (
-    <SentenceNotice
-      sentence={sentence}
-      onClear={onClear}
-      onDismissed={() => {
-        refocus(undefined);
-      }}
-    />
-  );
+  return <SentenceNotice sentence={sentence} onClear={onClear} onDismissed={onDismissed} />;
 }
 
 /**
@@ -100,7 +118,15 @@ export function GestureNotice<Row>({
         dismissible
       />
       {given === undefined ? null : (
-        <GivenUpNotice key={given.at} given={given} onClear={onGivenUpClear} />
+        <GivenUpNotice
+          key={given.at}
+          given={given}
+          sentence={given.sentence}
+          onClear={onGivenUpClear}
+          onDismissed={() => {
+            refocus(undefined);
+          }}
+        />
       )}
       <p role="status" aria-live="polite" className="text-sm empty:sr-only">
         {said === undefined ? null : <span key={said.count}>{said.text}</span>}
@@ -151,8 +177,9 @@ export function GestureButton({
 
 /**
  * The creation of what is typed in the empty row at the end of the grid (US-4450), as the adapter
- * writes it — sent as the engine sends a write typed, whose refusal marks that row —, whether the
- * gestures wait, and the refusal told of the last one typed; none for an adapter that types none.
+ * writes it — sent as the engine sends a write typed, whose refusal marks that row —, the queue its
+ * labels wait in, and the refusal told of the last one typed; none for an adapter that types none,
+ * or for a grid whose gestures do not wait.
  */
 export function rowEntryOf<Row, After>(
   typed:
@@ -171,13 +198,12 @@ export function rowEntryOf<Row, After>(
       cell: HTMLElement | undefined,
     ) => Promise<boolean>;
   },
-  busy: boolean,
   told: { readonly typed: boolean; readonly refusal: Refusal<Row> } | undefined,
   noticeId: string,
   target: string,
   queue: GestureQueue | undefined,
 ): RowEntry<Row> | undefined {
-  if (typed === undefined) {
+  if (typed === undefined || queue === undefined) {
     return undefined;
   }
   return {
@@ -194,7 +220,6 @@ export function rowEntryOf<Row, After>(
       typed(label, shown, lent, cell);
       return done;
     },
-    busy,
     queue,
     refused: told?.typed === true ? refusalDescription(told.refusal.outcome, noticeId) : undefined,
   };

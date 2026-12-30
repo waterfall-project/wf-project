@@ -13,14 +13,15 @@
  * (`RowEntry.create`): the next sibling of the last row shown, under the same parent — a leaf,
  * automatic, of one day, without predecessor, as by Insert —, counted with the other writes of the
  * structure and waiting for them (#1224): a label validated while one is under way, or while the
- * grid is read anew, waits its turn, shown in the cell, and leaves once they answered, after the
- * row the reading brought. The grid is read anew, and the active cell stays on the empty row, now
- * under the task created (`useCursor`), so that the next label is typed at once. Escape abandons
- * the entry, and a label left blank creates nothing. A creation refused is told above the grid by
- * the alert of the gestures, which names the task tried and describes the label of the empty row,
- * marked; the label is kept in the row, entered again from it — Escape on that entry leaves it
- * kept, a label left blank drops it —, and the labels typed after it wait until it is, the row
- * counting them.
+ * grid is read anew, takes its turn among the gestures asked (`gesture-queue.tsx`, US-5740), shown
+ * in the cell, and leaves once those before it are done, after the row the reading brought. The
+ * grid is read anew, and the active cell stays on the empty row, now under the task created
+ * (`useCursor`), so that the next label is typed at once. Escape abandons the entry, and a label
+ * left blank creates nothing. A creation refused is told above the grid by the alert of the
+ * gestures, which names the task tried and describes the label of the empty row, marked; the label
+ * is kept in the row, entered again from it — Escape on that entry leaves it kept, a label left
+ * blank drops it —, and the labels typed after it wait until it is, the row counting them, the
+ * other gestures going on.
  *
  * The row is named, reached by the arrows under the last row (`useGridKeyboard`), and holds no row
  * number: it is out of the rows the grid counts (`aria-rowcount`) and of its totals, out of the
@@ -37,8 +38,8 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type RefObject,
-  useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -50,7 +51,7 @@ import { cn } from "@/components/ui/utils";
 import { BODY_ROW, invalidRing, ROW_HOVER } from "./cell-attributes";
 import { CellEditor, type EntryMove } from "./cell-editor";
 import { type EntryKind, type GridColumn, type GridConfig, labelColumn } from "./columns";
-import { type GestureQueue, useHold } from "./gesture-queue";
+import type { GestureQueue } from "./gesture-queue";
 import { type CellPosition, positionOf, samePosition, triesEntry } from "./grid-keyboard";
 import type { GridTable } from "./grid-table";
 import { type Pinning, pinningOf } from "./pinning";
@@ -58,8 +59,8 @@ import { ROW_SHADE } from "./row-selection";
 
 /**
  * The creation of what is typed in the empty row, as the engine of the gestures gives it
- * (`useGestureEngine`): the task created after the rows shown, whether the writes it waits for are
- * under way, and the refusal of the last one typed, while it is told.
+ * (`useGestureEngine`): the task created after the rows shown, the queue its labels wait in, and
+ * the refusal of the last one typed, while it is told.
  */
 export interface RowEntry<Row> {
   /** What the row creates in, as the gestures name it: what a label typed belongs to. */
@@ -70,10 +71,8 @@ export interface RowEntry<Row> {
     shown: readonly Row[],
     cell: HTMLElement | undefined,
   ) => Promise<boolean>;
-  /** Whether a write of the structure, or the reading anew that follows one, is under way. */
-  readonly busy: boolean;
-  /** The queue of the gestures of the grid (US-5740), if it has one. */
-  readonly queue?: GestureQueue | undefined;
+  /** The queue of the gestures of the grid, where each label typed takes its turn (US-5740). */
+  readonly queue: GestureQueue;
   /** The identifier of the sentence that tells the refusal of the last task typed, while told. */
   readonly refused: string | undefined;
 }
@@ -188,6 +187,7 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
   active,
   pinning,
   state,
+  queue,
   cell,
   heading,
   onOpen,
@@ -199,6 +199,7 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
   readonly active: boolean;
   readonly pinning: Pinning;
   readonly state: LabelState;
+  readonly queue: GestureQueue;
   readonly cell: RefObject<HTMLTableCellElement | null>;
   readonly heading: (column: GridColumn<Row, Sort, Totals>) => string;
   readonly onOpen: () => void;
@@ -234,6 +235,7 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
           text={opened.text}
           typed={opened.typed}
           invalid={undefined}
+          queue={queue}
           onValidate={onValidate}
           onAbandon={onAbandon}
         />
@@ -247,6 +249,70 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
       </span>
     </TableCell>
   );
+}
+
+/** The labels typed and not yet created, in their order, and the label refused before them. */
+interface Typed {
+  readonly labels: readonly string[];
+  /** The label whose creation was refused, kept until it is entered again or emptied. */
+  readonly kept: string | undefined;
+}
+
+const NONE_TYPED: Typed = { labels: [], kept: undefined };
+
+/**
+ * The labels typed in the empty row, each taking its turn in the queue of the gestures (US-5740):
+ * at a turn, the first of them is created by `create`, as last rendered. While a label refused
+ * waits to be entered again, a turn creates nothing and lets the gestures behind go on; those turns
+ * are asked anew once it is.
+ */
+function useTyped(
+  queue: GestureQueue,
+  create: (label: string) => Promise<boolean>,
+): Typed & { readonly type: (label: string) => void } {
+  // The labels as the turns and the answers leave them at once; the state is a copy to render.
+  const live = useRef(NONE_TYPED);
+  const [typed, setTyped] = useState(NONE_TYPED);
+  const missed = useRef(0);
+  const latest = useRef(create);
+  useLayoutEffect(() => {
+    latest.current = create;
+  });
+  const change = (next: Partial<Typed>) => {
+    live.current = { ...live.current, ...next };
+    setTyped(live.current);
+  };
+  const turn = () => {
+    const [next] = live.current.labels;
+    if (next === undefined) {
+      return;
+    }
+    if (live.current.kept !== undefined) {
+      missed.current += 1;
+      queue.wroteNothing();
+      return;
+    }
+    void latest.current(next).then((done) => {
+      change({ labels: live.current.labels.slice(1), ...(done ? {} : { kept: next }) });
+    });
+  };
+  return {
+    ...typed,
+    // A label validated, blank or not: in place of the one kept, before those behind it.
+    type: (label) => {
+      const { labels, kept } = live.current;
+      const added = label === "" ? [] : [label];
+      change({
+        labels: kept === undefined ? [...labels, ...added] : [...added, ...labels],
+        kept: undefined,
+      });
+      const turns = missed.current + added.length;
+      missed.current = 0;
+      for (let asked = 0; asked < turns; asked += 1) {
+        queue.ask(turn);
+      }
+    },
+  };
 }
 
 /** Render the empty row at the end of a grid, and create the task typed in it. */
@@ -264,36 +330,14 @@ function TypedRow<Row extends RowData, Sort extends string, Totals>({
   const label = labelColumn(config);
   const at = (column: string): CellPosition => ({ row: index, column });
   const [opened, setOpened] = useState<Opened>();
-  // The labels validated and not yet created, in their order: the first leaves once the writes of
-  // the structure answered, and the others after it.
-  const [queue, setQueue] = useState<readonly string[]>([]);
-  // The label whose creation was refused, kept in the row until it is entered again or emptied.
-  const [kept, setKept] = useState<string>();
   // A paste in a grid with no task, which the row says it waits for a first one.
   const [waits, setWaits] = useState(false);
-  // Whether the labels that wait were typed before the gestures that wait: those stay behind them
-  // (US-5740) — an undo asked after a suite of tasks undoes the last —, and else go first.
-  const [ahead, setAhead] = useState(false);
-  useHold(entry.queue, ahead && queue.length > 0 && kept === undefined);
-  const sending = useRef(false);
   const cell = useRef<HTMLTableCellElement>(null);
   const told = useId();
-  // The first label waiting leaves once nothing is under way — no write, no reading anew — after
-  // the last row the reading shows; none while a label refused waits to be entered again.
-  useEffect(() => {
-    const [next] = queue;
-    if (next === undefined || sending.current || entry.busy || kept !== undefined) {
-      return;
-    }
-    sending.current = true;
-    void entry.create(next, rows, cell.current ?? undefined).then((done) => {
-      sending.current = false;
-      setQueue((before) => before.slice(1));
-      if (!done) {
-        setKept(next);
-      }
-    });
-  });
+  // Each is created after the last row then shown.
+  const { labels, kept, type } = useTyped(entry.queue, (next) =>
+    entry.create(next, rows, cell.current ?? undefined),
+  );
   const focusLabel = () => {
     if (label !== undefined) {
       keys.focusAt(at(label.key));
@@ -305,16 +349,8 @@ function TypedRow<Row extends RowData, Sort extends string, Totals>({
   };
   /** Validate the label typed: a label left blank creates nothing, and drops the one kept. */
   const validate = (text: string, move: EntryMove): boolean => {
-    const typed = text.trim();
     setOpened(undefined);
-    if (typed !== "") {
-      if (queue.length === 0) {
-        setAhead(entry.queue?.waiting !== true);
-      }
-      // A label refused, entered again, leaves before those typed after it.
-      setQueue((before) => (kept === undefined ? [...before, typed] : [typed, ...before]));
-    }
-    setKept(undefined);
+    type(text.trim());
     if (move !== "none") {
       focusLabel();
     }
@@ -350,8 +386,8 @@ function TypedRow<Row extends RowData, Sort extends string, Totals>({
   const state: LabelState = {
     opened,
     kept,
-    waiting: kept === undefined ? queue[0] : undefined,
-    behind: kept === undefined ? 0 : queue.length,
+    waiting: kept === undefined ? labels[0] : undefined,
+    behind: kept === undefined ? 0 : labels.length,
     refused: kept === undefined ? undefined : entry.refused,
     waits,
     told,
@@ -376,6 +412,7 @@ function TypedRow<Row extends RowData, Sort extends string, Totals>({
               active={samePosition(active, position)}
               pinning={pinning}
               state={state}
+              queue={entry.queue}
               cell={cell}
               heading={heading}
               onOpen={() => {

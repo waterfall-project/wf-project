@@ -371,6 +371,7 @@
         "undo": "Change undone. {count, plural, =0 {No more changes to undo.} one {# change left to undo.} other {# changes left to undo.}}",
         "redo": "Change redone. {count, plural, =0 {No more changes to redo.} one {# change left to redo.} other {# changes left to redo.}}"
       },
+      "givenUp": "Nothing was undone or redone: the gesture asked before changed nothing, or its result is not known.",
       "told": {
         "undo": "Undo is unavailable: the server does not keep the history of the entries yet.",
         "redo": "Redo is unavailable: the server does not keep the history of the entries yet."
