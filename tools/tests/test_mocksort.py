@@ -170,8 +170,8 @@ def test_an_upper_bound_below_the_lower_is_refused_naming_the_lower_bound(
     citing = {
         operation["operationId"]
         for item in paths.values()
-        for operation in item.values()
-        if isinstance(operation, dict)
+        for method, operation in item.items()
+        if method != "parameters"
         for example in operation["responses"]
         .get("422", {})
         .get("content", {})
