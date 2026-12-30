@@ -231,6 +231,7 @@ test.describe("the two families of screens, in a window of 2560 points", () => {
       nav.getByRole("button", { name: "Paramètres applicatifs", exact: true }),
       true,
     );
+    // `window.next.router` is an internal interface of Next, which an upgrade may change.
     await page.evaluate(() => {
       const { next } = window as unknown as {
         readonly next: { readonly router: { readonly prefetch: (address: string) => void } };

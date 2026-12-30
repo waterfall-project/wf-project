@@ -211,8 +211,15 @@ function SpendingChoices({
   const carried = address.parameters.filter(
     ([name]) => !(SPENDING_PARAMETERS as readonly string[]).includes(name),
   );
+  // No prefetch (US-5730): left to Next, the form would ask for its action, this very screen, as
+  // soon as shown, its layout reading the account and the project from the API.
   return (
-    <Form action={address.pathname} scroll={false} className="flex flex-wrap items-end gap-3">
+    <Form
+      action={address.pathname}
+      prefetch={false}
+      scroll={false}
+      className="flex flex-wrap items-end gap-3"
+    >
       {carried.map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
