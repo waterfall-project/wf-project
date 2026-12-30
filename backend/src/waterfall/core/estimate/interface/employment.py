@@ -19,11 +19,22 @@ Declared by US-1490/L1; filled and registered by US-1490/L4.
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ARRAY, Uuid, bindparam, func, literal, select, update
+from sqlalchemy import (
+    ARRAY,
+    Uuid,
+    bindparam,
+    func,
+    literal,
+    literal_column,
+    select,
+    true,
+    update,
+)
 
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import (
     line_lineages,
+    line_nodes_of_revisions,
     line_outside_bases,
     node_revisions,
     node_rows,
@@ -31,12 +42,13 @@ from waterfall.core.planning.interface import (
 )
 from waterfall.core.projects.interface import EstimatedLine, project_facts
 from waterfall.core.revisions.interface import structure_facts
-from waterfall.platform.database import BY_THE_INDEX, planned_with
+from waterfall.platform.database import BY_THE_INDEX, planned_with, unnested
 
 if TYPE_CHECKING:
     from collections.abc import Collection
     from uuid import UUID
 
+    from sqlalchemy import ColumnElement, FromClause, TableValuedAlias
     from sqlalchemy.orm import Session
 
 # The question of ``category_is_employed`` reads each partition of the lines by the index of the
@@ -84,24 +96,30 @@ def category_is_employed(session: Session, category_ids: Collection[UUID]) -> fr
         return frozenset(session.scalars(select(asked).where(employing.exists())))
 
 
-def _bearing(
-    session: Session, project_id: UUID, subproject_ids: Collection[UUID], *, bases: bool
-) -> list[tuple[UUID, UUID, str]]:
-    """Give the lines of a project that bear one of the subprojects: node, subproject, label.
+def _borne(project_id: UUID, asked: TableValuedAlias, *judged: ColumnElement[bool]) -> FromClause:
+    """Give one line of a project that bears the subproject ``asked`` and is as ``judged``, if any.
 
-    ``bases`` keeps those of the bases of the differentials, which no operation serves (US-3050).
+    To join to the subprojects asked: the database looks for one line of each, and gives none of
+    them. The index of the subprojects must answer, whatever the statistics of the partition know,
+    with no setting (``planned_with`` would add statements). The subproject is therefore equalled
+    and bounded on both sides, which says the same twice: the planner counts each condition as if
+    it kept fewer lines, and takes the index that finds them. Equalled alone, it may expect to meet
+    a line at once in the whole partition, read to its end for a subproject no line bears (sql.md);
+    bounded alone, it reads and sorts every line of the subproject in a partition never analysed.
+    The limit is written in the statement: as a parameter, the plan a connection keeps would not
+    know it.
     """
-    rows = session.execute(
-        select(EstimateLine.node_id, EstimateLine.subproject_id, EstimateLine.label).where(
+    return (
+        select(true().label("held"))
+        .where(
             EstimateLine.project_id == project_id,
-            EstimateLine.subproject_id.in_(list(subproject_ids)),
+            EstimateLine.subproject_id == asked.c.subproject_id,
+            EstimateLine.subproject_id.between(asked.c.subproject_id, asked.c.subproject_id),
+            *judged,
         )
-    ).all()
-    held = [(node, subproject, label) for node, subproject, label in rows if subproject is not None]
-    if bases:
-        return held
-    kept = outside_bases(session, project_id, [node for node, _, _ in held])
-    return [each for each in held if each[0] in kept]
+        .limit(literal_column("1"))
+        .lateral()
+    )
 
 
 def subproject_is_cited(
@@ -112,31 +130,15 @@ def subproject_is_cited(
     Every revision of the project but its current one is marked: an abandoned one keeps no line.
     The base a merged differential keeps in the revision its merge marked counts with it: a row of
     a marked revision is never written, and its line holds the key of the subproject (US-3050).
+    A line bears its revision, which the statement judges: it reads at most, of a subproject, its
+    lines of the current revision and one more, however many revisions are marked (US-5750, #7724).
     """
-    held = _bearing(session, project_id, subproject_ids, bases=True)
-    if not held:
-        return frozenset()
     current = project_facts(session, project_id).current_revision_id
-    revisions = node_revisions(session, project_id, [node for node, _, _ in held])
+    asked = unnested("asked", {"subproject_id": list(subproject_ids)})
+    marked = _borne(project_id, asked, EstimateLine.revision_id.is_distinct_from(current))
     return frozenset(
-        subproject for node, subproject, _ in held if revisions.get(node, current) != current
+        session.scalars(select(asked.c.subproject_id).select_from(asked).join(marked, true()))
     )
-
-
-def _current_bearing(
-    session: Session, project_id: UUID, subproject_ids: Collection[UUID]
-) -> list[tuple[UUID, UUID, str]]:
-    """Give the lines of the current revision of a project that bear one of the subprojects.
-
-    Those of the bases of its differentials left out: their subproject is forgotten at its deletion
-    (``forget_subproject``, US-3050).
-    """
-    current = project_facts(session, project_id).current_revision_id
-    held = _bearing(session, project_id, subproject_ids, bases=False)
-    if current is None or not held:
-        return []
-    revisions = node_revisions(session, project_id, [node for node, _, _ in held])
-    return [each for each in held if revisions.get(each[0]) == current]
 
 
 def subproject_is_estimated(
@@ -144,11 +146,67 @@ def subproject_is_estimated(
 ) -> frozenset[UUID]:
     """Give, of the subprojects of a project given, those a line of its current revision bears.
 
-    Without the lines: the list of subprojects asks no more, and reads no tree for it.
+    Those of the bases of its differentials left out, as ``subproject_estimate_lines`` leaves them.
+    Without the lines, which stay in the database: a subproject no line bears is answered by the
+    index, and the lines of the current revision are walked for any other, up to the first that
+    bears it. They are reached by the nodes of that revision, not by the subproject: its lines
+    would be those of every revision, read whole for a subproject the marked ones alone bear
+    (US-5750, #7724). The line of each node is read behind a limit, which keeps the planner from
+    turning the walk round.
     """
-    return frozenset(
-        subproject for _, subproject, _ in _current_bearing(session, project_id, subproject_ids)
+    current = project_facts(session, project_id).current_revision_id
+    if current is None:
+        return frozenset()
+    asked = unnested("asked", {"subproject_id": list(subproject_ids)})
+    held = line_nodes_of_revisions(project_id, [current])
+    line = (
+        select(EstimateLine.subproject_id)
+        .where(EstimateLine.project_id == project_id, EstimateLine.node_id == held.c.node_id)
+        .limit(literal_column("1"))
+        .lateral()
     )
+    estimated = (
+        select(true().label("held"))
+        .select_from(held)
+        .join(line, line.c.subproject_id == asked.c.subproject_id)
+        .order_by(held.c.revision_id, held.c.node_id)
+        .limit(literal_column("1"))
+        .lateral()
+    )
+    return frozenset(
+        session.scalars(
+            select(asked.c.subproject_id)
+            .select_from(asked)
+            .join(_borne(project_id, asked), true())
+            .join(estimated, true())
+        )
+    )
+
+
+def _current_bearing(
+    session: Session, project_id: UUID, subproject_ids: Collection[UUID]
+) -> list[tuple[UUID, UUID, str]]:
+    """Give the lines of the current revision that bear a subproject: node, subproject, label.
+
+    Those of the bases of its differentials left out: their subproject is forgotten at its deletion
+    (``forget_subproject``, US-3050).
+    """
+    current = project_facts(session, project_id).current_revision_id
+    if current is None:
+        return []
+    rows = session.execute(
+        select(EstimateLine.node_id, EstimateLine.subproject_id, EstimateLine.label).where(
+            EstimateLine.project_id == project_id,
+            EstimateLine.subproject_id.in_(list(subproject_ids)),
+        )
+    ).all()
+    named = [(node, each, label) for node, each, label in rows if each is not None]
+    kept = outside_bases(session, project_id, [node for node, _, _ in named])
+    held = [each for each in named if each[0] in kept]
+    if not held:
+        return []
+    revisions = node_revisions(session, project_id, [node for node, _, _ in held])
+    return [each for each in held if revisions.get(each[0]) == current]
 
 
 def subproject_estimate_lines(
