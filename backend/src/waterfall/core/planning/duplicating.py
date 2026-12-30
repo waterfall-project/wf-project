@@ -466,6 +466,7 @@ def _task(write: Write, task: Task, made: UUID) -> dict[str, object]:
     return {
         "project_id": place.project_id,
         "node_id": made,
+        "revision_id": place.revision_id,
         "structure_id": place.structure_id,
         "kind": task.kind,
         "label": task.label,
