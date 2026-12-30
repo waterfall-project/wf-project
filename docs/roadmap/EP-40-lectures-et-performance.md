@@ -1215,21 +1215,40 @@ première coûte encore une requête par catégorie de coût (`reference_rates`,
 que soit le nombre des révisions. `test_revisions_list_statements.py` tient le critère sur 6 et 16
 révisions de mêmes contenus ; le code d'avant y envoyait 44 et 82 instructions.
 
+Quelles révisions portent un genre de nœud, et quelles structures principales une tâche, se
+demandent par un sondage d'un nœud par ligne demandée (`unnest`, `JOIN LATERAL … LIMIT 1`), sous
+`BY_THE_INDEX`. La première forme du lot, un `SELECT DISTINCT`, lisait tous les nœuds du genre.
+Plans lus par `EXPLAIN (ANALYZE, BUFFERS)` sur un projet fabriqué pour cela, 24 révisions et
+230 000 nœuds, dont une révision vide et deux sans ligne de devis :
+
+| « Quelles révisions portent… » | des tâches | des lignes |
+|---|---|---|
+| `SELECT DISTINCT` (parcours séquentiel parallèle) | 20,1 ms | 16,8 ms |
+| sondage sans réglage (parcours séquentiel par révision) | 214 ms | 225 ms |
+| sondage sous `BY_THE_INDEX` (index des révisions) | 0,3 ms | 6,2 ms |
+
+L'ancien `EXISTS` d'une révision qui porte le genre lisait 3 pages en moins de 0,03 ms. Le sondage
+lit en entier une révision qui ne porte pas le genre demandé, faute d'index qui le nomme : c'est le
+temps des lignes. `test_revision_facts_plans.py` tient l'index emprunté et les lignes lues ; les
+plans des structures n'ont pas été mesurés au volume.
+
 Mesure avant et après, `make measure-core MEASURE_SET=standard ONLY=page`, le 2026-12-30, sur le
 jeu du profil standard restauré à chaque fois : la requête entière dans le processus, sur les 24
 révisions de DA.2511-c01 (20 040 nœuds). La médiane porte sur cinq lectures à chaud. Les durées
-sont indicatives : deux passages seulement, un de chaque côté, en mode exclusif, mais sur un poste
-où cinq autres lots travaillaient et dont la charge pendant la mesure n'a pas été relevée. Les
-instructions, elles, ne dépendent pas du poste.
+sont indicatives : un passage de chaque côté, en mode exclusif, à des heures différentes, sur un
+poste où d'autres lots travaillaient (charge 6,7 à la fin du passage « après », non relevée pour
+« avant »). Les instructions, elles, ne dépendent pas du poste.
 
 | Lecture | Instructions, avant | après | Médiane, avant | après | Première lecture, avant | après |
 |---|---|---|---|---|---|---|
-| `listRevisions` | 115 | 24 | 77,0 ms | 35,7 ms | 135,3 ms | 64,6 ms |
-| `getRevision` | 22 | 23 | 17,6 ms | 16,9 ms | 37,6 ms | 34,1 ms |
-| `listCostStructures` | 20 | 21 | 25,2 ms | 20,8 ms | 30,0 ms | 23,9 ms |
+| `listRevisions` | 115 | 51 | 77,0 ms | 36,1 ms | 135,3 ms | 37,0 ms |
+| `getRevision` | 22 | 50 | 17,6 ms | 20,9 ms | 37,6 ms | 43,6 ms |
+| `listCostStructures` | 20 | 48 | 25,2 ms | 27,7 ms | 30,0 ms | 22,8 ms |
 
-L'instruction de plus des deux dernières lit la structure principale, que la question de sa tâche
-prenait auparavant en sous-requête. Avant : `33753a6dc` ; après : `2cde27a54`.
+`getRevision` et `listCostStructures` envoient 28 instructions de plus : une lit la structure
+principale, que la question de sa tâche prenait auparavant en sous-requête, et 27 lisent, posent et
+rendent les trois réglages de `planned_with` autour des trois sondages. `listRevisions` compte les
+mêmes 27. Avant : `33753a6dc` ; après : `a5b43794f`.
 
 **Hors périmètre.** `reference_rates`, une requête par catégorie, et les `IN` longs d'`indicating`
 et de `keeping` (BCH-12), secondaires et non mesurés.
