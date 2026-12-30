@@ -189,19 +189,21 @@ def test_the_attachments_registered_tell_share_hold_and_detach_an_element_of_the
     project_id, item_id = uuid4(), uuid4()
     # A project without revision: the planning registered shares none, and refuses an unknown one.
     session.execute(insert_project(id=project_id))
-    assert not item_cited(session, item_id)
+    assert not item_cited(session, project_id, item_id)
     with ExitStack() as registered:
         registered.callback(
             register_attachments(
                 Attachments(
-                    lambda _session, item: item == item_id,
+                    lambda _session, project, item: (project, item) == (project_id, item_id),
                     lambda _session, project, item, _at: detached.append((project, item)),
                     lambda _session, project, items: held.append((project, tuple(items))),
                     lambda _session, project: shared.append(project),
                 )
             )
         )
-        assert (item_cited(session, item_id), item_cited(session, uuid4())) == (True, False)
+        assert item_cited(session, project_id, item_id)
+        assert not item_cited(session, project_id, uuid4())
+        assert not item_cited(session, uuid4(), item_id)
         share_items(session, project_id)
         hold_items(session, project_id, [item_id])
         detach_item(session, project_id, item_id, utc_now())
