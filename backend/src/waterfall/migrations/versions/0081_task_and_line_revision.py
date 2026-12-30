@@ -19,13 +19,14 @@ attached later: ``create_project_partitions`` (``0076``) is left as it is, and a
 names a partition fills its rows too. It runs before the row is written, and the guards after the
 statement: they judge the row filled.
 
-A line follows its node (author's decision of 2026-12-30, #7582): moved to another node by a
-statement that gives it no other revision, it receives that of its new node, from the same function,
-by a second trigger, ``estimate_line_follow_node`` — the condition of an insertion cannot read
-``OLD``. The guard then sees the revision the line leaves and the one it enters, and refuses a
-marked one, whether ``0082`` has filled the line or not; the key of ``0083`` finds the two agree. An
-update that does not name ``node_id`` pays nothing. A task has no such trigger: its node changed
-alone is refused by its key to it, which bears its structure.
+A row follows what its revision is read from (author's decisions of 2026-12-30, #7582): a line moved
+to another node, or a task to another structure, by a statement that gives it no other revision,
+receives that of its new node or structure, from the same function, by a second trigger,
+``estimate_line_follow_node`` and ``task_follow_structure`` — the condition of an insertion cannot
+read ``OLD``. The guard then sees the revision the row leaves and the one it enters, and refuses a
+marked one, whether ``0082`` has filled the row or not; the key of ``0083`` finds the two agree. An
+update that does not name ``node_id`` for a line, ``structure_id`` for a task, pays nothing. The
+node of a task changed alone is refused by its key to it, which bears its structure.
 
 The guards keep their name, their triggers and their refusal; their function alone is replaced. It
 has two branches until every row is filled: the rows that bear their revision are judged by it,
@@ -153,19 +154,26 @@ $$;
 CREATE TRIGGER <table>_fill_revision BEFORE INSERT ON <table>
 FOR EACH ROW WHEN (NEW.revision_id IS NULL) EXECUTE FUNCTION <table>_fill_revision();
 """
-# A line moved to another node by a statement that gives it no other revision: that of the node.
+# What a row follows, whose column ``REVISION_OF`` reads: changed by a statement that gives the row
+# no other revision, the row takes that of its new one.
+FOLLOWED = {"task": "structure", "estimate_line": "node"}
 FOLLOW = """
-CREATE TRIGGER estimate_line_follow_node BEFORE UPDATE OF node_id ON estimate_line
+CREATE TRIGGER <table>_follow_<followed> BEFORE UPDATE OF <followed>_id ON <table>
 FOR EACH ROW WHEN (
-    NEW.node_id IS DISTINCT FROM OLD.node_id
+    NEW.<followed>_id IS DISTINCT FROM OLD.<followed>_id
     AND NEW.revision_id IS NOT DISTINCT FROM OLD.revision_id
-) EXECUTE FUNCTION estimate_line_fill_revision();
+) EXECUTE FUNCTION <table>_fill_revision();
 """
 
 
 def filling(table: str) -> str:
     """Give the function and the trigger that give a row its revision when it brings none."""
     return FILL.replace("<revision>", REVISION_OF[table]).replace("<table>", table)
+
+
+def following(table: str) -> str:
+    """Give the trigger that gives a row the revision of the structure or node it is moved to."""
+    return FOLLOW.replace("<followed>", FOLLOWED[table]).replace("<table>", table)
 
 
 # --- The change, under brief locks ---------------------------------------------------------------
@@ -175,14 +183,14 @@ def _add() -> None:
     for table in TABLES:
         op.add_column(table, sa.Column("revision_id", sa.Uuid(), nullable=True))
         op.execute(filling(table))
+        op.execute(following(table))
         op.execute(guard(table, BY_COLUMN_THEN_NODE))
-    op.execute(FOLLOW)
 
 
 def _remove() -> None:
-    op.execute("DROP TRIGGER estimate_line_follow_node ON estimate_line")
     for table in TABLES:
         op.execute(guard(table, BY_NODE))
+        op.execute(f"DROP TRIGGER {table}_follow_{FOLLOWED[table]} ON {table}")
         op.execute(f"DROP TRIGGER {table}_fill_revision ON {table}")
         op.execute(f"DROP FUNCTION {table}_fill_revision()")
         op.drop_column(table, "revision_id")
@@ -221,7 +229,7 @@ def _locking_briefly(step: Callable[[], None], name: str) -> None:
 
 
 def upgrade() -> None:
-    """Add the column, have the base fill it, a line follow its node, and judge a row by it."""
+    """Add the column, have the base fill it and keep it as a row moves, and judge a row by it."""
     _locking_briefly(_add, "add the revision")
 
 
