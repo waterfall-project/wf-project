@@ -1,10 +1,10 @@
 ---
 id: EP-47
 titre: Employer Waterfall par son contrat depuis un autre programme que le front — au nom d'une personne qui y consent, ou sous un compte technique qui répond de ses actes
-statut: prêt
+statut: en cours
 depend_de: EP-39, EP-40
 famille: front, back
-issue:
+issue: 7736
 ---
 
 # EP-47 — Clients du contrat et compte technique
@@ -27,7 +27,7 @@ un client joint le service, que seule l'installation atteint ; une analyse de s�
 ([`docs/reviews/2026-12-19-clients-du-contrat-securite.md`](../reviews/2026-12-19-clients-du-contrat-securite.md))
 a réuni les solutions et leurs risques, et l'auteur a tranché : un client du contrat est déployé
 dans l'installation, et le service reste hors de l'entrée publique. Ses sept premières US et sa conception
-sont validées, son plan de lots reste à établir ; la spécification 1.0.16 a écrit ses exigences. Il
+sont validées ; la spécification 1.0.16 a écrit ses exigences. Il
 vient après EP-39, livré, qui modifie le même module des comptes.
 
 Il est repris le 2026-12-30, contre la spécification 1.0.17 et le code d'`epic/EP-40` (« Reprise du
@@ -35,7 +35,8 @@ Il est repris le 2026-12-30, contre la spécification 1.0.17 et le code d'`epic/
 déploiement (#7499), et ce qui s'y déclarait se déclare par ses outils d'administration ; EP-40 a
 refondu l'authentification d'une requête ; et sa branche se tire de celle d'EP-40. Une huitième
 US, US-5850, y prépare la version 0.4.1 : EP-47 entre dans `main` après EP-40, et sa fusion est la
-publication (décision de l'auteur du 2026-12-30).
+publication (décision de l'auteur du 2026-12-30). Son plan de lots — seize lots — est validé le
+même jour, et ses issues sont ouvertes (#7736).
 
 ## Ce qui en fait partie
 
@@ -173,11 +174,17 @@ Validée par l'auteur le 2026-12-19, avec les US :
 
 ## Constats reçus
 
-Ouvert au cadrage, le 2026-12-19, à trancher par l'auteur avant le lot du contrat ; il se
-rattachera à l'issue de l'EPIC à son ouverture :
+Ouvert au cadrage, le 2026-12-19, et tranché par l'auteur le même jour (« Décisions du cadrage ») ;
+rattaché à l'ouverture des issues, le 2026-12-30 :
 
 - #6815 — contrat : la version du contrat servie ne se lit par aucune opération, et l'en-tête de
-  corrélation qu'un client envoie n'est pas déclaré ; il relève d'US-5320.
+  corrélation qu'un client envoie n'est pas déclaré ; corrigé par US-5320/L1 pour la déclaration et
+  US-5320/L2 pour le service.
+
+Ouvert à l'ouverture des issues, le 2026-12-30 :
+
+- #7759 — contrat : la montée de version d'EP-47, que l'auteur accepte avant US-5320/L1, qu'elle
+  bloque.
 
 ## Décisions du cadrage
 
@@ -532,7 +539,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-ARC-0120-A`, `WF-ARC-0030-A`
 - **opérations** : `getMe`
-- **issue** :
+- **issue** : #7741
 
 **En tant qu'** exploitant, **je veux** déclarer dans le fournisseur d'identité un programme autre que le front, pour qu'il emploie le contrat au nom de la personne qui s'y connecte, **afin que** l'IHM livrée ne soit pas la seule façon d'employer Waterfall, sans que chaque installation ouvre cette porte à sa façon (#6015).
 
@@ -564,7 +571,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-SEC-0020-A`
 - **opérations** : `getMe`, `setUserActivation`
-- **issue** :
+- **issue** : #7752
 
 **En tant qu'** administrateur, **je veux** qu'un programme ne tienne jamais un jeton qui survive aux délais d'une personne, à sa déconnexion, au retrait de son accord ou à la désactivation de son compte, **afin que** la révocation garde son effet immédiat quel que soit le client (#6017).
 
@@ -593,7 +600,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-ADM-0210-A`, `WF-ADM-0050-A`
 - **opérations** : `listUsers`, `getUser`, `updateUser`, `setUserActivation`, `anonymizeUser`, `setUserAccessRoles`, `createUser`
-- **issue** :
+- **issue** : #7747
 
 **En tant qu'** administrateur, **je veux** donner à un programme qui agit sans personne devant lui un compte à son nom, avec les seuls droits de sa tâche, **afin qu'** il réponde de ses actes au journal sans emprunter le compte de quelqu'un (#6014).
 
@@ -624,7 +631,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-ADM-0120-A`
 - **opérations** : `setUserActivation`, `setUserAccessRoles`
-- **issue** :
+- **issue** : #7751
 
 **En tant qu'** administrateur, **je veux** qu'un compte technique doté d'un rôle d'administration ne suffise jamais à tenir la règle du dernier administrateur, **afin qu'** il reste toujours une personne capable d'administrer l'installation (#6014, décision du 2026-12-19).
 
@@ -649,7 +656,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-SEC-0030-A`
 - **opérations** : `listAuditEvents`, `listAuditFacets`
-- **issue** :
+- **issue** : #7755
 
 **En tant qu'** administrateur, **je veux** lire sur chaque inscription du journal par quel client son auteur a agi, et retrouver tout ce qu'un client a fait, **afin de** ne pas attribuer à une personne un geste qu'un programme a fait pour elle (#6018).
 
@@ -679,7 +686,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-INTF-0150-A`
 - **opérations** : `getMe`
-- **issue** :
+- **issue** : #7737
 
 **En tant que** développeur d'un programme qui s'intègre à Waterfall, **je veux** lire dans le contrat publié comment m'authentifier, et y trouver les mêmes règles de contrôle et d'idempotence que l'IHM, **afin de** m'y raccorder sans autre document que lui (#6015, #6016).
 
@@ -705,7 +712,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : `WF-SEC-0010-A`
 - **opérations** : aucune
-- **issue** :
+- **issue** : #7744
 
 **En tant qu'** exploitant, **je veux** déployer un client du contrat dans mon installation sans lui ouvrir la base ni Redis, et sans ouvrir le service à Internet, **afin qu'** un programme qui n'est pas Waterfall n'atteigne que ce que son jeton lui permet (analyse du 2026-12-19).
 
@@ -732,7 +739,7 @@ d'aller plus loin :
 - **statut** : à faire
 - **exigences** : aucune — décision de l'auteur du 2026-12-30 ; la mesure de WF-QUA-0060, que clôt US-2300 (EP-26)
 - **opérations** : celles du parcours de `make measure-version`
-- **issue** :
+- **issue** : #7758
 
 **En tant qu'** exploitant, **je veux** une version 0.4.1 qui porte les lectures corrigées d'EP-40 et la porte des clients du contrat, mesurée telle qu'elle est publiée, **afin de** la déployer et d'y raccorder des agents et d'autres applications.
 
