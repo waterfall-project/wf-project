@@ -10,8 +10,8 @@ nodes of a structure by their lineage (``nodes_of_lineages``, the loader of the 
 lines of the structures of a revision, its bases' or not (``revision_lines``), those of structures
 named, as a subquery (``structure_line_nodes``, #5083), the nodes no base holds
 (``outside_bases``, US-3050), the tasks of a structure that bear a line besides the provisions
-(``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and whether a
-revision bears one (``revision_bears``). It places a line it creates
+(``bearing_tasks``, US-1590/L2), the structures that hold nodes (``structures_of``) and the
+revisions that bear a kind of node (``revisions_bearing``). It places a line it creates
 (``create_line_node``, from ``createNode``): under a task of the structure, a milestone included
 (``UNKNOWN_TASK`` otherwise, WF-PLA-0050), among its lines before its subtasks, after
 ``after_node_id`` or after the last line — after the last line too when the sibling named is a
@@ -43,14 +43,15 @@ move and the places of the lines by US-1490/L4; the counters of nodes an import 
 of its deletions (``node_versions``) and the write of its lines (``write_lines``) by US-1550/L3;
 the lines it removes entered in that write by US-3220.
 
-``revisions_bearing`` asks of several revisions at once what ``revision_bears`` asks of one, and
-``revisions_with_tasks`` answers the designation of a reference by it (WF-CYC-0030; US-5400).
+``revisions_bearing`` asks of several revisions at once, in one statement that probes each for one
+node, and ``revisions_with_tasks`` answers the designation of a reference by it
+(WF-CYC-0030; US-5400).
 """
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
-from sqlalchemy import ColumnElement, exists, select, update
+from sqlalchemy import ColumnElement, exists, select, true, update
 
 from waterfall.core.planning.carrying import (
     bearing,
@@ -71,7 +72,7 @@ from waterfall.core.planning.tallying import provision_lines
 from waterfall.core.planning.tree import LINE, TASK, read_tree
 from waterfall.core.planning.writing import writing
 from waterfall.core.revisions.interface import holds_its_lineages, in_no_base, not_a_base
-from waterfall.platform.database import among
+from waterfall.platform.database import BY_THE_INDEX, among, planned_with, unnested
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -480,39 +481,35 @@ def line_nodes_of(project_id: UUID, structure_ids: Collection[UUID]) -> Subquery
     )
 
 
-def revision_bears(session: Session, project_id: UUID, revision_id: UUID, kind: str) -> bool:
-    """Tell whether a structure of a revision holds a node of a kind; a base is none (US-3050)."""
-    criteria = (
-        Node.project_id == project_id,
-        Node.revision_id == revision_id,
-        Node.kind == kind,
-        not_a_base(Node.structure_id, project_id, revision_id),
-    )
-    return bool(session.scalar(select(exists().where(*criteria))))
-
-
 def revisions_bearing(
     session: Session, project_id: UUID, revision_ids: Collection[UUID], kind: str
 ) -> frozenset[UUID]:
     """Give, of revisions of a project, those a structure of which holds a node of a kind (US-5400).
 
-    As ``revision_bears`` judges one, a base being none (US-3050), in one statement for them all.
-    The bases left out are those of the project, not those of each row's revision, which would
-    correlate the exclusion and run it for every node. For a single revision PostgreSQL stops at
-    the first node, ``IN`` of one value being an equality and its ``DISTINCT`` then a ``LIMIT 1``.
+    A base is none of those structures (US-3050). One statement for them all, which probes each
+    revision for one node and stops there: what it reads of a revision that bears the kind does not
+    grow with its content, while one that does not is read whole, no index naming a kind. Held to
+    the index of the revisions (``BY_THE_INDEX``): the revision comes from an ``unnest``, of which
+    the planner knows no value. The bases left out are those of the project, not those of each
+    row's revision, which would correlate the exclusion and run it for every node.
     """
-    return frozenset(
-        session.scalars(
-            select(Node.revision_id)
-            .where(
-                Node.project_id == project_id,
-                Node.revision_id.in_(revision_ids),
-                Node.kind == kind,
-                not_a_base(Node.structure_id, project_id),
-            )
-            .distinct()
+    asked = unnested("asked", {"revision_id": list(revision_ids)})
+    probe = (
+        select(true().label("held"))
+        .where(
+            Node.project_id == project_id,
+            Node.revision_id == asked.c.revision_id,
+            Node.kind == kind,
+            not_a_base(Node.structure_id, project_id),
         )
+        .limit(1)
+        .lateral()
     )
+    with planned_with(session, BY_THE_INDEX):
+        bearing_one = session.scalars(
+            select(asked.c.revision_id).select_from(asked).join(probe, true())
+        )
+        return frozenset(bearing_one)
 
 
 def revisions_with_tasks(

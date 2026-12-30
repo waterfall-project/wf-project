@@ -75,8 +75,6 @@ from waterfall.core.planning.interface import (
     node_revisions,
     node_rows,
     opening_main_with_tasks,
-    revision_bears,
-    revision_has_tasks,
     revision_lines,
     revisions_bearing,
     revisions_with_tasks,
@@ -478,8 +476,6 @@ def test_the_plans_of_the_real_readings_of_a_revision_read_the_partition_of_thei
         "the lines of a revision": lambda each: (
             lines_of_revision(each, project_id, offer),
             revision_lines(each, project_id, offer, bases=True),
-            revision_bears(each, project_id, offer, "task"),
-            revision_has_tasks(each, project_id, offer),
             revisions_bearing(each, project_id, [offer, amendment], "task"),
             revisions_with_tasks(each, project_id, [offer, amendment]),
             revisions_with_lines(each, project_id, [offer, amendment]),

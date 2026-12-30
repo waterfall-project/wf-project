@@ -279,11 +279,6 @@ from waterfall.core.planning.interface.node_deletion import (
     delete_node as delete_node,
 )
 
-# ``nodes`` (US-1380/L1): the question of the revisions whether a revision has tasks.
-from waterfall.core.planning.interface.nodes import (
-    revision_has_tasks as revision_has_tasks,
-)
-
 # ``open_lines`` (US-1590/L1; US-1650/L2): the own lines that hold a summary task open, and when
 # they were set to nought, which the estimate tells.
 from waterfall.core.planning.interface.open_lines import (

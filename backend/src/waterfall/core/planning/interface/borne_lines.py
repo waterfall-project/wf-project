@@ -23,7 +23,7 @@ Filled by US-2570/L1; completed by US-2580/L1.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, select, true
 
 from waterfall.core.planning.interface.lines import (
     judge_bearer,
@@ -37,6 +37,7 @@ from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.tree import LINE, TASK
 from waterfall.core.planning.writing import Writer, writing
 from waterfall.core.revisions.interface import provision_written
+from waterfall.platform.database import BY_THE_INDEX, planned_with, unnested
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
@@ -82,20 +83,26 @@ def structures_with_task(
 
     What the declaration of a risk asks of the main structure of a revision (WF-RIS-0010,
     ``createRisk``): as ``first_task`` judges it, in one statement for them all, whichever tasks
-    the other structures of the revision bear.
+    the other structures of the revision bear. Each structure is probed for one task, held to the
+    index of the structures (``BY_THE_INDEX``), however many tasks it bears.
     """
-    return frozenset(
-        session.scalars(
-            select(Node.structure_id)
-            .where(
-                Node.project_id == project_id,
-                Node.structure_id.in_(structure_ids),
-                Node.kind == TASK,
-                Node.parent_id.is_(None),
-            )
-            .distinct()
+    asked = unnested("asked", {"structure_id": list(structure_ids)})
+    probe = (
+        select(true().label("held"))
+        .where(
+            Node.project_id == project_id,
+            Node.structure_id == asked.c.structure_id,
+            Node.kind == TASK,
+            Node.parent_id.is_(None),
         )
+        .limit(1)
+        .lateral()
     )
+    with planned_with(session, BY_THE_INDEX):
+        with_one = session.scalars(
+            select(asked.c.structure_id).select_from(asked).join(probe, true())
+        )
+        return frozenset(with_one)
 
 
 def task_of(
