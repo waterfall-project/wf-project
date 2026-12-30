@@ -526,7 +526,8 @@ export function useCellWrites<Row, Totals>(
    * Once every write answered, and one at least was done, read the totals anew — for a reading
    * whose totals the writes do not answer: an answer is taken only if no write left meanwhile,
    * whose own answer reads them again; a refusal is told unless another is. A grid that reads its
-   * screen anew reads its totals with it.
+   * screen anew reads its totals with it. While the nodes are read alone, that reading brings them,
+   * and takes the place of the answers so far (US-5740, #7728): the page whole, if it fails.
    */
   const settle = (at: Book<Row, Totals>, screen: MessageScreen) => {
     if (readAnew !== undefined) {
@@ -539,6 +540,11 @@ export function useCellWrites<Row, Totals>(
     }
     done.current = false;
     retotals.current += 1;
+    if (nodesUnderWay()) {
+      askedAnew(at.answers);
+      current(at.epoch, showing(at));
+      return;
+    }
     const asked = retotals.current;
     void retotal()
       .catch(rejectedRead)
