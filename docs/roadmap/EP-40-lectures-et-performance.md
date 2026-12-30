@@ -1683,6 +1683,16 @@ fonctions, le fil d'Ariane, la barre du haut, le sélecteur de projet. Chaque pr
 la disposition de la page visée, donc `getMe` et `getProject`. À l'essai, coupé sur tous les
 liens : désindentation de 1,2–1,6 s à 1,0–1,1 s, suppression de 1,3–1,7 s à 1,0–1,1 s.
 
+Mesure après (`make measure MEASURE_SET=standard MEASURE_USERS=1`, commit `eae6b3e75`, médianes
+de cinq passages, contre `docs/measures/diagnostics/start-journey.json`) : ouvrir le planning
+passe de 51 à 12 requêtes à l'API, un geste de structure de 48 à 13 ; du planning au devis, de
+457 à 651 ms, et au devis comparé, de 491 à 656 ms. Cet allongement est accepté (décision de
+l'auteur du 2026-12-30, #7575). Cause probable, non vérifiée : React retient jusqu'à 300 ms la
+révélation d'un écran après avoir montré son squelette ; préchargé, le squelette paraissait au
+clic, il arrive maintenant avec la réponse du serveur. L'écran quitté reste en place jusqu'à
+cette réponse, au lieu du squelette aussitôt. US-5380/L2 (#7574) relève cette étape à un et à
+vingt-cinq utilisateurs.
+
 **Hors périmètre.** La relecture de la page après un geste (US-5740).
 
 ---
