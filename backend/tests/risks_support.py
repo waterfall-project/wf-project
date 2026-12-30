@@ -181,7 +181,6 @@ def material_line(
         insert(EstimateLine).values(
             project_id=project_id,
             node_id=node_id,
-            revision_id=revision_id,
             kind="estimate_line",
             label="Ligne",
             cost_category_id=category_id,

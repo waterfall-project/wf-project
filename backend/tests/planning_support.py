@@ -109,8 +109,7 @@ def insert_task(
     node_id = node["id"]
     assert isinstance(node_id, UUID)
     connection.execute(insert(Node).values(**node))
-    row = task_row(project_id, node_id, structure_id, revision_id=revision_id, **facet)
-    connection.execute(insert(Task).values(**row))
+    connection.execute(insert(Task).values(**task_row(project_id, node_id, structure_id, **facet)))
     return node_id
 
 
