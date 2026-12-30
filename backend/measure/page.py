@@ -14,13 +14,18 @@ address of the current revision with no filter; the fields a grid asks are read 
 The account is the manager of the project measured. One that holds no role, as those of the
 witness, is given for the passage the two roles ``make measure`` gives its users — project manager
 and manager —, withdrawn after. Its token is not validated — there is no
-Keycloak here —, but the account is read at each request, as ``identify`` reads it, and so is the
-maintenance, one statement each, which every request of the service pays.
+Keycloak here (``_Tokens``) —, but its account, its permissions and its quality on the project are
+read by the guards of the service themselves, and so is the maintenance, at each request.
 
 A first pass plays each distinct request once, in the order of the pages (``first_ms``,
 ``first_statements``), then ``runs`` passes play them all again (``ms``, ``statements``): a first
 reading is never mixed with a warm one. A request both pages make is played once, and its figures
 are those of both rows. Every route asked is a reading: nothing is written but what a reading keeps.
+
+After the pages, a route of the measure alone (``GUARDS``) is played as they are: what a reading
+of a project declares — its caller, its permissions, its quality on the project, its transaction —,
+and nothing read by the route itself. Its row, ``fixed``, is the cost every request pays before its
+own work (US-5750).
 """
 
 import re
@@ -32,6 +37,7 @@ from statistics import median
 from time import perf_counter
 from typing import TYPE_CHECKING, Any, cast
 
+from fastapi import Depends
 from fastapi.testclient import TestClient
 from structlog.testing import capture_logs
 
@@ -39,7 +45,8 @@ from measure.reading import counting_statements
 from measure.report import Measure, Scalar
 from measure.target import MeasureError
 from waterfall.api.app import PREFIX, create_app
-from waterfall.api.authentication import CallingAccount, Services, calling, identify
+from waterfall.api.authentication import Services, transaction
+from waterfall.api.evaluation import RequiresProject
 from waterfall.core.access_roles.interface import (
     RoleFilters,
     RoleSort,
@@ -48,7 +55,7 @@ from waterfall.core.access_roles.interface import (
     predefined_roles,
     set_access_roles,
 )
-from waterfall.core.users.interface import read_account, read_account_of_subject
+from waterfall.core.users.interface import read_account
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 from waterfall.platform.keycloak import Bearer
@@ -56,8 +63,10 @@ from waterfall.platform.maintenance import Maintenance
 from waterfall.platform.queue import TaskQueue
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Mapping
+    from collections.abc import Generator, Mapping
     from uuid import UUID
+
+    from fastapi import FastAPI
 
     from measure.target import Target
     from waterfall.platform.cache import IndicatorsCache
@@ -82,6 +91,8 @@ _GIVEN = (
     "for the passage, then withdrawn"
 )
 _KILOBYTE = 1000
+# The permission the list of the subprojects asks for (``api/subprojects.py``).
+PROJECT_SETTINGS_READ = "project_settings.read"
 # Nothing of the page deposits a task: the queue only gives the application its client, unopened.
 _NO_QUEUE = "redis://127.0.0.1:1/0"
 _ABSENT = (403, 404)
@@ -89,6 +100,8 @@ _ABSENT = (403, 404)
 
 _PROJECT = "/projects/{project}"
 _REVISION = "/projects/{project}/revisions/{revision}"
+GUARDS = "/projects/{project_id}/measured-guards"
+"""The route of the measure alone, which the service does not serve: its guards, then nothing."""
 _FIRST_NOTE = (
     "first_ms and first_statements are the first reading of the request in this process, the "
     "shell then the planning then the estimate; ms (median) and statements (most) are those of "
@@ -102,7 +115,11 @@ _ALONE_NOTE = (
     "the API alone, in process: neither Keycloak, Next, the browser nor the network; the account "
     "of the project manager and the maintenance are read at each request"
 )
-_NOTES = (_FIRST_NOTE, _SHARED_NOTE, _ALONE_NOTE)
+_FIXED_NOTE = (
+    "fixed is a route of the measure alone: the maintenance, the account, the permissions and the "
+    "quality on the project read as every reading of a project reads them, then nothing"
+)
+_NOTES = (_FIRST_NOTE, _SHARED_NOTE, _ALONE_NOTE, _FIXED_NOTE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +141,7 @@ class Played:
     body: Any
     first_seconds: float
     first_statements: int
+    transactions: int
     seconds: list[float] = field(default_factory=list[float])
     statements: list[int] = field(default_factory=list[int])
 
@@ -211,6 +229,10 @@ class Pages:
     ) -> Request:
         filled = path.format(project=self.project_id, revision=self.revision_id)
         return Request(operation, filled, tuple((query or {}).items()), tolerated)
+
+    def fixed(self) -> list[Request]:
+        """Give the request that costs what each one pays before its own work."""
+        return [self._request("guards", GUARDS.replace("{project_id}", "{project}"))]
 
     def shell(self) -> list[Request]:
         """Give what the root layout reads for every document."""
@@ -317,7 +339,7 @@ class Player:
         self.client = client
         self.played: dict[Request, Played] = {}
 
-    def _play(self, request: Request) -> tuple[int, int, Any, float, int]:
+    def _play(self, request: Request) -> Played:
         with counting_statements(self.database) as statements:
             started = perf_counter()
             answer = self.client.get(f"{PREFIX}{request.path}", params=dict(request.query))
@@ -327,7 +349,14 @@ class Player:
             code = cast("dict[str, Any]", body).get("code") if isinstance(body, dict) else None
             message = f"{request.operation} answers {answer.status_code} {code} on {request.path}"
             raise MeasureError(message)
-        return answer.status_code, len(answer.content), body, seconds, statements.count
+        return Played(
+            answer.status_code,
+            len(answer.content),
+            body,
+            seconds,
+            statements.count,
+            statements.transactions,
+        )
 
     def first(self, request: Request) -> list[tuple[Request, Played]]:
         """Give the first reading of a request, and those of the pages of its list after it."""
@@ -335,8 +364,7 @@ class Player:
         asked: Request | None = request
         while asked is not None:
             if asked not in self.played:
-                status, size, body, seconds, count = self._play(asked)
-                self.played[asked] = Played(status, size, body, seconds, count)
+                self.played[asked] = self._play(asked)
             found.append((asked, self.played[asked]))
             asked = _next_page(asked, self.played[asked])
         return found
@@ -344,9 +372,9 @@ class Player:
     def again(self) -> None:
         """Play each request once more, warm, in the order of its first reading."""
         for request, played in self.played.items():
-            _, _, _, seconds, count = self._play(request)
-            played.seconds.append(seconds)
-            played.statements.append(count)
+            again = self._play(request)
+            played.seconds.append(again.first_seconds)
+            played.statements.append(again.first_statements)
 
 
 def _next_page(request: Request, played: Played) -> Request | None:
@@ -377,6 +405,7 @@ def _row(page: str, request: Request, played: Played) -> dict[str, Scalar]:
         "first_statements": played.first_statements,
         "ms": round(median(played.seconds) * _MILLISECOND, 1),
         "statements": max(played.statements),
+        "transactions": played.transactions,
         "kb": round(played.size / _KILOBYTE, 1),
     }
 
@@ -395,7 +424,7 @@ def _entered(structures: Played) -> tuple[str, bool]:
 
 
 def _walk(player: Player, pages: Pages) -> dict[str, list[tuple[Request, Played]]]:
-    """Make the first reading of every request of the three pages, in their order."""
+    """Make the first reading of every request of the three pages, in order, then ``fixed``."""
     read: dict[str, list[tuple[Request, Played]]] = {"shell": [], "planning": [], "estimate": []}
     for request in pages.shell():
         read["shell"] += player.first(request)
@@ -413,21 +442,19 @@ def _walk(player: Player, pages: Pages) -> dict[str, list[tuple[Request, Played]
         play("planning", request)
     for request in pages.estimate(permissions, entered=entered):
         play("estimate", request)
+    # Last: the first readings of the pages stay those of a process that has read nothing.
+    read["fixed"] = [found for request in pages.fixed() for found in player.first(request)]
     return read
 
 
-def _identified(database: Database, subject: str) -> Callable[[], CallingAccount]:
-    """Stand in for ``identify``: the account is read as it reads it, the token is not judged."""
+class _Tokens:
+    """Stand in for Keycloak: any token is that of the subject measured, none is judged."""
 
-    def account() -> CallingAccount:
-        with database.transaction() as session:
-            found = read_account_of_subject(session, subject)
-        if found is None:
-            message = "the manager of the project measured has no account any more"
-            raise MeasureError(message)
-        return calling(found, Bearer(subject, utc_now()))
+    def __init__(self, subject: str) -> None:
+        self.subject = subject
 
-    return account
+    def validate(self, _token: str) -> Bearer:
+        return Bearer(self.subject, utc_now())
 
 
 def _set_roles(database: Database, user_id: UUID, role_ids: list[UUID]) -> None:
@@ -471,17 +498,35 @@ def _able(database: Database, user_id: UUID) -> Generator[bool]:
         _set_roles(database, user_id, [])
 
 
-def _application(database: Database, queue: TaskQueue, cache: IndicatorsCache) -> Services:
-    # The reads of the pages reach neither Keycloak nor the storage: those are given none.
+def _application(
+    database: Database, tokens: _Tokens, queue: TaskQueue, cache: IndicatorsCache
+) -> Services:
+    # The reads of the pages reach neither the administration of Keycloak nor the storage: those
+    # are given none.
     return Services(
         database,
-        cast("Keycloak", None),
+        cast("Keycloak", tokens),
         cast("KeycloakAdmin", None),
         queue,
         cast("Bucket", None),
         Maintenance.of(database, queue),
         cache,
     )
+
+
+def _guarded(app: FastAPI) -> None:
+    """Serve ``GUARDS``: declared as the reading of the subprojects is, and reading nothing."""
+
+    def nothing() -> None:
+        return None
+
+    app.get(
+        f"{PREFIX}{GUARDS}",
+        dependencies=[
+            Depends(RequiresProject(PROJECT_SETTINGS_READ)),
+            Depends(transaction, scope="function"),
+        ],
+    )(nothing)
 
 
 def measure_page(
@@ -495,12 +540,12 @@ def measure_page(
     with database.transaction() as session:
         subject = read_account(session, target.manager_id).subject
     queue = TaskQueue.connect(_NO_QUEUE, timeout=1)
-    app = create_app(_application(database, queue, cache))
-    app.dependency_overrides[identify] = _identified(database, subject)
+    app = create_app(_application(database, _Tokens(subject), queue, cache))
+    _guarded(app)
     pages = Pages(target.place.project_id, target.place.revision_id, sources)
     # The records of the requests are kept out of the report, which goes to the standard output.
     with capture_logs(), _able(database, target.manager_id) as given:
-        player = Player(database, TestClient(app))
+        player = Player(database, TestClient(app, headers={"Authorization": "Bearer measured"}))
         read = _walk(player, pages)
         for _ in range(runs):
             player.again()

@@ -120,6 +120,12 @@ def test_each_read_of_the_planning_and_of_the_estimate_says_its_statements(
         rows = [row for row in measured.rows if row["page"] == page]
         assert measured.facts[f"{page}_reads"] == len(rows)
         assert measured.facts[f"{page}_statements"] == sum(int(row["statements"]) for row in rows)
+    # The cost every request pays before its own work, each lecture of a guard in it (US-5750).
+    (fixed,) = [row for row in measured.rows if row["page"] == "fixed"]
+    assert fixed["read"] == "guards"
+    subprojects = next(row for row in measured.rows if row["read"] == "listSubprojects")
+    assert 0 < int(fixed["statements"]) < int(subprojects["statements"])
+    assert int(fixed["transactions"]) == int(subprojects["transactions"]) - 1
     # The records of the requests do not go to the standard output, where the report goes.
     assert "request.completed" not in capsys.readouterr().out
 
