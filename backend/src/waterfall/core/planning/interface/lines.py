@@ -520,14 +520,14 @@ def revisions_bearing(
     revision for one node and stops there: what it reads of a revision that bears the kind does not
     grow with its content, while one that does not is read whole, no index naming a kind. Each probe
     must be answered by the index of the revisions, whatever the statistics of the partition know,
-    with no setting, so no statement besides (planned_with adds three for each setting). Hence the
-    revision bounded on both sides rather than equalled, and the order by revision then node, which
-    that index alone gives: equalled, the revision is a constant, the order comes down to the node,
-    which other keys of the table give too, and they read the nodes of the whole project. Hence also
-    the kind compared through an expression: left bare, a partition never analysed is read by the
-    key of ``(project_id, id, kind)``, every node of the kind, then sorted. The bases left out are
-    those of the project, not those of each row's revision, which would correlate the exclusion and
-    run it for every node.
+    with no setting, so no statement besides (planned_with adds three for each setting). Two things
+    hold it there. The revision is bounded on both sides rather than equalled: equalled, it is a
+    constant, and a partition analysed with one revision, or never, is read by the key of
+    ``(project_id, id, kind)``, the nodes of the whole project. And the kind is compared through an
+    expression: left bare, a partition never analysed is read by that key too, every node of the
+    kind. The order by revision then node changes none of the plans read; it only keeps that a
+    sequential read would have to sort all it retains. The bases left out are those of the project,
+    not those of each row's revision, which would correlate the exclusion and run it for every node.
     """
     asked = unnested("asked", {"revision_id": list(revision_ids)})
     probe = (

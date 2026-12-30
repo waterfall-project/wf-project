@@ -148,5 +148,5 @@ def test_each_row_asked_is_probed_for_one_node_by_its_index(
         assert scan["Node Type"] in {"Index Scan", "Index Only Scan"}, scan
         assert key in scan["Index Cond"], scan
         rows = scan["Actual Rows"] + scan.get("Rows Removed by Filter", 0)
-        # A task then a line: two nodes at most for each row asked, of the two hundred it bears.
+        # A task then a line: two nodes at most for each row asked, of the ``NODES`` it bears.
         assert rows * scan["Actual Loops"] <= 2 * REVISIONS, scan
