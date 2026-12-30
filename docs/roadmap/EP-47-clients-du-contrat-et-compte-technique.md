@@ -183,8 +183,8 @@ rattaché à l'ouverture des issues, le 2026-12-30 :
 
 Ouvert à l'ouverture des issues, le 2026-12-30 :
 
-- #7759 — contrat : la montée de version d'EP-47, que l'auteur accepte avant US-5320/L1, qu'elle
-  bloque.
+- #7759 — contrat : la montée de version d'EP-47, acceptée par l'auteur le 2026-12-30 ; corrigé par
+  US-5320/L1.
 
 ## Décisions du cadrage
 
