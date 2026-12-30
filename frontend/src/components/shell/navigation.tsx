@@ -20,12 +20,12 @@
 "use client";
 
 import { ChevronRight, type LucideIcon, PanelLeft, Undo2 } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 
 import type { components } from "@/api/generated/schema";
+import { AppLink } from "@/components/ui/app-link";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar,
@@ -110,20 +110,20 @@ function Entries({ entries }: { readonly entries: readonly Entry[] }) {
       {entries.map(({ key, href, label, icon: Icon, current, leaves = [] }) => (
         <SidebarMenuItem key={key}>
           <SidebarMenuButton asChild tooltip={label}>
-            <Link href={href} aria-current={current || undefined}>
+            <AppLink href={href} aria-current={current || undefined}>
               <Icon aria-hidden="true" />
               <span>{label}</span>
-            </Link>
+            </AppLink>
           </SidebarMenuButton>
           {leaves.length === 0 ? null : (
             <SidebarMenuSub>
               {leaves.map((leaf) => (
                 <SidebarMenuSubItem key={leaf.key}>
                   <SidebarMenuSubButton>
-                    <Link href={leaf.href} aria-current={leaf.current || undefined}>
+                    <AppLink href={leaf.href} aria-current={leaf.current || undefined}>
                       <leaf.icon aria-hidden="true" />
                       <span>{leaf.label}</span>
-                    </Link>
+                    </AppLink>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
               ))}
@@ -352,20 +352,20 @@ function PlatformBlock({
             {entries.map(({ key, href, label: name, icon: EntryIcon, current, leaves = [] }) => (
               <SidebarMenuSubItem key={key}>
                 <SidebarMenuSubButton>
-                  <Link href={href} aria-current={current || undefined}>
+                  <AppLink href={href} aria-current={current || undefined}>
                     <EntryIcon aria-hidden="true" />
                     <span>{name}</span>
-                  </Link>
+                  </AppLink>
                 </SidebarMenuSubButton>
                 {leaves.length === 0 ? null : (
                   <SidebarMenuSub>
                     {leaves.map((leaf) => (
                       <SidebarMenuSubItem key={leaf.key}>
                         <SidebarMenuSubButton>
-                          <Link href={leaf.href} aria-current={leaf.current || undefined}>
+                          <AppLink href={leaf.href} aria-current={leaf.current || undefined}>
                             <leaf.icon aria-hidden="true" />
                             <span>{leaf.label}</span>
-                          </Link>
+                          </AppLink>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
                     ))}
@@ -507,13 +507,13 @@ export function Navigation({ permissions, remembered }: NavigationProps) {
   return (
     <Sidebar>
       <SidebarHeader>
-        <Link
+        <AppLink
           href={HOME}
           data-rail-hidden=""
           className="rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:hidden"
         >
           <BarLogo />
-        </Link>
+        </AppLink>
         {permissions === "unreadable" ? null : <ProjectSwitcher permissions={permissions} />}
       </SidebarHeader>
       <SidebarContent>

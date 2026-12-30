@@ -111,7 +111,10 @@ demande le poste entier : il se livre quand peu de livreurs tournent.
   corrigé — l'application vise un écran Full HD au minimum, et `WF-CMP-0010-A` est à réviser
   (#7695) ; la mesure du profil standard reste à 1366 x 900 (décision de l'auteur du 2026-12-29) ;
 - #7693, trois mineurs de la mesure qu'aucune mesure n'a rencontrés : reportés à un EPIC que
-  l'auteur désignera (décision de l'auteur du 2026-12-29).
+  l'auteur désignera (décision de l'auteur du 2026-12-29) ;
+- #7711, la garde des calendriers qui lit les rôles de chaque projet, #7712 et #7713, des lectures
+  de calendriers en plusieurs instructions, #7702, #7706 et #7707, trois mineurs de revue :
+  reportés à un EPIC que l'auteur désignera (décision de l'auteur du 2026-12-30).
 
 ## Exigences réalisées
 
@@ -1193,6 +1196,11 @@ projet, **afin que** sa durée ne dépende pas du nombre de projets de la platef
   un test le porte.
 - propre à l'US : `_lines_of` et `_line_criteria` (`core/planning/interface/lines.py`) n'écrivent
   qu'une fois les critères des lignes d'une révision (#5747).
+- propre à l'US (#7710, décision de l'auteur du 2026-12-30) : le plan générique de
+  `revision_bears` est lu sur une révision vide ; s'il lit la partition en séquence, la lecture
+  passe par un index, et un test du plan le tient.
+- propre à l'US (#7714, décision de l'auteur du 2026-12-30) : `docs/dev/sql.md` décrit la forme
+  qui tient l'index par l'écriture de la requête, quand l'employer et sa preuve.
 - propre à l'US : les réponses sont inchangées — aucune fixture ne change.
 
 **Notes de réalisation.** Corrigés depuis le constat, à ne pas reprendre : `revision_bears`,
@@ -1211,6 +1219,65 @@ pas reprendre.
 L'investigation du 2026-12-27 chiffre la liste des révisions : 110 instructions pour 24
 révisions, 170 à 290 ms dans le noyau, à chaque lecture de la page du planning — c'est la lecture
 la plus lourde de la page, et ce critère passe dans le deuxième temps avec US-5750.
+
+**La liste des révisions (US-5400/L1).** `revision_states` (`core/revisions/states.py`) lit les
+faits de toutes les révisions d'une page, et `state_of` les juge sans rien lire ; `revision_state`,
+pour une seule, passe par elle. Les registres `register_tasks_and_lines` et
+`register_main_task_question` posent leur question sur plusieurs révisions, ou structures, à la
+fois. La mise à jour des taux et la catégorie de provision active ne se demandent que d'une
+révision en cours, et un projet en a une au plus (WF-REV-0010) : une fois par liste, ou aucune. La
+première coûte encore une requête par catégorie de coût (`reference_rates`, hors périmètre), quel
+que soit le nombre des révisions. `test_revisions_list_statements.py` tient le critère sur 6 et 16
+révisions de mêmes contenus ; le code d'avant y envoyait 44 et 82 instructions.
+
+Quelles révisions portent un genre de nœud, et quelles structures principales une tâche, se
+demandent par un sondage d'un nœud par ligne demandée (`unnest`, `JOIN LATERAL … LIMIT 1`). La
+première forme du lot, un `SELECT DISTINCT`, lisait tous les nœuds du genre. Chaque sondage tient à
+son index par la façon dont il est écrit, sans réglage : la même requête sous `planned_with`
+ajoutait neuf instructions par sondage, et le Kanban passait de 40 à 67. Celui des structures
+demande l'ordre de l'index des structures. Celui des révisions borne la révision des deux côtés au
+lieu de l'égaler, ordonne par révision puis nœud, et compare le genre par une expression. Égalée, la
+révision est une constante, l'ordre se réduit au nœud, et une partition analysée à une seule
+révision, ou jamais, se lit par la clé `(project_id, id, kind)`, les nœuds de tout le projet. Le
+genre laissé nu, une partition jamais analysée se lit par cette même clé même avec la révision
+bornée. L'ordre ne change aucun des plans relevés : il garde qu'une lecture en séquence aurait à
+trier tout ce qu'elle retient.
+
+Plans lus par `EXPLAIN (ANALYZE, BUFFERS)` sur un projet fabriqué pour cela, 24 révisions et
+230 000 nœuds, dont une révision vide et deux sans ligne de devis, la partition dans trois états :
+jamais analysée, analysée quand elle ne portait qu'une révision, analysée avec les 24. Chaque case
+donne la durée pour les tâches puis pour les lignes :
+
+| « Quelles révisions portent… » | jamais | à une révision | à 24 |
+|---|---|---|---|
+| `SELECT DISTINCT` | 33 et 27 ms | 15 et 16 ms | 16 et 14 ms |
+| sondage sans ordre, révision égalée | 136 et 134 ms | 135 et 153 ms | 140 et 170 ms |
+| sondage ordonné par nœud, révision égalée | 146 et 148 ms | 137 et 136 ms | 0,2 et 1,5 ms |
+| sondage retenu (index des révisions) | 0,1 et 1,8 ms | 0,1 et 2,0 ms | 0,1 et 1,7 ms |
+
+Le sondage retenu lit 97 pages pour les tâches et 625 pour les lignes dans les trois états. Les
+structures qui ont une tâche se lisent sur le même projet en 0,1 ms et 95 pages, par l'index des
+structures, dans les trois états. L'ancien `EXISTS` d'une révision qui porte le genre lisait 4 à
+6 pages en moins de 0,03 ms. Le sondage lit en entier une révision qui ne porte pas le genre
+demandé, faute d'index qui le nomme : c'est le temps des lignes. `test_revision_facts_plans.py`
+tient, dans les trois états, l'index emprunté et les lignes lues ; il échoue quand la révision est
+égalée ou le genre laissé nu.
+
+Mesure avant et après, `make measure-core MEASURE_SET=standard ONLY=page`, le 2026-12-30, sur le
+jeu du profil standard restauré à chaque fois : la requête entière dans le processus, sur les 24
+révisions de DA.2511-c01 (20 040 nœuds). La médiane porte sur cinq lectures à chaud. Les durées
+sont indicatives : un passage de chaque côté, en mode exclusif, à des heures différentes, sur un
+poste où d'autres lots travaillaient (charge 5,4 à la fin du passage « après », non relevée pour
+« avant »). Les instructions, elles, ne dépendent pas du poste.
+
+| Lecture | Instructions, avant | après | Médiane, avant | après | Première lecture, avant | après |
+|---|---|---|---|---|---|---|
+| `listRevisions` | 115 | 24 | 77,0 ms | 37,5 ms | 135,3 ms | 36,4 ms |
+| `getRevision` | 22 | 23 | 17,6 ms | 16,1 ms | 37,6 ms | 30,0 ms |
+| `listCostStructures` | 20 | 21 | 25,2 ms | 23,0 ms | 30,0 ms | 21,4 ms |
+
+L'instruction de plus des deux dernières lit la structure principale, que la question de sa tâche
+prenait auparavant en sous-requête. Avant : `33753a6dc` ; après : `30e3d5426`.
 
 US-5400/L2 (2026-12-30). *Les réglages du planificateur.* Le projet nommé, `planned_with` ne garde
 d'objet pour aucune des deux requêtes, et `BY_THE_ELEMENTS` disparaît. `work_breakdown_item_cited` :
@@ -1652,7 +1719,7 @@ reste celle de `make measure-version`.
 
 ## US-5730 — Le front ne précharge plus les pages que l'utilisateur n'ouvre pas
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constat de l'investigation du 2026-12-27
 - **opérations** : `getMe`, `getProject`
 - **issue** : #7575
@@ -1667,8 +1734,11 @@ plus vite.
   les seules requêtes de la page, comptées par la mesure de départ d'US-5720, et aucune pour un
   lien que l'utilisateur n'a pas suivi.
 - propre à l'US : il en va de même après un geste de structure, tant qu'il relit la page.
-- propre à l'US : la navigation d'une fonction à l'autre ne s'allonge pas — du planning au devis,
-  0,9 à 1,5 s avec le préchargement, 0,8 à 1,4 s sans, à l'essai.
+- propre à l'US : la navigation d'une fonction à l'autre reste dans la plage de l'essai — du
+  planning au devis, 0,9 à 1,5 s avec le préchargement, 0,8 à 1,4 s sans. À un utilisateur, la
+  mesure après relève 651 ms contre 457 avant, l'écran quitté restant en place jusqu'à la
+  réponse : allongement accepté, que US-5380/L2 relève à un et à vingt-cinq utilisateurs (décision
+  de l'auteur du 2026-12-30).
 - propre à l'US : un test du front porte la règle sur les liens de la coquille, et la mesure
   d'US-5720 le compte des requêtes.
 
@@ -1678,6 +1748,16 @@ avec le préchargement. Vingt-quatre liens sur la page du planning : la navigati
 fonctions, le fil d'Ariane, la barre du haut, le sélecteur de projet. Chaque préchargement rend
 la disposition de la page visée, donc `getMe` et `getProject`. À l'essai, coupé sur tous les
 liens : désindentation de 1,2–1,6 s à 1,0–1,1 s, suppression de 1,3–1,7 s à 1,0–1,1 s.
+
+Mesure après (`make measure MEASURE_SET=standard MEASURE_USERS=1`, commit `eae6b3e75`, médianes
+de cinq passages, contre `docs/measures/diagnostics/start-journey.json`) : ouvrir le planning
+passe de 51 à 12 requêtes à l'API, un geste de structure de 48 à 13 ; du planning au devis, de
+457 à 651 ms, et au devis comparé, de 491 à 656 ms. Cet allongement est accepté (décision de
+l'auteur du 2026-12-30, #7575). Cause probable, non vérifiée : React retient jusqu'à 300 ms la
+révélation d'un écran après avoir montré son squelette ; préchargé, le squelette paraissait au
+clic, il arrive maintenant avec la réponse du serveur. L'écran quitté reste en place jusqu'à
+cette réponse, au lieu du squelette aussitôt. US-5380/L2 (#7574) relève cette étape à un et à
+vingt-cinq utilisateurs.
 
 **Hors périmètre.** La relecture de la page après un geste (US-5740).
 
@@ -1703,7 +1783,10 @@ tableur.
 - propre à l'US : les cas où la page se relit encore entière sont une liste fermée, que la
   conception arrête ; un geste hors de cette liste que la grille ne sait pas relire seule garde la
   relecture entière et s'écrit au journal du front — l'utilisateur n'en voit rien.
-- propre à l'US : l'indentation reste appliquée sans relecture, comme aujourd'hui.
+- propre à l'US (#7704, décision de l'auteur du 2026-12-30) : l'indentation suit la règle des
+  autres gestes de structure — l'écriture et, au plus, la lecture des nœuds —, l'affichage immédiat
+  des lignes que la réponse rend étant gardé ; la mesure de départ la montre suivie, aujourd'hui,
+  de la relecture de la page entière.
 - propre à l'US, conditionnel par la règle du seuil (« Conduite ») : un tri, un filtre ou une
   recherche ne relit que les nœuds si, à la remesure d'US-5380, l'un d'eux dépasse son objectif du
   tableau 15 sur le jeu de référence ou, sur le projet des cibles, la cible d'ouverture d'une

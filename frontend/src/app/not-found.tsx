@@ -27,12 +27,12 @@
  * reads.
  */
 import { House, LockKeyhole, SearchX } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { FAILURE_TEXTS } from "@/components/system/failure";
 import { FailureWayOut } from "@/components/system/system-failure";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { HOME } from "@/navigation/home";
 import { requestSessionState, type SessionState } from "@/session/request";
@@ -44,13 +44,13 @@ function NothingHere() {
   return (
     <Screen density="airy">
       <PageHeader title={t("title")} icon={SearchX} subtitle={t("explanation")} helped={false} />
-      <Link
+      <AppLink
         href={HOME}
         className={buttonVariants({ variant: "outline", size: "sm", className: "w-fit" })}
       >
         <House aria-hidden="true" />
         {t("home")}
-      </Link>
+      </AppLink>
     </Screen>
   );
 }

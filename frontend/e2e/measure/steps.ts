@@ -267,8 +267,8 @@ export async function signedIn(
     const page = await context.newPage();
     const one = await player(page, origin);
     await signIn(page, user, "/account");
-    // The screen of the account prefetches the screens its links lead to: a navigation away before
-    // they are answered leaves requests the browser never ends, and the page would never settle.
+    // A navigation away while a request of the screen of the account is unanswered leaves one the
+    // browser never ends, and the page would never settle.
     await settle(one.requests);
     players.push(one);
   }

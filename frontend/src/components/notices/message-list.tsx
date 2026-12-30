@@ -13,11 +13,11 @@
 "use client";
 
 import { CircleAlert, CircleCheck } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useSyncExternalStore } from "react";
 
 import { LocalTime } from "@/components/local-time";
+import { AppLink } from "@/components/ui/app-link";
 import { type CrumbLabel, crumbsOf } from "@/navigation/breadcrumbs";
 import { readContext } from "@/navigation/context";
 
@@ -91,9 +91,9 @@ function Entry({
       )}
       <p className="flex flex-wrap gap-x-2 text-muted-foreground">
         <LocalTime value={message.at} />
-        <Link href={message.screen.href} onClick={onFollow} className="underline">
+        <AppLink href={message.screen.href} onClick={onFollow} className="underline">
           {screenName}
-        </Link>
+        </AppLink>
       </p>
     </li>
   );

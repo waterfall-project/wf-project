@@ -10,12 +10,12 @@
  * prerequisites the reference data lacks (WF-CYC-0120).
  */
 import { FolderSearch } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import type { components } from "@/api/generated/schema";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { ReferenceIncomplete } from "@/components/system/empty-states";
+import { AppLink } from "@/components/ui/app-link";
 import { type FunctionGroup, readableGroups } from "@/navigation/functions";
 
 type PermissionCode = components["schemas"]["PermissionCode"];
@@ -68,9 +68,9 @@ export function NoOpenableProject({ permissions, hasRole, readiness }: NoOpenabl
                 <ul className="list-disc space-y-1 pl-6">
                   {group.functions.map((fn) => (
                     <li key={fn.code}>
-                      <Link href={fn.route} className={LINK}>
+                      <AppLink href={fn.route} className={LINK}>
                         {t(fn.label)}
-                      </Link>
+                      </AppLink>
                     </li>
                   ))}
                 </ul>

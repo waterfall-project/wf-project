@@ -5992,9 +5992,9 @@ development checks — it would tell the speed of the developer's workstation. B
 five openings — five by the address, five from the sidebar, for each grid —, one opening is not
 measured: the first loading of the server's modules does not count, and the browser's cache is warm,
 as for a user who has already opened the application. Each opening starts only once the previous one
-is entirely served, prefetches included — the grid hydrated, its sidebar links still request from
-the server the screens they lead to, and a navigation started before their response would cut them
-off while the server renders them, within the time of the next opening —: the path follows the
+is entirely served — the grid hydrated, its server actions may still be reading, and a navigation
+started before their response would cut them off while the server serves them, within the time of
+the next opening —: the path follows the
 requests of the page, whether they leave from a new document or from a navigation within the same
 page, and waits, outside the measurement, until none has been in flight for half a second, within
 fifteen seconds at most; the log writes how many were in flight at the start of each measured

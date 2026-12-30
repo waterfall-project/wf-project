@@ -321,7 +321,7 @@ DESIGNED: dict[str, set[str]] = {
         "set_node_tracking",
         "generate_skeleton",
         "reschedule",
-        "revision_has_tasks",
+        "revisions_with_tasks",
         "copy_nodes",
         "delete_nodes",
         "work_breakdown_item_cited",

@@ -21,7 +21,6 @@
  * up. A name the API leaves out is said missing, never replaced by an identifier.
  */
 import { TriangleAlert } from "lucide-react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { FUNCTION_ICONS } from "@/components/shell/function-display";
@@ -38,6 +37,7 @@ import {
 } from "@/components/figures-card";
 import { FoldingFigures } from "@/components/folding-figures";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AppLink } from "@/components/ui/app-link";
 import { formatMoney, formatShare } from "@/i18n/format";
 import { functionOf } from "@/navigation/functions";
 
@@ -103,7 +103,7 @@ function MissingRatesNotice({
           ))}
         </ul>
         {permissions.includes(`${rates.permission}.read`) ? (
-          <Link
+          <AppLink
             href={rates.route}
             className="inline-flex items-center gap-1.5 font-medium text-foreground underline"
           >
@@ -111,7 +111,7 @@ function MissingRatesNotice({
             {platformOffer(permissions, "cost_settings") !== undefined
               ? t("missingRates.enter")
               : t("missingRates.see")}
-          </Link>
+          </AppLink>
         ) : null}
       </AlertDescription>
     </Alert>

@@ -28,7 +28,6 @@
 "use client";
 
 import { ChevronDown, Languages, LogOut, type LucideIcon, SunMoon } from "lucide-react";
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 
@@ -43,6 +42,7 @@ import { initials } from "@/components/account/initials";
 import { OutcomeNotice, useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedWrite } from "@/components/commands/rejection";
 import { useForgetTasks } from "@/components/tasks/task-tracker";
+import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -303,10 +303,10 @@ export function AccountMenu({ account, publicAccount = false, language, theme }:
               const Icon = ACCOUNT_ICONS[page];
               return (
                 <DropdownMenuItem key={page} asChild>
-                  <Link href={route}>
+                  <AppLink href={route}>
                     <Icon aria-hidden="true" />
                     {t(label satisfies AccountEntry["label"])}
-                  </Link>
+                  </AppLink>
                 </DropdownMenuItem>
               );
             })}

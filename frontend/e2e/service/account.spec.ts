@@ -443,7 +443,7 @@ test("the filters kept for the table of the roles are found again by an address 
     await expect(page).toHaveURL(ACCOUNT);
 
     // Followed from the navigation: from another screen, then from the screen of the roles itself,
-    // whose link says nothing of its filters — the development server prefetches no link, and the
+    // whose link says nothing of its filters — no link of the front prefetches (US-5730), and the
     // click asks the screen anew.
     const nav = page.getByRole("navigation", { name: "Fonctions" });
     const link = nav.getByRole("link", { name: "Gestion des rôles d’habilitation" });

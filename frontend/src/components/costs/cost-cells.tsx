@@ -14,11 +14,11 @@
 "use client";
 
 import { CircleCheck, CircleSlash } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { usePendingLink } from "@/components/grid/pending-address";
+import { AppLink } from "@/components/ui/app-link";
 
 import { lineHref, readCostLine } from "./address";
 import type { CostRow } from "./cost-grid";
@@ -41,7 +41,7 @@ export function CostLineCell({ line }: { readonly line: CostRow }) {
   const { href, onClick } = useLineNavigation(line.cost_line_id);
   const t = useTranslations("actualCosts.line");
   return (
-    <Link
+    <AppLink
       href={href}
       // Two lines of one document differ by their item: the link names both (#1524).
       aria-label={
@@ -56,7 +56,7 @@ export function CostLineCell({ line }: { readonly line: CostRow }) {
       scroll={false}
     >
       {line.document_number}
-    </Link>
+    </AppLink>
   );
 }
 

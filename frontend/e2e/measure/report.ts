@@ -25,7 +25,7 @@
  * The weight of the answer is what the server of Next sent the browser for the step, the bodies
  * of its answers as they came over the network. Its time and its weight count the same requests of
  * Next: those under way within the step, but a prefetch the step started itself for another screen
- * — the links of a grid hydrated prefetch the screens they lead to —, which serves a step to come,
+ * — a link that asks for it; none of the front does since US-5730 —, which serves a step to come,
  * and which the step does not wait for: its time is the browser's, at work meanwhile. One the step
  * started for the screen it ends on, a router asking again an entry gone stale, is waited for and
  * counts. The requests of the API made meanwhile for such a prefetch, outside the requests the step
@@ -175,8 +175,8 @@ function awaited(request: FrontRequest, step: Interval, destination: string): bo
  * Where the time of a step went: the requests the browser made of Next within it, and those the
  * API answered for the account of its user, `actor` — no other's, the client of `getMe` included —,
  * during the requests of Next the step waits for and no other time: an API request that outlives
- * them, or runs while no such request does, is made for a prefetch of a screen to come — the links
- * of the grid prefetch the screens they lead to — and under the load of several users, queued, it
+ * them, or runs while no such request does, is made for a prefetch of a screen to come — a link
+ * that asks for it — and under the load of several users, queued, it
  * would cover the whole step and leave nothing to Next or the browser. `destination` is the screen
  * the step ends on, as `screenOf` writes it.
  *

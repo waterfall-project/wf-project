@@ -7,10 +7,10 @@
  * button; without an account, there is no menu of the account. Under them, when it has one to
  * tell, the notice of the writes refused once their screen was gone (`LeftRefusals`, #863).
  */
-import Link from "next/link";
 
 import type { components } from "@/api/generated/schema";
 import { TasksButton } from "@/components/tasks/task-tracker";
+import { AppLink } from "@/components/ui/app-link";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { LanguagePreference } from "@/i18n/locale";
 import { HOME } from "@/navigation/home";
@@ -57,9 +57,9 @@ export function TopBar({
       {navigable ? (
         <SidebarTrigger />
       ) : (
-        <Link href={HOME} className="rounded-md">
+        <AppLink href={HOME} className="rounded-md">
           <Logo theme={theme} />
-        </Link>
+        </AppLink>
       )}
       <Breadcrumbs permissions={permissions} />
       <TasksButton />

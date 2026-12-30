@@ -58,7 +58,6 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -75,6 +74,7 @@ import {
   toldByScreen,
   useEntryGuard,
 } from "@/components/revisions/entry-guard";
+import { AppLink } from "@/components/ui/app-link";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 import type { GridNode, NodesWritten } from "./nodes";
@@ -211,7 +211,7 @@ function startedRefusal<Row extends GridNode>(
     return undefined;
   }
   return (
-    <Link
+    <AppLink
       href={taskRemainingHref(
         structure.project_id,
         structure.revision_id,
@@ -220,7 +220,7 @@ function startedRefusal<Row extends GridNode>(
       className="inline-flex items-center gap-1.5 font-medium underline"
     >
       {label}
-    </Link>
+    </AppLink>
   );
 }
 

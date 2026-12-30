@@ -19,12 +19,12 @@
  * sub-project restricts every figure but it.
  */
 import { Banknote, Info } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { ChartProvenance } from "@/components/chart/chart";
 import { SectionCard } from "@/components/shell/section-card";
+import { AppLink } from "@/components/ui/app-link";
 import { buttonVariants } from "@/components/ui/button";
 
 import { ChartHelp, type HelpedChart } from "./chart-help";
@@ -188,14 +188,14 @@ export function CostCurveSection({
       help="costCurve"
       commands={
         isEmptyCurve(curves) && !shifted ? undefined : (
-          <Link
+          <AppLink
             href={addressWith(address, PAYMENT_DELAYS, shifted ? undefined : "true")}
             scroll={false}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <Banknote aria-hidden="true" />
             {shifted ? t("undelay") : t("delay")}
-          </Link>
+          </AppLink>
         )
       }
     >

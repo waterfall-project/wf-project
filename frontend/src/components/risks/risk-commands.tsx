@@ -163,10 +163,10 @@ export function IdentifyRisk({
  *
  * A detail opened by a link reads nothing anew at its mount: the router of Next keeps no dynamic
  * page across a link (`staleTimes.dynamic`, fixed at 0 in `next.config.ts`, and no link of the
- * front prefetches a page whole), so the page the detail comes with was just read. Read anew
- * there, it read the whole tree of the project a second time, the router dropped its cache and
- * the links of the shell asked their pages again, while the steps of the sheet went on to the
- * next risk; the measures are in #6756.
+ * front prefetches, US-5730), so the page the detail comes with was just read. Read anew there,
+ * it read the whole tree of the project a second time, and the router dropped its cache: the
+ * links of the shell, which then prefetched, asked their pages again, while the steps of the
+ * sheet went on to the next risk; the measures are in #6756.
  */
 function useRereadWhenShown(): void {
   const router = useRouter();

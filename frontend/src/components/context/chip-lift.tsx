@@ -17,12 +17,12 @@
  */
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { withoutParameters } from "@/components/grid/filters";
 import { usePendingLink } from "@/components/grid/pending-address";
+import { AppLink } from "@/components/ui/app-link";
 
 /** What lifts a filter: its address, the parameters that carry it, and what names the link. */
 export interface ChipLiftProps {
@@ -38,13 +38,13 @@ export function ChipLift({ lifts, label, children }: ChipLiftProps) {
   const pathname = usePathname();
   const { href, onClick } = usePendingLink((query) => withoutParameters(pathname, query, lifts));
   return (
-    <Link
+    <AppLink
       href={href}
       onClick={onClick}
       aria-label={label}
       className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
     >
       {children}
-    </Link>
+    </AppLink>
   );
 }

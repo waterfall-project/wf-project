@@ -5,7 +5,8 @@
  * reaching the network by hand is linted as if written in a page, or in src/api/server.ts,
  * and must be refused; the same snippet written in src/api/client.ts, the one module that
  * wraps the generated client, must pass the guard. And a client component must not import
- * what calls the API.
+ * what calls the API. The same restrictions of imports refuse next/link outside the link of the
+ * project (US-5730), which is tried here too.
  *
  * A snippet is linted as the text of an existing file of the project, so that the typed
  * rules find it in the TypeScript project; nothing is written to the disk. The snippets are
@@ -26,6 +27,7 @@ const SERVER = "src/api/server.ts";
 const CLIENT = "src/api/client.ts";
 
 const NETWORK = "Call the API through the generated client, src/api/client.ts.";
+const APP_LINK = "Link with AppLink, src/components/ui/app-link.tsx";
 const API_IN_CLIENT = "A client component reaches the API through a server action only.";
 
 // The rules the guard is made of; any other rule's opinion of a snippet is beside the point.
@@ -451,6 +453,32 @@ describe("the network guard", { timeout: 60_000 }, () => {
       "no-restricted-syntax",
       NETWORK,
     ]);
+  });
+
+  // The options of a rule are replaced whole from one block of the configuration to the next: the
+  // restriction of next/link is tried under each block that sets the restrictions of imports.
+  it.each([
+    PAGE,
+    "src/components/grid/structure-gestures.tsx",
+    CLIENT,
+    "src/session/provider.ts",
+    "src/session/store.ts",
+    "src/metrics/serve.ts",
+    "src/app/login/route.test.ts",
+    "src/metrics/serve.test.ts",
+  ])("refuses next/link in %s [US-5730]", async (file) => {
+    for (const name of ["next/link", "next/link.js", "next/dist/client/app-dir/link"]) {
+      const imported = `import Link from "${name}";\nexport default Link;`;
+      await refused(imported, "no-restricted-imports", file, APP_LINK);
+    }
+    await refused('export { default } from "next/link";', "no-restricted-imports", file, APP_LINK);
+  });
+
+  it("lets the link of the project import next/link, under the guard still [US-5730]", async () => {
+    const APP = "src/components/ui/app-link.tsx";
+    expect(await lint('import Link from "next/link";\nexport default Link;', APP)).toEqual([]);
+    await refused(IMPORTS[0] ?? "", "no-restricted-imports", APP);
+    await refused(GLOBALS[0]?.[1] ?? "", "no-restricted-globals", APP);
   });
 
   it("knows every dependency of package.json", () => {

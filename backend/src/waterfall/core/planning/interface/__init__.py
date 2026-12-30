@@ -55,7 +55,7 @@ from waterfall.core.planning.interface.borne_lines import (
     recreate_borne_line as recreate_borne_line,
 )
 from waterfall.core.planning.interface.borne_lines import (
-    structures_have_task as structures_have_task,
+    structures_with_task as structures_with_task,
 )
 from waterfall.core.planning.interface.borne_lines import (
     task_of as task_of,
@@ -194,6 +194,11 @@ from waterfall.core.planning.interface.lines import (
     lines_of_structure as lines_of_structure,
 )
 
+# ``lines`` (US-5400): the question of the revisions, which of them have tasks.
+from waterfall.core.planning.interface.lines import (
+    revisions_with_tasks as revisions_with_tasks,
+)
+
 # ``loading`` (US-1480/L2; US-1570/L2): the tasks and the lines of the witness, a revision's tree
 # reconciled with them.
 from waterfall.core.planning.interface.loading import (
@@ -272,11 +277,6 @@ from waterfall.core.planning.interface.msproject import (
 )
 from waterfall.core.planning.interface.node_deletion import (
     delete_node as delete_node,
-)
-
-# ``nodes`` (US-1380/L1): the question of the revisions whether a revision has tasks.
-from waterfall.core.planning.interface.nodes import (
-    revision_has_tasks as revision_has_tasks,
 )
 
 # ``open_lines`` (US-1590/L1; US-1650/L2): the own lines that hold a summary task open, and when
@@ -681,7 +681,7 @@ from waterfall.core.revisions.interface import (
 # part kept (US-3070/L4), and its recomposition, the copy and the tasks first (US-3070/L5).
 register_copy(copy_nodes)
 register_copy_end(redate_copy)
-register_tasks_and_lines("tasks", revision_has_tasks)
+register_tasks_and_lines("tasks", revisions_with_tasks)
 register_closing("content", delete_nodes)
 register_idle_task_guard(tasks_left_idle)
 register_recalculation(reschedule_current_structures)
@@ -694,7 +694,7 @@ register_attachments(
     )
 )
 register_opening_main_question(opening_main_with_tasks)
-register_main_task_question(structures_have_task)
+register_main_task_question(structures_with_task)
 register_format("ms_project_schedule", MS_PROJECT_FORMAT)
 register_structure_guard(StructureGuard(hold_structure, unwritten_since_opening))
 register_exporter("ms_project_schedule", MS_PROJECT_EXPORTER)
