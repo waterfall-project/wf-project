@@ -40,19 +40,6 @@ if TYPE_CHECKING:
     from waterfall.core.resource_settings.interface import CalendarChange
 
 
-def _roles_changed(session: Session, change: CalendarChange) -> frozenset[UUID]:
-    """Give the roles the change gives new hours: the role named, or those on the calendar."""
-    if change.resource_role_id is not None:
-        return frozenset({change.resource_role_id})
-    employed = session.scalars(
-        select(EstimateLine.resource_role_id)
-        .where(EstimateLine.resource_role_id.is_not(None))
-        .distinct()
-    )
-    calendars = role_calendars(session, {role for role in employed if role is not None})
-    return frozenset(role for role, calendar in calendars.items() if calendar == change.calendar_id)
-
-
 def _replayed(session: Session) -> dict[UUID, list[UUID]]:
     """Give, by project, the structures of the current revisions a change of the reference replays.
 
@@ -65,17 +52,58 @@ def _replayed(session: Session) -> dict[UUID, list[UUID]]:
     return found
 
 
+def _touched(change: CalendarChange, calendars: Mapping[UUID, UUID]) -> set[UUID]:
+    """Give the roles the change gives new hours: the one named, or those of ``calendars`` on it."""
+    if change.resource_role_id is not None:
+        return {change.resource_role_id}
+    return {role for role, calendar in calendars.items() if calendar == change.calendar_id}
+
+
+def _roles_changed(
+    session: Session, change: CalendarChange, replayed: Mapping[UUID, Collection[UUID]]
+) -> dict[UUID, frozenset[UUID]]:
+    """Give, by project, the roles the change gives new hours: the one named, or those on it.
+
+    A calendar changed is that of the roles the lines of the structures replayed employ, read one
+    statement a project as ``_lines_of_roles`` reads the lines: neither the marked revisions nor
+    an own estimate left to its update are read (US-5400). A project that employs none is left out.
+    """
+    if change.resource_role_id is not None:
+        return dict.fromkeys(replayed, frozenset(_touched(change, {})))
+    employed: dict[UUID, set[UUID]] = {}
+    for project_id, structures in replayed.items():
+        held = structure_line_nodes(project_id, structures)
+        roles = session.scalars(
+            select(EstimateLine.resource_role_id)
+            .join(held, held.c.node_id == EstimateLine.node_id)
+            .where(
+                EstimateLine.project_id == project_id, EstimateLine.resource_role_id.is_not(None)
+            )
+            .distinct()
+        )
+        employed[project_id] = {role for role in roles if role is not None}
+    calendars = role_calendars(session, {role for roles in employed.values() for role in roles})
+    changed = _touched(change, calendars)
+    return {
+        project_id: frozenset(roles & changed)
+        for project_id, roles in employed.items()
+        if roles & changed
+    }
+
+
 def _lines_of_roles(
-    session: Session, roles: Collection[UUID], replayed: Mapping[UUID, Collection[UUID]]
+    session: Session,
+    changed: Mapping[UUID, Collection[UUID]],
+    replayed: Mapping[UUID, Collection[UUID]],
 ) -> dict[UUID, set[UUID]]:
-    """Give, by project, the labour lines of the roles named that a structure replayed holds.
+    """Give, by project, the labour lines of its roles changed that a structure replayed holds.
 
     One statement a project, the lines of its structures joined in the database: an own estimate,
     as large as its project, never sends its nodes back (#4912).
     """
     found: dict[UUID, set[UUID]] = {}
-    for project_id, structures in replayed.items():
-        held = structure_line_nodes(project_id, structures)
+    for project_id, roles in changed.items():
+        held = structure_line_nodes(project_id, replayed[project_id])
         nodes = set(
             session.scalars(
                 select(EstimateLine.node_id)
@@ -97,10 +125,10 @@ def _idle_roles(
     """Give the roles of the tasks of the lines named that the change leaves without a common hour.
 
     ``held`` is the project and the lines. Each task bearing one of the lines is judged on the
-    roles of all its labour lines, the roles the change touches on the hours it gives them.
+    roles of all its labour lines, those the change touches on the hours it gives them: the role
+    named, or those on the calendar, as read here, one added since the lines were found included.
     """
     project_id, lines = held
-    changed = _roles_changed(session, change)
     tasks = lines_of(session, project_id, set(bearers_of(session, project_id, lines).values()))
     roles = dict(
         session.execute(
@@ -114,6 +142,7 @@ def _idle_roles(
     calendars = role_calendars(session, {role for role in roles.values() if role is not None})
     weeks = calendar_hours(session, set(calendars.values()))
     given = tuple(change.weekly_hours[day] for day in DAYS)
+    changed = _touched(change, calendars)
     idle: set[UUID] = set()
     for task_lines in tasks.values():
         named = {role for line in task_lines if (role := roles.get(line)) is not None}
@@ -131,11 +160,12 @@ def idle_tasks_for_role_calendar(
     Each by its label and its code, in the order of its label, with the roles of its idle tasks;
     judged on the structures the change replays (``_replayed``).
     """
-    roles = _roles_changed(session, change)
-    if not roles:
+    replayed = _replayed(session)
+    changed = _roles_changed(session, change, replayed)
+    if not changed:
         return ()
     idle: dict[UUID, set[UUID]] = {}
-    for project_id, lines in _lines_of_roles(session, roles, _replayed(session)).items():
+    for project_id, lines in _lines_of_roles(session, changed, replayed).items():
         found = _idle_roles(session, (project_id, lines), change)
         if found:
             idle[project_id] = found
