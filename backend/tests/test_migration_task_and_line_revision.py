@@ -7,8 +7,9 @@ before the migration as after it, and to a line moved to another node, or a task
 structure, by a statement that does not give it, which the guard judges by the revision it leaves
 and the one it enters. The rows written before are filled, those of a marked revision too, whose
 guard no other session ever sees off; the migration checks what it filled, and fails on a fault. Two
-keys refuse a revision that is not the node's. The column is then required, and the guard reads it
-alone: no write of a marked revision passes meanwhile. The descent takes it all back.
+keys refuse a revision that is not the node's. The descent takes it all back. What requires the
+column (0084) is judged here with them, for its locks and the rows moved, and for the rest in
+``test_migration_revision_required.py``.
 """
 
 import time
