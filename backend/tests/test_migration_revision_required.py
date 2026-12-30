@@ -264,13 +264,15 @@ HELD_BACK = text(
 
 
 def test_a_project_created_while_the_guards_are_replaced_and_the_migration_both_end(
-    empty_engine: Engine, written: tuple[Branch, Branch]
+    empty_engine: Engine, written: tuple[Branch, Branch], caplog: pytest.LogCaptureFixture
 ) -> None:
     # [US-5760] « sans tenir un verrou au-delà du délai de verrou de l'API » (#7768) : a creation of
     # a project begun once the first guard is replaced is held back while the migration replaces the
-    # other one; both end, neither the victim of a deadlock.
+    # other one; both end, neither the victim of a deadlock. A migration victim of one would try its
+    # step again and end too: the log says it was never refused a lock.
     del written
     upgrade(empty_engine, KEYED)
+    caplog.set_level("WARNING")
     created: list[Future[None]] = []
 
     def create() -> None:
@@ -295,8 +297,9 @@ def test_a_project_created_while_the_guards_are_replaced_and_the_migration_both_
                     watching.rollback()
                     time.sleep(0.01)
 
-        upgrade(empty_engine)
+        upgrade(empty_engine, REQUIRED)
         created[0].result(timeout=60)
+    assert not any("lock refused" in each for each in caplog.messages)
     with empty_engine.connect() as connection:
         assert connection.scalar(APPLIED) == REQUIRED
 
@@ -316,7 +319,7 @@ def test_the_descent_holds_both_tables_before_it_replaces_a_function(
     # both constraints are dropped first, so that the lock of a function, which a creation of a
     # project asks for, is never held while that of a table is awaited.
     del written
-    upgrade(empty_engine)
+    upgrade(empty_engine, REQUIRED)
     held: list[list[str]] = []
 
     @event.listens_for(empty_engine, "before_cursor_execute")
